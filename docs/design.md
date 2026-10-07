@@ -1,25 +1,23 @@
 # Frndu Design System (Compact)
 
-Version 1.0 · Status: Foundation / MVP · Companion to `PRD.md` · Full original: `docs/archive/design.full.md`
+Version 1.0 · Scope: visual design system only (how the app looks and behaves visually). Product scope, logic, flows and decisions live in `PRD.md`. Full original: `docs/archive/design.full.md`
 
 ## 1. Brand Direction
 
 | Item | Value |
 |---|---|
-| Product | Frndu, mood-first social connection app |
+| Brand | Frndu |
 | Direction | Warm, expressive, modern, human, social |
 | Not | Generic chat app, dating app, social feed |
 | Must communicate | Human connection, emotion, conversation, safety, playfulness (not childish), modern consumer quality, Indian-first accessibility with global polish |
 | Principle | **Cream is the world. Blue is connection. Coral is emotion.** Use the palette consistently; never decorate every screen with every color |
 | Personality | Warm not clinical · Expressive not chaotic · Friendly not childish · Premium not luxury · Playful not cartoonish · Social not dating-focused · Modern not futuristic |
-| Product idea | "You came here because you feel something. Frndu helps you find someone who understands it." |
-| Loop | FEEL → DISCOVER → TALK → CONNECT → RETURN |
 
 Golden rules: (1) one screen = one primary decision; (2) one primary CTA per screen; (3) cream creates warmth; (4) blue = connection; (5) coral = emotion; (6) navy = hierarchy; (7) whitespace is a feature; (8) conversation before content; (9) safety never hidden; (10) human before technological.
 
 Priority order on conflict: Consistency > Novelty · Usability > Decoration · Real-device usability > Pixel-perfect concept · Coherent app > Beautiful isolated component.
 
-Do / Don't: Do use generous whitespace, obvious hierarchy, cream canvas, rounded components, subtle shadows, conversational copy, default accessibility, focused screens. Don't use gradients everywhere, every brand color on every component, heavy shadows, pure black text, all-coral buttons, card-only screens, mixed icon styles, vanity metrics (Instagram-style), overloaded screens, decoration that competes with content.
+Do / Don't: Do use generous whitespace, obvious hierarchy, cream canvas, rounded components, subtle shadows, conversational copy, default accessibility, focused screens. Don't use gradients everywhere, every brand color on every component, heavy shadows, pure black text, all-coral buttons, card-only screens, mixed icon styles, overloaded screens, decoration that competes with content.
 
 ## 2. Color Tokens
 
@@ -121,7 +119,7 @@ Global: each reusable component has one canonical definition; variants, not copi
 | Pod card | Live space | Anatomy order fixed (below) | 16 | Title H3 | White card; coral "● LIVE" indicator (no blinking) | Live; Default; Loading skeleton |
 | User card | Person summary | Reuse Card + Avatar | 16 | Name Body Medium | White card | Default; Pressed |
 | Chat bubble | Messages | Radius 18; no excessive tails | 18 | Body | Sent: bg #5B7CFA, text #FFFFFF. Received: bg #FFFFFF, text #10233F, border #EEF1F5 | Default |
-| Bottom navigation | Primary nav, 4–5 destinations (e.g. Home, Discover, Pods, Buddies, Profile) | Icons 24; labels 12/600 | n/a | 12/600 | Active icon #5B7CFA; inactive #8794A5; visually quiet | Active; Inactive |
+| Bottom navigation | Primary nav, max 4–5 destinations | Icons 24; labels 12/600 | n/a | 12/600 | Active icon #5B7CFA; inactive #8794A5; visually quiet | Active; Inactive |
 | Bottom sheet | Contextual task; swipe-to-dismiss consistent across sheets | n/a | 24 | n/a | Bg #FFFFFF | Open; Dismissed |
 | Dialog | Confirmation | n/a | 24 (modal) | n/a | Bg #FFFFFF | Default |
 | Top bar | Screen header/back | n/a | n/a | H2/H4 | Navy text | Default |
@@ -132,21 +130,17 @@ Global: each reusable component has one canonical definition; variants, not copi
 
 Pod card anatomy (do not reorder without UX reason): Status → Title → Description → Participant info → Mood/topic metadata → Action. Example: `LIVE NOW · Late Night Talks · 12 people listening · Chill · English`. Pod card answers: what is happening, who is there, what mood/topic, can I join.
 
-Mood chips (example set): 😌 Chill · 🔥 Excited · 😴 Bored · 💬 Talkative · ❤️ Lonely · ✨ Happy.
-
-Profile: show Name, Age, Location (optional), Mood, Languages, Interests. Do not prioritize followers, likes, follower counts, vanity metrics. Avoid Instagram-clone profiles.
+Profile: lightweight layout; avoid Instagram-style profile treatment.
 
 Chat: visually lighter than traditional messaging apps.
 
-Safety UI: actions Report, Block, Mute, Leave, Remove participant; always accessible, discoverable, not threatening. Semantic error red only for serious destructive states.
+Safety UI: safety controls always visible and discoverable, never threatening in tone. Semantic error red only for serious destructive states.
 
 Logo: two smiling overlapping chat bubbles (working concept): Bubble 1 #E94B4B, Bubble 2 #5B7CFA; works in full color, monochrome, app icon, 24px mark; not overly detailed. Optional overlap: warm cream / translucent blend.
 
 Auth screens
 - Phone login hierarchy: Logo → Brand tagline → Headline → Description → Phone input → Get OTP (e.g. `GET OTP →`) → Privacy reassurance → Legal. Cream canvas, subtle blue top-right and coral bottom-left organic shapes, one primary CTA.
 - OTP hierarchy: Back → Logo/brand → "Enter the OTP" → Phone number → OTP inputs → Resend → Verify OTP.
-
-Components required by PRD but not yet specified in this file: see §16.
 
 ## 7. Component States
 
@@ -246,17 +240,3 @@ font.family=Plus Jakarta Sans
 font.size: display36 h1 32 h2 26 h3 22 h4 18 bodyLarge17 body15 label14 caption12
 font.weight: regular400 medium500 semibold600 bold700
 ```
-
-## 16. Cross-Document Status (unresolved, no decisions changed)
-
-PRD components with no definition here yet: host card, status badge (Online/Busy/Offline), diamond balance pill and diamond glyph, rating stars, level badge, persistent top banner, toast/snackbar, segmented tabs, switch, slider, stepper, timeline, progress ring, waveform, camera viewfinder, call controls/in-call overlays, incoming-call overlay, charts/heatmap, list row, date picker, dropdown, upload/attachment picker, accordion (FAQ), countdown, Lottie gift animation.
-
-Design elements with no PRD counterpart: Pods / Pod card, Mood chips/Mood UI, Buddies tab, story surfaces, "Remove participant". See `PRD.md` §16 D1–D3.
-
-Open design issues (facts; decision needed from designer/client):
-- Contrast (computed): #FFFFFF on #5B7CFA 3.68:1; on #E94B4B 3.77:1; #5B7CFA text on cream 3.36:1, on white 3.68:1; #66758A on cream 4.28:1; #8794A5 on white 3.08:1; placeholder #9AA6B5 on white 2.47:1. 16px/700 button text is not WCAG "large text"; PRD NFR targets WCAG AA. Full validation requires manual testing with assistive tech.
-- Plus Jakarta Sans covers Latin, Latin Extended, Cyrillic Extended, Vietnamese; it has no Devanagari. Hindi UI (PRD) and §9 Indic layouts need a paired Indic font; fixed line heights above may clip Indic scripts.
-- Only a light palette is defined; PRD §4.3 requires Light/Dark with system default.
-- Radii 14 (OTP) and 18 (bubble) are outside the radius scale (listed in §5).
-- PRD status colors (Online green, Busy red, Accept green, Decline/End red, yellow low-balance banner, red Confirm Switch) are not mapped to tokens; coral vs error red separation applies.
-- PRD Screen 16 has three bottom-bar CTAs (Message, Voice, Video) vs rule "one primary CTA per screen".

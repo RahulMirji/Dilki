@@ -12,7 +12,7 @@
 
 Conventions: `[OPEN #n]` = unresolved, see §16 (use "Proposed default" until resolved). 💎 = Diamond. Screen IDs are stable (01–68 plus 03A, 09A, 11A, 11B, 13.1, 18.1, 20.1, 24.1). Revision tags ([NEW]/[REV2]) removed; all content retained.
 
-> **Scope note:** This PRD specifies a paid 1-on-1 live interaction platform (users ↔ verified hosters). The source PRD contains no Pods, Mood, Interests, Buddies/Besties, Audio Stories, Home "Live Pods" or mood-based discovery. None are added here. `design.md` references Pods, Mood chips, Buddies and story surfaces. See §16 D1–D3.
+> **Scope note:** This PRD specifies a paid 1-on-1 live interaction platform (users ↔ verified hosters). The source PRD contains no Pods, Mood, Interests, Buddies/Besties, Audio Stories, Home "Live Pods" or mood-based discovery. None are added here. `design.md` (visual system only) still defines Pod card and Mood chip components. See §16.2 D1–D3. All product logic, scope and decisions live in this file; `design.md` covers visuals only.
 
 ---
 
@@ -50,7 +50,8 @@ Conventions: `[OPEN #n]` = unresolved, see §16 (use "Proposed default" until re
 
 ## 2. Core User Loop
 
-- **Brief loop (design.md §1):** FEEL → DISCOVER → TALK → CONNECT → RETURN.
+- **Product idea (from original design doc):** "You came here because you feel something. Frndu helps you find someone who understands it."
+- **Brief loop:** FEEL → DISCOVER → TALK → CONNECT → RETURN.
 - **Loop in this PRD:** Discover (feed / Quick Match / favorites push) → Call → Rate → Add Friend / Favorite → Presence push when host online → Return.
 - No mapping between the two is defined in source. [OPEN D4]
 
@@ -983,7 +984,7 @@ Source PRD defines **v1 = all content in this document** (target Q1 2027). It de
 | Compliance | 18+ enforcement; DPDP (India)/GDPR; Apple/Google payments policy; RBI/PAN for payouts; TCS/TDS handling; content regulations; recorded consent for terms/privacy |
 | Observability | Structured logs; distributed tracing; call-quality metrics (MOS, packet loss, RTT); billing anomaly alerts; crash reporting |
 | Localization | Hindi/English; RTL-ready; locale-aware currency |
-| Accessibility | WCAG AA contrast; screen-reader support (see design.md §10, §16) |
+| Accessibility | WCAG AA contrast; screen-reader support (visual rules in design.md §10; open contrast issues in §16.3) |
 | Auth | JWT access (15 min) + rotating refresh (30 days); device binding |
 
 **QA focus areas**
@@ -1127,12 +1128,24 @@ Source PRD defines **v1 = all content in this document** (target Q1 2027). It de
 
 | # | Conflict | Where | Status |
 |---|---|---|---|
-| D1 | `design.md` defines Pods (Pod card, LIVE indicator, Pods tab, "Remove participant"). PRD has no Pods, and live-streaming rooms/group calls are a v1 non-goal | design §6, §13; PRD §12 | Decision needed |
-| D2 | `design.md` makes Mood a core primitive (Mood chips, mood-first). PRD has no mood, interests, or mood-based discovery | design §1, §6 | Decision needed |
-| D3 | `design.md` references Buddies tab, story surfaces, profile Interests. PRD has no Buddies/Besties, Audio Stories, or interests. "Friends/Favorites" (43) are the nearest PRD concept | design §6 | Decision needed |
+| D1 | `design.md` defines Pod card, LIVE indicator and Pod anatomy. PRD has no Pods, and live-streaming rooms/group calls are a v1 non-goal. Original design doc also listed "Remove participant" as a safety action | design §6 (Pod card, Live indicator); PRD §12 | Decision needed |
+| D2 | `design.md` defines Mood chips; original design doc called Mood a core primitive ("mood-first"), with example moods Chill, Excited, Bored, Talkative, Lonely, Happy. PRD has no mood, interests, or mood-based discovery | design §6 (Mood chip) | Decision needed |
+| D3 | Original design doc's nav example was Home, Discover, Pods, Buddies, Profile, plus story surfaces and profile fields Name, Age, Location (optional), Mood, Languages, Interests. PRD has no Buddies/Besties, Audio Stories, or interests. Nearest PRD concept: Friends/Favorites (43). PRD tabs are in §7.1 | archive/design.full.md §21, §32 | Decision needed |
 | D4 | Core loop FEEL → DISCOVER → TALK → CONNECT → RETURN has no mapping to PRD flows | §2 | Decision needed |
 | D5 | PRD §7.1 requires Light/Dark; `design.md` defines a light palette only | §7.1; design §2 | Decision needed |
-| D6 | `design.md` says avoid followers/vanity metrics; PRD has follower count (16), Followers (54), Top supporter, Leaderboard (11B), Levels (53) | design §6; PRD §7.4, §7.7 | Decision needed |
+| D6 | Original design doc said do not prioritize followers, likes, follower counts, vanity metrics. PRD has follower count (16), Followers (54), Top supporter, Leaderboard (11B), Levels (53) | archive/design.full.md §32; PRD §7.4, §7.7 | Decision needed |
 | D7 | Enum gaps: `User.status` lacks `SUSPENDED`, `UNDERAGE_BLOCKED`; `LedgerEntry.type` lacks `REFERRAL` | §14 | Add to schema |
 
-Design-side open issues (contrast, Indic font coverage, radii, status colors, CTA count on 16) are listed in `design.md` §16.
+### 16.3 Design-system gaps and open issues (moved from design.md)
+
+Components the PRD needs that `design.md` does not define yet: host card, status badge (Online/Busy/Offline), diamond balance pill and diamond glyph, rating stars, level badge, persistent top banner, toast/snackbar, segmented tabs, switch, slider, stepper, timeline, progress ring, waveform, camera viewfinder, call controls and in-call overlays, incoming-call overlay, charts/heatmap, list row, date picker, dropdown, upload/attachment picker, accordion (FAQ), countdown, Lottie gift animation.
+
+Design elements with no PRD counterpart: Pod card, Mood chip, Live indicator, Bottom-nav example tabs (see D1–D3).
+
+Open issues (facts; decision needed from designer/client; nothing changed):
+- **Contrast (computed):** #FFFFFF on #5B7CFA 3.68:1; on #E94B4B 3.77:1; #5B7CFA text on cream 3.36:1, on white 3.68:1; #66758A on cream 4.28:1; #8794A5 on white 3.08:1; placeholder #9AA6B5 on white 2.47:1. 16px/700 button text is not WCAG "large text"; §13 targets WCAG AA. Full validation requires manual testing with assistive tech.
+- **Fonts:** Plus Jakarta Sans covers Latin, Latin Extended, Cyrillic Extended and Vietnamese; it has no Devanagari. Hindi UI needs a paired Indic font; fixed line heights in design.md §3 may clip Indic scripts.
+- **Theme:** only a light palette is defined (see D5).
+- **Radii:** 14 (OTP) and 18 (chat bubble) are outside the radius scale (documented in design.md §5).
+- **Status colors:** Online green, Busy red, Accept green, Decline/End red, yellow low-balance banner and red Confirm Switch are not mapped to tokens; coral vs error red must stay distinguishable.
+- **CTA count:** Screen 16 has three bottom-bar CTAs (Message, Voice, Video) vs design rule "one primary CTA per screen".
