@@ -4,7 +4,7 @@
 |---|---|
 | Product | Frndu |
 | Source date / status | 2026-10-05 / Under Review |
-| Target release | Q1 2027 |
+| Target release | Launch before 2027-01-01 (Q1 phase). Q2: Jan–Mar 2027. Q3: Apr–Jun 2027. Phases locked in `launch_phase.md` |
 | Platforms | Android, iOS; backend REST + WebSocket + WebRTC |
 | UI languages | Hindi, English (i18n-extensible) |
 | Owner / audience | Product / Mobile, Backend, DevOps, QA, Design, Trust & Safety, Finance |
@@ -70,157 +70,184 @@ Permission rules
 - Hoster may switch to "Explore as User" where applicable [OPEN #9]. Hoster → user reversion has a 30-day cooldown (Screens 37, 55).
 - Gender stored immutable `MALE | FEMALE` after Screen 04 confirmation; change only via support/admin override with audit log.
 
-## 4. MVP Features
+## 4. MVP Features (by build phase)
 
-All of the following are v1 scope (see §12).
-- Phone OTP auth, gender, role select, basic profile, permissions primer, account restore.
-- Host verification (video/voice), host languages, pending/result, tutorial + terms, leaderboard.
-- Feed, filters, Quick Match (mode picker + radar), host profile, favorites/friends, notification center, user call history.
-- Voice/video calls with server-authoritative billing, voice→video upgrade, gifts, low-balance top-up, call summary + rating.
-- Host dashboard, availability (channels, schedule, DND), host call history, rate/profile config, reviews, levels, followers.
-- Chat (free quota, paid messages, contact masking, requests, images, voice notes).
-- Wallet/store, payment results, billing disputes, host earnings/analytics, KYC, withdrawals, documents.
-- Role conversion and reversion.
-- Trust & safety: in-call moderation, report/block, strikes, suspension/appeal, safety center, my reports.
-- Settings, privacy/devices, change phone, notification preferences, about.
-- Support (FAQ, tickets), system states, legal viewer.
-- Growth: banners, Refer & Earn, promo codes, first-recharge offer.
-- Admin back-office (A1–A13).
+Phases are locked in `launch_phase.md` (2026-10-07). **Build only the screens assigned to the current phase** (§5). Specs for later phases stay in this file for planning; entry points to unbuilt screens are hidden until those screens ship.
+
+| Phase | Window | Objective | Screens |
+|---|---|---|---|
+| Q1 | Oct 7 – Dec 31, 2026 | Launch: safe, billable core loop (sign up → verify host → find host → call → pay → rate → return) | 51 |
+| Q2 | Jan 1 – Mar 31, 2027 | Retention and monetization | 9 |
+| Q3 | Apr 1 – Jun 30, 2027 | Growth, trust depth, host tooling, automation | 16 |
+
+**Q1 features**
+- Phone OTP auth, 18+ DOB gate, gender, role select, profile, permissions primer, account deletion + restore.
+- Host video verification, host languages, pending/result, tutorial + terms.
+- Feed, filters, Quick Match (mode picker + radar), host profile, voice/video calls, per-minute billing, low-balance top-up, call summary with rating, Add Friend / Add to Favorites (data stored).
+- Host dashboard, host call history, rate/profile config.
+- Text chat (free quota, paid messages, contact masking, requests, mute).
+- Wallet/store with in-app purchases, payment results, transaction history, host earnings wallet, withdrawal setup/confirm/history, KYC status. Payouts, KYC review, disputes, support and appeals are manual.
+- Safety: in-call moderation, report/block, blocked users, strikes, suspension, Safety Center.
+- Settings (basic), notification preferences (basic), About, system states, legal viewer, help center (static FAQ + contact).
+- Admin: A1 (basic), A2 (video queue), A4, A5, A7 (manual), A9, A13.
+
+**Q2 features:** Favorites & Friends list with presence push, Notification Center, user call history, female "Become a hoster", host reviews page, voice verification track, gifts, voice→video upgrade (user requests, host accepts). Infra stage 2. Gift catalog in A9.
+
+**Q3 features:** billing disputes, earnings analytics, first-recharge offer and promo codes, purchases and documents tabs, appeals, My Reports, support tickets, banner detail, Refer & Earn, leaderboard, levels, followers, schedule/DND, chat images and voice notes with media viewer, male host program, role reversion, privacy & devices with data export, change phone. Admin: A3, A6, A8, A10, A11, A12; automated KYC and payouts.
 
 ## 5. Screen Inventory
 
-Format: ID · Screen · Purpose · Key components · Primary actions.
+Format: ID · Phase · Screen · Purpose · Key components · Primary actions. **Phase** = quarter in which the screen is built (Q1 = launch; see §4 and `launch_phase.md`).
 
 ### A. Onboarding, Auth, Role
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 01 | Splash & Welcome | Resolve auth state, language, legal | Logo, tagline, Lottie bg (≤1 MB), language icon, ToS/Privacy links | Get Started; change language |
-| 02 | Phone Input | Capture phone | Phone field, country picker (auto-detect), privacy text | Send Verification Code |
-| 03 | SMS OTP | Verify phone | 6 boxes, Change Number link, Resend (60 s) | Verify; Resend |
-| 03A | Account Restore | Cancel deletion in grace | Header, X days left, deletion date, summary card (balance, host status, pending withdrawals), forfeiture warning | Restore My Account; Continue with Deletion; Contact Support |
-| 04 | Gender | Set immutable gender | Male/Female cards, permanent badge, confirm dialog | Select; Confirm |
-| 05 | Female Role Select | Choose role | Explore as User / Become a Host & Earn cards | Choose |
-| 06 | Basic Profile | Create profile | Avatar + 1:1 crop, nickname, DOB picker, language chips, collapsible referral field; Under-18 blocked state | Complete Setup |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 01 | Q1 | Splash & Welcome | Resolve auth state, language, legal | Logo, tagline, Lottie bg (≤1 MB), language icon, ToS/Privacy links | Get Started; change language |
+| 02 | Q1 | Phone Input | Capture phone | Phone field, country picker (auto-detect), privacy text | Send Verification Code |
+| 03 | Q1 | SMS OTP | Verify phone | 6 boxes, Change Number link, Resend (60 s) | Verify; Resend |
+| 03A | Q1 | Account Restore | Cancel deletion in grace | Header, X days left, deletion date, summary card (balance, host status, pending withdrawals), forfeiture warning | Restore My Account; Continue with Deletion; Contact Support |
+| 04 | Q1 | Gender | Set immutable gender | Male/Female cards, permanent badge, confirm dialog | Select; Confirm |
+| 05 | Q1 | Female Role Select | Choose role | Explore as User / Become a Host & Earn cards | Choose |
+| 06 | Q1 | Basic Profile | Create profile | Avatar + 1:1 crop, nickname, DOB picker, language chips, collapsible referral field; Under-18 blocked state | Complete Setup |
 
 ### B. Host Verification
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 07 | Verification Method | Pick track | Video (Fast Track) and Voice cards | Proceed |
-| 08 | Video Verification | 15 s liveness recording | Circular viewfinder, 15 s ring, prompt bar | Start; Retake; Submit |
-| 09 | Voice Verification | Script recording | Randomized 3-sentence script card, waveform, playback | Record; Retake; Submit |
-| 09A | Host Languages | Capture host languages | Searchable multi-select chips | Continue |
-| 10 | Verification Pending | Await review | Clock art, ETA, persistent banner | Explore as Guest User |
-| 11 | Verification Result | Approved / Rejected | Confetti, reason-code banner | Launch Host Dashboard; Re-apply |
-| 11A | Host Tutorial & Terms | Guidelines + consent | Video player (≥90% to unlock), T&C checkbox | Proceed to Dashboard |
-| 11B | Leaderboard Hub | Earnings ranking | Daily/Weekly/Monthly tabs, ranked list, sticky own-rank pill | View; opt out |
-| 12 | Permissions Primer | Camera, mic, notifications | Explainer modal | Grant Permissions; Not now |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 07 | Q1 | Verification Method | Pick track | Video (Fast Track) and Voice cards | Proceed |
+| 08 | Q1 | Video Verification | 15 s liveness recording | Circular viewfinder, 15 s ring, prompt bar | Start; Retake; Submit |
+| 09 | Q2 | Voice Verification | Script recording | Randomized 3-sentence script card, waveform, playback | Record; Retake; Submit |
+| 09A | Q1 | Host Languages | Capture host languages | Searchable multi-select chips | Continue |
+| 10 | Q1 | Verification Pending | Await review | Clock art, ETA, persistent banner | Explore as Guest User |
+| 11 | Q1 | Verification Result | Approved / Rejected | Confetti, reason-code banner | Launch Host Dashboard; Re-apply |
+| 11A | Q1 | Host Tutorial & Terms | Guidelines + consent | Video player (≥90% to unlock), T&C checkbox | Proceed to Dashboard |
+| 11B | Q3 | Leaderboard Hub | Earnings ranking | Daily/Weekly/Monthly tabs, ranked list, sticky own-rank pill | View; opt out |
+| 12 | Q1 | Permissions Primer | Camera, mic, notifications | Explainer modal | Grant Permissions; Not now |
 
 ### C. User Core
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 13 | Home Feed | Discover hosts | Header (avatar, 💎 pill, +, bell), banner carousel, category tabs, 2-col host grid, Favorites row, Quick Match FAB | Open host; recharge; Quick Match; bell |
-| 13.1 | Quick Match Picker | Choose Voice/Video | Bottom sheet, 2 mode cards, "Match my languages first" toggle, balance hint | Start Matching |
-| 14 | Filter & Search | Narrow hosts | Call mode, language, price slider, rating, search, recents | Apply; Reset |
-| 15 | Matching Radar | Random match wait | Sonar animation, mode badge | Cancel Match |
-| 16 | Host Public Profile | Evaluate host | Gallery, intro reel, Host ID, badge, bio, age, languages, talk time, followers, rating, pricing cards, reviews | Send Message; Voice Call; Video Call; Favorite |
-| 17 | Outbound Ringing | Caller wait | Blurred host photo, mode badge, billing reminder | Cancel / Hang Up |
-| 43 | Favorites & Friends | Manage lists | Favorites/Friends tabs, search, rows with status, bell toggle | Call/Chat; remove; notify toggle |
-| 44 | Notification Center | In-app inbox | Filter chips, grouped list | Open item; Mark all read |
-| 45 | User Call History | Call log | Filter chips, rows, bill detail | Call again; Chat; Favorite; Report charge |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 13 | Q1 | Home Feed | Discover hosts | Header (avatar, 💎 pill, +, bell), banner carousel, category tabs, 2-col host grid, Favorites row, Quick Match FAB | Open host; recharge; Quick Match; bell |
+| 13.1 | Q1 | Quick Match Picker | Choose Voice/Video | Bottom sheet, 2 mode cards, "Match my languages first" toggle, balance hint | Start Matching |
+| 14 | Q1 | Filter & Search | Narrow hosts | Call mode, language, price slider, rating, search, recents | Apply; Reset |
+| 15 | Q1 | Matching Radar | Random match wait | Sonar animation, mode badge | Cancel Match |
+| 16 | Q1 | Host Public Profile | Evaluate host | Gallery, intro reel, Host ID, badge, bio, age, languages, talk time, followers, rating, pricing cards, reviews | Send Message; Voice Call; Video Call; Favorite |
+| 17 | Q1 | Outbound Ringing | Caller wait | Blurred host photo, mode badge, billing reminder | Cancel / Hang Up |
+| 43 | Q2 | Favorites & Friends | Manage lists | Favorites/Friends tabs, search, rows with status, bell toggle | Call/Chat; remove; notify toggle |
+| 44 | Q2 | Notification Center | In-app inbox | Filter chips, grouped list | Open item; Mark all read |
+| 45 | Q2 | User Call History | Call log | Filter chips, rows, bill detail | Call again; Chat; Favorite; Report charge |
 
 ### D. Real-Time Communication
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 18 | Incoming Call (Host) | Accept/decline | Caller card, level/recharge badge, type tag, 30 s countdown | Swipe Accept; Decline |
-| 18.1 | Upgrade Request Modal | Host consents to video | Modal, video rate, est. net earnings, 15 s ring | Accept; Decline |
-| 19 | Video Call | Active video | Remote video, PiP, duration + 💎 ticker pills, toolbar | Mute; flip; video off; End; Gift; Chat; Report/Block |
-| 20 | Voice Call | Active voice | Avatars, waveforms, timer, ticker | Speaker; Mute; Gift; End; Request Video |
-| 20.1 | Upgrade Pending (User) | Await host | Inline overlay, 15 s ring, new rate | Cancel request |
-| 21 | Gift Sheet | Send gift | Tabbed gift grid, balance, Quick Buy | Send gift |
-| 22 | Low Balance Drawer | Quick top-up | Yellow banner, micro-bundle modal | Buy |
-| 23 | Call Ended & Summary | Wrap-up | Metrics, 1–5 stars, compliment tags, text, Add Friend/Favorite (user); earnings (host) | Rate; Add Friend; Add to Favorites; Report charge |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 18 | Q1 | Incoming Call (Host) | Accept/decline | Caller card, level/recharge badge, type tag, 30 s countdown | Swipe Accept; Decline |
+| 18.1 | Q2 | Upgrade Request Modal | Host consents to video | Modal, video rate, est. net earnings, 15 s ring | Accept; Decline |
+| 19 | Q1 | Video Call | Active video | Remote video, PiP, duration + 💎 ticker pills, toolbar | Mute; flip; video off; End; Gift; Chat; Report/Block |
+| 20 | Q1 | Voice Call | Active voice | Avatars, waveforms, timer, ticker | Speaker; Mute; Gift; End; Request Video |
+| 20.1 | Q2 | Upgrade Pending (User) | Await host | Inline overlay, 15 s ring, new rate | Cancel request |
+| 21 | Q2 | Gift Sheet | Send gift | Tabbed gift grid, balance, Quick Buy | Send gift |
+| 22 | Q1 | Low Balance Drawer | Quick top-up | Yellow banner, micro-bundle modal | Buy |
+| 23 | Q1 | Call Ended & Summary | Wrap-up | Metrics, 1–5 stars, compliment tags, text, Add Friend/Favorite (user); earnings (host) | Rate; Add Friend; Add to Favorites; Report charge |
 
 ### E. Host Management
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 24 | Host Dashboard | Availability hub | Online master toggle, Voice/Video/Chat switches, today's summary, health indicator, quick links row, bell | Toggle online/channels |
-| 24.1 | Schedule & DND | Availability planning | DND chips, weekly schedule (≤3 slots/day), toggles | Save |
-| 25 | Host Call History | Earnings log | Filters All/Answered/Missed/Rejected, cards, date range | Open detail |
-| 26 | Host Profile & Rates | Edit profile | Cover uploader, intro audio recorder, greeting, languages editor, rate sliders | Save |
-| 52 | Reviews & Ratings | See feedback | Average, distribution bars, tag counts, review list | Filter/sort; Report review |
-| 53 | Levels & Benefits | Level info | Badge, progress bar, ladder, requirements, history | View |
-| 54 | Followers | Follower list | Count, search, rows, Top supporter badge | Block; Report |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 24 | Q1 | Host Dashboard | Availability hub | Online master toggle, Voice/Video/Chat switches, today's summary, health indicator, quick links row, bell | Toggle online/channels |
+| 24.1 | Q3 | Schedule & DND | Availability planning | DND chips, weekly schedule (≤3 slots/day), toggles | Save |
+| 25 | Q1 | Host Call History | Earnings log | Filters All/Answered/Missed/Rejected, cards, date range | Open detail |
+| 26 | Q1 | Host Profile & Rates | Edit profile | Cover uploader, intro audio recorder, greeting, languages editor, rate sliders | Save |
+| 52 | Q2 | Reviews & Ratings | See feedback | Average, distribution bars, tag counts, review list | Filter/sort; Report review |
+| 53 | Q3 | Levels & Benefits | Level info | Badge, progress bar, ladder, requirements, history | View |
+| 54 | Q3 | Followers | Follower list | Count, search, rows, Top supporter badge | Block; Report |
 
 ### F. Messaging
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 27 | Chat List & Inbox | Conversations | Search, list, tabs Chats/Requests/System Notices | Open; mute/delete; Accept/Decline request |
-| 28 | Chat Conversation | 1-on-1 chat | Header, quota banner, bubbles, attachment menu (photo, voice note), delivery states, overflow menu | Send; attach; record |
-| 29 | Media Viewer & Voice Player | View media | Pinch-zoom viewer, voice bubble (waveform, play, scrub) | Play; zoom |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 27 | Q1 | Chat List & Inbox | Conversations | Search, list, tabs Chats/Requests/System Notices | Open; mute/delete; Accept/Decline request |
+| 28 | Q1 | Chat Conversation | 1-on-1 chat | Header, quota banner, bubbles, attachment menu (photo, voice note), delivery states, overflow menu | Send; attach; record |
+| 29 | Q3 | Media Viewer & Voice Player | View media | Pinch-zoom viewer, voice bubble (waveform, play, scrub) | Play; zoom |
 
 ### G. Wallet, Currency, Payouts
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 30 | Recharge Store | Buy 💎 | Balance header, bundles, first-recharge ribbon, promo field, payment methods | Purchase; Apply promo |
-| 31 | Transaction History | Ledger | Tabs All/Purchases, filters, receipt detail | Filter; export; Check status |
-| 32 | Host Earnings Wallet | Payout wallet | Available, lifetime, fiat estimate, commission card, KYC chip | Request Cash Out |
-| 33 | Withdrawal Setup | Payout method | Methods, fields, PAN | Submit |
-| 34 | Withdrawal Confirm | Request payout | Amount, fiat, fee, net, re-auth | Confirm Withdrawal |
-| 35 | Withdrawal History | Track payouts | Status pills, Documents tab | View; Download |
-| 48 | Payment Result | Payment outcome | Success/Pending/Failed/Cancelled states | Continue; Check status; Try again |
-| 49 | Report a Charge | Billing dispute | Call summary + billing ticks, reason list, comment, screenshots (≤3) | Submit |
-| 50 | Earnings Analytics | Income breakdown | Period selector, KPI cards, stacked chart, source table, top callers, peak-hours heatmap, Gifts Received tab | Change period; export |
-| 51 | KYC Status | KYC progress | Stepper, status per item, masked data, timeline | Complete KYC; Re-upload |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 30 | Q1 | Recharge Store | Buy 💎 | Balance header, bundles, first-recharge ribbon, promo field, payment methods | Purchase; Apply promo |
+| 31 | Q1 | Transaction History | Ledger | Tabs All/Purchases, filters, receipt detail | Filter; export; Check status |
+| 32 | Q1 | Host Earnings Wallet | Payout wallet | Available, lifetime, fiat estimate, commission card, KYC chip | Request Cash Out |
+| 33 | Q1 | Withdrawal Setup | Payout method | Methods, fields, PAN | Submit |
+| 34 | Q1 | Withdrawal Confirm | Request payout | Amount, fiat, fee, net, re-auth | Confirm Withdrawal |
+| 35 | Q1 | Withdrawal History | Track payouts | Status pills, Documents tab | View; Download |
+| 48 | Q1 | Payment Result | Payment outcome | Success/Pending/Failed/Cancelled states | Continue; Check status; Try again |
+| 49 | Q3 | Report a Charge | Billing dispute | Call summary + billing ticks, reason list, comment, screenshots (≤3) | Submit |
+| 50 | Q3 | Earnings Analytics | Income breakdown | Period selector, KPI cards, stacked chart, source table, top callers, peak-hours heatmap, Gifts Received tab | Change period; export |
+| 51 | Q1 | KYC Status | KYC progress | Stepper, status per item, masked data, timeline | Complete KYC; Re-upload |
 
 ### H. Role Conversion
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 36 | Become a Hoster (Female) | Conversion entry | Benefits, income calculator | Start Hoster Verification |
-| 37 | Male Host Application | Eligibility + apply | Tenure meter, rating gauge, violation-free check | Apply for Male Host Review |
-| 55 | Hoster → Normal User | Reversion | Warning card, cooldown text, checklist, survey, OTP | Confirm Switch |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 36 | Q2 | Become a Hoster (Female) | Conversion entry | Benefits, income calculator | Start Hoster Verification |
+| 37 | Q3 | Male Host Application | Eligibility + apply | Tenure meter, rating gauge, violation-free check | Apply for Male Host Review |
+| 55 | Q3 | Hoster → Normal User | Reversion | Warning card, cooldown text, checklist, survey, OTP | Confirm Switch |
 
 ### I. Trust, Safety, Settings
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 38 | In-Call Moderation Overlay | Policy warning | Blurred remote video, notice | Dismiss/acknowledge |
-| 39 | Report Bottom Sheet | Report user | Reasons, screenshot, comment | Submit Report & Block |
-| 40 | Profile & Settings | Account hub | Info card, grouped menu | Navigate; Log Out |
-| 41 | Blocked Users | Manage blocks | List, avatar, name | Unblock |
-| 42 | Account Deletion | Delete account | Grace warning, forfeiture notice, re-auth | Permanently Delete Account |
-| 56 | Suspended / Banned & Appeal | Restricted end state | Status, reason, ref ID, appeal form, tracker | Appeal; Contact Support; Log Out |
-| 57 | Strike / Warning Notice | Inform violation | Severity tag, type, consequence, expiry | I Understand; Appeal |
-| 58 | My Reports | Report tracking | List, status chips, timeline | Add info |
-| 59 | Safety Center | Safety education | Tips, protections, report/block links, emergency resources | Report an emergency |
-| 60 | Notification Preferences | Push control | Category toggles, quiet hours, OS banner | Toggle |
-| 61 | Privacy & Security | Privacy + sessions | Active devices, privacy toggles, app lock, permissions, data | Log out device; Download data |
-| 62 | Change Phone Number | Change identity | 3-step OTP flow | Verify |
-| 63 | About & App Info | App details | Version, links, licenses, Grievance Officer | Check for update |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 38 | Q1 | In-Call Moderation Overlay | Policy warning | Blurred remote video, notice | Dismiss/acknowledge |
+| 39 | Q1 | Report Bottom Sheet | Report user | Reasons, screenshot, comment | Submit Report & Block |
+| 40 | Q1 | Profile & Settings | Account hub | Info card, grouped menu | Navigate; Log Out |
+| 41 | Q1 | Blocked Users | Manage blocks | List, avatar, name | Unblock |
+| 42 | Q1 | Account Deletion | Delete account | Grace warning, forfeiture notice, re-auth | Permanently Delete Account |
+| 56 | Q1 | Suspended / Banned & Appeal | Restricted end state | Status, reason, ref ID, appeal form, tracker | Appeal; Contact Support; Log Out |
+| 57 | Q1 | Strike / Warning Notice | Inform violation | Severity tag, type, consequence, expiry | I Understand; Appeal |
+| 58 | Q3 | My Reports | Report tracking | List, status chips, timeline | Add info |
+| 59 | Q1 | Safety Center | Safety education | Tips, protections, report/block links, emergency resources | Report an emergency |
+| 60 | Q1 | Notification Preferences | Push control | Category toggles, quiet hours, OS banner | Toggle |
+| 61 | Q3 | Privacy & Security | Privacy + sessions | Active devices, privacy toggles, app lock, permissions, data | Log out device; Download data |
+| 62 | Q3 | Change Phone Number | Change identity | 3-step OTP flow | Verify |
+| 63 | Q1 | About & App Info | App details | Version, links, licenses, Grievance Officer | Check for update |
 
 ### J. Support, System, Legal
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 64 | Global System States | Offline/Error/Maintenance/Update | Full-screen states, banners | Retry; Update Now |
-| 65 | Help Center | FAQ | Search, categories, accordions | Contact Support |
-| 66 | Contact Support | Create ticket | Category, related item, subject, description, attachments, consent | Submit |
-| 67 | My Tickets | Follow tickets | List, thread, timeline | Reply; Reopen; CSAT |
-| 68 | Legal Viewer | Legal docs | Title, version, language toggle, text size, blocking variant | Accept & Continue |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 64 | Q1 | Global System States | Offline/Error/Maintenance/Update | Full-screen states, banners | Retry; Update Now |
+| 65 | Q1 | Help Center | FAQ | Search, categories, accordions | Contact Support |
+| 66 | Q3 | Contact Support | Create ticket | Category, related item, subject, description, attachments, consent | Submit |
+| 67 | Q3 | My Tickets | Follow tickets | List, thread, timeline | Reply; Reopen; CSAT |
+| 68 | Q1 | Legal Viewer | Legal docs | Title, version, language toggle, text size, blocking variant | Accept & Continue |
 
 ### K. Growth
 
-| ID | Screen | Purpose | Key components | Primary actions |
-|---|---|---|---|---|
-| 46 | Banner Detail | Promotion detail | Hero, title, countdown, terms | CTA per config |
-| 47 | Refer & Earn | Referral | Rewards, code, share link, stats, list | Copy; Share |
+| ID | Phase | Screen | Purpose | Key components | Primary actions |
+|---|---|---|---|---|---|
+| 46 | Q3 | Banner Detail | Promotion detail | Hero, title, countdown, terms | CTA per config |
+| 47 | Q3 | Refer & Earn | Referral | Rewards, code, share link, stats, list | Copy; Share |
+
+### Phase notes: screens built in Q1 with reduced scope
+
+| Screen | Q1 scope | Arrives later |
+|---|---|---|
+| 06 | Referral field shown; code validation inactive | Referral validation with 47 (Q3) |
+| 07 | Video card only | Voice card with 09 (Q2) |
+| 13 | Banners use direct deep links; no Favorites row; no bell | Favorites row (Q2, 43); bell + 44 (Q2); banner detail 46 (Q3) |
+| 16 | Reviews list and heart toggle (favorites data stored) | Favorites list 43 (Q2) |
+| 18, 19, 20 | Accept/decline and call controls only | Gifts 21 and voice→video upgrade 18.1 / 20.1 (Q2) |
+| 23 | Rating, tags, Add Friend, Add to Favorites; no "Report a charge" link | Report a charge 49 (Q3) |
+| 24 | Toggles, summary, quick links to Q1 screens; no Schedule entry | 24.1, 50, 53, 54, 11B (Q3); 52 (Q2) |
+| 27, 28 | Chats, Requests, System Notices; text only, attachment menu hidden | Images and voice notes with 29 (Q3) |
+| 30 | Bundles and payment methods | First-recharge ribbon and promo field (Q3) |
+| 31 | All Transactions tab (Purchases tab optional) | Purchases tab (Q3) |
+| 35 | Withdrawals tab | Documents tab (Q3) |
+| 40, 60 | Menu shows only built destinations; basic categories | Grows as phases ship |
+| 56 | Status, reason, reference ID, contact link | Appeal form and tracker (Q3) |
+| §7.2 presence push | Not built; favorites/friends stored | Q2 |
 
 ## 6. Core User Flows
 
@@ -263,6 +290,8 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 ---
 
 ## 7. Functional Requirements
+
+Build only screens assigned to the current phase (tag after each screen name; see §5). Q2 and Q3 specs are retained for later phases.
 
 ### 7.1 Global Rules & Navigation
 
@@ -326,7 +355,7 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 
 ### 7.3 Auth & Onboarding (01–06, 03A, 12)
 
-**01 Splash**
+**01 Splash** [Q1]
 - Read token from secure storage (Keychain/Keystore); `GET /auth/session`. Valid → `USER` → 13, `HOST` → 24 (last-used mode). Invalid/expired/401 → Get Started → 02.
 - Loading: logo only, max 2 s timeout, then show CTA.
 - Lottie background ≤ 1 MB, pauses on low-power mode. ToS/Privacy open in in-app webview.
@@ -334,7 +363,7 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Status routing: BANNED/SUSPENDED → 56; DELETING → 03A; legal version bump → blocking acceptance via 68; offline/maintenance/force-update/error → 64.
 - Acceptance: cold start to interactive ≤ 2.5 s on mid-tier Android; routing correct for all 4 auth outcomes.
 
-**02 Phone**
+**02 Phone** [Q1]
 - E.164 validation via libphonenumber; strip spaces/dashes; inline error. CTA disabled until valid.
 - Country flag + dial code auto-detected from SIM/locale, overridable; searchable picker.
 - `POST /auth/otp/send {phone}`; SMS gateway; limits: max 5 sends/hour/phone, 10/hour/IP/device fingerprint; exponential backoff.
@@ -342,7 +371,7 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Capture device fingerprint + IP; CAPTCHA/attestation (Play Integrity / App Attest) after suspicious pattern.
 - Advance to 03 only after 2xx send response.
 
-**03 OTP**
+**03 OTP** [Q1]
 - 6-digit boxes; label "Code sent to +XX XXXXX XXXXX" with Change Number link; Resend disabled 60 s with countdown.
 - Android SMS Retriever (no SMS permission); iOS `oneTimeCode`; paste support for 6 digits.
 - `POST /auth/otp/verify`; TTL 5 min; single-use; resend invalidates previous OTP.
@@ -350,24 +379,24 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Timer uses server timestamp (app backgrounding safe).
 - Routing: new → 04; returning → restore session (token pair) and route as 01; BANNED/SUSPENDED → 56; DELETING → 03A; UNDERAGE_BLOCKED → Under-18 state (§8.1).
 
-**03A Account Restore**
+**03A Account Restore** [Q1]
 - Shown when `status = DELETING` (after 03 or token-valid launch): "Your account is scheduled for deletion", X days left, permanent deletion date, summary card (diamond balance, host status, pending withdrawals) with forfeiture warning.
 - Restore → `POST /account/restore`: `status = ACTIVE`, `deletion_requested_at = null`; profile visible; approved hosts return Offline and toggle Online manually; wallet/ledger intact; no extra auth.
 - Continue with Deletion logs out. Contact Support → 66.
 - Max 3 restores per rolling 12 months. Banned accounts cannot restore (→ 56). Grace expired → hard-deleted; phone can register as new user (04).
 - Force-quit mid-flow → shows again next launch. Restore idempotent; other sessions stay valid.
 
-**04 Gender**
+**04 Gender** [Q1]
 - Male/Female cards; badge "Gender cannot be altered once confirmed. Choose carefully."; confirm dialog "Confirm Male/Female? This is permanent."
 - Male → `gender = MALE` → 06. Female → `gender = FEMALE` → 05. Write idempotent and immutable via client APIs.
 - Female hoster verification tracks: voice up to 24 h, video 1–2 h (source text also said "6–24 h" [OPEN #3]); track chosen at 07.
 - Hosters declare video/audio comfort in dashboard/profile (24, 26); only matching call types routed.
 
-**05 Role Select**
+**05 Role Select** [Q1]
 - Explore as User → 06. Become a Host → 07. Stored as `intended_role`; changeable via 36.
 - Back does not reset gender; app killed mid-flow resumes at last completed step (`onboarding_step`, server-side).
 
-**06 Basic Profile**
+**06 Basic Profile** [Q1]
 - Avatar upload with 1:1 crop; JPEG/PNG/WebP; client compresses to ≤ 500 KB, max 1080 px; pre-signed URL upload; server moderation scan (nudity) before approval; rejected → default avatar + re-upload prompt.
 - Nickname ≤ 20 chars; letters, digits, spaces, underscore, Devanagari; profanity/contact-info filter; uniqueness not required.
 - DOB ≥ 18 years computed server-side (UTC date); under-18 → hard block (§8.1) and account flagged. DOB not editable later (support only).
@@ -375,19 +404,19 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - `POST /users/profile` → 12. Fields persisted atomically.
 - Referral code (optional): collapsible "Have a referral code?", 6–10 chars, case-insensitive; validated on blur via `GET /referrals/validate`; invalid/expired/self-referral shows inline error without blocking; auto-filled from referral deep link (47).
 
-**12 Permissions Primer**
+**12 Permissions Primer** [Q1]
 - Modal explains Camera, Microphone, Push Notifications. CTAs: Grant Permissions, Not now.
 - Sequential OS prompts; track granted/denied; denied states handled contextually later (re-prompt before first call with Settings deep link).
 - Android 13+/iOS notification runtime prompt required. App never crashes if any permission denied.
 
 ### 7.4 Host Verification (07–11B)
 
-**07 Method**
+**07 Method** [Q1]
 - Header "Verify Your Identity to Start Hosting"; two selectable cards. Video (Fast Track): SLA 1–2 h; 15 s front-camera recording with live facial gestures. Voice: SLA up to 24 h; 15 s script reading.
 - CTA "Proceed with Selected Method" disabled until chosen. Video → 08; Voice → 09. Store `verification_method`.
 - Entry from 05, 36, 37 (approved male hosts first-time verification [OPEN #10]). If pending/approved verification exists, bypass to 10 or 24.
 
-**08 Video verification**
+**08 Video verification** [Q1]
 - Randomized prompt sequence per attempt (anti-replay), e.g. Look straight → Turn head right → Blink naturally → Smile, timed within 15 s.
 - Capture 720p/30 fps, front camera only; liveness metadata (face detection frames, gesture timestamps, device sensors).
 - Auto-stop at 15.00 s; encrypted upload (TLS + AES-256 at rest) to verification queue; thumbnails never public.
@@ -396,40 +425,40 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Limits: max 5 attempts/day; max 3 rejected applications in 30 days before manual cool-off.
 - Submit → 09A → 10.
 
-**09 Voice verification**
+**09 Voice verification** [Q2]
 - Randomized 3-sentence script (Hindi/English per app language); live waveform; Hold/Tap to Record (configurable); playback; Retake; Submit for Review.
 - Duration min 10 s, max 20 s (target 15 s); ambient noise (SNR) check before enabling Submit; clipping detection.
 - AAC/M4A 44.1 kHz mono, encrypted upload. Errors: too short/long, too noisy, mic denied, upload failure.
 - Submit → 09A → 10.
 
-**09A Host languages**
+**09A Host languages** [Q1]
 - Header "Which languages can you speak?"; searchable server-driven list (Hindi, English, Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Urdu, etc.); multi-select min 1, max 8.
 - Prefilled from 06 (editable); stores `host_languages[]`; used for host card tags, filters (14), ranking; editable in 26.
 - If skipped due to crash, Online toggle blocked until set. Host cannot go Online with 0 languages.
 
-**10 Pending**
+**10 Pending** [Q1]
 - Clock art, "Application Under Review", ETA ("1–2 Hours for Video" / "Within 24 Hours for Voice"), secondary CTA "Explore App as Guest User".
 - Restricted normal-user permissions; calls permitted per policy [OPEN #13]. Persistent banner "Host verification in progress". Push on decision.
 - Admin SLA alerts at 75% of window; escalation on breach.
 - Reopen polls `GET /host/verification/status`; also driven by push + WebSocket.
 
-**11 Result**
+**11 Result** [Q1]
 - Approved: confetti, "Host Mode" badge, CTA "Launch Host Dashboard" → 11A (first time) else 24.
 - Rejected: banner with reason code mapped to copy (poor lighting, script mismatch, liveness failed, face not visible, suspected minor, duplicate account); "Re-apply Now" → 07. Permanent reject (fraud): support contact, no re-apply.
 - Audit: reviewer ID, decision timestamp, reason.
 
-**11A Tutorial & Terms**
+**11A Tutorial & Terms** [Q1]
 - Video tutorial (host guidelines, payout structure, code of conduct, call handling); ≥ 90% watched enables "Accept Terms & Conditions" checkbox; CTA "Proceed to Dashboard".
 - Store `host_terms_version`, `accepted_at`, IP, device. Re-prompt on version bump.
 
-**11B Leaderboard**
+**11B Leaderboard** [Q3]
 - Tabs Daily/Weekly/Monthly; ranked list (avatar, nickname, level badge, total 💎 earned); sticky own-rank pill (rank, 💎 needed for next tier).
 - From net earnings ledger; cached, refresh every 5 min; day boundary IST [OPEN #14]; top-100 + own rank.
 - Hosts may opt out of public listing (shows "Hidden") [recommended]. Entry: Dashboard card/tab.
 
 ### 7.5 Discovery & User Core (13–17, 43, 45)
 
-**13 Home Feed**
+**13 Home Feed** [Q1]
 - Header: avatar, 💎 balance pill, "+" Recharge (→ 30), bell (→ 44, unread badge capped "99+").
 - Banner carousel (server-driven, auto-scroll 4 s); tap → 46 or direct deep link per banner config.
 - Category tabs: Popular, New, Video Hosts, Audio Hosts, Nearby.
@@ -442,20 +471,20 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Acceptance: status changes reflect ≤ 2 s; filters persist for the session.
 - Presence push (favorited/friended host online) deep-links to 16.
 
-**13.1 Quick Match picker (bottom sheet)**
+**13.1 Quick Match picker (bottom sheet)** [Q1]
 - Title "How do you want to talk?"; cards Voice ("from 30 💎/min") and Video ("from 60 💎/min"); hint "Your balance covers about N min"; last choice preselected.
 - Toggle "Match my languages first" (default on). CTA Start Matching; close handle.
 - Balance must cover ≥ 1 min at lowest active rate for mode; else CTA "Recharge to continue" → 30.
 - `POST /match/start` with mode and language preference. If no hosts for a mode, card shows "Few hosts online" (still selectable).
 - Opens < 200 ms; chosen mode always matches Screen 15 badge.
 
-**14 Filter & Search (bottom sheet)**
+**14 Filter & Search (bottom sheet)** [Q1]
 - Filters: Call Mode (All/Video Only/Voice Only), Language (multi), Price slider 30–200 💎/min, Host Rating (4.0+, 4.5+, 4.8+). Search nickname/Host ID. Reset Filters, Apply Filters.
 - Server-side filtering; filter-count badge on icon; recent searches stored locally (max 10).
 - Ranking gating per §7.2 (ratings, active time, retention, net revenue, especially random match). Hosts online often and generating more revenue get larger share of random-call connections.
 - Filters never return hosts that don't support the selected mode.
 
-**15 Matching radar**
+**15 Matching radar** [Q1]
 - Sonar animation, user avatar center, host avatars orbiting; text "Matching with available host…"; mode badge; Cancel Match.
 - `POST /match/start {mode}`; pool = online, unengaged hosts supporting mode; rank per §7.2; invite top candidate; no accept in 30 s (or decline) → next candidate.
 - Target: route to 17 within 10 s; hard timeout 30 s → "No hosts available" with retry.
@@ -463,20 +492,20 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Cancel releases host lock immediately; same-host rematch cooldown 60 s.
 - Atomic lock: a host is never matched to two users simultaneously.
 
-**16 Host public profile**
+**16 Host public profile** [Q1]
 - Photo gallery carousel, short intro video reel, Host ID, verification badge; bio, age, languages, total talk time, follower count, rating summary.
 - Pricing cards Voice (e.g. 40 💎/min), Video (e.g. 80 💎/min), grayed when mode disabled by host.
 - Reviews: ratings breakdown bars 5→1, paginated.
 - Bottom bar: Send Message, Voice Call, Video Call. Call tap checks balance ≥ 1 min; insufficient → 30 (return to profile after purchase). Chat disabled if chat mode off.
 - Overflow: Block/Report. Heart toggle: Add to Favorites [recommended].
 
-**17 Outbound ringing**
+**17 Outbound ringing** [Q1]
 - Full-screen blurred host photo, avatar with pulsing ring, "Calling [Host Name]…", mode badge, billing reminder ("80 💎/min, charged from pickup"), red Cancel/Hang Up.
 - Creates session `RINGING`; push + socket ring to host; 30 s timeout → "Host Unavailable", session `MISSED`, no charge.
 - Accept → WebRTC negotiation → 19/20; billing starts.
 - Edge: host goes busy during ring → immediate fail; user network drop → session cancel; ringtone/vibration on caller side.
 
-**43 Favorites & Friends**
+**43 Favorites & Friends** [Q2]
 - Entry: Profile → Favorites & Friends; Feed row "See all"; heart on 16; after 23.
 - Tabs Favorites · Friends; search; rows: avatar, nickname, verified badge, status (Online/Busy/Offline + last seen), language tags, voice/video rates.
 - Row actions: Voice, Video, Chat (disabled if Offline/Busy or mode disabled); bell toggle "Notify me when online" (default on); overflow Remove, Report, Block.
@@ -486,7 +515,7 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Empty: "No favorites yet. Rate your next call and tap the heart." + CTA to Explore.
 - Bell off blocks pushes for that host only; list reflects status changes ≤ 2 s.
 
-**45 User call history**
+**45 User call history** [Q2]
 - Entry: Profile → Call History; Wallet → "Recent calls". Filter chips All · Voice · Video · Not connected.
 - Rows: host avatar, nickname, mode icon, date/time, duration, 💎 spent, status (Completed, Not answered, Declined, Failed, not charged).
 - Row actions: Call again (respects host status), Chat, Add to Favorites (if not added), Report a charge (→ 49).
@@ -495,49 +524,49 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 
 ### 7.6 Real-Time Communication (18–23)
 
-**18 Incoming call (host)**
+**18 Incoming call (host)** [Q1]
 - Full-screen caller card: user avatar, username, account level/recharge badge, call type tag ("Incoming Video/Voice Call"). Swipe to Accept, Decline.
 - Custom ringtone + vibration; 30 s countdown; auto-decline when unattended; 3 consecutive unhandled → host auto-Offline (notification explains).
 - Delivery: high-priority FCM; CallKit (iOS); full-screen intent (Android); shows on lock screen.
 - Only call types enabled in 24 are routed. Hosts cannot initiate calls.
 - Voice → Video upgrade: user request during active voice call shows host modal (18.1); explicit acceptance required before video streams; decline keeps voice; 15 s timeout = decline; billing switches to video rate from next billing boundary after acceptance [OPEN #12].
 
-**18.1 Upgrade request modal (host)**
+**18.1 Upgrade request modal (host)** [Q2]
 - Modal over voice screen: "[User] wants to switch to video"; video rate and host's estimated net earnings per minute; 15 s countdown ring. Accept (green), Decline (red); no ignore; timeout = decline.
 - Accept → verify camera permission (denied → Settings prompt, auto-decline after 15 s); renegotiate WebRTC with video track; billing per Screen 18 rule.
 - Decline → user toast "Host prefers voice only".
 - Guards: host Video Mode disabled → auto-declined server-side, never shown; max 3 requests per call; 60 s cooldown after any decline.
 - No video frames sent/rendered before explicit acceptance; both parties see consistent mode after dropped connection.
 
-**19 Video call**
+**19 Video call** [Q1]
 - Full-screen remote WebRTC video; movable local PiP (snaps to corners); top pills Call Duration (MM:SS) and 💎 Deduction Ticker ("-80 💎/min").
 - Controls: mic mute, camera flip, video on/off (falls back to audio), End Call. Toolbar: Send Gift, Text Chat drawer toggle, Report/Block shield.
 - Billing per §7.2. Media: WebRTC, adaptive bitrate, TURN fallback; ≤ 400 ms end-to-end target; auto-degrade to audio on poor bandwidth with prompt.
 - Safety: server-side frame sampling for moderation (38); screen-recording detection warning where OS allows.
 - Edge: PSTN call interrupts → hold; backgrounded → audio continues, video paused; reconnect window 10 s.
 
-**20 Voice call**
+**20 Voice call** [Q1]
 - Host and user avatars, animated waveforms, elapsed timer, 💎 ticker. Controls: Speakerphone, Mute, Gift, End Call; "Request Video" (user only) → 20.1.
 - Bluetooth/wired headset support; proximity sensor screen-off.
 
-**20.1 Upgrade pending (user)**
+**20.1 Upgrade pending (user)** [Q2]
 - Inline overlay "Asking [Host] to switch to video…", 15 s ring, new rate ("Video: 80 💎/min"). Cancel request.
 - Balance < 1 min of video rate → request blocked, Recharge prompt (22 drawer).
 - Voice billing unchanged until host accepts. Accepted → transition to 19. Declined/timeout → toast; Request Video disabled 60 s.
 - Never charged video rate before acceptance; cancel clears host modal immediately.
 
-**21 Gift sheet**
+**21 Gift sheet** [Q2]
 - Tabbed animated gift grid (e.g. Rose 10, Heart 50, Crown 500, Sports Car 2,000 💎); current balance; "Quick Buy" (→ 22 / 30).
 - Tap gift → confirm if ≥ 500 💎 → instant deduction → Lottie animation on both sides → credit host ledger net of commission → ledger type `GIFT`.
 - Insufficient balance disables gift and surfaces Quick Buy; animations cached; combo x2, x5.
 - Atomic debit/credit; no gift without sufficient balance under race conditions.
 
-**22 Low balance drawer**
+**22 Low balance drawer** [Q1]
 - Yellow banner when remaining balance < 2 min of talk time; modal sheet with 1-tap micro-bundles (e.g. 50 💎 for $0.49).
 - Call continues during purchase; success updates balance via socket. Balance 0 and no top-up in 15 s grace → clean disconnect with summary.
 - Pending UPI extends grace up to 30 s [recommended]; failed payment shows inline error.
 
-**23 Call ended & summary**
+**23 Call ended & summary** [Q1]
 - User: total duration, 💎 spent; 1–5 star rating; compliment tags ("Friendly", "Great Voice", "Polite"); optional text; required always-visible "Add Friend" and "Add to Favorites" buttons on wrap-up modal.
 - Host: duration, gross 💎 earned, commission %, net 💎 credited.
 - `POST /calls/{id}/rating`; favorites/friends feed presence pushes; skip allowed; rating prompt only for calls ≥ 30 s.
@@ -546,14 +575,14 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 
 ### 7.7 Host Management (24–26, 52–54)
 
-**24 Host dashboard**
+**24 Host dashboard** [Q1]
 - Master toggle Online/Offline (green/gray). Channel switches: Voice Mode, Video Mode, Chat Mode. Host declares comfort with video, audio or both; only matching call types connect.
 - Today's summary: 💎 earned, completed calls, talk time (hrs/mins), missed calls. Status indicator "Go Live / Ready" with connection health (network quality, mic/camera status).
 - Cannot go Online if both Voice and Video are disabled. Chat-only Online [OPEN #11]. Pre-online checks: permissions granted, languages set, terms accepted.
 - Auto-offline after 3 missed calls; app kill → offline after heartbeat timeout.
 - Quick links: Reviews (52), Levels (53), Followers (54), Earnings Analytics (50), Leaderboard (11B); bell → 44; "Schedule" → 24.1.
 
-**24.1 Schedule & DND (bottom sheet)**
+**24.1 Schedule & DND (bottom sheet)** [Q3]
 - Do Not Disturb chips: 30 min, 1 hour, 2 hours, Until tomorrow. Weekly schedule: Mon–Sun rows, up to 3 slots/day, device timezone shown.
 - Toggles: "Use schedule"; "Remind me when a slot starts" (default on); "Auto go Online at slot start" (default off). Save.
 - DND sets host Offline immediately, shows countdown banner, ends automatically (no auto-Online; "Ready to go Online?" push).
@@ -561,43 +590,43 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Validation: slots cannot overlap; min 30 min; max 16 h/day; changes apply from next slot.
 - Active calls are never cut by schedule or DND; DND survives app restart.
 
-**25 Host call history**
+**25 Host call history** [Q1]
 - Filters All, Answered, Missed, Rejected; date-range filter. Card: caller username, avatar, timestamp, duration, 💎 earned, call type icon.
 - Paginated; pull-to-refresh; detail: gross, commission, net, gifts.
 
-**26 Host profile & rates**
+**26 Host profile & rates** [Q1]
 - Edit mode: cover photo uploader; intro audio snippet recorder; greeting text editor; languages editor.
 - Rate sliders: Voice 30–80 💎/min, Video 60–150 💎/min (bounded by platform price bands; may vary by host level).
 - Rate changes apply to new calls only; max 1 change per hour; all media moderated before publishing.
 
-**52 Reviews & ratings**
+**52 Reviews & ratings** [Q2]
 - Entry: Dashboard quick link; Host Profile (self view). Large average rating, total reviews, distribution bars 5★→1★, compliment-tag counts; list: reviewer nickname + level badge, stars, tags, text, date.
 - Filters All, 5★…1★, With comments; sort Recent / Lowest first.
 - Hosts cannot edit/delete reviews. "Report review" (abusive/false/contains contact info) → moderation queue. Contact details in review text masked.
 - Recent reviews weighted higher in ranking; ratings ≤ 2 trigger tips notification in 44. No public reply in v1 [OPEN #27].
 - Privacy: reviewer shown by nickname only (no phone, no spend). Average equals value used by 13/16; review appears within 1 min of submission after review window.
 
-**53 Levels & benefits**
+**53 Levels & benefits** [Q3]
 - Entry: Dashboard level badge; 11B rank pill; Screen 32. Current badge + progress bar; ladder with perks (names configurable, e.g. Bronze → Silver → Gold → Platinum → Diamond); requirements table; "How to level up" tips; level history.
 - Inputs: rolling 30-day net 💎 earned, average rating, answer rate, violation-free status.
 - Perks (configurable): ranking boost multiplier (§7.2), price-band ceiling (26), commission tier [OPEN #22], priority payout, profile badge.
 - Evaluated daily 00:00 IST; promotion immediate, demotion after 7-day grace; strikes cap max level; commission/band changes apply to new earnings only; thresholds in remote config.
 - Level shown equals badge in feeds and leaderboard; progress % reconciles with ledger.
 
-**54 Followers**
+**54 Followers** [Q3]
 - Entry: Dashboard quick link; Host Profile follower count. Count header; searchable list: avatar, nickname, level badge, online status, last interaction; "Top supporter" badge for top 10% by lifetime spend (amounts never shown).
 - Actions: Block, Report. Hosts cannot initiate calls; host-initiated chat with follower [OPEN #27].
 - Users can hide themselves in 61; hidden followers still count and get pushes; list shows "+N private". `GET /host/followers` cursor-paginated; unfollows not notified.
 
 ### 7.8 Messaging & Chat (27–29)
 
-**27 Chat list & inbox**
+**27 Chat list & inbox** [Q1]
 - Search bar; conversation list: avatar, verified host badge, last message preview, timestamp, unread badge. Segmented tabs: Chats · Requests (count badge) · System Notices (announcements, recharge credits, verification updates).
 - Realtime via socket; swipe to mute/delete; blocked users hidden.
 - Chat Requests (host side): a request is the first message from a user with no existing thread. Row: user avatar, level/recharge badge, first-message preview (contact details masked), time. Actions: Accept (moves to Chats, unlocks replies), Decline (removed silently, user not notified), Block, Report. Auto-expire after 7 days.
 - Hosts with Chat Mode disabled receive no requests; users see "This host isn't accepting messages". User side shows thread with "Message sent. Waiting for [Host]" until accepted. Free-quota and paid rules of 28 apply; paid messages on decline [OPEN #19].
 
-**28 Conversation**
+**28 Conversation** [Q1]
 - Header: contact avatar, name, online dot, direct call buttons (users only). Quota banner "X of N free daily messages remaining today". Bubbles: text, emojis, media.
 - Pricing: first 10 messages per user-host pair per UTC calendar day free. From message 11: user charged ₹0.30 (or 💎 equivalent) per text; host earns ₹0.03 per received message [OPEN #2: banner says 3, logic says 10].
 - Contact masking: server-side, before delivery, redacts phone numbers/emails/social handles → "XXXXXXXX"; obfuscated variants (e.g. "nine eight…") via ML.
@@ -608,13 +637,13 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Message states: Sending → Sent → Delivered → Read (receipts togglable in 61) → Failed (tap to retry); typing indicator via socket.
 - Overflow: View profile, Mute notifications (1 h / 8 h / 1 week / always), Report (→ 39), Block, Clear chat.
 
-**29 Media viewer & voice player**
+**29 Media viewer & voice player** [Q3]
 - Full-screen photo viewer (pinch zoom); voice note bubble: waveform, play/pause, scrub.
 - Media moderated (nudity scan) before delivery; voice notes max 60 s; media pricing [OPEN #18].
 
 ### 7.9 Wallet, Currency & Payouts (30–35, 48–51)
 
-**30 Recharge store**
+**30 Recharge store** [Q1]
 
 | Bundle | 💎 | Price | Bonus |
 |---|---|---|---|
@@ -631,30 +660,30 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Promo code: collapsible "Have a promo code?" + Apply. Errors: invalid, expired, already used, not eligible. Valid code shows extra bonus before payment. One code per purchase; recorded in `promo_redemptions`.
 - After any payment attempt → 48.
 
-**31 Transaction history**
+**31 Transaction history** [Q1]
 - Tabs: All Transactions · Purchases.
 - All: date/time, type (Recharge, Call Deduction, Gift Sent, Chat Deduction), diamond delta (+/−), receipt ID; filters by type/date; export-to-email receipts; paginated. Call-deduction row → call detail with "Report a charge" (→ 49).
 - Purchases: order list (date, bundle, 💎 + bonus, amount paid + currency, payment method, status chip Success/Pending/Failed/Refunded, order ID). Detail: receipt with invoice number, download PDF / send to email, "Payment issue?" (→ 66 prefilled), "Check status" for Pending.
 
-**32 Host earnings wallet**
+**32 Host earnings wallet** [Q1]
 - Available balance, lifetime earned, estimated fiat (e.g. 10,000 💎 = $70.00); commission explainer card (e.g. 30%); "Request Cash Out".
 - Min withdrawal threshold (e.g. 5,000 💎, configurable); KYC must be complete.
 - Links: Earnings Analytics → 50; KYC chip (Verified / Pending / Action needed) → 51; Levels → 53; any TDS shown in balance breakdown.
 
-**33 Withdrawal method setup**
+**33 Withdrawal method setup** [Q1]
 - Methods: Bank Wire, UPI (India), PayPal, Local Wallet. Fields: account number, IFSC/SWIFT, account holder name, Tax ID / PAN verification.
 - PAN validated via KYC provider; name-match against account holder (penny-drop for bank/UPI); sensitive data encrypted, masked in UI; edit cooldown 7 days before withdrawal [recommended].
 - On submit → 51. Screen 34 blocked until KYC Verified.
 
-**34 Withdrawal confirm**
+**34 Withdrawal confirm** [Q1]
 - Amount input (💎), fiat payout, platform fee, net disbursement. CTA "Confirm Withdrawal" with OTP/biometric re-auth; disclaimer 3–5 business days.
 - States: Pending → Processing → Approved/Completed (or Failed with refund of 💎).
 
-**35 Withdrawal history**
+**35 Withdrawal history** [Q1]
 - Tabs: Withdrawals · Documents. List with status pills Pending, Processing, Completed, Failed; detail: reference ID, failure reason.
 - Documents: monthly earnings statements (PDF), per-withdrawal payout receipts, quarterly TDS certificates, annual earnings summary; filter by financial year (Apr–Mar); Download/Share; "Preparing…" state with notification when ready. Availability depends on KYC and jurisdiction.
 
-**48 Payment result**
+**48 Payment result** [Q1]
 - Success: animation; "+N 💎 added" (bonus separate); new balance; order ID; Continue returns to origin (active call, 16, or Feed); "View receipt" → 31 Purchases.
 - Pending: "Payment processing…"; "Diamonds are credited as soon as the bank confirms (usually under 5 minutes)"; order ID; Check status (auto-poll every 5 s for 2 min, then background); Back to app; push on resolution. Never blocks an active call.
 - Failed: reason (declined, insufficient funds, timeout, gateway error); Try again (same bundle); Choose another method; Contact support (→ 66 prefilled); note: deducted money auto-refunded, 5–7 business days.
@@ -662,7 +691,7 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Logic: server verification + gateway webhooks reconcile final state; idempotent on order ID; unfinished IAP re-checked on launch; orders pending > 30 min raise admin alert (A8).
 - Acceptance: 💎 never credited twice; user always sees a terminal or "processing" state.
 
-**49 Report a charge (billing dispute)**
+**49 Report a charge (billing dispute)** [Q3]
 - Entry: 23, 45 call detail, 31 call-deduction row, Help Center. Call summary (host, date, duration, 💎 charged) with minute-by-minute billing ticks.
 - Reasons: Call dropped / connection problem; Charged but call never connected; Charged after I ended the call; Host left or was inactive; Audio/video unusable; Unrecognized charge; Other. Comment box; optional screenshots (max 3).
 - Eligibility: within 7 days of call; one dispute per call.
@@ -670,13 +699,13 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Outcomes: Approved (ledger `REFUND`, host earnings for those minutes reversed), Partial, Rejected with reason. Appears as ticket type BILLING in 67. High dispute rate users flagged for review.
 - Refund appears in 31 referencing the dispute; host-side reversal reconciles in 50.
 
-**50 Earnings analytics**
+**50 Earnings analytics** [Q3]
 - Entry: 32 → Earnings Analytics; Dashboard summary card. Period: Today, 7D, 30D, Custom.
 - KPI cards: net 💎, estimated fiat, calls, talk time, average per call, answer rate. Stacked bar chart of earnings over time by source (Voice, Video, Gifts, Chat). Source table (gross, commission, net). Top callers (nickname + level badge only). Peak hours heatmap.
 - Tabs: Overview · Gifts Received (animated icon, sender nickname, time, gross/net 💎, linked call).
 - Aggregated from ledger; IST day boundary [OPEN #14]; data latency ≤ 5 min; optional CSV export to email. Totals equal 32 after payouts; source sum equals total net; disputes/refunds as negative adjustments.
 
-**51 KYC status**
+**51 KYC status** [Q1]
 - Entry: after 33 submit; KYC chip on 32; blocker message on 34. Stepper: Identity (PAN / Tax ID) → Bank / UPI verification → Review. Item states: Not started / Submitted / In review / Verified / Rejected (with reason). Masked data (e.g. PAN XXXXX1234X); timeline with timestamps.
 - CTAs: Complete KYC, Re-upload, Contact support.
 - Rejection reasons: name mismatch, invalid/inactive PAN, bank penny-drop failed, unclear document, applicant under 18.
@@ -685,16 +714,16 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 
 ### 7.10 Role Conversion (36, 37, 55)
 
-**36 Become a hoster (female)**
+**36 Become a hoster (female)** [Q2]
 - Profile → "Earn with Us". Benefits screen; income calculator (hours/day × avg rate × (1 − commission)).
 - CTA "Start Hoster Verification" → 07. Conversion possible any time. If in reversion cooldown (55): CTA disabled, "Available again on DD MMM YYYY".
 
-**37 Male host application**
+**37 Male host application** [Q3]
 - Header "Male Host Program Application". Trackers: (1) tenure meter "58 / 60–90 days active" (threshold remote-config, default 60 [OPEN #7]); (2) rating gauge "Current 4.8 / Min 4.5"; (3) violation-free record (zero strikes).
 - CTA "Apply for Male Host Review" disabled until all criteria met, enabled after backend validation. `GET /host/eligibility` returns per-criterion status; admin review on submit (A3); notification on result.
 - Hoster → user reversion enforces 30-day cooldown before re-converting; user → hoster immediate once eligible (no cooldown for first upgrade). Cooldown from 55 also disables this screen.
 
-**55 Hoster → normal user**
+**55 Hoster → normal user** [Q3]
 - Entry: Settings (40) → Switch to Normal User; Host Profile overflow. Warning card: host mode disabled, no incoming calls, removed from leaderboard, level reset, schedule cancelled. Cooldown text "You can become a host again after DD MMM YYYY (30 days)". Pre-condition checklist: no active call; pending withdrawals shown.
 - Wallet choice: earnings wallet stays accessible; CTA "Withdraw first" (→ 34) or "Keep balance and withdraw later".
 - Components: optional reason survey; confirmation checkbox; OTP re-auth; Confirm Switch (red).
@@ -704,31 +733,31 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 
 ### 7.11 Settings & Account (40, 42, 61–63)
 
-**40 Profile & global settings**
+**40 Profile & global settings** [Q1]
 - User info card, edit profile (DOB and gender locked), language selection, dark/light toggle. Links: Blocked Users, Community Safety Guidelines, T&C, Privacy Policy, Log Out, Delete Account (GDPR/DPDP compliant), notification preferences (incl. presence-push mute), host application entry (36/37).
 - Menu structure: **Account:** Edit profile, Change Phone Number (62), Privacy & Security (61), Notification Preferences (60). **Activity:** Favorites & Friends (43), Call History (45), Purchase History (31), My Reports (58). **Earn:** Refer & Earn (47), Earn with Us / Male Host Program (36/37), Switch to Normal User (55, hosters only). **Help:** Help & Support (65), My Tickets (67), Safety Center (59). **About:** About & App Info (63), legal documents via 68.
 
-**42 Account deletion & data erasure**
+**42 Account deletion & data erasure** [Q1]
 - 14-day grace period warning; wallet balance forfeiture disclaimer (pending payouts must be withdrawn first [recommended]); re-auth via OTP; "Permanently Delete Account" button.
 - Account hidden immediately; login during grace offers restore (03A); after 14 days hard-delete PII; retain financial/legal records per regulation (anonymized).
 
-**61 Privacy & security**
+**61 Privacy & security** [Q3]
 - Active devices: device model, OS, approximate location, last active, "This device"; Log out per device; Log out all other devices.
 - Privacy toggles: appear in hosts' follower lists; show online/last-seen in chat; read receipts. App lock (optional biometric/passcode) [OPEN #29]. Permissions status (camera/mic/notifications) with Settings deep links. Data: Download my data (request), Delete Account (→ 42), Blocked Users (→ 41).
 - Remote logout revokes refresh token and kicks socket within 10 s. Data export: ZIP of JSON by email within 30 days, rate limit 1 per 30 days. Logged-out device cannot call any API with old token.
 
-**62 Change phone number**
+**62 Change phone number** [Q3]
 - Flow: (1) info + OTP to current number; (2) enter new number (E.164, must not belong to existing account); (3) OTP to new number; (4) success: other sessions logged out, confirmation SMS to both numbers.
 - Limits: once per 30 days; same OTP rate limits as 03. Lost old number → support-assisted ticket with identity verification (A4). Host payout re-verification cooldown after number change [OPEN #23].
 - Old number can register as new account only after change completes.
 
-**63 About & app info**
+**63 About & app info** [Q1]
 - App version/build; Check for update; Terms, Privacy, Community Guidelines, Refund Policy (→ 68); open-source licenses; Rate us; company details and Grievance Officer contact (Indian IT rules); support email; "Copy diagnostic ID".
 - Version compared against `min_supported_version` (64).
 
 ### 7.12 Support, System States & Legal (64–68)
 
-**64 Global system states**
+**64 Global system states** [Q1]
 - No internet: full-screen "No internet connection" with Retry and Open Settings; transient loss → non-blocking top banner; in-call: "Reconnecting…" overlay up to 10 s, then call ends and billing stops (§7.2); chat messages show Failed with retry.
 - Server error/timeout: "Something went wrong" + Retry + copyable error code.
 - Maintenance: blocking; message and ETA from remote config; auto-retry every 30 s; QA allow-list.
@@ -736,34 +765,34 @@ Spec correction: Screen 01 in source routed hosts to "Screen 22"; the dashboard 
 - Region unavailable (optional): "Service isn't available in your country".
 - Driven by `GET /config` at launch and socket 503 events. States never lose unsent input; no blank screens; maintenance flag effective within 60 s.
 
-**65 Help center (FAQ)**
+**65 Help center (FAQ)** [Q1]
 - Entry: Settings → Help & Support; links from 48, 49, 51, 56. Search bar; categories: Account & Login, Calls & Billing, Wallet & Payments, Host Verification & Payouts, Safety & Reporting, Chat; FAQ accordions with "Was this helpful?".
 - Sticky Contact Support (→ 66); My Tickets with open-ticket badge (→ 67).
 - CMS-managed articles in Hindi/English; top FAQs cached offline; search over titles and bodies; article deep links.
 
-**66 Contact support / create ticket**
+**66 Contact support / create ticket** [Q3]
 - Category dropdown: Payment issue, Call or billing problem, Verification, Payout / KYC, Account access, Report a bug, Safety emergency, Appeal, Age verification, Other. Related-item selector (recent call/transaction/withdrawal; prefilled from context). Subject; description 20–1000 chars; attachments max 3, 10 MB each; consent toggle to attach diagnostics (app version, device, user ID, network).
 - Submit shows ticket ID with SLA by category (Payments 24 h, Verification 24 h, Safety P0).
 - Max 5 tickets/day; duplicate detection suggests existing open ticket; Safety category shows authority-contact info. Ticket keeps related-entity link.
 
-**67 My tickets & detail**
+**67 My tickets & detail** [Q3]
 - List status chips: Open, Awaiting your reply, Resolved, Closed; last update; unread dot.
 - Detail: thread (agent replies, attachments), status timeline, linked item, Reply, Reopen (within 7 days of resolution), CSAT (1–5 + comment) on resolve.
 - Push on agent reply. Types: BILLING, PAYMENT, KYC, APPEAL, STRIKE_APPEAL, SAFETY, GENERAL. SLA timer visible to agents only.
 
-**68 Legal document viewer**
+**68 Legal document viewer** [Q1]
 - Single viewer for Terms of Service, Privacy Policy, Community Guidelines, Host Terms, Refund Policy. Title, version, effective date; language toggle Hindi/English; text-size control; scroll progress.
 - Blocking variant on version bump: "We've updated our Terms" + Accept & Continue (checkbox required) before app access; acceptance logged (version, timestamp, device). Cannot be bypassed by relaunch.
 - Served as CMS HTML, cached offline; "Open in browser". Used by 01, 06, 11A, 40, 56, 59, 63.
 
 ### 7.13 Growth & Promotions (46, 47)
 
-**46 Banner / promotion detail**
+**46 Banner / promotion detail** [Q3]
 - Entry: banner tap on 13; push deep link. Hero image, title, validity countdown, description, terms bullets. Close.
 - Primary CTA per banner config: Recharge (30), Quick Match (13.1), Host Profile (16), Refer & Earn (47), or external page via 68 viewer.
 - CMS-driven with audience targeting (country, gender, role, payer status, language); impression/click tracking. Expired → "This offer has ended" + Explore CTA. Banners targeted to one segment never shown to others.
 
-**47 Refer & Earn**
+**47 Refer & Earn** [Q3]
 - Entry: Settings/Profile; banners; optional post-call prompt. Reward explainer: referrer gets X 💎 when friend completes first recharge of at least a minimum; friend gets Y 💎 welcome bonus (values pending [OPEN #30]).
 - Unique referral code + share link; stats: invited, signed up, qualified, rewards earned; referral list (masked name/phone, status). Copy code; Share (system sheet, WhatsApp/SMS shortcuts); Terms (→ 68).
 - Attribution via deep link with install referrer or manual code at 06. Rewards credited as bonus 💎, ledger type `REFERRAL`.
@@ -788,25 +817,25 @@ Canonical for Screens 38, 39, 41, 56, 57, 58, 59 and the Under-18 state.
 - Chat contact masking: phone/email/social handles redacted server-side, incl. obfuscated variants via ML (28). Review text contact masking (52). Chat request previews masked (27).
 - Reviews: hosts can report abusive/false reviews → moderation queue.
 
-### 8.3 In-call moderation (Screen 38)
+### 8.3 In-call moderation (Screen 38) [Q1]
 - Remote video auto-blurred; notice "Potential policy violation detected. Continued violation will terminate the call and ban your account."
 - Trigger: computer-vision frame analysis every 5–10 s (nudity/prohibited content), via server-side frame sampling (19).
 - Escalation: 1st detection = warning + blur; repeat within session = call terminated; repeated sessions = suspension/ban. Human review queue for borderline cases; false-positive appeal path.
 - Billing during blur continues unless call terminated for host violation (user refunded last minute [recommended]).
 - Confirmed violations (automatic repeat or human review) create a strike and show 57 post-call or on next app open.
 
-### 8.4 Report & block (Screens 39, 41)
+### 8.4 Report & block (Screens 39, 41) [Q1]
 - Entry points: Host Profile overflow (16), call shield (19), chat overflow (28), Favorites overflow (43), Followers (54), review report (52), chat requests (27), Settings.
 - Reasons: Nudity/Inappropriate Content, Harassment/Abuse, Underage Suspect, Fraud/Scam, Impersonation. Screenshot upload; optional comment; CTA "Submit Report & Block".
 - Auto-block on submit; case created with severity; Underage Suspect = P0 review; reporter anonymity maintained. Confirmation shows case ID and "Track this report" link (→ 58).
 - Blocked Users (41): list with avatar, name, Unblock (confirm on unblock). Blocked users hidden from chat list.
 
-### 8.5 My Reports (Screen 58)
+### 8.5 My Reports (Screen 58) [Q3]
 - Entry: Settings → My Reports; "Track this report" (39); push.
 - List: target (nickname or "User"), reason, date, case ID, status chip (Received · Under review · Action taken · No violation found · More info needed). Detail: timeline, generic outcome text, "Blocked ✓" with Unblock link. When *More info needed*: add comment and upload evidence.
 - Outcome messages never reveal exact penalty or private data of reported person; push on status change; 12-month retention; repeated unfounded reports trigger a warning to the reporter. Status always matches moderation queue state.
 
-### 8.6 Strikes & warnings (Screen 57)
+### 8.6 Strikes & warnings (Screen 57) [Q1]
 - Full-screen interstitial post-call or on next app open after confirmed violation; also listed in 44.
 - Content: severity tag (**Warning**, **Strike n of 3**, **Final warning**); violation type; date; reference (call/chat) without exposing reporter; blurred thumbnail of flagged content (if applicable); consequence text (e.g. "Strike 2: ranking reduced for 7 days", "Strike 3: account suspension"); strike expiry date.
 - Components: **I Understand** (required acknowledgement; logged), "Community guidelines" (→ 59/68), "Disagree? Appeal" (→ 66, type STRIKE_APPEAL).
@@ -814,14 +843,14 @@ Canonical for Screens 38, 39, 41, 56, 57, 58, 59 and the Under-18 state.
 - Strikes affect ranking (§7.2), host level cap (53), male-host eligibility (37).
 - User cannot continue to Feed/Dashboard until acknowledged; strike count matches admin panel.
 
-### 8.7 Suspension, ban & appeal (Screen 56)
+### 8.7 Suspension, ban & appeal (Screen 56) [Q1 (appeal form Q3)]
 - Entry: login/launch when `status = SUSPENDED | BANNED`; mid-session forced logout via socket `account.restricted`.
 - Temporary: "Account suspended until DD MMM YYYY" with countdown. Permanent: "Account permanently banned". Shows reason category (e.g. "Violation of community guidelines: inappropriate content"), reference ID, date, plain-language "what this means" (calling disabled; wallet per policy).
 - Appeal: form with statement (min 50 chars), optional evidence (max 3 files), optional contact email; status tracker Submitted → In review → Decision. Also Contact Support (→ 66), Community Guidelines (→ 68), Log Out.
 - One appeal per action within 30 days; creates ticket type APPEAL (SLA 72 h). Overturned: account restored, strike removed, push sent. Upheld: final. Temporary suspensions lift automatically. Hosts' pending earnings held during review. Wallet on permanent ban [OPEN #25]. Underage cases follow 8.1.
 - Restricted account cannot reach any other screen even with valid token; appeal status survives re-login.
 
-### 8.8 Safety Center (Screen 59)
+### 8.8 Safety Center (Screen 59) [Q1]
 - Entry: Settings → Safety Center; shield icon in calls ("Safety tips"); 11A tutorial. Reachable within 2 taps from any call screen and Settings.
 - Sections: (1) safety tips for calls/chat (never share personal details, money, OTPs; don't move to other apps; recognize scams); (2) how we protect you (moderation, contact-masking, verification); (3) how to report and block (deep links to 39/41); (4) 18+ only policy; (5) emergency resources, country-specific helplines (e.g. India: 112 emergency, 1930 cybercrime; verify numbers with Legal before launch).
 - "Report an emergency" → 66 with category Safety (P0 queue; states it does not replace local authorities); Community Guidelines (→ 68). CMS-managed, Hindi/English; country resources chosen by account country.
@@ -880,7 +909,7 @@ Web application separate from mobile. Role-restricted APIs separate from mobile 
 
 ## 10. Notifications
 
-### 10.1 Notification Center (Screen 44)
+### 10.1 Notification Center (Screen 44) [Q2]
 - Entry: bell on 13 (user) and 24 (host); tapping a push opens the related screen directly and marks it read.
 - Filter chips All · Activity · Offers · System; grouped Today / Yesterday / Earlier; item: icon, title, one-line body, relative time, unread dot.
 - Item types: favorite host online; missed call (host); verification result; payment result; withdrawal status; KYC status; billing dispute outcome; ticket reply; strike/warning; offers/promotions; level change; statement ready.
@@ -888,7 +917,7 @@ Web application separate from mobile. Role-restricted APIs separate from mobile 
 - Server-persisted, 30-day retention, cursor pagination (20); unread count synced across devices via socket. Official announcements are one record shown here (System filter) and in 27 System Notices tab.
 - Empty: "You're all caught up". Badge count equals unread items; deep links work from cold start.
 
-### 10.2 Preferences (Screen 60)
+### 10.2 Preferences (Screen 60) [Q1]
 - Entry: Settings → Notification Preferences; gear in 44. Toggle groups: **Presence alerts** (master; per-host in 43; frequency All / Max 1 per day); **Chat messages**; **Offers & promotions**; **Payments & wallet**; **Call alerts** (hosts: incoming calls cannot be disabled while Online); **Account & safety** (locked on).
 - Quiet hours default 22:00–08:00 local, applying to presence and promotional pushes.
 - If OS notification permission off: banner "Notifications are off" with Open Settings.
@@ -947,15 +976,23 @@ Base properties on every event: `user_id`, `role`, `session_id`, `app_version`.
 
 ## 12. MVP vs V2
 
-Source PRD defines **v1 = all content in this document** (target Q1 2027). It defines no explicit V2 list. Classification below is unchanged from source; nothing moved.
+**Scope is phased and locked in `launch_phase.md` (2026-10-07).** The source PRD treated all content as v1 and had no V2 list; the phase split replaces that for scheduling. No requirement was removed: Q2 and Q3 specs stay in this file.
 
-**v1 explicit non-goals (not in v1):** group calls; live-streaming rooms; user-to-user calls; host-initiated outbound calls; changing gender after confirmation; web client.
+| Phase | Count | Screens |
+|---|---|---|
+| Q1 (launch) | 51 | 01, 02, 03, 03A, 04, 05, 06, 07, 08, 09A, 10, 11, 11A, 12, 13, 13.1, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42, 48, 51, 56, 57, 59, 60, 63, 64, 65, 68 |
+| Q2 | 9 | 09, 18.1, 20.1, 21, 36, 43, 44, 45, 52 |
+| Q3 | 16 | 11B, 24.1, 29, 37, 46, 47, 49, 50, 53, 54, 55, 58, 61, 62, 66, 67 |
+
+Reduced-scope Q1 screens: see §5 phase notes. Interim manual handling of deferred features: `launch_phase.md` §2.5.
+
+**Explicit non-goals (not in any phase):** group calls; live-streaming rooms; user-to-user calls; host-initiated outbound calls; changing gender after confirmation; web client.
 
 **Post-launch (source default):** biometric app lock (Screen 61) [OPEN #29].
 
 **v1-only scoping decisions in source:** Friend and Favorite behave identically (#17); chat media free (#18); referral rewards users only (#21); host levels affect ranking and price bands only, not commission (#22); no public host reply to reviews, no host-initiated chat to followers (#27).
 
-**Milestones (to Q1 2027)**
+**Original source milestones (superseded for scheduling by `launch_phase.md` §2.6; kept for scope reference)**
 
 | # | Scope | Screens |
 |---|---|---|
