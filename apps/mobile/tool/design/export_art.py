@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Export the design set's illustrations as Flutter image assets.
+
+The artwork (logo mark, hero illustrations) is drawn by the design generator in
+`docs/design_tasks/frndu-design/design/_gen`. This tool calls the same generator
+functions, so the assets are the exact art of the frames, then:
+
+  1. renders each piece on a transparent 390x844 canvas (frame coordinates) at 1x, 2x, 3x
+     and 4x with tool/design/render_frames.mjs (headless Chrome, --transparent), the same
+     renderer that makes the parity reference images, so art pixels match the frames,
+  2. finds its pixel bounds on the 4x render (integer 1x px, plus a 1 px margin),
+  3. crops every scale to those bounds (rendering a small window directly is not reliable:
+     Chrome clips windows under about 150 px tall),
+  4. writes lib/shared/art/art_assets.g.dart with each asset's size and its offset
+     from the anchor point the screens use.
+
+Requirements: Python 3.12+ (the generator uses 3.12 f-strings), Pillow, Node 18+,
+Google Chrome. Run from apps/mobile:
+
+    python3.12 tool/design/export_art.py            # all pieces
+    python3.12 tool/design/export_art.py logo_mark  # one piece
+
+Nothing is written inside the design repo (no bytecode either).
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+sys.dont_write_bytecode = True
+
+MOBILE = Path(__file__).resolve().parents[2]
+REPO = MOBILE.parents[1]
+GEN = REPO / 'docs/design_tasks/frndu-design/design/_gen'
+IMG = REPO / 'docs/design_tasks/frndu-design/img'
+RENDER = MOBILE / 'tool/design/render_frames.mjs'
+ASSETS = MOBILE / 'assets/art'
+DART_OUT = MOBILE / 'lib/shared/art/art_assets.g.dart'
+SCALES = (1, 2, 3, 4)
+
+if sys.version_info < (3, 12):
+    sys.exit('export_art.py needs Python 3.12+ (the design generator uses 3.12 f-strings)')
+if not GEN.is_dir():
+    sys.exit(f'design generator not found: {GEN}')
+try:
+    from PIL import Image
+except ImportError:
+    sys.exit('Pillow is required: python3.12 -m pip install pillow')
+
+sys.path.insert(0, str(GEN))
+import lib  # noqa: E402  (design generator)
+import illus  # noqa: E402
+
+
+@dataclass(frozen=True)
+class Art:
+    """One art asset. `draw` returns SVG markup in frame coordinates; (ax, ay) is the anchor the
+    screen positions the art by (for heroes: centre x 195 and the hero box top)."""
+    name: str
+    dart: str
+    draw: Callable[[], str]
+    ax: float
+    ay: float
+    note: str
+
+
+ART = [
+    Art('logo_mark', 'logoMark', lambda: illus.logo_mark(195, 282, 168, sparks_on=True), 195, 282,
+        'Logo mark with sparks, 168 wide (01 Splash). Anchor: the mark centre.'),
+    Art('hero_phone_call', 'heroPhoneCall', lambda: illus.hero_phone_call(119), 195, 119,
+        'Tilted phone with a call icon (02 Phone Input). Anchor: centre x, top of the 164 px hero box.'),
+    Art('hero_phone_otp', 'heroPhoneOtp', lambda: illus.hero_phone_otp(115), 195, 115,
+        'Phone with a code bubble (03 SMS OTP). Anchor: centre x, top of the 164 px hero box.'),
+]
+
+
+def svg_doc(body: str, vb: tuple[int, int, int, int]) -> str:
+    x, y, w, h = vb
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}" '
+            f'font-family="{lib.FONT}">\n{lib.defs_block()}\n{body}\n</svg>\n')
+
+
+def render(design_dir: Path, out: Path, scale: int) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    cmd = ['node', str(RENDER), '--design-dir', str(design_dir), '--out', str(out), '--img-dir', str(IMG),
+           '--scale', str(scale), '--transparent', '--force', '--quiet', '--jobs', '4']
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f'render failed (scale {scale}):\n{r.stdout}\n{r.stderr}')
+
+
+def main(names: list[str]) -> None:
+    selected = [a for a in ART if not names or a.name in names]
+    unknown = set(names) - {a.name for a in ART}
+    if unknown:
+        sys.exit(f'unknown art name(s): {", ".join(sorted(unknown))}')
+
+    with tempfile.TemporaryDirectory(prefix='frndu-art-') as tmp:
+        tmp = Path(tmp)
+        # 1. full-canvas renders at every scale
+        full = tmp / 'full' / 'art'
+        full.mkdir(parents=True)
+        for a in selected:
+            (full / f'{a.name}.svg').write_text(svg_doc(a.draw(), (0, 0, 390, 844)), encoding='utf-8')
+        for s in SCALES:
+            render(tmp / 'full', tmp / f'png{s}', s)
+
+        # 2. bounds from the 4x render
+        regions = {}
+        for a in selected:
+            im = Image.open(tmp / 'png4' / f'{a.name}.png')
+            if im.mode != 'RGBA':
+                sys.exit(f'{a.name}: expected an RGBA render, got {im.mode} (is --transparent supported?)')
+            bbox = im.getchannel('A').getbbox()
+            if bbox is None:
+                sys.exit(f'{a.name}: nothing was drawn')
+            x0, y0 = bbox[0] // 4 - 1, bbox[1] // 4 - 1
+            x1, y1 = -(-bbox[2] // 4) + 1, -(-bbox[3] // 4) + 1
+            x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, 390), min(y1, 844)
+            regions[a.name] = (x0, y0, x1 - x0, y1 - y0)
+            if x0 == 0 or y0 == 0 or x1 == 390 or y1 == 844:
+                print(f'warning: {a.name} touches the canvas edge; it may be clipped', file=sys.stderr)
+
+        # 3. crop every scale to the bounds
+        for s in SCALES:
+            dest = ASSETS if s == 1 else ASSETS / f'{s}.0x'
+            dest.mkdir(parents=True, exist_ok=True)
+            for a in selected:
+                x, y, w, h = regions[a.name]
+                im = Image.open(tmp / f'png{s}' / f'{a.name}.png')
+                if im.size != (390 * s, 844 * s):
+                    sys.exit(f'{a.name}@{s}x canvas is {im.size}, expected {(390 * s, 844 * s)}')
+                im.crop((x * s, y * s, (x + w) * s, (y + h) * s)).save(dest / f'{a.name}.png', optimize=True)
+
+    write_dart(regions)
+    for a in selected:
+        x, y, w, h = regions[a.name]
+        print(f'{a.name:18s} region x={x} y={y} {w}x{h}  offset from anchor ({x - a.ax:g}, {y - a.ay:g})')
+
+
+def write_dart(new_regions: dict[str, tuple[int, int, int, int]]) -> None:
+    """Rewrites the manifest for every piece whose PNG exists (keeps pieces not re-exported)."""
+    known = {}
+    if DART_OUT.exists():
+        import re
+        for m in re.finditer(r"'assets/art/(\w+)\.png', dx: (-?[\d.]+), dy: (-?[\d.]+), width: (\d+), height: (\d+)",
+                             DART_OUT.read_text(encoding='utf-8')):
+            n, dx, dy, w, h = m.groups()
+            a = next((a for a in ART if a.name == n), None)
+            if a:
+                known[n] = (round(float(dx) + a.ax), round(float(dy) + a.ay), int(w), int(h))
+    known.update(new_regions)
+    lines = [
+        '// GENERATED by tool/design/export_art.py from the design generator. Do not edit.',
+        '// Each asset is the frame art trimmed to its pixel bounds; dx/dy place its top-left',
+        '// relative to the anchor point named in the comment (logical px, 390-wide frame).',
+        '',
+        "import 'art_spec.dart';",
+        '',
+        'abstract final class ArtAssets {',
+    ]
+    for a in ART:
+        if a.name not in known:
+            continue
+        x, y, w, h = known[a.name]
+        dx, dy = x - a.ax, y - a.ay
+        lines.append(f'  /// {a.note}')
+        lines.append(f"  static const {a.dart} = ArtSpec('assets/art/{a.name}.png', dx: {dx:g}, dy: {dy:g}, "
+                     f'width: {w}, height: {h});')
+        lines.append('')
+    if lines[-1] == '':
+        lines.pop()
+    lines.append('}')
+    DART_OUT.parent.mkdir(parents=True, exist_ok=True)
+    DART_OUT.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

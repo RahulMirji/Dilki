@@ -1,0 +1,104 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/app_providers.dart';
+import '../../core/network/app_failure.dart';
+import '../auth/data/auth_models.dart';
+
+/// Where the app goes after the launch checks (01 Splash, `architecture.md` §5.3).
+sealed class StartupDecision {
+  const StartupDecision();
+}
+
+/// No valid session: show the Ready state of 01 (Get Started).
+class ShowWelcome extends StartupDecision {
+  const ShowWelcome();
+}
+
+/// Open screen [screenId]; [reason] names the frame state it should show (for 64 and 68).
+class OpenScreen extends StartupDecision {
+  const OpenScreen(this.screenId, {this.reason});
+
+  final String screenId;
+  final String? reason;
+
+  @override
+  bool operator ==(Object other) => other is OpenScreen && other.screenId == screenId && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(screenId, reason);
+
+  @override
+  String toString() => 'OpenScreen($screenId, $reason)';
+}
+
+/// The screen a signed-in account belongs on (account gates first, then onboarding).
+String screenForSession(SessionInfo s) {
+  switch (s.status) {
+    case AccountStatus.banned:
+    case AccountStatus.suspended:
+      return '56';
+    case AccountStatus.deleting:
+      return '03A';
+    case AccountStatus.underageBlocked:
+      return '06.1';
+    case AccountStatus.active:
+      break;
+  }
+  if (s.legalAcceptanceRequired) return '68';
+  if (s.strikePending) return '57';
+  switch (s.onboardingStep) {
+    case OnboardingStep.gender:
+      return '04';
+    case OnboardingStep.role:
+      return '05';
+    case OnboardingStep.profile:
+      return '06';
+    case OnboardingStep.livePhoto:
+      return '06A';
+    case OnboardingStep.permissions:
+      return '12';
+    case OnboardingStep.hostVerification:
+      return '07';
+    case OnboardingStep.done:
+      return s.role == UserRole.host ? '24' : '13';
+  }
+}
+
+/// Compares dotted versions ("1.0.10" > "1.0.9"). Non-numeric parts count as 0.
+int compareVersions(String a, String b) {
+  List<int> parts(String v) => v.split('+').first.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+  final x = parts(a);
+  final y = parts(b);
+  for (var i = 0; i < (x.length > y.length ? x.length : y.length); i++) {
+    final d = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+    if (d != 0) return d.sign;
+  }
+  return 0;
+}
+
+/// Runs the launch checks once: config (maintenance, minimum version), then the saved
+/// session. Network or server problems go to 64 System States.
+final startupProvider = FutureProvider<StartupDecision>((ref) async {
+  final api = ref.watch(authApiProvider);
+  final store = ref.watch(secureStoreProvider);
+  try {
+    final config = await ref.watch(remoteConfigProvider.future);
+    if (config.maintenance.active) return const OpenScreen('64', reason: 'Maintenance');
+    if (compareVersions(ref.watch(appVersionProvider), config.minSupportedVersion) < 0) {
+      return const OpenScreen('64', reason: 'Force-Update');
+    }
+    if (await store.readTokens() == null) return const ShowWelcome();
+    final session = await api.getSession();
+    return OpenScreen(screenForSession(session));
+  } on ApiFailure catch (f) {
+    if (f.status == 401) {
+      await store.clearTokens();
+      return const ShowWelcome();
+    }
+    return const OpenScreen('64', reason: 'Server-Error');
+  } on NetworkFailure {
+    return const OpenScreen('64', reason: 'No-Internet');
+  } on AppFailure {
+    return const OpenScreen('64', reason: 'Server-Error');
+  }
+});

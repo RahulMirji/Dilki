@@ -1,0 +1,78 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/app_providers.dart';
+import '../../core/routing/app_router.dart';
+import '../../l10n/app_localizations.dart';
+import '../startup/startup.dart';
+import 'language_sheet.dart';
+import 'splash_view.dart';
+
+/// 01 Splash & Welcome: runs the launch checks; shows Loading for at most 2 s, then Ready
+/// (Get Started) unless the checks send the user somewhere else.
+class SplashScreen extends ConsumerStatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  static const _maxLoading = Duration(seconds: 2);
+  Timer? _timer;
+  bool _timedOut = false;
+  bool _leftWelcome = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(_maxLoading, () {
+      if (mounted) setState(() => _timedOut = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _route(StartupDecision decision) {
+    if (decision is OpenScreen && !_leftWelcome) {
+      context.go(AppRoutes.screen(decision.screenId, reason: decision.reason));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<AsyncValue<StartupDecision>>(startupProvider, (_, next) {
+      final decision = next.value;
+      if (decision != null) _route(decision);
+    });
+    final startup = ref.watch(startupProvider);
+    final showWelcome = startup.value is ShowWelcome || _timedOut;
+    final locale = ref.watch(localeControllerProvider);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: SplashView(
+          phase: showWelcome ? SplashPhase.ready : SplashPhase.loading,
+          languageLabel: lookupAppLocalizations(locale).languageNativeName,
+          onGetStarted: () {
+            _leftWelcome = true;
+            context.push(AppRoutes.phone).whenComplete(() => _leftWelcome = false);
+          },
+          onLanguage: () => showLanguageSheet(context),
+          onTerms: () => context.push(AppRoutes.screen('68', reason: 'Default')),
+          onPrivacy: () => context.push(AppRoutes.screen('68', reason: 'Privacy-Policy')),
+        ),
+      ),
+    );
+  }
+}

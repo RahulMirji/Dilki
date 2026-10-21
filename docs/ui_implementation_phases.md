@@ -84,16 +84,16 @@ The 11 Oct theme redesign and the 21 Oct client update changed the look, and `de
 
 ## 4. How pixel parity is measured
 
-1. **Audit.** A script reads every SVG and writes a token file (colors, text styles, radii, shadows, gradients) and a measure sheet per frame (element, box, fill, stroke, radius, font size, weight, baseline). The theme in code is generated from the token file or checked against it. CI fails on a color or text style the audit does not contain.
-2. **Build.** Screens use real layout widgets with token spacing, not absolute positioning for primary UI (`design.md` §9). At 390 × 844 the result is checked against the measure sheet.
+1. **Audit.** A script reads every SVG and writes a token file (colors, text styles, radii). The theme in code is checked against it; CI fails on a color or text style the audit does not contain. Shadows and gradients are the 8 filters and 6 gradients every frame defines, copied once into the theme.
+2. **Build.** Screens use real layout widgets with token spacing, not absolute positioning for primary UI (`design.md` §9). Positions at 390 × 844 are checked by the pixel diff of step 3; where a region differs, `tool/design/region_offsets.py` measures its offset against the reference. (Changed at Checkpoint A: this replaces the per-frame measure sheet first planned here, which the pixel diff makes redundant.)
 3. **Render and compare.** Each SVG frame is rendered to a PNG at 1170 × 2532 (3x) with the bundled fonts and local copies of the placeholder photos. The same state is rendered by a Flutter golden test at the same size, with test-only fixtures standing in for API data. The diff image and score per frame are CI artifacts.
-4. **Calibrate once.** The pass threshold is set on the pilot screens 01, 02 and 03 (the approved login direction, which sets the visual language) and then frozen for all four phases. Exceptions are listed per frame in the PR.
+4. **Calibrate once.** The pass threshold is set on the pilot screens 01, 02 and 03 (the approved login direction, which sets the visual language) and then frozen for all four phases. Exceptions are listed per frame in the PR. Frozen at Checkpoint A from the 30 pilot frames: a pixel differs when its largest channel is more than 24 / 255 off, and a frame passes when at most 1.0 % of its compared pixels differ (pilot worst 0.49 %, mean 0.25 %). Masks, exceptions and the rendering rules behind these numbers: `apps/mobile/test/parity/README.md`.
 5. **Responsive.** 360 × 800, 412 × 915, 430 × 932 and 1.3x text are checked by layout tests (no overflow, targets of at least 48 dp), not by pixel diff.
 
 | Matches exactly | Can differ, and how it is handled |
 |---|---|
 | Colors, font size, weight, letter spacing, radii, spacing, icon paths, gradient stops | **Text line breaks.** The generator wraps with an approximate width table (`tw()` in `_gen/lib.py`); Flutter shapes real glyphs. English copy must break on the same words at 390 px. A different break is fixed with the width of the text box, or logged as an exception |
-| Shadow offset and blur: `feDropShadow` sigma becomes `BoxShadow.blurRadius = 2 × sigma`; `feGaussianBlur` sigma becomes the blur sigma | **Anti-aliasing and hinting.** Covered by the threshold |
+| Shadow offset and blur: the `stdDeviation` of `feDropShadow` and `feGaussianBlur` is used directly as the Gaussian sigma (`MaskFilter.blur`, `ImageFilter.blur`); `BoxShadow` is not used, its `blurRadius` is not the same sigma | **Anti-aliasing and hinting.** Covered by the threshold |
 | Gradient direction and stops | **Filter regions.** The SVG filters clip a shadow at their region; Flutter does not |
 | | **Status bar and home indicator.** The frames draw an iPhone-style 47 px top band and a 34 px bottom band. On Android the OS draws its own bars and the insets differ. These bands are masked out of the diff, and screens read `MediaQuery` insets (the frame's 47 and 34 are used only by the golden harness) |
 | | **Photos.** The frames show placeholder JPEGs. Goldens use the same files as test assets. The app shows API photos |
@@ -127,11 +127,11 @@ Interactive and animated frames (Pressed, Focused, Keyboard-Open, Opening, Closi
 
 ### 5.3 Data flow
 
-Each screen has a repository interface in `data/`, one `AsyncNotifier`, and one freezed state type whose variants carry the frame names (`architecture.md` §5). The mapper from API model to screen state is the only place that handles a missing field. Until `packages/contracts` publishes the OpenAPI spec and the generated Dart client, the API models are written by hand from `PRD.md` §14 and §15. Contract changes then stay inside `data/`.
+Each screen has a repository interface in `data/`, one Riverpod `Notifier` or `AsyncNotifier`, and one immutable state class (plain Dart, no code generation) whose values map to the frame names (`architecture.md` §5). The mapper from API model to screen state is the only place that handles a missing field. Until `packages/contracts` publishes the OpenAPI spec and the generated Dart client, the API models are written by hand from `PRD.md` §14 and §15. Contract changes then stay inside `data/`.
 
 ### 5.4 Content gate
 
-A script in CI fails the build when `lib/` contains: a string literal passed to `Text`, `Semantics`, `Tooltip` or an input hint; a `??` or default-argument fallback on a display field; an import from `test/`, `tools/` or any fixture folder; an image asset that is not brand art, an illustration or flag artwork. Allowed exceptions sit in one reviewed file.
+A script (`apps/mobile/tool/content_gate.dart`, run in CI) fails the build when `lib/` contains: a string literal with words passed as visible text (`Text`, `FText`, `TextSpan`, labels, hints, semantics labels, tooltips, titles); a `??` fallback or a parameter default that is such a literal; an import from `test/` or `tool/` (fixtures, mock API); a raw color outside the theme. It also fails when the app bundles an asset other than the fonts and the frame art registered in `art_assets.g.dart` (flags come from the `country_flags` package). Allowed exceptions sit in one reviewed file, `tool/content_gate_allowlist.txt`.
 
 ### 5.5 Seeing populated screens before the API exists
 
@@ -176,8 +176,8 @@ Branch `feat/ui-phase-1-foundation-sign-in`.
 
 | Area | Content |
 |---|---|
-| App scaffold | `apps/mobile` with flavors `dev`, `staging`, `prod` (`--dart-define-from-file`, application IDs from `env_setup.md` §1.3), Riverpod, go_router, dio, freezed, ARB localization (en, hi). Package versions pinned in `pubspec.lock` and re-checked at scaffold time (`architecture.md` §5) |
-| Tokens | `AppColors`, `AppTypography`, `AppSpacing`, `AppRadius`, `AppShadows`, `AppGradients`, generated from or checked against the audit (§4). Plus Jakarta Sans 400, 500, 600, 700 and a Devanagari fallback bundled. Lucide icons matched to the path data in the frames |
+| App scaffold | `apps/mobile` with flavors `dev`, `staging`, `prod` (`--dart-define-from-file`, application IDs from `env_setup.md` §1.3), Riverpod, go_router, dio, ARB localization (en, hi). Package versions pinned in `pubspec.yaml` and `pubspec.lock` and re-checked at scaffold time (`architecture.md` §5) |
+| Tokens | `AppColors`, `AppText`, `AppShadows`, `AppGradients`, checked against the audit (§4). Spacing and radii are the frames' own numbers at the call site (the audit lists every radius the frames use). Plus Jakarta Sans 400, 500, 600, 700 and a Devanagari fallback bundled. Lucide icons generated from the path data in the frames |
 | Background | The cloud layer (Blue top right, Coral bottom left, 21 Oct opacities) as one widget |
 | Components, every state | The three component sheets: buttons, inputs, phone field, OTP boxes, cards, selection cards, checkbox, switch, chips, banners, toast, sheets, dialogs, date and state pickers, photo picker with crop, camera frame with ring. Also TopBar T1 to T4 (the 8 specimen frames of screen 00), Avatar and its fallback, skeleton, empty, error and offline states, the onboarding step bar |
 | App core | HTTP client with the interceptors in `architecture.md` §5.3 (auth, device ID, app version, language, idempotency key), single-flight token refresh, error model (`error.code`, `retry_after`), secure storage, session and route guard, connectivity banner, WebSocket client skeleton |
