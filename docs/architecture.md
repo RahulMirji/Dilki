@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft v0.2 for review (updated 2026-10-07: GCP trial plan, `OtpProvider`, consolidated launch). Choices marked **Default** are proposals to confirm |
+| Status | Draft v0.3 for review (updated 2026-10-09: PR #3 review follow-up). Choices marked **Default** are proposals to confirm. Items marked **Open** are tracked in `tasks.md` |
 | Written | 2026-10-07 |
-| Scope | Q1 launch build, with extension points for Q2 and Q3 |
+| Scope | Launch-phase build, with extension points for the Retain and Grow phases |
 | Inputs | `PRD.md` (features), `design.md` (visuals), `launch_phase.md` (phases) |
 | Environments | Local, staging, prod: see `env_setup.md` |
 | Region | GCP Mumbai (`asia-south1`). India-only launch |
-| Budget | About ₹25K/month placeholder until the client confirms; set budgets as % of revenue after launch. Pre-launch is local Docker (₹0); the GCP $300 / 90-day trial starts about Nov 23 and funds staging plus the first weeks of prod (§17) |
+| Budget | About ₹25K/month placeholder until the client confirms; set budgets as % of revenue after launch. Pre-launch is local Docker (₹0); the GCP free-trial credit (about $300) is planned for activation on Nov 23, subject to eligibility, and would fund staging plus the first weeks of prod (§17) |
 | Rule | Prices, versions and free-tier limits below are from memory or searches. Verify at scaffold time |
 
 ---
@@ -16,7 +16,7 @@
 ## 1. Goals, constraints, assumptions
 
 **Goals**
-- Ship the Q1 core loop by Dec 31, 2026: OTP signup → host verification → feed/Quick Match → call with per-minute billing → in-app purchase → chat → report/block → manual payout.
+- Ship the Launch-phase core loop by the proposed public launch date, December 27, 2026 (`launch_phase.md`, ADR-0001; not yet approved by the client): OTP signup → host verification → feed/Quick Match → call with per-minute billing → in-app purchase → chat → report/block → manual payout.
 - Near-zero fixed cost at launch; scale without a rewrite.
 - Server is the source of truth for money, call state and moderation. Clients are untrusted.
 
@@ -43,14 +43,14 @@ Load-test at 2× the 6-month target before scaling decisions.
 
 | # | Area | Default | Alternative if it fails |
 |---|---|---|---|
-| D1 | Cloud | GCP, Mumbai (`asia-south1`). $300 / 90-day free trial from about Nov 23, paid account after | AWS Mumbai |
+| D1 | Cloud | GCP, Mumbai (`asia-south1`). Free-trial credit (about $300) planned for Nov 23, subject to eligibility; paid billing account afterwards | AWS Mumbai (alternative, not selected) |
 | D2 | Backend | One modular NestJS (TypeScript) codebase. At launch API and worker run in one Cloud Run service (`ROLE=all`); split when load requires | Go for the WebSocket gateway later |
 | D3 | Database | PostgreSQL 16 on Cloud SQL | Supabase / AlloyDB |
 | D4 | Cache and realtime fan-out | Upstash Redis | Memorystore (fixed price) |
 | D5 | Job queue | `pg-boss` on Postgres (no extra infrastructure) | BullMQ on Redis, Cloud Tasks |
-| D6 | Calls | LiveKit Cloud (SFU + TURN) | Agora; self-hosted LiveKit later |
+| D6 | Calls | LiveKit Cloud (SFU + TURN). Paid Ship plan (about $50/month, verify before purchase) approved as a planned launch expense; **not purchased** (§12.3) | Agora or self-hosted LiveKit (alternatives only, not selected) |
 | D7 | Realtime to app | Raw WebSocket (`ws`), JSON envelope, Redis pub/sub | Socket.IO |
-| D8 | OTP | `OtpProvider` interface. Firebase Phone Auth for dev and staging (test numbers, no SMS cost). Production provider decided by Nov 15 after comparing India per-SMS prices: Firebase, or MSG91 + secondary | The other provider |
+| D8 | OTP | `OtpProvider` interface. **Development:** Firebase Phone Auth (Auth Emulator, test numbers). **Production:** server-managed OTP through an Indian SMS provider registered on DLT. Provider **not yet selected** (Fast2SMS, MSG91 and others under evaluation, §9.1.2). Firebase Phone Auth is not planned for production: Google lists India at $0.07 per SMS | None selected yet |
 | D9 | App attestation | Firebase App Check (Play Integrity, App Attest) | Direct Play Integrity API |
 | D10 | Push | FCM (Android and normal iOS) + direct APNs VoIP for iOS calls | None |
 | D11 | In-app purchases | Direct verification: Google Play Developer API + RTDN, Apple App Store Server API + notifications | RevenueCat |
@@ -62,11 +62,11 @@ Load-test at 2× the 6-month target before scaling decisions.
 | D17 | Edge | Cloudflare (DNS, proxy, WAF, rate limits) | GCP external load balancer |
 | D18 | Admin | React + Vite + Refine, hosted on Firebase Hosting, same API | None |
 | D19 | Analytics | Firebase Analytics → BigQuery export → Looker Studio; server events for money in Postgres | PostHog |
-| D20 | CI/CD | GitHub Actions + Workload Identity Federation → Cloud Run; Flutter via Fastlane | Codemagic |
+| D20 | CI/CD | GitHub Actions + Workload Identity Federation restricted by branch and environment, one deploy identity per environment (§16.1); Flutter via Fastlane. Documented, not implemented | Codemagic for mobile builds |
 | D21 | Money model | Integer diamonds, double-entry ledger, two wallet kinds per user (`SPEND`, `EARNINGS`) | None |
-| D22 | Payouts in Q1 | Manual: admin approves, Finance transfers from CSV | Razorpay X / Cashfree Payouts in Q3 |
+| D22 | Payouts in Launch | Manual: admin approves, Finance transfers from CSV | Razorpay X / Cashfree Payouts in Grow |
 | D23 | ORM | Drizzle ORM + SQL migrations | Prisma with raw SQL for locks and partial indexes |
-| D24 | Cost plan | Local Docker until about Nov 23, then GCP trial; consolidated managed stack (Cloud Run + Cloud SQL); self-host LiveKit later when the call bill passes about ₹8–10K/month | Single VM (rejected: too much ops for a small team) |
+| D24 | Cost plan | Local Docker until about Nov 23, then GCP trial; consolidated managed stack (Cloud Run + Cloud SQL); reassess self-hosting LiveKit using plan limits and margin per call-minute (§12.3), not a fixed rupee amount | Single VM (rejected: too much ops for a small team) |
 | D25 | Environments | Local (Docker Compose), staging, prod. Same images; config by environment variables; see `env_setup.md` | None |
 
 ---
@@ -76,15 +76,18 @@ Load-test at 2× the 6-month target before scaling decisions.
 ```
                      ┌───────────────── Flutter app (Android / iOS) ─────────────────┐
                      │ UI (design.md tokens) · Riverpod · go_router · Drift cache     │
-                     └────┬───────────────┬────────────────────┬──────────────┬──────┘
-               HTTPS REST │      WebSocket│              WebRTC│         PUT  │ upload
-                          ▼               ▼                    ▼              ▼
-                    ┌─────────────── Cloudflare (DNS, WAF, rate limit) ───────────────┐
-                    └────┬──────────────┬────────────────────────────┬────────────────┘
-                         ▼              │                            ▼
-         ┌──────── Cloud Run: frndu-api (REST + WS) ───────┐   LiveKit Cloud (SFU + TURN)
-         │ auth · users · hosts · feed · match · calls     │      │ webhooks
-         │ wallet · chat · reports · admin · uploads       │◄─────┘
+                     └───┬─────────────┬──────────────────┬──────────────┬────────────┘
+                REST + WebSocket   WebRTC media        file upload     public image
+                (control plane)    (direct, not        (signed URL,    reads (CDN)
+                         │          proxied)           direct to GCS)       │
+                         ▼             ▼                    ▼              ▼
+              Cloudflare (DNS, WAF,  LiveKit Cloud     GCS quarantine   Cloudflare CDN
+              rate limit, proxy)     (SFU + TURN)      (private)        cdn.frndu.app → R2
+                         │             │ webhooks (to api.frndu.app, through Cloudflare)
+                         ▼             ▼
+         ┌──────── Cloud Run: frndu-api (REST + WS) ───────┐
+         │ auth · users · hosts · feed · match · calls     │
+         │ wallet · chat · reports · admin · uploads       │
          └───┬──────────────┬───────────────┬──────────────┘
              │              │               │
              ▼              ▼               ▼
@@ -92,12 +95,12 @@ Load-test at 2× the 6-month target before scaling decisions.
       (frndu-pg)          presence, locks
              ▲
              │ jobs, ticks, timers
-      Cloud Run: frndu-worker (pg-boss)  ──►  FCM · APNs VoIP · Firebase Auth / MSG91 · Vision API
+      Cloud Run: frndu-worker (pg-boss)  ──►  FCM · APNs VoIP · SMS provider (prod OTP) · Vision API
       Cloud Run: frndu-moderation (Python) ──► joins calls as hidden subscriber, scores frames
       Firebase Hosting: frndu-admin (React) ──► frndu-api /admin/v1
 ```
 
-At launch the worker loops run inside `frndu-api` (`ROLE=all`); `frndu-worker` is deployed separately when load requires. `frndu-moderation` scales to zero.
+Only the control plane (REST, WebSocket, webhooks) passes through Cloudflare. WebRTC media goes directly between the app and LiveKit, uploads go directly to storage by signed URL, and public images are read through the Cloudflare CDN. At launch the worker loops run inside `frndu-api` (`ROLE=all`); `frndu-worker` is deployed separately when load requires. `frndu-moderation` scales to zero.
 
 ### Layer map
 
@@ -109,7 +112,7 @@ At launch the worker loops run inside `frndu-api` (`ROLE=all`); `frndu-worker` i
 | 4. Business logic | Domain modules and rules | NestJS modules, pg-boss | PRD §7–§10 |
 | 5. Data | Relational, cache, object storage | Cloud SQL, Upstash, GCS, R2 | PRD §14 |
 | 6. Realtime media | Calls | LiveKit Cloud | Screens 17–23 |
-| 7. Integrations | OTP, push, stores, moderation, KYC | Firebase Phone Auth or MSG91, FCM, APNs, Play/Apple, Vision | §8–§10 |
+| 7. Integrations | OTP, push, stores, moderation, KYC | Indian SMS provider (production OTP), Firebase Phone Auth (development), FCM, APNs, Play/Apple, Vision | §8–§10 |
 | 8. Platform | Deploy, observe, secure | GCP, GitHub Actions, Sentry | PRD §13 |
 
 ---
@@ -118,9 +121,11 @@ At launch the worker loops run inside `frndu-api` (`ROLE=all`); `frndu-worker` i
 
 | Env | Purpose | GCP project |
 |---|---|---|
-| local | Docker Compose: Postgres, Redis, MinIO, `livekit-server` (dev mode), optional moderation. Firebase dev project (Spark) with test phone numbers. Used by the `dev` Flutter flavor | none (₹0) |
+| local | Docker Compose: Postgres, Redis, local object storage (MinIO replacement pending, `tasks.md` T-06), `livekit-server` (dev mode), optional moderation. Firebase dev project (Spark) with test phone numbers. Used by the `dev` Flutter flavor | none (₹0) |
 | staging | Beta, IAP sandbox, TestFlight and Play testing, store review accounts. Created about Nov 23 on the GCP trial; Cloud Run scales to zero | `frndu-stg` |
 | prod | Production. Created about Dec 7, so the store-review build has a live backend | `frndu-prod` |
+
+The `dev` Git branch deploys to staging (`frndu-stg`), the non-production cloud environment. There is no separate shared cloud "development" environment; local Docker is the development environment. The project owner's brief calls the `dev` target the "development environment", so this naming is **Open** until confirmed (`tasks.md` T-12).
 
 Naming: `frndu-{env}-{resource}`. All GCP resources in `asia-south1`. Setup commands and the config matrix are in `env_setup.md`.
 
@@ -166,12 +171,12 @@ One Flutter app for Android and iOS. Host Mode and User view live in the same bi
 | Compress | `flutter_image_compress` | ≤ 500 KB, max 1080 px, EXIF stripped |
 | Camera / video | `camera` | Front camera, 720p/30 fps, 15 s verification |
 | On-device face checks | `google_mlkit_face_detection` | Single face, centered, face-lost detection (Screen 08) |
-| Audio record/play | `record`, `just_audio` | Voice verification (Q2), intro audio snippet |
+| Audio record/play | `record`, `just_audio` | Voice verification (Retain), intro audio snippet |
 | Phone sign-in (Firebase mode) | `firebase_auth` | `verifyPhoneNumber`: Android auto-retrieval, iOS APNs verification with reCAPTCHA fallback; fictional test numbers in dev and staging |
 | OTP UI / autofill | `pinput`, `sms_autofill` (server-OTP mode) | Android SMS Retriever, iOS `oneTimeCode` |
 | Phone input | `phone_numbers_parser`, `country_picker` | E.164 validation and picker |
 | Images | `cached_network_image`, `flutter_blurhash` | Lazy load with blurhash |
-| Animation | `lottie` | Splash, Q2 gifts |
+| Animation | `lottie` | Splash, Retain gifts |
 | Permissions | `permission_handler` | Camera, mic, notifications |
 | Deep links | `app_links` | HTTPS app links and `app://` scheme |
 | Device info | `device_info_plus`, `package_info_plus` | Headers, device record |
@@ -229,7 +234,7 @@ Rules: one canonical widget per component (design.md consistency rules); tokens 
 | Origin protection | Cloudflare adds secret header `X-Edge-Secret`; API rejects requests without it (except health checks) |
 | Webhook paths | `/v1/webhooks/*` skip bot challenges; each handler verifies provider signatures |
 | CORS | Only `https://admin.frndu.app` for browser calls |
-| Cloud Run mapping | Use Cloud Run custom domain mapping if available in `asia-south1`; otherwise a global external load balancer or a Cloudflare Worker proxy to the `run.app` URL (verify in a spike) |
+| Cloud Run mapping | Checked against Google's documentation on 2026-10-09: Cloud Run domain mapping is Preview, "not recommended for production", and `asia-south1` is **not** in its supported-region list. Google recommends a global external Application Load Balancer (a fixed monthly cost not yet in §17); Firebase Hosting in front of Cloud Run is a documented alternative whose WebSocket and timeout behavior is unverified; Cloudflare origin rules are another option whose plan entitlement is unverified. The choice is **Open** (`tasks.md` T-17, spike 6). The default `run.app` URL stays reachable around Cloudflare unless it can be disabled (verify), so the `X-Edge-Secret` check is mandatory |
 
 ---
 
@@ -258,12 +263,12 @@ Rules: one canonical widget per component (design.md consistency rules); tokens 
 | Default API | 120 requests/min/user (tunable) | `@nestjs/throttler` with Redis store |
 | Upload sign | 20/hour/user | API |
 | Reports | Per-user daily cap (configurable) | API |
-| Tickets | 5/day (Q3) | API |
+| Tickets | 5/day (Grow) | API |
 | Coarse | Auth route burst limit | Cloudflare |
 
 Idempotency: `Idempotency-Key` stored in `idempotency_keys(key, user_id, route, request_hash, response, expires_at)`; same key and same hash replays the stored response for 24 h. Webhooks dedupe by provider event ID.
 
-### 7.3 REST map (Q1 build)
+### 7.3 REST map (Launch build)
 
 | Area | Endpoints | PRD screens |
 |---|---|---|
@@ -284,14 +289,14 @@ Idempotency: `Idempotency-Key` stored in `idempotency_keys(key, user_id, route, 
 | Webhooks | `POST /webhooks/livekit`, `/webhooks/apple`, `/webhooks/google-play`, `/webhooks/sms`, `/webhooks/gateway` (flagged) | server |
 | Admin | `/admin/v1/*`: auth, dashboard, verifications, users, reports, strikes and bans, wallet adjustments, withdrawals, config, audit log, legal documents | PRD §9 |
 
-Q2 and Q3 endpoints (PRD §15) are added by module without changing existing ones.
+Retain and Grow endpoints (PRD §15) are added by module without changing existing ones.
 
 ### 7.4 WebSocket protocol
 
 - Connect `wss://api.frndu.app/ws`; first frame `{ "type": "auth", "token": "<access JWT>" }`; server replies `auth.ok` or closes.
 - Envelope: `{ "id": "uuid", "type": "string", "seq": 123, "ts": "ISO8601", "payload": {} }`.
 - Heartbeat: client `ping` every 15 s; the gateway tracks liveness in process (see §12).
-- Server events (Q1): `presence.update`, `call.incoming`, `call.accepted`, `call.ended`, `billing.tick`, `balance.update`, `message.new`, `message.delivered`, `message.read`, `chat.typing`, `verification.result`, `moderation.warning`, `match.found`, `media.status`, `account.restricted`. (`call.upgrade_request` arrives with Q2.)
+- Server events (Launch): `presence.update`, `call.incoming`, `call.accepted`, `call.ended`, `billing.tick`, `balance.update`, `message.new`, `message.delivered`, `message.read`, `chat.typing`, `verification.result`, `moderation.warning`, `match.found`, `media.status`, `account.restricted`. (`call.upgrade_request` arrives with Retain.)
 - Client messages: `auth`, `ping`, `host.presence.set`, `feed.subscribe` (`host_ids` currently visible, for presence deltas), `chat.send`, `chat.typing`.
 - Reliability: each user's events carry an increasing `seq`; the server keeps the last events in Redis for a short window. On reconnect the client sends `last_seq`; if the gap is too old the server answers `resync` and the client refetches via REST. **Sockets are hints; REST is the source of truth.** Critical signals (incoming call, verification result, payout status) are also sent as push.
 
@@ -339,7 +344,7 @@ One codebase (`apps/api`, `apps/worker`). Rules:
 | `AdminModule` | Admin auth, RBAC, maker-checker, audit | PRD §9 | `admin_users`, `approvals`, `audit_log` |
 | `WebhooksModule` | LiveKit, Apple, Google Play, SMS, gateway | Signature verification, dedupe by event id | `webhook_events` |
 
-Q2/Q3 modules plug into the same layers: `GiftModule`, `NotificationCenter`, `ReferralModule`, `LevelModule`, `DisputeModule`, `SupportModule`, `PromoModule`.
+Retain/Grow modules plug into the same layers: `GiftModule`, `NotificationCenter`, `ReferralModule`, `LevelModule`, `DisputeModule`, `SupportModule`, `PromoModule`.
 
 ---
 
@@ -347,24 +352,24 @@ Q2/Q3 modules plug into the same layers: `GiftModule`, `NotificationCenter`, `Re
 
 ### 9.1 Phone verification and login (Screens 01–06)
 
-Phone verification sits behind an `OtpProvider` interface selected by config `otp.provider` (`firebase` or `sms`). Both modes end with a verified phone number and continue at step 7.
+Phone verification sits behind an `OtpProvider` interface selected by config `otp.provider` (`firebase` or `sms`). **Production uses Mode B (`sms`). Mode A (`firebase`) is for development only.** Both modes end with a verified phone number and continue at step 7.
 
-**Mode A: Firebase Phone Auth (dev and staging; production choice due Nov 15)**
-1. App gets an App Check token and validates the number locally (E.164). Flutter `firebase_auth` `verifyPhoneNumber` runs: Android auto-retrieval, iOS APNs verification with reCAPTCHA fallback. In dev and staging, Firebase fictional test numbers skip the SMS entirely.
+**Mode A: Firebase Phone Auth (development only; not planned for production)**
+1. App gets an App Check token and validates the number locally (E.164). Flutter `firebase_auth` `verifyPhoneNumber` runs: Android auto-retrieval, iOS APNs verification with reCAPTCHA fallback. In development, the Auth Emulator and Firebase fictional test numbers skip the SMS entirely.
 2. Firebase sends the SMS and checks the code. The app receives a Firebase ID token.
 3. `POST /auth/phone/exchange {id_token, device}`. The API verifies the token with `firebase-admin` (signature, audience, fresh `auth_time`, App Check) and reads `phone_number`.
 4. Required Firebase settings: Blaze plan, SMS region policy allowing `+91` only (new projects block all regions by default), App Check enforced for Phone Auth, reCAPTCHA SMS defense on, quota and spend alerts.
 5. Our API still rate-limits the exchange endpoint and owns account status, device binding and sessions (steps 7–10).
-6. Gaps against PRD Screens 02–03: the 5 sends/hour/phone limit and 15-minute lockout are Firebase's defaults, not ours; there is no secondary SMS provider; Google processes the phone numbers (disclose in the Privacy Policy). See §19.4.
+6. Gaps against PRD Screens 02–03: the 5 sends/hour/phone limit and 15-minute lockout are Firebase's defaults, not ours; there is no secondary SMS provider; Google processes the phone numbers (disclose in the Privacy Policy). These gaps, and Google's India price of $0.07 per SMS (verified 2026-10-09), are why Mode A is not planned for production. See §19.4.
 
-**Mode B: server-managed OTP (steps 1–6 below, MSG91 + secondary)**
+**Mode B: server-managed OTP (production; steps 1–6 below)**
 
 1. App obtains a Firebase App Check token and validates the number locally (E.164).
 2. `POST /auth/otp/send {phone}`:
    - `AppCheckGuard`; Redis counters `rl:otp:send:phone:{hash}` (5/h) and `rl:otp:send:ip|device:{id}` (10/h); `otp:cooldown:{phone}` (60 s).
-   - Banned/blocked numbers return a distinct error (Screen 02).
+   - Banned/blocked numbers return a distinct error (PRD Screen 02). This reveals account state and conflicts with OTP enumeration protection (§9.1.1). **Open** (`tasks.md` T-11).
 3. Generate a 6-digit code with `crypto.randomInt`. Store `otp:{phoneHash}` = `{hmac, attempts:0}` with TTL 300 s, where `hmac = HMAC-SHA256(pepper, phone + code)`. A new code replaces the old one.
-4. Send through `SmsProvider` (MSG91 primary, secondary provider on failure) using a DLT-approved template. The message starts with `<#>` and ends with the 11-character app hash so Android SMS Retriever can auto-read it. iOS uses the `oneTimeCode` autofill. Delivery reports arrive at `/webhooks/sms`.
+4. Send through `SmsProvider` (the Indian provider selected under `tasks.md` T-05, plus a secondary provider on failure if the PRD requirement is kept) using a DLT-approved template and passing the DLT metadata (Principal Entity ID, header, template ID) on every call. The message starts with `<#>` and ends with the 11-character app hash so Android SMS Retriever can auto-read it. iOS uses the `oneTimeCode` autofill. Delivery reports arrive at `/webhooks/sms`.
 5. Response: `{resend_after: 60, expires_in: 300}`.
 6. `POST /auth/otp/verify {phone, code, device}`:
    - If `otp:lock:{phone}` exists, return `AUTH_OTP_LOCKED` with remaining seconds.
@@ -377,6 +382,54 @@ Phone verification sits behind an `OtpProvider` interface selected by config `ot
 8. Upsert `devices`. Create a `sessions` row: refresh token = 256-bit random, stored as SHA-256 hash with a `family_id`. Access JWT (ES256, `kid`, 15 min) carries `sub`, `role`, `status`, `device_id`, `aud`.
 9. `POST /auth/refresh` rotates the refresh token. Reuse of an old token revokes the whole family and kicks the WebSocket. Logout revokes the session. Signing keys live in Secret Manager; the previous key stays published for 30 days.
 10. `POST /users/gender` is idempotent and immutable. `POST /users/profile` validates nickname rules, languages (1–5) and DOB on the server (UTC). Age < 18 sets `UNDERAGE_BLOCKED` and stores a salted hash of phone + device + DOB in `underage_blocks` for 12 months. Referral code (optional) is validated but does not block.
+
+### 9.1.1 Production OTP design requirements
+
+| Requirement | Design |
+|---|---|
+| Secure generation | 6 digits from a cryptographically secure generator (`crypto.randomInt`) |
+| Storage | Only an HMAC (server-side pepper in Secret Manager) bound to the phone number; never the plain code. One active code per phone; a new code replaces the old one |
+| Expiration | 300 s (PRD: 5 minutes); single use; deleted on success |
+| Attempt limits | 5 invalid attempts, then a 15-minute lockout per phone, enforced on the server (PRD) |
+| Resend cooldown | 60 s; a resend invalidates the previous code |
+| Rate limiting | Per phone 5 sends/hour; per IP and device 10 sends/hour; coarse limit at Cloudflare; verify endpoint also rate-limited |
+| Abuse prevention | App Check on the send endpoint, `+91` only, abnormal-prefix blocking, device fingerprint, daily SMS spend cap with alert (SMS pumping controls, §14) |
+| Enumeration protection | Send and verify responses must not reveal whether a number is registered, banned or new, and must have uniform shape and timing. The PRD's distinct "blocked/banned number" error (Screen 02) conflicts with this and needs a product/security decision (`tasks.md` T-11). Options to evaluate: a generic failure plus support contact, or revealing account state only after a successful code |
+| Verification | Constant-time HMAC comparison; lock state returned in the same shape as other failures except for the remaining lock time |
+| Logging | Never log codes; log phone numbers only as hashes |
+| Provider failure | Delivery reports at `/webhooks/sms`; secondary provider on send failure; alerts on delivery-rate drop |
+| Templates | Only DLT-approved text; Android auto-read hash included in the text (§9.1 step 4) |
+
+### 9.1.2 Production OTP registration on the Indian DLT system
+
+**Status: Not Started.** Nothing has been registered and no approval has been obtained. Planned start: Oct 9, 2026. Lead times are not known and depend on the portal and the provider. The steps follow TRAI's "advice to senders" (Principal Entity registration, header, content template, and transmission of the Principal Entity ID, header and content ID with each message) and provider guides. Exact documents, fees and timings must be confirmed with the operator portal and the chosen provider.
+
+| # | Step | Notes | Owner | Target | Status |
+|---|---|---|---|---|---|
+| 1 | Register the business as a Principal Entity on an operator-run DLT portal | Produces a Principal Entity ID. Business documents and signatory details are required; the list differs by portal. Which legal entity registers (company, founder or client) is **Open** | Project owner | Start Oct 9 | Not Started |
+| 2 | Register the sender header (6-character alphanumeric) | Must be approved and linked to the entity | Project owner | After step 1 | Not Started |
+| 3 | Register OTP content templates | Fixed text with variables; each approved template gets a Template ID | Project owner | After step 2 | Not Started |
+| 4 | Bind the entity to the chosen SMS provider (telemarketer chain) | Provider-specific; needed before live sending | Project owner and provider | After provider selection (Nov 15, proposed) | Not Started |
+| 5 | Test sends from staging with approved templates | Check delivery, template matching and delivery-report webhooks | Engineering (TBD) | After step 4 | Not Started |
+| 6 | Store Principal Entity ID, header and template IDs in configuration | Identifiers, not secrets | Engineering (TBD) | After step 5 | Not Started |
+
+### 9.1.3 Production SMS provider evaluation (Open)
+
+Selection is tracked in `tasks.md` T-05, with a proposed decision date of Nov 15. The owner's planning estimate is about ₹0.15 per SMS. It is not a contracted price. Cells marked TBD need written quotes and test sends. Figures from vendor or third-party pages are unverified.
+
+| Criterion | Fast2SMS | MSG91 | Other candidates (to shortlist) | Firebase Phone Auth (reference only) |
+|---|---|---|---|---|
+| Price per OTP SMS | Not confirmed. Vendor pages list bulk SMS from ₹0.11 and utility messages at ₹0.25 | About ₹0.20 per OTP SMS in a third-party comparison | Request quotes | $0.07 per SMS to India (Google's pricing table, 2026-10-09), about ₹6 at ₹88/$ |
+| Delivery reliability and speed | TBD (test sends, written SLA) | TBD | TBD | Google notes delivery varies by network |
+| DLT handling (entity binding, template sync) | TBD | TBD | TBD | Not applicable |
+| Sender ID and templates | TBD | TBD | TBD | Not applicable |
+| Throughput | TBD | TBD | TBD | Not applicable |
+| Support quality | TBD | TBD | TBD | Google Cloud support terms |
+| Integration effort (API, delivery-report webhook) | TBD | TBD | TBD | Low (SDK) |
+| Secondary-provider fit (PRD Screen 02 fallback) | TBD | TBD | TBD | Not applicable |
+| Data-processing terms (DPDP) | TBD | TBD | TBD | Google processes numbers |
+
+Comparison for planning: 6,500 SMS in a launch month cost about $455 (about ₹40K at ₹88/$) on Firebase, about ₹975 at ₹0.15 per SMS and about ₹1,300 at ₹0.20 per SMS.
 
 ### 9.2 Profile photo upload (Screen 06, and host cover in Screen 26)
 
@@ -400,7 +453,7 @@ Phone verification sits behind an `OtpProvider` interface selected by config `ot
 6. Admin A2: API issues a 5-minute signed GET URL for the object in `frndu-{env}-private`; every view is written to `audit_log`. Decision via `POST /admin/v1/verifications/{id}/decision`.
 7. Approve: create/update `host_profiles`, `role = HOST`, WS `verification.result` plus push. Reject: reason code mapped to Screen 11 copy; permanent reject blocks re-apply.
 8. Job `media.purge` deletes verification media 90 days after the decision. A bucket lifecycle rule at 120 days is the backstop.
-9. Q1 duplicate-face/voice checks are manual review (A2). Automated checks come later.
+9. Launch duplicate-face/voice checks are manual review (A2). Automated checks come later.
 
 ### 9.4 Other uploads
 
@@ -408,8 +461,8 @@ Phone verification sits behind an `OtpProvider` interface selected by config `ot
 |---|---|
 | Host cover photo | Same as 9.2, purpose `host_cover`, published to R2 after approval |
 | Host intro audio (snippet) | Uploaded to private bucket, human review in A5 before publish (PRD: all media moderated). Published to R2 when approved |
-| KYC documents (Q1 manual review) | Purpose `kyc_document` to `frndu-{env}-private` under `kyc/`; Finance role views via signed URL; PAN and bank numbers encrypted with envelope encryption using Cloud KMS key `frndu-pii`, masked in UI |
-| Chat images, voice notes, appeal and ticket evidence, data exports (Q3) | Same sign → upload → process → publish pipeline with new purposes |
+| KYC documents (Launch manual review) | Purpose `kyc_document` to `frndu-{env}-private` under `kyc/`; Finance role views via signed URL; PAN and bank numbers encrypted with envelope encryption using Cloud KMS key `frndu-pii`, masked in UI |
+| Chat images, voice notes, appeal and ticket evidence, data exports (Grow) | Same sign → upload → process → publish pipeline with new purposes |
 
 ### 9.5 Presence and feed (Screens 13, 14, 24)
 
@@ -464,7 +517,22 @@ State machine: `RINGING → CONNECTED → ENDED`, or `MISSED`, `DECLINED`, `FAIL
    - Repeat in the same session: end the call (LiveKit `removeParticipant`/`deleteRoom`) and create an automatic strike.
    - Billing continues unless the call is ended for a host violation, in which case the last minute is refunded (`REFUND` ledger entry, PRD recommended).
    - Borderline cases create a `moderation_events` row for human review in A5.
-5. Feature flag `moderation.sampling_enabled` and the sampling interval are kill switches for cost control. Audio-only calls are not frame-scanned in Q1; they rely on reports.
+5. Feature flag `moderation.sampling_enabled` and the sampling interval are kill switches for cost control. Audio-only calls are not frame-scanned in Launch; they rely on reports.
+
+### 9.8.1 Moderation service configuration (proposed; nothing deployed)
+
+| Setting | Proposed value | Rationale | Status |
+|---|---|---|---|
+| CPU allocation | Instance-based billing (`--no-cpu-throttling`) | Per Cloud Run's billing documentation, CPU is limited outside request handling unless instance-based billing is on. This service holds a call connection and runs inference continuously | Proposed |
+| Request timeout | 3600 s (`--timeout=3600`) | The default is 300 s, far shorter than a call. 3600 s is the maximum. Calls longer than the timeout need a re-attach | Proposed |
+| Concurrency | `MOD_CONCURRENCY` = calls per instance, **taken from spike 1**. No number is assumed here | Each call means decoding video and running inference; per-vCPU capacity is unknown | **Open** (`tasks.md` T-35) |
+| Hosting model | (A) one long-lived request per call from the API, or (B) LiveKit Agents worker. Decide after spike 1 | The service must stay connected for the whole call | **Open** (T-35) |
+| Min instances | 0, pre-warmed when a call starts ringing; 1 once video calls are common | Cold start must overlap call setup | Proposed |
+| Max instances | Derived from `MOD_CONCURRENCY`, the expected peak of concurrent video calls and the LiveKit plan connection cap | Avoids runaway cost | Open |
+| CPU / memory | Starting point 1 vCPU / 2 GiB; confirm in spike 1 | | Open |
+| Deploy command | The same flags appear in `env_setup.md` §5.3 and §6 | Consistent deployment | Proposed |
+
+The moderator is a hidden participant. Webhook handlers and the reconnect-window logic must **ignore `participant_joined` and `participant_left` events for identities starting with `mod-`**, so a moderator crash can never end a call. This needs a test.
 
 ### 9.9 In-app purchase (Screens 30, 48)
 
@@ -487,7 +555,7 @@ State machine: `RINGING → CONNECTED → ENDED`, or `MISSED`, `DECLINED`, `FAIL
 3. Quota: `INSERT ... ON CONFLICT DO UPDATE ... RETURNING count` on `chat_daily_counters(user_id, host_id, day_utc)`. Messages 1–10 are free; from 11 the user is charged (price and host share from `remote_config`, integer diamonds with remainder accrual; PRD §16 #2, #4–#6 pending). Balance is checked before send.
 4. **Paid messages while a request is pending** are charged to the user into `CHAT_ESCROW`. Accept releases the host share; decline or expiry refunds (PRD §16 #19 proposed default).
 5. **Masking** (`ContactMasker`) runs before persist and deliver: normalize case, spelled-out digits and separators; redact phone numbers, emails, URLs and social handles to `XXXXXXXX`; set `masked = true`.
-6. Persist, then deliver: the API looks up `conn:{id}` and publishes to `ch:gw:{instance}`, and the gateway holding the socket emits `message.new`; if the recipient is offline or backgrounded send a push (collapsed per thread). `Delivered` and `Read` come from client acks; typing is ephemeral. Read receipts honor privacy settings (Q3).
+6. Persist, then deliver: the API looks up `conn:{id}` and publishes to `ch:gw:{instance}`, and the gateway holding the socket emits `message.new`; if the recipient is offline or backgrounded send a push (collapsed per thread). `Delivered` and `Read` come from client acks; typing is ephemeral. Read receipts honor privacy settings (Grow).
 
 ### 9.11 Safety: reports, strikes, bans
 
@@ -495,15 +563,15 @@ State machine: `RINGING → CONNECTED → ENDED`, or `MISSED`, `DECLINED`, `FAIL
 2. Moderators act in the admin panel. Warn, strike, suspend and ban all go through `AccountStatusService`, the only writer of `users.status`. On ban or suspension it revokes sessions, kicks the WebSocket (`account.restricted`) and returns Screen 56 data.
 3. The strike ladder (Warning → Strike 1–3 → suspension; severe cases skip ahead) and expiry (default 90 days) come from `remote_config`. Job `strike.expire` runs daily.
 4. Pending strikes: `GET /strikes/pending`; until `POST /strikes/{id}/ack` the `AccountStatusGuard` returns `STRIKE_ACK_REQUIRED` for feed and dashboard routes (Screen 57).
-5. Appeals in Q1 go through a linked contact form or email, handled in A5.
+5. Appeals in Launch go through a linked contact form or email, handled in A5.
 
-### 9.12 Withdrawal (manual in Q1; Screens 32–35, 51)
+### 9.12 Withdrawal (manual in Launch; Screens 32–35, 51)
 
 1. `POST /host/payout-method`: account and PAN fields are encrypted (envelope encryption with Cloud KMS `frndu-pii`) and shown masked. A 7-day edit cooldown applies before withdrawal.
 2. `POST /host/kyc` with document assets in the private bucket. Admin A7 reviews, then `VERIFIED` or `REJECTED` with a reason (max 3 retries).
 3. `POST /host/withdrawals {amount_diamonds}` with OTP re-auth. Requires KYC `VERIFIED`, balance ≥ minimum, and the payout hold if configured. One transaction posts debit `HOST_EARNINGS`, credit `PAYOUT_CLEARING`, stores a snapshot of fiat amount, fee and net, and sets `PENDING`.
 4. A7 approves with maker-checker (second admin) → `PROCESSING`. Finance exports a CSV batch and transfers manually, then marks `COMPLETED` with the bank reference. `FAILED` reverses the ledger entry.
-5. Each state sends a push and a System Notice. The same states are reused when Q3 payout automation arrives.
+5. Each state sends a push and a System Notice. The same states are reused when Grow payout automation arrives.
 
 ### 9.13 Account deletion and restore (Screens 42, 03A)
 
@@ -531,7 +599,7 @@ State machine: `RINGING → CONNECTED → ENDED`, or `MISSED`, `DECLINED`, `FAIL
 
 | Item | Decision |
 |---|---|
-| Start size | 1 vCPU / ~3.75 GB, single zone, automated daily backups + point-in-time recovery. Turn on HA by month 3 (`launch_phase.md` Q2) |
+| Start size | 1 vCPU / ~3.75 GB, single zone, automated daily backups + point-in-time recovery. Turn on HA by month 3 (`launch_phase.md` Retain) |
 | Access | Cloud Run Cloud SQL connection (unix socket), private IP later. Pool max ~10 connections per instance. Add PgBouncer if instances exceed ~5 |
 | ORM and migrations | Drizzle ORM + `drizzle-kit` SQL migrations (reviewable). Needed for partial unique indexes, CHECK constraints, deferred triggers and `FOR UPDATE SKIP LOCKED` |
 | Time | `timestamptz` UTC everywhere. Day boundaries (UTC for chat quota, IST for leaderboard/analytics) are computed in code from stored UTC |
@@ -539,7 +607,7 @@ State machine: `RINGING → CONNECTED → ENDED`, or `MISSED`, `DECLINED`, `FAIL
 | Money | `bigint` diamonds; fiat as integer paise with currency |
 | PII | PAN and bank numbers: envelope-encrypted columns (Cloud KMS `frndu-pii`); phone stored as E.164 plus an HMAC hash for lookups and logs |
 
-### 10.2 Tables and key constraints (Q1)
+### 10.2 Tables and key constraints (Launch)
 
 | Group | Tables | Key constraints and indexes |
 |---|---|---|
@@ -636,11 +704,11 @@ Server limits are enforced by the signed URL (content type and size range) and r
 | `host_intro_audio` | 1 MB, ≤ 30 s (config) | m4a | private → public after approval | `ffprobe` | Human (A5) | After approval |
 | `kyc_document` | 5 MB | jpeg, png | private | Re-encode | Human (A7) | Never public |
 | `report_evidence` | 5 MB, max 3 | jpeg, png | private | Re-encode | Moderator | Never public |
-| `host_verification_audio` (Q2) | 2 MB | m4a | private | `ffprobe` | Human (A2) | Never public |
-| `chat_image` (Q3) | 1 MB | jpeg, webp | private (delivered by signed URL) | EXIF stripped | Vision SafeSearch | Recipient after scan |
-| `chat_voice_note` (Q3) | ~1 MB, ≤ 60 s | m4a | private | `ffprobe` | Reports | Recipient |
-| `ticket_attachment`, `appeal_evidence` (Q3) | 10 MB each, max 3 | jpeg, png, pdf | private | Re-encode images | Agent | Never public |
-| `data_export` (Q3) | n/a | zip | private | n/a | n/a | Owner via signed URL |
+| `host_verification_audio` (Retain) | 2 MB | m4a | private | `ffprobe` | Human (A2) | Never public |
+| `chat_image` (Grow) | 1 MB | jpeg, webp | private (delivered by signed URL) | EXIF stripped | Vision SafeSearch | Recipient after scan |
+| `chat_voice_note` (Grow) | ~1 MB, ≤ 60 s | m4a | private | `ffprobe` | Reports | Recipient |
+| `ticket_attachment`, `appeal_evidence` (Grow) | 10 MB each, max 3 | jpeg, png, pdf | private | Re-encode images | Agent | Never public |
+| `data_export` (Grow) | n/a | zip | private | n/a | n/a | Owner via signed URL |
 | `banner`, `gift_lottie` (admin) | 1 MB | webp, json | public | Admin upload | Admin | On publish |
 
 ### 11.3 Access and hygiene
@@ -649,7 +717,7 @@ Server limits are enforced by the signed URL (content type and size range) and r
 - Stale `PENDING_UPLOAD` rows and quarantine objects are removed by `media.gc` hourly, with the bucket lifecycle as backstop.
 - Every admin read of private media is audit-logged.
 - Public URLs are random and unguessable; nothing sensitive is ever stored in the public bucket.
-- Code reaches storage through an `ObjectStorage` interface with `gcs` (private buckets) and `s3` (R2 public bucket, MinIO locally) drivers. KMS (`gcp`/`local`) and moderation (`vision`/`stub`) use the same driver pattern; see `env_setup.md` §7.
+- Code reaches storage through an `ObjectStorage` interface with `gcs` (private buckets) and `s3` (R2 public bucket) drivers. Local emulation is described in `env_setup.md` §4.1; the replacement for the unavailable MinIO images is **Open** (`tasks.md` T-06). KMS (`gcp`/`local`) and moderation (`vision`/`stub`) use the same driver pattern; see `env_setup.md` §7.
 
 ---
 
@@ -675,16 +743,41 @@ Server limits are enforced by the signed URL (content type and size range) and r
 | Item | Setting |
 |---|---|
 | Project | `frndu-prod` and `frndu-stg` (separate API keys in Secret Manager) |
+| Plan | Development and staging: Build. Launch: paid Ship plan (about $50/month), approved as a planned expense, **not purchased**. See §12.3 |
 | Room | `call_{call_id}`, created on accept, deleted on end |
-| Token | `livekit-server-sdk` `AccessToken`: identity = user id; grants `roomJoin`, `room`, `canSubscribe`; `canPublish` limited to microphone for voice calls (camera added server-side on Q2 upgrade acceptance); no data publishing; TTL 10 min to join |
+| Token | `livekit-server-sdk` `AccessToken`: identity = user id; grants `roomJoin`, `room`, `canSubscribe`; `canPublish` limited to microphone for voice calls (camera added server-side on Retain upgrade acceptance); no data publishing; TTL 10 min to join |
 | Media | Opus with DTX; video simulcast, adaptive stream, dynacast; capped at 720p/30 fps, about 1.5 Mbps; automatic audio-only degradation (Screen 19) |
 | Encryption | Transport encryption only. No end-to-end encryption, because server-side frame sampling (Screen 38) needs access to frames. Disclose in Privacy Policy |
 | Webhooks | `room_started`, `room_finished`, `participant_joined`, `participant_left`, track events → `/webhooks/livekit`, verified with `WebhookReceiver`, deduped by event id |
-| Moderation | Hidden subscriber participant (`hidden` grant) |
+| Moderation | Hidden subscriber participant (`hidden` grant). It is a billed participant connection and counts toward the plan's connection limit (§12.3). Its webhook events are ignored by call logic (§9.8.1) |
 | TURN | Included in LiveKit Cloud |
 | Region | Confirm India edge presence and latency in a spike |
-| Abstraction | `RtcProvider` interface: `createRoom`, `mintToken`, `endRoom`, `listParticipants`, `handleWebhook`. Lets us switch to Agora or self-hosted LiveKit |
+| Abstraction | `RtcProvider` interface: `createRoom`, `mintToken`, `endRoom`, `listParticipants`, `handleWebhook`. Lets us switch to another provider (Agora is an alternative; none selected) or to self-hosted LiveKit |
 | Recording | None stored. Only sampled frames, per §9.8 |
+
+### 12.3 LiveKit plan, concurrency and usage
+
+Plan limits below were read from LiveKit's pricing page on 2026-10-09. Confirm current pricing before purchase.
+
+| | Build | Ship (about $50/month) | Scale (from $500/month) |
+|---|---|---|---|
+| WebRTC participant minutes included | 5,000 | 150,000, then $0.0005/min | 1.5M, then $0.0004/min |
+| Concurrent connections | 100 | 1,000 | 5,000 |
+| Downstream data included | 50 GB | 250 GB, then $0.12/GB | 3 TB, then $0.10/GB |
+| Metrics export APIs, region pinning | No | No | Yes |
+
+**Connection arithmetic.** Each connected participant is a billed connection, including the hidden moderator.
+- Video call: 2 users + 1 hidden moderator = 3 connections. Voice call (no moderation in the Launch phase): 2 connections.
+- Planning targets (§1): Launch 100 concurrent calls, 3 months 250, 6 months 500.
+- Worst case (all video): 300, 750 and 1,500 connections. Ship's 1,000-connection limit covers the Launch and 3-month targets (up to 333 concurrent video calls) but **not the 6-month target**, which needs Scale or an Enterprise quote. Decision on timing is **Open**.
+- Build's 100-connection limit is below even the Launch target, so Build is for development and small tests only.
+
+**Usage arithmetic (estimates; assumptions stated).**
+- Participant minutes: a video call-minute uses 3 participant-minutes, so Ship's 150,000 included minutes cover about 50,000 video call-minutes (about 75,000 voice call-minutes at 2 each).
+- Data transfer (assumption: about 1.5 Mbps per video stream, the cap in §12.2; real adaptive bitrate may be lower): each of the two users receives one stream, about 22.5 MB per video call-minute. The 250 GB included covers roughly 11,000 video call-minutes, so transfer, not participant minutes, runs out first. Overage is about $0.0026 per video call-minute.
+- Participant-minute overage for a video call-minute is 3 × $0.0005 = $0.0015. Total overage is about $0.0041 per video call-minute (about ₹0.36 at ₹88/$). Voice calls cost far less.
+
+**Self-hosting trigger.** The earlier trigger (a fixed ₹8–10K/month call bill) was based on unsupported assumptions and is removed. Reassess self-hosting when (a) the plan needed to cover connections or transfer moves to Scale or Enterprise, or (b) LiveKit cost per call-minute exceeds the share of net revenue per call-minute that Finance approves. The threshold depends on the unit-economics model and is **Open** (`tasks.md` T-13). Metrics export is Scale-only, so call-quality metrics (PRD §13) need client-side statistics collection (`tasks.md` T-29).
 
 ---
 
@@ -729,11 +822,11 @@ Jobs use idempotent handlers and a retry policy with a dead-letter queue visible
 | Secrets | Secret Manager only. No secrets in the repo or the app. No service account key files |
 | Input | DTO validation, parameterized queries, upload magic-byte checks and re-encoding, escaped output in the admin UI |
 | Abuse | Rate limits (Redis + Cloudflare), WAF, device/IP linkage records, root/jailbreak and emulator signals (`safe_device`), App Check (Play Integrity, App Attest) |
-| **SMS pumping** | OTP endpoints are a cost attack surface. Restrict to `+91`, App Check required, per-phone/IP/device limits (server-OTP mode), a daily SMS spend cap with an alert, and block abnormal prefixes. With Firebase Phone Auth: explicit SMS region policy (`IN` only), App Check enforcement and reCAPTCHA SMS defense |
+| **SMS pumping** | OTP endpoints are a cost attack surface. Restrict to `+91`, App Check required, per-phone/IP/device limits (server-OTP mode), a daily SMS spend cap with an alert, and block abnormal prefixes. If Firebase Phone Auth is enabled outside the emulator (development projects only): explicit SMS region policy (`IN` only), App Check enforcement and reCAPTCHA SMS defense |
 | Payments | Server-side verification only; idempotent credit; signature-verified webhooks; no card data stored; daily reconciliation |
 | Webhooks | Signature check per provider, dedupe by event id, Cloudflare bot rules skipped on `/v1/webhooks/*` |
 | Admin | Google SSO + TOTP, IP allow-list, 30-minute session timeout, maker-checker, append-only audit log, PII masked with logged reveal |
-| Privacy (DPDP) | Consent via `legal_acceptances`; retention per §10.5; deletion flow; export in Q3; Grievance Officer; 18+ gate. Legal review required |
+| Privacy (DPDP) | Consent via `legal_acceptances`; retention per §10.5; deletion flow; export in Grow; Grievance Officer; 18+ gate. Legal review required |
 | Supply chain | Lockfiles, Dependabot, Artifact Registry vulnerability scanning, minimal non-root container images |
 | Certificate pinning | PRD §13 asks for it. Cloudflare rotates certificates, so pinning needs a decision: pin an issuing-CA chain, move to a Google-managed certificate on a load balancer, or accept App Check as the control |
 | Testing | Basic penetration test before store submission; threat-model review of OTP, billing, uploads and webhooks |
@@ -784,9 +877,9 @@ Uptime checks: `/healthz` for `api` and `worker`, `GET /config` through Cloudfla
 
 | Item | Design |
 |---|---|
-| Source | GitHub monorepo (§4). `dev` deploys to staging automatically; `main` deploys to prod with manual approval |
+| Source | GitHub monorepo (§4). A merge to `dev` deploys to the non-production environment (staging) and a merge to `main` deploys to production, each through its own GitHub Environment (§16.1). Documented, not implemented |
 | Backend pipeline | Lint → unit and integration tests → Docker build (multi-stage) → push to Artifact Registry `asia-south1-docker.pkg.dev/frndu-{env}/frndu` → run migrations (Cloud Run Job `frndu-migrate`) → deploy `frndu-api` and `frndu-worker` with a gradual traffic shift |
-| Auth to GCP | GitHub Actions with Workload Identity Federation (`sa-deploy`). No keys |
+| Auth to GCP | GitHub Actions OIDC with Workload Identity Federation, one pool per project and a distinct deploy service account per environment (`sa-deploy-stg`, `sa-deploy-prod`). Conditions restrict by branch and environment (§16.1). No keys |
 | Moderation service | Python image with the ONNX model baked in and versioned |
 | Admin | Build → Firebase Hosting deploy; preview channel per pull request |
 | Mobile | Fastlane (`match` for iOS signing, `supply` for Play). Builds on a macOS runner or Codemagic. Staging builds to TestFlight, Play internal/closed testing and Firebase App Distribution; symbol upload to Crashlytics |
@@ -796,9 +889,33 @@ Uptime checks: `/healthz` for `api` and `worker`, `GET /config` through Cloudfla
 | Config | Env vars from Secret Manager per project; `.env.example` in repo; staging uses sandbox keys for IAP and SMS |
 | Infrastructure as code | `gcloud` scripts in `infra/` for launch; Terraform after launch |
 
+### 16.1 Deployment security model (planned; nothing is configured)
+
+| Trigger | May deploy to | Cloud identity | Approval |
+|---|---|---|---|
+| Pull request, feature branch, fork | Nothing. Build and test only, with no cloud credentials | None | n/a |
+| Merge to `dev` | Non-production environment only (`frndu-stg`; naming **Open**, `tasks.md` T-12) | `sa-deploy-stg` through the staging project's WIF provider. GitHub Environment `staging`, limited to branch `dev` | Not required |
+| Merge to `main` | Production only (`frndu-prod`) | `sa-deploy-prod` through the production project's WIF provider. GitHub Environment `production`, limited to branch `main` | Required reviewer(s); self-approval prevented |
+
+**Workload Identity Federation rules**
+- Separate pool and provider in each project. Production credentials never exist in the staging project.
+- Attribute conditions check the repository **and** the branch or environment claim. Staging: repository equals `ORG/frndu` and `ref` equals `refs/heads/dev`. Production: repository equals `ORG/frndu`, `ref` equals `refs/heads/main` and `environment` equals `production`. Optionally pin the workflow with the `job_workflow_ref` claim.
+- The service-account binding names the specific subject (for example `repo:ORG/frndu:environment:production`), not the whole repository.
+
+**Least privilege**
+- The deploy account gets only: Cloud Run deploy and job execution (`roles/run.developer` or narrower, not `run.admin`), write access to the one Artifact Registry repository, and `iam.serviceAccountUser` on the runtime service accounts only.
+- No Secret Manager, Cloud SQL or storage access for CI. Migrations run as a Cloud Run job under the runtime identity.
+- Production secrets and service accounts are separate from staging, in the production project's Secret Manager.
+
+**GitHub controls**
+- Branch protection on `main` and `dev`: required reviews and status checks, no force-push.
+- `CODEOWNERS` on `.github/workflows/` and `infra/`.
+- No `pull_request_target` workflows with secrets or cloud access. Third-party actions pinned by commit SHA.
+- Default `permissions: contents: read`; `id-token: write` only in the deploy jobs.
+
 ---
 
-## 17. Cost (Q1 estimates)
+## 17. Cost (Launch estimates)
 
 Planning estimates only. Re-check prices when provisioning.
 
@@ -807,11 +924,11 @@ Planning estimates only. Re-check prices when provisioning.
 | Period | Where | Cost |
 |---|---|---|
 | Oct 7 – about Nov 22 | Local Docker, Firebase dev project (Spark), local `livekit-server` | ₹0 (plus store accounts and domain) |
-| About Nov 23 – Dec 6 | `frndu-stg` on the GCP trial: API scales to zero, small Cloud SQL, Upstash and LiveKit free tiers, Firebase test numbers | About $15–30/month, paid from trial credit |
-| About Dec 7 onward | `frndu-prod` (consolidated, §17.2), created before the Dec 14 store submission, plus staging | About $115–150/month for prod plus $15–30 for staging, from credit |
+| About Nov 23 – Dec 6 | `frndu-stg` on the GCP free-trial credit (planned activation Nov 23, subject to eligibility): API scales to zero, small Cloud SQL, Upstash and LiveKit free tiers, Firebase test numbers | About $15–30/month, paid from trial credit |
+| About Dec 7 onward | `frndu-prod` (consolidated, §17.2), created before the Dec 10 store submission (proposed), plus staging | About $115–150/month for prod plus $15–30 for staging, from credit |
 | After the trial | Paid billing account | About ₹10–13K/month fixed |
 
-The [$300 credit lasts 90 days](https://cloud.google.com/signup-faqs?hl=en) (to about Feb 21 if started Nov 23). At roughly $130–180/month for both environments, the credit runs out around early February, about five weeks after launch, before the 90 days end. Plan to upgrade to a paid account by late January so nothing is suspended. Calendar reminders: Jan 15 and Jan 25. Not covered by the credit: LiveKit, Upstash, SMS (if not Firebase), Apple and Google fees, domain.
+Google's free trial offers about $300 in credit for about 90 days ([signup FAQ](https://cloud.google.com/signup-faqs?hl=en)). Planned activation: Nov 23, 2026, subject to eligibility and successful activation. Estimate only: at roughly $130–180/month for both environments, the credit could be used up before the trial period ends. The project owner will verify Google's upgrade and credit-retention policy and decide the upgrade timing (`tasks.md` T-08). This document makes no assumption about unused credit after an upgrade. Not covered by the credit: LiveKit, Upstash, SMS, Apple and Google fees, domain.
 
 ### 17.2 Consolidated prod, fixed monthly
 
@@ -829,13 +946,13 @@ The [$300 credit lasts 90 days](https://cloud.google.com/signup-faqs?hl=en) (to 
 
 | Item | Cost | Notes |
 |---|---|---|
-| Calls (LiveKit Cloud) | About ₹0.1–0.7 per call-minute depending on plan and video | Free tier about 5,000 minutes; paid plans from about $50/month (check allotments) |
-| OTP SMS, Firebase mode | Per SMS beyond the first 10 per day | Requires the Blaze plan. India rate to be confirmed on Google's pricing table |
-| OTP SMS, MSG91 mode | Per SMS from a quote | DLT registration required |
+| Calls (LiveKit Cloud) | Ship plan about $50/month (planned, not purchased) plus overage of about $0.0041 per video call-minute (about ₹0.36 at ₹88/$); voice far lower | Assumptions in §12.3. Build is development-only (100-connection limit) |
+| Firebase Phone Auth in production | Not planned. Google lists India at $0.07 per SMS (verified 2026-10-09): about $455 (about ₹40K) for 6,500 SMS | Development use only, with test numbers |
+| Production OTP SMS (Indian provider) | Owner estimate about ₹0.15 per SMS (not contracted): about ₹975 for 6,500 SMS. Third-party sources list ₹0.10–0.45 | Quotes needed (`tasks.md` T-05). DLT registration required (Not Started, T-04) |
 | Vision API (avatars and borderline frames) | Free first 1,000 per month, then about $1.5 per 1,000 (verify) | |
 | One-time and annual | Apple Developer $99/yr, Google Play $25 once, domain about ₹1K/yr | |
 
-OTP decision by Nov 15: estimate monthly SMS volume (signups plus re-logins), get the India price from Firebase and an MSG91 quote, and pick the cheaper provider that meets delivery quality.
+Provider selection by Nov 15 (proposed): estimate monthly SMS volume (signups plus re-logins), obtain written quotes and run test sends, then choose the provider that meets delivery quality at the lowest cost.
 
 ### 17.4 Cost levers
 - API and worker in one service at launch; split only when load needs it.
@@ -843,7 +960,7 @@ OTP decision by Nov 15: estimate monthly SMS volume (signups plus re-logins), ge
 - Smallest production-grade Cloud SQL; staging scales to zero and is stopped or deleted when idle.
 - Cap Cloud Run max instances; use a fixed Redis plan if command-based billing grows.
 - Long-lived refresh tokens and the `+91` restriction reduce OTP sends.
-- Self-host LiveKit when the call bill passes about ₹8–10K/month, using a provider with cheap included bandwidth (verify current transfer allowances). A VM-only deployment was considered and rejected for the main stack because of the ops burden.
+- Reassess self-hosting LiveKit using plan limits and margin per call-minute (§12.3), not a fixed rupee amount. A VM-only deployment was considered and rejected for the main stack because of the ops burden.
 - Budget alerts: GCP at $50, $150 and $250 during the trial, then 50%, 80% and 100% of the monthly cap.
 
 ### 17.5 Scale triggers
@@ -854,31 +971,31 @@ OTP decision by Nov 15: estimate monthly SMS volume (signups plus re-logins), ge
 | Sockets ~5k | Move the WebSocket gateway to VMs or GKE |
 | DB CPU above 60% sustained | Larger instance, HA, then read replica for feed and history |
 | Billing tick lag above 3 s | Split out `frndu-worker` and add instances |
-| Calls become a top-two cost line | Volume pricing, or self-host LiveKit on a host with cheap bandwidth |
+| LiveKit plan limit reached (connections or transfer), or cost per call-minute above the Finance-approved share of net revenue (threshold **Open**, `tasks.md` T-13) | Move to the next plan or request an Enterprise quote; evaluate self-hosting with measured data |
 | Moderation cost rising | Tune the self-hosted classifier; reduce vendor calls |
 
 ---
 
-## 18. Q2 and Q3 extension points
+## 18. Retain and Grow extension points
 
 | Feature (phase) | Where it plugs in |
 |---|---|
-| Presence push, Favorites list (Q2) | `favorites` data stored from Q1; new job `presence.push` with caps (1/6 h/host/user, 5/day, quiet hours); `NotificationModule` |
-| Notification Center (Q2) | `notifications` table already written; add `GET /notifications` and read state |
-| Call history (Q2) | Read API over `call_sessions` and `ledger_txns` |
-| Gifts (Q2) | `GiftModule`, ledger type `GIFT`, Lottie in R2, catalog in admin A9 |
-| Voice → video upgrade (Q2) | `call.upgrade_request` event; on host accept the server updates the participant's LiveKit publish permission and switches the tick rate at the next boundary (PRD #12 default) |
-| Voice verification, reviews page, female conversion (Q2) | New upload purpose; read APIs; reuse verification pipeline |
-| Infra stage 2 (Q2) | HA Postgres, API and worker split, Redis fan-out load test, possible self-hosted classifier changes |
-| Disputes (Q3) | `DisputeModule`; auto-resolve from `billing_ticks` and LiveKit events; `REFUND` ledger entries |
-| Promo, first-recharge, referrals (Q3) | `PromoModule`, `ReferralModule`; `PROMO` account; ledger type `REFERRAL`; fraud checks on device and payment linkage |
-| Levels, leaderboard, followers, schedule/DND (Q3) | Daily jobs on ledger aggregates; `availability_schedules` with delayed jobs |
-| Chat media (Q3) | Existing upload pipeline with new purposes |
-| Male host program, reversion (Q3) | Admin A3; `host_status` transitions through `AccountStatusService` |
-| Privacy and devices, data export, change phone (Q3) | `sessions` listing; export job to private bucket; OTP change flow |
-| Tickets and appeals (Q3) | Helpdesk integration or `SupportModule`; A6, A11 |
-| Automated KYC and payouts (Q3) | `KycProvider` and `PayoutProvider` interfaces replace the manual steps in §9.12 |
-| CMS and analytics dashboards (Q3) | Admin A10, A12 |
+| Presence push, Favorites list (Retain) | `favorites` data stored from Launch; new job `presence.push` with caps (1/6 h/host/user, 5/day, quiet hours); `NotificationModule` |
+| Notification Center (Retain) | `notifications` table already written; add `GET /notifications` and read state |
+| Call history (Retain) | Read API over `call_sessions` and `ledger_txns` |
+| Gifts (Retain) | `GiftModule`, ledger type `GIFT`, Lottie in R2, catalog in admin A9 |
+| Voice → video upgrade (Retain) | `call.upgrade_request` event; on host accept the server updates the participant's LiveKit publish permission and switches the tick rate at the next boundary (PRD #12 default) |
+| Voice verification, reviews page, female conversion (Retain) | New upload purpose; read APIs; reuse verification pipeline |
+| Infra stage 2 (Retain) | HA Postgres, API and worker split, Redis fan-out load test, possible self-hosted classifier changes |
+| Disputes (Grow) | `DisputeModule`; auto-resolve from `billing_ticks` and LiveKit events; `REFUND` ledger entries |
+| Promo, first-recharge, referrals (Grow) | `PromoModule`, `ReferralModule`; `PROMO` account; ledger type `REFERRAL`; fraud checks on device and payment linkage |
+| Levels, leaderboard, followers, schedule/DND (Grow) | Daily jobs on ledger aggregates; `availability_schedules` with delayed jobs |
+| Chat media (Grow) | Existing upload pipeline with new purposes |
+| Male host program, reversion (Grow) | Admin A3; `host_status` transitions through `AccountStatusService` |
+| Privacy and devices, data export, change phone (Grow) | `sessions` listing; export job to private bucket; OTP change flow |
+| Tickets and appeals (Grow) | Helpdesk integration or `SupportModule`; A6, A11 |
+| Automated KYC and payouts (Grow) | `KycProvider` and `PayoutProvider` interfaces replace the manual steps in §9.12 |
+| CMS and analytics dashboards (Grow) | Admin A10, A12 |
 
 ---
 
@@ -888,12 +1005,12 @@ OTP decision by Nov 15: estimate monthly SMS volume (signups plus re-logins), ge
 
 | # | Spike | Decides |
 |---|---|---|
-| 1 | In-call frame capture on LiveKit with hidden subscriber, plus classifier cost | RTC vendor and moderation design |
-| 2 | Flutter incoming call from killed state: iOS PushKit/CallKit and Android full-screen intent | Schedule risk for calls |
+| 1 | In-call frame capture on LiveKit with hidden subscriber, plus classifier cost, per-vCPU concurrency and the hosting model (§9.8.1) | RTC vendor and moderation design |
+| 2 | Flutter incoming call from killed state: iOS PushKit/CallKit and Android full-screen intent. Include the race where the call is cancelled before the VoIP push arrives: the app must still report the call to CallKit, and repeated failures can stop iOS from delivering VoIP pushes | Schedule risk for calls |
 | 3 | Consumable purchases and refunds in both store sandboxes | IAP design |
 | 4 | About 1k WebSocket connections on Cloud Run including 60-minute reconnects | Gateway sizing |
-| 5 | OTP provider and DLT turnaround | Launch timeline |
-| 6 | Cloud Run custom domain mapping in `asia-south1` behind Cloudflare | Edge design |
+| 5 | SMS provider quotes, test sends and DLT turnaround | Launch timeline |
+| 6 | Domain routing for Cloud Run in `asia-south1` (domain mapping is not supported there; evaluate a load balancer and other options) | Edge design |
 | 7 | LiveKit India latency and Cloud Vision accuracy on sample frames | Quality gates |
 
 ### 19.2 Top risks
@@ -902,7 +1019,7 @@ OTP decision by Nov 15: estimate monthly SMS volume (signups plus re-logins), ge
 |---|---|
 | iOS CallKit and VoIP push integration slips | Spike 2 first; keep a push-notification fallback ring |
 | Moderation cost or accuracy | Self-hosted classifier, thresholds in config, human review path, kill switch |
-| Store review (UGC, calling, payments) | Submit by Dec 14, review notes, demo accounts |
+| Store review (UGC, calling, payments) | Submit by Dec 10 (proposed), review notes, demo accounts |
 | SMS pumping cost | §14 controls and daily SMS cap |
 | Single Postgres instance | PITR, tested restores, HA by month 3 |
 | Call cost growth | Per-minute cost tracking from day one |
@@ -913,10 +1030,14 @@ OTP decision by Nov 15: estimate monthly SMS volume (signups plus re-logins), ge
 | Decision | Default |
 |---|---|
 | Domain name | `frndu.app` is a placeholder |
-| OTP provider for production | Decide by Nov 15: Firebase Phone Auth vs MSG91 + secondary, after comparing India per-SMS prices. Dev and staging use Firebase either way |
-| GCP trial start | About Nov 23 for staging; prod project about Dec 7 |
-| Upgrade to paid billing | By late January, when the credit is expected to run out (the 90-day limit is about Feb 21) |
-| RTC vendor | LiveKit Cloud after spike 1 (Agora plan B) |
+| Production SMS provider | **Open.** Direction decided (Indian provider; Firebase for development only). Select by Nov 15 (proposed) from quotes and test sends (`tasks.md` T-05) |
+| GCP free-trial credit | Planned activation Nov 23, subject to eligibility; prod project about Dec 7 |
+| Domain routing for Cloud Run | **Open** (`tasks.md` T-17) |
+| Cloud SQL HA at launch vs revising the 99.9% target | **Open** (`tasks.md` T-15) |
+| Cloud Run max instances (5 vs 10) against socket targets | **Open** (`tasks.md` T-16) |
+| Local object storage replacement for MinIO | **Open** (`tasks.md` T-06; `env_setup.md` §4.1) |
+| Upgrade timing | After the project owner verifies Google's upgrade and credit-retention policy (`tasks.md` T-08) |
+| RTC vendor | LiveKit Cloud after spike 1 (Agora is an alternative, not selected) |
 | Certificate pinning approach | Decide with the edge design |
 | Chat message retention | Not set in PRD |
 | Payout hold period before withdrawal | 0 days until Finance decides |
@@ -928,7 +1049,7 @@ OTP decision by Nov 15: estimate monthly SMS volume (signups plus re-logins), ge
 - Chat price in fractional rupees vs integer diamonds (PRD §16 #2, #4–#6).
 - Two wallet kinds (spend vs earnings) are an implementation reading of the PRD's separate user and host wallets.
 - Light/Dark theme (PRD D5) only affects the client.
-- If Firebase Phone Auth is the production provider, PRD Screens 02–03 rules (5 sends/hour/phone and a 15-minute lockout enforced by our server, and a secondary SMS provider on gateway failure) cannot be fully enforced; Firebase's own limits apply. Needs a PRD decision.
+- Production OTP is server-managed (owner decision), so the PRD's send limit, lockout and secondary-provider requirements are enforceable. Firebase Phone Auth is development-only. The PRD's distinct error for banned numbers (Screen 02) conflicts with OTP enumeration protection and needs a decision (`tasks.md` T-11).
 
 ---
 
@@ -939,7 +1060,7 @@ Naming: `frndu-{env}-{resource}`, region `asia-south1` unless stated. `{env}` = 
 | Provider | Resource | Name | Purpose |
 |---|---|---|---|
 | GCP | Projects | `frndu-stg`, `frndu-prod` | Isolation of environments |
-| GCP | Billing account and budgets | one account for both projects | $300 / 90-day trial, then paid; alerts at $50, $150, $250 |
+| GCP | Billing account and budgets | one account for both projects | Free-trial credit (about $300) planned for Nov 23, subject to eligibility; alerts at $50, $150, $250 |
 | GCP | Cloud Run services | `frndu-api` (with worker loops at launch), `frndu-worker` (later), `frndu-moderation` | REST + WebSocket; jobs and ticks; frame moderation |
 | GCP | Cloud Run job | `frndu-migrate` | Database migrations |
 | GCP | Cloud SQL | `frndu-pg` (PostgreSQL 16) | System of record |
@@ -948,15 +1069,15 @@ Naming: `frndu-{env}-{resource}`, region `asia-south1` unless stated. `{env}` = 
 | GCP | Secret Manager | `db-url`, `jwt-signing-key`, `otp-pepper`, `sms-api-key`, `livekit-key`, `livekit-secret`, `apns-key`, `r2-keys`, `edge-secret` | Secrets |
 | GCP | Cloud KMS | key ring `frndu`, key `frndu-pii` | Field-level encryption |
 | GCP | Pub/Sub | topic `frndu-play-rtdn`, push subscription to `/webhooks/google-play` | Play purchase notifications |
-| GCP | Service accounts | `sa-api`, `sa-worker`, `sa-moderation`, `sa-deploy` | Least-privilege identities |
+| GCP | Service accounts | `sa-api`, `sa-worker` (when split), `sa-moderation`, `sa-deploy-stg`, `sa-deploy-prod` | Least-privilege identities |
 | GCP | APIs | Cloud Vision, IAM Credentials, Cloud Logging/Monitoring/Trace | Moderation, signed URLs, observability |
-| Firebase | Project (on the GCP project) | `frndu-{env}` (plus `frndu-dev` on Spark for local work) | FCM, App Check, Phone Auth (Blaze needed for SMS), Crashlytics, Analytics (BigQuery export), App Distribution |
+| Firebase | Project (on the GCP project) | `frndu-{env}` (plus `frndu-dev` on Spark for local work) | FCM, App Check, Crashlytics, Analytics (BigQuery export), App Distribution. Phone Auth: development only (Auth Emulator, test numbers) |
 | Firebase | Hosting site | `frndu-admin` | Admin web app |
 | Cloudflare | Zone, R2 bucket | `frndu.app`, `frndu-{env}-public` | DNS, WAF, CDN, public assets |
-| LiveKit | Cloud projects | `frndu-stg`, `frndu-prod` | SFU, TURN |
+| LiveKit | Cloud projects | `frndu-stg`, `frndu-prod` | SFU, TURN. Paid Ship plan planned (approved as an expense, not purchased) |
 | Upstash | Redis databases | `frndu-{env}-redis` (Mumbai if offered) | Presence, locks, fan-out |
-| MSG91 + second SMS provider (only if chosen for production) | Accounts, DLT entity and templates | n/a | OTP and critical SMS |
-| Local | Docker Compose services | see `env_setup.md` | Postgres, Redis, MinIO, `livekit-server` |
+| Indian SMS provider (to be selected; Fast2SMS, MSG91 and others are candidates) + secondary if required | Account, DLT Principal Entity, header and templates (registration Not Started) | n/a | Production OTP and critical SMS |
+| Local | Docker Compose services | see `env_setup.md` | Postgres, Redis, local object storage (MinIO replacement pending, T-06), `livekit-server` |
 | Apple | Developer org, App ID, auth key (`.p8`) for APNs standard and VoIP, IAP products, App Store Server API key | n/a | iOS distribution, push, purchases |
 | Google Play | Developer org account, app, API access linked to `sa-api`, IAP products, Data safety form | n/a | Android distribution and purchase verification |
 | Sentry | Organization | `frndu` | Backend and admin errors |
@@ -967,14 +1088,14 @@ Naming: `frndu-{env}-{resource}`, region `asia-south1` unless stated. `{env}` = 
 
 ---
 
-## 21. Q1 screen-to-service traceability
+## 21. Launch screen-to-service traceability
 
-Every Q1 screen (`launch_phase.md` §5) and the services behind it.
+Every Launch screen (`launch_phase.md` §5) and the services behind it.
 
 | Screens | Modules | Resources and notes |
 |---|---|---|
 | 01 | Config, Auth | `GET /config`, `GET /auth/session`, secure token storage |
-| 02, 03 | Auth | App Check; `OtpProvider`: Firebase Phone Auth (token exchange) or server OTP (Redis keys, MSG91 + secondary, DLT template, SMS Retriever) |
+| 02, 03 | Auth | App Check; `OtpProvider`: production server OTP (Redis keys, Indian SMS provider with DLT metadata, secondary provider if required, SMS Retriever); development Firebase Phone Auth token exchange |
 | 03A, 42 | Users | `/account/delete`, `/account/restore`, `account.hard_delete` job |
 | 04, 05, 06 | Users, Media | `/users/gender`, `/users/profile`, `intended_role`, avatar pipeline (§9.2), DOB gate, `underage_blocks`. Screen 05 is a client choice stored as `intended_role` |
 | 07, 08, 09A, 10, 11, 11A | HostVerification, Media, Admin A2 | GCS resumable upload (§9.3), `/host/verification`, `/host/languages`, `/host/terms/accept`, SLA timers, WS `verification.result` |
@@ -989,4 +1110,4 @@ Every Q1 screen (`launch_phase.md` §5) and the services behind it.
 | 40, 60, 63, 64, 65, 68 | Users, Config, Notification | `/notification-preferences`, `/legal/*`, `/config`, `/help/articles` (static FAQ) |
 | Admin (A1, A2, A4, A5, A7, A9, A13) | AdminModule | `/admin/v1/*`, Google SSO + TOTP, `approvals`, `audit_log` |
 
-Q2/Q3 REST endpoints from PRD §15 not listed in §7.3 (`/gifts/send`, `/host/apply-male`, `/host/eligibility`, `/host/leaderboard`, `/host/revert` and the "additional" group) belong to their phases (§18).
+Retain/Grow REST endpoints from PRD §15 not listed in §7.3 (`/gifts/send`, `/host/apply-male`, `/host/eligibility`, `/host/leaderboard`, `/host/revert` and the "additional" group) belong to their phases (§18).

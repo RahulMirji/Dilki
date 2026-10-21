@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft v0.1 for review |
+| Status | Draft v0.2 for review (updated 2026-10-09: PR #3 review follow-up). **Documentation phase:** the local environment has not been set up and no command in this document has been run |
 | Companion docs | `architecture.md` (design), `launch_phase.md` (schedule), `PRD.md` (features) |
 | Rule | Commands, prices and tool versions are from memory or searches. Verify at setup time. Replace every `UPPER_CASE` placeholder |
 | Secrets | Never commit secrets. Local secrets live in a git-ignored `.env.local`; staging and prod secrets live in Secret Manager |
@@ -18,11 +18,11 @@
 | Purpose | Daily development, tests | Beta, store review accounts, sandbox payments, rehearsal of releases | Real users |
 | Runs on | Docker Compose on your Mac | GCP project `frndu-stg` | GCP project `frndu-prod` |
 | Cost | ₹0 | Paid from the GCP trial credit, about $15–30/month | Paid from trial credit, then about ₹10–13K/month |
-| Exists from | Now | About Nov 23 | About Dec 7 (before the Dec 14 store submission) |
+| Exists from | Now | About Nov 23 (planned) | About Dec 7 (before the proposed Dec 10 store submission) |
 | Data | Seed data, disposable | Fake hosts and test users, resettable | Real, backed up |
 | Flutter flavor | `dev` | `staging` | `prod` |
 
-There is no shared cloud "dev" environment. Local covers it.
+There is no shared cloud "development" environment: local Docker is the development environment, and the `dev` Git branch deploys to staging. The project owner's brief calls the `dev` target the "development environment", so this naming is **Open** until confirmed (`tasks.md` T-12).
 
 ### 1.2 Parity rules
 1. The same container images run everywhere. Only environment variables and secrets differ.
@@ -51,20 +51,20 @@ There is no shared cloud "dev" environment. Local covers it.
 
 | Date | Action |
 |---|---|
-| Oct 9 | Create Firebase project `frndu-dev` (Spark). Start Apple and Google developer accounts |
-| Oct 12 | Local stack running for everyone (`make up`) |
-| By Nov 10 | Confirm the payment card works for international online payments. **Do not sign up for the GCP trial yet: signing up starts the 90-day clock** |
-| Nov 15 | Decide the production OTP provider (Firebase vs MSG91) from India per-SMS prices |
-| Nov 23 | Start the GCP trial. Create `frndu-stg`, run the bootstrap (§5), deploy, create Firebase `frndu-stg`, ship first beta builds |
-| Dec 7 | Create `frndu-prod` (§6) so the store-review build has a live backend before the Dec 14 submission |
-| Jan 15 | Review credit remaining in Billing. Decide the post-trial plan |
-| Jan 25 | Upgrade the billing account to paid |
-| About Feb 21 | The 90-day trial ends. Upgrade before this date at the latest |
+| Oct 9 | Create Firebase project `frndu-dev` (Spark). Start Apple and Google developer accounts. Start production OTP registration on the Indian DLT system (**Not Started** until someone initiates it, `tasks.md` T-04) |
+| Oct 19 (proposed) | Local stack running for everyone (`make up`), after the local storage replacement is verified (`tasks.md` T-06) |
+| By Nov 10 | Confirm the payment card works for international online payments. **Do not sign up for the GCP free trial yet: signing up starts the trial clock (about 90 days)** |
+| Nov 15 (proposed) | Select the production SMS provider (Indian provider; Firebase Phone Auth is development-only) from quotes and test sends |
+| Nov 16 (proposed) | Project owner verifies Google's upgrade and credit-retention policy (`tasks.md` T-08) |
+| Nov 23 (planned) | Activate the GCP free-trial credit (about $300), subject to eligibility and successful activation. Create `frndu-stg`, run the bootstrap (§5), deploy, create Firebase `frndu-stg`, ship first beta builds |
+| Dec 7 | Create `frndu-prod` (§6) so the store-review build has a live backend before the proposed Dec 10 submission |
+| Jan 15 | Review credit remaining in Billing. Decide the post-trial plan after the policy in T-08 is verified |
+| Trial end | The trial period is about 90 days from activation. Upgrade timing is decided after T-08; this document assumes nothing about unused credit after an upgrade |
 
 Cost checks (weekly):
 - Billing reports in the Cloud Console; budget alerts at $50, $150 and $250 (account budget of $300).
 - Look for leftovers: `gcloud run services list`, `gcloud sql instances list`, `gcloud compute instances list` (should be empty), `gcloud storage buckets list`.
-- The credit does not cover LiveKit, Upstash, SMS providers, Apple/Google fees or the domain.
+- The credit does not cover LiveKit, Upstash, SMS providers, Apple/Google fees or the domain. Planned LiveKit spend: paid Ship plan, about $50/month, not purchased (`tasks.md` T-07).
 
 ---
 
@@ -139,21 +139,19 @@ cd apps/mobile && fvm flutter pub get && fvm flutter run --flavor dev --dart-def
 |---|---|---|---|
 | `postgres` | `postgres:16` | 5432 | Database `frndu`; volume `pgdata` |
 | `redis` | `redis:7` | 6379 | Locks, presence, rate limits, pub/sub |
-| `minio` | `minio/minio` | 9000 (S3), 9001 (console) | S3-compatible storage: buckets `frndu-local-quarantine`, `frndu-local-private`, `frndu-local-public` |
-| `minio-init` | `minio/mc` | n/a | Creates the buckets and makes `frndu-local-public` readable |
+| `fake-gcs` (proposed, pending verification) | `fsouza/fake-gcs-server` | 4443 | Local object storage emulating Google Cloud Storage; buckets `frndu-local-quarantine`, `frndu-local-private`, `frndu-local-public`. Replaces the unavailable MinIO images (§4.1.1) |
 | `livekit` | `livekit/livekit-server` | 7880 (ws), 7881 (tcp), 7882/udp | SFU in dev mode (keys `devkey` / `secret`) |
-| `auth-emulator` | Firebase Emulator Suite (run with `firebase emulators:start --only auth`) | 9099 | Phone auth with local test codes, no SMS |
+| `auth-emulator` | Firebase Emulator Suite (run with `firebase emulators:start --only auth`) | 9099 | Phone auth with local test codes, no SMS. **Not yet part of the compose file or `make up`** (Open, `tasks.md` T-18) |
 | `moderation` (profile) | built from `apps/moderation` | 8090 | Frame scoring; optional |
-| `fake-gcs` (profile, optional) | `fsouza/fake-gcs-server` | 4443 | GCS emulation for resumable uploads (verify support) |
 
 The API (`:8080`), worker loops, and admin (`:5173`) run on the host with hot reload by default. A `--profile app` option runs them in containers for a close-to-prod check.
 
-Minimal `docker-compose.yml`:
+Illustrative `docker-compose.yml` (not run; every `<PIN_AT_SETUP>` must be replaced with a verified digest, see §4.1.1):
 
 ```yaml
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16@sha256:<PIN_AT_SETUP>
     environment:
       POSTGRES_USER: frndu
       POSTGRES_PASSWORD: frndu
@@ -165,35 +163,50 @@ services:
       interval: 5s
       retries: 10
   redis:
-    image: redis:7
+    image: redis:7@sha256:<PIN_AT_SETUP>
     ports: ["6379:6379"]
-  minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: frndu
-      MINIO_ROOT_PASSWORD: frndu-local-secret
-    ports: ["9000:9000", "9001:9001"]
-    volumes: ["miniodata:/data"]
-  minio-init:
-    image: minio/mc
-    depends_on: [minio]
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 frndu frndu-local-secret; do sleep 1; done;
-      mc mb -p local/frndu-local-quarantine local/frndu-local-private local/frndu-local-public;
-      mc anonymous set download local/frndu-local-public;
-      exit 0"
+  fake-gcs:
+    image: fsouza/fake-gcs-server@sha256:<PIN_AT_SETUP>
+    # Flags below are a starting point; verify against the image documentation at setup.
+    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://localhost:4443", "-backend", "filesystem", "-filesystem-root", "/data"]
+    ports: ["4443:4443"]
+    volumes: ["./infra/local/gcs:/data"]   # each sub-folder is a bucket: frndu-local-quarantine, frndu-local-private, frndu-local-public
   livekit:
-    image: livekit/livekit-server
+    image: livekit/livekit-server@sha256:<PIN_AT_SETUP>
     command: --dev --bind 0.0.0.0
     ports: ["7880:7880", "7881:7881", "7882:7882/udp"]
 volumes:
   pgdata:
-  miniodata:
 ```
 
 For a real phone on the same Wi-Fi, add `--node-ip YOUR_LAN_IP` to the LiveKit command so media can reach your Mac.
+
+### 4.1.1 Local object storage: finding, options and recommendation
+
+**Finding (PR #3 review F-02).** The earlier draft used `minio/minio` and `minio/mc`. On 2026-10-09 the Docker Hub API returned HTTP 404 for both repositories, and the `minio/minio` GitHub repository was archived with its last push on 2026-04-24. Third-party reports say the Docker Hub repositories were deleted on 2026-09-11 and that the community edition was archived in April 2026. Treat these reports as needing re-verification at setup. Nothing has been installed or run. **Status: replacement not yet verified or approved** (`tasks.md` T-06).
+
+**Requirements** (from `architecture.md` §9.2, §9.3, §11):
+1. The `gcs` driver for quarantine and private buckets: V4 signed URLs and GCS resumable upload sessions, because the 15 MB host-verification video upload is the riskiest path.
+2. The `s3` driver for the public bucket (Cloudflare R2 is S3-compatible): presigned PUT and GET.
+3. Runs on Apple Silicon and x86; maintained; a license the project can accept; small footprint; image pinned by digest.
+4. Lifecycle rules are not needed locally (unit tests and staging cover them).
+
+| Option | Covers | Pros | Cons and unknowns (all unverified until the T-06 check) |
+|---|---|---|---|
+| `fake-gcs-server` | GCS API emulation, including resumable uploads | Matches the production `gcs` driver for the highest-risk path; single small container; preloads buckets from folders | Does not cover the `s3` driver. Signed URLs are accepted but signature validation fidelity is unclear; project issues report small differences from real GCS in resumable status handling. License and arm64 image to check |
+| SeaweedFS | S3 API | Open-source, listed as a MinIO alternative | More components than a single binary; S3 feature coverage and presigned URL behavior to check; license to check |
+| Garage | S3 API | Lightweight, designed for self-hosting | Needs cluster layout bootstrap; S3 feature coverage (presigned URLs, multipart) to check; AGPL license to review |
+| RustFS | S3 API | Positioned as a MinIO drop-in | New project; maturity and license to check |
+| MinIO built from source | S3 API | Familiar | Archived: no security fixes. **Not recommended** |
+| Real cloud buckets (GCS and R2 free tiers) for development | Both drivers, real behavior | Highest fidelity | Needs network and cloud credentials; breaks offline work; may incur cost |
+
+**Recommendation (proposed, not final).** Use `fake-gcs-server` as the single local object store, with `STORAGE_DRIVER=gcs` for the quarantine and private buckets and `STORAGE_DRIVER_PUBLIC=gcs` for the public bucket locally. This matches production behavior for the riskiest path without a second storage container. The `s3` driver (used for R2) is then covered by unit tests with a mocked S3 client and by a real test against R2 on staging. If the team later wants offline `s3` tests, add Garage or SeaweedFS as an optional compose profile after verifying it. Trade-off: the production `s3` code path is not exercised locally.
+
+**Setup changes required.** (a) Remove the MinIO services and the `miniodata` volume (done in the illustrative compose above). (b) Add `infra/local/gcs/<bucket>/.gitkeep` folders so the emulator preloads the three buckets. (c) Set `STORAGE_EMULATOR_HOST=http://localhost:4443` for the API and worker (Google's client libraries honor it). (d) Replace the `S3_ENDPOINT` variable with `STORAGE_DRIVER_PUBLIC` (see §4.2).
+
+**Verification before approval (owner TBD, target before the local setup milestone M2).** Run a resumable upload of a 15 MB file with the intended client path; test a signed PUT and GET; confirm an arm64 image and the license; record the verified image digests. If any check fails, fall back to the next option in the table.
+
+**Image pinning.** Every image (`postgres:16`, `redis:7`, `livekit/livekit-server`, `fsouza/fake-gcs-server`) must be pinned by immutable digest (`image: name@sha256:<digest>`). Obtain the digest at setup with `docker buildx imagetools inspect name:tag`, record the tag in a comment, and review it when updating. No digest is recorded in this document because none has been verified.
 
 ### 4.2 Local configuration (`.env.local`)
 
@@ -203,13 +216,14 @@ For a real phone on the same Wi-Fi, add `--node-ip YOUR_LAN_IP` to the LiveKit c
 | `ROLE` | `all` | API + worker loops in one process |
 | `DATABASE_URL` | `postgresql://frndu:frndu@localhost:5432/frndu` | |
 | `REDIS_URL` | `redis://localhost:6379` | |
-| `STORAGE_DRIVER` | `s3` | `gcs` in staging/prod for private buckets |
-| `S3_ENDPOINT` | `http://localhost:9000` | MinIO |
+| `STORAGE_DRIVER` | `gcs` (against the emulator) | Proposed, pending T-06. Staging/prod: `gcs` for private buckets |
+| `STORAGE_DRIVER_PUBLIC` | `gcs` (emulator) | Staging/prod: `s3` (Cloudflare R2) |
+| `STORAGE_EMULATOR_HOST` | `http://localhost:4443` | Honored by Google's storage client libraries |
 | `BUCKET_QUARANTINE` / `BUCKET_PRIVATE` / `BUCKET_PUBLIC` | `frndu-local-quarantine` / `-private` / `-public` | |
-| `CDN_BASE_URL` | `http://localhost:9000/frndu-local-public` | |
+| `CDN_BASE_URL` | `http://localhost:4443/storage/v1/b/frndu-local-public/o` | Objects are read with `?alt=media` (proposed; built by the storage driver) |
 | `LIVEKIT_URL` | `ws://localhost:7880` (phones: `ws://LAN_IP:7880`) | |
 | `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `devkey` / `secret` | Dev-mode defaults |
-| `OTP_PROVIDER` | `firebase` | Uses the Auth Emulator |
+| `OTP_PROVIDER` | `firebase` | Development only; uses the Auth Emulator. Production uses `sms` |
 | `FIREBASE_AUTH_EMULATOR_HOST` | `localhost:9099` | Makes `firebase-admin` accept emulator tokens |
 | `APP_CHECK_ENFORCE` | `false` | Debug provider on devices |
 | `KMS_DRIVER` | `local` | Envelope key from an env var, never used outside local |
@@ -250,7 +264,7 @@ Cleartext HTTP is allowed only in the `dev` flavor manifest and iOS ATS exceptio
 
 | Works locally | Needs staging or real services |
 |---|---|
-| OTP login (Auth Emulator), profile, uploads (S3 driver), feed, ranking, matching, calls (local LiveKit), billing ticks and ledger, chat, reports, admin | Real SMS delivery, App Check attestation, store purchases (StoreKit sandbox, Play test tracks), iOS CallKit/VoIP push (real iPhone + APNs key), GCS signed URLs and resumable uploads (unless `fake-gcs` works), Cloud Vision moderation, KMS, Cloudflare behavior, load tests |
+| OTP login (Auth Emulator), profile, uploads (GCS emulator, once verified), feed, ranking, matching, calls (local LiveKit), billing ticks and ledger, chat, reports, admin | Real SMS delivery, App Check attestation, store purchases (StoreKit sandbox, Play test tracks), iOS CallKit/VoIP push (real iPhone + APNs key), fidelity of GCS signed URLs and resumable uploads (unverified against the emulator, T-06), Cloud Vision moderation, KMS, Cloudflare behavior, load tests |
 | FCM push to a real phone using the `frndu-dev` project (free) | Store notifications to `/webhooks/apple` and `/webhooks/google-play` (use scripted fake webhooks locally) |
 
 ---
@@ -272,8 +286,8 @@ Cleartext HTTP is allowed only in the `dev` flavor manifest and iOS ATS exceptio
 | Pub/Sub | topic `frndu-play-rtdn` | For Play purchase notifications |
 | Secret Manager | see §7 | |
 | Cloudflare | `api-stg`, `cdn-stg`, `admin-stg` records; R2 bucket `frndu-stg-public` | |
-| Firebase | `frndu-stg` (Blaze) | Phone Auth with SMS region `IN` only, App Check, FCM, Crashlytics, Analytics, App Distribution; hosting site `frndu-admin-stg` |
-| LiveKit Cloud | project `frndu-stg` | Free Build plan |
+| Firebase | `frndu-stg` (Blaze) | App Check, FCM, Crashlytics, Analytics, App Distribution; hosting site `frndu-admin-stg`. Phone Auth only with fictional test numbers; the staging OTP provider is Open (`tasks.md` T-05) |
+| LiveKit Cloud | project `frndu-stg` | Free Build plan (hard limit of 100 concurrent connections; development and small tests only) |
 | Upstash | `frndu-stg-redis` | Free tier |
 | Sentry | project `frndu-stg` | |
 
@@ -285,6 +299,7 @@ Run once. Keep the commands in `infra/bootstrap-gcp.sh`, parameterized by `PROJE
 export PROJECT_ID=frndu-stg
 export REGION=asia-south1
 export BILLING_ACCOUNT_ID=XXXXXX-XXXXXX-XXXXXX      # from: gcloud billing accounts list
+export ENV_SHORT=stg                               # stg or prod
 export GH_REPO=ORG/frndu
 
 # Project and billing
@@ -301,7 +316,7 @@ gcloud services enable run.googleapis.com sqladmin.googleapis.com artifactregist
 gcloud artifacts repositories create frndu --repository-format=docker --location=$REGION
 
 # Service accounts
-for SA in sa-api sa-moderation sa-deploy; do
+for SA in sa-api sa-moderation sa-deploy-$ENV_SHORT; do
   gcloud iam service-accounts create $SA --display-name="$SA"
 done
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:sa-api@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/cloudsql.client
@@ -310,15 +325,15 @@ gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:sa-m
 # sa-api signs URLs as itself (no key files)
 gcloud iam service-accounts add-iam-policy-binding sa-api@$PROJECT_ID.iam.gserviceaccount.com \
   --member="serviceAccount:sa-api@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/iam.serviceAccountTokenCreator
-# deploy identity for CI
-for ROLE in roles/run.admin roles/artifactregistry.writer roles/cloudsql.client; do
-  gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:sa-deploy@$PROJECT_ID.iam.gserviceaccount.com" --role=$ROLE
-done
+# deploy identity for CI: least privilege (no Secret Manager, no Cloud SQL, no run.admin)
+DEPLOY_SA="sa-deploy-$ENV_SHORT@$PROJECT_ID.iam.gserviceaccount.com"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:$DEPLOY_SA" --role=roles/run.developer
+gcloud artifacts repositories add-iam-policy-binding frndu --location=$REGION \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/artifactregistry.writer
 gcloud iam service-accounts add-iam-policy-binding sa-api@$PROJECT_ID.iam.gserviceaccount.com \
-  --member="serviceAccount:sa-deploy@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/iam.serviceAccountUser
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
 gcloud iam service-accounts add-iam-policy-binding sa-moderation@$PROJECT_ID.iam.gserviceaccount.com \
-  --member="serviceAccount:sa-deploy@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/iam.serviceAccountUser
-
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
 # Cloud SQL (staging: small and stoppable; prod uses db-custom-1-3840 + PITR + deletion protection)
 gcloud sql instances create frndu-pg --database-version=POSTGRES_16 --edition=ENTERPRISE \
   --tier=db-g1-small --region=$REGION --storage-type=SSD --storage-size=10 --storage-auto-increase \
@@ -377,19 +392,22 @@ printf '%s' "$VALUE" | gcloud secrets create SECRET_NAME --data-file=-      # fi
 printf '%s' "$VALUE" | gcloud secrets versions add SECRET_NAME --data-file=- # rotate
 ```
 
-GitHub Actions access without keys (Workload Identity Federation):
+GitHub Actions access without keys (Workload Identity Federation). **Planned, not executed** (`tasks.md` T-10). One pool and provider per project, restricted by branch **and** environment (`architecture.md` §16.1). Staging example (the `dev` branch only):
 
 ```bash
 gcloud iam workload-identity-pools create github --location=global
 gcloud iam workload-identity-pools providers create-oidc github-oidc --location=global \
   --workload-identity-pool=github --issuer-uri=https://token.actions.githubusercontent.com \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
-  --attribute-condition="assertion.repository=='$GH_REPO'"
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref,attribute.environment=assertion.environment" \
+  --attribute-condition="assertion.repository=='$GH_REPO' && assertion.ref=='refs/heads/dev'"
 PROJECT_NUMBER="$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')"
-gcloud iam service-accounts add-iam-policy-binding sa-deploy@$PROJECT_ID.iam.gserviceaccount.com \
+# Bind the specific subject (the GitHub Environment), not the whole repository
+gcloud iam service-accounts add-iam-policy-binding $DEPLOY_SA \
   --role=roles/iam.workloadIdentityUser \
-  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$GH_REPO"
+  --member="principal://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/subject/repo:$GH_REPO:environment:staging"
 ```
+
+Production repeats these commands in `frndu-prod` with the condition `assertion.repository=='$GH_REPO' && assertion.ref=='refs/heads/main' && assertion.environment=='production'` and the subject `repo:$GH_REPO:environment:production`. Optionally pin the deploy workflow with the `job_workflow_ref` claim. On the GitHub side: Environments `staging` (limited to branch `dev`) and `production` (limited to branch `main`, required reviewers, self-approval prevented), branch protection on both branches, `CODEOWNERS` on `.github/workflows/` and `infra/`, third-party actions pinned by commit SHA, and no cloud credentials for pull requests or forks. The production deploy identity must not exist in the staging project, and the reverse.
 
 Budget alerts on the billing account (thresholds 17%, 50%, 83% of $300 are about $50, $150, $250):
 
@@ -416,13 +434,15 @@ gcloud run deploy frndu-api --image=$IMAGE --region=$REGION --allow-unauthentica
   --cpu=1 --memory=1Gi --concurrency=250 --timeout=3600 --no-cpu-throttling \
   --min-instances=0 --max-instances=2 \
   --add-cloudsql-instances=$PROJECT_ID:$REGION:frndu-pg \
-  --set-env-vars=APP_ENV=staging,ROLE=all,OTP_PROVIDER=firebase,STORAGE_DRIVER=gcs \
+  --set-env-vars=APP_ENV=staging,ROLE=all,OTP_PROVIDER=firebase,STORAGE_DRIVER=gcs,STORAGE_DRIVER_PUBLIC=s3 \
   --set-secrets=DATABASE_URL=db-url:latest,JWT_SIGNING_KEY=jwt-signing-key:latest,REDIS_URL=redis-url:latest
 
-# Moderation (private; the API calls it with an identity token)
+# Moderation (private; the API calls it with an identity token).
+# MOD_CONCURRENCY (calls per instance) must come from spike 1 (Open, tasks.md T-35); no value is assumed. All flags are proposals.
 gcloud run deploy frndu-moderation --image=asia-south1-docker.pkg.dev/$PROJECT_ID/frndu/moderation:GIT_SHA \
   --region=$REGION --no-allow-unauthenticated --service-account=sa-moderation@$PROJECT_ID.iam.gserviceaccount.com \
-  --cpu=1 --memory=2Gi --min-instances=0 --max-instances=2
+  --cpu=1 --memory=2Gi --no-cpu-throttling --timeout=3600 --concurrency=$MOD_CONCURRENCY \
+  --min-instances=0 --max-instances=2
 gcloud run services add-iam-policy-binding frndu-moderation --region=$REGION \
   --member="serviceAccount:sa-api@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/run.invoker
 ```
@@ -437,8 +457,8 @@ gcloud pubsub subscriptions create frndu-play-rtdn-push --topic=frndu-play-rtdn 
 ```
 
 ### 5.4 Other staging setup
-- **Cloudflare:** `api-stg.frndu.app` proxied to the Cloud Run URL (domain mapping spike result decides how); `X-Edge-Secret` transform rule; WAF skip for `/v1/webhooks/*`; R2 bucket `frndu-stg-public` on `cdn-stg.frndu.app`.
-- **Firebase `frndu-stg`:** add Android and iOS apps (`app.frndu.mobile.stg`); run `flutterfire configure`; SMS region policy `IN` only; enable App Check (Play Integrity, App Attest) and enforce for Phone Auth; reCAPTCHA SMS defense on; add a few fictional test phone numbers; upload the APNs auth key (one `.p8` serves normal and VoIP topics).
+- **Cloudflare:** `api-stg.frndu.app` proxied to Cloud Run. The routing option is **Open**: Cloud Run domain mapping is not supported in `asia-south1` (see `architecture.md` §6 and `tasks.md` T-17); `X-Edge-Secret` transform rule; WAF skip for `/v1/webhooks/*`; R2 bucket `frndu-stg-public` on `cdn-stg.frndu.app`.
+- **Firebase `frndu-stg`:** add Android and iOS apps (`app.frndu.mobile.stg`); run `flutterfire configure`; enable App Check (Play Integrity, App Attest); use Phone Auth only with fictional test numbers. If real SMS is ever enabled in a Firebase project, set the SMS region policy to `IN` only, enforce App Check and turn on reCAPTCHA SMS defense. Production OTP does not use Firebase Phone Auth. Upload the APNs auth key (one `.p8` serves normal and VoIP topics).
 - **Stores:** TestFlight internal group; Play internal testing track then closed test. StoreKit sandbox testers and Play license testers for purchases.
 - **Webhooks:** LiveKit Cloud webhook URL `https://api-stg.frndu.app/v1/webhooks/livekit`; App Store Server Notifications (sandbox URL); Play RTDN topic set in Play Console.
 - **Reset:** `make staging-reset` (guarded by `APP_ENV=staging`) wipes and reseeds fake data. Never run it against prod.
@@ -455,12 +475,12 @@ Create about Dec 7 with the same `infra/bootstrap-gcp.sh` (`PROJECT_ID=frndu-pro
 | Item | Staging | Prod |
 |---|---|---|
 | Cloud SQL tier | `db-g1-small`, no PITR | `db-custom-1-3840`, `--enable-point-in-time-recovery`, `--retained-backups-count=7`, `--deletion-protection` |
-| Cloud SQL HA | off | off at launch; `gcloud sql instances patch frndu-pg --availability-type=REGIONAL` by month 3 |
-| `frndu-api` | min 0, max 2 | **min 1**, max 5 (worker loops must keep running for billing) |
+| Cloud SQL HA | off | **Open** (`tasks.md` T-15): HA at launch, or formally revise the 99.9% target. Current draft: off at launch; `gcloud sql instances patch frndu-pg --availability-type=REGIONAL` by month 3 |
+| `frndu-api` | min 0, max 2 | **min 1** (worker loops must keep running for billing); max instances **Open** (5 here vs 10 in `architecture.md`, against socket targets, `tasks.md` T-16) |
 | `frndu-moderation` | min 0 | min 0, pre-warmed when a call starts ringing; min 1 once video calls are common |
 | Domain | `api-stg.frndu.app` | `api.frndu.app` (+ `cdn`, `admin`, `links`) |
-| Firebase | Test numbers, sandbox | Live; SMS region `IN` only; App Check enforced |
-| LiveKit | `frndu-stg` Build plan | `frndu-prod` (paid plan if the free minutes are not enough) |
+| Firebase | Test numbers, sandbox | Live FCM, App Check enforced, Crashlytics. Phone Auth not used for production OTP |
+| LiveKit | `frndu-stg` Build plan | `frndu-prod` paid Ship plan (about $50/month; approved as a planned expense, **not purchased**; verify pricing and limits before purchase, `architecture.md` §12.3) |
 | Redis | Upstash free | Upstash pay-as-you-go or fixed plan |
 | Stores | Test tracks | Production tracks, live IAP products |
 | Backups | Daily | Daily + PITR; weekly sync of R2 public assets to a Nearline bucket `frndu-prod-public-backup`; monthly restore drill |
@@ -481,13 +501,13 @@ gcloud sql instances create frndu-pg --database-version=POSTGRES_16 --edition=EN
 | Area | Check |
 |---|---|
 | Config | All secrets present; `EDGE_SECRET_REQUIRED=true`; `APP_CHECK_ENFORCE=true`; `IAP_MODE=live`; `MODERATION_DRIVER=vision`; `KMS_DRIVER=gcp` |
-| Auth | Firebase SMS region policy `IN` only; reCAPTCHA SMS defense on; daily SMS spend cap and alert; test numbers removed or limited |
+| Auth | Production SMS provider integrated with approved DLT templates; OTP limits enforced server-side; Firebase Phone Auth not used for production OTP; daily SMS spend cap and alert |
 | Money | Live IAP products approved; Apple/Google server notification URLs set; ledger and payment reconcile jobs scheduled; manual payout runbook rehearsed |
 | Safety | In-call moderation thresholds set; kill switches tested; admin accounts and roles created; report/ban flow tested |
 | Data | Backup verified with a real restore into a scratch instance; retention jobs scheduled |
 | Edge | Cloudflare WAF and rate rules on; webhook paths exempt from bot challenges; HSTS on |
 | Observability | Uptime checks, alerts, Sentry, Crashlytics live; on-call owner named |
-| Cost | Budget alerts active; trial end date in the calendar; upgrade plan ready |
+| Cost | Budget alerts active; trial end known; upgrade timing decided after the owner verifies Google's policy (T-08) |
 | Store | Demo accounts and review notes; privacy and data-safety forms; builds point at the prod API |
 
 ---
@@ -502,8 +522,8 @@ Behavior differences between environments are driver choices, never `if (env ===
 |---|---|---|---|
 | `APP_ENV` | `local` | `staging` | `prod` |
 | `ROLE` | `all` | `all` | `all` at launch, then `api` + `worker` |
-| `OTP_PROVIDER` | `firebase` (Auth Emulator) | `firebase` | Decided by Nov 15: `firebase` or `sms` |
-| `STORAGE_DRIVER` | `s3` (MinIO) | `gcs` private + `s3` (R2) public | `gcs` private + `s3` (R2) public |
+| `OTP_PROVIDER` | `firebase` (Auth Emulator) | `firebase` until the SMS provider is integrated (Open, T-05) | `sms` (Indian provider via DLT; provider not yet selected) |
+| `STORAGE_DRIVER` / `STORAGE_DRIVER_PUBLIC` | `gcs` / `gcs` (emulator; proposed, T-06) | `gcs` private / `s3` (R2) public | `gcs` private / `s3` (R2) public |
 | `KMS_DRIVER` | `local` | `gcp` | `gcp` |
 | `MODERATION_DRIVER` | `stub` | `vision` + classifier | `vision` + classifier |
 | `IAP_MODE` | `mock` | `sandbox` | `live` |
@@ -520,9 +540,9 @@ Behavior differences between environments are driver choices, never `if (env ===
 | `db-url` | `.env.local` | Secret Manager (Cloud SQL socket URL) |
 | `redis-url` | `.env.local` | Secret Manager |
 | `jwt-signing-key` | local dev key | Secret Manager (ES256 private key, rotated; previous key kept 30 days) |
-| `otp-pepper`, `sms-api-key` | not needed with Firebase mode | Secret Manager (server-OTP mode only) |
+| `otp-pepper`, `sms-api-key` | not needed locally (Auth Emulator) | Secret Manager (production server-OTP; staging once the SMS provider is integrated) |
 | `livekit-key`, `livekit-secret` | `devkey` / `secret` | Secret Manager |
-| `r2-keys` | MinIO keys in `.env.local` | Secret Manager |
+| `r2-keys` | not needed locally | Secret Manager |
 | `apns-key` (`.p8`) | not needed | Secret Manager |
 | `edge-secret` | not needed | Secret Manager and Cloudflare rule |
 | Play / Apple API credentials | not needed | Play: service account access via `sa-api`; Apple: App Store Server API key in Secret Manager |
@@ -536,9 +556,9 @@ Flutter flavors read non-secret values from `apps/mobile/env/{dev,staging,prod}.
 
 ### 8.1 Backend
 
-1. Merge to `dev`: CI lints, tests, builds the image, pushes to Artifact Registry, runs `frndu-migrate`, and deploys to staging.
+1. Merge to `dev`: CI lints, tests, builds the image, pushes to Artifact Registry, runs `frndu-migrate`, and deploys to the non-production environment (staging) through the GitHub Environment `staging`. Pull requests and feature branches deploy nothing.
 2. Smoke tests and manual checks on staging (signup, call, purchase in sandbox).
-3. Promote to prod: approve the `main` deployment in GitHub. CI deploys the **same image digest** without traffic, then shifts traffic:
+3. Promote to prod: a merge to `main` starts the GitHub Environment `production`, which requires reviewer approval. CI then deploys the **same image digest** without traffic, then shifts traffic (security model: `architecture.md` §16.1; not yet implemented):
 
 ```bash
 gcloud run deploy frndu-api --image=$IMAGE_DIGEST --region=$REGION --no-traffic --tag=candidate
@@ -583,14 +603,21 @@ Common local problems:
 - **Real phone cannot reach the API:** use the Mac's LAN IP, allow the firewall prompt, or use `make tunnel`.
 - **No audio or video between phone and local LiveKit:** add `--node-ip LAN_IP` to the LiveKit command and allow UDP 7882.
 - **Auth Emulator tokens rejected:** set `FIREBASE_AUTH_EMULATOR_HOST` for the API and point the app's `dev` flavor at the emulator host.
-- **Signed upload URLs fail locally:** local uses the S3 driver with MinIO; the GCS resumable path is tested on staging.
+- **Signed upload URLs fail locally:** local uses the GCS emulator (proposed). Its signed-URL and resumable fidelity is unverified (T-06); confirm real behavior on staging.
 
 ---
 
 ## 10. Open items
+
+Owners and dates are in `tasks.md`.
 - Domain name and final app IDs (blocks the first TestFlight/Play upload).
-- Production OTP provider (Nov 15).
-- Cloud Run custom domain mapping in `asia-south1` behind Cloudflare (architecture spike 6).
-- Whether `fake-gcs-server` covers resumable uploads well enough for local tests.
-- Payment card readiness for the GCP trial and Apple/Google fees.
-- Who owns ops, on-call and the monthly restore drill.
+- Production SMS provider selection and DLT registration (Not Started): T-04, T-05.
+- Local object storage replacement and verification: T-06.
+- Auth Emulator not yet in the compose file or `make up`: T-18.
+- Bootstrap gaps: APIs needed for WIF and budgets, organization policy for public Cloud Run, `sa-worker`, restore step: T-19.
+- Domain routing for Cloud Run in `asia-south1`: T-17.
+- Cloud SQL HA vs the 99.9% target; Cloud Run max instances: T-15, T-16.
+- Environment naming (`dev` branch → staging): T-12.
+- GCP credit eligibility and upgrade policy verification: T-08.
+- CI/CD security implementation (not started): T-10.
+- Who owns ops, on-call and the monthly restore drill: T-29.
