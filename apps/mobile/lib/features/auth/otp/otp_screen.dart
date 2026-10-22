@@ -6,12 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/app_providers.dart';
-import '../../../core/routing/app_router.dart';
+import '../../../core/routing/navigation.dart';
 import '../../../core/time.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/inputs/otp_field.dart';
 import '../../../shared/widgets/layout/keyboard_scroll.dart';
-import '../../startup/startup.dart';
 import '../phone/phone_view.dart' show ButtonUi;
 import 'otp_args.dart';
 import 'otp_controller.dart';
@@ -60,7 +59,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   Future<void> _verify(int length) async {
     final session = await _ctrl.verify(online: ref.read(onlineProvider).value ?? true, length: length);
-    if (session != null && mounted) context.go(AppRoutes.screen(screenForSession(session)));
+    if (session != null && mounted) goToSession(context, ref, session);
   }
 
   void _showToast() {

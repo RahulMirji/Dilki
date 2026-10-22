@@ -274,9 +274,41 @@ It starts `server.mjs` on a random free port with a temporary scenario file (you
 calls every endpoint and every scenario value with `fetch`, and prints `PASS` or `FAIL` per check. The `slow` checks
 really wait 3 s, in parallel. It also checks that this README mentions every endpoint, scenario value and magic code.
 
+## Modules (every API area after sign-in)
+
+The sign-in endpoints above live in `server.mjs`. Every other API area is one module in
+`tool/mock_api/modules/`: `<area>.mjs` with its endpoints and scenarios, and `<area>.md` with its
+draft contract, scenario table and the UI states each scenario triggers. The server loads every
+module at startup, the switcher page lists their scenarios, and `smoke.mjs` runs each module's
+`smoke(t)` checks and checks that `<area>.md` names every endpoint, scenario key and value.
+
+```js
+// modules/<area>.mjs
+import { json, errors, ApiError, applyTransportScenario, sessionWith } from '../server.mjs';
+export const scenarios = {
+  restore: { endpoint: 'POST /v1/account/restore', default: 'ok', values: { ok: '200, the account is active again', slow: '3 s, then ok', drop: 'no response', server_error: '500' } },
+};
+export const routes = [
+  { method: 'POST', path: '/v1/account/restore', keys: ['restore'], handler: async (ctx) => {
+    await applyTransportScenario(ctx, ctx.app.store.get().restore);
+    return json(200, { session: sessionWith() });
+  } },
+];
+export async function smoke(t) {
+  await t.check('POST /v1/account/restore -> 200 with the session', async () => {
+    const res = await t.call('POST', '/v1/account/restore');
+    t.assert.equal(res.status, 200);
+  });
+}
+```
+
+A scenario key may not repeat across modules. `sessionWith(overrides)` returns the active user's
+session with the given fields changed, for endpoints that answer with the next session.
+
 ## Adding an endpoint
 
-Append an entry to the `routes` table in `server.mjs`, and a scenario to `SCENARIOS` if it needs one:
+For a new API area, add a module (above). For the sign-in endpoints, append an entry to the
+`routes` table in `server.mjs`, and a scenario to `SCENARIOS` if it needs one:
 
 ```js
 { method: 'GET', path: '/v1/legal/:type', keys: [], handler: async (ctx) => json(200, { type: ctx.params.type }) },

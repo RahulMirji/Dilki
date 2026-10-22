@@ -1,18 +1,26 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text.dart';
 import '../icons/lucide_icon.dart';
 import '../surfaces/glass.dart';
+import '../text/ftext.dart';
 
 /// The TopBar (T1 Standard) of the frames: 56 high under the status bar, a 48 x 48 back or
 /// close target at x 12 with a 44 px frosted circle and a 24 px Navy icon at x 24, an optional
 /// step progress centered at y 26, and an optional right action mirrored at x 330.
 class FrnduTopBar extends StatelessWidget {
-  const FrnduTopBar({super.key, this.leading, this.center, this.trailing});
+  const FrnduTopBar({super.key, this.leading, this.center, this.trailing, this.title, this.titleColor = AppColors.navy});
 
   final Widget? leading;
+
+  /// Centered at y 26 (the step progress).
   final Widget? center;
   final Widget? trailing;
+
+  /// The centered H4 title (18/700) on the baseline 34 of the bar, between the buttons.
+  final String? title;
+  final Color titleColor;
 
   static const height = 56.0;
 
@@ -22,6 +30,26 @@ class FrnduTopBar extends StatelessWidget {
       height: height,
       child: Stack(
         children: [
+          if (title != null)
+            Positioned(
+              left: 64,
+              right: 64,
+              top: 0,
+              child: Center(
+                child: BaselineBox(
+                  baseline: 34,
+                  style: AppText.h4,
+                  child: FText(
+                    title!,
+                    style: AppText.h4,
+                    color: titleColor,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    align: TextAlign.center,
+                  ),
+                ),
+              ),
+            ),
           if (center != null) Positioned(left: 0, right: 0, top: 26, child: Center(child: center)),
           if (leading != null) Positioned(left: 12, top: 4, child: leading!),
           if (trailing != null) Positioned(right: 12, top: 4, child: trailing!),
@@ -31,13 +59,22 @@ class FrnduTopBar extends StatelessWidget {
   }
 }
 
-/// The round frosted icon button of the TopBar (back, close, right action).
+/// The round icon button of the TopBar (back, close, right action): a 44 px frosted circle
+/// with a 24 px Navy icon, or on a dark background ([onDark]) a White 18% circle with a White
+/// icon. The touch target is 48 x 48.
 class TopBarButton extends StatelessWidget {
-  const TopBarButton({super.key, required this.glyph, required this.onTap, required this.semanticLabel});
+  const TopBarButton({
+    super.key,
+    required this.glyph,
+    required this.onTap,
+    required this.semanticLabel,
+    this.onDark = false,
+  });
 
   final LucideGlyph glyph;
   final VoidCallback? onTap;
   final String semanticLabel;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +89,25 @@ class TopBarButton extends StatelessWidget {
           dimension: 48,
           child: Stack(
             children: [
-              const Positioned(left: 2, top: 2, width: 44, height: 44, child: Glass(radius: 22)),
-              Positioned(left: 12, top: 12, child: LucideIcon(glyph, color: AppColors.navy)),
+              Positioned(
+                left: 2,
+                top: 2,
+                width: 44,
+                height: 44,
+                child: onDark
+                    ? DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.white.withValues(alpha: 0.18),
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : const Glass(radius: 22),
+              ),
+              Positioned(
+                left: 12,
+                top: 12,
+                child: LucideIcon(glyph, color: onDark ? AppColors.white : AppColors.navy),
+              ),
             ],
           ),
         ),

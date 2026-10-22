@@ -65,6 +65,7 @@ class SessionInfo {
     required this.onboardingStep,
     required this.legalAcceptanceRequired,
     required this.strikePending,
+    this.raw = const {},
   });
 
   factory SessionInfo.fromJson(Json j) => SessionInfo(
@@ -73,6 +74,7 @@ class SessionInfo {
     onboardingStep: _step(j.str('onboarding_step')),
     legalAcceptanceRequired: j.boolean('legal_acceptance_required'),
     strikePending: j.boolean('strike_pending'),
+    raw: j.raw,
   );
 
   final AccountStatus status;
@@ -80,6 +82,11 @@ class SessionInfo {
   final OnboardingStep onboardingStep;
   final bool legalAcceptanceRequired;
   final bool strikePending;
+
+  /// The whole session object as received. A screen that needs more of it (56 the
+  /// restriction details, 03A the deletion date) reads it with its own mapper, so missing
+  /// fields stay that screen's contract error.
+  final Map<String, Object?> raw;
 
   static AccountStatus _status(String s) => switch (s) {
     'ACTIVE' => AccountStatus.active,

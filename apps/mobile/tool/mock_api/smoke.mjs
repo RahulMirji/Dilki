@@ -21,6 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { loadModules } from './server.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERVER = path.join(HERE, 'server.mjs');
@@ -42,6 +43,14 @@ const ALLOWED = {
   user_kind: ['new', 'returning_user', 'returning_host', 'banned', 'suspended', 'deleting', 'underage'],
 };
 
+// Scenario keys of tool/mock_api/modules/*.mjs come after the sign-in keys above.
+const MODULES = await loadModules();
+for (const mod of MODULES) {
+  for (const [key, scenario] of Object.entries(mod.scenarios)) {
+    DEFAULTS[key] = scenario.default;
+    ALLOWED[key] = Object.keys(scenario.values);
+  }
+}
 const STATUSES = ['ACTIVE', 'SUSPENDED', 'BANNED', 'DELETING', 'UNDERAGE_BLOCKED'];
 const STEPS = ['GENDER', 'ROLE', 'PROFILE', 'LIVE_PHOTO', 'PERMISSIONS', 'HOST_VERIFICATION', 'DONE'];
 
@@ -819,6 +828,24 @@ try {
     for (const line of lines) assert.match(line, LOG_LINE);
   });
 
+  // ---------------------------------------------------------------- modules
+  for (const mod of MODULES) {
+    if (!mod.smoke) continue;
+    section(`Module ${mod.file}`);
+    await resetMock(main);
+    await mod.smoke({
+      assert,
+      check,
+      sleep,
+      server: main,
+      call: (method, route, options) => call(main, method, route, options),
+      setState: (patch) => setState(main, patch),
+      resetMock: () => resetMock(main),
+      assertError,
+      assertDropped: (method, route, options) => assertDropped(main, method, route, options),
+    });
+    await resetMock(main);
+  }
   // --------------------------------------------------------- process / CLI
   section('Process and configuration');
   await check('PORT that is not a number -> exits 1 with a message', async () => {
@@ -887,6 +914,23 @@ try {
     ['01 Splash', '02 Phone', '03 SMS OTP', 'Rate-Limited', 'Send-Failed', 'Blocked-Number', 'Sending', 'Offline', 'Verifying', 'Wrong-Code', 'Lockout', 'Code-Expired', 'Resend', 'Loading', 'Ready'].forEach(need);
     assert.deepEqual(missing, [], `README is missing: ${missing.join(', ')}`);
   });
+  for (const mod of MODULES) {
+    await check(`modules/${mod.file.replace(/\.mjs$/, '.md')} documents every endpoint, scenario key and value of the module`, () => {
+      const docFile = path.join(HERE, 'modules', mod.file.replace(/\.mjs$/, '.md'));
+      assert.ok(fs.existsSync(docFile), `${docFile} is missing`);
+      const doc = fs.readFileSync(docFile, 'utf8');
+      const missing = [];
+      const need = (token) => {
+        if (!doc.includes(token)) missing.push(token);
+      };
+      for (const route of mod.routes) need(route.path);
+      for (const [key, scenario] of Object.entries(mod.scenarios)) {
+        need(`\`${key}\``);
+        Object.keys(scenario.values).forEach((value) => need(`\`${value}\``));
+      }
+      assert.deepEqual(missing, [], `${mod.file.replace(/\.mjs$/, '.md')} is missing: ${missing.join(', ')}`);
+    });
+  }
 } finally {
   if (main) await main.stop();
   fs.rmSync(tmpDir, { recursive: true, force: true });

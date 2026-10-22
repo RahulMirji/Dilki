@@ -76,7 +76,33 @@ ART = [
         'Tilted phone with a call icon (02 Phone Input). Anchor: centre x, top of the 164 px hero box.'),
     Art('hero_phone_otp', 'heroPhoneOtp', lambda: illus.hero_phone_otp(115), 195, 115,
         'Phone with a code bubble (03 SMS OTP). Anchor: centre x, top of the 164 px hero box.'),
+    Art('hero_gender', 'heroGender', lambda: illus.hero_gender(115), 195, 115,
+        'Two characters (04 Gender). Anchor: centre x, the y passed to hero_gender (hero box top + 12).'),
+    Art('hero_girl_clean', 'heroGirlClean', lambda: illus.hero_girl_clean(111), 195, 111,
+        'Character (05 Role Select). Anchor: centre x, the y passed to hero_girl_clean (hero box top + 8).'),
+    Art('hero_permissions', 'heroPermissions', lambda: illus.hero_permissions(83), 195, 83,
+        'Camera, microphone and bell (12 Permissions Primer). Anchor: centre x, the y passed to hero_permissions.'),
+    Art('hero_shield', 'heroShield', lambda: illus.hero_shield(87), 195, 87,
+        '18+ shield (06.1 Under-18 Blocked). Anchor: centre x, the y passed to hero_shield.'),
+    Art('hero_calendar', 'heroCalendar',
+        lambda: _without(illus.hero_calendar(71), lib.t1(195, 71 + 78 + 28, '12', 34, 700, lib.NAVY, 'middle')), 195, 71,
+        'Calendar without its day count (03A Account Restore): the screen draws the days left from the API, '
+        '34/700 Navy, centred on x 195, baseline y + 106. Anchor: centre x, the y passed to hero_calendar.'),
+    Art('face_girl', 'faceGirl', lambda: lib.face_circle('girl', lib.CTINT)(167, 394), 195, 422,
+        'Girl portrait in a 56 px Coral Tint circle (04 Female card, every state). Anchor: the circle centre.'),
+    Art('face_boy', 'faceBoy', lambda: lib.face_circle('boy', lib.BTINT)(167, 394), 195, 422,
+        'Boy portrait in a 56 px Blue Tint circle (04 Male card). Anchor: the circle centre.'),
+    Art('face_boy_selected', 'faceBoySelected',
+        lambda: lib.face_circle('boy', lib.BTINT)(167, 394).replace(f'fill="{lib.BTINT}"', f'fill="{lib.WHITE}"', 1),
+        195, 422, 'Boy portrait on a White circle (04 Male card, selected). Anchor: the circle centre.'),
 ]
+
+
+def _without(svg: str, part: str) -> str:
+    """`svg` without one drawn element: data the screen draws itself (a day count)."""
+    if part not in svg:
+        sys.exit('export_art: the element to remove is not in the art any more; the generator changed')
+    return svg.replace(part, '', 1)
 
 
 def svg_doc(body: str, vb: tuple[int, int, int, int]) -> str:

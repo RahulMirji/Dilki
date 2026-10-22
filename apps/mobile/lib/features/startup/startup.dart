@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_providers.dart';
 import '../../core/network/app_failure.dart';
+import '../../core/session/session_controller.dart';
 import '../auth/data/auth_models.dart';
 
 /// Where the app goes after the launch checks (01 Splash, `architecture.md` §5.3).
@@ -89,6 +90,7 @@ final startupProvider = FutureProvider<StartupDecision>((ref) async {
     }
     if (await store.readTokens() == null) return const ShowWelcome();
     final session = await api.getSession();
+    ref.read(sessionProvider.notifier).set(session);
     return OpenScreen(screenForSession(session));
   } on ApiFailure catch (f) {
     if (f.status == 401) {

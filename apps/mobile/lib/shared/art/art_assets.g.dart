@@ -13,4 +13,28 @@ abstract final class ArtAssets {
 
   /// Phone with a code bubble (03 SMS OTP). Anchor: centre x, top of the 164 px hero box.
   static const heroPhoneOtp = ArtSpec('assets/art/hero_phone_otp.png', dx: -101, dy: 2, width: 240, height: 159);
+
+  /// Two characters (04 Gender). Anchor: centre x, the y passed to hero_gender (hero box top + 12).
+  static const heroGender = ArtSpec('assets/art/hero_gender.png', dx: -94, dy: 6, width: 190, height: 135);
+
+  /// Character (05 Role Select). Anchor: centre x, the y passed to hero_girl_clean (hero box top + 8).
+  static const heroGirlClean = ArtSpec('assets/art/hero_girl_clean.png', dx: -99, dy: 8, width: 204, height: 163);
+
+  /// Camera, microphone and bell (12 Permissions Primer). Anchor: centre x, the y passed to hero_permissions.
+  static const heroPermissions = ArtSpec('assets/art/hero_permissions.png', dx: -114, dy: -12, width: 238, height: 158);
+
+  /// 18+ shield (06.1 Under-18 Blocked). Anchor: centre x, the y passed to hero_shield.
+  static const heroShield = ArtSpec('assets/art/hero_shield.png', dx: -97, dy: 10, width: 186, height: 143);
+
+  /// Calendar without its day count (03A Account Restore): the screen draws the days left from the API, 34/700 Navy, centred on x 195, baseline y + 106. Anchor: centre x, the y passed to hero_calendar.
+  static const heroCalendar = ArtSpec('assets/art/hero_calendar.png', dx: -105, dy: 11, width: 208, height: 146);
+
+  /// Girl portrait in a 56 px Coral Tint circle (04 Female card, every state). Anchor: the circle centre.
+  static const faceGirl = ArtSpec('assets/art/face_girl.png', dx: -29, dy: -29, width: 58, height: 58);
+
+  /// Boy portrait in a 56 px Blue Tint circle (04 Male card). Anchor: the circle centre.
+  static const faceBoy = ArtSpec('assets/art/face_boy.png', dx: -29, dy: -29, width: 58, height: 58);
+
+  /// Boy portrait on a White circle (04 Male card, selected). Anchor: the circle centre.
+  static const faceBoySelected = ArtSpec('assets/art/face_boy_selected.png', dx: -29, dy: -29, width: 58, height: 58);
 }

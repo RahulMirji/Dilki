@@ -21,16 +21,17 @@
  *   1. Scenario catalogue and persisted state
  *   2. HTTP plumbing (errors, body parsing, scenario helpers)
  *   3. Sample data and endpoint handlers
- *   4. Route table              <- append new endpoints here
+ *   4. Route table              (sign-in endpoints)
  *   5. Control page (/__mock)
  *   6. Server factory, request dispatcher, CLI entry point
+ *   7. Modules: every other API area lives in modules/<area>.mjs  <- add endpoints there
  */
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -877,12 +878,64 @@ function parsePort(text) {
   return port;
 }
 
+// ---------------------------------------------------------------------------
+// 7. Modules: one file per API area in tool/mock_api/modules/
+// ---------------------------------------------------------------------------
+/**
+ * Each `modules/<area>.mjs` exports `scenarios` (merged into SCENARIOS; a key may not repeat),
+ * `routes` (appended to the route table, same shape as above) and optionally
+ * `smoke(t)` (checks run by smoke.mjs). Its contract and scenarios are documented in
+ * `modules/<area>.md`. Modules import the helpers below from this file.
+ */
+export const MODULES_DIR = path.join(HERE, 'modules');
+let loadedModules = null;
+export async function loadModules(dir = MODULES_DIR) {
+  if (loadedModules) return loadedModules;
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort() : [];
+  const loaded = [];
+  for (const file of files) {
+    const mod = await import(pathToFileURL(path.join(dir, file)).href);
+    for (const [key, scenario] of Object.entries(mod.scenarios ?? {})) {
+      if (Object.hasOwn(SCENARIOS, key)) throw new Error(`modules/${file}: scenario key "${key}" is already defined`);
+      SCENARIOS[key] = scenario;
+    }
+    routes.push(...(mod.routes ?? []));
+    loaded.push({ file, scenarios: mod.scenarios ?? {}, routes: mod.routes ?? [], smoke: mod.smoke });
+  }
+  loadedModules = loaded;
+  return loaded;
+}
+/** A session object with `overrides` applied to the active user (for module responses). */
+export const sessionWith = (overrides = {}) => ({ ...ACTIVE_USER_SESSION, ...overrides });
+export {
+  ACTIVE_USER_SESSION,
+  ApiError,
+  DropConnection,
+  SLOW_MS,
+  applyTransportScenario,
+  bearerToken,
+  bodyObject,
+  errors,
+  html,
+  isE164,
+  isPlainObject,
+  json,
+  newToken,
+  noContent,
+  pause,
+};
 async function main() {
   let port;
   try {
     port = parsePort(process.env.PORT);
   } catch (err) {
     console.error(err.message);
+    process.exit(1);
+  }
+  try {
+    await loadModules();
+  } catch (err) {
+    console.error(`Could not load the mock modules: ${err.stack ?? err.message}`);
     process.exit(1);
   }
   const host = process.env.HOST || DEFAULT_HOST;

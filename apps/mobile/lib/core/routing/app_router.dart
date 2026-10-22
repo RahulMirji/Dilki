@@ -6,15 +6,20 @@ import '../../features/auth/otp/otp_screen.dart';
 import '../../features/auth/phone/phone_screen.dart';
 import '../../features/system/not_built_yet_screen.dart';
 import '../../features/welcome/splash_screen.dart';
+import 'screen_registry.dart';
 
 abstract final class AppRoutes {
   static const splash = '/';
   static const phone = '/phone';
   static const otp = '/otp';
 
-  /// A screen that is not built yet: opens the development stub (§6.0 of the UI plan).
-  static String screen(String id, {String? reason}) =>
-      Uri(path: '/screen/$id', queryParameters: reason == null ? null : {'reason': reason}).toString();
+  /// Screen [id] of the design set (`/screen/04`, `/screen/64?reason=Maintenance`). Built
+  /// screens come from [screenBuilders]; any other ID opens the development stub (§6.0 of the
+  /// UI plan).
+  static String screen(String id, {String? reason, Map<String, String>? params}) {
+    final query = {...?params, 'reason': ?reason};
+    return Uri(path: '/screen/$id', queryParameters: query.isEmpty ? null : query).toString();
+  }
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -30,8 +35,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/screen/:id',
-        builder: (context, state) =>
-            NotBuiltYetScreen(screenId: state.pathParameters['id']!, reason: state.uri.queryParameters['reason']),
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final params = state.uri.queryParameters;
+          final build = screenBuilders[id];
+          return build != null ? build(params) : NotBuiltYetScreen(screenId: id, reason: params['reason']);
+        },
       ),
     ],
   );
