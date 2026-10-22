@@ -60,6 +60,12 @@ const OK_CONFIG = {
   features: { live_photo: true, nearby: true },
   otp: { length: 6 },
   phone: { default_country: 'IN', priority_countries: ['IN', 'AE', 'US', 'GB', 'SA', 'SG', 'AU', 'CA', 'NP'] },
+  links: {
+    support: 'https://frndu.app/support',
+    age_verification: 'https://frndu.app/support/age-verification',
+    store_android: 'https://play.google.com/store/apps/details?id=app.frndu.mobile',
+    store_ios: 'https://apps.apple.com/app/frndu',
+  },
 };
 
 const session = (overrides = {}) => ({

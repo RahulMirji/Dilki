@@ -13,12 +13,15 @@ class RemoteConfig {
     required this.otpLength,
     this.defaultCountry,
     this.priorityCountries = const [],
+    this.links = const {},
+    this.raw = const {},
   });
 
   factory RemoteConfig.fromJson(Object? body) {
     final j = Json.of(body);
     final m = j.obj('maintenance');
     final phone = j.objOrNull('phone');
+    final links = j.objOrNull('links');
     return RemoteConfig(
       minSupportedVersion: j.str('min_supported_version'),
       maintenance: Maintenance(active: m.boolean('active'), message: m.strOrNull('message'), eta: m.dateTimeOrNull('eta')),
@@ -28,8 +31,21 @@ class RemoteConfig {
       priorityCountries: phone == null || phone.raw['priority_countries'] == null
           ? const []
           : phone.strings('priority_countries'),
+      links: {
+        if (links != null)
+          for (final MapEntry(:key, :value) in links.raw.entries)
+            if (value is String && value.isNotEmpty) key: value,
+      },
+      raw: j.raw,
     );
   }
+
+  /// External pages by name (`support`, `age_verification`, `store_android`, `store_ios`).
+  /// A missing link hides the control that opens it.
+  final Map<String, String> links;
+
+  /// The whole config object, for screen-specific fields read by that screen's mapper.
+  final Map<String, Object?> raw;
 
   final String minSupportedVersion;
   final Maintenance maintenance;

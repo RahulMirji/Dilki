@@ -345,6 +345,13 @@ function buildConfig(scenario) {
     otp: { length: 6 },
     // Country picker (02): preselected when the device reports no region, and listed first.
     phone: { default_country: 'IN', priority_countries: ['IN', 'AE', 'US', 'GB', 'SA', 'SG', 'AU', 'CA', 'NP'] },
+    // External pages the app opens (support, age verification help, the store listing).
+    links: {
+      support: 'https://frndu.app/support',
+      age_verification: 'https://frndu.app/support/age-verification',
+      store_android: 'https://play.google.com/store/apps/details?id=app.frndu.mobile',
+      store_ios: 'https://apps.apple.com/app/frndu',
+    },
   };
   if (scenario === 'maintenance') {
     config.maintenance = {
@@ -805,7 +812,8 @@ async function dispatch(app, req, res) {
         { Allow: methods.join(', ') },
       );
     }
-    const body = BODY_METHODS.has(method) ? await readJsonBody(req) : undefined;
+    // `raw: true` routes (file uploads) read the request stream themselves.
+    const body = BODY_METHODS.has(method) && !route.raw ? await readJsonBody(req) : undefined;
     const result = await route.handler({ app, req, res, method, pathname, query, params, body });
     send(res, result);
   } catch (err) {
