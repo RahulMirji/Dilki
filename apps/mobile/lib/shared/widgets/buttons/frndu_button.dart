@@ -8,7 +8,8 @@ import '../icons/lucide_icon.dart';
 import '../surfaces/glass.dart';
 import '../text/ftext.dart';
 
-enum FrnduButtonKind { primary, coral, secondary, ghost, destructive }
+/// `ghostWhite` is the generator's `ghost-white`: no fill, White label (on dark screens).
+enum FrnduButtonKind { primary, coral, secondary, ghost, ghostWhite, destructive }
 
 /// The button of the frames (`button()` in the design generator): 56 high, full pill,
 /// label 16/700 on the baseline 34 px from the top.
@@ -55,12 +56,13 @@ class _FrnduButtonState extends State<FrnduButton> {
     final disabled = widget.onPressed == null && !widget.loading;
     final Color labelColor = switch (kind) {
       FrnduButtonKind.secondary || FrnduButtonKind.ghost => disabled ? AppColors.disabledText : AppColors.blue,
+      FrnduButtonKind.ghostWhite => disabled ? AppColors.disabledText : AppColors.white,
       _ => AppColors.white,
     };
 
     final Widget surface = switch (kind) {
       FrnduButtonKind.secondary => Glass(radius: widget.height / 2),
-      FrnduButtonKind.ghost => const SizedBox.expand(),
+      FrnduButtonKind.ghost || FrnduButtonKind.ghostWhite => const SizedBox.expand(),
       _ => CustomPaint(
         painter: _FilledButtonPainter(
           kind: kind,
