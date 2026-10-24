@@ -1,0 +1,95 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_effects.dart';
+import '../../../core/theme/app_text.dart';
+import '../icons/lucide_icon.dart';
+import '../surfaces/icon_box.dart';
+import '../text/ftext.dart';
+
+/// Opens a Frndu dialog over the Navy 32% scrim. With [barrierDismissible] false a tap on the
+/// scrim does nothing (the frames' "scrim tap does not dismiss" dialogs); the system back
+/// gesture still closes the dialog with a null result.
+Future<T?> showFrnduDialog<T>(BuildContext context, {required WidgetBuilder builder, bool barrierDismissible = true}) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierLabel: barrierDismissible ? MaterialLocalizations.of(context).modalBarrierDismissLabel : null,
+    barrierColor: AppColors.scrim,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+    transitionBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child),
+  );
+}
+
+/// The dialog of the frames (`dialog()` in the design generator), centered on the screen with
+/// 24 px side margins: radius 24, Cream with the `sh-lg` shadow under White at 75% and a White
+/// 1.2 px rim, 24 px padding. An optional 48 px [icon] box and 16 px gap, the H3 [title],
+/// 8 px, the Body [body], 24 px, then the [actions] (FrnduButtons) stacked 12 px apart.
+class FrnduDialog extends StatelessWidget {
+  const FrnduDialog({super.key, required this.title, required this.body, required this.actions, this.icon});
+
+  final String title;
+  final String body;
+  final List<Widget> actions;
+  final LucideGlyph? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Semantics(
+          scopesRoute: true,
+          namesRoute: true,
+          explicitChildNodes: true,
+          label: title,
+          child: CustomPaint(
+            painter: const _DialogPainter(),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (icon != null) ...[
+                    Align(alignment: Alignment.centerLeft, child: IconBox(icon!)),
+                    const SizedBox(height: 16),
+                  ],
+                  FText(title, style: AppText.h3),
+                  const SizedBox(height: 8),
+                  FText(body, style: AppText.body),
+                  const SizedBox(height: 24),
+                  for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(height: 12), actions[i]],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DialogPainter extends CustomPainter {
+  const _DialogPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = svgRRect(Offset.zero & size, 24);
+    paintSvgShadow(canvas, rrect, AppShadows.large);
+    canvas.drawRRect(rrect, Paint()..color = AppColors.cream);
+    canvas.drawRRect(rrect, Paint()..color = AppColors.white.withValues(alpha: 0.75));
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = AppColors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DialogPainter oldDelegate) => false;
+}

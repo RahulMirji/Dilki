@@ -1,13 +1,52 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../system/not_built_yet_screen.dart';
+import '../../../core/routing/navigation.dart';
+import '../../auth/phone/phone_view.dart' show ButtonUi;
+import 'role_controller.dart';
+import 'role_view.dart';
 
-/// 05 Role Select. Placeholder until the screen is built (UI Phase 1).
-class RoleScreen extends StatelessWidget {
+/// 05 Role Select. Back (the button and the system gesture) opens 04, which shows the saved
+/// gender locked.
+class RoleScreen extends ConsumerWidget {
   const RoleScreen({super.key, this.params = const {}});
 
   final Map<String, String> params;
 
+  Future<void> _continue(BuildContext context, WidgetRef ref) async {
+    final session = await ref.read(roleControllerProvider.notifier).save();
+    if (session != null && context.mounted) goToSession(context, ref, session);
+  }
+
   @override
-  Widget build(BuildContext context) => NotBuiltYetScreen(screenId: '05', reason: params['reason']);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(roleControllerProvider);
+    final button = s.saving
+        ? ButtonUi.loading
+        : s.canContinue
+        ? ButtonUi.enabled
+        : ButtonUi.disabled;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.goScreen('04');
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: RoleView(
+            selected: s.selected,
+            failed: s.failed,
+            button: button,
+            onBack: () => context.goScreen('04'),
+            onSelect: ref.read(roleControllerProvider.notifier).select,
+            onContinue: () => _continue(context, ref),
+          ),
+        ),
+      ),
+    );
+  }
 }
