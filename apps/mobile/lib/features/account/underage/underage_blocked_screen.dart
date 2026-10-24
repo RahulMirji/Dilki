@@ -1,13 +1,41 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
 
-import '../../system/not_built_yet_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// 06.1 Under-18 Blocked. Placeholder until the screen is built (UI Phase 1).
-class UnderageBlockedScreen extends StatelessWidget {
+import '../../../core/routing/navigation.dart';
+import '../../../l10n/app_localizations.dart';
+import '../restore/account_actions.dart';
+import 'underage_blocked_view.dart';
+
+/// 06.1 Under-18 Blocked (session status `UNDERAGE_BLOCKED`): not dismissible, no back.
+/// Read our policy opens 68, Contact Support the age verification help page from
+/// `GET /config` (hidden without one), Log Out signs out to 01.
+class UnderageBlockedScreen extends ConsumerWidget {
   const UnderageBlockedScreen({super.key, this.params = const {}});
 
   final Map<String, String> params;
 
   @override
-  Widget build(BuildContext context) => NotBuiltYetScreen(screenId: '06.1', reason: params['reason']);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final help = configLink(ref, 'age_verification');
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: PopScope(
+        canPop: false,
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: UnderageBlockedView(
+            message: l.underageMessage,
+            // The Terms of Service carry the 18+ rule (68 Default).
+            onReadPolicy: () => unawaited(context.pushScreen('68', params: {'reason': 'Default'})),
+            onContactSupport: help == null ? null : () => unawaited(openExternalLink(help)),
+            onLogOut: () => unawaited(signOutToWelcome(context, ref)),
+          ),
+        ),
+      ),
+    );
+  }
 }

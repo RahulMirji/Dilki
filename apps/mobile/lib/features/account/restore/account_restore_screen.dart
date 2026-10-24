@@ -1,13 +1,74 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
 
-import '../../system/not_built_yet_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// 03A Account Restore. Placeholder until the screen is built (UI Phase 1).
-class AccountRestoreScreen extends StatelessWidget {
+import '../../../core/app_providers.dart';
+import '../../../core/routing/navigation.dart';
+import 'account_actions.dart';
+import 'account_restore_controller.dart';
+import 'account_restore_view.dart';
+
+/// 03A Account Restore: shown while the account is in its deletion grace period. No back:
+/// the user restores the account (next session: 13, or 24 for a host) or keeps the deletion
+/// and is signed out (01).
+class AccountRestoreScreen extends ConsumerStatefulWidget {
   const AccountRestoreScreen({super.key, this.params = const {}});
 
   final Map<String, String> params;
 
   @override
-  Widget build(BuildContext context) => NotBuiltYetScreen(screenId: '03A', reason: params['reason']);
+  ConsumerState<AccountRestoreScreen> createState() => _AccountRestoreScreenState();
+}
+
+class _AccountRestoreScreenState extends ConsumerState<AccountRestoreScreen> {
+  AccountRestoreController get _ctrl => ref.read(accountRestoreControllerProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_ctrl.load);
+  }
+
+  Future<void> _restore(bool online) async {
+    final session = await _ctrl.restore(online: online);
+    if (session != null && mounted) goToSession(context, ref, session);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(accountRestoreControllerProvider);
+    final online = isOnline(ref);
+    // Details that failed to load are fetched again once the connection is back.
+    ref.listen(onlineProvider, (previous, next) {
+      final now = ref.read(accountRestoreControllerProvider);
+      if (previous?.value == false && next.value == true && now.deletion == null && !now.loading) {
+        unawaited(_ctrl.load());
+      }
+    });
+    final support = configLink(ref, 'support');
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: PopScope(
+        canPop: false,
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: AccountRestoreView(
+            deletion: s.deletion,
+            loading: s.loading,
+            banner: !online ? RestoreBanner.offline : (s.failed ? RestoreBanner.error : null),
+            limitReached: s.limitReached,
+            restoring: s.restoring,
+            onRestore: _ctrl.canRestore(online: online) ? () => unawaited(_restore(online)) : null,
+            onContinueDeletion: () {
+              if (!s.restoring) unawaited(signOutToWelcome(context, ref));
+            },
+            onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
+          ),
+        ),
+      ),
+    );
+  }
 }
