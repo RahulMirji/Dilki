@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_providers.dart';
@@ -16,20 +17,23 @@ class ShowWelcome extends StartupDecision {
 }
 
 /// Open screen [screenId]; [reason] names the frame state it should show (for 64 and 68).
+/// [params] are more route parameters for the screen (64 Server-Error: the API error `code`).
 class OpenScreen extends StartupDecision {
-  const OpenScreen(this.screenId, {this.reason});
+  const OpenScreen(this.screenId, {this.reason, this.params = const {}});
 
   final String screenId;
   final String? reason;
+  final Map<String, String> params;
 
   @override
-  bool operator ==(Object other) => other is OpenScreen && other.screenId == screenId && other.reason == reason;
+  bool operator ==(Object other) =>
+      other is OpenScreen && other.screenId == screenId && other.reason == reason && mapEquals(other.params, params);
 
   @override
-  int get hashCode => Object.hash(screenId, reason);
+  int get hashCode => Object.hash(screenId, reason, Object.hashAllUnordered(params.entries.map((e) => Object.hash(e.key, e.value))));
 
   @override
-  String toString() => 'OpenScreen($screenId, $reason)';
+  String toString() => 'OpenScreen($screenId, $reason${params.isEmpty ? '' : ', $params'})';
 }
 
 /// The screen a signed-in account belongs on (account gates first, then onboarding).
@@ -77,13 +81,14 @@ int compareVersions(String a, String b) {
   return 0;
 }
 
-/// Runs the launch checks once: config (maintenance, minimum version), then the saved
+/// Runs the launch checks once: config (region, maintenance, minimum version), then the saved
 /// session. Network or server problems go to 64 System States.
 final startupProvider = FutureProvider<StartupDecision>((ref) async {
   final api = ref.watch(authApiProvider);
   final store = ref.watch(secureStoreProvider);
   try {
     final config = await ref.watch(remoteConfigProvider.future);
+    if (config.regionAvailable == false) return const OpenScreen('64', reason: 'Region-Unavailable');
     if (config.maintenance.active) return const OpenScreen('64', reason: 'Maintenance');
     if (compareVersions(ref.watch(appVersionProvider), config.minSupportedVersion) < 0) {
       return const OpenScreen('64', reason: 'Force-Update');
@@ -97,7 +102,7 @@ final startupProvider = FutureProvider<StartupDecision>((ref) async {
       await store.clearTokens();
       return const ShowWelcome();
     }
-    return const OpenScreen('64', reason: 'Server-Error');
+    return OpenScreen('64', reason: 'Server-Error', params: {'code': f.code});
   } on NetworkFailure {
     return const OpenScreen('64', reason: 'No-Internet');
   } on AppFailure {

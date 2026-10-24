@@ -9,6 +9,7 @@ import '../../core/app_providers.dart';
 import '../../core/routing/app_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../startup/startup.dart';
+import '../system/soft_update.dart';
 import 'language_sheet.dart';
 import 'splash_view.dart';
 
@@ -43,8 +44,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   void _route(StartupDecision decision) {
     if (decision is OpenScreen && !_leftWelcome) {
-      context.go(AppRoutes.screen(decision.screenId, reason: decision.reason));
+      context.go(AppRoutes.screen(decision.screenId, reason: decision.reason, params: decision.params));
     }
+    // 64 Soft-Update-Sheet over wherever the app lands, when GET /config recommends it.
+    unawaited(offerSoftUpdate(context, decision));
   }
 
   @override

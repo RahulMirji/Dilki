@@ -1,0 +1,200 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/app_providers.dart';
+import '../../core/network/app_failure.dart';
+import '../auth/data/auth_models.dart';
+import 'data/legal_api.dart';
+import 'data/legal_cache.dart';
+import 'data/legal_models.dart';
+
+/// Which document 68 shows, and whether it is the blocking variant (new terms to accept).
+class LegalArgs {
+  const LegalArgs({required this.type, required this.blocking});
+
+  /// From the route: `type` (the API name), else the frame `reason` (Default: terms,
+  /// Privacy-Policy: privacy). Without either, a session that must accept new terms opens
+  /// the blocking variant (`screenForSession` sends it to 68 with no parameters).
+  factory LegalArgs.fromRoute(Map<String, String> params, SessionInfo? session) {
+    final reason = params['reason'];
+    return LegalArgs(
+      type: params['type'] ?? (reason == 'Privacy-Policy' ? LegalTypes.privacy : LegalTypes.terms),
+      blocking: params['type'] == null && reason == null && session?.legalAcceptanceRequired == true,
+    );
+  }
+
+  final String type;
+  final bool blocking;
+
+  @override
+  bool operator ==(Object other) => other is LegalArgs && other.type == type && other.blocking == blocking;
+
+  @override
+  int get hashCode => Object.hash(type, blocking);
+}
+
+sealed class LegalContent {
+  const LegalContent();
+}
+
+class LegalLoading extends LegalContent {
+  const LegalLoading();
+}
+
+/// The document; [saved] when it is the offline copy (the request failed for lack of network).
+class LegalReady extends LegalContent {
+  const LegalReady(this.document, {this.saved = false});
+
+  final LegalDocument document;
+  final bool saved;
+}
+
+/// Nothing to show: offline with no saved copy, or the server failed or broke the contract.
+class LegalFailed extends LegalContent {
+  const LegalFailed({required this.offline});
+
+  final bool offline;
+}
+
+enum LegalAcceptError { offline, failed }
+
+class LegalState {
+  const LegalState({
+    required this.language,
+    required this.content,
+    this.large,
+    this.agreed = false,
+    this.accepting = false,
+    this.acceptError,
+  });
+
+  /// The document language (the language tabs), an app language code.
+  final String language;
+  final LegalContent content;
+
+  /// The reader's text size choice; null follows the system text size.
+  final bool? large;
+
+  /// Blocking variant: the "I have read and agree" box.
+  final bool agreed;
+  final bool accepting;
+  final LegalAcceptError? acceptError;
+
+  LegalState copyWith({
+    String? language,
+    LegalContent? content,
+    bool? large,
+    bool? agreed,
+    bool? accepting,
+    LegalAcceptError? Function()? acceptError,
+  }) => LegalState(
+    language: language ?? this.language,
+    content: content ?? this.content,
+    large: large ?? this.large,
+    agreed: agreed ?? this.agreed,
+    accepting: accepting ?? this.accepting,
+    acceptError: acceptError != null ? acceptError() : this.acceptError,
+  );
+}
+
+/// 68 Legal Viewer: loads the document in the chosen language, falls back to the saved copy
+/// when offline, and records the acceptance in the blocking variant.
+class LegalController extends Notifier<LegalState> {
+  LegalController(this.args);
+
+  final LegalArgs args;
+
+  /// Only the newest request may set the content (the language can change while one runs).
+  int _request = 0;
+
+  @override
+  LegalState build() {
+    final language = ref.read(localeControllerProvider).languageCode;
+    unawaited(_load(language));
+    return LegalState(language: language, content: const LegalLoading());
+  }
+
+  Future<void> _load(String language) async {
+    final id = ++_request;
+    final cache = ref.read(legalCacheProvider);
+    LegalContent next;
+    try {
+      final fetched = await ref.read(legalApiProvider).document(args.type, language);
+      next = LegalReady(fetched.document);
+      unawaited(_save(cache, language, fetched.body));
+    } on NetworkFailure {
+      final saved = await cache.read(args.type, language);
+      next = saved == null ? const LegalFailed(offline: true) : LegalReady(saved, saved: true);
+    } on AppFailure {
+      next = const LegalFailed(offline: false);
+    }
+    if (ref.mounted && id == _request) state = state.copyWith(content: next);
+  }
+
+  Future<void> _save(LegalCache cache, String language, Object? body) async {
+    try {
+      await cache.write(args.type, language, body);
+    } on Object {
+      // The offline copy is best effort: the document is on screen either way.
+    }
+  }
+
+  void selectLanguage(String language) {
+    if (language == state.language) return;
+    state = state.copyWith(language: language, content: const LegalLoading());
+    unawaited(_load(language));
+  }
+
+  void retry() {
+    state = state.copyWith(content: const LegalLoading());
+    unawaited(_load(state.language));
+  }
+
+  void setLarge(bool large) => state = state.copyWith(large: large);
+
+  void setAgreed(bool agreed) => state = state.copyWith(agreed: agreed);
+
+  void clearAcceptError() => state = state.copyWith(acceptError: () => null);
+
+  bool get canAccept => args.blocking && state.content is LegalReady && state.agreed && !state.accepting;
+
+  /// Records the acceptance of the version on screen; returns the next session, or null.
+  Future<SessionInfo?> accept() async {
+    final content = state.content;
+    if (!canAccept || content is! LegalReady) return null;
+    state = state.copyWith(accepting: true, acceptError: () => null);
+    try {
+      final session = await ref.read(legalApiProvider).accept(args.type, content.document.version);
+      if (ref.mounted) state = state.copyWith(accepting: false);
+      return session;
+    } on ApiFailure catch (f) {
+      if (!ref.mounted) return null;
+      if (f.code == 'LEGAL_VERSION_MISMATCH') {
+        // A newer version went live while this one was open: show it, to be read and agreed again.
+        state = state.copyWith(accepting: false, agreed: false, content: const LegalLoading());
+        unawaited(_load(state.language));
+      } else {
+        state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
+      }
+    } on NetworkFailure {
+      if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.offline);
+    } on AppFailure {
+      if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
+    }
+    return null;
+  }
+}
+
+final legalControllerProvider = NotifierProvider.autoDispose.family<LegalController, LegalState, LegalArgs>(
+  LegalController.new,
+);
+
+/// Share of the document that has been on screen (the 3 px line under the top bar). The
+/// reader keeps one viewport of space after the document, so the document itself is
+/// [ScrollMetrics.maxScrollExtent] long.
+double readingProgress(ScrollMetrics m) {
+  if (m.maxScrollExtent <= 0) return 1;
+  return ((m.pixels + m.viewportDimension) / m.maxScrollExtent).clamp(0.0, 1.0);
+}
