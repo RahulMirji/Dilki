@@ -63,8 +63,8 @@ Base path `/v1`. JSON only. Timestamps are ISO 8601 UTC. Request headers such as
 
 | # | Method and path | Auth | Request body | Success response |
 |---|---|---|---|---|
-| 1 | `GET /v1/config` | none | none | `200 {"min_supported_version":"1.0.0","maintenance":{"active":false,"message":null,"eta":null},"features":{"live_photo":true,"nearby":true},"otp":{"length":6},"phone":{"default_country":"IN","priority_countries":["IN","AE","US","GB","SA","SG","AU","CA","NP"]},"links":{"support":"https://frndu.app/support","age_verification":"https://frndu.app/support/age-verification","store_android":"...","store_ios":"..."}}`. `phone` is optional for the app: without it nothing is preselected and the picker is alphabetical. `links` is optional too: a link that is missing hides the button that opens it |
-| 2 | `GET /v1/auth/session` | `Authorization: Bearer <any token>` | none | `200 {"status":"ACTIVE","role":"USER","onboarding_step":"DONE","legal_acceptance_required":false,"strike_pending":false}` (shaped by the `session` scenario). No bearer header: `401 AUTH_UNAUTHENTICATED`. |
+| 1 | `GET /v1/config` | none | none | `200 {"min_supported_version":"1.0.0","maintenance":{"active":false,"message":null,"eta":null},"features":{"live_photo":true,"nearby":true},"otp":{"length":6},"phone":{"default_country":"IN","priority_countries":["IN","AE","US","GB","SA","SG","AU","CA","NP"]},"links":{"support":"https://frndu.app/support","age_verification":"https://frndu.app/support/age-verification","store_android":"...","store_ios":"...","legal_terms":"...","legal_privacy":"...","legal_community_guidelines":"..."},"soft_update":{"recommended_version":"1.0.0","remind_after":259200},"region_available":true}`. `phone` is optional for the app: without it nothing is preselected and the picker is alphabetical. `links` is optional too: a link that is missing hides the button that opens it (`legal_*`: "Open in browser" on 68). While `maintenance.active` is true, `maintenance.retry_after` (seconds between the app's automatic checks) is required; `message` (the 64 heading) and `eta` are optional. `soft_update` is optional (none: no update sheet): below `recommended_version` the app offers the update, again after `remind_after` seconds. `region_available` is optional; `false` opens 64 Region-Unavailable |
+| 2 | `GET /v1/auth/session` | `Authorization: Bearer <any token>` | none | `200 {"status":"ACTIVE","role":"USER","onboarding_step":"DONE","legal_acceptance_required":false,"strike_pending":false}` (shaped by the `session` scenario). A SUSPENDED or BANNED session adds `restriction` (below). No bearer header: `401 AUTH_UNAUTHENTICATED`. |
 | 3 | `POST /v1/auth/otp/send` | none | `{"phone":"+919876543210"}` (E.164, `^\+[1-9]\d{6,14}$`) | `200 {"resend_after":60,"expires_in":300}`. Bad phone: `400 AUTH_PHONE_INVALID`. |
 | 4 | `POST /v1/auth/otp/verify` | none | `{"phone":"+919876543210","code":"482913"}` | `200 {"access_token":"mock-access-<random>","refresh_token":"mock-refresh-<random>","expires_in":900,"is_new_user":true,"session":{...}}` (shaped by `user_kind`, outcome by the magic codes below) |
 | 5 | `POST /v1/auth/refresh` | none | `{"refresh_token":"..."}` | `200 {"access_token":"mock-access-<random>","refresh_token":"mock-refresh-<random>","expires_in":900}`. Missing token: `401 AUTH_UNAUTHENTICATED`. |
@@ -73,6 +73,18 @@ Base path `/v1`. JSON only. Timestamps are ISO 8601 UTC. Request headers such as
 
 Allowed `status` values: `ACTIVE`, `SUSPENDED`, `BANNED`, `DELETING`, `UNDERAGE_BLOCKED`.
 Allowed `onboarding_step` values: `GENDER`, `ROLE`, `PROFILE`, `LIVE_PHOTO`, `PERMISSIONS`, `HOST_VERIFICATION`, `DONE`.
+
+A SUSPENDED or BANNED session (in `GET /v1/auth/session` and in the verify response) also carries the details 56
+shows (Appendix B item 12 of the UI plan; draft, to confirm with the backend):
+
+```json
+"restriction": {"reason":"INAPPROPRIATE_CONTENT","reference_id":"MOD-55120","restricted_at":"2026-10-10T04:11:00.000Z","suspended_until":"2026-10-17T04:11:00.000Z"}
+```
+
+`reason` is one of `INAPPROPRIATE_CONTENT`, `HARASSMENT`, `FRAUD`, `IMPERSONATION` (labels in the app's ARB files).
+`reference_id` and `restricted_at` (the Date row) are required, `suspended_until` is required for SUSPENDED and `null`
+for BANNED. The app shows the 56 error state when one of them is missing. The mock builds the dates per response:
+restricted 9 hours 30 minutes ago, a 7-day suspension.
 
 ### Errors
 
@@ -111,8 +123,10 @@ socket without any response, so the client sees a connection failure like a real
 | Value | Result |
 |---|---|
 | `ok` | 200 normal config |
-| `maintenance` | 200 with `maintenance.active=true`, message "We're making Frndu better. We'll be back soon.", `eta` = now + 25 minutes |
+| `maintenance` | 200 with `maintenance.active=true`, message "We're making Frndu better", `eta` = now + 25 minutes, `retry_after` 30 |
 | `force_update` | 200 with `min_supported_version` `99.0.0` |
+| `soft_update` | 200 with `soft_update.recommended_version` `99.0.0` (`remind_after` 259200 s = 3 days) |
+| `region_unavailable` | 200 with `region_available` false |
 | `server_error` | 500 `SERVER_ERROR` |
 | `slow` | 3 s delay, then `ok` |
 | `drop` | connection destroyed, no response |
@@ -125,8 +139,9 @@ socket without any response, so the client sees a connection failure like a real
 | `host` | role `HOST` |
 | `onboarding_gender` | `onboarding_step` `GENDER` |
 | `onboarding_profile` | `onboarding_step` `PROFILE` |
-| `banned` | status `BANNED` |
-| `suspended` | status `SUSPENDED` |
+| `banned` | status `BANNED` with `restriction` (`suspended_until` null) |
+| `suspended` | status `SUSPENDED` with `restriction` (6 days 14 hours left) |
+| `suspended_host` | status `SUSPENDED`, role `HOST`, with `restriction` |
 | `deleting` | status `DELETING` |
 | `underage` | status `UNDERAGE_BLOCKED` |
 | `legal_update` | `legal_acceptance_required` true |
@@ -163,8 +178,8 @@ socket without any response, so the client sees a connection failure like a real
 | `new` | true | ACTIVE, USER, `onboarding_step` `GENDER` |
 | `returning_user` | false | ACTIVE, USER, `DONE` |
 | `returning_host` | false | ACTIVE, role `HOST`, `DONE` |
-| `banned` | false | status `BANNED` |
-| `suspended` | false | status `SUSPENDED` |
+| `banned` | false | status `BANNED` with `restriction` |
+| `suspended` | false | status `SUSPENDED` with `restriction` |
 | `deleting` | false | status `DELETING` |
 | `underage` | false | status `UNDERAGE_BLOCKED` |
 
@@ -235,19 +250,22 @@ After a successful verify the `session` in the response is routed by `user_kind`
 | Home (stub in phase 1) | `returning_user` | `user` |
 | Host home (stub in phase 1) | `returning_host` | `host` |
 | 56 Account Restricted (Banned-Permanent) | `banned` | `banned` |
-| 56 Account Restricted (Suspended) | `suspended` | `suspended` |
+| 56 Account Restricted (Suspended-Temporary) | `suspended` | `suspended` |
+| 56 Account Restricted (Suspended-Host) | not available | `suspended_host` |
 | 03A Account Restore | `deleting` | `deleting` |
 | 06.1 Under-18 Blocked | `underage` | `underage` |
-| 68 Legal Viewer (blocking variant) | not available | `legal_update` |
-| 57 Strike Notice | not available | `strike` |
+| 68 Legal Viewer (blocking variant) | not available | `legal_update`; the terms come from `GET /v1/legal/terms` (`legal_doc`: `ok`, `slow`, `drop`, `server_error`, `broken`) and Accept & Continue calls `POST /v1/legal/accept` (`legal_accept`: `ok`, `slow`, `drop`, `server_error`, `version_mismatch`), see `modules/legal.md` |
+| 57 Strike Notice | not available | `strike`; the notice comes from `GET /v1/strikes/pending` (`strikes_pending`: `warning`, `strike_1`, `strike_2_thumbnail`, `final_warning`, `none`, `contract_error`, `slow`, `drop`, `server_error`) and I Understand calls `POST /v1/strikes/:id/ack` (`strikes_ack`: `ok`, `slow`, `drop`, `server_error`), see `modules/strikes.md` |
 | Session expired, refresh fails, back to 02 Phone | not applicable | `expired` (401 `AUTH_TOKEN_EXPIRED` even after `POST /v1/auth/refresh`) |
 | 64 Server-Error | `otp_verify=server_error` | `session=server_error` or `config=server_error` |
-| 64 Maintenance (with message and ETA) | not applicable | `config=maintenance` |
+| 64 Maintenance (with message and ETA) | not applicable | `config=maintenance`; it checks again every `retry_after` (30 s), switch back to `config=ok` to leave |
 | 64 Force-Update | not applicable | `config=force_update` |
+| 64 Soft-Update-Sheet (over the next screen) | not applicable | `config=soft_update`; shown once, then again after `remind_after` (clear the app data to see it sooner) |
+| 64 Region-Unavailable | not applicable | `config=region_unavailable` |
 | 64 No-Internet and Retrying | `otp_verify=drop` | `session=drop` or `config=drop` |
 
-Not covered by v0 (no contract field or endpoint for them yet): 64 Soft-Update-Sheet and Region-Unavailable, 56
-Suspended-Host (needs role and status together), 03A Host-Account, Last-Day and Restore-Limit-Reached (needs
+Not covered by v0 (no contract field or endpoint for them yet):
+03A Host-Account, Last-Day and Restore-Limit-Reached (needs
 `POST /account/restore`), 01 Low-Power (device state, not API).
 
 ## Request log
@@ -282,14 +300,19 @@ draft contract, scenario table and the UI states each scenario triggers. The ser
 module at startup, the switcher page lists their scenarios, and `smoke.mjs` runs each module's
 `smoke(t)` checks and checks that `<area>.md` names every endpoint, scenario key and value.
 
+Import `../server.mjs` lazily, inside the handlers. A static import at the top of a module is a
+circular top-level-await import and makes `node server.mjs` exit with code 13.
+
 ```js
 // modules/<area>.mjs
-import { json, errors, ApiError, applyTransportScenario, sessionWith } from '../server.mjs';
+let lib; // helpers of server.mjs: json, errors, ApiError, applyTransportScenario, sessionWith, ...
+const ready = async () => (lib ??= await import('../server.mjs'));
 export const scenarios = {
   restore: { endpoint: 'POST /v1/account/restore', default: 'ok', values: { ok: '200, the account is active again', slow: '3 s, then ok', drop: 'no response', server_error: '500' } },
 };
 export const routes = [
   { method: 'POST', path: '/v1/account/restore', keys: ['restore'], handler: async (ctx) => {
+    const { json, applyTransportScenario, sessionWith } = await ready();
     await applyTransportScenario(ctx, ctx.app.store.get().restore);
     return json(200, { session: sessionWith() });
   } },

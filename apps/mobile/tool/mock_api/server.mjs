@@ -57,8 +57,10 @@ export const SCENARIOS = {
     default: 'ok',
     values: {
       ok: '200 with the normal config',
-      maintenance: '200 with maintenance.active = true, a message and an ETA (now + 25 min)',
+      maintenance: '200 with maintenance.active = true, a message, an ETA (now + 25 min) and retry_after 30',
       force_update: '200 with min_supported_version 99.0.0',
+      soft_update: '200 with soft_update.recommended_version 99.0.0 (the update sheet, again after 3 days)',
+      region_unavailable: '200 with region_available false',
       server_error: '500 SERVER_ERROR',
       slow: 'Waits 3 s, then answers like ok',
       drop: 'Closes the connection without a response (looks like a network failure)',
@@ -72,8 +74,9 @@ export const SCENARIOS = {
       host: '200 ACTIVE host, onboarding done',
       onboarding_gender: '200 with onboarding_step GENDER',
       onboarding_profile: '200 with onboarding_step PROFILE',
-      banned: '200 with status BANNED',
-      suspended: '200 with status SUSPENDED',
+      banned: '200 with status BANNED and its restriction (reason, reference ID, date)',
+      suspended: '200 with status SUSPENDED and its restriction (7 days, 6 days 14 hours left)',
+      suspended_host: '200 with status SUSPENDED, role HOST and the restriction',
       deleting: '200 with status DELETING',
       underage: '200 with status UNDERAGE_BLOCKED',
       legal_update: '200 with legal_acceptance_required true',
@@ -113,8 +116,8 @@ export const SCENARIOS = {
       new: 'New user, is_new_user true, onboarding_step GENDER',
       returning_user: 'Existing user, onboarding done',
       returning_host: 'Existing host, onboarding done',
-      banned: 'Existing account with status BANNED',
-      suspended: 'Existing account with status SUSPENDED',
+      banned: 'Existing account with status BANNED and its restriction',
+      suspended: 'Existing account with status SUSPENDED and its restriction',
       deleting: 'Existing account with status DELETING',
       underage: 'Existing account with status UNDERAGE_BLOCKED',
     },
@@ -311,14 +314,29 @@ const ACTIVE_USER_SESSION = {
   strike_pending: false,
 };
 
-/** GET /v1/auth/session: what each `session` scenario changes. */
+/**
+ * The `restriction` of a SUSPENDED or BANNED session (56). Built per response: restricted
+ * 9 hours 30 minutes ago, a suspension lasts 7 days (so 6 days 14 hours are left).
+ */
+function restriction(suspended) {
+  const restrictedAt = Date.now() - 9.5 * 60 * 60 * 1000;
+  return {
+    reason: 'INAPPROPRIATE_CONTENT', // INAPPROPRIATE_CONTENT | HARASSMENT | FRAUD | IMPERSONATION
+    reference_id: 'MOD-55120',
+    restricted_at: new Date(restrictedAt).toISOString(),
+    suspended_until: suspended ? new Date(restrictedAt + 7 * 24 * 60 * 60 * 1000).toISOString() : null,
+  };
+}
+
+/** GET /v1/auth/session: what each `session` scenario changes (getters run per response). */
 const SESSION_OVERRIDES = {
   user: {},
   host: { role: 'HOST' },
   onboarding_gender: { onboarding_step: 'GENDER' },
   onboarding_profile: { onboarding_step: 'PROFILE' },
-  banned: { status: 'BANNED' },
-  suspended: { status: 'SUSPENDED' },
+  banned: { status: 'BANNED', get restriction() { return restriction(false); } },
+  suspended: { status: 'SUSPENDED', get restriction() { return restriction(true); } },
+  suspended_host: { status: 'SUSPENDED', role: 'HOST', get restriction() { return restriction(true); } },
   deleting: { status: 'DELETING' },
   underage: { status: 'UNDERAGE_BLOCKED' },
   legal_update: { legal_acceptance_required: true },
@@ -331,8 +349,8 @@ const USER_KINDS = {
   new: { is_new_user: true, session: { onboarding_step: 'GENDER' } },
   returning_user: { is_new_user: false, session: {} },
   returning_host: { is_new_user: false, session: { role: 'HOST' } },
-  banned: { is_new_user: false, session: { status: 'BANNED' } },
-  suspended: { is_new_user: false, session: { status: 'SUSPENDED' } },
+  banned: { is_new_user: false, session: { status: 'BANNED', get restriction() { return restriction(false); } } },
+  suspended: { is_new_user: false, session: { status: 'SUSPENDED', get restriction() { return restriction(true); } } },
   deleting: { is_new_user: false, session: { status: 'DELETING' } },
   underage: { is_new_user: false, session: { status: 'UNDERAGE_BLOCKED' } },
 };
@@ -351,16 +369,29 @@ function buildConfig(scenario) {
       age_verification: 'https://frndu.app/support/age-verification',
       store_android: 'https://play.google.com/store/apps/details?id=app.frndu.mobile',
       store_ios: 'https://apps.apple.com/app/frndu',
+      // "Open in browser" on 68, per document type of GET /v1/legal/:type.
+      legal_terms: 'https://frndu.app/legal/terms',
+      legal_privacy: 'https://frndu.app/legal/privacy',
+      legal_community_guidelines: 'https://frndu.app/legal/community-guidelines',
     },
+    // 64 Soft-Update-Sheet: offered below recommended_version, again after remind_after seconds.
+    soft_update: { recommended_version: '1.0.0', remind_after: 259200 },
+    // 64 Region-Unavailable when false (the real API decides by the caller's country).
+    region_available: true,
   };
   if (scenario === 'maintenance') {
     config.maintenance = {
       active: true,
-      message: "We're making Frndu better. We'll be back soon.",
+      message: "We're making Frndu better",
       eta: new Date(Date.now() + 25 * 60 * 1000).toISOString(),
+      retry_after: 30,
     };
   } else if (scenario === 'force_update') {
     config.min_supported_version = '99.0.0';
+  } else if (scenario === 'soft_update') {
+    config.soft_update = { ...config.soft_update, recommended_version: '99.0.0' };
+  } else if (scenario === 'region_unavailable') {
+    config.region_available = false;
   }
   return config;
 }

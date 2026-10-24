@@ -33,9 +33,9 @@ const SERVER = path.join(HERE, 'server.mjs');
 const DEFAULTS = { config: 'ok', session: 'user', otp_send: 'ok', otp_verify: 'auto', user_kind: 'new' };
 
 const ALLOWED = {
-  config: ['ok', 'maintenance', 'force_update', 'server_error', 'slow', 'drop'],
+  config: ['ok', 'maintenance', 'force_update', 'soft_update', 'region_unavailable', 'server_error', 'slow', 'drop'],
   session: [
-    'user', 'host', 'onboarding_gender', 'onboarding_profile', 'banned', 'suspended', 'deleting',
+    'user', 'host', 'onboarding_gender', 'onboarding_profile', 'banned', 'suspended', 'suspended_host', 'deleting',
     'underage', 'legal_update', 'strike', 'expired', 'server_error', 'slow', 'drop',
   ],
   otp_send: ['ok', 'rate_limited', 'blocked', 'failed', 'slow', 'drop'],
@@ -65,7 +65,12 @@ const OK_CONFIG = {
     age_verification: 'https://frndu.app/support/age-verification',
     store_android: 'https://play.google.com/store/apps/details?id=app.frndu.mobile',
     store_ios: 'https://apps.apple.com/app/frndu',
+    legal_terms: 'https://frndu.app/legal/terms',
+    legal_privacy: 'https://frndu.app/legal/privacy',
+    legal_community_guidelines: 'https://frndu.app/legal/community-guidelines',
   },
+  soft_update: { recommended_version: '1.0.0', remind_after: 259200 },
+  region_available: true,
 };
 
 const session = (overrides = {}) => ({
@@ -77,13 +82,41 @@ const session = (overrides = {}) => ({
   ...overrides,
 });
 
+// 56: SUSPENDED and BANNED sessions carry `restriction`. Its dates follow the clock, so
+// assertSession checks them (ISO 8601 UTC, a 7-day suspension that is running now) and then
+// compares them as ISO_DATE.
+const ISO_DATE = '<ISO 8601 date>';
+const restriction = (suspended) => ({
+  reason: 'INAPPROPRIATE_CONTENT',
+  reference_id: 'MOD-55120',
+  restricted_at: ISO_DATE,
+  suspended_until: suspended ? ISO_DATE : null,
+});
+
+function assertSession(actual, expected) {
+  const r = actual?.restriction;
+  if (r && typeof r === 'object') {
+    const iso = (v) => typeof v === 'string' && v.endsWith('Z') && !Number.isNaN(Date.parse(v));
+    assert.ok(iso(r.restricted_at), `restricted_at: ${r.restricted_at}`);
+    if (r.suspended_until !== null) {
+      assert.ok(iso(r.suspended_until), `suspended_until: ${r.suspended_until}`);
+      assert.equal(Date.parse(r.suspended_until) - Date.parse(r.restricted_at), 7 * 24 * 60 * 60 * 1000);
+      assert.ok(Date.parse(r.restricted_at) < Date.now() && Date.now() < Date.parse(r.suspended_until), 'the suspension runs now');
+    }
+    const asIso = (v) => (iso(v) ? ISO_DATE : v);
+    actual = { ...actual, restriction: { ...r, restricted_at: asIso(r.restricted_at), suspended_until: asIso(r.suspended_until) } };
+  }
+  assert.deepEqual(actual, expected);
+}
+
 const SESSION_CASES = {
   user: session(),
   host: session({ role: 'HOST' }),
   onboarding_gender: session({ onboarding_step: 'GENDER' }),
   onboarding_profile: session({ onboarding_step: 'PROFILE' }),
-  banned: session({ status: 'BANNED' }),
-  suspended: session({ status: 'SUSPENDED' }),
+  banned: session({ status: 'BANNED', restriction: restriction(false) }),
+  suspended: session({ status: 'SUSPENDED', restriction: restriction(true) }),
+  suspended_host: session({ status: 'SUSPENDED', role: 'HOST', restriction: restriction(true) }),
   deleting: session({ status: 'DELETING' }),
   underage: session({ status: 'UNDERAGE_BLOCKED' }),
   legal_update: session({ legal_acceptance_required: true }),
@@ -94,8 +127,8 @@ const USER_KIND_CASES = {
   new: { isNew: true, session: session({ onboarding_step: 'GENDER' }) },
   returning_user: { isNew: false, session: session() },
   returning_host: { isNew: false, session: session({ role: 'HOST' }) },
-  banned: { isNew: false, session: session({ status: 'BANNED' }) },
-  suspended: { isNew: false, session: session({ status: 'SUSPENDED' }) },
+  banned: { isNew: false, session: session({ status: 'BANNED', restriction: restriction(false) }) },
+  suspended: { isNew: false, session: session({ status: 'SUSPENDED', restriction: restriction(true) }) },
   deleting: { isNew: false, session: session({ status: 'DELETING' }) },
   underage: { isNew: false, session: session({ status: 'UNDERAGE_BLOCKED' }) },
 };
@@ -279,7 +312,7 @@ function assertSignIn(res, { isNew, session: expectedSession }) {
   assert.match(res.json.refresh_token, /^mock-refresh-[0-9a-f]+$/);
   assert.equal(res.json.expires_in, 900);
   assert.equal(res.json.is_new_user, isNew);
-  assert.deepEqual(res.json.session, expectedSession);
+  assertSession(res.json.session, expectedSession);
 }
 
 const verify = (server, phone, code) => call(server, 'POST', '/v1/auth/otp/verify', { body: { phone, code } });
@@ -522,12 +555,12 @@ try {
     assert.deepEqual(res.json, OK_CONFIG);
     assert.deepEqual(Object.keys(res.json), Object.keys(OK_CONFIG));
   });
-  await check('config=maintenance -> maintenance.active, message, ETA about 25 minutes ahead (UTC ISO)', async () => {
+  await check('config=maintenance -> maintenance.active, message, retry_after 30, ETA about 25 minutes ahead (UTC ISO)', async () => {
     await setState(main, { config: 'maintenance' });
     const res = await call(main, 'GET', '/v1/config');
     assert.equal(res.status, 200);
     const { eta, ...maintenance } = res.json.maintenance;
-    assert.deepEqual(maintenance, { active: true, message: "We're making Frndu better. We'll be back soon." });
+    assert.deepEqual(maintenance, { active: true, message: "We're making Frndu better", retry_after: 30 });
     assert.match(eta, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     const minutesAhead = (Date.parse(eta) - Date.now()) / 60000;
     assert.ok(minutesAhead > 24 && minutesAhead < 26, `ETA is ${minutesAhead.toFixed(2)} min ahead`);
@@ -538,6 +571,18 @@ try {
     const res = await call(main, 'GET', '/v1/config');
     assert.equal(res.status, 200);
     assert.deepEqual(res.json, { ...OK_CONFIG, min_supported_version: '99.0.0' });
+  });
+  await check('config=soft_update -> soft_update.recommended_version 99.0.0, remind_after kept, rest unchanged', async () => {
+    await setState(main, { config: 'soft_update' });
+    const res = await call(main, 'GET', '/v1/config');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json, { ...OK_CONFIG, soft_update: { recommended_version: '99.0.0', remind_after: 259200 } });
+  });
+  await check('config=region_unavailable -> region_available false, rest unchanged', async () => {
+    await setState(main, { config: 'region_unavailable' });
+    const res = await call(main, 'GET', '/v1/config');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json, { ...OK_CONFIG, region_available: false });
   });
   await check('config=server_error -> 500 SERVER_ERROR', async () => {
     await setState(main, { config: 'server_error' });
@@ -564,8 +609,8 @@ try {
       await setState(main, { session: scenario });
       const res = await call(main, 'GET', '/v1/auth/session', { token: 'any-token-at-all' });
       assert.equal(res.status, 200);
-      assert.deepEqual(res.json, expected);
-      assert.deepEqual(Object.keys(res.json), Object.keys(session()));
+      assertSession(res.json, expected);
+      assert.deepEqual(Object.keys(res.json), Object.keys(expected));
       assert.ok(STATUSES.includes(res.json.status), `status ${res.json.status}`);
       assert.ok(STEPS.includes(res.json.onboarding_step), `step ${res.json.onboarding_step}`);
       assert.ok(['USER', 'HOST'].includes(res.json.role));
@@ -912,6 +957,7 @@ try {
     };
     ['/v1/config', '/v1/auth/session', '/v1/auth/otp/send', '/v1/auth/otp/verify', '/v1/auth/refresh', '/v1/auth/logout', '/__mock/state', '/__mock/reset', '/__mock'].forEach(need);
     for (const [key, values] of Object.entries(ALLOWED)) {
+      if (MODULES.some((mod) => Object.hasOwn(mod.scenarios, key))) continue; // documented in modules/<area>.md
       need(`\`${key}\``);
       values.forEach((value) => need(`\`${value}\``));
     }

@@ -343,6 +343,1224 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This code has expired. Request a new one.'**
   String get otpExpired;
+
+  /// 04 Gender heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your gender'**
+  String get genderTitle;
+
+  /// 04 Gender text under the heading.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be changed later, so choose carefully.'**
+  String get genderDescription;
+
+  /// 04 Gender card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get genderFemale;
+
+  /// 04 Gender card text under Female.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m a woman'**
+  String get genderFemaleDescription;
+
+  /// 04 Gender card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get genderMale;
+
+  /// 04 Gender card text under Male.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m a man'**
+  String get genderMaleDescription;
+
+  /// 04 Gender banner under the cards before the gender is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender cannot be altered once confirmed. Choose carefully.'**
+  String get genderPermanence;
+
+  /// 04 Gender banner when the gender is already saved (back from 05).
+  ///
+  /// In en, this message translates to:
+  /// **'Your gender is locked.'**
+  String get genderLocked;
+
+  /// 04 Gender main button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get genderContinue;
+
+  /// 04 Gender confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Female?'**
+  String get genderConfirmFemale;
+
+  /// 04 Gender confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Male?'**
+  String get genderConfirmMale;
+
+  /// 04 Gender confirm dialog text.
+  ///
+  /// In en, this message translates to:
+  /// **'This is permanent.'**
+  String get genderConfirmBody;
+
+  /// 04 Gender confirm dialog main button: saves the gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get genderConfirm;
+
+  /// 04 Gender confirm dialog second button: closes the dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get genderGoBack;
+
+  /// 05 Role Select heading.
+  ///
+  /// In en, this message translates to:
+  /// **'How would you like to use Frndu?'**
+  String get roleTitle;
+
+  /// 05 Role Select text under the heading. Proposed copy, needs owner confirmation (design note).
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this later.'**
+  String get roleDescription;
+
+  /// 05 Role Select card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore as User'**
+  String get roleUser;
+
+  /// 05 Role Select card text under Explore as User.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to hosts and enjoy conversations.'**
+  String get roleUserDescription;
+
+  /// 05 Role Select card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a Host & Earn'**
+  String get roleHost;
+
+  /// 05 Role Select card text under Become a Host & Earn.
+  ///
+  /// In en, this message translates to:
+  /// **'Get verified and earn from your conversations.'**
+  String get roleHostDescription;
+
+  /// 05 Role Select main button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get roleContinue;
+
+  /// 12 Permissions Primer heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s get you set up'**
+  String get permissionsTitle;
+
+  /// 12 Permissions Primer text under the heading.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll ask for three permissions so calls and updates work.'**
+  String get permissionsDescription;
+
+  /// 12 Permissions Primer row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get permissionsCamera;
+
+  /// 12 Permissions Primer row text under Camera.
+  ///
+  /// In en, this message translates to:
+  /// **'So you and your host can see each other on video calls.'**
+  String get permissionsCameraDescription;
+
+  /// 12 Permissions Primer row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get permissionsMicrophone;
+
+  /// 12 Permissions Primer row text under Microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'So you can talk on voice and video calls.'**
+  String get permissionsMicrophoneDescription;
+
+  /// 12 Permissions Primer row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get permissionsNotifications;
+
+  /// 12 Permissions Primer row text under Notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'So you don\'t miss incoming calls and messages.'**
+  String get permissionsNotificationsDescription;
+
+  /// 12 Permissions Primer main button: asks for each permission in turn.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant Permissions'**
+  String get permissionsGrant;
+
+  /// 12 Permissions Primer second button, and the second button of its permission-off dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get permissionsNotNow;
+
+  /// 12 dialog title when the camera permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get permissionsCameraOffTitle;
+
+  /// 12 dialog text when the camera permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on in Settings to use video.'**
+  String get permissionsCameraOffBody;
+
+  /// 12 dialog title when the microphone permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access is off'**
+  String get permissionsMicrophoneOffTitle;
+
+  /// 12 dialog text when the microphone permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on in Settings to talk on calls.'**
+  String get permissionsMicrophoneOffBody;
+
+  /// 12 dialog title when the notification permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get permissionsNotificationsOffTitle;
+
+  /// 12 dialog text when the notification permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn them on in Settings so you don\'t miss calls.'**
+  String get permissionsNotificationsOffBody;
+
+  /// 12 permission-off dialog main button: opens the app's page in the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get permissionsOpenSettings;
+
+  /// 03A heading
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is scheduled for deletion'**
+  String get restoreTitle;
+
+  /// 03A countdown line under the heading. count is days_left from the API, counting today (1 on the last day)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Last day} other{{count} days left}}'**
+  String restoreDaysLeft(int count);
+
+  /// 03A line under the countdown. date is the deletion date from the API, formatted for the app language
+  ///
+  /// In en, this message translates to:
+  /// **'Your account will be permanently deleted on {date}.'**
+  String restoreDeletionDate(String date);
+
+  /// 03A summary card row label
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond balance'**
+  String get restoreDiamondBalance;
+
+  /// 03A summary card row label
+  ///
+  /// In en, this message translates to:
+  /// **'Host status'**
+  String get restoreHostStatus;
+
+  /// 03A host status value for an approved host
+  ///
+  /// In en, this message translates to:
+  /// **'Approved host'**
+  String get restoreApprovedHost;
+
+  /// 03A host status value for everyone else
+  ///
+  /// In en, this message translates to:
+  /// **'Not a host'**
+  String get restoreNotHost;
+
+  /// 03A summary card row label
+  ///
+  /// In en, this message translates to:
+  /// **'Pending withdrawals'**
+  String get restorePendingWithdrawals;
+
+  /// 03A pending withdrawals value when there are none
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get restoreNoPendingWithdrawals;
+
+  /// 03A warning banner under the summary card
+  ///
+  /// In en, this message translates to:
+  /// **'Diamonds and earnings are lost when your account is deleted.'**
+  String get restoreWarning;
+
+  /// 03A primary button
+  ///
+  /// In en, this message translates to:
+  /// **'Restore My Account'**
+  String get restoreButton;
+
+  /// 03A ghost button: signs out and keeps the deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Deletion'**
+  String get restoreContinueDeletion;
+
+  /// 03A link to the support page
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get restoreContactSupport;
+
+  /// 03A message when the account cannot be restored again (max restores in 12 months)
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the restore limit. Contact support.'**
+  String get restoreLimitReached;
+
+  /// 06A Intro heading
+  ///
+  /// In en, this message translates to:
+  /// **'Add a live photo'**
+  String get livePhotoIntroTitle;
+
+  /// 06A Intro text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'Take a quick selfie so hosts know they are talking to a real person.'**
+  String get livePhotoIntroBody;
+
+  /// 06A Intro tip row
+  ///
+  /// In en, this message translates to:
+  /// **'Face the camera in good light'**
+  String get livePhotoTipLight;
+
+  /// 06A Intro tip row
+  ///
+  /// In en, this message translates to:
+  /// **'No sunglasses, masks or filters'**
+  String get livePhotoTipNoFilters;
+
+  /// 06A Intro primary button: opens the front camera
+  ///
+  /// In en, this message translates to:
+  /// **'Take live photo'**
+  String get livePhotoTake;
+
+  /// 06A Intro ghost button
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get livePhotoSkip;
+
+  /// 06A Camera heading
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the camera'**
+  String get livePhotoCameraTitle;
+
+  /// 06A Camera text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your face inside the circle.'**
+  String get livePhotoCameraBody;
+
+  /// 06A Camera hint under the viewfinder when a face is detected
+  ///
+  /// In en, this message translates to:
+  /// **'Face found'**
+  String get livePhotoFaceFound;
+
+  /// 06A No-Face warning banner
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t see your face. Move into the circle.'**
+  String get livePhotoNoFace;
+
+  /// 06A shutter button (accessibility label)
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get livePhotoShutter;
+
+  /// 06A Review heading
+  ///
+  /// In en, this message translates to:
+  /// **'Looking good!'**
+  String get livePhotoReviewTitle;
+
+  /// 06A Review text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'Use this photo or take another one.'**
+  String get livePhotoReviewBody;
+
+  /// 06A Review primary button: saves the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Use photo'**
+  String get livePhotoUse;
+
+  /// 06A ghost button: back to the camera
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get livePhotoRetake;
+
+  /// 06A Uploading heading
+  ///
+  /// In en, this message translates to:
+  /// **'Saving your photo…'**
+  String get livePhotoSavingTitle;
+
+  /// 06A Uploading text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'This only takes a moment.'**
+  String get livePhotoSavingBody;
+
+  /// 06A upload progress label; percent is the share of the photo sent
+  ///
+  /// In en, this message translates to:
+  /// **'Saving… {percent}%'**
+  String livePhotoSavingProgress(int percent);
+
+  /// 06A Upload-Failed error banner
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your photo. Try again.'**
+  String get livePhotoUploadFailed;
+
+  /// 06A Upload-Failed primary button: uploads the same photo again
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get livePhotoTryAgain;
+
+  /// 06A Permission-Denied dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get livePhotoCameraOffTitle;
+
+  /// 06A Permission-Denied dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on in Settings to use video.'**
+  String get livePhotoCameraOffBody;
+
+  /// 06A Permission-Denied dialog primary button: opens the app's system settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get livePhotoOpenSettings;
+
+  /// 06A Permission-Denied dialog ghost button: back to the Intro
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get livePhotoNotNow;
+
+  /// 06.1 heading
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or older to use this app'**
+  String get underageTitle;
+
+  /// 06.1 text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu is for adults only. If you think this is a mistake, contact support and we\'ll look into it.'**
+  String get underageBody;
+
+  /// 06.1 first button: opens the legal viewer (68)
+  ///
+  /// In en, this message translates to:
+  /// **'Read our policy'**
+  String get underageReadPolicy;
+
+  /// 06.1 second button: opens the age verification help page
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get underageContactSupport;
+
+  /// 06.1 last button: signs out, back to 01
+  ///
+  /// In en, this message translates to:
+  /// **'Log Out'**
+  String get underageLogOut;
+
+  /// 56 heading of a temporary suspension. {date} is the day it ends, for example 17 Oct 2026.
+  ///
+  /// In en, this message translates to:
+  /// **'Account suspended until {date}'**
+  String restrictedSuspendedTitle(String date);
+
+  /// 56 heading of a permanent ban.
+  ///
+  /// In en, this message translates to:
+  /// **'Account permanently banned'**
+  String get restrictedBannedTitle;
+
+  /// 56 countdown pill of a suspension with a day or more left, for example 6 days 14 hours left. The hours part (with its leading space) is left out at 0 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day} other{{days} days}}{hours, plural, =0{} =1{ 1 hour} other{ {hours} hours}} left'**
+  String restrictedTimeLeftDays(int days, int hours);
+
+  /// 56 countdown pill on the last day of a suspension.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour left} other{{hours} hours left}}'**
+  String restrictedTimeLeftHours(int hours);
+
+  /// 56 countdown pill in the last hour of a suspension.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute left} other{{minutes} minutes left}}'**
+  String restrictedTimeLeftMinutes(int minutes);
+
+  /// 56 details card, row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get restrictedReasonLabel;
+
+  /// 56 details card, row label. The value is the case reference, for example MOD-55120.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference ID'**
+  String get restrictedReferenceLabel;
+
+  /// 56 details card, row label: the day the account was restricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get restrictedDateLabel;
+
+  /// 56 reason (code INAPPROPRIATE_CONTENT).
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate content'**
+  String get restrictedReasonInappropriateContent;
+
+  /// 56 reason (code HARASSMENT).
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment or abuse'**
+  String get restrictedReasonHarassment;
+
+  /// 56 reason (code FRAUD).
+  ///
+  /// In en, this message translates to:
+  /// **'Fraud or scam'**
+  String get restrictedReasonFraud;
+
+  /// 56 reason (code IMPERSONATION).
+  ///
+  /// In en, this message translates to:
+  /// **'Impersonation'**
+  String get restrictedReasonImpersonation;
+
+  /// 56 what a suspension means for a user. Draft copy; the wallet wording is PRD open item 25.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t make or take calls or send messages until then. Your diamonds stay in your wallet.'**
+  String get restrictedSuspendedInfo;
+
+  /// 56 what a suspension means for a host.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t go online until then. Your pending earnings are on hold while we review.'**
+  String get restrictedSuspendedHostInfo;
+
+  /// 56 what a permanent ban means.
+  ///
+  /// In en, this message translates to:
+  /// **'You can no longer use Frndu. Contact support if you think this is a mistake.'**
+  String get restrictedBannedInfo;
+
+  /// 56 main button, opens the support page.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get restrictedContactSupport;
+
+  /// 56 link to the Community Guidelines (68).
+  ///
+  /// In en, this message translates to:
+  /// **'Community Guidelines'**
+  String get restrictedGuidelines;
+
+  /// 56 link, signs out and returns to the welcome screen (01).
+  ///
+  /// In en, this message translates to:
+  /// **'Log Out'**
+  String get restrictedLogOut;
+
+  /// 56 error state button: reads the account state again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get restrictedRetry;
+
+  /// 57 severity tag of a warning (no penalty).
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get strikeTagWarning;
+
+  /// 57 severity tag, for example Strike 1 of 3.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike {number} of {limit}'**
+  String strikeTagStrike(int number, int limit);
+
+  /// 57 severity tag of the last step before a suspension.
+  ///
+  /// In en, this message translates to:
+  /// **'Final warning'**
+  String get strikeTagFinal;
+
+  /// 57 heading.
+  ///
+  /// In en, this message translates to:
+  /// **'We found a problem with a recent call'**
+  String get strikeTitle;
+
+  /// 57 details card, row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Violation'**
+  String get strikeViolationLabel;
+
+  /// 57 details card, row label. The value is the date and time of the call, for example 9 Oct 2026, 9:41 PM.
+  ///
+  /// In en, this message translates to:
+  /// **'Call on'**
+  String get strikeCallLabel;
+
+  /// 57 details card, row label: the day the strike expires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get strikeExpiresLabel;
+
+  /// 57 violation (code INAPPROPRIATE_CONTENT).
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate content'**
+  String get strikeViolationInappropriateContent;
+
+  /// 57 violation (code HARASSMENT).
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment or abuse'**
+  String get strikeViolationHarassment;
+
+  /// 57 violation (code FRAUD).
+  ///
+  /// In en, this message translates to:
+  /// **'Fraud or scam'**
+  String get strikeViolationFraud;
+
+  /// 57 violation (code IMPERSONATION).
+  ///
+  /// In en, this message translates to:
+  /// **'Impersonation'**
+  String get strikeViolationImpersonation;
+
+  /// 57 consequence (code NONE). Draft copy.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a warning. No action has been taken on your account.'**
+  String get strikeConsequenceNone;
+
+  /// 57 consequence (code SEARCH_REDUCED). Draft copy.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Your profile is shown less in search for 1 day.} other{Your profile is shown less in search for {days} days.}}'**
+  String strikeConsequenceSearch(int days);
+
+  /// 57 consequence (code VISIBILITY_REDUCED). Draft copy.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Your profile is shown less for 1 day.} other{Your profile is shown less for {days} days.}}'**
+  String strikeConsequenceVisibility(int days);
+
+  /// 57 consequence (code SUSPENSION_NEXT). Draft copy.
+  ///
+  /// In en, this message translates to:
+  /// **'One more strike suspends your account.'**
+  String get strikeConsequenceSuspension;
+
+  /// 57 main button: acknowledges the notice.
+  ///
+  /// In en, this message translates to:
+  /// **'I Understand'**
+  String get strikeAcknowledge;
+
+  /// 57 link to the Community Guidelines (68).
+  ///
+  /// In en, this message translates to:
+  /// **'Community guidelines'**
+  String get strikeGuidelines;
+
+  /// 57 link, opens the support page to appeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Disagree? Appeal'**
+  String get strikeAppeal;
+
+  /// 57 error state button: loads the notice again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get strikeRetry;
+
+  /// 57 screen-reader label of the spinner while the notice loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get strikeLoading;
+
+  /// 57 screen-reader label of the blurred thumbnail.
+  ///
+  /// In en, this message translates to:
+  /// **'Blurred preview of the flagged content'**
+  String get strikeThumbnailLabel;
+
+  /// 06.1 heading. Hindi keeps the line breaks drawn in the 06.1 Hindi frame (draft translation)
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or older to use this app'**
+  String get underageHeading;
+
+  /// 06.1 text under the heading. Hindi keeps the line breaks drawn in the 06.1 Hindi frame (draft translation)
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu is for adults only. If you think this is a mistake, contact support and we\'ll look into it.'**
+  String get underageMessage;
+
+  /// 64 No-Internet and Retrying: heading
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection'**
+  String get systemNoInternetTitle;
+
+  /// 64 No-Internet and Retrying: text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'Check your Wi-Fi or mobile data and try again.'**
+  String get systemNoInternetBody;
+
+  /// 64 No-Internet and Server-Error: primary button, runs the launch checks again
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get systemRetry;
+
+  /// 64 No-Internet: ghost button, opens the system settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get systemOpenSettings;
+
+  /// 64 Server-Error: heading
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get systemServerErrorTitle;
+
+  /// 64 Server-Error: text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again in a moment.'**
+  String get systemServerErrorBody;
+
+  /// 64 Server-Error: the copyable pill; code is the error code the API returned
+  ///
+  /// In en, this message translates to:
+  /// **'Error code: {code}'**
+  String systemErrorCode(String code);
+
+  /// 64 Server-Error: screen reader hint of the error code pill
+  ///
+  /// In en, this message translates to:
+  /// **'Copy error code'**
+  String get systemCopyErrorCode;
+
+  /// 64 Maintenance: first sentence of the text, the end of the maintenance from GET /config
+  ///
+  /// In en, this message translates to:
+  /// **'Back by {time}.'**
+  String systemMaintenanceBackBy(DateTime time);
+
+  /// 64 Maintenance: sentence after the time
+  ///
+  /// In en, this message translates to:
+  /// **'We will retry automatically.'**
+  String get systemMaintenanceAutoRetry;
+
+  /// 64 Maintenance: note at the bottom; seconds is the interval from GET /config
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{Retrying every second} other{Retrying every {seconds} seconds}}'**
+  String systemMaintenanceRetryEvery(int seconds);
+
+  /// 64 Force-Update: heading
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get systemForceUpdateTitle;
+
+  /// 64 Force-Update: text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Frndu is no longer supported. Update to keep using the app.'**
+  String get systemForceUpdateBody;
+
+  /// 64 Force-Update: primary button, opens the store listing
+  ///
+  /// In en, this message translates to:
+  /// **'Update Now'**
+  String get systemUpdateNow;
+
+  /// 64 Region-Unavailable: heading
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu isn\'t available in your country'**
+  String get systemRegionTitle;
+
+  /// 64 Region-Unavailable: text under the heading
+  ///
+  /// In en, this message translates to:
+  /// **'We hope to be there soon.'**
+  String get systemRegionBody;
+
+  /// 64 Region-Unavailable: ghost button, opens the support page
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get systemContactSupport;
+
+  /// 64 Soft-Update-Sheet: heading
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready'**
+  String get systemSoftUpdateTitle;
+
+  /// 64 Soft-Update-Sheet: text
+  ///
+  /// In en, this message translates to:
+  /// **'Update for the latest fixes and features.'**
+  String get systemSoftUpdateBody;
+
+  /// 64 Soft-Update-Sheet: primary button, opens the store listing
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get systemSoftUpdateUpdate;
+
+  /// 64 Soft-Update-Sheet: ghost button, closes the sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get systemSoftUpdateNotNow;
+
+  /// 68 top bar title for the document type terms
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get legalTitleTerms;
+
+  /// 68 top bar title for the document type privacy
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get legalTitlePrivacy;
+
+  /// 68 top bar title for the document type community_guidelines
+  ///
+  /// In en, this message translates to:
+  /// **'Community Guidelines'**
+  String get legalTitleCommunityGuidelines;
+
+  /// 68 Blocking: top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Updated Terms'**
+  String get legalUpdatedTitle;
+
+  /// 68 Blocking: banner above the document
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ve updated our Terms. Please read and accept to keep using Frndu.'**
+  String get legalUpdatedBanner;
+
+  /// 68 Blocking: checkbox label
+  ///
+  /// In en, this message translates to:
+  /// **'I have read and agree to the updated Terms of Service.'**
+  String get legalAgreeUpdated;
+
+  /// 68 Blocking: primary button, records the acceptance
+  ///
+  /// In en, this message translates to:
+  /// **'Accept & Continue'**
+  String get legalAcceptContinue;
+
+  /// 68: line under the document title; version and date from GET /legal/{type}
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} · Effective {date}'**
+  String legalVersionLine(String version, DateTime date);
+
+  /// 68: link at the bottom, opens the document's web page
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get legalOpenInBrowser;
+
+  /// 68 Offline-Cached: banner above the saved document
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing the saved copy.'**
+  String get legalOfflineCached;
+
+  /// 68: banner when the document could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this. Try again.'**
+  String get legalLoadFailed;
+
+  /// 68: button that loads the document again after an error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get legalTryAgain;
+
+  /// 68: the letter on the two text size buttons (drawn small and large)
+  ///
+  /// In en, this message translates to:
+  /// **'A'**
+  String get legalTextSizeSymbol;
+
+  /// 68: screen reader label of the small A text size button
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller text'**
+  String get legalTextSmaller;
+
+  /// 68: screen reader label of the large A text size button
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get legalTextLarger;
+
+  /// 06 heading
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your profile'**
+  String get profileTitle;
+
+  /// 06 text under the heading (user)
+  ///
+  /// In en, this message translates to:
+  /// **'This is how people will see you.'**
+  String get profileSubtitle;
+
+  /// 06 text under the heading (host, Host-* frames)
+  ///
+  /// In en, this message translates to:
+  /// **'This is how callers will see you.'**
+  String get profileSubtitleHost;
+
+  /// 06 link under the avatar when there is no accepted photo; also the avatar button's screen-reader label
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get profileAddPhoto;
+
+  /// 06 link under the avatar once the photo is accepted
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get profileChangePhoto;
+
+  /// Screen-reader value of the avatar while the photo uploads (Avatar-Uploading)
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading your photo'**
+  String get profilePhotoUploading;
+
+  /// 06 Avatar-Rejected message under the avatar
+  ///
+  /// In en, this message translates to:
+  /// **'This photo can\'t be used. Try another one.'**
+  String get profilePhotoRejected;
+
+  /// 06 nickname field label
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get profileNicknameLabel;
+
+  /// 06 nickname counter: characters typed / the limit from the server
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{max}'**
+  String profileNicknameCount(int count, int max);
+
+  /// 06 nickname placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Your nickname'**
+  String get profileNicknameHint;
+
+  /// 06 helper under the nickname; also the error when the server says the characters are not allowed
+  ///
+  /// In en, this message translates to:
+  /// **'Letters, numbers, spaces and underscore.'**
+  String get profileNicknameHelper;
+
+  /// 06 Nickname-Error (server filter)
+  ///
+  /// In en, this message translates to:
+  /// **'Please keep phone numbers and bad words out of your nickname.'**
+  String get profileNicknameRejected;
+
+  /// 06 date of birth label and the date picker title
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get profileDobLabel;
+
+  /// 06 date of birth placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'DD / MM / YYYY'**
+  String get profileDobHint;
+
+  /// 06 the chosen date of birth in the field
+  ///
+  /// In en, this message translates to:
+  /// **'{date}'**
+  String profileDobValue(DateTime date);
+
+  /// 06 pill next to the date: the age worked out from it
+  ///
+  /// In en, this message translates to:
+  /// **'Age {age}'**
+  String profileAge(int age);
+
+  /// 06 helper under the date; age is the minimum age from the server
+  ///
+  /// In en, this message translates to:
+  /// **'You must be {age} or older. You can\'t change this later.'**
+  String profileDobHelper(int age);
+
+  /// 06 state field label
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get profileStateLabel;
+
+  /// 06 state placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Select your state'**
+  String get profileStateHint;
+
+  /// 06 helper under the state
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this later.'**
+  String get profileStateHelper;
+
+  /// 06 languages label
+  ///
+  /// In en, this message translates to:
+  /// **'Languages you speak'**
+  String get profileLanguagesLabel;
+
+  /// 06 languages counter; max from the server
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String profileLanguagesCount(int count, int max);
+
+  /// 06 languages helper; limits from the server
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {min} to {max}'**
+  String profileLanguagesHelper(int min, int max);
+
+  /// 06 Languages-Limit helper
+  ///
+  /// In en, this message translates to:
+  /// **'You can pick up to {max}'**
+  String profileLanguagesLimit(int max);
+
+  /// 06 row that opens the referral field
+  ///
+  /// In en, this message translates to:
+  /// **'Have a referral code?'**
+  String get profileReferralToggle;
+
+  /// 06 referral placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Enter code'**
+  String get profileReferralHint;
+
+  /// 06 Referral-Error (non-blocking)
+  ///
+  /// In en, this message translates to:
+  /// **'That code doesn\'t look right. You can still continue.'**
+  String get profileReferralInvalid;
+
+  /// 06 button (user)
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Setup'**
+  String get profileCompleteSetup;
+
+  /// 06 button (host, Host-* frames)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get profileContinue;
+
+  /// 06 Photo-Sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get profilePhotoSheetTitle;
+
+  /// 06 Photo-Sheet row: camera
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get profileTakePhoto;
+
+  /// 06 Photo-Sheet row: gallery
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get profileChooseFromGallery;
+
+  /// 06 Photo-Sheet row: back to the default avatar
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get profileRemovePhoto;
+
+  /// 06 Date-Picker button
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get profileDatePickerDone;
+
+  /// Screen-reader label of the day wheel
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get profileDatePickerDay;
+
+  /// Screen-reader label of the month wheel
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get profileDatePickerMonth;
+
+  /// Screen-reader label of the year wheel
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get profileDatePickerYear;
+
+  /// 06 State-Picker title
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your state'**
+  String get profileStateSheetTitle;
+
+  /// 06 State-Picker search placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Search states'**
+  String get profileStateSearchHint;
+
+  /// Screen-reader label of the close buttons (State-Picker, Crop)
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get profileClose;
+
+  /// 06 Crop hint under the square
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch and drag to adjust'**
+  String get profileCropHint;
+
+  /// Screen-reader label of the photo on the crop screen
+  ///
+  /// In en, this message translates to:
+  /// **'Photo to crop'**
+  String get profileCropArea;
+
+  /// 06 Crop primary button
+  ///
+  /// In en, this message translates to:
+  /// **'Use photo'**
+  String get profileUsePhoto;
+
+  /// 06 Crop ghost button: pick another photo from the gallery
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another'**
+  String get profileChooseAnother;
 }
 
 class _AppLocalizationsDelegate
