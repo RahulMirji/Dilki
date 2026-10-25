@@ -45,7 +45,8 @@ final class VideoActionsTryAgain extends VideoActions {
   const VideoActionsTryAgain();
 }
 
-/// The prompt bar: [text] and which of [count] dots is current.
+/// The prompt bar: [text] and which of [count] dots is current ([step] is 0-based; a step
+/// of [count] or more lights no dot).
 class VideoPrompt {
   const VideoPrompt({required this.text, required this.step, required this.count});
   final String text;

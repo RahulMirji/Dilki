@@ -114,7 +114,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     final VideoPrompt? prompt = switch (s) {
       VideoRecording(:final challenge) => VideoPrompt(
         text: _promptText(l, challenge.prompts[(s).promptIndex]),
-        step: s.promptIndex + 1,
+        step: s.promptIndex,
         count: challenge.prompts.length,
       ),
       VideoReview() => VideoPrompt(text: l.verifyVideoPromptDone, step: 0, count: 0),
