@@ -6,6 +6,7 @@ import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/art/art_assets.g.dart';
 import 'package:frndu_mobile/shared/art/art_image.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/button_ui.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
@@ -16,7 +17,9 @@ import 'package:frndu_mobile/shared/widgets/legal_line.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
-enum ButtonUi { enabled, disabled, loading }
+// ButtonUi lives in shared/widgets/buttons (review L-04). Re-exported until the other
+// features import it from there; then this line goes.
+export 'package:frndu_mobile/shared/widgets/buttons/button_ui.dart' show ButtonUi;
 
 /// 02 Phone Input, drawn from its inputs (see `PhoneScreen` for the wiring).
 class PhoneView extends StatelessWidget {

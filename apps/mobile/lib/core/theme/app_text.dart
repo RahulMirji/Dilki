@@ -39,12 +39,19 @@ class FStyle {
   /// Distance from the top of a line box to its baseline.
   double get baselineInLine => (lineHeight - size) / 2 + 0.78 * size;
 
+  /// [baselineInLine] as the frames draw it. The generator writes every baseline with one
+  /// decimal (`y="{base:.1f}"` in `text()`), so an h3 line (21.16) is drawn at 21.2. At 3x
+  /// those 0.04 px decide which device row a glyph snaps to: an h3 title at a whole-pixel top
+  /// painted one device px (0.33 px) high on the exact baseline.
+  double get frameBaselineInLine => (baselineInLine * 10).round() / 10;
+
   /// SkParagraph lays a line out with the exact baseline but paints its glyphs at the
   /// baseline rounded to a whole logical pixel (`floor(baseline + 0.5)` in
   /// `TextLine::buildTextBlob`), so a 16/22 label would be drawn 0.48 px above the frame's
-  /// baseline. Translating the painted text by this amount puts the glyphs back on the exact
-  /// baseline. Every line height is a whole number, so one shift is right for every line.
-  double get paintShift => baselineInLine - (baselineInLine + 0.5).floorToDouble();
+  /// baseline. Translating the painted text by this amount puts the glyphs on the frame's
+  /// baseline ([frameBaselineInLine]). Every line height is a whole number, so one shift is
+  /// right for every line.
+  double get paintShift => frameBaselineInLine - (baselineInLine + 0.5).floorToDouble();
 
   /// The strut must scale ascent and descent proportionally: with `even` distribution the
   /// (negative) height delta would be split in half and the baseline would drop ~0.13 em.

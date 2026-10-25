@@ -8,7 +8,8 @@ import '../support/frame_harness.dart';
 
 /// FText must put each baseline where the design generator does:
 /// line top + (lineHeight - size) / 2 + 0.78 * size, with lines exactly lineHeight apart,
-/// also when a line is Devanagari.
+/// also when a line is Devanagari. The glyphs are painted on that baseline as the generator
+/// writes it, to 0.1 px (FStyle.frameBaselineInLine).
 void main() {
   final styles = <String, FStyle>{
     'display': AppText.display,
@@ -26,6 +27,60 @@ void main() {
     'input': AppText.input,
     'otpDigit': AppText.otpDigit,
   };
+
+  /// Paints [child] (black 'IIII' on white) at 3x and returns its last inked device row. 'I'
+  /// sits on the baseline, so that row is the one just above the baseline (rounded at 3x).
+  Future<int> lastInkedRow(WidgetTester tester, Widget child) async {
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+          key: key,
+          child: ColoredBox(
+            color: const Color(0xFFFFFFFF),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(padding: const EdgeInsets.only(left: 10), child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+    final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = (await tester.runAsync(() => boundary.toImage(pixelRatio: 3)))!;
+    final data = (await tester.runAsync(() => image.toByteData()))!;
+    var lastInked = -1;
+    for (var y = 0; y < image.height; y++) {
+      for (var x = 30; x < 120; x++) {
+        if (data.getUint8((y * image.width + x) * 4) < 245) {
+          lastInked = y;
+          break;
+        }
+      }
+    }
+    image.dispose();
+    return lastInked;
+  }
+
+  Future<void> atThreeX(WidgetTester tester) async {
+    await loadAppFonts();
+    tester.view
+      ..physicalSize = const Size(600, 600)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
+
+  test('frameBaselineInLine is baselineInLine to one decimal, as the generator writes it', () {
+    expect(AppText.h3.baselineInLine, closeTo(21.16, 1e-9));
+    expect(AppText.h3.frameBaselineInLine, 21.2);
+    expect(AppText.h4.frameBaselineInLine, 18.0);
+    expect(AppText.button.frameBaselineInLine, 15.5);
+    expect(AppText.notice.frameBaselineInLine, 13.1);
+    for (final MapEntry(key: name, value: style) in styles.entries) {
+      expect((style.frameBaselineInLine - style.baselineInLine).abs(), lessThanOrEqualTo(0.05), reason: name);
+    }
+  });
 
   for (final MapEntry(key: name, value: style) in styles.entries) {
     testWidgets('$name: baselines and line height match the frames', (tester) async {
@@ -64,53 +119,38 @@ void main() {
     });
 
     // Layout is not enough: SkParagraph paints glyphs at the baseline rounded to a whole
-    // logical px, and FStyle.paintShift has to undo that. 'I' sits on the baseline, so its
-    // last inked device row is the one just above the baseline (rounded at 3x).
-    testWidgets('$name: glyphs are painted on the baseline', (tester) async {
-      await loadAppFonts();
-      tester.view
-        ..physicalSize = const Size(600, 600)
-        ..devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      for (var step = 0; step < 6; step++) {
-        final baseline = 100 + step / 6;
-        final key = GlobalKey();
-        await tester.pumpWidget(
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: RepaintBoundary(
-              key: key,
-              child: ColoredBox(
-                color: const Color(0xFFFFFFFF),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Padding(
-                    padding: EdgeInsets.only(left: 10, top: baseline - style.baselineInLine),
-                    child: FText('IIII', style: style.copyWith(color: const Color(0xFF000000))),
-                  ),
-                ),
-              ),
-            ),
+    // logical px, and FStyle.paintShift has to undo that. A text block whose line box starts
+    // at a whole pixel (as the frames place blocks) is painted on the generator's baseline,
+    // top + baselineInLine to 0.1 px: an h3 title at top 100 on 121.2, not 121.16.
+    testWidgets('$name: a text block is painted on the frame baseline', (tester) async {
+      await atThreeX(tester);
+      for (final top in const [100.0, 101.0, 102.0]) {
+        final row = await lastInkedRow(
+          tester,
+          Padding(
+            padding: EdgeInsets.only(top: top),
+            child: FText('IIII', style: style.copyWith(color: const Color(0xFF000000))),
           ),
         );
-        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final image = (await tester.runAsync(() => boundary.toImage(pixelRatio: 3)))!;
-        final data = (await tester.runAsync(() => image.toByteData()))!;
-        var lastInked = -1;
-        for (var y = 0; y < image.height; y++) {
-          for (var x = 30; x < 120; x++) {
-            if (data.getUint8((y * image.width + x) * 4) < 245) {
-              lastInked = y;
-              break;
-            }
-          }
-        }
-        image.dispose();
-        expect(
-          lastInked,
-          (baseline * 3 + 0.5).floor() - 1,
-          reason: 'baseline ${(baseline * 3).toStringAsFixed(2)} device px',
+        final baseline = top + style.frameBaselineInLine;
+        expect(row, (baseline * 3 + 0.5).floor() - 1, reason: 'top $top, baseline ${(baseline * 3).toStringAsFixed(2)} device px');
+      }
+    });
+
+    // Labels at an explicit baseline (t1() in the generator) go through BaselineBox.
+    testWidgets('$name: BaselineBox paints the glyphs on its baseline', (tester) async {
+      await atThreeX(tester);
+      for (var step = 0; step < 6; step++) {
+        final baseline = 100 + step / 6;
+        final row = await lastInkedRow(
+          tester,
+          BaselineBox(
+            baseline: baseline,
+            style: style,
+            child: FText('IIII', style: style.copyWith(color: const Color(0xFF000000))),
+          ),
         );
+        expect(row, (baseline * 3 + 0.5).floor() - 1, reason: 'baseline ${(baseline * 3).toStringAsFixed(2)} device px');
       }
     });
   }

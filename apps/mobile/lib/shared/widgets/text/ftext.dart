@@ -62,8 +62,14 @@ class FText extends StatelessWidget {
   }
 }
 
-/// Places a single line of text so its baseline is [baseline] px below the top of this box,
-/// as the frames do for labels drawn at an explicit baseline (button labels, pills, rows).
+/// Places a single line of text so its glyphs sit on a baseline [baseline] px below the top
+/// of this box, as the frames do for labels drawn at an explicit baseline (button labels,
+/// pills, rows).
+///
+/// Layout keeps the exact line box (`baseline - baselineInLine` from the top), so a column of
+/// BaselineBoxes adds up as before. FText paints on its line top + [FStyle.frameBaselineInLine]
+/// (the generator's 0.1 px rounding of text blocks), so a paint-only shift of
+/// `baselineInLine - frameBaselineInLine` puts the glyphs back on [baseline] itself.
 class BaselineBox extends StatelessWidget {
   const BaselineBox({super.key, required this.baseline, required this.style, required this.child});
 
@@ -74,12 +80,13 @@ class BaselineBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = baseline - style.baselineInLine;
+    final onBaseline = style.baselineInLine - style.frameBaselineInLine;
     if (top >= 0) {
       return Padding(
         padding: EdgeInsets.only(top: top),
-        child: child,
+        child: onBaseline == 0 ? child : Transform.translate(offset: Offset(0, onBaseline), child: child),
       );
     }
-    return Transform.translate(offset: Offset(0, top), child: child);
+    return Transform.translate(offset: Offset(0, top + onBaseline), child: child);
   }
 }
