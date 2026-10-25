@@ -5,7 +5,6 @@ import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
@@ -99,11 +98,13 @@ class LanguagesView extends StatelessWidget {
       );
     }
     final top = MediaQuery.paddingOf(context).top + 12;
-    return FrnduBackground(
+    // Over 24 / 26 the frame draws plain Cream under the scrim (`s09a_sheet_body`).
+    return ColoredBox(
+      color: AppColors.cream,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: AppColors.navy.withValues(alpha: 0.2)),
+          ColoredBox(color: AppColors.scrim),
           Positioned(
             left: 0,
             right: 0,
@@ -209,10 +210,11 @@ class _Counter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
-    child: Padding(
-      padding: EdgeInsets.only(top: 14 - _style.baselineInLine),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: 19 - (14 - _style.baselineInLine)),
+    // The row is 19 high with the baseline at 14 (`t1(24, y + 14, ...)`); larger text grows it.
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 19),
+      child: Transform.translate(
+        offset: Offset(0, 14 - _style.baselineInLine),
         child: FText(text, style: _style),
       ),
     ),

@@ -1,0 +1,352 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
+import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
+import 'package:frndu_mobile/features/verification/languages/languages_view.dart';
+import 'package:frndu_mobile/features/verification/method/method_view.dart';
+import 'package:frndu_mobile/features/verification/video/video_view.dart';
+
+import '../support/frame_harness.dart';
+
+void _noop() {}
+
+Future<void> _method(
+  WidgetTester t,
+  String frame, {
+  bool selected = false,
+  bool loading = false,
+  TopNotice? notice,
+}) async {
+  await pumpFrame(
+    t,
+    Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: MethodView(
+        loading: loading,
+        selected: selected,
+        notice: notice,
+        canProceed: selected && !loading && notice == null,
+        onBack: _noop,
+        onSelect: _noop,
+        onProceed: _noop,
+      ),
+    ),
+  );
+  await expectParity(t, frame);
+}
+
+/// The camera feed in the circle: test images of the frames' drawn face (the app shows the
+/// live preview there).
+Widget _feed(String name) =>
+    Image.memory(File('test/fixtures/verification/$name.png').readAsBytesSync(), fit: BoxFit.cover);
+
+Future<void> _video(
+  WidgetTester t,
+  String frame, {
+  String? feed = 'camera_ready',
+  double ring = 0,
+  Duration? remaining = const Duration(seconds: 15),
+  bool recording = false,
+  bool play = false,
+  VideoBanner? banner,
+  VideoPrompt? prompt,
+  ({VideoCheck? failing})? checks = (failing: null),
+  VideoActions actions = const VideoActionsStart(enabled: true),
+  bool back = true,
+  bool dialog = false,
+}) async {
+  await pumpFrame(
+    t,
+    Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          VideoView(
+            camera: feed == null ? null : _feed(feed),
+            ring: ring,
+            remaining: remaining,
+            recording: recording,
+            playButton: play,
+            banner: banner,
+            prompt: prompt,
+            checks: checks,
+            actions: actions,
+            showBack: back,
+            onBack: _noop,
+            onStart: _noop,
+            onCancel: _noop,
+            onSubmit: _noop,
+            onRetake: _noop,
+            onTryAgain: _noop,
+          ),
+          if (dialog) ...[
+            ColoredBox(color: AppColors.scrim),
+            Center(
+              child: CameraOffDialog(onOpenSettings: _noop, onNotNow: _noop),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+  await expectParity(t, frame);
+}
+
+const _langs = [
+  HostLanguage(code: 'hi', name: 'Hindi'),
+  HostLanguage(code: 'en', name: 'English'),
+  HostLanguage(code: 'kn', name: 'Kannada'),
+  HostLanguage(code: 'ta', name: 'Tamil'),
+  HostLanguage(code: 'te', name: 'Telugu'),
+  HostLanguage(code: 'mr', name: 'Marathi'),
+  HostLanguage(code: 'bn', name: 'Bengali'),
+  HostLanguage(code: 'ml', name: 'Malayalam'),
+  HostLanguage(code: 'gu', name: 'Gujarati'),
+  HostLanguage(code: 'pa', name: 'Punjabi'),
+  HostLanguage(code: 'ur', name: 'Urdu'),
+  HostLanguage(code: 'or', name: 'Odia'),
+  HostLanguage(code: 'as', name: 'Assamese'),
+  HostLanguage(code: 'kok', name: 'Konkani'),
+  HostLanguage(code: 'bho', name: 'Bhojpuri'),
+  HostLanguage(code: 'raj', name: 'Rajasthani'),
+];
+
+Future<void> _languages(
+  WidgetTester t,
+  String frame, {
+  LanguagesBody? body,
+  List<String> selected = const ['hi', 'en', 'kn'],
+  String query = '',
+  TopNotice? notice,
+  bool enabled = true,
+  bool sheet = false,
+  bool chips = true,
+}) async {
+  final search = TextEditingController(text: query);
+  final focus = FocusNode();
+  addTearDown(search.dispose);
+  addTearDown(focus.dispose);
+  final visible = [
+    for (final l in _langs)
+      if (query.isEmpty || l.name.toLowerCase().startsWith(query.toLowerCase())) l,
+  ];
+  await pumpFrame(
+    t,
+    Scaffold(
+      resizeToAvoidBottomInset: false,
+      backgroundColor: AppColors.cream,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          LanguagesView(
+            asSheet: sheet,
+            body: body ?? LanguagesBodyList(visible: visible, selected: selected, max: 8),
+            notice: notice,
+            buttonEnabled: enabled,
+            saving: false,
+            search: search,
+            searchFocus: focus,
+            onSearch: (_) {},
+            onToggle: (_) {},
+            onRetry: _noop,
+            onBack: _noop,
+            onSave: _noop,
+          ),
+        ],
+      ),
+    ),
+  );
+  if (query.isNotEmpty) {
+    await t.showKeyboard(find.byType(TextField));
+    await t.pump();
+  }
+  // Same declared deviation as the 06 chips (test/parity/README.md): the generator places
+  // chips with estimated text widths (tw()), the app with real glyphs, so from the second chip
+  // of each row on they sit a few px off. Only the first chip column (x < 85) is compared.
+  final chipTop = sheet ? 304.0 : 324.0;
+  await expectParity(
+    t,
+    frame,
+    masks: [
+      if (chips) Rect.fromLTWH(85, chipTop - 4, 305, 52 * 5 + 8),
+      // Loading / Load-Failed: the frame already draws "Pick up to 8" and "0 of 8"; the limit
+      // only arrives with the list, so the app leaves both lines empty until then.
+      if (body is LanguagesBodyLoading || body is LanguagesBodyFailed) ...[
+        const Rect.fromLTWH(0, 175, 390, 24),
+        const Rect.fromLTWH(0, 293, 390, 20),
+      ],
+    ],
+  );
+}
+
+void main() {
+  group('07 Verification Method', () {
+    testWidgets('Unselected', (t) => _method(t, '07_Verification-Method_Unselected'));
+    testWidgets('Selected', (t) => _method(t, '07_Verification-Method_Selected', selected: true));
+    testWidgets('Preselected-Variant', (t) => _method(t, '07_Verification-Method_Preselected-Variant', selected: true));
+    testWidgets('Loading', (t) => _method(t, '07_Verification-Method_Loading', loading: true));
+    testWidgets(
+      'Offline',
+      (t) => _method(t, '07_Verification-Method_Offline', selected: true, notice: TopNotice.offline),
+    );
+  });
+
+  group('08 Video Verification', () {
+    const look = VideoPrompt(text: 'Look straight', step: 0, count: 3);
+    testWidgets('Ready', (t) => _video(t, '08_Video-Verification_Ready', prompt: look));
+    testWidgets(
+      'Precheck-Low-Light',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Precheck-Low-Light',
+        feed: 'camera_low_light',
+        banner: VideoBanner.lowLight,
+        checks: (failing: VideoCheck.light),
+        actions: const VideoActionsStart(enabled: false),
+      ),
+    );
+    testWidgets(
+      'Precheck-Face-Off-Centre',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Precheck-Face-Off-Centre',
+        feed: 'camera_off_centre',
+        banner: VideoBanner.offCentre,
+        checks: (failing: VideoCheck.face),
+        actions: const VideoActionsStart(enabled: false),
+      ),
+    );
+    testWidgets(
+      'Recording',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Recording',
+        ring: 0.4,
+        remaining: const Duration(seconds: 9),
+        recording: true,
+        prompt: const VideoPrompt(text: 'Turn your head right', step: 1, count: 3),
+        actions: const VideoActionsCancel(),
+        back: false,
+      ),
+    );
+    testWidgets(
+      'Review',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Review',
+        ring: 1,
+        play: true,
+        prompt: const VideoPrompt(text: 'All done. Check your video.', step: 3, count: 3),
+        checks: null,
+        actions: const VideoActionsReview(),
+      ),
+    );
+    testWidgets(
+      'Face-Lost',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Face-Lost',
+        feed: 'camera_no_face',
+        banner: VideoBanner.faceLost,
+        checks: (failing: VideoCheck.face),
+      ),
+    );
+    testWidgets(
+      'Uploading',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Uploading',
+        ring: 1,
+        prompt: const VideoPrompt(text: 'Sending your video…', step: 3, count: 3),
+        checks: null,
+        actions: const VideoActionsProgress(0.6),
+        back: false,
+      ),
+    );
+    testWidgets(
+      'Upload-Failed',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Upload-Failed',
+        ring: 1,
+        banner: VideoBanner.uploadPaused,
+        checks: null,
+        actions: const VideoActionsTryAgain(),
+      ),
+    );
+    testWidgets(
+      'Permission-Denied',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Permission-Denied',
+        prompt: look,
+        actions: const VideoActionsStart(enabled: false),
+        dialog: true,
+      ),
+    );
+    testWidgets(
+      'Daily-Limit',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Daily-Limit',
+        banner: VideoBanner.dailyLimit,
+        checks: null,
+        actions: const VideoActionsStart(enabled: false),
+      ),
+    );
+    testWidgets(
+      'Offline',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Offline',
+        banner: VideoBanner.offline,
+        checks: null,
+        actions: const VideoActionsStart(enabled: false),
+      ),
+    );
+  });
+
+  group('09A Host Languages', () {
+    testWidgets('Prefilled', (t) => _languages(t, '09A_Host-Languages_Prefilled'));
+    testWidgets(
+      'None-Selected',
+      (t) => _languages(t, '09A_Host-Languages_None-Selected', selected: const [], enabled: false),
+    );
+    testWidgets(
+      'Limit-Reached',
+      (t) => _languages(
+        t,
+        '09A_Host-Languages_Limit-Reached',
+        selected: const ['hi', 'en', 'kn', 'ta', 'te', 'mr', 'bn', 'ur'],
+      ),
+    );
+    testWidgets('Searching', (t) => _languages(t, '09A_Host-Languages_Searching', query: 'Ta'));
+    testWidgets(
+      'No-Result',
+      (t) => _languages(
+        t,
+        '09A_Host-Languages_No-Result',
+        query: 'Xyz',
+        body: const LanguagesBodyList(visible: [], selected: ['hi', 'en', 'kn'], max: 8),
+      ),
+    );
+    testWidgets(
+      'Loading',
+      (t) => _languages(t, '09A_Host-Languages_Loading', body: const LanguagesBodyLoading(), enabled: false),
+    );
+    testWidgets(
+      'Load-Failed',
+      (t) => _languages(t, '09A_Host-Languages_Load-Failed', body: const LanguagesBodyFailed(), enabled: false),
+    );
+    testWidgets(
+      'Offline',
+      (t) => _languages(t, '09A_Host-Languages_Offline', notice: TopNotice.offline, enabled: false),
+    );
+    testWidgets('As-Sheet', (t) => _languages(t, '09A_Host-Languages_As-Sheet', sheet: true));
+  });
+}

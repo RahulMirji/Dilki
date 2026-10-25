@@ -59,17 +59,38 @@ class MethodView extends StatelessWidget {
         if (loading)
           const _CardSkeleton()
         else
-          OptionCard(
-            title: l.verifyMethodVideoTitle,
-            description: l.verifyMethodVideoDescription,
-            leading: OptionIconCircle(LucideGlyph.video, selected: selected),
-            state: selected ? OptionCardState.selected : OptionCardState.unselected,
+          // The frame keeps the card at 96 while its three description lines need 98; at 1x the
+          // card keeps the drawn height, larger text lets it grow.
+          _FrameHeight(
             height: 96,
-            onTap: onSelect,
+            child: OptionCard(
+              title: l.verifyMethodVideoTitle,
+              description: l.verifyMethodVideoDescription,
+              leading: OptionIconCircle(LucideGlyph.video, selected: selected),
+              state: selected ? OptionCardState.selected : OptionCardState.unselected,
+              height: 96,
+              onTap: onSelect,
+            ),
           ),
         const SizedBox(height: 12),
         const _PrivacyCard(),
       ],
+    );
+  }
+}
+
+class _FrameHeight extends StatelessWidget {
+  const _FrameHeight({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(1) > 1) return child;
+    return SizedBox(
+      height: height,
+      child: OverflowBox(alignment: Alignment.topCenter, maxHeight: double.infinity, child: child),
     );
   }
 }
@@ -124,6 +145,7 @@ class _PrivacyCard extends StatelessWidget {
     return MergeSemantics(
       child: Container(
         constraints: const BoxConstraints(minHeight: 76),
+        clipBehavior: Clip.none,
         decoration: BoxDecoration(
           color: AppColors.coralTint.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
@@ -131,9 +153,10 @@ class _PrivacyCard extends StatelessWidget {
         ),
         child: Stack(
           children: [
+            // Positions are from the frame's card edge; the 1.5 px border insets the child.
             Positioned(
-              left: 18,
-              top: 16,
+              left: 16.5,
+              top: 14.5,
               child: Container(
                 width: 44,
                 height: 44,
@@ -143,9 +166,9 @@ class _PrivacyCard extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 80,
-              right: 18,
-              top: 30 - _titleStyle.baselineInLine,
+              left: 78.5,
+              right: 16.5,
+              top: 28.5 - _titleStyle.baselineInLine,
               child: FText(
                 l.verifyMethodPrivacyTitle,
                 style: _titleStyle,
@@ -154,8 +177,8 @@ class _PrivacyCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: 80, top: 36, bottom: 8),
-              child: SizedBox(width: 244, child: FText(l.verifyMethodPrivacyBody, style: AppText.notice)),
+              padding: const EdgeInsets.only(left: 78.5, top: 34.5, bottom: 6.5),
+              child: SizedBox(width: 236, child: FText(l.verifyMethodPrivacyBody, style: AppText.notice)),
             ),
           ],
         ),

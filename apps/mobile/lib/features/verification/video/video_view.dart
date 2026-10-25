@@ -312,16 +312,21 @@ class _CheckChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
       ),
+      // `precheck_chips()`: icon 6 px from the top, label on the baseline 21.
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LucideIcon(
-            bad ? LucideGlyph.alertTriangle : LucideGlyph.checkCircle,
-            color: bad ? AppColors.warning : AppColors.success,
-            size: 20,
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: LucideIcon(
+              bad ? LucideGlyph.alertTriangle : LucideGlyph.checkCircle,
+              color: bad ? AppColors.warning : AppColors.success,
+              size: 20,
+            ),
           ),
           const SizedBox(width: 6),
-          FText(label, style: _style),
+          BaselineBox(baseline: 21, style: _style, child: FText(label, style: _style)),
         ],
       ),
     );
