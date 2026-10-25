@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/legal/data/legal_api.dart';
 import 'package:frndu_mobile/features/legal/data/legal_cache.dart';
 import 'package:frndu_mobile/features/legal/data/legal_models.dart';

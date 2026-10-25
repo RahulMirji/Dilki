@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/app.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/config/remote_config.dart';
+import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/storage/secure_store.dart';
 import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/account/restricted/account_restricted_controller.dart';
@@ -21,13 +23,12 @@ import 'package:frndu_mobile/features/account/strike/data/strike_api.dart';
 import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
 import 'package:frndu_mobile/features/account/strike/strike_notice_controller.dart';
 import 'package:frndu_mobile/features/account/strike/strike_notice_screen.dart';
-import 'package:frndu_mobile/features/auth/data/auth_api.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _FakeAuthApi extends Mock implements AuthApi {}
+class _FakeAuthApi extends Mock implements AuthRepository {}
 
 class _FakeStrikeApi extends Mock implements StrikeApi {}
 
@@ -82,7 +83,7 @@ final _strike = PendingStrike.fromJson(Json(_strikeJson()));
 ProviderContainer _container({_FakeAuthApi? auth, _FakeStrikeApi? strikes, SessionInfo? session}) {
   final c = ProviderContainer(
     overrides: [
-      authApiProvider.overrideWithValue(auth ?? _FakeAuthApi()),
+      authRepositoryProvider.overrideWithValue(auth ?? _FakeAuthApi()),
       strikeApiProvider.overrideWithValue(strikes ?? _FakeStrikeApi()),
       secureStoreProvider.overrideWithValue(SecureStore()),
     ],
@@ -399,7 +400,7 @@ void main() {
             routerConfig: router,
             locale: const Locale('en'),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: FrnduApp.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
           ),
         ),
       );
@@ -414,7 +415,7 @@ void main() {
         sessionProvider.overrideWith(() => _SeededSession(_suspended)),
         clockProvider.overrideWithValue(() => DateTime.utc(2026, 10, 10, 13, 41)),
         remoteConfigProvider.overrideWith((ref) async => noLinks),
-        authApiProvider.overrideWithValue(_FakeAuthApi()),
+        authRepositoryProvider.overrideWithValue(_FakeAuthApi()),
       ]);
       expect(find.textContaining('Account suspended until'), findsOneWidget);
       expect(find.text('6 days 14 hours left'), findsOneWidget);
@@ -443,7 +444,7 @@ void main() {
       when(() => strikes.acknowledge('STR-1001')).thenAnswer((_) async => _active);
       final router = await pumpScreen(t, '/screen/57', [
         strikeApiProvider.overrideWithValue(strikes),
-        authApiProvider.overrideWithValue(_FakeAuthApi()),
+        authRepositoryProvider.overrideWithValue(_FakeAuthApi()),
         remoteConfigProvider.overrideWith(
           (ref) async => const RemoteConfig(
             minSupportedVersion: '1.0.0',

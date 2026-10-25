@@ -6,10 +6,17 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- No backup and no device-to-device transfer of app data (review M-06): the encrypted
+         token store cannot be decrypted on another device or after a Keystore reset, and a
+         session must never move to another phone. Android 12+ reads dataExtractionRules,
+         older versions allowBackup / fullBackupContent. -->
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -2,11 +2,12 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/config/config_repository.dart';
+import 'package:frndu_mobile/core/config/remote_config.dart';
 import 'package:frndu_mobile/core/env/app_environment.dart';
 import 'package:frndu_mobile/core/network/api_client.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/storage/secure_store.dart';
-import 'package:frndu_mobile/features/auth/data/auth_api.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,13 +25,15 @@ final dioProvider = Provider<Dio>((ref) {
     store: ref.watch(secureStoreProvider),
     appVersion: ref.watch(appVersionProvider),
     languageCode: () => ref.read(localeControllerProvider).languageCode,
+    // A rejected refresh token ends the session; the router guard then opens 01 (M-10).
+    onSessionExpired: () => ref.read(sessionProvider.notifier).expired(),
   );
 });
 
-final authApiProvider = Provider<AuthApi>((ref) => AuthApi(ref.watch(dioProvider)));
+final configRepositoryProvider = Provider<ConfigRepository>((ref) => ConfigRemote(ref.watch(dioProvider)));
 
 /// `GET /config`, fetched once per app start (re-fetched on `ref.invalidate`).
-final remoteConfigProvider = FutureProvider<RemoteConfig>((ref) => ref.watch(authApiProvider).getConfig());
+final remoteConfigProvider = FutureProvider<RemoteConfig>((ref) => ref.watch(configRepositoryProvider).getConfig());
 
 // ------------------------------------------------------------------ language
 

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/routing/routes.dart';
 import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/auth/phone/country_sheet.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_controller.dart';
@@ -82,7 +82,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   Future<void> _send() async {
     _focus.unfocus();
     final args = await _ctrl.send(online: ref.read(onlineProvider).value ?? true);
-    if (args != null && mounted) unawaited(context.push(AppRoutes.otp, extra: args));
+    if (args != null && mounted) unawaited(context.push(args.location));
   }
 
   String? _message(AppLocalizations l, PhoneFormState s) {

@@ -1,5 +1,6 @@
-import 'package:flutter/widgets.dart';
-
+import 'package:flutter/foundation.dart';
+import 'package:frndu_mobile/core/routing/routes.dart';
+import 'package:frndu_mobile/core/routing/screens.dart';
 import 'package:frndu_mobile/features/account/restore/account_restore_screen.dart';
 import 'package:frndu_mobile/features/account/restricted/account_restricted_screen.dart';
 import 'package:frndu_mobile/features/account/strike/strike_notice_screen.dart';
@@ -12,11 +13,26 @@ import 'package:frndu_mobile/features/onboarding/profile/basic_profile_screen.da
 import 'package:frndu_mobile/features/onboarding/role/role_screen.dart';
 import 'package:frndu_mobile/features/system/system_state_screen.dart';
 
-/// Builds a screen from the query parameters of its route (`/screen/<id>?reason=...`).
-typedef ScreenBuilder = Widget Function(Map<String, String> params);
+/// Design IDs that are not `/screen/<id>` routes: screens with their own path (01, 02, 03),
+/// and sheets, drawers and overlays opened over another screen.
+const nonRouteScreens = {'01', '01.1', '02', '03'};
+
+/// Release builds must not reach a development stub (review M-20). Throws in release when a
+/// screen of the design set ([ScreenIds.phaseOf]) has no builder yet; a no-op in debug and
+/// profile builds, where the stub shows instead.
+void assertAllScreensBuilt() {
+  if (!kReleaseMode) return;
+  final missing = [
+    for (final id in ScreenIds.phaseOf.keys)
+      if (!screenBuilders.containsKey(id) && !nonRouteScreens.contains(id)) id,
+  ];
+  if (missing.isNotEmpty) {
+    throw StateError('Release build with unbuilt screens: ${missing.join(', ')}. Build debug or profile.');
+  }
+}
 
 /// The screens reached by design ID (`AppRoutes.screen`). 01, 02 and 03 have their own
-/// routes; an ID that is not here opens the development stub.
+/// routes; an ID that is not here opens the development stub (debug and profile builds).
 final Map<String, ScreenBuilder> screenBuilders = {
   '03A': (p) => AccountRestoreScreen(params: p),
   '04': (p) => GenderScreen(params: p),

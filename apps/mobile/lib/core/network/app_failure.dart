@@ -29,7 +29,8 @@ sealed class AppFailure implements Exception {
       case DioExceptionType.cancel:
         return const CancelledFailure();
       case DioExceptionType.badCertificate:
-        return const NetworkFailure();
+        // Not a connectivity problem: a TLS failure can be an attack (review L-09).
+        return const SecurityFailure();
       case DioExceptionType.unknown:
         final inner = e.error;
         if (inner is AppFailure) return inner;
@@ -99,6 +100,23 @@ class ContractFailure extends AppFailure {
 /// The build has no API base URL (`--dart-define-from-file` missing).
 class ConfigurationFailure extends AppFailure {
   const ConfigurationFailure();
+}
+
+/// The Keychain or Keystore failed (review M-04): common on Android after a backup restore
+/// or a Keystore reset. Screens treat it like a request that did not go through.
+class StorageFailure extends AppFailure {
+  const StorageFailure(this.detail);
+
+  final String detail;
+
+  @override
+  String toString() => 'StorageFailure($detail)';
+}
+
+/// The TLS handshake failed (bad or untrusted certificate). Kept apart from
+/// [NetworkFailure] so it is never shown or retried as "no internet".
+class SecurityFailure extends AppFailure {
+  const SecurityFailure();
 }
 
 class CancelledFailure extends AppFailure {

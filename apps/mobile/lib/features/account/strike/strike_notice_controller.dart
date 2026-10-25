@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/account/strike/data/strike_api.dart';
 import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 
 /// What 57 shows.
 sealed class StrikeNoticeState {
@@ -82,7 +82,7 @@ class StrikeNoticeController extends Notifier<StrikeNoticeState> {
         state = StrikeShown(strike);
         return;
       }
-      final session = await ref.read(authApiProvider).getSession();
+      final session = await ref.read(authRepositoryProvider).getSession();
       if (!ref.mounted) return;
       // Still flagged with nothing to show would loop between 57 and itself.
       state = session.strikePending ? const StrikeLoadFailed() : StrikeCleared(session);

@@ -1,13 +1,13 @@
 import 'package:dio/dio.dart';
-
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 
-/// The auth and app-config endpoints of `architecture.md` §7.3 used by UI Phase 1.
-/// Every method throws an [AppFailure].
-class AuthApi {
-  AuthApi(this._dio);
+/// [AuthRepository] over the API client.
+class AuthRemote implements AuthRepository {
+  AuthRemote(this._dio);
 
   final Dio _dio;
 
@@ -19,16 +19,13 @@ class AuthApi {
     }
   }
 
-  Future<RemoteConfig> getConfig() => _call(() async {
-    final res = await _dio.get<Object?>('/config', options: Options(extra: {'auth': false}));
-    return RemoteConfig.fromJson(res.data);
-  });
-
+  @override
   Future<SessionInfo> getSession() => _call(() async {
     final res = await _dio.get<Object?>('/auth/session');
     return SessionInfo.fromJson(Json.of(res.data));
   });
 
+  @override
   Future<OtpSent> sendOtp(String e164) => _call(() async {
     final res = await _dio.post<Object?>(
       '/auth/otp/send',
@@ -38,6 +35,7 @@ class AuthApi {
     return OtpSent.fromJson(res.data);
   });
 
+  @override
   Future<OtpVerified> verifyOtp(String e164, String code) => _call(() async {
     final res = await _dio.post<Object?>(
       '/auth/otp/verify',
@@ -47,7 +45,12 @@ class AuthApi {
     return OtpVerified.fromJson(res.data);
   });
 
-  Future<void> logout() => _call(() async {
-    await _dio.post<Object?>('/auth/logout');
+  @override
+  Future<void> logout(String accessToken) => _call(() async {
+    await _dio.post<Object?>(
+      '/auth/logout',
+      // `auth: false`: the header interceptor leaves this explicit token alone.
+      options: Options(headers: {'Authorization': 'Bearer $accessToken'}, extra: {'auth': false}),
+    );
   });
 }

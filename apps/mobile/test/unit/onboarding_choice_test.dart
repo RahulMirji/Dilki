@@ -6,12 +6,12 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/app.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/features/auth/data/auth_api.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart';
 import 'package:frndu_mobile/features/onboarding/gender/gender_controller.dart';
 import 'package:frndu_mobile/features/onboarding/gender/gender_screen.dart';
@@ -28,7 +28,7 @@ import 'package:mocktail/mocktail.dart';
 
 class _FakeGenderApi extends Mock implements GenderApi {}
 
-class _FakeAuthApi extends Mock implements AuthApi {}
+class _FakeAuthApi extends Mock implements AuthRepository {}
 
 class _FakeRoleApi extends Mock implements RoleApi {}
 
@@ -107,7 +107,7 @@ const _sessionJson = {
 ProviderContainer _container({
   SessionInfo? session,
   GenderApi? gender,
-  AuthApi? auth,
+  AuthRepository? auth,
   RoleApi? role,
   PermissionsApi? permissions,
   DevicePermissions? device,
@@ -116,7 +116,7 @@ ProviderContainer _container({
     overrides: [
       onlineProvider.overrideWith((ref) => Stream.value(true)),
       if (gender != null) genderApiProvider.overrideWithValue(gender),
-      if (auth != null) authApiProvider.overrideWithValue(auth),
+      if (auth != null) authRepositoryProvider.overrideWithValue(auth),
       if (role != null) roleApiProvider.overrideWithValue(role),
       if (permissions != null) permissionsApiProvider.overrideWithValue(permissions),
       if (device != null) devicePermissionsProvider.overrideWithValue(device),
@@ -156,7 +156,7 @@ Future<void> _pumpApp(WidgetTester t, ProviderContainer c, String start) async {
         routerConfig: router,
         locale: const Locale('en'),
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: FrnduApp.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
       ),
     ),
   );

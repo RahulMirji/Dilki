@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/account/restricted/data/restriction.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
-import 'package:frndu_mobile/features/startup/startup.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 
 /// What 56 shows. [busy] is true while the session is read again.
 sealed class RestrictedState {
@@ -67,7 +66,7 @@ class AccountRestrictedController extends Notifier<RestrictedState> {
       RestrictedError() => const RestrictedError(busy: true),
     };
     try {
-      final session = await ref.read(authApiProvider).getSession();
+      final session = await ref.read(authRepositoryProvider).getSession();
       if (!ref.mounted) return null;
       if (!_restricted(session)) return RestrictionLifted(session);
       ref.read(sessionProvider.notifier).set(session);
@@ -85,12 +84,9 @@ class AccountRestrictedController extends Notifier<RestrictedState> {
     return null;
   }
 
-  /// Log Out: forgets the tokens and the session; the launch checks run again on 01.
-  Future<void> signOut() async {
-    await ref.read(secureStoreProvider).clearTokens();
-    ref.read(sessionProvider.notifier).clear();
-    ref.invalidate(startupProvider);
-  }
+  /// Log Out: forgets the tokens and the session (and revokes it, [signOutProvider]); the
+  /// launch checks run again on 01.
+  Future<void> signOut() => ref.read(signOutProvider)();
 }
 
 final accountRestrictedControllerProvider = NotifierProvider.autoDispose<AccountRestrictedController, RestrictedState>(

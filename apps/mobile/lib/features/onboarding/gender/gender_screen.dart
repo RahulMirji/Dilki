@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:frndu_mobile/features/onboarding/gender/gender_controller.dart';
 import 'package:frndu_mobile/features/onboarding/gender/gender_view.dart';

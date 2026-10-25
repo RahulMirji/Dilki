@@ -9,52 +9,84 @@ import 'package:frndu_mobile/core/storage/token_pair.dart';
 /// standard headers on every request, and one shared token refresh on a 401.
 ///
 /// Requests that must not carry the access token pass `Options(extra: {'auth': false})`.
+/// [onSessionExpired] runs when the server rejected the refresh token (the tokens are
+/// cleared by then); the session controller signs the user out from there.
+/// [adapter] replaces the HTTP transport (tests).
 Dio buildApiClient({
   required AppEnvironment env,
   required SecureStore store,
   required String appVersion,
   required String Function() languageCode,
+  required void Function() onSessionExpired,
+  HttpClientAdapter? adapter,
 }) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: env.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 15),
-      sendTimeout: const Duration(seconds: 15),
-      contentType: Headers.jsonContentType,
-      responseType: ResponseType.json,
-    ),
+  BaseOptions options() => BaseOptions(
+    baseUrl: env.apiBaseUrl,
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 15),
+    sendTimeout: const Duration(seconds: 15),
+    contentType: Headers.jsonContentType,
+    responseType: ResponseType.json,
   );
+  final headers = _HeaderInterceptor(env: env, store: store, appVersion: appVersion, languageCode: languageCode);
 
-  dio.interceptors.add(
-    InterceptorsWrapper(
-      onRequest: (options, handler) async {
-        if (!env.isConfigured) {
-          return handler.reject(DioException(requestOptions: options, error: const ConfigurationFailure()));
-        }
-        options.headers['X-Device-Id'] = await store.deviceId();
-        options.headers['X-App-Version'] = appVersion;
-        options.headers['Accept-Language'] = languageCode();
-        if (options.extra['auth'] != false) {
-          final tokens = await store.readTokens();
-          if (tokens != null) options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
-        }
-        handler.next(options);
-      },
-    ),
-  );
-  dio.interceptors.add(_RefreshInterceptor(dio, store));
+  // The refresh call and the retry go through a second client that has the headers but not
+  // the refresh interceptor. A failure there can never wait in the queue behind the request
+  // that is waiting for it, which deadlocked every later error (review M-01).
+  final tokenDio = Dio(options())..interceptors.add(headers);
+  final dio = Dio(options())
+    ..interceptors.add(headers)
+    ..interceptors.add(_RefreshInterceptor(tokenDio, store, onSessionExpired));
+  if (adapter != null) {
+    dio.httpClientAdapter = adapter;
+    tokenDio.httpClientAdapter = adapter;
+  }
   return dio;
+}
+
+/// `X-Device-Id`, `X-App-Version`, `Accept-Language` and the bearer token.
+class _HeaderInterceptor extends Interceptor {
+  _HeaderInterceptor({required this.env, required this.store, required this.appVersion, required this.languageCode});
+
+  final AppEnvironment env;
+  final SecureStore store;
+  final String appVersion;
+  final String Function() languageCode;
+
+  @override
+  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    if (!env.isConfigured) {
+      return handler.reject(DioException(requestOptions: options, error: const ConfigurationFailure()));
+    }
+    // SecureStore never throws on reads (it falls back to "signed out" / a per-run id).
+    options.headers['X-Device-Id'] = await store.deviceId();
+    options.headers['X-App-Version'] = appVersion;
+    options.headers['Accept-Language'] = languageCode();
+    if (options.extra['auth'] != false) {
+      final tokens = await store.readTokens();
+      if (tokens != null) {
+        options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+      } else {
+        options.headers.remove('Authorization');
+      }
+    }
+    handler.next(options);
+  }
 }
 
 /// On a 401 from an authenticated call, refreshes the token pair once and retries the call.
 /// Calls that fail while a refresh runs wait for it (queued) and then retry with the new
-/// token. If the refresh fails, the tokens are cleared and the original 401 is passed on.
+/// token, so five concurrent 401s cause one refresh.
+///
+/// A refresh the server rejects (a 4xx) clears the tokens and calls `onSessionExpired`;
+/// the original 401 is passed on. A refresh that fails for another reason (offline, 5xx)
+/// keeps the tokens, so the next call can try again.
 class _RefreshInterceptor extends QueuedInterceptor {
-  _RefreshInterceptor(this._dio, this._store);
+  _RefreshInterceptor(this._tokenDio, this._store, this._onSessionExpired);
 
-  final Dio _dio;
+  final Dio _tokenDio;
   final SecureStore _store;
+  final void Function() _onSessionExpired;
 
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
@@ -65,35 +97,41 @@ class _RefreshInterceptor extends QueuedInterceptor {
     final tokens = await _store.readTokens();
     if (tokens == null) return handler.next(err);
 
-    final sentWith = options.headers['Authorization'];
-    if (sentWith != 'Bearer ${tokens.accessToken}') {
+    if (options.headers['Authorization'] != 'Bearer ${tokens.accessToken}') {
       // Another call refreshed while this one waited in the queue.
-      return _retry(options, tokens, handler);
+      return _retry(options, handler);
     }
-    final TokenPair fresh;
     try {
-      final res = await _dio.post<Object?>(
+      final res = await _tokenDio.post<Object?>(
         '/auth/refresh',
         data: {'refresh_token': tokens.refreshToken},
         options: Options(extra: {'auth': false}),
       );
-      fresh = TokenPair.fromJson(Json.of(res.data));
-    } on Object {
-      await _store.clearTokens();
+      await _store.writeTokens(TokenPair.fromJson(Json.of(res.data)));
+    } on DioException catch (e) {
+      if (_rejected(e.response?.statusCode)) await _expire();
+      return handler.next(err);
+    } on AppFailure {
+      // A refresh body without tokens (contract) or tokens that cannot be saved.
+      await _expire();
       return handler.next(err);
     }
-    await _store.writeTokens(fresh);
-    return _retry(options, fresh, handler);
+    return _retry(options, handler);
   }
 
-  Future<void> _retry(RequestOptions options, TokenPair tokens, ErrorInterceptorHandler handler) async {
+  static bool _rejected(int? status) =>
+      status != null && status >= 400 && status < 500 && status != 408 && status != 429;
+
+  Future<void> _expire() async {
+    await _store.clearTokens();
+    _onSessionExpired();
+  }
+
+  /// Sends [options] again through the token client; its header interceptor puts the
+  /// current access token on it.
+  Future<void> _retry(RequestOptions options, ErrorInterceptorHandler handler) async {
     try {
-      final res = await _dio.fetch<Object?>(
-        options.copyWith(
-          headers: {...options.headers, 'Authorization': 'Bearer ${tokens.accessToken}'},
-          extra: {...options.extra, 'retried': true},
-        ),
-      );
+      final res = await _tokenDio.fetch<Object?>(options.copyWith(extra: {...options.extra, 'retried': true}));
       handler.resolve(res);
     } on DioException catch (e) {
       handler.next(e);

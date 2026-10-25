@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
 
 /// Why the code cannot be used right now.
@@ -116,7 +116,7 @@ class OtpController extends Notifier<OtpFormState> {
     if (!canVerify(online: online, length: length)) return null;
     state = state.copyWith(verifying: true, problem: () => null);
     try {
-      final result = await ref.read(authApiProvider).verifyOtp(args.e164, state.digits);
+      final result = await ref.read(authRepositoryProvider).verifyOtp(args.e164, state.digits);
       await ref.read(secureStoreProvider).writeTokens(result.tokens);
       state = state.copyWith(verifying: false);
       return result.session;
@@ -144,7 +144,7 @@ class OtpController extends Notifier<OtpFormState> {
     if (state.resending || state.resendAt.isAfter(_now) || locked) return;
     state = state.copyWith(resending: true);
     try {
-      final sent = await ref.read(authApiProvider).sendOtp(args.e164);
+      final sent = await ref.read(authRepositoryProvider).sendOtp(args.e164);
       state = state.copyWith(
         resending: false,
         digits: '',

@@ -6,6 +6,8 @@ version: 1.0.0+1
 
 environment:
   sdk: ^3.12.2
+  # Pinned (review M-19, .fvmrc). Goldens depend on the engine; bump in its own PR.
+  flutter: 3.44.4
 
 # Versions are pinned exactly (architecture.md §5). Re-check each package before bumping it.
 dependencies:

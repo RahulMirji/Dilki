@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
 import 'package:frndu_mobile/features/auth/phone/countries.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
@@ -116,7 +117,7 @@ class PhoneController extends Notifier<PhoneFormState> {
     final display = state.display!;
     state = state.copyWith(sending: true, error: () => null);
     try {
-      final sent = await ref.read(authApiProvider).sendOtp(e164);
+      final sent = await ref.read(authRepositoryProvider).sendOtp(e164);
       state = state.copyWith(sending: false);
       return OtpArgs(e164: e164, display: display, resendAt: _now.add(sent.resendAfter));
     } on ApiFailure catch (f) {

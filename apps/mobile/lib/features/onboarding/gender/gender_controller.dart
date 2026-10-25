@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart';
 
 class GenderState {
@@ -77,7 +76,7 @@ class GenderController extends Notifier<GenderState> {
     final saved = state.selected;
     state = GenderState(selected: saved, locked: true, busy: true);
     try {
-      final session = await ref.read(authApiProvider).getSession();
+      final session = await ref.read(authRepositoryProvider).getSession();
       if (ref.mounted) state = GenderState(selected: saved, locked: true);
       return session;
     } on AppFailure {

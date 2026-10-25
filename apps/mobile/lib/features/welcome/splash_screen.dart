@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/routing/routes.dart';
 import 'package:frndu_mobile/features/startup/startup.dart';
 import 'package:frndu_mobile/features/system/soft_update.dart';
 import 'package:frndu_mobile/features/welcome/language_sheet.dart';

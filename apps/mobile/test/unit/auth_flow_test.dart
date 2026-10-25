@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/config/remote_config.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/session/session_routes.dart';
 import 'package:frndu_mobile/core/storage/secure_store.dart';
+import 'package:frndu_mobile/core/storage/token_pair.dart';
 import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/data/auth_api.dart';
 import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_controller.dart';
 import 'package:frndu_mobile/features/auth/phone/countries.dart';
@@ -19,7 +23,7 @@ import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 
-class _FakeApi extends Mock implements AuthApi {}
+class _FakeApi extends Mock implements AuthRepository {}
 
 // Fixtures: sample data for the tests only.
 final _now = DateTime.utc(2026, 10, 21, 12);
@@ -40,7 +44,7 @@ const _config = RemoteConfig(
 ProviderContainer _container(_FakeApi api, {RemoteConfig config = _config, String version = '1.0.0'}) {
   final c = ProviderContainer(
     overrides: [
-      authApiProvider.overrideWithValue(api),
+      authRepositoryProvider.overrideWithValue(api),
       clockProvider.overrideWithValue(() => _now),
       appVersionProvider.overrideWithValue(version),
       remoteConfigProvider.overrideWith((ref) async => config),

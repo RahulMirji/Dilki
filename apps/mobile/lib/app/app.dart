@@ -1,34 +1,33 @@
-import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:frndu_mobile/app/router.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/theme/app_theme.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
+
+/// Built once: the theme does not depend on the locale or anything else that rebuilds the app.
+final ThemeData _appTheme = buildAppTheme();
 
 class FrnduApp extends ConsumerWidget {
   const FrnduApp({super.key});
 
-  static const localizationsDelegates = <LocalizationsDelegate<Object>>[
-    AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    CountryLocalizations.delegate,
-  ];
+  static const localizationsDelegates = appLocalizationsDelegates;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).brandName,
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      // Restores the location (with the 03 arguments in its query) after process death.
+      restorationScopeId: 'frndu',
+      theme: _appTheme,
       locale: ref.watch(localeControllerProvider),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
+      // Product decision recorded in the README (review M-16): text scales up to 1.3x, the
+      // largest size the fixed frame layouts were checked at.
       builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!),
     );
   }

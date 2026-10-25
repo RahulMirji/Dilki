@@ -8,7 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/app.dart';
+import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/theme/app_theme.dart';
 import 'package:image/image.dart' as img;
 
@@ -78,7 +78,7 @@ Future<void> pumpFrame(
         theme: buildAppTheme(),
         locale: locale,
         supportedLocales: const [Locale('en'), Locale('hi')],
-        localizationsDelegates: FrnduApp.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         home: RepaintBoundary(key: _frameKey, child: child),
       ),
     ),

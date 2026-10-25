@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/routing/routes.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
-import 'package:frndu_mobile/features/startup/startup.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/session/session_routes.dart';
 import 'package:go_router/go_router.dart';
 
 /// Navigation by design screen ID (the IDs of `flow.js` and the design README).
@@ -19,6 +19,7 @@ extension FrnduNavigation on BuildContext {
 
 /// After the server answered with a new account state: remember it, then open the screen
 /// it belongs on (account gates first, then the open onboarding step, then home by role).
+/// The router guard enforces the same rule ([sessionRedirect]); this only avoids waiting for it.
 void goToSession(BuildContext context, WidgetRef ref, SessionInfo session) {
   ref.read(sessionProvider.notifier).set(session);
   context.goScreen(screenForSession(session));

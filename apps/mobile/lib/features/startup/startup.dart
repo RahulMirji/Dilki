@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/session/session_routes.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 
 /// Where the app goes after the launch checks (01 Splash, `architecture.md` §5.3).
 sealed class StartupDecision {
@@ -37,39 +37,6 @@ class OpenScreen extends StartupDecision {
   String toString() => 'OpenScreen($screenId, $reason${params.isEmpty ? '' : ', $params'})';
 }
 
-/// The screen a signed-in account belongs on (account gates first, then onboarding).
-String screenForSession(SessionInfo s) {
-  switch (s.status) {
-    case AccountStatus.banned:
-    case AccountStatus.suspended:
-      return '56';
-    case AccountStatus.deleting:
-      return '03A';
-    case AccountStatus.underageBlocked:
-      return '06.1';
-    case AccountStatus.active:
-      break;
-  }
-  if (s.legalAcceptanceRequired) return '68';
-  if (s.strikePending) return '57';
-  switch (s.onboardingStep) {
-    case OnboardingStep.gender:
-      return '04';
-    case OnboardingStep.role:
-      return '05';
-    case OnboardingStep.profile:
-      return '06';
-    case OnboardingStep.livePhoto:
-      return '06A';
-    case OnboardingStep.permissions:
-      return '12';
-    case OnboardingStep.hostVerification:
-      return '07';
-    case OnboardingStep.done:
-      return s.role == UserRole.host ? '24' : '13';
-  }
-}
-
 /// Compares dotted versions ("1.0.10" > "1.0.9"). Non-numeric parts count as 0.
 int compareVersions(String a, String b) {
   List<int> parts(String v) => v.split('+').first.split('.').map((p) => int.tryParse(p) ?? 0).toList();
@@ -84,9 +51,15 @@ int compareVersions(String a, String b) {
 
 /// Runs the launch checks once: config (region, maintenance, minimum version), then the saved
 /// session. Network or server problems go to 64 System States.
+///
+/// Runs again after a signed-in session ends (Log Out, an expired refresh token), so 01 shows
+/// its welcome instead of the decision of the old session.
 final startupProvider = FutureProvider<StartupDecision>((ref) async {
-  final api = ref.watch(authApiProvider);
+  final api = ref.watch(authRepositoryProvider);
   final store = ref.watch(secureStoreProvider);
+  ref.listen(sessionProvider, (previous, next) {
+    if (previous != null && next == null) ref.invalidateSelf();
+  });
   try {
     final config = await ref.watch(remoteConfigProvider.future);
     if (config.regionAvailable == false) return const OpenScreen('64', reason: 'Region-Unavailable');

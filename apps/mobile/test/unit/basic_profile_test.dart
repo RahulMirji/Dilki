@@ -7,12 +7,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/app.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_screen.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
@@ -618,7 +618,7 @@ void main() {
           child: const MaterialApp(
             locale: Locale('en'),
             supportedLocales: [Locale('en'), Locale('hi')],
-            localizationsDelegates: FrnduApp.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             home: BasicProfileScreen(),
           ),
         ),

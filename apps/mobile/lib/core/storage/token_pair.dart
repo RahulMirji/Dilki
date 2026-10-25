@@ -9,4 +9,8 @@ class TokenPair {
 
   final String accessToken;
   final String refreshToken;
+
+  /// Never prints the tokens, so a log line or an error message cannot leak them.
+  @override
+  String toString() => 'TokenPair(<redacted>)';
 }

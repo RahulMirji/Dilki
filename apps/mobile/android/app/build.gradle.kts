@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+/** android/key.properties: keyAlias, keyPassword, storeFile, storePassword. Empty when absent. */
+val releaseKeyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -46,12 +54,36 @@ android {
         }
     }
 
+    // Release builds are signed with the upload key from android/key.properties (git-ignored,
+    // env_setup.md §8.2). Without it there is no release signing config, and the check below
+    // stops the build instead of shipping a debug-signed APK (review M-20).
+    signingConfigs {
+        if (releaseKeyProperties.isNotEmpty()) {
+            create("release") {
+                keyAlias = releaseKeyProperties.getProperty("keyAlias")
+                keyPassword = releaseKeyProperties.getProperty("keyPassword")
+                storeFile = file(releaseKeyProperties.getProperty("storeFile"))
+                storePassword = releaseKeyProperties.getProperty("storePassword")
+            }
+        }
+    }
     buildTypes {
         release {
-            // TODO(release): add the upload signing config before any store build (env_setup.md §8.2).
-            // Signing with the debug keys for now, so `flutter run --release` works locally.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val releaseTask = allTasks.firstOrNull { task ->
+        task.project == project && task.name.endsWith("Release") &&
+            listOf("assemble", "bundle", "package").any { task.name.startsWith(it) }
+    }
+    if (releaseTask != null && releaseKeyProperties.isEmpty()) {
+        throw GradleException(
+            "${releaseTask.name} needs the upload key in android/key.properties (env_setup.md §8.2). " +
+                "Use a debug or profile build locally.",
+        )
     }
 }
 
