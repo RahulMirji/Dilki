@@ -128,8 +128,10 @@ void main() {
       ),
     );
     await t.pumpWidget(app(0));
+    await t.pump();
     expect(find.byType(FrnduBottomNav), findsOneWidget);
     await t.pumpWidget(app(300));
+    await t.pump();
     expect(find.byType(FrnduBottomNav), findsNothing);
   });
 
@@ -146,6 +148,7 @@ void main() {
         ),
       ),
     );
+    await t.pump();
     await t.tap(find.text('Wallet'));
     expect(tapped, ShellTab.wallet);
   });

@@ -1410,4 +1410,64 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get radarBackHome => 'Back to home';
+
+  @override
+  String get pendingTitle => 'Application Under Review';
+
+  @override
+  String get pendingUsually => 'Usually 1 to 2 hours for video.';
+
+  @override
+  String get pendingTakingLonger => 'This is taking a little longer than usual. We\'re on it.';
+
+  @override
+  String get pendingNotify => 'We\'ll let you know as soon as there\'s a decision.';
+
+  @override
+  String get pendingExploreGuest => 'Explore App as Guest User';
+
+  @override
+  String get pendingBanner => 'Host verification in progress';
+
+  @override
+  String get resultHostMode => 'Host Mode';
+
+  @override
+  String get resultVerified => 'You\'re verified!';
+
+  @override
+  String get resultWelcome => 'Welcome to Frndu hosting.';
+
+  @override
+  String get resultLaunchDashboard => 'Launch Host Dashboard';
+
+  @override
+  String get resultRejectedTitle => 'इस बार हम आपको सत्यापित नहीं कर सके';
+
+  @override
+  String get resultReapply => 'अभी फिर से आवेदन करें';
+
+  @override
+  String get resultPermanentBody => 'We can\'t approve this application.';
+
+  @override
+  String get resultContactSupport => 'Contact Support';
+
+  @override
+  String get resultReasonPoorLighting => 'रोशनी बहुत कम थी। किसी ज़्यादा रोशनी वाली जगह पर फिर से कोशिश करें।';
+
+  @override
+  String get resultReasonScriptMismatch => 'We couldn\'t match what you said to the script. Try again.';
+
+  @override
+  String get resultReasonLivenessFailed => 'We couldn\'t confirm the gestures. Follow the prompts and try again.';
+
+  @override
+  String get resultReasonFaceNotVisible => 'We couldn\'t see your face clearly. Keep it centred in the circle.';
+
+  @override
+  String get resultReasonSuspectedMinor => 'We couldn\'t confirm that you meet our age requirement.';
+
+  @override
+  String get resultReasonDuplicateAccount => 'This looks like an account that already exists.';
 }

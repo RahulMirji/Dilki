@@ -2599,6 +2599,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to home'**
   String get radarBackHome;
+
+  /// 10 Verification Pending heading
+  ///
+  /// In en, this message translates to:
+  /// **'Application Under Review'**
+  String get pendingTitle;
+
+  /// 10 under the heading while waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Usually 1 to 2 hours for video.'**
+  String get pendingUsually;
+
+  /// 10 Taking-Longer copy
+  ///
+  /// In en, this message translates to:
+  /// **'This is taking a little longer than usual. We\'re on it.'**
+  String get pendingTakingLonger;
+
+  /// 10 notification card
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll let you know as soon as there\'s a decision.'**
+  String get pendingNotify;
+
+  /// 10 secondary button, opens 13 as a guest
+  ///
+  /// In en, this message translates to:
+  /// **'Explore App as Guest User'**
+  String get pendingExploreGuest;
+
+  /// Persistent banner on 13 while host verification is pending
+  ///
+  /// In en, this message translates to:
+  /// **'Host verification in progress'**
+  String get pendingBanner;
+
+  /// 11 Approved badge
+  ///
+  /// In en, this message translates to:
+  /// **'Host Mode'**
+  String get resultHostMode;
+
+  /// 11 Approved heading
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re verified!'**
+  String get resultVerified;
+
+  /// 11 Approved body
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Frndu hosting.'**
+  String get resultWelcome;
+
+  /// 11 Approved button: 11A first time, else 24
+  ///
+  /// In en, this message translates to:
+  /// **'Launch Host Dashboard'**
+  String get resultLaunchDashboard;
+
+  /// 11 Rejected heading
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t verify you this time'**
+  String get resultRejectedTitle;
+
+  /// 11 Rejected button, opens 07
+  ///
+  /// In en, this message translates to:
+  /// **'Re-apply Now'**
+  String get resultReapply;
+
+  /// 11 Permanent rejection body
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t approve this application.'**
+  String get resultPermanentBody;
+
+  /// 11 Permanent rejection link
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get resultContactSupport;
+
+  /// 11 reason POOR_LIGHTING
+  ///
+  /// In en, this message translates to:
+  /// **'The light was too low. Try again in a brighter place.'**
+  String get resultReasonPoorLighting;
+
+  /// 11 reason SCRIPT_MISMATCH
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t match what you said to the script. Try again.'**
+  String get resultReasonScriptMismatch;
+
+  /// 11 reason LIVENESS_FAILED
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm the gestures. Follow the prompts and try again.'**
+  String get resultReasonLivenessFailed;
+
+  /// 11 reason FACE_NOT_VISIBLE
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t see your face clearly. Keep it centred in the circle.'**
+  String get resultReasonFaceNotVisible;
+
+  /// 11 reason SUSPECTED_MINOR
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm that you meet our age requirement.'**
+  String get resultReasonSuspectedMinor;
+
+  /// 11 reason DUPLICATE_ACCOUNT
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like an account that already exists.'**
+  String get resultReasonDuplicateAccount;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
