@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/routing/screens.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text.dart';
-import '../../shared/widgets/background/frndu_background.dart';
-import '../../shared/widgets/icons/lucide_icon.dart';
-import '../../shared/widgets/navigation/top_bar.dart';
-import '../../shared/widgets/text/ftext.dart';
+import 'package:frndu_mobile/core/routing/screens.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Development stub for a screen whose UI phase has not landed yet
 /// (`docs/ui_implementation_phases.md` §6.0). Debug and profile builds only; it shows the

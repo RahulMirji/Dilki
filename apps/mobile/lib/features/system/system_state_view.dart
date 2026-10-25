@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_effects.dart';
-import '../../core/theme/app_text.dart';
-import '../../l10n/app_localizations.dart';
-import '../../shared/widgets/buttons/frndu_button.dart';
-import '../../shared/widgets/icons/lucide_icon.dart';
-import '../../shared/widgets/layout/center_state.dart';
-import '../../shared/widgets/text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// What 64 shows; `SystemStateScreen` builds it from the route reason and `GET /config`.
 sealed class SystemStateUi {

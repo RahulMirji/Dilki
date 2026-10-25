@@ -3,15 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/features/startup/startup.dart';
+import 'package:frndu_mobile/features/system/soft_update.dart';
+import 'package:frndu_mobile/features/welcome/language_sheet.dart';
+import 'package:frndu_mobile/features/welcome/splash_view.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/app_providers.dart';
-import '../../core/routing/app_router.dart';
-import '../../l10n/app_localizations.dart';
-import '../startup/startup.dart';
-import '../system/soft_update.dart';
-import 'language_sheet.dart';
-import 'splash_view.dart';
 
 /// 01 Splash & Welcome: runs the launch checks; shows Loading for at most 2 s, then Ready
 /// (Get Started) unless the checks send the user somewhere else.
@@ -69,7 +68,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           languageLabel: lookupAppLocalizations(locale).languageNativeName,
           onGetStarted: () {
             _leftWelcome = true;
-            context.push(AppRoutes.phone).whenComplete(() => _leftWelcome = false);
+            unawaited(context.push(AppRoutes.phone).whenComplete(() => _leftWelcome = false));
           },
           onLanguage: () => showLanguageSheet(context),
           onTerms: () => context.push(AppRoutes.screen('68', reason: 'Default')),

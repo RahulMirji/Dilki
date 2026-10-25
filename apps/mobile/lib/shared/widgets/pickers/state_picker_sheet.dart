@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../inputs/frndu_input.dart';
-import '../sheets/frndu_sheet.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
+import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// One row of a single-select list sheet: a stable [id] and the [label] to show.
 class PickerOption {

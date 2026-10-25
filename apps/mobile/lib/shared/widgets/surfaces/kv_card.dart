@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
-
-import '../../../core/theme/app_text.dart';
-import '../text/ftext.dart';
-import 'glass.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// One label/value row of a [KvCard].
 class KvRow {

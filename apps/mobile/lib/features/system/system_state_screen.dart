@@ -4,13 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/features/startup/startup.dart';
+import 'package:frndu_mobile/features/system/external_links.dart';
+import 'package:frndu_mobile/features/system/system_check_controller.dart';
+import 'package:frndu_mobile/features/system/system_state_view.dart';
 import 'package:permission_handler/permission_handler.dart';
-
-import '../../core/app_providers.dart';
-import '../startup/startup.dart';
-import 'external_links.dart';
-import 'system_check_controller.dart';
-import 'system_state_view.dart';
 
 /// 64 Global System States, opened by the launch checks (`startup.dart`) with
 /// `reason` No-Internet, Server-Error (plus the API error `code`), Maintenance, Force-Update or

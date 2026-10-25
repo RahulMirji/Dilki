@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
 
 /// Opens a Frndu bottom sheet: Navy 32% scrim, swipe or scrim tap to dismiss.
 Future<T?> showFrnduSheet<T>(BuildContext context, {required WidgetBuilder builder, bool isDismissible = true}) {

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_fonts.dart';
-import '../../../core/theme/app_text.dart';
+import 'package:frndu_mobile/core/theme/app_fonts.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
 
 /// Text laid out the way the frames lay it out (see [FStyle]): each line is
 /// `style.lineHeight` tall and its baseline sits where the design generator puts it.

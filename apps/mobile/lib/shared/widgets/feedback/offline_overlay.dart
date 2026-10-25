@@ -1,10 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../l10n/app_localizations.dart';
-import '../navigation/top_bar.dart';
-import 'persistent_banner.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 
 /// 64 Offline-Banner: the non-blocking banner of a transient connection loss. While the device
 /// has no network the offline [PersistentBanner] floats over [child] 12 px under the top bar

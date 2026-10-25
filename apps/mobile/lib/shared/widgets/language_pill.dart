@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text.dart';
-import 'icons/lucide_icon.dart';
-import 'text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The language pill of 01 (`lang_pill()`): 40 high, White with a 1 px Border, globe 24 at
 /// x 14, the current language 14/600 from x 46 on the baseline 25, chevron 16 right after the

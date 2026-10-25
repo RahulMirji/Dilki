@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/network/app_failure.dart';
-import '../../auth/data/auth_models.dart';
-import 'data/account_api.dart';
-import 'data/account_deletion.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/account/restore/data/account_api.dart';
+import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 class AccountRestoreState {
   const AccountRestoreState({

@@ -1,5 +1,5 @@
-import '../../../../core/network/app_failure.dart';
-import '../../../../core/network/json.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
 
 /// `GET /account/deletion`: the account's deletion grace period, as 03A shows it (draft
 /// contract in `tool/mock_api/modules/account.md`).

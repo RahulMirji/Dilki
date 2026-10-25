@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_providers.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text.dart';
-import '../../l10n/app_localizations.dart';
-import '../../shared/widgets/feedback/spinner.dart';
-import '../../shared/widgets/icons/lucide_icon.dart';
-import '../../shared/widgets/sheets/frndu_sheet.dart';
-import '../../shared/widgets/text/ftext.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Opens 01.1 Language Sheet (from 01, 40 and 00.1).
 Future<void> showLanguageSheet(BuildContext context) => showFrnduSheet<void>(context, builder: (_) => const LanguageSheet());
@@ -32,7 +32,7 @@ class _LanguageSheetState extends ConsumerState<LanguageSheet> {
   Future<void> _choose(Locale locale) async {
     final current = ref.read(localeControllerProvider);
     if (locale == current || _switching != null) {
-      Navigator.of(context).maybePop();
+      unawaited(Navigator.of(context).maybePop());
       return;
     }
     setState(() {
@@ -44,7 +44,7 @@ class _LanguageSheetState extends ConsumerState<LanguageSheet> {
     // Keep the spinner up for the 200 ms the design shows, so the change reads as intended.
     final left = const Duration(milliseconds: 200) - DateTime.now().difference(started);
     if (left > Duration.zero) await Future<void>.delayed(left);
-    if (mounted) Navigator.of(context).maybePop();
+    if (mounted) unawaited(Navigator.of(context).maybePop());
   }
 
   @override

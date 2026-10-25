@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 enum FrnduChipState { unselected, selected, disabled }
 

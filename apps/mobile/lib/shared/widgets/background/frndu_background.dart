@@ -2,8 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
 
 /// The Frndu canvas: Cream with the blurred Blue cloud (top right) and Coral cloud
 /// (bottom left), as `blobs()` draws them in every Cream frame. Client update 21 Oct:

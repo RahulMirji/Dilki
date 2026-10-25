@@ -1,11 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../../core/app_providers.dart';
-import '../../../../core/network/app_failure.dart';
-import '../../../../core/network/json.dart';
-import '../../../auth/data/auth_models.dart';
-import 'strike_models.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 /// The strike endpoints of `architecture.md` §7.3 (draft contract in
 /// `tool/mock_api/modules/strikes.md`). Every method throws an [AppFailure].

@@ -6,14 +6,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/network/app_failure.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../buttons/frndu_button.dart';
-import '../icons/lucide_icon.dart';
-import '../layout/action_area.dart';
-import '../navigation/top_bar.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Decodes a picked photo for [CropView].
 Future<ui.Image> decodePhoto(Uint8List bytes) async {

@@ -3,15 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/account/restricted/account_restricted_controller.dart';
+import 'package:frndu_mobile/features/account/restricted/account_restricted_view.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/routing/app_router.dart';
-import '../../../core/routing/navigation.dart';
-import '../../../core/time.dart';
-import 'account_restricted_controller.dart';
-import 'account_restricted_view.dart';
 
 /// 56 Account Restricted: the gate of a SUSPENDED or BANNED account. No back; the only ways
 /// out are Log Out, the Community Guidelines (68, pushed on top) and the support page.

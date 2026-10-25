@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../text/ftext.dart';
-import 'caret.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// How an input looks besides its focus and content.
 enum FrnduInputLook { normal, error, disabled }

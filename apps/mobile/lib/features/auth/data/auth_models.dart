@@ -1,6 +1,6 @@
-import '../../../core/network/app_failure.dart';
-import '../../../core/network/json.dart';
-import '../../../core/storage/token_pair.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/core/storage/token_pair.dart';
 
 export '../../../core/storage/token_pair.dart';
 

@@ -1,6 +1,6 @@
-import '../../../../core/network/app_failure.dart';
-import '../../../../core/network/json.dart';
-import '../../../auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 /// Why the account was restricted: the closed list of `restriction.reason` codes.
 enum RestrictionReason { inappropriateContent, harassment, fraud, impersonation }

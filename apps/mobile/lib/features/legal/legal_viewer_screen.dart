@@ -3,16 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/features/legal/data/legal_models.dart';
+import 'package:frndu_mobile/features/legal/legal_controller.dart';
+import 'package:frndu_mobile/features/legal/legal_view.dart';
+import 'package:frndu_mobile/features/system/external_links.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/app_providers.dart';
-import '../../core/routing/navigation.dart';
-import '../../core/session/session_controller.dart';
-import '../../l10n/app_localizations.dart';
-import '../system/external_links.dart';
-import 'data/legal_models.dart';
-import 'legal_controller.dart';
-import 'legal_view.dart';
 
 /// 68 Legal Viewer. Route parameters: `type` (terms, privacy, community_guidelines), or the
 /// frame `reason` (Default, Privacy-Policy). Opened by the session with neither (new terms to

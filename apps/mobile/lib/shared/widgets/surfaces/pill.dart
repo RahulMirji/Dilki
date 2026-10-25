@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// `pill()` of the design generator: [height] high (default 32), fully rounded, 12 px side
 /// padding, an optional 18 px icon then 6 px, and a 14/600 label on the baseline

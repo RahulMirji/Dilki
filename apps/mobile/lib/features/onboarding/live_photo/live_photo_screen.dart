@@ -3,16 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_controller.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_view.dart';
+import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/routing/navigation.dart';
-import '../../../shared/widgets/dialogs/frndu_dialog.dart';
-import '../../auth/data/auth_models.dart';
-import 'camera/live_camera.dart';
-import 'camera_off_dialog.dart';
-import 'live_photo_controller.dart';
-import 'live_photo_view.dart';
 
 /// 06A Live Photo (onboarding step `LIVE_PHOTO`, after 06): an optional selfie. The photo
 /// is uploaded with purpose `LIVE_PHOTO` and set with `POST /users/live-photo`; Skip for now
@@ -43,7 +42,7 @@ class _LivePhotoScreenState extends ConsumerState<LivePhotoScreen> {
       onShow: () => unawaited(_ctrl.resumed()),
     );
     final features = ref.read(remoteConfigProvider).value?.features;
-    if (features != null && features['live_photo'] != true) Future.microtask(_skip);
+    if (features != null && features['live_photo'] != true) unawaited(Future.microtask(_skip));
   }
 
   @override

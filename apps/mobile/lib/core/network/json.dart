@@ -1,4 +1,4 @@
-import 'app_failure.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
 
 /// Typed reads from a JSON object. Required reads throw [ContractFailure] when the field is
 /// missing or has the wrong type; optional reads return null. There are no default values.

@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/app_providers.dart';
-import '../../../core/network/app_failure.dart';
-import '../../../core/time.dart';
-import '../data/auth_models.dart';
-import 'otp_args.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
 
 /// Why the code cannot be used right now.
 sealed class OtpProblem {

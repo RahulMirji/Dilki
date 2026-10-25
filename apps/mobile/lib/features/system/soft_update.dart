@@ -3,18 +3,17 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/startup/startup.dart';
+import 'package:frndu_mobile/features/system/external_links.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../core/app_providers.dart';
-import '../../core/theme/app_text.dart';
-import '../../core/time.dart';
-import '../../l10n/app_localizations.dart';
-import '../../shared/widgets/buttons/frndu_button.dart';
-import '../../shared/widgets/sheets/frndu_sheet.dart';
-import '../../shared/widgets/text/ftext.dart';
-import '../auth/data/auth_models.dart';
-import '../startup/startup.dart';
-import 'external_links.dart';
 
 /// When the Soft-Update-Sheet was last offered, and for which recommended version.
 class SoftUpdateOffer {

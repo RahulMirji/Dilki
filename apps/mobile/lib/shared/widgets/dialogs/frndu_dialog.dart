@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../surfaces/icon_box.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/icon_box.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Opens a Frndu dialog over the Navy 32% scrim. With [barrierDismissible] false a tap on the
 /// scrim does nothing (the frames' "scrim tap does not dismiss" dialogs); the system back

@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../sheets/frndu_sheet.dart';
-import '../surfaces/icon_box.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/icon_box.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 enum PhotoSourceChoice { camera, gallery, remove }
 

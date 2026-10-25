@@ -1,20 +1,20 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/art/art_assets.g.dart';
-import '../../../shared/art/art_image.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/feedback/inline_message.dart';
-import '../../../shared/widgets/feedback/persistent_banner.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
-import '../../../shared/widgets/inputs/phone_field.dart';
-import '../../../shared/widgets/layout/onboarding_form.dart';
-import '../../../shared/widgets/legal_line.dart';
-import '../../../shared/widgets/navigation/top_bar.dart';
-import '../../../shared/widgets/text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/art/art_assets.g.dart';
+import 'package:frndu_mobile/shared/art/art_image.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart';
+import 'package:frndu_mobile/shared/widgets/layout/onboarding_form.dart';
+import 'package:frndu_mobile/shared/widgets/legal_line.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 enum ButtonUi { enabled, disabled, loading }
 

@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The avatar of the frames (`avatar()` in the design generator), [size] 40, 48, 56 or 72.
 ///

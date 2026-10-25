@@ -123,7 +123,7 @@ void main() {
       final noName = _optionsJson();
       ((noName['states']! as List).first as Map).remove('name');
       expect(() => ProfileOptions.fromJson(noName), throwsA(isA<ContractFailure>()));
-      final wrongRange = _optionsJson()..['languages'] = {'min': 3, 'max': 2, 'options': []};
+      final wrongRange = _optionsJson()..['languages'] = {'min': 3, 'max': 2, 'options': <Object?>[]};
       expect(() => ProfileOptions.fromJson(wrongRange), throwsA(isA<ContractFailure>()));
     });
     test('the save body: ISO date, optional fields left out', () {

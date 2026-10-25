@@ -1,24 +1,23 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/art/decor.dart';
-import '../../../shared/widgets/background/frndu_background.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/feedback/persistent_banner.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
-import '../../../shared/widgets/layout/action_area.dart';
-import '../../../shared/widgets/navigation/top_bar.dart';
-import '../../../shared/widgets/surfaces/glass.dart';
-import '../../../shared/widgets/surfaces/icon_box.dart';
-import '../../../shared/widgets/text/ftext.dart';
-import 'camera/live_camera.dart';
-import 'live_photo_controller.dart';
-import 'live_photo_viewfinder.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_controller.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_viewfinder.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/art/decor.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/icon_box.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 06A Live Photo, drawn from its inputs (see `LivePhotoScreen` for the wiring). Positions
 /// follow the frames (`s06a()` in `_gen/screens_i.py`): the content hangs from the top bar,

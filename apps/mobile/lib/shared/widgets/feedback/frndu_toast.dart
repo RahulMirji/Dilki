@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Toast (`toast()`): 48 high, radius 24, Navy at 92% with the `sh-card` shadow; a White
 /// 20 px icon at x 16 and Body Medium White text on the baseline 29 from x 44.

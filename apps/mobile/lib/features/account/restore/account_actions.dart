@@ -1,12 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/features/startup/startup.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/routing/app_router.dart';
-import '../../../core/session/session_controller.dart';
-import '../../startup/startup.dart';
 
 /// Signs out on this device and opens 01: the saved tokens and the session are cleared and
 /// the launch checks run again, so 01 shows its welcome. Used by 03A (Continue with

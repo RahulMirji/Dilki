@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// A text link in a 44 px touch row, label 14/600 centered on the baseline 27 (`link_row()`).
 class LinkRow extends StatelessWidget {

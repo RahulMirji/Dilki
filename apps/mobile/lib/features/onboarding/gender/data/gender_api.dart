@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/app_providers.dart';
-import '../../../../core/network/app_failure.dart';
-import '../../../../core/network/json.dart';
-import '../../../auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 /// The gender saved on the account (`MALE` / `FEMALE` on the wire). It never changes once
 /// saved (PRD §7.3).

@@ -3,25 +3,24 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
+import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
+import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
+import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/routing/navigation.dart';
-import '../../../core/session/session_controller.dart';
-import '../../../core/time.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/layout/keyboard_scroll.dart';
-import '../../../shared/widgets/media/crop_view.dart';
-import '../../../shared/widgets/pickers/date_picker_sheet.dart';
-import '../../../shared/widgets/pickers/photo_source_sheet.dart';
-import '../../../shared/widgets/pickers/state_picker_sheet.dart';
-import '../../auth/data/auth_models.dart';
-import '../../auth/phone/phone_view.dart' show ButtonUi;
-import 'basic_profile_controller.dart';
-import 'basic_profile_view.dart';
-import 'data/profile_api.dart';
-import 'data/profile_models.dart';
-import 'photo_picker.dart';
 
 /// 06 Basic Profile, for users and (since the 21 Oct update) hosts.
 ///

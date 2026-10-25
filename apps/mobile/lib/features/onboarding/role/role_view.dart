@@ -1,19 +1,18 @@
 import 'package:flutter/widgets.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/art/art_assets.g.dart';
-import '../../../shared/art/art_image.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
-import '../../../shared/widgets/layout/onboarding_form.dart';
-import '../../../shared/widgets/navigation/top_bar.dart';
-import '../../../shared/widgets/selection/option_card.dart';
-import '../../../shared/widgets/text/ftext.dart';
-import '../../auth/phone/phone_view.dart' show ButtonUi;
-import '../gender/top_notice.dart';
-import 'data/role_api.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:frndu_mobile/features/onboarding/role/data/role_api.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/art/art_assets.g.dart';
+import 'package:frndu_mobile/shared/art/art_image.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/onboarding_form.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/selection/option_card.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 05 Role Select, drawn from its inputs (see `RoleScreen` for the wiring).
 class RoleView extends StatelessWidget {

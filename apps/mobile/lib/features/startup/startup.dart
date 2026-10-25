@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_providers.dart';
-import '../../core/network/app_failure.dart';
-import '../../core/session/session_controller.dart';
-import '../auth/data/auth_models.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 /// Where the app goes after the launch checks (01 Splash, `architecture.md` §5.3).
 sealed class StartupDecision {

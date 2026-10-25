@@ -1,13 +1,12 @@
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
+import 'package:frndu_mobile/features/auth/phone/countries.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/network/app_failure.dart';
-import '../../../core/time.dart';
-import '../otp/otp_args.dart';
-import 'countries.dart';
 
 /// Why the last send did not go through.
 sealed class PhoneSendError {

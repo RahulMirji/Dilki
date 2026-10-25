@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/dialogs/frndu_dialog.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 /// "Camera access is off" (06A Permission-Denied, the camera dialog of 12): Open Settings
 /// or Not now. A scrim tap does not dismiss it.

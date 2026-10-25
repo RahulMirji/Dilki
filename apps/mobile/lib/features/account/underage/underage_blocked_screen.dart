@@ -3,11 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/routing/navigation.dart';
-import '../../../l10n/app_localizations.dart';
-import '../restore/account_actions.dart';
-import 'underage_blocked_view.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/features/account/restore/account_actions.dart';
+import 'package:frndu_mobile/features/account/underage/underage_blocked_view.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
 
 /// 06.1 Under-18 Blocked (session status `UNDERAGE_BLOCKED`): not dismissible, no back.
 /// Read our policy opens 68, Contact Support the age verification help page from

@@ -3,17 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/phone/country_sheet.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_controller.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_view.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart';
+import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/routing/app_router.dart';
-import '../../../core/time.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/inputs/phone_field.dart';
-import '../../../shared/widgets/layout/keyboard_scroll.dart';
-import 'country_sheet.dart';
-import 'phone_controller.dart';
-import 'phone_view.dart';
 
 /// 02 Phone Input.
 class PhoneScreen extends ConsumerStatefulWidget {

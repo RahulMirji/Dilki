@@ -1,9 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/features/legal/data/legal_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import 'legal_models.dart';
 
 /// The last copy of each document the API returned, per type and language, for 68
 /// Offline-Cached. Only real responses are saved (`LegalController` writes the body of a

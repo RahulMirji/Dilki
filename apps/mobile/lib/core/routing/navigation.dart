@@ -1,11 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/startup/startup.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../features/auth/data/auth_models.dart';
-import '../../features/startup/startup.dart';
-import '../session/session_controller.dart';
-import 'app_router.dart';
 
 /// Navigation by design screen ID (the IDs of `flow.js` and the design README).
 extension FrnduNavigation on BuildContext {

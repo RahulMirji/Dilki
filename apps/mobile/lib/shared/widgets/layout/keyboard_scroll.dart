@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,7 +13,7 @@ void scrollTargetToTop(ScrollController controller, GlobalKey target, {double ga
   final position = controller.position;
   final to = (viewport.getOffsetToReveal(box, 0).offset - gap).clamp(position.minScrollExtent, position.maxScrollExtent);
   if (animate) {
-    controller.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
+    unawaited(controller.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic));
   } else {
     controller.jumpTo(to);
   }

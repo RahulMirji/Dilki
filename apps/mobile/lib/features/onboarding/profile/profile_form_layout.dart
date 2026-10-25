@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/background/frndu_background.dart';
-import '../../../shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 
 /// The layout of the 06 frames (`s06_body()`), the pilot's `OnboardingForm` with the geometry
 /// 06 draws: the TopBar under the status bar; an optional [banner] pinned 4 px under it, the form

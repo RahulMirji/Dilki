@@ -1,10 +1,9 @@
 import 'package:dio/dio.dart';
-
-import '../env/app_environment.dart';
-import '../storage/secure_store.dart';
-import '../storage/token_pair.dart';
-import 'app_failure.dart';
-import 'json.dart';
+import 'package:frndu_mobile/core/env/app_environment.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/core/storage/secure_store.dart';
+import 'package:frndu_mobile/core/storage/token_pair.dart';
 
 /// Builds the API client (`architecture.md` §5.3): base URL from the environment, the
 /// standard headers on every request, and one shared token refresh on a 401.

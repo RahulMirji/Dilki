@@ -1,9 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text.dart';
-import 'text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The legal line under the CTA (`legal_below()`): Caption 12/400 Slate, centered, with the
 /// two links in Blue 500 and underlined.

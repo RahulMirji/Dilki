@@ -1,7 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:frndu_mobile/core/storage/token_pair.dart';
 import 'package:uuid/uuid.dart';
-
-import 'token_pair.dart';
 
 /// Keychain / Keystore backed values: the token pair and the device id.
 class SecureStore {

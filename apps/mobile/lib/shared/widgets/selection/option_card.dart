@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../../art/art_image.dart';
-import '../../art/art_spec.dart';
-import '../icons/lucide_icon.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/art/art_image.dart';
+import 'package:frndu_mobile/shared/art/art_spec.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 enum OptionCardState { unselected, selected, disabled }
 

@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../icons/lucide_icon.dart';
-import '../surfaces/glass.dart';
-import '../text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 enum BannerVariant { info, offline, warning, error, success, clock, lock, reason }
 

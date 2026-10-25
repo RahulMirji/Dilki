@@ -1,11 +1,10 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:path_drawing/path_drawing.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
 
 /// The 06A viewfinder (`lp_viewfinder()` in `_gen/screens_i.py`), 416 px square around its
 /// centre: a Blue halo (r 208), a thin Blue ring (r 152), a White disc (r 138) with the card

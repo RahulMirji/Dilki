@@ -1,16 +1,16 @@
 import 'package:flutter/widgets.dart';
 
-import '../../features/account/restore/account_restore_screen.dart';
-import '../../features/account/restricted/account_restricted_screen.dart';
-import '../../features/account/strike/strike_notice_screen.dart';
-import '../../features/account/underage/underage_blocked_screen.dart';
-import '../../features/legal/legal_viewer_screen.dart';
-import '../../features/onboarding/gender/gender_screen.dart';
-import '../../features/onboarding/live_photo/live_photo_screen.dart';
-import '../../features/onboarding/permissions/permissions_primer_screen.dart';
-import '../../features/onboarding/profile/basic_profile_screen.dart';
-import '../../features/onboarding/role/role_screen.dart';
-import '../../features/system/system_state_screen.dart';
+import 'package:frndu_mobile/features/account/restore/account_restore_screen.dart';
+import 'package:frndu_mobile/features/account/restricted/account_restricted_screen.dart';
+import 'package:frndu_mobile/features/account/strike/strike_notice_screen.dart';
+import 'package:frndu_mobile/features/account/underage/underage_blocked_screen.dart';
+import 'package:frndu_mobile/features/legal/legal_viewer_screen.dart';
+import 'package:frndu_mobile/features/onboarding/gender/gender_screen.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_screen.dart';
+import 'package:frndu_mobile/features/onboarding/permissions/permissions_primer_screen.dart';
+import 'package:frndu_mobile/features/onboarding/profile/basic_profile_screen.dart';
+import 'package:frndu_mobile/features/onboarding/role/role_screen.dart';
+import 'package:frndu_mobile/features/system/system_state_screen.dart';
 
 /// Builds a screen from the query parameters of its route (`/screen/<id>?reason=...`).
 typedef ScreenBuilder = Widget Function(Map<String, String> params);

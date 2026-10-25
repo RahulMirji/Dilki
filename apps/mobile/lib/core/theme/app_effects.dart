@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
-import 'app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
 
 /// An SVG `feDropShadow` as the frames define it.
 ///

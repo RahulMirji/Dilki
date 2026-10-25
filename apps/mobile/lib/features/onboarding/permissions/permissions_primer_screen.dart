@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/routing/navigation.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/dialogs/frndu_dialog.dart';
-import 'device_permissions.dart';
-import 'permissions_controller.dart';
-import 'permissions_view.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:frndu_mobile/features/onboarding/permissions/permissions_controller.dart';
+import 'package:frndu_mobile/features/onboarding/permissions/permissions_view.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 
 /// 12 Permissions Primer. No back: the system back gesture leaves the app as on any first
 /// screen of the stack.

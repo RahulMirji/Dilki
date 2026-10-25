@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import '../background/frndu_background.dart';
-import '../navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 
 /// Layout of the onboarding forms (02, 03, ...): the TopBar under the status bar, a
 /// scrolling body with 24 px side margins, and the bottom action area pinned 16 px above the

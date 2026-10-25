@@ -1,20 +1,19 @@
 import 'package:flutter/widgets.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/account/restricted/account_restricted_controller.dart';
+import 'package:frndu_mobile/features/account/restricted/data/restriction.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/art/icon_hero.dart';
-import '../../../shared/widgets/background/frndu_background.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/buttons/link_row.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
-import '../../../shared/widgets/layout/action_area.dart';
-import '../../../shared/widgets/surfaces/kv_card.dart';
-import '../../../shared/widgets/surfaces/pill.dart';
-import '../../../shared/widgets/text/ftext.dart';
-import 'account_restricted_controller.dart';
-import 'data/restriction.dart';
 
 /// The countdown pill of a suspension: days and hours, then hours on the last day, then
 /// minutes (rounded up) in the last hour. Null once the suspension has run out.

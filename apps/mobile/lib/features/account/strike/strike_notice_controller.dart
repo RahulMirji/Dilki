@@ -1,13 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/network/app_failure.dart';
-import '../../../core/session/session_controller.dart';
-import '../../auth/data/auth_models.dart';
-import 'data/strike_api.dart';
-import 'data/strike_models.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/features/account/strike/data/strike_api.dart';
+import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 /// What 57 shows.
 sealed class StrikeNoticeState {

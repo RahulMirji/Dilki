@@ -1,22 +1,21 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/avatar/avatar.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/buttons/link_row.dart';
-import '../../../shared/widgets/feedback/inline_message.dart';
-import '../../../shared/widgets/feedback/persistent_banner.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
-import '../../../shared/widgets/inputs/frndu_input.dart';
-import '../../../shared/widgets/navigation/top_bar.dart';
-import '../../../shared/widgets/selection/chips.dart';
-import '../../../shared/widgets/text/ftext.dart';
-import '../../auth/phone/phone_view.dart' show ButtonUi;
-import 'data/profile_models.dart';
-import 'profile_form_layout.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/onboarding/profile/profile_form_layout.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The banner pinned under the TopBar.
 enum ProfileBanner { error, offline }

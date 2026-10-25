@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 /// The account state the server last returned: from `GET /auth/session` at launch, from
 /// `POST /auth/otp/verify` at sign-in, and from every onboarding or gate call that answers

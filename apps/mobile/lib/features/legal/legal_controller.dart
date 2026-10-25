@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/app_providers.dart';
-import '../../core/network/app_failure.dart';
-import '../auth/data/auth_models.dart';
-import 'data/legal_api.dart';
-import 'data/legal_cache.dart';
-import 'data/legal_models.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/legal/data/legal_api.dart';
+import 'package:frndu_mobile/features/legal/data/legal_cache.dart';
+import 'package:frndu_mobile/features/legal/data/legal_models.dart';
 
 /// Which document 68 shows, and whether it is the blocking variant (new terms to accept).
 class LegalArgs {

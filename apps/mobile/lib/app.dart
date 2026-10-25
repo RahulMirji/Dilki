@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/app_providers.dart';
-import 'core/routing/app_router.dart';
-import 'core/theme/app_theme.dart';
-import 'l10n/app_localizations.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/app_router.dart';
+import 'package:frndu_mobile/core/theme/app_theme.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
 
 class FrnduApp extends ConsumerWidget {
   const FrnduApp({super.key});

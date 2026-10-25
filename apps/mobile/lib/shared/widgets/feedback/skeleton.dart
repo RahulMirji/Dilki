@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
 
 /// A loading placeholder (`skeleton()` in the design generator): a Skeleton colored rect of
 /// [height] with the SVG corner radius [radius] (8 by default, clamped per side as SVG does,

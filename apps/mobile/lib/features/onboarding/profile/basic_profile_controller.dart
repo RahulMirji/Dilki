@@ -2,12 +2,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/network/app_failure.dart';
-import '../../../shared/data/uploads_api.dart';
-import '../../auth/data/auth_models.dart';
-import 'data/profile_api.dart';
-import 'data/profile_models.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/shared/data/uploads_api.dart';
 
 /// The profile photo of the form.
 sealed class AvatarState {

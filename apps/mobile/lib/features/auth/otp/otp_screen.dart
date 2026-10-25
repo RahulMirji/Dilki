@@ -3,18 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
+import 'package:frndu_mobile/features/auth/otp/otp_controller.dart';
+import 'package:frndu_mobile/features/auth/otp/otp_view.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/routing/navigation.dart';
-import '../../../core/time.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/inputs/otp_field.dart';
-import '../../../shared/widgets/layout/keyboard_scroll.dart';
-import '../phone/phone_view.dart' show ButtonUi;
-import 'otp_args.dart';
-import 'otp_controller.dart';
-import 'otp_view.dart';
 
 /// 03 SMS OTP.
 class OtpScreen extends ConsumerStatefulWidget {

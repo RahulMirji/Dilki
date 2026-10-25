@@ -1,16 +1,16 @@
 import 'package:flutter/widgets.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text.dart';
-import '../../l10n/app_localizations.dart';
-import '../../shared/art/art_assets.g.dart';
-import '../../shared/art/art_image.dart';
-import '../../shared/widgets/background/frndu_background.dart';
-import '../../shared/widgets/buttons/frndu_button.dart';
-import '../../shared/widgets/icons/lucide_icon.dart';
-import '../../shared/widgets/language_pill.dart';
-import '../../shared/widgets/legal_line.dart';
-import '../../shared/widgets/text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/art/art_assets.g.dart';
+import 'package:frndu_mobile/shared/art/art_image.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/language_pill.dart';
+import 'package:frndu_mobile/shared/widgets/legal_line.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 enum SplashPhase { loading, ready }
 

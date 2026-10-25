@@ -1,23 +1,22 @@
 import 'package:flutter/widgets.dart';
-
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_effects.dart';
-import '../../core/theme/app_text.dart';
-import '../../l10n/app_localizations.dart';
-import '../../shared/widgets/background/frndu_background.dart';
-import '../../shared/widgets/buttons/frndu_button.dart';
-import '../../shared/widgets/buttons/link_row.dart';
-import '../../shared/widgets/feedback/frndu_toast.dart';
-import '../../shared/widgets/feedback/persistent_banner.dart';
-import '../../shared/widgets/feedback/skeleton.dart';
-import '../../shared/widgets/icons/lucide_icon.dart';
-import '../../shared/widgets/layout/action_area.dart';
-import '../../shared/widgets/navigation/top_bar.dart';
-import '../../shared/widgets/selection/checkbox.dart';
-import '../../shared/widgets/surfaces/glass.dart';
-import '../../shared/widgets/text/ftext.dart';
-import 'data/legal_models.dart';
-import 'legal_controller.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/legal/data/legal_models.dart';
+import 'package:frndu_mobile/features/legal/legal_controller.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 68 Legal Viewer (`s68()` of `_gen/screens_h.py`), drawn from its inputs (see
 /// `LegalViewerScreen` for the wiring).

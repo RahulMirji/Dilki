@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/routing/screen_registry.dart';
+import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
+import 'package:frndu_mobile/features/auth/otp/otp_screen.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_screen.dart';
+import 'package:frndu_mobile/features/system/not_built_yet_screen.dart';
+import 'package:frndu_mobile/features/welcome/splash_screen.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../features/auth/otp/otp_args.dart';
-import '../../features/auth/otp/otp_screen.dart';
-import '../../features/auth/phone/phone_screen.dart';
-import '../../features/system/not_built_yet_screen.dart';
-import '../../features/welcome/splash_screen.dart';
-import 'screen_registry.dart';
 
 abstract final class AppRoutes {
   static const splash = '/';

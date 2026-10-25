@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/art/art_assets.g.dart';
-import '../../../shared/art/art_image.dart';
-import '../../../shared/widgets/background/frndu_background.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/layout/action_area.dart';
-import '../../../shared/widgets/text/ftext.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/art/art_assets.g.dart';
+import 'package:frndu_mobile/shared/art/art_image.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 06.1 Under-18 Blocked, drawn from its inputs (see `UnderageBlockedScreen` for the wiring):
 /// the shield 40 px under the status bar, the centred heading and text, and the actions

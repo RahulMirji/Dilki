@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
+import 'package:flutter/material.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
 
 /// The caret the frames draw: 2 x 22, radius 1, Blue. It blinks every 500 ms and starts
 /// visible, so give it a new key when the text or the caret moves to restart the blink.
@@ -22,7 +23,7 @@ class _BlinkingCaretState extends State<BlinkingCaret> with SingleTickerProvider
   void initState() {
     super.initState();
     // Tests that ask for a steady caret (frame parity) get one.
-    if (!EditableText.debugDeterministicCursor) _blink.repeat();
+    if (!EditableText.debugDeterministicCursor) unawaited(_blink.repeat());
   }
 
   @override

@@ -2,14 +2,13 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/env/app_environment.dart';
+import 'package:frndu_mobile/core/network/api_client.dart';
+import 'package:frndu_mobile/core/storage/secure_store.dart';
+import 'package:frndu_mobile/features/auth/data/auth_api.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../features/auth/data/auth_api.dart';
-import '../features/auth/data/auth_models.dart';
-import '../l10n/app_localizations.dart';
-import 'env/app_environment.dart';
-import 'network/api_client.dart';
-import 'storage/secure_store.dart';
 
 /// Overridden in `main.dart` (and in tests).
 final appEnvironmentProvider = Provider<AppEnvironment>((ref) => AppEnvironment.fromDefines);
@@ -38,34 +37,44 @@ final remoteConfigProvider = FutureProvider<RemoteConfig>((ref) => ref.watch(aut
 /// The UI languages, in the order the language sheet (01.1) lists them.
 const kLanguageOrder = [Locale('hi'), Locale('en')];
 
+/// The language code the language sheet (01.1) saved, read once in `main()` before the first
+/// frame (review M-13: no async work in a provider's `build`). Null when nothing is saved.
+final savedLocaleCodeProvider = Provider<String?>((ref) => null);
+
 /// The app language: the saved choice, else the device language when the app has it, else
 /// the template language of the ARB files.
 class LocaleController extends Notifier<Locale> {
-  static const _key = 'frndu.locale';
+  /// The shared_preferences key of the saved choice.
+  static const prefsKey = 'frndu.locale';
+
+  /// Reads the saved choice for [savedLocaleCodeProvider]. A storage error counts as "nothing
+  /// saved": the app then follows the device language.
+  static Future<String?> readSaved() async {
+    try {
+      return await SharedPreferencesAsync().getString(prefsKey);
+    } on Exception {
+      return null;
+    }
+  }
 
   @override
   Locale build() {
-    _restore();
+    final saved = _supported(ref.read(savedLocaleCodeProvider));
+    if (saved != null) return saved;
     final device = WidgetsBinding.instance.platformDispatcher.locale;
     return _supported(device.languageCode) ?? const Locale('en');
   }
 
-  Locale? _supported(String code) {
+  Locale? _supported(String? code) {
     for (final l in AppLocalizations.supportedLocales) {
       if (l.languageCode == code) return l;
     }
     return null;
   }
 
-  Future<void> _restore() async {
-    final saved = await SharedPreferencesAsync().getString(_key);
-    final locale = saved == null ? null : _supported(saved);
-    if (locale != null && locale != state) state = locale;
-  }
-
   Future<void> set(Locale locale) async {
     state = locale;
-    await SharedPreferencesAsync().setString(_key, locale.languageCode);
+    await SharedPreferencesAsync().setString(prefsKey, locale.languageCode);
   }
 }
 

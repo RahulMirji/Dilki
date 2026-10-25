@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 
-import '../../../core/network/app_failure.dart';
-import '../../../core/network/json.dart';
-import 'auth_models.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 
 /// The auth and app-config endpoints of `architecture.md` §7.3 used by UI Phase 1.
 /// Every method throws an [AppFailure].

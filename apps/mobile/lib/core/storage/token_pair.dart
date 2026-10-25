@@ -1,4 +1,4 @@
-import '../network/json.dart';
+import 'package:frndu_mobile/core/network/json.dart';
 
 /// The access and refresh tokens of a signed-in device.
 class TokenPair {

@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/app_providers.dart';
-import '../../../core/routing/navigation.dart';
-import '../../../shared/widgets/dialogs/frndu_dialog.dart';
-import '../../auth/data/auth_models.dart';
-import '../../auth/phone/phone_view.dart' show ButtonUi;
-import 'gender_controller.dart';
-import 'gender_view.dart';
-import 'top_notice.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:frndu_mobile/features/onboarding/gender/gender_controller.dart';
+import 'package:frndu_mobile/features/onboarding/gender/gender_view.dart';
+import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 
 /// 04 Gender.
 class GenderScreen extends ConsumerWidget {

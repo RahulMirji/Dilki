@@ -1,11 +1,12 @@
-import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
+import 'dart:async';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../buttons/frndu_button.dart';
-import '../sheets/frndu_sheet.dart';
-import '../text/ftext.dart';
+import 'package:flutter/widgets.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:intl/intl.dart';
 
 /// Opens the date picker (06 Date-Picker). Resolves to the chosen date, or null when dismissed.
 Future<DateTime?> showDatePickerSheet(
@@ -183,7 +184,7 @@ class _WheelController {
     if (!scroll.hasClients) return;
     final to = i * DatePickerSheet.rowHeight;
     if ((scroll.offset - to).abs() < 0.5) return;
-    scroll.animateTo(to, duration: const Duration(milliseconds: 200), curve: Curves.easeOutCubic);
+    unawaited(scroll.animateTo(to, duration: const Duration(milliseconds: 200), curve: Curves.easeOutCubic));
   }
 
   void dispose() => scroll.dispose();

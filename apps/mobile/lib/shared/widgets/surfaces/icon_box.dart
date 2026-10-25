@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../icons/lucide_icon.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 /// `icon_box()`: a rounded square (default 48, radius 12, Blue Tint) with a centered icon
 /// (default 24, Blue).

@@ -1,25 +1,24 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
+import 'package:frndu_mobile/features/account/strike/strike_notice_controller.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/art/decor.dart';
+import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/art/decor.dart';
-import '../../../shared/widgets/art/icon_hero.dart';
-import '../../../shared/widgets/background/frndu_background.dart';
-import '../../../shared/widgets/buttons/frndu_button.dart';
-import '../../../shared/widgets/buttons/link_row.dart';
-import '../../../shared/widgets/feedback/inline_message.dart';
-import '../../../shared/widgets/feedback/spinner.dart';
-import '../../../shared/widgets/feedback/status_pill.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
-import '../../../shared/widgets/layout/action_area.dart';
-import '../../../shared/widgets/surfaces/kv_card.dart';
-import '../../../shared/widgets/text/ftext.dart';
-import 'data/strike_models.dart';
-import 'strike_notice_controller.dart';
 
 /// 57 Strike Notice, drawn from its state (see `StrikeNoticeScreen` for the wiring).
 /// Positions follow `s57()` of the design generator: the hero (or the blurred thumbnail) 77 px

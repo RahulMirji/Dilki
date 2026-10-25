@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import '../auth/data/auth_models.dart';
 
 /// The store listing of this platform from `GET /config` links (`store_ios` on iOS,
 /// `store_android` otherwise); null hides the controls that open it.

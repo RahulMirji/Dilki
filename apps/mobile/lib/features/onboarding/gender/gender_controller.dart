@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/app_providers.dart';
-import '../../../core/network/app_failure.dart';
-import '../../../core/session/session_controller.dart';
-import '../../auth/data/auth_models.dart';
-import 'data/gender_api.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/features/auth/data/auth_models.dart';
+import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart';
 
 class GenderState {
   const GenderState({this.selected, this.locked = false, this.busy = false, this.failed = false});

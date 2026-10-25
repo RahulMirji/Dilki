@@ -39,6 +39,7 @@ class _FakeUploads extends Mock implements UploadsApi {}
 
 /// A camera that "sees" whatever the test pushes to [faces].
 class _FakeCamera implements LiveCamera {
+  // ignore: close_sinks, the fake lives for one test and the controller holds no resources.
   final presence = StreamController<FacePresence>.broadcast();
   bool opened = false;
   int closes = 0;

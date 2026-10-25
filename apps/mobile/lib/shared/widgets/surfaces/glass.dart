@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../../../core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
 
 /// A frosted surface (`glass()` in the design generator) behind [child].
 class Glass extends StatelessWidget {

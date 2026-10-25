@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../icons/lucide_icon.dart';
-import 'decor.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/shared/widgets/art/decor.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 /// The centred hero of the system and notice screens (`hero()` in `_gen/screens_g.py`):
 /// a soft [background] ellipse (0.75 by 0.57 of [diameter], 6 px lower), a White disc of

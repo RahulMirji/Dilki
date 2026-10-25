@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_effects.dart';
-import '../../../core/theme/app_text.dart';
-import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/icons/lucide_icon.dart';
-import '../../../shared/widgets/inputs/caret.dart';
-import '../../../shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
-import '../../../shared/widgets/sheets/frndu_sheet.dart';
-import '../../../shared/widgets/text/ftext.dart';
-import 'countries.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/auth/phone/countries.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
+import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Opens the country picker (02 state Country-Picker). Resolves to the chosen country.
 Future<CountryOption?> showCountrySheet(BuildContext context, {CountryOption? selected, List<String> priority = const []}) {
