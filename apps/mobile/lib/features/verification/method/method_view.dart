@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/features/verification/verification_art.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/art/art_assets.g.dart';
 import 'package:frndu_mobile/shared/art/art_image.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
@@ -50,7 +50,7 @@ class MethodView extends StatelessWidget {
       ),
       children: [
         if (notice != null) ...[const SizedBox(height: 4), TopNoticeBanner(notice!)] else const SizedBox(height: 8),
-        const HeroArt(VerificationArt.heroVerify, height: 168),
+        const HeroArt(ArtAssets.heroVerify, height: 168),
         const SizedBox(height: 8),
         _Centered(FText(l.verifyMethodTitle, style: AppText.h2, align: TextAlign.center)),
         const SizedBox(height: 8),

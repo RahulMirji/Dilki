@@ -24,7 +24,8 @@ class HostProfileScreen extends ConsumerStatefulWidget {
 class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
   final _scroll = ScrollController();
 
-  String get _id => widget.params['id'] ?? '';
+  /// Routes to 16 always carry the host id (`pushScreen('16', params: {'id': ...})`).
+  String get _id => widget.params['id']!;
 
   @override
   void dispose() {

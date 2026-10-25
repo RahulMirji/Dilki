@@ -193,8 +193,8 @@ class _DrawerRowState extends State<DrawerRow> {
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
         onTap: item.onTap,
-        child: ColoredBox(
-          color: widget.pressed || _down ? AppColors.blueTint : const Color(0x00000000),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: widget.pressed || _down ? AppColors.blueTint : null),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: wraps ? 64 : 56),
             child: Row(
