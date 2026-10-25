@@ -231,7 +231,8 @@ class HostsEmptyState extends StatelessWidget {
           ),
           Padding(
             padding: EdgeInsets.only(top: center + 72),
-            child: Center(
+            child: Align(
+              alignment: Alignment.topCenter,
               child: SizedBox(
                 width: 300,
                 child: Column(

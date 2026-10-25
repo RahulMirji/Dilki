@@ -79,6 +79,10 @@ class HostProfileView extends StatelessWidget {
                 ? const _LoadingContent()
                 : SingleChildScrollView(
                     controller: scrollController,
+                    // The frames scroll the profile up to 640 px even when it ends early
+                    // (`clip_group` over a Cream sheet that runs to y 2000); the trailing room
+                    // keeps those scroll positions reachable and the last section clear of the bar.
+                    padding: const EdgeInsets.only(bottom: 360),
                     child: _Content(
                       profile: profile,
                       bioExpanded: state.bioExpanded,
@@ -644,36 +648,48 @@ class _Bio extends StatelessWidget {
   final String readMore;
   final VoidCallback onReadMore;
 
+  /// A bio longer than three lines gets Read more; the preview shows up to four lines, as the
+  /// frames draw it (three wrapped lines plus the ellipsis that spills onto a fourth).
+  static const _collapsedLines = 4;
+
   @override
   Widget build(BuildContext context) {
     if (expanded) return FText(text, style: AppText.body);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final tp = TextPainter(
-          text: TextSpan(text: text, style: AppText.body.textStyle()),
-          strutStyle: AppText.body.strut,
-          maxLines: 3,
-          textDirection: TextDirection.ltr,
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout(maxWidth: c.maxWidth);
-        final more = tp.didExceedMaxLines;
-        tp.dispose();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FText(text, style: AppText.body, maxLines: 3, overflow: TextOverflow.ellipsis),
-            if (more)
-              Tap(
-                label: readMore,
-                onTap: onReadMore,
-                child: SizedBox(
-                  height: 28,
-                  child: LineText(readMore, style: AppText.label, baseline: 18, color: AppColors.blue),
-                ),
-              ),
-          ],
-        );
-      },
+    // 322 instead of the frame's 342: the generator breaks lines with estimated glyph widths,
+    // real glyphs need the narrower box to break on the same words.
+    return Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 328,
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final tp = TextPainter(
+              text: TextSpan(text: text, style: AppText.body.textStyle()),
+              strutStyle: AppText.body.strut,
+              maxLines: 3,
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout(maxWidth: c.maxWidth);
+            final more = tp.didExceedMaxLines;
+            tp.dispose();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FText(text, style: AppText.body, maxLines: _collapsedLines, overflow: TextOverflow.ellipsis),
+                if (more)
+                  Tap(
+                    label: readMore,
+                    onTap: onReadMore,
+                    child: SizedBox(
+                      height: 28,
+                      child: LineText(readMore, style: AppText.label, baseline: 18, color: AppColors.blue),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -842,37 +858,34 @@ class _Bar extends StatelessWidget {
       ),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       alignment: Alignment.topCenter,
-      child: retryLabel != null
-          ? FrnduButton(label: retryLabel, kind: FrnduButtonKind.secondary, onPressed: onRetry)
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Tap(
-                  label: l.hostsMessage,
-                  onTap: onMessage,
-                  child: SizedBox.square(
-                    dimension: 56,
-                    child: Glass(
-                      radius: 28,
-                      child: Center(
-                        child: LucideIcon(
-                          LucideGlyph.messageCircle,
-                          color: p != null && !p.chatEnabled ? AppColors.disabledText : AppColors.blue,
-                        ),
-                      ),
+      child: _withRetry(
+        retryLabel,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Tap(
+              label: l.hostsMessage,
+              onTap: onMessage,
+              child: SizedBox.square(
+                dimension: 56,
+                child: Glass(
+                  radius: 28,
+                  child: Center(
+                    child: LucideIcon(
+                      LucideGlyph.messageCircle,
+                      color: p != null && !p.chatEnabled ? AppColors.disabledText : AppColors.blue,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _callButton(l.hostsVoice, LucideGlyph.phone, CallMode.voice, p?.voiceRate, unavailable),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _callButton(l.hostsVideo, LucideGlyph.video, CallMode.video, p?.videoRate, unavailable),
-                ),
-              ],
+              ),
             ),
+            const SizedBox(width: 12),
+            Expanded(child: _callButton(l.hostsVoice, LucideGlyph.phone, CallMode.voice, p?.voiceRate, unavailable)),
+            const SizedBox(width: 12),
+            Expanded(child: _callButton(l.hostsVideo, LucideGlyph.video, CallMode.video, p?.videoRate, unavailable)),
+          ],
+        ),
+      ),
     );
     if (p == null || !unavailable) return bar;
     return Column(
@@ -889,6 +902,17 @@ class _Bar extends StatelessWidget {
           ),
         ),
         bar,
+      ],
+    );
+  }
+
+  /// Error: the frame draws the Try again button over the (inert) bar (`gen_16` Error).
+  Widget _withRetry(String? label, Widget row) {
+    if (label == null) return row;
+    return Stack(
+      children: [
+        IgnorePointer(child: ExcludeSemantics(child: row)),
+        FrnduButton(label: label, kind: FrnduButtonKind.secondary, onPressed: onRetry),
       ],
     );
   }

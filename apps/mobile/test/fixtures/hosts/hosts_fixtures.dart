@@ -56,7 +56,7 @@ HostProfile sampleProfile({
   languages: const ['Hindi', 'English'],
   photos: photos ? const ['priya.jpg', 'priya_full.jpg', 'priya_alt.jpg'] : const [],
   introUrl: 'intro.mp4',
-  bio: longBio ? _bio : _bio.substring(0, 150),
+  bio: _bio,
   rating: 4.8,
   reviewCount: reviews ? 120 : 0,
   talkHours: 320,

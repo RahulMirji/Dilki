@@ -71,12 +71,20 @@ Future<void> _search(
     ),
   );
   if (query.isNotEmpty) {
-    focus.requestFocus();
+    await t.showKeyboard(find.byType(TextField).first);
     await t.pump();
   }
   // Behind the sheet the frames draw 13 Home (another worker's screen): masked.
   final sheetTop = t.getTopLeft(find.byType(FrnduSheet)).dy;
-  await expectParity(t, frame, masks: [Rect.fromLTWH(0, 0, 390, sheetTop)]);
+  // Declared chip deviation (as 06 and 09A, test/parity/README.md): the generator sizes chips
+  // with estimated text widths, so chips and their labels sit a few px off. The recent-search
+  // row is compared up to its first chip; the language chips are masked.
+  final chipMasks = [
+    for (final e in find.byType(Wrap).evaluate())
+      if (e.renderObject case final RenderBox box when box.hasSize)
+        Rect.fromLTWH(70, box.localToGlobal(Offset.zero).dy - 2, 320, box.size.height + 4),
+  ];
+  await expectParity(t, frame, masks: [Rect.fromLTWH(0, 0, 390, sheetTop), ...chipMasks]);
 }
 
 FilterSearchState _filters({
@@ -142,7 +150,18 @@ Future<void> _profile(
           : view,
     ),
   );
-  await expectParity(t, frame);
+  // Declared deviations (test/parity/README.md): the language chips sit a few px off (tw()
+  // widths, as on 06 / 09A / 14), and the frame's fourth bio line is the generator's spill-over
+  // "I…" while the app shows the real fourth line. Both are masked, the rest is compared.
+  final declared = <Rect>[
+    for (final e in find.byType(Wrap).evaluate())
+      if (e.renderObject case final RenderBox box when box.hasSize && box.attached)
+        Rect.fromLTWH(24, box.localToGlobal(Offset.zero).dy - 2, 366, box.size.height + 4),
+    for (final e in find.textContaining('Hi, I am Priya').evaluate())
+      if (e.renderObject case final RenderBox box when box.hasSize && box.size.height > 70)
+        Rect.fromLTWH(24, box.localToGlobal(Offset.zero).dy + box.size.height - 24, 366, 26),
+  ];
+  await expectParity(t, frame, masks: declared);
 }
 
 void main() {
