@@ -114,7 +114,12 @@ class OtpController extends Notifier<OtpFormState> {
   /// Verifies the code. Returns the session on success (tokens are saved), null otherwise.
   Future<SessionInfo?> verify({required bool online, required int length}) async {
     if (!canVerify(online: online, length: length)) return null;
-    state = state.copyWith(verifying: true, problem: () => null);
+    final before = state.problem;
+    // Only "wrong" and request errors end with a new attempt; a resend limit stays (M-21).
+    state = state.copyWith(
+      verifying: true,
+      problem: () => before is OtpWrong || before is OtpRequestFailed ? null : before,
+    );
     try {
       final result = await ref.read(authRepositoryProvider).verifyOtp(args.e164, state.digits);
       await ref.read(secureStoreProvider).writeTokens(result.tokens);

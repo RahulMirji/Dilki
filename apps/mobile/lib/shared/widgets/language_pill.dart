@@ -21,6 +21,7 @@ class LanguagePill extends StatelessWidget {
       button: true,
       label: semanticLabel,
       value: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

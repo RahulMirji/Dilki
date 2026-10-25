@@ -95,33 +95,34 @@ class _OtpFieldState extends State<OtpField> {
           children: [
             boxes,
             Positioned.fill(
+              // alwaysIncludeSemantics: the invisible field is the real, focusable input for
+              // screen readers (review M-03).
               child: Opacity(
                 opacity: 0,
-                child: TextField(
-                  controller: widget.controller,
-                  focusNode: widget.focusNode,
-                  enabled: !disabled,
-                  autofocus: widget.autofocus,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(widget.length),
-                  ],
-                  showCursor: false,
-                  enableInteractiveSelection: false,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  decoration: const InputDecoration(border: InputBorder.none, counterText: '', isCollapsed: true),
-                  onChanged: widget.onChanged,
-                  style: const TextStyle(color: Colors.transparent),
+                alwaysIncludeSemantics: true,
+                child: Semantics(
+                  label: widget.semanticLabel,
+                  child: TextField(
+                    controller: widget.controller,
+                    focusNode: widget.focusNode,
+                    enabled: !disabled,
+                    autofocus: widget.autofocus,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(widget.length),
+                    ],
+                    showCursor: false,
+                    enableInteractiveSelection: false,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: const InputDecoration(border: InputBorder.none, counterText: '', isCollapsed: true),
+                    onChanged: widget.onChanged,
+                    style: const TextStyle(color: Colors.transparent),
+                  ),
                 ),
-              ),
-            ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Semantics(label: widget.semanticLabel, value: digits, textField: true),
               ),
             ),
           ],

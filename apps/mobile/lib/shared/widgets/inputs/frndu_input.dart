@@ -243,6 +243,7 @@ class FrnduPickerField extends StatelessWidget {
       enabled: !disabled,
       label: semanticLabel,
       value: value,
+      onTap: disabled ? null : onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

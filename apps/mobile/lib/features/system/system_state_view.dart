@@ -150,6 +150,7 @@ class _ErrorCodePill extends StatelessWidget {
       button: true,
       label: label,
       onTapHint: copyHint,
+      onTap: onCopy,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

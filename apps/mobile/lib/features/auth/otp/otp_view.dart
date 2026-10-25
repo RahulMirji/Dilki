@@ -63,7 +63,9 @@ class OtpView extends StatelessWidget {
   });
 
   final String phoneDisplay;
-  final int length;
+
+  /// Boxes to draw; null when `GET /config` gave no OTP length (the error state, no boxes).
+  final int? length;
   final TextEditingController controller;
   final FocusNode focusNode;
   final GlobalKey titleKey;
@@ -77,7 +79,7 @@ class OtpView extends StatelessWidget {
   final VoidCallback onChangeNumber;
   final ValueChanged<String> onChanged;
   final VoidCallback onResend;
-  final VoidCallback onVerify;
+  final VoidCallback? onVerify;
   final ScrollController? scrollController;
 
   @override
@@ -138,15 +140,18 @@ class OtpView extends StatelessWidget {
           child: LinkRow(label: l.changeNumber, onTap: onChangeNumber),
         ),
         const SizedBox(height: 10),
-        OtpField(
-          length: length,
-          controller: controller,
-          focusNode: focusNode,
-          state: fieldState,
-          onChanged: onChanged,
-          semanticLabel: l.otpFieldLabel,
-          autofocus: true,
-        ),
+        if (length case final length?)
+          OtpField(
+            length: length,
+            controller: controller,
+            focusNode: focusNode,
+            state: fieldState,
+            onChanged: onChanged,
+            semanticLabel: l.otpFieldLabel,
+            autofocus: true,
+          )
+        else
+          const SizedBox(height: 56),
         const SizedBox(height: 12),
         SizedBox(
           height: 19,

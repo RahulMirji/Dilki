@@ -126,12 +126,9 @@ class _MemoryStorage extends Fake implements FlutterSecureStorage {
 
 /// The client under test, its transport, its token store and the session-expired count.
 class _Api {
-  _Api(
-    FutureOr<ResponseBody> Function(RequestOptions options) respond, {
-    SecureStore? store,
-    AppEnvironment env = _env,
-  }) : adapter = _FakeAdapter(respond),
-       store = store ?? SecureStore() {
+  _Api(FutureOr<ResponseBody> Function(RequestOptions options) respond, {SecureStore? store, AppEnvironment env = _env})
+    : adapter = _FakeAdapter(respond),
+      store = store ?? SecureStore() {
     dio = buildApiClient(
       env: env,
       store: this.store,
@@ -230,7 +227,10 @@ void main() {
     });
 
     test('an unconfigured build rejects every request with ConfigurationFailure, before the network', () async {
-      final api = _Api((o) => _json(200, {}), env: const AppEnvironment(flavor: 'prod', apiBaseUrl: ''));
+      final api = _Api(
+        (o) => _json(200, {}),
+        env: const AppEnvironment(flavor: 'prod', apiBaseUrl: ''),
+      );
       expect(await _failure(api.dio.get<Object?>('/config')), isA<ConfigurationFailure>());
       expect(api.adapter.sent, isEmpty);
     });
@@ -251,7 +251,14 @@ void main() {
       expect(refresh.authorization, isNull, reason: 'the refresh call is not authenticated');
       final calls = api.adapter.to('/me/settings').toList();
       expect(calls.map((s) => s.authorization), ['Bearer a1', 'Bearer a2']);
-      expect([calls.last.method, calls.last.data], ['POST', {'quiet': true}], reason: 'the same call again');
+      expect(
+        [calls.last.method, calls.last.data],
+        [
+          'POST',
+          {'quiet': true},
+        ],
+        reason: 'the same call again',
+      );
       await _expectTokens(api.store, ('a2', 'r2'));
       expect(api.expired, 0);
     });
@@ -363,7 +370,10 @@ void main() {
 
       expect(results.map((r) => (r.data! as Map)['n']), ['1', '2', '3', '4', '5']);
       expect(api.adapter.calls('/auth/refresh'), 1);
-      expect(api.adapter.to('/me').map((s) => s.authorization), [...List.filled(5, 'Bearer a1'), ...List.filled(5, 'Bearer a2')]);
+      expect(api.adapter.to('/me').map((s) => s.authorization), [
+        ...List.filled(5, 'Bearer a1'),
+        ...List.filled(5, 'Bearer a2'),
+      ]);
       expect(api.expired, 0);
     });
 

@@ -120,6 +120,7 @@ class _FrnduButtonState extends State<FrnduButton> {
       button: true,
       enabled: _enabled,
       label: widget.label,
+      onTap: _enabled ? widget.onPressed : null,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

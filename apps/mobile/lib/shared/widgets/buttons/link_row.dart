@@ -17,6 +17,7 @@ class LinkRow extends StatelessWidget {
     return Semantics(
       link: true,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

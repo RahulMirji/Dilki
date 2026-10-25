@@ -112,6 +112,7 @@ class _StatePickerSheetState extends State<StatePickerSheet> {
               child: Semantics(
                 button: true,
                 label: widget.closeLabel,
+                onTap: widget.onClose,
                 excludeSemantics: true,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -179,6 +180,7 @@ class _StateRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: option.label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

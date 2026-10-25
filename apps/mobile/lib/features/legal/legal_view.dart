@@ -354,6 +354,7 @@ class _LanguageSegment extends StatelessWidget {
       button: true,
       selected: active,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -493,6 +494,7 @@ class _SizeButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: semanticLabel,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

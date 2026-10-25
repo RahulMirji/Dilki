@@ -207,6 +207,7 @@ class _CountryRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: '$name, +${country.dialCode}',
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

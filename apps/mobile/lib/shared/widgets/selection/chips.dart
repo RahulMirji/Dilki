@@ -40,6 +40,7 @@ class FrnduChip extends StatelessWidget {
       selected: selected,
       enabled: enabled,
       label: label,
+      onTap: enabled ? onTap : null,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

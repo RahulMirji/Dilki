@@ -133,7 +133,11 @@ void main() {
           ),
         );
         final baseline = top + style.frameBaselineInLine;
-        expect(row, (baseline * 3 + 0.5).floor() - 1, reason: 'top $top, baseline ${(baseline * 3).toStringAsFixed(2)} device px');
+        expect(
+          row,
+          (baseline * 3 + 0.5).floor() - 1,
+          reason: 'top $top, baseline ${(baseline * 3).toStringAsFixed(2)} device px',
+        );
       }
     });
 
@@ -150,7 +154,11 @@ void main() {
             child: FText('IIII', style: style.copyWith(color: const Color(0xFF000000))),
           ),
         );
-        expect(row, (baseline * 3 + 0.5).floor() - 1, reason: 'baseline ${(baseline * 3).toStringAsFixed(2)} device px');
+        expect(
+          row,
+          (baseline * 3 + 0.5).floor() - 1,
+          reason: 'baseline ${(baseline * 3).toStringAsFixed(2)} device px',
+        );
       }
     });
   }

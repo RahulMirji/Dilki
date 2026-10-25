@@ -119,7 +119,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         resizeToAvoidBottomInset: false,
         body: OtpView(
           phoneDisplay: widget.args.display,
-          length: length ?? 6,
+          length: length,
           controller: _text,
           focusNode: _focus,
           titleKey: _titleKey,
@@ -134,7 +134,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           onChangeNumber: () => context.pop(),
           onChanged: _ctrl.edit,
           onResend: () => unawaited(_ctrl.resend()),
-          onVerify: () => length == null ? null : unawaited(_verify(length)),
+          onVerify: length == null ? null : () => unawaited(_verify(length)),
         ),
       ),
     );

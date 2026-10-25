@@ -343,6 +343,7 @@ class _AvatarBlock extends StatelessWidget {
                   button: onPhoto != null,
                   label: linkLabel,
                   value: avatar.uploading ? l.profilePhotoUploading : null,
+                  onTap: onPhoto,
                   excludeSemantics: true,
                   child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onPhoto, child: face),
                 ),
@@ -467,6 +468,7 @@ class _ReferralToggle extends StatelessWidget {
       button: true,
       expanded: open,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

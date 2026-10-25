@@ -139,6 +139,7 @@ class _LanguageRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: twoLines ? '$native, $english' : native,
+      onTap: () => onSelect(locale),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
