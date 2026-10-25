@@ -1,0 +1,124 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
+import 'package:frndu_mobile/features/hosts/data/hosts_repository.dart';
+
+sealed class ProfileLoad {
+  const ProfileLoad();
+}
+
+class ProfileLoading extends ProfileLoad {
+  const ProfileLoading();
+}
+
+class ProfileFailed extends ProfileLoad {
+  const ProfileFailed();
+}
+
+class ProfileReady extends ProfileLoad {
+  const ProfileReady(this.profile);
+  final HostProfile profile;
+}
+
+/// The toast over the call bar.
+enum ProfileToast { chatOff, lowBalance }
+
+enum CallMode { voice, video }
+
+class HostProfileState {
+  const HostProfileState({required this.load, this.bioExpanded = false, this.toast});
+
+  final ProfileLoad load;
+  final bool bioExpanded;
+  final ProfileToast? toast;
+
+  HostProfileState copyWith({ProfileLoad? load, bool? bioExpanded, ProfileToast? Function()? toast}) =>
+      HostProfileState(
+        load: load ?? this.load,
+        bioExpanded: bioExpanded ?? this.bioExpanded,
+        toast: toast == null ? this.toast : toast(),
+      );
+}
+
+/// 16 Host Profile for the host [hostId].
+class HostProfileController extends Notifier<HostProfileState> {
+  HostProfileController(this.hostId);
+
+  final String hostId;
+
+  static const toastDuration = Duration(seconds: 3);
+
+  Timer? _toastTimer;
+
+  @override
+  HostProfileState build() {
+    ref.onDispose(() => _toastTimer?.cancel());
+    unawaited(Future.microtask(load));
+    return const HostProfileState(load: ProfileLoading());
+  }
+
+  HostsRepository get _repo => ref.read(hostsRepositoryProvider);
+
+  Future<void> load() async {
+    state = state.copyWith(load: const ProfileLoading());
+    try {
+      final p = await _repo.profile(hostId);
+      if (ref.mounted) state = state.copyWith(load: ProfileReady(p));
+    } on AppFailure {
+      if (ref.mounted) state = state.copyWith(load: const ProfileFailed());
+    }
+  }
+
+  void expandBio() => state = state.copyWith(bioExpanded: true);
+
+  /// Optimistic toggle; reverted when the request fails.
+  Future<void> toggleFavorite() async {
+    final load = state.load;
+    if (load is! ProfileReady) return;
+    final next = !load.profile.favorite;
+    state = state.copyWith(load: ProfileReady(load.profile.withFavorite(next)));
+    try {
+      await _repo.setFavorite(hostId, favorite: next);
+    } on AppFailure {
+      final now = state.load;
+      if (ref.mounted && now is ProfileReady) {
+        state = state.copyWith(load: ProfileReady(now.profile.withFavorite(!next)));
+      }
+    }
+  }
+
+  void _toast(ProfileToast t) {
+    _toastTimer?.cancel();
+    state = state.copyWith(toast: () => t);
+    _toastTimer = Timer(toastDuration, () {
+      if (ref.mounted) state = state.copyWith(toast: () => null);
+    });
+  }
+
+  /// Message: returns true when chat (28) may open, else shows the chat-off toast.
+  bool message() {
+    final load = state.load;
+    if (load is! ProfileReady) return false;
+    if (load.profile.chatEnabled) return true;
+    _toast(ProfileToast.chatOff);
+    return false;
+  }
+
+  /// A call button: the screen to open, '17' (call) or '30' (recharge, after the toast);
+  /// null when the mode cannot be called.
+  String? call(CallMode mode) {
+    final load = state.load;
+    if (load is! ProfileReady) return null;
+    final p = load.profile;
+    final rate = mode == CallMode.voice ? p.voiceRate : p.videoRate;
+    if (rate == null || p.status != HostStatus.online) return null;
+    if (p.balance >= rate) return '17';
+    _toast(ProfileToast.lowBalance);
+    return '30';
+  }
+}
+
+final hostProfileControllerProvider = NotifierProvider.autoDispose
+    .family<HostProfileController, HostProfileState, String>(HostProfileController.new);

@@ -1,0 +1,201 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
+import 'package:frndu_mobile/features/shell/app_shell_view.dart';
+import 'package:frndu_mobile/features/shell/shell_controller.dart';
+import 'package:frndu_mobile/features/shell/shell_tab.dart';
+import 'package:frndu_mobile/features/shell/side_drawer_view.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
+
+/// 00 App Shell around a tab-root screen: `AppShell(tab: ShellTab.explore, child: HomeScreen())`.
+///
+/// Draws the floating bottom bar (badge from `GET /shell/summary`, hidden while the keyboard
+/// is open) and owns the 00.1 side drawer: a tab root opens it with [AppShell.openDrawer]
+/// (13 and 24 avatar) and a swipe from the left edge opens it too.
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key, required this.tab, required this.child});
+
+  final ShellTab tab;
+  final Widget child;
+
+  /// Opens the side drawer of the enclosing shell.
+  static void openDrawer(BuildContext context) => context.findAncestorStateOfType<_AppShellState>()?.openDrawer();
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderStateMixin {
+  late final AnimationController _drawer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+    reverseDuration: const Duration(milliseconds: 250),
+  );
+  Timer? _toastTimer;
+  bool _idCopied = false;
+
+  @override
+  void dispose() {
+    _toastTimer?.cancel();
+    _drawer.dispose();
+    super.dispose();
+  }
+
+  bool get _reduceMotion => MediaQuery.disableAnimationsOf(context);
+
+  void openDrawer() {
+    unawaited(ref.read(shellControllerProvider.notifier).refresh());
+    if (_reduceMotion) {
+      _drawer.value = 1;
+    } else {
+      unawaited(_drawer.forward());
+    }
+  }
+
+  Future<void> _closeDrawer() async {
+    if (_reduceMotion) {
+      _drawer.value = 0;
+    } else {
+      await _drawer.reverse();
+    }
+  }
+
+  void _onTab(ShellTab tab) {
+    if (tab == widget.tab) return;
+    context.goScreen(tab.screenId);
+  }
+
+  Future<void> _then(void Function() go) async {
+    await _closeDrawer();
+    if (mounted) go();
+  }
+
+  void _onEntry(DrawerEntry e) => unawaited(
+    _then(() => e.switchesMode ? context.goScreen(e.screenId) : unawaited(context.pushScreen<void>(e.screenId))),
+  );
+
+  Future<void> _onCopy(String id) async {
+    final l = AppLocalizations.of(context);
+    await Clipboard.setData(ClipboardData(text: id));
+    if (!mounted) return;
+    unawaited(SemanticsService.sendAnnouncement(View.of(context), l.drawerIdCopied, Directionality.of(context)));
+    _toastTimer?.cancel();
+    setState(() => _idCopied = true);
+    _toastTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _idCopied = false);
+    });
+  }
+
+  Future<void> _onLogOut() async {
+    final l = AppLocalizations.of(context);
+    final confirmed = await showFrnduDialog<bool>(
+      context,
+      builder: (ctx) => FrnduDialog(
+        title: l.drawerLogOutTitle,
+        body: l.drawerLogOutBody,
+        actions: [
+          FrnduButton(
+            label: l.drawerLogOut,
+            kind: FrnduButtonKind.destructive,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+          FrnduButton(
+            label: l.drawerCancel,
+            kind: FrnduButtonKind.ghost,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    // The router guard opens 01 once the session is gone.
+    await ref.read(signOutProvider)();
+  }
+
+  void _onDragUpdate(DragUpdateDetails d) {
+    final w = MediaQuery.sizeOf(context).width * 0.75;
+    _drawer.value = (_drawer.value + d.primaryDelta! / w).clamp(0, 1);
+  }
+
+  void _onDragEnd(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (v > 300 || (v > -300 && _drawer.value > 0.5)) {
+      openDrawer();
+    } else {
+      unawaited(_closeDrawer());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(shellControllerProvider);
+    final summary = state is ShellLoaded ? state.summary : null;
+    final version = ref.watch(appVersionProvider);
+    final host = widget.tab.isHost;
+    final base = Stack(
+      fit: StackFit.expand,
+      children: [
+        AppShellView(tab: widget.tab, unreadChats: summary?.unreadChats, onTab: _onTab, child: widget.child),
+        // Left-edge swipe opens the drawer.
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 16,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragUpdate: _onDragUpdate,
+            onHorizontalDragEnd: _onDragEnd,
+          ),
+        ),
+      ],
+    );
+    return AnimatedBuilder(
+      animation: _drawer,
+      child: base,
+      builder: (context, base) {
+        final open = _drawer.value > 0;
+        final url = summary?.avatarUrl;
+        return PopScope(
+          canPop: !open,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_closeDrawer());
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              base!,
+              if (open)
+                GestureDetector(
+                  onHorizontalDragUpdate: _onDragUpdate,
+                  onHorizontalDragEnd: _onDragEnd,
+                  child: SideDrawerView(
+                    state: state,
+                    host: host,
+                    progress: _drawer.value,
+                    version: version,
+                    avatarImage: url == null ? null : NetworkImage(url),
+                    idCopied: _idCopied,
+                    onEntry: _onEntry,
+                    onProfile: () => _onEntry(DrawerEntry.profileSettings),
+                    onPill: () => unawaited(_then(() => unawaited(context.pushScreen<void>(host ? '32' : '30')))),
+                    onCopy: (id) => unawaited(_onCopy(id)),
+                    onLogOut: () => unawaited(_onLogOut()),
+                    onClose: () => unawaited(_closeDrawer()),
+                    onRetry: () => unawaited(ref.read(shellControllerProvider.notifier).refresh()),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
