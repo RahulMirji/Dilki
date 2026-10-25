@@ -163,4 +163,6 @@ class OtpController extends Notifier<OtpFormState> {
   }
 }
 
-final otpControllerProvider = NotifierProvider.autoDispose.family<OtpController, OtpFormState, OtpArgs>(OtpController.new);
+final otpControllerProvider = NotifierProvider.autoDispose.family<OtpController, OtpFormState, OtpArgs>(
+  OtpController.new,
+);

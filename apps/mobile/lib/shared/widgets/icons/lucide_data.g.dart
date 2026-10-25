@@ -133,7 +133,10 @@ const Map<LucideGlyph, List<LucideElement>> _kLucide = {
     ),
     LucidePath('m9 12 2 2 4-4'),
   ],
-  LucideGlyph.bell: [LucidePath('M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'), LucidePath('M10.3 21a1.94 1.94 0 0 0 3.4 0')],
+  LucideGlyph.bell: [
+    LucidePath('M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'),
+    LucidePath('M10.3 21a1.94 1.94 0 0 0 3.4 0'),
+  ],
   LucideGlyph.bellOff: [
     LucidePath('M10.268 21a2 2 0 0 0 3.464 0'),
     LucidePath('M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742'),
@@ -145,7 +148,12 @@ const Map<LucideGlyph, List<LucideElement>> _kLucide = {
     LucidePath('M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'),
     LucidePath('M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'),
   ],
-  LucideGlyph.calendar: [LucideRect(3, 4, 18, 18, 2), LucidePath('M16 2v4'), LucidePath('M8 2v4'), LucidePath('M3 10h18')],
+  LucideGlyph.calendar: [
+    LucideRect(3, 4, 18, 18, 2),
+    LucidePath('M16 2v4'),
+    LucidePath('M8 2v4'),
+    LucidePath('M3 10h18'),
+  ],
   LucideGlyph.camera: [
     LucidePath('M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'),
     LucideCircle(12, 13, 3),
@@ -180,7 +188,10 @@ const Map<LucideGlyph, List<LucideElement>> _kLucide = {
     LucideCircle(12, 12, 10),
     LucidePath('m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z'),
   ],
-  LucideGlyph.copy: [LucideRect(8, 8, 14, 14, 2), LucidePath('M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2')],
+  LucideGlyph.copy: [
+    LucideRect(8, 8, 14, 14, 2),
+    LucidePath('M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'),
+  ],
   LucideGlyph.creditCard: [LucideRect(2, 5, 20, 14, 2), LucidePath('M2 10h20')],
   LucideGlyph.crop: [LucidePath('M6 2v14a2 2 0 0 0 2 2h14'), LucidePath('M18 22V8a2 2 0 0 0-2-2H2')],
   LucideGlyph.crown: [
@@ -241,7 +252,12 @@ const Map<LucideGlyph, List<LucideElement>> _kLucide = {
     LucidePath('M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'),
     LucidePath('M2 12h20'),
   ],
-  LucideGlyph.hash: [LucidePath('M4 9h16'), LucidePath('M4 15h16'), LucidePath('M10 3 8 21'), LucidePath('M16 3l-2 18')],
+  LucideGlyph.hash: [
+    LucidePath('M4 9h16'),
+    LucidePath('M4 15h16'),
+    LucidePath('M10 3 8 21'),
+    LucidePath('M16 3l-2 18'),
+  ],
   LucideGlyph.headphones: [
     LucidePath(
       'M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3',
@@ -471,7 +487,11 @@ const Map<LucideGlyph, List<LucideElement>> _kLucide = {
     LucidePath('M10 11v6'),
     LucidePath('M14 11v6'),
   ],
-  LucideGlyph.type: [LucidePath('M12 4v16'), LucidePath('M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2'), LucidePath('M9 20h6')],
+  LucideGlyph.type: [
+    LucidePath('M12 4v16'),
+    LucidePath('M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2'),
+    LucidePath('M9 20h6'),
+  ],
   LucideGlyph.upload: [
     LucidePath('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'),
     LucidePath('m17 8-5-5-5 5'),
@@ -515,7 +535,9 @@ const Map<LucideGlyph, List<LucideElement>> _kLucide = {
     LucidePath('M19.364 18.364a9 9 0 0 0 0-12.728'),
   ],
   LucideGlyph.wallet: [
-    LucidePath('M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'),
+    LucidePath(
+      'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1',
+    ),
     LucidePath('M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'),
   ],
   LucideGlyph.wifi: [

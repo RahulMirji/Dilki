@@ -64,7 +64,9 @@ class _SheetPainter extends CustomPainter {
     // The frame path runs to the bottom of the screen; extend it so overscroll never shows a gap.
     final rect = Rect.fromLTWH(0, 0, size.width, size.height + 200);
     final path = Path()
-      ..addRRect(RRect.fromRectAndCorners(rect, topLeft: const Radius.circular(24), topRight: const Radius.circular(24)));
+      ..addRRect(
+        RRect.fromRectAndCorners(rect, topLeft: const Radius.circular(24), topRight: const Radius.circular(24)),
+      );
     final shadow = AppShadows.large;
     canvas.drawPath(
       path.shift(Offset(shadow.dx, shadow.dy)),

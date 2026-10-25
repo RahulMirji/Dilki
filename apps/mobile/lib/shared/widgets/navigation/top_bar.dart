@@ -10,7 +10,14 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 /// close target at x 12 with a 44 px frosted circle and a 24 px Navy icon at x 24, an optional
 /// step progress centered at y 26, and an optional right action mirrored at x 330.
 class FrnduTopBar extends StatelessWidget {
-  const FrnduTopBar({super.key, this.leading, this.center, this.trailing, this.title, this.titleColor = AppColors.navy});
+  const FrnduTopBar({
+    super.key,
+    this.leading,
+    this.center,
+    this.trailing,
+    this.title,
+    this.titleColor = AppColors.navy,
+  });
 
   final Widget? leading;
 
@@ -103,11 +110,7 @@ class TopBarButton extends StatelessWidget {
                       )
                     : const Glass(radius: 22),
               ),
-              Positioned(
-                left: 12,
-                top: 12,
-                child: LucideIcon(glyph, color: onDark ? AppColors.white : AppColors.navy),
-              ),
+              Positioned(left: 12, top: 12, child: LucideIcon(glyph, color: onDark ? AppColors.white : AppColors.navy)),
             ],
           ),
         ),

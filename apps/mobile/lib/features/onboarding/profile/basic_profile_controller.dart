@@ -113,7 +113,8 @@ class BasicProfileState {
 
 /// Whole years from [dateOfBirth] to [today] (the age pill next to the date).
 int ageOn(DateTime dateOfBirth, DateTime today) {
-  final birthdayPassed = today.month > dateOfBirth.month || (today.month == dateOfBirth.month && today.day >= dateOfBirth.day);
+  final birthdayPassed =
+      today.month > dateOfBirth.month || (today.month == dateOfBirth.month && today.day >= dateOfBirth.day);
   return today.year - dateOfBirth.year - (birthdayPassed ? 0 : 1);
 }
 
@@ -163,7 +164,12 @@ class BasicProfileController extends Notifier<BasicProfileState> {
   void toggleLanguage(String code, {required int max}) {
     final current = state.languages;
     if (current.contains(code)) {
-      state = state.copyWith(languages: [for (final c in current) if (c != code) c]);
+      state = state.copyWith(
+        languages: [
+          for (final c in current)
+            if (c != code) c,
+        ],
+      );
     } else if (current.length < max) {
       state = state.copyWith(languages: [...current, code]);
     }
@@ -225,7 +231,9 @@ class BasicProfileController extends Notifier<BasicProfileState> {
   String? _referralToSend(ProfileOptions options) {
     final rules = options.referral;
     final code = state.referral.trim();
-    if (rules == null || !state.referralOpen || code.isEmpty || state.referralInvalid || !rules.accepts(code)) return null;
+    if (rules == null || !state.referralOpen || code.isEmpty || state.referralInvalid || !rules.accepts(code)) {
+      return null;
+    }
     return code;
   }
 

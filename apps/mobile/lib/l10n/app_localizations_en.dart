@@ -21,8 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get splashHeadline => 'Talk to someone who gets you.';
 
   @override
-  String get splashDescription =>
-      'Real conversations with real people, anytime you need a friend.';
+  String get splashDescription => 'Real conversations with real people, anytime you need a friend.';
 
   @override
   String get getStarted => 'Get Started';
@@ -53,12 +52,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get offlineBanner =>
-      'You\'re offline. Check your connection and try again.';
+  String get offlineBanner => 'You\'re offline. Check your connection and try again.';
 
   @override
-  String get genericError =>
-      'We couldn\'t connect right now. Try again in a moment.';
+  String get genericError => 'We couldn\'t connect right now. Try again in a moment.';
 
   @override
   String get phoneTitle => 'How should we reach you?';
@@ -87,8 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendCode => 'Send Verification Code';
 
   @override
-  String get phoneInvalid =>
-      'That number doesn\'t look right. Check it and try again.';
+  String get phoneInvalid => 'That number doesn\'t look right. Check it and try again.';
 
   @override
   String phoneRateLimited(String time) {
@@ -96,12 +92,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get phoneSendFailed =>
-      'We couldn\'t send the code right now. Try again in a moment.';
+  String get phoneSendFailed => 'We couldn\'t send the code right now. Try again in a moment.';
 
   @override
-  String get phoneBlocked =>
-      'This number can\'t be used. Please contact support.';
+  String get phoneBlocked => 'This number can\'t be used. Please contact support.';
 
   @override
   String get countrySheetTitle => 'Choose your country';
@@ -155,8 +149,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genderTitle => 'Choose your gender';
 
   @override
-  String get genderDescription =>
-      'This can\'t be changed later, so choose carefully.';
+  String get genderDescription => 'This can\'t be changed later, so choose carefully.';
 
   @override
   String get genderFemale => 'Female';
@@ -171,8 +164,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genderMaleDescription => 'I\'m a man';
 
   @override
-  String get genderPermanence =>
-      'Gender cannot be altered once confirmed. Choose carefully.';
+  String get genderPermanence => 'Gender cannot be altered once confirmed. Choose carefully.';
 
   @override
   String get genderLocked => 'Your gender is locked.';
@@ -211,8 +203,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleHost => 'Become a Host & Earn';
 
   @override
-  String get roleHostDescription =>
-      'Get verified and earn from your conversations.';
+  String get roleHostDescription => 'Get verified and earn from your conversations.';
 
   @override
   String get roleContinue => 'Continue';
@@ -221,29 +212,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionsTitle => 'Let\'s get you set up';
 
   @override
-  String get permissionsDescription =>
-      'We\'ll ask for three permissions so calls and updates work.';
+  String get permissionsDescription => 'We\'ll ask for three permissions so calls and updates work.';
 
   @override
   String get permissionsCamera => 'Camera';
 
   @override
-  String get permissionsCameraDescription =>
-      'So you and your host can see each other on video calls.';
+  String get permissionsCameraDescription => 'So you and your host can see each other on video calls.';
 
   @override
   String get permissionsMicrophone => 'Microphone';
 
   @override
-  String get permissionsMicrophoneDescription =>
-      'So you can talk on voice and video calls.';
+  String get permissionsMicrophoneDescription => 'So you can talk on voice and video calls.';
 
   @override
   String get permissionsNotifications => 'Notifications';
 
   @override
-  String get permissionsNotificationsDescription =>
-      'So you don\'t miss incoming calls and messages.';
+  String get permissionsNotificationsDescription => 'So you don\'t miss incoming calls and messages.';
 
   @override
   String get permissionsGrant => 'Grant Permissions';
@@ -261,15 +248,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permissionsMicrophoneOffTitle => 'Microphone access is off';
 
   @override
-  String get permissionsMicrophoneOffBody =>
-      'Turn it on in Settings to talk on calls.';
+  String get permissionsMicrophoneOffBody => 'Turn it on in Settings to talk on calls.';
 
   @override
   String get permissionsNotificationsOffTitle => 'Notifications are off';
 
   @override
-  String get permissionsNotificationsOffBody =>
-      'Turn them on in Settings so you don\'t miss calls.';
+  String get permissionsNotificationsOffBody => 'Turn them on in Settings so you don\'t miss calls.';
 
   @override
   String get permissionsOpenSettings => 'Open Settings';
@@ -279,12 +264,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String restoreDaysLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count days left',
-      one: 'Last day',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days left', one: 'Last day');
     return '$_temp0';
   }
 
@@ -312,8 +292,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'None';
 
   @override
-  String get restoreWarning =>
-      'Diamonds and earnings are lost when your account is deleted.';
+  String get restoreWarning => 'Diamonds and earnings are lost when your account is deleted.';
 
   @override
   String get restoreButton => 'Restore My Account';
@@ -325,15 +304,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreContactSupport => 'Contact Support';
 
   @override
-  String get restoreLimitReached =>
-      'You\'ve reached the restore limit. Contact support.';
+  String get restoreLimitReached => 'You\'ve reached the restore limit. Contact support.';
 
   @override
   String get livePhotoIntroTitle => 'Add a live photo';
 
   @override
-  String get livePhotoIntroBody =>
-      'Take a quick selfie so hosts know they are talking to a real person.';
+  String get livePhotoIntroBody => 'Take a quick selfie so hosts know they are talking to a real person.';
 
   @override
   String get livePhotoTipLight => 'Face the camera in good light';
@@ -357,8 +334,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get livePhotoFaceFound => 'Face found';
 
   @override
-  String get livePhotoNoFace =>
-      'We can\'t see your face. Move into the circle.';
+  String get livePhotoNoFace => 'We can\'t see your face. Move into the circle.';
 
   @override
   String get livePhotoShutter => 'Take photo';
@@ -387,8 +363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get livePhotoUploadFailed =>
-      'We couldn\'t save your photo. Try again.';
+  String get livePhotoUploadFailed => 'We couldn\'t save your photo. Try again.';
 
   @override
   String get livePhotoTryAgain => 'Try again';
@@ -431,30 +406,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String restrictedTimeLeftDays(int days, int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: ' $hours hours',
-      one: ' 1 hour',
-      zero: '',
-    );
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '1 day');
+    String _temp1 = intl.Intl.pluralLogic(hours, locale: localeName, other: ' $hours hours', one: ' 1 hour', zero: '');
     return '$_temp0$_temp1 left';
   }
 
   @override
   String restrictedTimeLeftHours(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: '$hours hours left',
-      one: '1 hour left',
-    );
+    String _temp0 = intl.Intl.pluralLogic(hours, locale: localeName, other: '$hours hours left', one: '1 hour left');
     return '$_temp0';
   }
 
@@ -499,8 +458,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can’t go online until then. Your pending earnings are on hold while we review.';
 
   @override
-  String get restrictedBannedInfo =>
-      'You can no longer use Frndu. Contact support if you think this is a mistake.';
+  String get restrictedBannedInfo => 'You can no longer use Frndu. Contact support if you think this is a mistake.';
 
   @override
   String get restrictedContactSupport => 'Contact Support';
@@ -550,8 +508,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strikeViolationImpersonation => 'Impersonation';
 
   @override
-  String get strikeConsequenceNone =>
-      'This is a warning. No action has been taken on your account.';
+  String get strikeConsequenceNone => 'This is a warning. No action has been taken on your account.';
 
   @override
   String strikeConsequenceSearch(int days) {
@@ -576,8 +533,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get strikeConsequenceSuspension =>
-      'One more strike suspends your account.';
+  String get strikeConsequenceSuspension => 'One more strike suspends your account.';
 
   @override
   String get strikeAcknowledge => 'I Understand';
@@ -608,8 +564,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get systemNoInternetTitle => 'No internet connection';
 
   @override
-  String get systemNoInternetBody =>
-      'Check your Wi-Fi or mobile data and try again.';
+  String get systemNoInternetBody => 'Check your Wi-Fi or mobile data and try again.';
 
   @override
   String get systemRetry => 'Retry';
@@ -633,10 +588,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String systemMaintenanceBackBy(DateTime time) {
-    final intl.DateFormat timeDateFormat = intl.DateFormat(
-      'h:mm a',
-      localeName,
-    );
+    final intl.DateFormat timeDateFormat = intl.DateFormat('h:mm a', localeName);
     final String timeString = timeDateFormat.format(time);
 
     return 'Back by $timeString.';
@@ -660,8 +612,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get systemForceUpdateTitle => 'Update required';
 
   @override
-  String get systemForceUpdateBody =>
-      'This version of Frndu is no longer supported. Update to keep using the app.';
+  String get systemForceUpdateBody => 'This version of Frndu is no longer supported. Update to keep using the app.';
 
   @override
   String get systemUpdateNow => 'Update Now';
@@ -679,8 +630,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get systemSoftUpdateTitle => 'A new version is ready';
 
   @override
-  String get systemSoftUpdateBody =>
-      'Update for the latest fixes and features.';
+  String get systemSoftUpdateBody => 'Update for the latest fixes and features.';
 
   @override
   String get systemSoftUpdateUpdate => 'Update';
@@ -701,22 +651,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalUpdatedTitle => 'Updated Terms';
 
   @override
-  String get legalUpdatedBanner =>
-      'We\'ve updated our Terms. Please read and accept to keep using Frndu.';
+  String get legalUpdatedBanner => 'We\'ve updated our Terms. Please read and accept to keep using Frndu.';
 
   @override
-  String get legalAgreeUpdated =>
-      'I have read and agree to the updated Terms of Service.';
+  String get legalAgreeUpdated => 'I have read and agree to the updated Terms of Service.';
 
   @override
   String get legalAcceptContinue => 'Accept & Continue';
 
   @override
   String legalVersionLine(String version, DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat(
-      'd MMM y',
-      localeName,
-    );
+    final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM y', localeName);
     final String dateString = dateDateFormat.format(date);
 
     return 'Version $version · Effective $dateString';
@@ -762,8 +707,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profilePhotoUploading => 'Uploading your photo';
 
   @override
-  String get profilePhotoRejected =>
-      'This photo can\'t be used. Try another one.';
+  String get profilePhotoRejected => 'This photo can\'t be used. Try another one.';
 
   @override
   String get profileNicknameLabel => 'Nickname';
@@ -777,12 +721,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileNicknameHint => 'Your nickname';
 
   @override
-  String get profileNicknameHelper =>
-      'Letters, numbers, spaces and underscore.';
+  String get profileNicknameHelper => 'Letters, numbers, spaces and underscore.';
 
   @override
-  String get profileNicknameRejected =>
-      'Please keep phone numbers and bad words out of your nickname.';
+  String get profileNicknameRejected => 'Please keep phone numbers and bad words out of your nickname.';
 
   @override
   String get profileDobLabel => 'Date of birth';
@@ -792,10 +734,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String profileDobValue(DateTime date) {
-    final intl.DateFormat dateDateFormat = intl.DateFormat(
-      'dd / MM / yyyy',
-      localeName,
-    );
+    final intl.DateFormat dateDateFormat = intl.DateFormat('dd / MM / yyyy', localeName);
     final String dateString = dateDateFormat.format(date);
 
     return '$dateString';
@@ -845,8 +784,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileReferralHint => 'Enter code';
 
   @override
-  String get profileReferralInvalid =>
-      'That code doesn\'t look right. You can still continue.';
+  String get profileReferralInvalid => 'That code doesn\'t look right. You can still continue.';
 
   @override
   String get profileCompleteSetup => 'Complete Setup';

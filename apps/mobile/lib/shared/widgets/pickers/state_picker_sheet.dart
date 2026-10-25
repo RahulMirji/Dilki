@@ -209,7 +209,10 @@ class _StateRow extends StatelessWidget {
             Positioned(
               right: 28,
               top: 14,
-              child: CustomPaint(size: const Size.square(24), painter: _RadioPainter(on: selected)),
+              child: CustomPaint(
+                size: const Size.square(24),
+                painter: _RadioPainter(on: selected),
+              ),
             ),
           ],
         ),

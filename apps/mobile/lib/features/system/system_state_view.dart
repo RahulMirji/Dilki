@@ -124,7 +124,10 @@ class SystemStateView extends StatelessWidget {
   /// "Back by 2:30 PM. We will retry automatically.": the time only when the config has an
   /// ETA, the promise only when it has the retry interval.
   static String? _maintenanceBody(AppLocalizations l, DateTime? eta, Duration? retryEvery) {
-    final parts = [if (eta != null) l.systemMaintenanceBackBy(eta.toLocal()), if (retryEvery != null) l.systemMaintenanceAutoRetry];
+    final parts = [
+      if (eta != null) l.systemMaintenanceBackBy(eta.toLocal()),
+      if (retryEvery != null) l.systemMaintenanceAutoRetry,
+    ];
     return parts.isEmpty ? null : parts.join(' ');
   }
 }
@@ -167,7 +170,13 @@ class _ErrorCodePill extends StatelessWidget {
                       child: BaselineBox(
                         baseline: 23,
                         style: _style,
-                        child: FText(label, style: _style, color: AppColors.slate, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        child: FText(
+                          label,
+                          style: _style,
+                          color: AppColors.slate,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 11),

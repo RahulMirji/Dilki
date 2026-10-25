@@ -106,7 +106,12 @@ class _CropPageState extends State<_CropPage> {
     setState(() => _busy = true);
     final navigator = Navigator.of(context);
     try {
-      final jpeg = await cropSquareJpeg(widget.image, source, maxDimension: widget.maxDimension, maxBytes: widget.maxBytes);
+      final jpeg = await cropSquareJpeg(
+        widget.image,
+        source,
+        maxDimension: widget.maxDimension,
+        maxBytes: widget.maxBytes,
+      );
       navigator.pop(CropUsed(jpeg));
     } on Object {
       navigator.pop(const CropFailed());
@@ -232,7 +237,12 @@ class _CropViewState extends State<CropView> {
 
   Rect get _source {
     final w = _geometry!.window;
-    return Rect.fromLTWH((w.left - _offset.dx) / _scale, (w.top - _offset.dy) / _scale, w.width / _scale, w.height / _scale);
+    return Rect.fromLTWH(
+      (w.left - _offset.dx) / _scale,
+      (w.top - _offset.dy) / _scale,
+      w.width / _scale,
+      w.height / _scale,
+    );
   }
 
   @override
@@ -288,7 +298,11 @@ class _CropViewState extends State<CropView> {
             bottom: 0,
             child: ActionArea(
               children: [
-                FrnduButton(label: widget.labels.usePhoto, loading: widget.busy, onPressed: () => widget.onUse(_source)),
+                FrnduButton(
+                  label: widget.labels.usePhoto,
+                  loading: widget.busy,
+                  onPressed: () => widget.onUse(_source),
+                ),
                 FrnduButton(
                   label: widget.labels.chooseAnother,
                   kind: FrnduButtonKind.ghostWhite,
@@ -304,7 +318,13 @@ class _CropViewState extends State<CropView> {
 }
 
 class _CropPainter extends CustomPainter {
-  _CropPainter({required this.image, required this.scale, required this.offset, required this.area, required this.window});
+  _CropPainter({
+    required this.image,
+    required this.scale,
+    required this.offset,
+    required this.area,
+    required this.window,
+  });
 
   final ui.Image image;
   final double scale;
@@ -374,7 +394,12 @@ const List<int> _jpegQualities = [90, 80, 70, 60, 50, 40];
 /// Renders the [source] square of [image] at most [maxDimension] px wide (never larger than the
 /// source pixels) and encodes it as a baseline JPEG of at most [maxBytes] (metadata-free: nothing
 /// of the original file is copied). Throws an [AppFailure] when no quality fits.
-Future<Uint8List> cropSquareJpeg(ui.Image image, Rect source, {required int maxDimension, required int maxBytes}) async {
+Future<Uint8List> cropSquareJpeg(
+  ui.Image image,
+  Rect source, {
+  required int maxDimension,
+  required int maxBytes,
+}) async {
   final n = math.max(1, math.min(maxDimension, source.width.floor()));
   final recorder = ui.PictureRecorder();
   Canvas(recorder).drawImageRect(
@@ -443,16 +468,202 @@ class _JpegWriter {
   }
 
   static const _zigzag = <int>[
-    0, 1, 5, 6, 14, 15, 27, 28, 2, 4, 7, 13, 16, 26, 29, 42, 3, 8, 12, 17, 25, 30, 41, 43, 9, 11, 18, 24, 31, 40, 44, 53, //
-    10, 19, 23, 32, 39, 45, 52, 54, 20, 22, 33, 38, 46, 51, 55, 60, 21, 34, 37, 47, 50, 56, 59, 61, 35, 36, 48, 49, 57, 58, 62, 63,
+    0,
+    1,
+    5,
+    6,
+    14,
+    15,
+    27,
+    28,
+    2,
+    4,
+    7,
+    13,
+    16,
+    26,
+    29,
+    42,
+    3,
+    8,
+    12,
+    17,
+    25,
+    30,
+    41,
+    43,
+    9,
+    11,
+    18,
+    24,
+    31,
+    40,
+    44,
+    53, //
+    10,
+    19,
+    23,
+    32,
+    39,
+    45,
+    52,
+    54,
+    20,
+    22,
+    33,
+    38,
+    46,
+    51,
+    55,
+    60,
+    21,
+    34,
+    37,
+    47,
+    50,
+    56,
+    59,
+    61,
+    35,
+    36,
+    48,
+    49,
+    57,
+    58,
+    62,
+    63,
   ];
   static const _yQuant = <int>[
-    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, //
-    18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
+    16,
+    11,
+    10,
+    16,
+    24,
+    40,
+    51,
+    61,
+    12,
+    12,
+    14,
+    19,
+    26,
+    58,
+    60,
+    55,
+    14,
+    13,
+    16,
+    24,
+    40,
+    57,
+    69,
+    56,
+    14,
+    17,
+    22,
+    29,
+    51,
+    87,
+    80,
+    62, //
+    18,
+    22,
+    37,
+    56,
+    68,
+    109,
+    103,
+    77,
+    24,
+    35,
+    55,
+    64,
+    81,
+    104,
+    113,
+    92,
+    49,
+    64,
+    78,
+    87,
+    103,
+    121,
+    120,
+    101,
+    72,
+    92,
+    95,
+    98,
+    112,
+    100,
+    103,
+    99,
   ];
   static const _uvQuant = <int>[
-    17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99, //
-    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
+    17,
+    18,
+    24,
+    47,
+    99,
+    99,
+    99,
+    99,
+    18,
+    21,
+    26,
+    66,
+    99,
+    99,
+    99,
+    99,
+    24,
+    26,
+    56,
+    99,
+    99,
+    99,
+    99,
+    99,
+    47,
+    66,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99, //
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
+    99,
   ];
   static const _aasf = <double>[1.0, 1.387039845, 1.306562965, 1.175875602, 1.0, 0.785694958, 0.541196100, 0.275899379];
 

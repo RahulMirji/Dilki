@@ -18,8 +18,10 @@ Future<T?> showFrnduDialog<T>(BuildContext context, {required WidgetBuilder buil
     barrierColor: AppColors.scrim,
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (context, animation, secondaryAnimation) => builder(context),
-    transitionBuilder: (context, animation, secondaryAnimation, child) =>
-        FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child),
+    transitionBuilder: (context, animation, secondaryAnimation, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      child: child,
+    ),
   );
 }
 

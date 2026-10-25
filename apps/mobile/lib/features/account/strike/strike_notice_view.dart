@@ -52,7 +52,10 @@ class StrikeNoticeView extends StatelessWidget {
     if (s is StrikeLoading || s is StrikeCleared) {
       return FrnduBackground(
         child: Center(
-          child: Semantics(label: l.strikeLoading, child: const FrnduSpinner(color: AppColors.blue)),
+          child: Semantics(
+            label: l.strikeLoading,
+            child: const FrnduSpinner(color: AppColors.blue),
+          ),
         ),
       );
     }
@@ -142,7 +145,10 @@ class _Notice extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        _centered(FText(consequence, style: AppText.body, align: TextAlign.center), maxWidth: _consequenceWidth),
+        _centered(
+          FText(consequence, style: AppText.body, align: TextAlign.center),
+          maxWidth: _consequenceWidth,
+        ),
         if (state.ackFailed) ...[
           const SizedBox(height: 16),
           Center(child: InlineMessage(message: l.genericError, shrinkWrap: true)),
@@ -157,7 +163,10 @@ class _Notice extends StatelessWidget {
   static const double _consequenceWidth = 310;
 
   static Widget _centered(Widget text, {double maxWidth = 320}) => Center(
-    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: text),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: text,
+    ),
   );
 }
 
@@ -213,7 +222,11 @@ class _FlaggedThumbnail extends StatelessWidget {
               decoration: BoxDecoration(color: AppColors.navy.withValues(alpha: 0.25), borderRadius: _radius),
               child: const SizedBox.square(dimension: _size),
             ),
-            const Positioned(left: 40, top: 40, child: LucideIcon(LucideGlyph.eyeOff, size: 32, color: AppColors.white)),
+            const Positioned(
+              left: 40,
+              top: 40,
+              child: LucideIcon(LucideGlyph.eyeOff, size: 32, color: AppColors.white),
+            ),
           ],
         ),
       ),

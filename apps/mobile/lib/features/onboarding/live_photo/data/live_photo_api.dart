@@ -54,7 +54,11 @@ class LivePhotoUploader {
   /// Returns the final status (ready or rejected). [onProgress] gets the share of the bytes
   /// sent, 0 to 1.
   Future<UploadStatus> upload(Uint8List jpeg, {required void Function(double) onProgress}) async {
-    final ticket = await _uploads.sign(purpose: UploadPurpose.livePhoto, contentType: UploadMediaType.jpeg, size: jpeg.length);
+    final ticket = await _uploads.sign(
+      purpose: UploadPurpose.livePhoto,
+      contentType: UploadMediaType.jpeg,
+      size: jpeg.length,
+    );
     try {
       await _storage.request<void>(
         ticket.url,

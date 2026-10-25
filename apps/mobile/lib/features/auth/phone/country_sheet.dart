@@ -11,7 +11,11 @@ import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Opens the country picker (02 state Country-Picker). Resolves to the chosen country.
-Future<CountryOption?> showCountrySheet(BuildContext context, {CountryOption? selected, List<String> priority = const []}) {
+Future<CountryOption?> showCountrySheet(
+  BuildContext context, {
+  CountryOption? selected,
+  List<String> priority = const [],
+}) {
   return showFrnduSheet<CountryOption>(
     context,
     builder: (_) => CountrySheet(selected: selected, priority: priority),
@@ -84,7 +88,11 @@ class _CountrySheetState extends State<CountrySheet> {
                   itemExtent: 56,
                   itemBuilder: (context, i) {
                     final c = countries[i];
-                    return _CountryRow(country: c, selected: c == widget.selected, onTap: () => Navigator.of(context).pop(c));
+                    return _CountryRow(
+                      country: c,
+                      selected: c == widget.selected,
+                      onTap: () => Navigator.of(context).pop(c),
+                    );
                   },
                 ),
               ),
@@ -237,7 +245,8 @@ class _CountryRow extends StatelessWidget {
                   child: FText('+${country.dialCode}', style: AppText.body, maxLines: 1),
                 ),
               ),
-              if (selected) const Positioned(right: 24, top: 16, child: LucideIcon(LucideGlyph.check, color: AppColors.blue)),
+              if (selected)
+                const Positioned(right: 24, top: 16, child: LucideIcon(LucideGlyph.check, color: AppColors.blue)),
             ],
           ),
         ),

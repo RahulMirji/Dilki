@@ -101,7 +101,11 @@ class _CannedAdapter implements HttpClientAdapter {
   final paths = <String>[];
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     paths.add('${options.method} ${options.path}');
     return ResponseBody.fromString(
       jsonEncode(body),
@@ -128,11 +132,15 @@ void main() {
       expect(r.referenceId, 'MOD-55120');
       expect(r.restrictedAt, DateTime.utc(2026, 10, 10, 4));
       expect(r.suspendedUntil, DateTime.utc(2026, 10, 17, 4));
-      final host = Restriction.fromSession(_session(_sessionJson(status: 'SUSPENDED', role: 'HOST', restriction: _restrictionJson())));
+      final host = Restriction.fromSession(
+        _session(_sessionJson(status: 'SUSPENDED', role: 'HOST', restriction: _restrictionJson())),
+      );
       expect(host.kind, RestrictionKind.suspendedHost);
     });
     test('a ban has no end date', () {
-      final r = Restriction.fromSession(_session(_sessionJson(status: 'BANNED', restriction: _restrictionJson(suspended: false))));
+      final r = Restriction.fromSession(
+        _session(_sessionJson(status: 'BANNED', restriction: _restrictionJson(suspended: false))),
+      );
       expect(r.kind, RestrictionKind.banned);
       expect(r.suspendedUntil, isNull);
     });
@@ -170,7 +178,10 @@ void main() {
   group('56 controller', () {
     test('the three frames come from the session; no usable details is the error state', () {
       expect(_container(session: _suspended).read(accountRestrictedControllerProvider), isA<RestrictedReady>());
-      expect(_container(session: _session(_sessionJson(status: 'BANNED'))).read(accountRestrictedControllerProvider), isA<RestrictedError>());
+      expect(
+        _container(session: _session(_sessionJson(status: 'BANNED'))).read(accountRestrictedControllerProvider),
+        isA<RestrictedError>(),
+      );
       expect(_container().read(accountRestrictedControllerProvider), isA<RestrictedError>());
     });
     test('refresh: a lifted restriction hands over the new session', () async {
@@ -225,17 +236,25 @@ void main() {
       expect(_strike.thumbnailUrl, isNull);
 
       PendingStrike read(Map<String, Object?> j) => PendingStrike.fromJson(Json(j));
-      expect(read(_strikeJson(level: 'WARNING', number: null, limit: null, consequence: {'code': 'NONE'})).level, isA<StrikeWarning>());
-      final last = read(_strikeJson(level: 'FINAL_WARNING', number: null, limit: null, consequence: {'code': 'SUSPENSION_NEXT'}));
+      expect(
+        read(_strikeJson(level: 'WARNING', number: null, limit: null, consequence: {'code': 'NONE'})).level,
+        isA<StrikeWarning>(),
+      );
+      final last = read(
+        _strikeJson(level: 'FINAL_WARNING', number: null, limit: null, consequence: {'code': 'SUSPENSION_NEXT'}),
+      );
       expect(last.level, isA<FinalStrikeWarning>());
       expect(last.consequence, isA<SuspensionNext>());
-      final second = read(_strikeJson(number: 2, consequence: {'code': 'VISIBILITY_REDUCED', 'days': 7}, thumbnail: 'https://cdn/x.png'));
+      final second = read(
+        _strikeJson(number: 2, consequence: {'code': 'VISIBILITY_REDUCED', 'days': 7}, thumbnail: 'https://cdn/x.png'),
+      );
       expect(second.consequence, isA<LessVisible>().having((c) => c.days, 'days', 7));
       expect(second.thumbnailUrl, 'https://cdn/x.png');
       expect(read(_strikeJson(thumbnail: '')).thumbnailUrl, isNull);
     });
     test('a missing or unknown required field is a ContractFailure, never a default', () {
-      void bad(Map<String, Object?> j) => expect(() => PendingStrike.fromJson(Json(j)), throwsA(isA<ContractFailure>()));
+      void bad(Map<String, Object?> j) =>
+          expect(() => PendingStrike.fromJson(Json(j)), throwsA(isA<ContractFailure>()));
       bad(_strikeJson(violation: null));
       bad(_strikeJson(violation: 'SPAM'));
       bad(_strikeJson(number: null));
@@ -256,7 +275,10 @@ void main() {
       final ack = _CannedAdapter({'session': _sessionJson()});
       expect((await StrikeApi(dio(ack)).acknowledge('STR 1/2')).strikePending, isFalse);
       expect(ack.paths, ['POST /strikes/STR%201%2F2/ack']);
-      expect(StrikeApi(dio(_CannedAdapter({'strike': _strikeJson(violation: null)}))).pending(), throwsA(isA<ContractFailure>()));
+      expect(
+        StrikeApi(dio(_CannedAdapter({'strike': _strikeJson(violation: null)}))).pending(),
+        throwsA(isA<ContractFailure>()),
+      );
     });
   });
 
@@ -295,7 +317,10 @@ void main() {
       final auth = _FakeAuthApi();
       when(strikes.pending).thenAnswer((_) async => null);
       when(auth.getSession).thenAnswer((_) async => _active);
-      expect(await settled(started(strikes, auth: auth)), isA<StrikeCleared>().having((s) => s.session, 'session', _active));
+      expect(
+        await settled(started(strikes, auth: auth)),
+        isA<StrikeCleared>().having((s) => s.session, 'session', _active),
+      );
       when(auth.getSession).thenAnswer((_) async => _session(_sessionJson(strikePending: true)));
       expect(await settled(started(strikes, auth: auth)), isA<StrikeLoadFailed>());
     });
@@ -307,7 +332,10 @@ void main() {
       await settled(c);
       final ctrl = c.read(strikeNoticeControllerProvider.notifier);
       final next = ctrl.acknowledge();
-      expect(c.read(strikeNoticeControllerProvider), isA<StrikeShown>().having((s) => s.acknowledging, 'acknowledging', true));
+      expect(
+        c.read(strikeNoticeControllerProvider),
+        isA<StrikeShown>().having((s) => s.acknowledging, 'acknowledging', true),
+      );
       expect(await ctrl.acknowledge(), isNull, reason: 'a second tap while acknowledging does nothing');
       expect(await next, _active);
       verify(() => strikes.acknowledge('STR-1001')).called(1);
@@ -340,7 +368,12 @@ void main() {
   });
 
   group('screens', () {
-    const noLinks = RemoteConfig(minSupportedVersion: '1.0.0', maintenance: Maintenance(active: false), features: {}, otpLength: 6);
+    const noLinks = RemoteConfig(
+      minSupportedVersion: '1.0.0',
+      maintenance: Maintenance(active: false),
+      features: {},
+      otpLength: 6,
+    );
 
     Future<GoRouter> pumpScreen(WidgetTester t, String location, List<dynamic> overrides) async {
       final router = GoRouter(

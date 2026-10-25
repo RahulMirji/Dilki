@@ -47,7 +47,9 @@ class SystemCheckController extends Notifier<SystemCheckState> {
   }
 }
 
-final systemCheckProvider = NotifierProvider.autoDispose<SystemCheckController, SystemCheckState>(SystemCheckController.new);
+final systemCheckProvider = NotifierProvider.autoDispose<SystemCheckController, SystemCheckState>(
+  SystemCheckController.new,
+);
 
 /// Opens where the launch checks point, as 01 Splash does (the welcome, or a screen by ID),
 /// then offers the soft update when it is due.

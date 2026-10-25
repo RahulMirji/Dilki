@@ -89,7 +89,9 @@ class LegalView extends StatelessWidget {
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
             FrnduTopBar(
-              leading: blocking ? null : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+              leading: blocking
+                  ? null
+                  : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
               title: title,
             ),
             _ProgressLine(progress: progress),
@@ -194,7 +196,10 @@ class LegalView extends StatelessWidget {
     }
     if (blocking) return _AcceptPanel(agreed: agreed, accepting: accepting, onAgree: onAgree, onAccept: onAccept);
     if (open == null) return const SizedBox.shrink();
-    return ActionArea(cover: AppColors.cream, children: [LinkRow(label: l.legalOpenInBrowser, onTap: open)]);
+    return ActionArea(
+      cover: AppColors.cream,
+      children: [LinkRow(label: l.legalOpenInBrowser, onTap: open)],
+    );
   }
 }
 
@@ -251,7 +256,8 @@ class _DocumentHeader extends StatelessWidget {
 
   static final double _titleBottom = 26 - AppText.h2.baselineInLine + AppText.h2.lineHeight;
   static final double _metaBaseline = 52 - _titleBottom;
-  static final double _metaBottom = _titleBottom + _metaBaseline - AppText.caption.baselineInLine + AppText.caption.lineHeight;
+  static final double _metaBottom =
+      _titleBottom + _metaBaseline - AppText.caption.baselineInLine + AppText.caption.lineHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -354,7 +360,14 @@ class _LanguageSegment extends StatelessWidget {
         onTap: onTap,
         child: Stack(
           children: [
-            if (active) const Positioned(left: 0, right: 0, top: 8, height: 32, child: CustomPaint(painter: _ActiveSegmentPainter())),
+            if (active)
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 8,
+                height: 32,
+                child: CustomPaint(painter: _ActiveSegmentPainter()),
+              ),
             Positioned(
               left: 0,
               right: 0,

@@ -113,15 +113,20 @@ class LivePhotoView extends StatelessWidget {
         width: 136,
         height: 136,
         child: ClipOval(
-          child: ColoredBox(
-            color: AppColors.blueTint,
-            child: example == null ? null : _Photo(example),
-          ),
+          child: ColoredBox(color: AppColors.blueTint, child: example == null ? null : _Photo(example)),
         ),
       ),
       Positioned(left: cx + 45, top: top + 237, child: const _CameraBadge()),
-      Positioned(left: cx - 77, top: top + 121, child: const Sparks(color: AppColors.blue)),
-      Positioned(left: cx + 85, top: top + 113, child: const Sparks(color: AppColors.coral, flip: true)),
+      Positioned(
+        left: cx - 77,
+        top: top + 121,
+        child: const Sparks(color: AppColors.blue),
+      ),
+      Positioned(
+        left: cx + 85,
+        top: top + 113,
+        child: const Sparks(color: AppColors.coral, flip: true),
+      ),
       Positioned(
         left: 24,
         right: 24,
@@ -129,7 +134,10 @@ class LivePhotoView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(header: true, child: FText(l.livePhotoIntroTitle, style: AppText.h2, align: TextAlign.center)),
+            Semantics(
+              header: true,
+              child: FText(l.livePhotoIntroTitle, style: AppText.h2, align: TextAlign.center),
+            ),
             const SizedBox(height: 8),
             Center(
               child: ConstrainedBox(
@@ -195,7 +203,10 @@ class LivePhotoView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(header: true, child: FText(title, style: AppText.h2, align: TextAlign.center)),
+            Semantics(
+              header: true,
+              child: FText(title, style: AppText.h2, align: TextAlign.center),
+            ),
             const SizedBox(height: 4),
             FText(sub, style: AppText.body, align: TextAlign.center),
           ],
@@ -211,7 +222,12 @@ class LivePhotoView extends StatelessWidget {
         ),
       ),
       if (live && face == FacePresence.found)
-        Positioned(left: 0, right: 0, top: top + 465, child: Center(child: _FaceFoundPill(label: l.livePhotoFaceFound))),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: top + 465,
+          child: Center(child: _FaceFoundPill(label: l.livePhotoFaceFound)),
+        ),
       if (noFace)
         Positioned(
           left: 24,
@@ -231,7 +247,9 @@ class LivePhotoView extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: padding.bottom + 44,
-          child: Center(child: _Shutter(enabled: shutterEnabled, onTap: onShutter, label: l.livePhotoShutter)),
+          child: Center(
+            child: _Shutter(enabled: shutterEnabled, onTap: onShutter, label: l.livePhotoShutter),
+          ),
         ),
       if (actions != null) Positioned(left: 0, right: 0, bottom: 0, child: actions),
     ];

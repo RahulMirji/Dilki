@@ -241,7 +241,10 @@ class CountryFlagBox extends StatelessWidget {
       child: Stack(
         children: [
           if (isoCode != null)
-            CountryFlag.fromCountryCode(isoCode!, theme: const ImageTheme(width: 24, height: 16, shape: RoundedRectangle(3)))
+            CountryFlag.fromCountryCode(
+              isoCode!,
+              theme: const ImageTheme(width: 24, height: 16, shape: RoundedRectangle(3)),
+            )
           else
             Container(
               decoration: BoxDecoration(color: AppColors.skeleton, borderRadius: BorderRadius.circular(3)),
@@ -288,7 +291,9 @@ class NationalNumberFormatter extends TextInputFormatter {
     var digits = digitsOf(newValue.text);
     if (digits.length > maxDigits) digits = digits.substring(0, maxDigits);
     final formatted = format(digits);
-    final cursorDigits = digitsOf(newValue.text.substring(0, newValue.selection.end.clamp(0, newValue.text.length))).length;
+    final cursorDigits = digitsOf(
+      newValue.text.substring(0, newValue.selection.end.clamp(0, newValue.text.length)),
+    ).length;
     var offset = 0;
     var seen = 0;
     while (offset < formatted.length && seen < cursorDigits) {

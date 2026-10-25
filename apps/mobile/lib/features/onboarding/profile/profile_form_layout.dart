@@ -56,7 +56,10 @@ class ProfileFormLayout extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [...children, if (keyboardOpen) SizedBox(height: box.maxHeight)],
+                      children: [
+                        ...children,
+                        if (keyboardOpen) SizedBox(height: box.maxHeight),
+                      ],
                     ),
                   ),
                 ),

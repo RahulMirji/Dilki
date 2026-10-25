@@ -56,7 +56,11 @@ class CloudPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.cream);
     final blur = Paint()
-      ..imageFilter = ui.ImageFilter.blur(sigmaX: AppShadows.blurXl, sigmaY: AppShadows.blurXl, tileMode: TileMode.decal);
+      ..imageFilter = ui.ImageFilter.blur(
+        sigmaX: AppShadows.blurXl,
+        sigmaY: AppShadows.blurXl,
+        tileMode: TileMode.decal,
+      );
 
     canvas.save();
     canvas.translate(size.width - 390, 0);

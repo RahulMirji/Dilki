@@ -92,7 +92,11 @@ class _Adapter implements HttpClientAdapter {
   final bodies = <List<int>>[];
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     requests.add(options);
     final body = <int>[];
     if (requestStream != null) {
@@ -163,7 +167,10 @@ void main() {
         'pending_withdrawals': {'amount': 1400, 'currency': 'INR', 'display': '₹ 1,400'},
       });
       expect(d.deleteAt, DateTime.utc(2026, 10, 21, 12));
-      expect([d.daysLeft, d.diamondBalance, d.approvedHost, d.pendingWithdrawals, d.canRestore], [12, 1250, true, '₹ 1,400', true]);
+      expect(
+        [d.daysLeft, d.diamondBalance, d.approvedHost, d.pendingWithdrawals, d.canRestore],
+        [12, 1250, true, '₹ 1,400', true],
+      );
       expect(_deletion.pendingWithdrawals, isNull, reason: 'null means nothing pending');
     });
 
@@ -174,18 +181,26 @@ void main() {
       }
       expect(() => AccountDeletion.fromJson({..._deletionJson, 'days_left': 0}), throwsA(isA<ContractFailure>()));
       expect(
-        () => AccountDeletion.fromJson({..._deletionJson, 'pending_withdrawals': {'amount': 1400}}),
+        () => AccountDeletion.fromJson({
+          ..._deletionJson,
+          'pending_withdrawals': {'amount': 1400},
+        }),
         throwsA(isA<ContractFailure>()),
       );
     });
 
     test('AccountApi: GET /account/deletion and POST /account/restore with the next session', () async {
-      final adapter = _Adapter((o) => o.path.endsWith('/account/deletion') ? _json(_deletionJson) : _json({'session': _sessionJson}));
+      final adapter = _Adapter(
+        (o) => o.path.endsWith('/account/deletion') ? _json(_deletionJson) : _json({'session': _sessionJson}),
+      );
       final dio = Dio(BaseOptions(baseUrl: 'http://api.test/v1'))..httpClientAdapter = adapter;
       final api = AccountApi(dio);
       expect((await api.getDeletion()).daysLeft, 12);
       expect((await api.restore()).onboardingStep, OnboardingStep.permissions);
-      expect(adapter.requests.map((r) => '${r.method} ${r.uri.path}'), ['GET /v1/account/deletion', 'POST /v1/account/restore']);
+      expect(adapter.requests.map((r) => '${r.method} ${r.uri.path}'), [
+        'GET /v1/account/deletion',
+        'POST /v1/account/restore',
+      ]);
     });
   });
 
@@ -258,9 +273,12 @@ void main() {
         headers: {'Content-Type': 'image/jpeg'},
         expiresIn: Duration(seconds: 600),
       );
-      when(() => uploads.sign(purpose: UploadPurpose.livePhoto, contentType: UploadMediaType.jpeg, size: 4))
-          .thenAnswer((_) async => ticket);
-      when(() => uploads.complete('upl_1')).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
+      when(
+        () => uploads.sign(purpose: UploadPurpose.livePhoto, contentType: UploadMediaType.jpeg, size: 4),
+      ).thenAnswer((_) async => ticket);
+      when(
+        () => uploads.complete('upl_1'),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
       var polls = 0;
       when(() => uploads.status('upl_1')).thenAnswer(
         (_) async => ++polls < 2 ? const UploadStatus(uploadId: 'upl_1', state: UploadState.processing) : _ready,
@@ -287,7 +305,10 @@ void main() {
       final api = LivePhotoApi(Dio(BaseOptions(baseUrl: 'http://api.test/v1'))..httpClientAdapter = adapter);
       expect((await api.submit('upl_1')).onboardingStep, OnboardingStep.permissions);
       expect((await api.skip()).onboardingStep, OnboardingStep.permissions);
-      expect(adapter.requests.map((r) => '${r.method} ${r.uri.path}'), ['POST /v1/users/live-photo', 'POST /v1/users/live-photo/skip']);
+      expect(adapter.requests.map((r) => '${r.method} ${r.uri.path}'), [
+        'POST /v1/users/live-photo',
+        'POST /v1/users/live-photo/skip',
+      ]);
       expect(jsonDecode(utf8.decode(adapter.bodies.first)), {'upload_id': 'upl_1'});
     });
   });
@@ -355,7 +376,11 @@ void main() {
       expect(permission.settingsOpened, 1);
       permission.next = CameraAccess.granted;
       await ctrl(c).resumed();
-      expect([state(c).cameraBlocked, state(c).cameraReady], [false, true], reason: 'allowed in the settings: the camera opens');
+      expect(
+        [state(c).cameraBlocked, state(c).cameraReady],
+        [false, true],
+        reason: 'allowed in the settings: the camera opens',
+      );
     });
 
     test('capture, review, back and retake; the camera is released in the background', () async {
@@ -365,7 +390,11 @@ void main() {
       expect([state(c).step, state(c).photo, camera.opened], [LivePhotoStep.review, isNotNull, false]);
 
       expect(await ctrl(c).back(), isFalse);
-      expect([state(c).step, camera.opened, state(c).photo], [LivePhotoStep.camera, true, null], reason: 'Review back: camera');
+      expect(
+        [state(c).step, camera.opened, state(c).photo],
+        [LivePhotoStep.camera, true, null],
+        reason: 'Review back: camera',
+      );
       await ctrl(c).paused();
       expect([state(c).cameraReady, camera.opened], [false, false]);
       await ctrl(c).resumed();
@@ -395,7 +424,12 @@ void main() {
       await ctrl(c).capture();
       expect(await ctrl(c).save(), same(_nextSession));
       expect(progress, contains(0.6));
-      verify(() => uploader.upload(any(that: equals([0xff, 0xd8, 0xff, 0xd9])), onProgress: any(named: 'onProgress'))).called(1);
+      verify(
+        () => uploader.upload(
+          any(that: equals([0xff, 0xd8, 0xff, 0xd9])),
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).called(1);
     });
 
     test('a rejected photo or a failed request shows Upload-Failed; Try again sends it again', () async {
@@ -492,7 +526,9 @@ void main() {
         t,
         const UnderageBlockedScreen(),
         overrides: [
-          remoteConfigProvider.overrideWith((ref) async => _config(links: {'age_verification': 'https://help.test/age'})),
+          remoteConfigProvider.overrideWith(
+            (ref) async => _config(links: {'age_verification': 'https://help.test/age'}),
+          ),
         ],
       );
       expect(find.byWidgetPredicate((w) => w is PopScope && !w.canPop), findsOneWidget, reason: 'no back');
@@ -502,7 +538,11 @@ void main() {
     });
 
     testWidgets('06.1 without an age verification link hides Contact Support', (t) async {
-      await pumpFrame(t, const UnderageBlockedScreen(), overrides: [remoteConfigProvider.overrideWith((ref) async => _config())]);
+      await pumpFrame(
+        t,
+        const UnderageBlockedScreen(),
+        overrides: [remoteConfigProvider.overrideWith((ref) async => _config())],
+      );
       expect(find.text(en.underageReadPolicy), findsOneWidget);
       expect(find.text(en.underageContactSupport), findsNothing);
     });
@@ -530,7 +570,12 @@ void main() {
       addTearDown(c.dispose);
       c.read(sessionProvider.notifier).set(_nextSession);
 
-      await t.pumpWidget(UncontrolledProviderScope(container: c, child: MaterialApp.router(routerConfig: router)));
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('sign-out')));
       await t.pumpAndSettle();

@@ -173,7 +173,9 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
       dayLabel: l.profileDatePickerDay,
       monthLabel: l.profileDatePickerMonth,
       yearLabel: l.profileDatePickerYear,
-      initial: ref.read(basicProfileControllerProvider).dateOfBirth ?? DateTime(today.year - options.minAge, today.month, today.day),
+      initial:
+          ref.read(basicProfileControllerProvider).dateOfBirth ??
+          DateTime(today.year - options.minAge, today.month, today.day),
       first: DateTime(today.year - options.maxAge, today.month, today.day),
       last: today,
     );
@@ -297,9 +299,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
             nicknameKey: _nicknameKey,
             nicknameCount: nicknameLength(s.nickname),
             nicknameMax: options?.nicknameMaxLength,
-            nicknameFormatters: [
-              if (options != null) LengthLimitingTextInputFormatter(options.nicknameMaxLength),
-            ],
+            nicknameFormatters: [if (options != null) LengthLimitingTextInputFormatter(options.nicknameMaxLength)],
             nicknameError: _nicknameError(l, s.nicknameProblem),
             dateOfBirth: dob == null ? null : l.profileDobValue(dob),
             age: dob == null ? null : ageOn(dob, _today),

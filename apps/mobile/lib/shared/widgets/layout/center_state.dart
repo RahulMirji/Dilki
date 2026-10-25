@@ -66,7 +66,11 @@ class CenterState extends StatelessWidget {
                   container: true,
                   child: Column(
                     children: [
-                      if (title != null) Semantics(header: true, child: FText(title, style: AppText.h2, align: TextAlign.center)),
+                      if (title != null)
+                        Semantics(
+                          header: true,
+                          child: FText(title, style: AppText.h2, align: TextAlign.center),
+                        ),
                       if (title != null && body != null) const SizedBox(height: 8),
                       if (body != null) FText(body, style: AppText.body, align: TextAlign.center),
                       if (extra != null) ...[const SizedBox(height: 24), extra],

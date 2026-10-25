@@ -158,7 +158,8 @@ class FrameDiff {
   };
 
   @override
-  String toString() => '$frame: ${(ratio * 100).toStringAsFixed(2)}% differ, mean ${meanDelta.toStringAsFixed(2)}, p99 $p99Delta';
+  String toString() =>
+      '$frame: ${(ratio * 100).toStringAsFixed(2)}% differ, mean ${meanDelta.toStringAsFixed(2)}, p99 $p99Delta';
 }
 
 /// Per-pixel tolerance: differences up to this (out of 255, largest channel) are rendering
@@ -228,7 +229,13 @@ Future<FrameDiff?> compareWithDesign(WidgetTester tester, String frame, {List<Re
     }
   }
   _out('diff', frame).writeAsBytesSync(img.encodePng(diff));
-  final result = FrameDiff(frame: frame, compared: compared, differing: differing, meanDelta: sum / compared, p99Delta: p99);
+  final result = FrameDiff(
+    frame: frame,
+    compared: compared,
+    differing: differing,
+    meanDelta: sum / compared,
+    p99Delta: p99,
+  );
   final report = File('build/parity/report.jsonl')..parent.createSync(recursive: true);
   report.writeAsStringSync('${jsonEncode(result.toJson())}\n', mode: FileMode.append);
   return result;

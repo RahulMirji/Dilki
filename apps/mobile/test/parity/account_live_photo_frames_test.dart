@@ -121,7 +121,13 @@ void main() {
     );
     testWidgets(
       'Restore-Limit-Reached',
-      (t) => restore(t, '03A_Account-Restore_Restore-Limit-Reached', limitReached: true, restoreEnabled: false, scroll: 150),
+      (t) => restore(
+        t,
+        '03A_Account-Restore_Restore-Limit-Reached',
+        limitReached: true,
+        restoreEnabled: false,
+        scroll: 150,
+      ),
     );
     testWidgets(
       'Error',
@@ -206,10 +212,7 @@ void main() {
       (t) => live(t, '06A_Live-Photo_No-Face', view(LivePhotoStep.camera, face: FacePresence.missing)),
     );
     testWidgets('Review', (t) => live(t, '06A_Live-Photo_Review', view(LivePhotoStep.review)));
-    testWidgets(
-      'Uploading',
-      (t) => live(t, '06A_Live-Photo_Uploading', view(LivePhotoStep.uploading, progress: 0.6)),
-    );
+    testWidgets('Uploading', (t) => live(t, '06A_Live-Photo_Uploading', view(LivePhotoStep.uploading, progress: 0.6)));
     testWidgets('Upload-Failed', (t) => live(t, '06A_Live-Photo_Upload-Failed', view(LivePhotoStep.failed)));
     testWidgets(
       'Permission-Denied',

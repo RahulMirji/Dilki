@@ -22,7 +22,8 @@ import '../support/frame_harness.dart';
 
 // Test fixtures (sample data lives only under test/): the documents the frames draw, as
 // GET /legal/{type} would send them, and the 64 values of the frames.
-LegalDocument _doc(String name) => LegalDocument.fromJson(jsonDecode(File('test/fixtures/legal/$name.json').readAsStringSync()));
+LegalDocument _doc(String name) =>
+    LegalDocument.fromJson(jsonDecode(File('test/fixtures/legal/$name.json').readAsStringSync()));
 final _terms = _doc('terms_en');
 final _termsHindi = _doc('terms_hi');
 final _privacy = _doc('privacy_en');
@@ -101,7 +102,10 @@ void main() {
 
     testWidgets('No-Internet', (t) => center(t, '64_System-States_No-Internet', const NoInternetUi()));
     testWidgets('Retrying', (t) => center(t, '64_System-States_Retrying', const NoInternetUi(retrying: true)));
-    testWidgets('Server-Error', (t) => center(t, '64_System-States_Server-Error', const ServerErrorUi(code: _errorCode)));
+    testWidgets(
+      'Server-Error',
+      (t) => center(t, '64_System-States_Server-Error', const ServerErrorUi(code: _errorCode)),
+    );
     testWidgets(
       'Maintenance',
       (t) => center(
@@ -111,7 +115,10 @@ void main() {
       ),
     );
     testWidgets('Force-Update', (t) => center(t, '64_System-States_Force-Update', const ForceUpdateUi()));
-    testWidgets('Region-Unavailable', (t) => center(t, '64_System-States_Region-Unavailable', const RegionUnavailableUi()));
+    testWidgets(
+      'Region-Unavailable',
+      (t) => center(t, '64_System-States_Region-Unavailable', const RegionUnavailableUi()),
+    );
 
     testWidgets('Soft-Update-Sheet', (t) async {
       await pumpFrame(

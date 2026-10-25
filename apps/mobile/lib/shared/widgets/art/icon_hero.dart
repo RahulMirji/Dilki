@@ -36,16 +36,26 @@ class IconHero extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Positioned(left: r - rx, top: r + 6 - ry, child: SoftBlob(rx: rx, ry: ry, color: background)),
+            Positioned(
+              left: r - rx,
+              top: r + 6 - ry,
+              child: SoftBlob(rx: rx, ry: ry, color: background),
+            ),
             Positioned.fill(
-              child: DecoratedBox(decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle)),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
+              ),
             ),
             Positioned(
               left: r - iconSize / 2,
               top: r - iconSize / 2,
               child: LucideIcon(glyph, size: iconSize, color: color),
             ),
-            Positioned(left: r + r - 2, top: -10, child: const Sparks(color: AppColors.coral)),
+            Positioned(
+              left: r + r - 2,
+              top: -10,
+              child: const Sparks(color: AppColors.coral),
+            ),
           ],
         ),
       ),

@@ -130,7 +130,13 @@ void paintSvgShadow(Canvas canvas, RRect rrect, SvgShadow shadow, {SvgGradient? 
 void paintGlass(Canvas canvas, RRect rrect, {bool shadow = true, double? opacity, bool edge = true}) {
   final rect = rrect.outerRect;
   if (shadow) {
-    paintSvgShadow(canvas, rrect, AppShadows.card, alphaFrom: opacity == null ? AppGradients.glass : null, alpha: opacity ?? 1);
+    paintSvgShadow(
+      canvas,
+      rrect,
+      AppShadows.card,
+      alphaFrom: opacity == null ? AppGradients.glass : null,
+      alpha: opacity ?? 1,
+    );
   }
   final fill = Paint();
   if (opacity == null) {

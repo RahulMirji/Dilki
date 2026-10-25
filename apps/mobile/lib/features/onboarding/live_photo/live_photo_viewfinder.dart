@@ -40,7 +40,11 @@ class LivePhotoViewfinder extends StatelessWidget {
                 child: ColoredBox(color: AppColors.blueTint, child: content ?? const SizedBox.expand()),
               ),
             ),
-            Positioned.fill(child: CustomPaint(painter: _FrontPainter(captured: captured, noFace: noFace))),
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _FrontPainter(captured: captured, noFace: noFace),
+              ),
+            ),
             if (noFace)
               const Positioned(
                 left: _c - 28,
@@ -132,7 +136,9 @@ class _FrontPainter extends CustomPainter {
           ..color = AppColors.white,
       );
     }
-    if (noFace) canvas.drawCircle(c, LivePhotoViewfinder.radius, Paint()..color = AppColors.navy.withValues(alpha: 0.08));
+    if (noFace) {
+      canvas.drawCircle(c, LivePhotoViewfinder.radius, Paint()..color = AppColors.navy.withValues(alpha: 0.08));
+    }
   }
 
   @override

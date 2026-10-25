@@ -187,12 +187,14 @@ class LivePhotoController extends Notifier<LivePhotoState> {
     if (photo == null || state.step == LivePhotoStep.uploading) return null;
     state = state.copyWith(step: LivePhotoStep.uploading, progress: 0);
     try {
-      final status = await ref.read(livePhotoUploaderProvider).upload(
-        photo,
-        onProgress: (sent) {
-          if (ref.mounted) state = state.copyWith(progress: sent);
-        },
-      );
+      final status = await ref
+          .read(livePhotoUploaderProvider)
+          .upload(
+            photo,
+            onProgress: (sent) {
+              if (ref.mounted) state = state.copyWith(progress: sent);
+            },
+          );
       if (status.state == UploadState.ready) return await ref.read(livePhotoApiProvider).submit(status.uploadId);
     } on AppFailure {
       // Shown below, like a rejected photo.

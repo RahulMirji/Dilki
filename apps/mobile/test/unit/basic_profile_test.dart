@@ -112,13 +112,21 @@ void main() {
       expect(_options.referral!.accepts('FRN123'), isTrue);
       expect(_options.referral!.accepts('FRN12'), isFalse);
       expect(_options.avatar!.maxDimension, 1080);
-      final bare = ProfileOptions.fromJson(_optionsJson()..remove('referral')..remove('avatar'));
+      final bare = ProfileOptions.fromJson(
+        _optionsJson()
+          ..remove('referral')
+          ..remove('avatar'),
+      );
       expect(bare.referral, isNull);
       expect(bare.avatar, isNull);
     });
     test('a missing required block or a broken item is a ContractFailure, never a default', () {
       for (final key in ['nickname', 'date_of_birth', 'languages', 'states']) {
-        expect(() => ProfileOptions.fromJson(_optionsJson()..remove(key)), throwsA(isA<ContractFailure>()), reason: key);
+        expect(
+          () => ProfileOptions.fromJson(_optionsJson()..remove(key)),
+          throwsA(isA<ContractFailure>()),
+          reason: key,
+        );
       }
       final noName = _optionsJson();
       ((noName['states']! as List).first as Map).remove('name');
@@ -133,7 +141,12 @@ void main() {
         stateCode: 'KA',
         languageCodes: const ['hi', 'en'],
       );
-      expect(base.toJson(), {'nickname': 'Aarav_22', 'date_of_birth': '1998-03-02', 'state': 'KA', 'languages': ['hi', 'en']});
+      expect(base.toJson(), {
+        'nickname': 'Aarav_22',
+        'date_of_birth': '1998-03-02',
+        'state': 'KA',
+        'languages': ['hi', 'en'],
+      });
       final full = ProfileSubmission(
         nickname: 'A',
         dateOfBirth: DateTime(1998, 3, 2),
@@ -153,11 +166,31 @@ void main() {
         'headers': {'Content-Type': 'image/jpeg'},
         'expires_in': 600,
       });
-      expect([t.uploadId, t.method, t.headers, t.expiresIn], ['upl_1', 'PUT', {'Content-Type': 'image/jpeg'}, const Duration(minutes: 10)]);
-      expect(() => UploadTicket.fromJson({'upload_id': 'u', 'url': 'x', 'method': 'PUT', 'headers': {'a': 1}, 'expires_in': 1}), throwsA(isA<ContractFailure>()));
+      expect(
+        [t.uploadId, t.method, t.headers, t.expiresIn],
+        [
+          'upl_1',
+          'PUT',
+          {'Content-Type': 'image/jpeg'},
+          const Duration(minutes: 10),
+        ],
+      );
+      expect(
+        () => UploadTicket.fromJson({
+          'upload_id': 'u',
+          'url': 'x',
+          'method': 'PUT',
+          'headers': {'a': 1},
+          'expires_in': 1,
+        }),
+        throwsA(isA<ContractFailure>()),
+      );
       final ready = UploadStatus.fromJson({'upload_id': 'upl_1', 'status': 'READY', 'url': 'https://cdn/x'});
       expect([ready.state, ready.url, ready.rejectReason], [UploadState.ready, 'https://cdn/x', null]);
-      expect(UploadStatus.fromJson({'upload_id': 'u', 'status': 'REJECTED', 'reject_reason': 'MODERATION'}).rejectReason, 'MODERATION');
+      expect(
+        UploadStatus.fromJson({'upload_id': 'u', 'status': 'REJECTED', 'reject_reason': 'MODERATION'}).rejectReason,
+        'MODERATION',
+      );
       expect(() => UploadStatus.fromJson({'upload_id': 'u', 'status': 'DONE'}), throwsA(isA<ContractFailure>()));
     });
   });
@@ -204,7 +237,9 @@ void main() {
       final api = _FakeProfileApi();
       final c = _container(api: api);
       _ctrl(c).editNickname('Aarav 98765');
-      when(() => api.checkNickname('Aarav 98765')).thenThrow(const ApiFailure(status: 400, code: 'PROFILE_NICKNAME_REJECTED'));
+      when(
+        () => api.checkNickname('Aarav 98765'),
+      ).thenThrow(const ApiFailure(status: 400, code: 'PROFILE_NICKNAME_REJECTED'));
       await _ctrl(c).checkNickname();
       expect(_state(c).nicknameProblem, NicknameProblem.rejected);
       _fill(c);
@@ -330,21 +365,38 @@ void main() {
     test('ready, rejected, and a failed upload keeps the photo it had', () async {
       final uploader = _FakeUploader();
       final c = _container(uploader: uploader);
-      when(() => uploader.upload(purpose: UploadPurpose.avatar, bytes: any(named: 'bytes'), contentType: UploadMediaType.jpeg))
-          .thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.ready));
+      when(
+        () => uploader.upload(
+          purpose: UploadPurpose.avatar,
+          bytes: any(named: 'bytes'),
+          contentType: UploadMediaType.jpeg,
+        ),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.ready));
       await _ctrl(c).uploadAvatar(_jpeg);
       final ready = _state(c).avatar;
       expect(ready, isA<AvatarReady>());
       expect((ready as AvatarReady).uploadId, 'upl_1');
 
-      when(() => uploader.upload(purpose: any(named: 'purpose'), bytes: any(named: 'bytes'), contentType: any(named: 'contentType')))
-          .thenThrow(const NetworkFailure());
+      when(
+        () => uploader.upload(
+          purpose: any(named: 'purpose'),
+          bytes: any(named: 'bytes'),
+          contentType: any(named: 'contentType'),
+        ),
+      ).thenThrow(const NetworkFailure());
       await _ctrl(c).uploadAvatar(Uint8List.fromList([1, 2, 3]));
       expect(_state(c).avatar, same(ready));
       expect(_state(c).failed, isTrue);
 
-      when(() => uploader.upload(purpose: any(named: 'purpose'), bytes: any(named: 'bytes'), contentType: any(named: 'contentType')))
-          .thenAnswer((_) async => const UploadStatus(uploadId: 'upl_2', state: UploadState.rejected, rejectReason: 'MODERATION'));
+      when(
+        () => uploader.upload(
+          purpose: any(named: 'purpose'),
+          bytes: any(named: 'bytes'),
+          contentType: any(named: 'contentType'),
+        ),
+      ).thenAnswer(
+        (_) async => const UploadStatus(uploadId: 'upl_2', state: UploadState.rejected, rejectReason: 'MODERATION'),
+      );
       await _ctrl(c).uploadAvatar(_jpeg);
       expect(_state(c).avatar, isA<AvatarRejected>());
       expect(_state(c).failed, isFalse);
@@ -356,8 +408,13 @@ void main() {
       final c = _container(api: api, uploader: uploader);
       _fill(c);
       final verdict = Completer<UploadStatus>();
-      when(() => uploader.upload(purpose: any(named: 'purpose'), bytes: any(named: 'bytes'), contentType: any(named: 'contentType')))
-          .thenAnswer((_) => verdict.future);
+      when(
+        () => uploader.upload(
+          purpose: any(named: 'purpose'),
+          bytes: any(named: 'bytes'),
+          contentType: any(named: 'contentType'),
+        ),
+      ).thenAnswer((_) => verdict.future);
       final upload = _ctrl(c).uploadAvatar(_jpeg);
       expect(_state(c).avatar, isA<AvatarUploading>());
       expect(_ctrl(c).canSave(options: _options, online: true), isFalse);
@@ -372,8 +429,13 @@ void main() {
     test('removing the photo during an upload drops the upload\'s result', () async {
       final uploader = _FakeUploader();
       final c = _container(uploader: uploader);
-      when(() => uploader.upload(purpose: any(named: 'purpose'), bytes: any(named: 'bytes'), contentType: any(named: 'contentType')))
-          .thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.ready));
+      when(
+        () => uploader.upload(
+          purpose: any(named: 'purpose'),
+          bytes: any(named: 'bytes'),
+          contentType: any(named: 'contentType'),
+        ),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.ready));
       final upload = _ctrl(c).uploadAvatar(_jpeg);
       _ctrl(c).removeAvatar();
       await upload;
@@ -385,18 +447,21 @@ void main() {
     test('sign, send, complete, then poll until the server has a verdict', () async {
       final api = _FakeUploadsApi();
       final waits = <Duration>[];
-      when(() => api.sign(purpose: UploadPurpose.avatar, contentType: UploadMediaType.jpeg, size: 4)).thenAnswer((_) async => _ticket);
+      when(
+        () => api.sign(purpose: UploadPurpose.avatar, contentType: UploadMediaType.jpeg, size: 4),
+      ).thenAnswer((_) async => _ticket);
       when(() => api.send(_ticket, _jpeg)).thenAnswer((_) async {});
-      when(() => api.complete('upl_1')).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
+      when(
+        () => api.complete('upl_1'),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
       var polls = 0;
       when(() => api.status('upl_1')).thenAnswer(
         (_) async => UploadStatus(uploadId: 'upl_1', state: ++polls < 3 ? UploadState.processing : UploadState.ready),
       );
-      final result = await Uploader(api, wait: (d) async => waits.add(d)).upload(
-        purpose: UploadPurpose.avatar,
-        bytes: _jpeg,
-        contentType: UploadMediaType.jpeg,
-      );
+      final result = await Uploader(
+        api,
+        wait: (d) async => waits.add(d),
+      ).upload(purpose: UploadPurpose.avatar, bytes: _jpeg, contentType: UploadMediaType.jpeg);
       expect(result.state, UploadState.ready);
       expect(polls, 3);
       expect(waits, Uploader.pollDelays.take(3));
@@ -409,17 +474,32 @@ void main() {
 
     test('a verdict at complete needs no polling; a scan that never ends is a failure', () async {
       final api = _FakeUploadsApi();
-      when(() => api.sign(purpose: any(named: 'purpose'), contentType: any(named: 'contentType'), size: any(named: 'size')))
-          .thenAnswer((_) async => _ticket);
+      when(
+        () => api.sign(
+          purpose: any(named: 'purpose'),
+          contentType: any(named: 'contentType'),
+          size: any(named: 'size'),
+        ),
+      ).thenAnswer((_) async => _ticket);
       when(() => api.send(any(), any())).thenAnswer((_) async {});
-      when(() => api.complete(any())).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.rejected));
+      when(
+        () => api.complete(any()),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.rejected));
       final uploader = Uploader(api, wait: (_) async {});
-      final rejected = await uploader.upload(purpose: UploadPurpose.livePhoto, bytes: _jpeg, contentType: UploadMediaType.jpeg);
+      final rejected = await uploader.upload(
+        purpose: UploadPurpose.livePhoto,
+        bytes: _jpeg,
+        contentType: UploadMediaType.jpeg,
+      );
       expect(rejected.state, UploadState.rejected);
       verifyNever(() => api.status(any()));
 
-      when(() => api.complete(any())).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
-      when(() => api.status(any())).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
+      when(
+        () => api.complete(any()),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
+      when(
+        () => api.status(any()),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.processing));
       await expectLater(
         uploader.upload(purpose: UploadPurpose.avatar, bytes: _jpeg, contentType: UploadMediaType.jpeg),
         throwsA(isA<UnexpectedFailure>()),
@@ -452,7 +532,8 @@ void main() {
         for (var x = 0; x < w; x++) {
           final p = decoded.getPixel(x, y);
           final i = (y * w + x) * 4;
-          error += (p.r - rgba[i]).abs().toInt() + (p.g - rgba[i + 1]).abs().toInt() + (p.b - rgba[i + 2]).abs().toInt();
+          error +=
+              (p.r - rgba[i]).abs().toInt() + (p.g - rgba[i + 1]).abs().toInt() + (p.b - rgba[i + 2]).abs().toInt();
         }
       }
       expect(error / (w * h * 3), lessThan(6), reason: 'mean channel error');
@@ -463,10 +544,20 @@ void main() {
       await tester.runAsync(() async {
         final image = await decodePhoto(File('test/fixtures/photos/rohan.jpg').readAsBytesSync());
         addTearDown(image.dispose);
-        final small = await cropSquareJpeg(image, const Rect.fromLTWH(20, 30, 200, 200), maxDimension: 1080, maxBytes: 500000);
+        final small = await cropSquareJpeg(
+          image,
+          const Rect.fromLTWH(20, 30, 200, 200),
+          maxDimension: 1080,
+          maxBytes: 500000,
+        );
         final a = img.decodeJpg(small)!;
         expect([a.width, a.height], [200, 200]);
-        final capped = await cropSquareJpeg(image, const Rect.fromLTWH(0, 0, 300, 300), maxDimension: 120, maxBytes: 500000);
+        final capped = await cropSquareJpeg(
+          image,
+          const Rect.fromLTWH(0, 0, 300, 300),
+          maxDimension: 120,
+          maxBytes: 500000,
+        );
         final b = img.decodeJpg(capped)!;
         expect([b.width, b.height], [120, 120]);
         await expectLater(
@@ -476,8 +567,12 @@ void main() {
       });
     });
 
-    testWidgets('the crop window opens covering the photo area and hands back the window in image pixels', (tester) async {
-      final image = (await tester.runAsync<ui.Image>(() => decodePhoto(File('test/fixtures/photos/crop_placeholder.png').readAsBytesSync())))!;
+    testWidgets('the crop window opens covering the photo area and hands back the window in image pixels', (
+      tester,
+    ) async {
+      final image = (await tester.runAsync<ui.Image>(
+        () => decodePhoto(File('test/fixtures/photos/crop_placeholder.png').readAsBytesSync()),
+      ))!;
       addTearDown(image.dispose);
       Rect? used;
       await tester.pumpWidget(

@@ -36,10 +36,11 @@ class FrnduCheckbox extends StatelessWidget {
               dimension: 24,
               child: checked
                   ? const DecoratedBox(
-                      decoration: BoxDecoration(color: AppColors.blue, borderRadius: BorderRadius.all(Radius.circular(8))),
-                      child: Center(
-                        child: LucideIcon(LucideGlyph.check, size: 16, color: AppColors.white),
+                      decoration: BoxDecoration(
+                        color: AppColors.blue,
+                        borderRadius: BorderRadius.all(Radius.circular(8)),
                       ),
+                      child: Center(child: LucideIcon(LucideGlyph.check, size: 16, color: AppColors.white)),
                     )
                   : const CustomPaint(painter: _UncheckedPainter()),
             ),

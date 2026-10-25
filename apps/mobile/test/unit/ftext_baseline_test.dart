@@ -106,7 +106,11 @@ void main() {
           }
         }
         image.dispose();
-        expect(lastInked, (baseline * 3 + 0.5).floor() - 1, reason: 'baseline ${(baseline * 3).toStringAsFixed(2)} device px');
+        expect(
+          lastInked,
+          (baseline * 3 + 0.5).floor() - 1,
+          reason: 'baseline ${(baseline * 3).toStringAsFixed(2)} device px',
+        );
       }
     });
   }

@@ -54,7 +54,10 @@ class _SystemStateScreenState extends ConsumerState<SystemStateScreen> {
   bool _isCurrent(StartupDecision decision) {
     final reason = widget.params['reason'];
     final rest = {...widget.params}..remove('reason');
-    return decision is OpenScreen && decision.screenId == '64' && decision.reason == reason && mapEquals(decision.params, rest);
+    return decision is OpenScreen &&
+        decision.screenId == '64' &&
+        decision.reason == reason &&
+        mapEquals(decision.params, rest);
   }
 
   Future<void> _recheck() async {

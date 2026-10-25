@@ -30,7 +30,8 @@ class OpenScreen extends StartupDecision {
       other is OpenScreen && other.screenId == screenId && other.reason == reason && mapEquals(other.params, params);
 
   @override
-  int get hashCode => Object.hash(screenId, reason, Object.hashAllUnordered(params.entries.map((e) => Object.hash(e.key, e.value))));
+  int get hashCode =>
+      Object.hash(screenId, reason, Object.hashAllUnordered(params.entries.map((e) => Object.hash(e.key, e.value))));
 
   @override
   String toString() => 'OpenScreen($screenId, $reason${params.isEmpty ? '' : ', $params'})';

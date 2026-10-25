@@ -13,8 +13,10 @@ class Sparks extends StatelessWidget {
   final double scale;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.zero, painter: SparksPainter(color: color, flip: flip, scale: scale));
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.zero,
+    painter: SparksPainter(color: color, flip: flip, scale: scale),
+  );
 }
 
 class SparksPainter extends CustomPainter {
@@ -46,7 +48,14 @@ class SparksPainter extends CustomPainter {
 /// (degrees, around its center). The widget is 2 * rx by 2 * ry; position it by its
 /// center minus the radii.
 class SoftBlob extends StatelessWidget {
-  const SoftBlob({super.key, required this.rx, required this.ry, required this.color, this.opacity = 1, this.rotation = 0});
+  const SoftBlob({
+    super.key,
+    required this.rx,
+    required this.ry,
+    required this.color,
+    this.opacity = 1,
+    this.rotation = 0,
+  });
 
   final double rx;
   final double ry;
@@ -57,7 +66,10 @@ class SoftBlob extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size(rx * 2, ry * 2),
-    painter: _SoftBlobPainter(color: color.withValues(alpha: color.a * opacity), rotation: rotation),
+    painter: _SoftBlobPainter(
+      color: color.withValues(alpha: color.a * opacity),
+      rotation: rotation,
+    ),
   );
 }
 

@@ -22,7 +22,10 @@ Future<void> main() async {
   );
 
   const env = AppEnvironment.fromDefines;
-  assert(env.isConfigured, 'No API base URL. Run with --dart-define-from-file=env/dev.json (see apps/mobile/README.md).');
+  assert(
+    env.isConfigured,
+    'No API base URL. Run with --dart-define-from-file=env/dev.json (see apps/mobile/README.md).',
+  );
   final info = await PackageInfo.fromPlatform();
   final savedLocale = await LocaleController.readSaved();
 

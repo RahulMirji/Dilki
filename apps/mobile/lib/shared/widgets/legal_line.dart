@@ -56,7 +56,11 @@ class _LegalLineState extends State<LegalLine> {
       if (m.start > last) spans.add(TextSpan(text: widget.template.substring(last, m.start)));
       final isTerms = m.group(0) == LegalLine.termsToken;
       spans.add(
-        TextSpan(text: isTerms ? widget.termsLabel : widget.privacyLabel, style: link, recognizer: isTerms ? _terms : _privacy),
+        TextSpan(
+          text: isTerms ? widget.termsLabel : widget.privacyLabel,
+          style: link,
+          recognizer: isTerms ? _terms : _privacy,
+        ),
       );
       last = m.end;
     }

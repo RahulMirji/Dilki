@@ -33,9 +33,7 @@ Future<void> _cacheThumbnail(WidgetTester tester) => tester.runAsync(() {
   final loaded = Completer<void>();
   _thumbnail
       .resolve(ImageConfiguration.empty)
-      .addListener(
-        ImageStreamListener((_, _) => loaded.complete(), onError: (Object e, _) => loaded.completeError(e)),
-      );
+      .addListener(ImageStreamListener((_, _) => loaded.complete(), onError: (Object e, _) => loaded.completeError(e)));
   return loaded.future;
 });
 
@@ -62,28 +60,32 @@ Widget _restricted(RestrictionKind kind) => _scaffold(
   ),
 );
 
-Widget _strike(StrikeLevel level, StrikeConsequence consequence, {bool thumbnail = false, bool acknowledging = false}) =>
-    _scaffold(
-      StrikeNoticeView(
-        state: StrikeShown(
-          PendingStrike(
-            id: 'STR-1',
-            level: level,
-            violation: StrikeViolation.inappropriateContent,
-            callAt: _callAt,
-            expiresAt: _expiresAt,
-            consequence: consequence,
-            thumbnailUrl: thumbnail ? 'https://cdn.example/flagged.png' : null,
-          ),
-          acknowledging: acknowledging,
-        ),
-        thumbnail: thumbnail ? _thumbnail : null,
-        onAcknowledge: _noop,
-        onGuidelines: _noop,
-        onAppeal: _noop,
-        onRetry: _noop,
+Widget _strike(
+  StrikeLevel level,
+  StrikeConsequence consequence, {
+  bool thumbnail = false,
+  bool acknowledging = false,
+}) => _scaffold(
+  StrikeNoticeView(
+    state: StrikeShown(
+      PendingStrike(
+        id: 'STR-1',
+        level: level,
+        violation: StrikeViolation.inappropriateContent,
+        callAt: _callAt,
+        expiresAt: _expiresAt,
+        consequence: consequence,
+        thumbnailUrl: thumbnail ? 'https://cdn.example/flagged.png' : null,
       ),
-    );
+      acknowledging: acknowledging,
+    ),
+    thumbnail: thumbnail ? _thumbnail : null,
+    onAcknowledge: _noop,
+    onGuidelines: _noop,
+    onAppeal: _noop,
+    onRetry: _noop,
+  ),
+);
 
 void main() {
   group('56 Account Restricted', () {

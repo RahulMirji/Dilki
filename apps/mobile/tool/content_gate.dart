@@ -62,11 +62,15 @@ void main() {
     for (final m in _visibleText.allMatches(source)) {
       if (commented(m.start)) continue;
       final literal = m.group(2)!.replaceAll(_interpolation, '');
-      if (_word.hasMatch(literal)) problems.add('$path:${lineOf(m.start)}: visible text literal "${m.group(2)}" (use the ARB files)');
+      if (_word.hasMatch(literal)) {
+        problems.add('$path:${lineOf(m.start)}: visible text literal "${m.group(2)}" (use the ARB files)');
+      }
     }
     for (final m in _fallback.allMatches(source)) {
       if (commented(m.start)) continue;
-      problems.add('$path:${lineOf(m.start)}: fallback to a literal "${m.group(2)}" (missing data must not be replaced)');
+      problems.add(
+        '$path:${lineOf(m.start)}: fallback to a literal "${m.group(2)}" (missing data must not be replaced)',
+      );
     }
     for (final m in _defaultArg.allMatches(source)) {
       if (commented(m.start) || !_word.hasMatch(m.group(2)!.replaceAll(_interpolation, ''))) continue;
@@ -105,7 +109,9 @@ List<String> _assetProblems() {
     for (final line in pubspec.skip(start + 1)) {
       final entry = RegExp(r'^\s+-\s+(.+?)\s*$').firstMatch(line);
       if (entry == null) break;
-      if (entry.group(1) != 'assets/art/') problems.add('pubspec.yaml: bundles ${entry.group(1)} (only assets/art/ may be bundled)');
+      if (entry.group(1) != 'assets/art/') {
+        problems.add('pubspec.yaml: bundles ${entry.group(1)} (only assets/art/ may be bundled)');
+      }
     }
   }
 

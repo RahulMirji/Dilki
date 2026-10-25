@@ -13,7 +13,8 @@ import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Opens 01.1 Language Sheet (from 01, 40 and 00.1).
-Future<void> showLanguageSheet(BuildContext context) => showFrnduSheet<void>(context, builder: (_) => const LanguageSheet());
+Future<void> showLanguageSheet(BuildContext context) =>
+    showFrnduSheet<void>(context, builder: (_) => const LanguageSheet());
 
 /// 01.1: choosing a language applies it (the row shows a spinner while it does) and closes
 /// the sheet. Each language is named in itself, with its English name under it when that is

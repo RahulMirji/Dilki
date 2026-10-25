@@ -26,7 +26,8 @@ class Restriction {
   factory Restriction.fromSession(SessionInfo session) {
     final kind = switch (session.status) {
       AccountStatus.banned => RestrictionKind.banned,
-      AccountStatus.suspended => session.role == UserRole.host ? RestrictionKind.suspendedHost : RestrictionKind.suspended,
+      AccountStatus.suspended =>
+        session.role == UserRole.host ? RestrictionKind.suspendedHost : RestrictionKind.suspended,
       _ => throw ContractFailure('status ${session.status.name} has no restriction'),
     };
     final j = Json.of(session.raw['restriction'], '"restriction"');

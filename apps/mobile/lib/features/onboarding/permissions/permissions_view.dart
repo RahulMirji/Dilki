@@ -58,7 +58,13 @@ class PermissionsView extends StatelessWidget {
     // Camera, microphone, notifications: the order the system prompts come in.
     final rows = [
       (LucideGlyph.camera, AppColors.coralTint, AppColors.coral, l.permissionsCamera, l.permissionsCameraDescription),
-      (LucideGlyph.mic, AppColors.blueTint, AppColors.blue, l.permissionsMicrophone, l.permissionsMicrophoneDescription),
+      (
+        LucideGlyph.mic,
+        AppColors.blueTint,
+        AppColors.blue,
+        l.permissionsMicrophone,
+        l.permissionsMicrophoneDescription,
+      ),
       (
         LucideGlyph.bell,
         AppColors.creamSurface,
@@ -185,12 +191,7 @@ class _PermissionRow extends StatelessWidget {
                 top: 30 - _titleStyle.baselineInLine,
                 child: FText(title, style: _titleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              Positioned(
-                left: 80,
-                width: 246,
-                top: 36,
-                child: FText(description, style: AppText.notice),
-              ),
+              Positioned(left: 80, width: 246, top: 36, child: FText(description, style: AppText.notice)),
             ],
           ),
         ),

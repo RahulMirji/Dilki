@@ -24,13 +24,14 @@ class AccountRestoreState {
   /// No restores left (`can_restore` false, or the restore was refused for that reason).
   final bool limitReached;
 
-  AccountRestoreState copyWith({bool? loading, bool? failed, bool? restoring, bool? limitReached}) => AccountRestoreState(
-    deletion: deletion,
-    loading: loading ?? this.loading,
-    failed: failed ?? this.failed,
-    restoring: restoring ?? this.restoring,
-    limitReached: limitReached ?? this.limitReached,
-  );
+  AccountRestoreState copyWith({bool? loading, bool? failed, bool? restoring, bool? limitReached}) =>
+      AccountRestoreState(
+        deletion: deletion,
+        loading: loading ?? this.loading,
+        failed: failed ?? this.failed,
+        restoring: restoring ?? this.restoring,
+        limitReached: limitReached ?? this.limitReached,
+      );
 }
 
 /// 03A Account Restore: loads the deletion details and restores the account.

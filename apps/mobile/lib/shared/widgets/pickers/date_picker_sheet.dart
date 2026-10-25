@@ -149,7 +149,13 @@ class _DatePickerSheetState extends State<DatePickerSheet> {
                 decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(12)),
               ),
             ),
-            wheel(80, _dayWheel, _daysIn(_date.year, _date.month), (i) => dayFormat.format(DateTime(2000, 1, i + 1)), widget.dayLabel),
+            wheel(
+              80,
+              _dayWheel,
+              _daysIn(_date.year, _date.month),
+              (i) => dayFormat.format(DateTime(2000, 1, i + 1)),
+              widget.dayLabel,
+            ),
             wheel(195, _monthWheel, 12, (i) => monthFormat.format(DateTime(2000, i + 1)), widget.monthLabel),
             wheel(
               310,
@@ -264,7 +270,9 @@ class _WheelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = distance == 0 ? AppText.bodyLarge.copyWith(weight: FontWeight.w600, color: AppColors.navy) : AppText.body;
+    final style = distance == 0
+        ? AppText.bodyLarge.copyWith(weight: FontWeight.w600, color: AppColors.navy)
+        : AppText.body;
     final color = switch (distance) {
       0 => AppColors.navy,
       1 => AppColors.tertiary,

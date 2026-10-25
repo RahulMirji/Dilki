@@ -67,7 +67,13 @@ class _Data {
   final ImageProvider? photo;
   final _Photo photoState;
 
-  _Data copyWith({String? nickname, DateTime? dob, List<String>? languages, _Photo? photoState, ImageProvider? photo}) => _Data(
+  _Data copyWith({
+    String? nickname,
+    DateTime? dob,
+    List<String>? languages,
+    _Photo? photoState,
+    ImageProvider? photo,
+  }) => _Data(
     nickname: nickname ?? this.nickname,
     dob: dob ?? this.dob,
     state: state,
@@ -184,7 +190,12 @@ List<Rect> _chipMasks(double scroll, {double viewportBottom = 714}) {
   final viewport = Rect.fromLTRB(0, 103, 390, viewportBottom);
   return [
     for (var row = 0; row < firstChipEnds.length; row++)
-      Rect.fromLTRB(firstChipEnds[row], 783 + 48.0 * row - scroll - 2, 390, 783 + 48.0 * row - scroll + 42).intersect(viewport),
+      Rect.fromLTRB(
+        firstChipEnds[row],
+        783 + 48.0 * row - scroll - 2,
+        390,
+        783 + 48.0 * row - scroll + 42,
+      ).intersect(viewport),
   ].where((r) => r.width > 0 && r.height > 0).toList();
 }
 
@@ -233,7 +244,14 @@ void main() {
     });
     testWidgets('Ready', (t) async {
       final f = _Form(_full);
-      await _pump(t, '06_Basic-Profile_Ready', f, f.view(button: ButtonUi.enabled), scroll: _scrolled, masks: _chipMasks(_scrolled));
+      await _pump(
+        t,
+        '06_Basic-Profile_Ready',
+        f,
+        f.view(button: ButtonUi.enabled),
+        scroll: _scrolled,
+        masks: _chipMasks(_scrolled),
+      );
     });
     testWidgets('Ready-Top', (t) async {
       final f = _Form(_full);
@@ -338,11 +356,25 @@ void main() {
     });
     testWidgets('Date-Under-18', (t) async {
       final f = _Form(_full.copyWith(dob: DateTime(2010, 3, 12), languages: const ['hi']));
-      await _pump(t, '06_Basic-Profile_Date-Under-18', f, f.view(button: ButtonUi.enabled), scroll: _scrolled, masks: _chipMasks(_scrolled));
+      await _pump(
+        t,
+        '06_Basic-Profile_Date-Under-18',
+        f,
+        f.view(button: ButtonUi.enabled),
+        scroll: _scrolled,
+        masks: _chipMasks(_scrolled),
+      );
     });
     testWidgets('Languages-Limit', (t) async {
       final f = _Form(_full.copyWith(languages: const ['hi', 'en', 'kn', 'ta', 'mr']));
-      await _pump(t, '06_Basic-Profile_Languages-Limit', f, f.view(button: ButtonUi.enabled), scroll: _scrolled, masks: _chipMasks(_scrolled));
+      await _pump(
+        t,
+        '06_Basic-Profile_Languages-Limit',
+        f,
+        f.view(button: ButtonUi.enabled),
+        scroll: _scrolled,
+        masks: _chipMasks(_scrolled),
+      );
     });
     testWidgets('Referral-Expanded', (t) async {
       final f = _Form(_full);
@@ -397,7 +429,14 @@ void main() {
     });
     testWidgets('Saving', (t) async {
       final f = _Form(_full);
-      await _pump(t, '06_Basic-Profile_Saving', f, f.view(button: ButtonUi.loading), scroll: _scrolled, masks: _chipMasks(_scrolled));
+      await _pump(
+        t,
+        '06_Basic-Profile_Saving',
+        f,
+        f.view(button: ButtonUi.loading),
+        scroll: _scrolled,
+        masks: _chipMasks(_scrolled),
+      );
     });
     testWidgets('Error', (t) async {
       final f = _Form(_full);
@@ -412,7 +451,14 @@ void main() {
     });
     testWidgets('Offline', (t) async {
       final f = _Form(_full);
-      await _pump(t, '06_Basic-Profile_Offline', f, f.view(banner: ProfileBanner.offline), scroll: _scrolled, masks: _chipMasks(_scrolled));
+      await _pump(
+        t,
+        '06_Basic-Profile_Offline',
+        f,
+        f.view(banner: ProfileBanner.offline),
+        scroll: _scrolled,
+        masks: _chipMasks(_scrolled),
+      );
     });
     testWidgets('Host-Empty', (t) async {
       final f = _Form(const _Data());

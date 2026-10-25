@@ -71,12 +71,7 @@ class PhotoSourceSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             for (final (choice, glyph, label, destructive) in rows)
-              _PhotoRow(
-                glyph: glyph,
-                label: label,
-                destructive: destructive,
-                onTap: () => onSelect(choice),
-              ),
+              _PhotoRow(glyph: glyph, label: label, destructive: destructive, onTap: () => onSelect(choice)),
           ],
         ),
       ),

@@ -66,7 +66,14 @@ class LucideRect extends LucideElement {
 /// and a stroke of [strokeWidth] screen px whatever the size (the generator scales the
 /// stroke against the icon scale).
 class LucideIcon extends StatelessWidget {
-  const LucideIcon(this.glyph, {super.key, this.size = 24, required this.color, this.strokeWidth = 2, this.semanticLabel});
+  const LucideIcon(
+    this.glyph, {
+    super.key,
+    this.size = 24,
+    required this.color,
+    this.strokeWidth = 2,
+    this.semanticLabel,
+  });
 
   final LucideGlyph glyph;
   final double size;

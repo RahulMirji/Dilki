@@ -15,7 +15,8 @@ class FrnduSpinner extends StatefulWidget {
 }
 
 class _FrnduSpinnerState extends State<FrnduSpinner> with SingleTickerProviderStateMixin {
-  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(seconds: 1))..repeat();
+  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(seconds: 1))
+    ..repeat();
 
   @override
   void dispose() {

@@ -17,7 +17,10 @@ class BlinkingCaret extends StatefulWidget {
 }
 
 class _BlinkingCaretState extends State<BlinkingCaret> with SingleTickerProviderStateMixin {
-  late final AnimationController _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
+  late final AnimationController _blink = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  );
 
   @override
   void initState() {
@@ -56,7 +59,13 @@ class _BlinkingCaretState extends State<BlinkingCaret> with SingleTickerProvider
 /// Shown while [focusNode] has focus and the selection is collapsed. Place it in a [Stack]
 /// over the text box with `clipBehavior: Clip.none` ([top] may be negative).
 class FieldCaret extends StatelessWidget {
-  const FieldCaret({super.key, required this.controller, required this.focusNode, required this.style, required this.top});
+  const FieldCaret({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.style,
+    required this.top,
+  });
 
   final TextEditingController controller;
   final FocusNode focusNode;

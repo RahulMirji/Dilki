@@ -30,7 +30,12 @@ const _session = SessionInfo(
   legalAcceptanceRequired: false,
   strikePending: false,
 );
-const _config = RemoteConfig(minSupportedVersion: '1.0.0', maintenance: Maintenance(active: false), features: {}, otpLength: 6);
+const _config = RemoteConfig(
+  minSupportedVersion: '1.0.0',
+  maintenance: Maintenance(active: false),
+  features: {},
+  otpLength: 6,
+);
 
 ProviderContainer _container(_FakeApi api, {RemoteConfig config = _config, String version = '1.0.0'}) {
   final c = ProviderContainer(
@@ -69,18 +74,31 @@ void main() {
       );
       expect(f, isA<ApiFailure>());
       final a = f as ApiFailure;
-      expect([a.status, a.code, a.retryAfter, a.attemptsLeft], [429, 'AUTH_OTP_LOCKED', const Duration(seconds: 900), 0]);
+      expect(
+        [a.status, a.code, a.retryAfter, a.attemptsLeft],
+        [429, 'AUTH_OTP_LOCKED', const Duration(seconds: 900), 0],
+      );
     });
     test('a response without the envelope keeps the status', () {
-      final f = AppFailure.from(
-        DioException(requestOptions: req(), type: DioExceptionType.badResponse, response: Response(requestOptions: req(), statusCode: 502, data: 'Bad gateway')),
-      ) as ApiFailure;
+      final f =
+          AppFailure.from(
+                DioException(
+                  requestOptions: req(),
+                  type: DioExceptionType.badResponse,
+                  response: Response(requestOptions: req(), statusCode: 502, data: 'Bad gateway'),
+                ),
+              )
+              as ApiFailure;
       expect(f.code, 'HTTP_502');
       expect(f.retryAfter, isNull);
     });
     test('connection problems are network failures', () {
-      expect(AppFailure.from(DioException(requestOptions: req(), type: DioExceptionType.connectionError)), isA<NetworkFailure>());
-      final t = AppFailure.from(DioException(requestOptions: req(), type: DioExceptionType.receiveTimeout)) as NetworkFailure;
+      expect(
+        AppFailure.from(DioException(requestOptions: req(), type: DioExceptionType.connectionError)),
+        isA<NetworkFailure>(),
+      );
+      final t =
+          AppFailure.from(DioException(requestOptions: req(), type: DioExceptionType.receiveTimeout)) as NetworkFailure;
       expect(t.timedOut, isTrue);
     });
   });
@@ -89,7 +107,18 @@ void main() {
     test('a missing required field is a ContractFailure, never a default', () {
       expect(() => OtpSent.fromJson({'resend_after': 60}), throwsA(isA<ContractFailure>()));
       expect(() => SessionInfo.fromJson(Json({'status': 'ACTIVE', 'role': 'USER'})), throwsA(isA<ContractFailure>()));
-      expect(() => SessionInfo.fromJson(Json({'status': 'SLEEPING', 'role': 'USER', 'onboarding_step': 'DONE', 'legal_acceptance_required': false, 'strike_pending': false})), throwsA(isA<ContractFailure>()));
+      expect(
+        () => SessionInfo.fromJson(
+          Json({
+            'status': 'SLEEPING',
+            'role': 'USER',
+            'onboarding_step': 'DONE',
+            'legal_acceptance_required': false,
+            'strike_pending': false,
+          }),
+        ),
+        throwsA(isA<ContractFailure>()),
+      );
     });
     test('config phone settings are optional', () {
       final base = {
@@ -101,7 +130,13 @@ void main() {
       final plain = RemoteConfig.fromJson(base);
       expect(plain.defaultCountry, isNull);
       expect(plain.priorityCountries, isEmpty);
-      final withPhone = RemoteConfig.fromJson({...base, 'phone': {'default_country': 'IN', 'priority_countries': ['IN', 'AE']}});
+      final withPhone = RemoteConfig.fromJson({
+        ...base,
+        'phone': {
+          'default_country': 'IN',
+          'priority_countries': ['IN', 'AE'],
+        },
+      });
       expect(withPhone.defaultCountry, 'IN');
       expect(withPhone.priorityCountries, ['IN', 'AE']);
     });
@@ -115,7 +150,13 @@ void main() {
         OnboardingStep step = OnboardingStep.done,
         bool legal = false,
         bool strike = false,
-      }) => SessionInfo(status: status, role: role, onboardingStep: step, legalAcceptanceRequired: legal, strikePending: strike);
+      }) => SessionInfo(
+        status: status,
+        role: role,
+        onboardingStep: step,
+        legalAcceptanceRequired: legal,
+        strikePending: strike,
+      );
       expect(screenForSession(s(status: AccountStatus.banned, legal: true)), '56');
       expect(screenForSession(s(status: AccountStatus.suspended)), '56');
       expect(screenForSession(s(status: AccountStatus.deleting)), '03A');
@@ -142,9 +183,20 @@ void main() {
     });
     test('maintenance, minimum version, 401 and offline', () async {
       final api = _FakeApi();
-      final down = RemoteConfig(minSupportedVersion: '1.0.0', maintenance: const Maintenance(active: true), features: const {}, otpLength: 6);
-      expect(await _container(api, config: down).read(startupProvider.future), const OpenScreen('64', reason: 'Maintenance'));
-      expect(await _container(api, version: '0.9.0').read(startupProvider.future), const OpenScreen('64', reason: 'Force-Update'));
+      final down = RemoteConfig(
+        minSupportedVersion: '1.0.0',
+        maintenance: const Maintenance(active: true),
+        features: const {},
+        otpLength: 6,
+      );
+      expect(
+        await _container(api, config: down).read(startupProvider.future),
+        const OpenScreen('64', reason: 'Maintenance'),
+      );
+      expect(
+        await _container(api, version: '0.9.0').read(startupProvider.future),
+        const OpenScreen('64', reason: 'Force-Update'),
+      );
 
       FlutterSecureStorage.setMockInitialValues({'frndu.access_token': 'a', 'frndu.refresh_token': 'r'});
       when(api.getSession).thenThrow(const ApiFailure(status: 401, code: 'AUTH_TOKEN_EXPIRED'));
@@ -189,11 +241,16 @@ void main() {
 
     test('send: success returns the OTP arguments with the server resend time', () async {
       final api = _FakeApi();
-      when(() => api.sendOtp('+919876543210')).thenAnswer((_) async => const OtpSent(resendAfter: Duration(seconds: 60), expiresIn: Duration(seconds: 300)));
+      when(
+        () => api.sendOtp('+919876543210'),
+      ).thenAnswer((_) async => const OtpSent(resendAfter: Duration(seconds: 60), expiresIn: Duration(seconds: 300)));
       final c = _container(api);
       ctrl(c).edit('9876543210');
       final args = await ctrl(c).send(online: true);
-      expect(args, OtpArgs(e164: '+919876543210', display: '+91 98765 43210', resendAt: _now.add(const Duration(seconds: 60))));
+      expect(
+        args,
+        OtpArgs(e164: '+919876543210', display: '+91 98765 43210', resendAt: _now.add(const Duration(seconds: 60))),
+      );
     });
 
     test('send: rate limit, blocked number, invalid, network', () async {
@@ -201,14 +258,20 @@ void main() {
       final c = _container(api);
       ctrl(c).edit('9876543210');
 
-      when(() => api.sendOtp(any())).thenThrow(const ApiFailure(status: 429, code: 'AUTH_OTP_RATE_LIMITED', retryAfter: Duration(seconds: 299)));
+      when(
+        () => api.sendOtp(any()),
+      ).thenThrow(const ApiFailure(status: 429, code: 'AUTH_OTP_RATE_LIMITED', retryAfter: Duration(seconds: 299)));
       expect(await ctrl(c).send(online: true), isNull);
       final limited = c.read(phoneControllerProvider).error;
       expect(limited, isA<SendRateLimited>());
       expect((limited! as SendRateLimited).until, _now.add(const Duration(seconds: 299)));
       expect(ctrl(c).canSend(online: true), isFalse);
       ctrl(c).edit('9876543210');
-      expect(c.read(phoneControllerProvider).error, isA<SendRateLimited>(), reason: 'editing does not lift a rate limit');
+      expect(
+        c.read(phoneControllerProvider).error,
+        isA<SendRateLimited>(),
+        reason: 'editing does not lift a rate limit',
+      );
 
       final c2 = _container(api);
       ctrl(c2).edit('9876543210');
@@ -241,7 +304,11 @@ void main() {
   });
 
   group('OTP (03)', () {
-    final args = OtpArgs(e164: '+919876543210', display: '+91 98765 43210', resendAt: _now.add(const Duration(seconds: 42)));
+    final args = OtpArgs(
+      e164: '+919876543210',
+      display: '+91 98765 43210',
+      resendAt: _now.add(const Duration(seconds: 42)),
+    );
     OtpController ctrl(ProviderContainer c) {
       c.listen(otpControllerProvider(args), (_, _) {});
       return c.read(otpControllerProvider(args).notifier);
@@ -252,7 +319,11 @@ void main() {
     test('verify: success saves the tokens and returns the session', () async {
       final api = _FakeApi();
       when(() => api.verifyOtp('+919876543210', '482913')).thenAnswer(
-        (_) async => const OtpVerified(tokens: TokenPair(accessToken: 'a1', refreshToken: 'r1'), isNewUser: true, session: _session),
+        (_) async => const OtpVerified(
+          tokens: TokenPair(accessToken: 'a1', refreshToken: 'r1'),
+          isNewUser: true,
+          session: _session,
+        ),
       );
       final c = _container(api);
       expect(ctrl(c).canVerify(online: true, length: 6), isFalse);
@@ -264,7 +335,9 @@ void main() {
 
     test('verify: wrong code, then editing clears it', () async {
       final api = _FakeApi();
-      when(() => api.verifyOtp(any(), any())).thenThrow(const ApiFailure(status: 400, code: 'AUTH_OTP_INVALID', attemptsLeft: 4));
+      when(
+        () => api.verifyOtp(any(), any()),
+      ).thenThrow(const ApiFailure(status: 400, code: 'AUTH_OTP_INVALID', attemptsLeft: 4));
       final c = _container(api);
       ctrl(c).edit('111111');
       await ctrl(c).verify(online: true, length: 6);
@@ -286,7 +359,9 @@ void main() {
 
     test('verify: lockout clears the digits for the server wait', () async {
       final api = _FakeApi();
-      when(() => api.verifyOtp(any(), any())).thenThrow(const ApiFailure(status: 429, code: 'AUTH_OTP_LOCKED', retryAfter: Duration(seconds: 900)));
+      when(
+        () => api.verifyOtp(any(), any()),
+      ).thenThrow(const ApiFailure(status: 429, code: 'AUTH_OTP_LOCKED', retryAfter: Duration(seconds: 900)));
       final c = _container(api);
       ctrl(c).edit('333333');
       await ctrl(c).verify(online: true, length: 6);
@@ -299,7 +374,9 @@ void main() {
 
     test('resend waits for the countdown, then sends and resets it', () async {
       final api = _FakeApi();
-      when(() => api.sendOtp(any())).thenAnswer((_) async => const OtpSent(resendAfter: Duration(seconds: 60), expiresIn: Duration(seconds: 300)));
+      when(
+        () => api.sendOtp(any()),
+      ).thenAnswer((_) async => const OtpSent(resendAfter: Duration(seconds: 60), expiresIn: Duration(seconds: 300)));
       final c = _container(api);
       await ctrl(c).resend();
       verifyNever(() => api.sendOtp(any()));
@@ -323,8 +400,13 @@ void main() {
 
   group('NationalNumberFormatter', () {
     final f = NationalNumberFormatter(IsoCode.IN);
-    TextEditingValue type(String text) =>
-        f.formatEditUpdate(TextEditingValue.empty, TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length)));
+    TextEditingValue type(String text) => f.formatEditUpdate(
+      TextEditingValue.empty,
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+    );
     test('formats as typed and caps the length', () {
       expect(type('98765').text, '98765');
       expect(type('987654').text, '98765 4');

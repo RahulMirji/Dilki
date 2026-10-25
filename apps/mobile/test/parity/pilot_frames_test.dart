@@ -54,24 +54,25 @@ class _Phone {
   final scroll = ScrollController();
   final bool focused;
 
-  Widget view({String? message, bool fieldError = false, bool offline = false, ButtonUi button = ButtonUi.disabled}) => PhoneView(
-    isoCode: _india.iso,
-    dialCode: _india.dialCode,
-    controller: controller,
-    focusNode: focus,
-    fieldKey: key,
-    scrollController: scroll,
-    message: message,
-    fieldError: fieldError,
-    offline: offline,
-    button: button,
-    onBack: _noop,
-    onCountryTap: _noop,
-    onChanged: (_) {},
-    onSend: _noop,
-    onTerms: _noop,
-    onPrivacy: _noop,
-  );
+  Widget view({String? message, bool fieldError = false, bool offline = false, ButtonUi button = ButtonUi.disabled}) =>
+      PhoneView(
+        isoCode: _india.iso,
+        dialCode: _india.dialCode,
+        controller: controller,
+        focusNode: focus,
+        fieldKey: key,
+        scrollController: scroll,
+        message: message,
+        fieldError: fieldError,
+        offline: offline,
+        button: button,
+        onBack: _noop,
+        onCountryTap: _noop,
+        onChanged: (_) {},
+        onSend: _noop,
+        onTerms: _noop,
+        onPrivacy: _noop,
+      );
 }
 
 Future<void> _pumpPhone(WidgetTester tester, String frame, _Phone p, Widget view, {double keyboard = 0}) async {
@@ -213,7 +214,12 @@ void main() {
     });
     testWidgets('Send-Failed', (t) async {
       final p = _Phone()..controller.text = _number;
-      await _pumpPhone(t, '02_Phone-Input_Send-Failed', p, p.view(message: en.phoneSendFailed, button: ButtonUi.enabled));
+      await _pumpPhone(
+        t,
+        '02_Phone-Input_Send-Failed',
+        p,
+        p.view(message: en.phoneSendFailed, button: ButtonUi.enabled),
+      );
     });
     testWidgets('Blocked-Number', (t) async {
       final p = _Phone()..controller.text = _number;

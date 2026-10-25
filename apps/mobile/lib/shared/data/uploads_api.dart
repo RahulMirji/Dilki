@@ -164,7 +164,11 @@ class Uploader {
     for (var i = 0; i < 18; i++) const Duration(seconds: 3),
   ];
 
-  Future<UploadStatus> upload({required UploadPurpose purpose, required Uint8List bytes, required String contentType}) async {
+  Future<UploadStatus> upload({
+    required UploadPurpose purpose,
+    required Uint8List bytes,
+    required String contentType,
+  }) async {
     final ticket = await _api.sign(purpose: purpose, contentType: contentType, size: bytes.length);
     await _api.send(ticket, bytes);
     var status = await _api.complete(ticket.uploadId);
@@ -190,6 +194,8 @@ final storageDioProvider = Provider<Dio>(
   ),
 );
 
-final uploadsApiProvider = Provider<UploadsApi>((ref) => UploadsApi(ref.watch(dioProvider), ref.watch(storageDioProvider)));
+final uploadsApiProvider = Provider<UploadsApi>(
+  (ref) => UploadsApi(ref.watch(dioProvider), ref.watch(storageDioProvider)),
+);
 
 final uploaderProvider = Provider<Uploader>((ref) => Uploader(ref.watch(uploadsApiProvider)));

@@ -22,7 +22,13 @@ enum ProfileBanner { error, offline }
 
 /// What the avatar block shows.
 class ProfileAvatarUi {
-  const ProfileAvatarUi({this.photo, this.initial, this.uploading = false, this.rejected = false, this.accepted = false});
+  const ProfileAvatarUi({
+    this.photo,
+    this.initial,
+    this.uploading = false,
+    this.rejected = false,
+    this.accepted = false,
+  });
 
   /// The local preview of the cropped photo.
   final ImageProvider? photo;
@@ -323,7 +329,13 @@ class _AvatarBlock extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               if (onPhoto != null)
-                Positioned(left: 0, right: 0, top: 68, height: 44, child: LinkRow(label: linkLabel, onTap: onPhoto)),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 68,
+                  height: 44,
+                  child: LinkRow(label: linkLabel, onTap: onPhoto),
+                ),
               Positioned(
                 left: left,
                 top: 0,
@@ -479,7 +491,11 @@ class _ReferralToggle extends StatelessWidget {
                 const SizedBox(width: 6),
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: LucideIcon(open ? LucideGlyph.chevronUp : LucideGlyph.chevronDown, size: 20, color: AppColors.blue),
+                  child: LucideIcon(
+                    open ? LucideGlyph.chevronUp : LucideGlyph.chevronDown,
+                    size: 20,
+                    color: AppColors.blue,
+                  ),
                 ),
               ],
             ),

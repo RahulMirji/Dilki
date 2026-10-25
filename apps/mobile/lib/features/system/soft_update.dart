@@ -56,11 +56,16 @@ class SoftUpdateReminder {
   }
 
   Future<void> remember(SoftUpdateOffer offer) async {
-    await (await _prefs()).setString(_key, jsonEncode({'version': offer.version, 'at': offer.at.toUtc().toIso8601String()}));
+    await (await _prefs()).setString(
+      _key,
+      jsonEncode({'version': offer.version, 'at': offer.at.toUtc().toIso8601String()}),
+    );
   }
 }
 
-final softUpdateReminderProvider = Provider<SoftUpdateReminder>((ref) => SoftUpdateReminder(SharedPreferences.getInstance));
+final softUpdateReminderProvider = Provider<SoftUpdateReminder>(
+  (ref) => SoftUpdateReminder(SharedPreferences.getInstance),
+);
 
 /// 64 Soft-Update-Sheet: after the launch checks, opens the dismissible update sheet over the
 /// screen the app shows next, when `GET /config` recommends a newer version and it is due.

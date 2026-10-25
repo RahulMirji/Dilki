@@ -14,7 +14,8 @@ class CountryOption {
   final String dialCode;
   final String englishName;
 
-  String displayName(BuildContext context) => CountryLocalizations.of(context)?.countryName(countryCode: iso) ?? englishName;
+  String displayName(BuildContext context) =>
+      CountryLocalizations.of(context)?.countryName(countryCode: iso) ?? englishName;
 
   @override
   bool operator ==(Object other) => other is CountryOption && other.iso == iso;
@@ -45,7 +46,11 @@ abstract final class CountryCatalog {
 
   /// The picker order: the selected country, then the server's priority list, then the rest
   /// by name in the current language.
-  static List<CountryOption> ordered(BuildContext context, {CountryOption? selected, List<String> priority = const []}) {
+  static List<CountryOption> ordered(
+    BuildContext context, {
+    CountryOption? selected,
+    List<String> priority = const [],
+  }) {
     final out = <CountryOption>[];
     final seen = <String>{};
     void add(CountryOption? c) {

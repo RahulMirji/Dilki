@@ -24,8 +24,14 @@ void _noop() {}
 
 /// A dialog over its screen, as the route of `showFrnduDialog` draws it: scrim, then the
 /// dialog centered on the screen.
-Widget _withDialog(Widget screen, Widget dialog) =>
-    Stack(fit: StackFit.expand, children: [screen, ColoredBox(color: AppColors.scrim), dialog]);
+Widget _withDialog(Widget screen, Widget dialog) => Stack(
+  fit: StackFit.expand,
+  children: [
+    screen,
+    ColoredBox(color: AppColors.scrim),
+    dialog,
+  ],
+);
 
 Widget _gender({Gender? selected, bool locked = false, TopNotice? notice, ButtonUi? button}) => GenderView(
   selected: selected,
@@ -79,10 +85,7 @@ void main() {
       'Locked-Re-entry',
       (t) => _expect(t, '04_Gender_Locked-Re-entry', _gender(selected: Gender.female, locked: true)),
     );
-    testWidgets(
-      'Error',
-      (t) => _expect(t, '04_Gender_Error', _gender(selected: Gender.male, notice: TopNotice.error)),
-    );
+    testWidgets('Error', (t) => _expect(t, '04_Gender_Error', _gender(selected: Gender.male, notice: TopNotice.error)));
     testWidgets(
       'Offline',
       (t) => _expect(
@@ -101,10 +104,7 @@ void main() {
       'Loading',
       (t) => _expect(t, '05_Role-Select_Loading', _role(selected: IntendedRole.host, button: ButtonUi.loading)),
     );
-    testWidgets(
-      'Error',
-      (t) => _expect(t, '05_Role-Select_Error', _role(selected: IntendedRole.host, failed: true)),
-    );
+    testWidgets('Error', (t) => _expect(t, '05_Role-Select_Error', _role(selected: IntendedRole.host, failed: true)));
   });
 
   group('12 Permissions Primer', () {

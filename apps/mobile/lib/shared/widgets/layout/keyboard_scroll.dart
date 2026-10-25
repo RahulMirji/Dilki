@@ -11,7 +11,10 @@ void scrollTargetToTop(ScrollController controller, GlobalKey target, {double ga
   final viewport = RenderAbstractViewport.maybeOf(box);
   if (viewport == null) return;
   final position = controller.position;
-  final to = (viewport.getOffsetToReveal(box, 0).offset - gap).clamp(position.minScrollExtent, position.maxScrollExtent);
+  final to = (viewport.getOffsetToReveal(box, 0).offset - gap).clamp(
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
   if (animate) {
     unawaited(controller.animateTo(to, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic));
   } else {

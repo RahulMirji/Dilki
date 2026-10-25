@@ -105,7 +105,10 @@ class _OtpFieldState extends State<OtpField> {
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(widget.length)],
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(widget.length),
+                  ],
                   showCursor: false,
                   enableInteractiveSelection: false,
                   autocorrect: false,
@@ -153,7 +156,11 @@ class _OtpBox extends StatelessWidget {
                   child: BaselineBox(
                     baseline: 36,
                     style: AppText.otpDigit,
-                    child: FText(digit!, style: AppText.otpDigit, color: disabled ? AppColors.disabledText : AppColors.navy),
+                    child: FText(
+                      digit!,
+                      style: AppText.otpDigit,
+                      color: disabled ? AppColors.disabledText : AppColors.navy,
+                    ),
                   ),
                 ),
               )

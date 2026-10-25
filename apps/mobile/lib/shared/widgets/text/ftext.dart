@@ -75,7 +75,10 @@ class BaselineBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = baseline - style.baselineInLine;
     if (top >= 0) {
-      return Padding(padding: EdgeInsets.only(top: top), child: child);
+      return Padding(
+        padding: EdgeInsets.only(top: top),
+        child: child,
+      );
     }
     return Transform.translate(offset: Offset(0, top), child: child);
   }

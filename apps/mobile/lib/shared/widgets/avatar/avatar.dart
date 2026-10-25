@@ -140,7 +140,8 @@ class _BusyRing extends StatefulWidget {
 }
 
 class _BusyRingState extends State<_BusyRing> with SingleTickerProviderStateMixin {
-  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(seconds: 1))..repeat();
+  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(seconds: 1))
+    ..repeat();
 
   @override
   void dispose() {

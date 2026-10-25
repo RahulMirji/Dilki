@@ -67,7 +67,11 @@ class _Server implements HttpClientAdapter {
   RequestOptions? last;
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     last = options;
     return ResponseBody.fromString(
       jsonEncode(body),
@@ -172,11 +176,14 @@ void main() {
     test('POST /users/gender sends FEMALE or MALE and reads the next session', () async {
       final server = _Server(200, {'session': _sessionJson});
       final session = await GenderApi(_dio(server)).save(Gender.female);
-      expect([server.last!.method, server.last!.path, server.last!.data], [
-        'POST',
-        '/users/gender',
-        {'gender': 'FEMALE'},
-      ]);
+      expect(
+        [server.last!.method, server.last!.path, server.last!.data],
+        [
+          'POST',
+          '/users/gender',
+          {'gender': 'FEMALE'},
+        ],
+      );
       expect(session.onboardingStep, OnboardingStep.role);
       await expectLater(GenderApi(_dio(_Server(200, {}))).save(Gender.male), throwsA(isA<ContractFailure>()));
     });
@@ -190,18 +197,24 @@ void main() {
     test('POST /users/role sends USER or HOST', () async {
       final server = _Server(200, {'session': _sessionJson});
       await RoleApi(_dio(server)).save(IntendedRole.host);
-      expect([server.last!.path, server.last!.data], [
-        '/users/role',
-        {'role': 'HOST'},
-      ]);
+      expect(
+        [server.last!.path, server.last!.data],
+        [
+          '/users/role',
+          {'role': 'HOST'},
+        ],
+      );
     });
     test('POST /users/permissions sends one flag per permission', () async {
       final server = _Server(200, {'session': _sessionJson});
       await PermissionsApi(_dio(server)).save({AppPermission.camera, AppPermission.notifications});
-      expect([server.last!.path, server.last!.data], [
-        '/users/permissions',
-        {'camera': true, 'microphone': false, 'notifications': true},
-      ]);
+      expect(
+        [server.last!.path, server.last!.data],
+        [
+          '/users/permissions',
+          {'camera': true, 'microphone': false, 'notifications': true},
+        ],
+      );
     });
     test('an error envelope is an ApiFailure with its code', () async {
       final server = _Server(500, {
