@@ -57,10 +57,16 @@ class QuickMatchSheetView extends StatelessWidget {
           children: [
             FText(l.qmTitle, style: AppText.h3, color: AppColors.navy),
             const SizedBox(height: 16),
-            if (offline) ...[
-              PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
-              const SizedBox(height: 16),
-            ],
+            if (offline)
+              // The frame gives the banner a 60 px band above the mode cards (`qm_sheet`).
+              SizedBox(
+                height: 60,
+                child: OverflowBox(
+                  maxHeight: double.infinity,
+                  alignment: Alignment.topCenter,
+                  child: PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
+                ),
+              ),
             Row(
               children: [
                 for (final m in MatchMode.values) ...[

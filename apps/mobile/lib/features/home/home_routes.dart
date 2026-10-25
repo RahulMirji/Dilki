@@ -1,4 +1,5 @@
 import 'package:frndu_mobile/core/routing/routes.dart';
+import 'package:frndu_mobile/features/home/home_screen.dart';
 
-/// UI Phase 2: 00 App Shell tab bars, 13 Home Feed. Screen builders by design ID, merged into `screenBuilders`.
-final Map<String, ScreenBuilder> homeScreens = {};
+/// UI Phase 2: 13 Home Feed (inside the 00 App Shell).
+final Map<String, ScreenBuilder> homeScreens = {'13': (_) => const HomeScreen()};
