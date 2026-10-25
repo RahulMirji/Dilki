@@ -1,0 +1,670 @@
+import 'package:flutter/widgets.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/legal/data/legal_models.dart';
+import 'package:frndu_mobile/features/legal/legal_controller.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
+import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+
+/// 68 Legal Viewer (`s68()` of `_gen/screens_h.py`), drawn from its inputs (see
+/// `LegalViewerScreen` for the wiring).
+///
+/// Under the top bar the 3 px reading progress, then the scrolling document: banners, the
+/// header (title, version line, language tabs, text size buttons) and the body. At the bottom
+/// "Open in browser" over a Cream cover, or in the blocking variant the White panel with the
+/// "I have read and agree" box and Accept & Continue.
+class LegalView extends StatelessWidget {
+  const LegalView({
+    super.key,
+    required this.title,
+    required this.blocking,
+    required this.language,
+    required this.large,
+    required this.content,
+    required this.progress,
+    required this.scrollController,
+    required this.onLanguage,
+    required this.onTextSize,
+    required this.onRetry,
+    this.agreed = false,
+    this.accepting = false,
+    this.toast,
+    this.onBack,
+    this.onOpenInBrowser,
+    this.onAgree,
+    this.onAccept,
+  });
+
+  /// The top bar title: the document type's name, or "Updated Terms" when [blocking].
+  final String? title;
+  final bool blocking;
+
+  /// The document language (an app language code), selected in the language tabs.
+  final String language;
+  final bool large;
+  final LegalContent content;
+
+  /// 0 to 1: the share of the document read.
+  final double progress;
+  final ScrollController scrollController;
+  final ValueChanged<String> onLanguage;
+  final ValueChanged<bool> onTextSize;
+  final VoidCallback onRetry;
+  final bool agreed;
+  final bool accepting;
+  final String? toast;
+  final VoidCallback? onBack;
+
+  /// Null when the config has no web page for the document: the link is not shown.
+  final VoidCallback? onOpenInBrowser;
+
+  /// Null while the agreement cannot be given (no document yet, or accepting).
+  final ValueChanged<bool>? onAgree;
+
+  /// Null while Accept & Continue is disabled.
+  final VoidCallback? onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final toast = this.toast;
+    return FrnduBackground(
+      // The viewer sets the document's size itself (the A buttons, which start from the
+      // system text size), so the screen is drawn at the frames' size (68 Large-Text).
+      child: MediaQuery.withNoTextScaling(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top),
+            FrnduTopBar(
+              leading: blocking
+                  ? null
+                  : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+              title: title,
+            ),
+            _ProgressLine(progress: progress),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: LayoutBuilder(
+                      builder: (context, c) => SingleChildScrollView(
+                        controller: scrollController,
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 9),
+                            ..._document(l),
+                            // One viewport of space after the document, so its end can be read
+                            // at the top of the screen (Scrolled shows the reader past the end).
+                            SizedBox(height: c.maxHeight),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (toast != null)
+                    Positioned(
+                      left: 24,
+                      right: 24,
+                      bottom: 12,
+                      child: FrnduToast(message: toast, glyph: LucideGlyph.alertCircle),
+                    ),
+                ],
+              ),
+            ),
+            _bottom(l),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _document(AppLocalizations l) {
+    return [
+      if (blocking) ...[
+        PersistentBanner(message: l.legalUpdatedBanner, glyph: LucideGlyph.fileText),
+        const SizedBox(height: 12),
+      ],
+      ...switch (content) {
+        LegalLoading() => [
+          _DocumentHeader(
+            title: null,
+            meta: null,
+            language: language,
+            large: large,
+            onLanguage: onLanguage,
+            onTextSize: onTextSize,
+          ),
+          for (var i = 0; i < 14; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            if (i % 4 == 3)
+              const Align(alignment: Alignment.centerLeft, child: Skeleton(width: 220, height: 14))
+            else
+              const Skeleton(height: 14),
+          ],
+        ],
+        LegalReady(:final document, :final saved) => [
+          if (saved) ...[
+            PersistentBanner(message: l.legalOfflineCached, variant: BannerVariant.offline),
+            const SizedBox(height: 12),
+          ],
+          _DocumentHeader(
+            title: document.title,
+            meta: l.legalVersionLine(document.version, document.effectiveDate),
+            language: language,
+            large: large,
+            onLanguage: onLanguage,
+            onTextSize: onTextSize,
+          ),
+          _DocumentBody(blocks: document.blocks, large: large),
+        ],
+        LegalFailed(:final offline) => [
+          PersistentBanner(
+            message: offline ? l.offlineBanner : l.legalLoadFailed,
+            variant: offline ? BannerVariant.offline : BannerVariant.error,
+          ),
+        ],
+      },
+    ];
+  }
+
+  Widget _bottom(AppLocalizations l) {
+    final open = onOpenInBrowser;
+    if (content is LegalFailed) {
+      return ActionArea(
+        cover: blocking ? AppColors.white : AppColors.cream,
+        children: [
+          FrnduButton(label: l.legalTryAgain, onPressed: onRetry),
+          if (!blocking && open != null) LinkRow(label: l.legalOpenInBrowser, onTap: open),
+        ],
+      );
+    }
+    if (blocking) return _AcceptPanel(agreed: agreed, accepting: accepting, onAgree: onAgree, onAccept: onAccept);
+    if (open == null) return const SizedBox.shrink();
+    return ActionArea(
+      cover: AppColors.cream,
+      children: [LinkRow(label: l.legalOpenInBrowser, onTap: open)],
+    );
+  }
+}
+
+/// `scroll_progress()`: a 3 px Border line with the read share in Blue, whole px wide.
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 3,
+        child: LayoutBuilder(
+          builder: (context, c) => Stack(
+            children: [
+              const Positioned.fill(child: ColoredBox(color: AppColors.border)),
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: (c.maxWidth * progress.clamp(0.0, 1.0)).roundToDouble(),
+                child: const ColoredBox(color: AppColors.blue),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `legal_header()`: from the header top y, the H2 title on the baseline y + 26, the Caption
+/// version line on y + 52, the language tabs and the text size buttons at y + 68 (40 high,
+/// in a 48 high row for the touch targets), the body from y + 124. While loading, the title
+/// and version line are not known yet and their space stays empty.
+class _DocumentHeader extends StatelessWidget {
+  const _DocumentHeader({
+    required this.title,
+    required this.meta,
+    required this.language,
+    required this.large,
+    required this.onLanguage,
+    required this.onTextSize,
+  });
+
+  final String? title;
+  final String? meta;
+  final String language;
+  final bool large;
+  final ValueChanged<String> onLanguage;
+  final ValueChanged<bool> onTextSize;
+
+  static final double _titleBottom = 26 - AppText.h2.baselineInLine + AppText.h2.lineHeight;
+  static final double _metaBaseline = 52 - _titleBottom;
+  static final double _metaBottom =
+      _titleBottom + _metaBaseline - AppText.caption.baselineInLine + AppText.caption.lineHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = this.title;
+    final meta = this.meta;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null && meta != null) ...[
+          BaselineBox(
+            baseline: 26,
+            style: AppText.h2,
+            child: Semantics(header: true, child: FText(title, style: AppText.h2)),
+          ),
+          BaselineBox(
+            baseline: _metaBaseline,
+            style: AppText.caption,
+            child: FText(meta, style: AppText.caption),
+          ),
+        ] else
+          SizedBox(height: _metaBottom),
+        SizedBox(height: 68 - 4 - _metaBottom),
+        SizedBox(
+          height: 48,
+          child: Row(
+            children: [
+              _LanguageTabs(selected: language, onSelect: onLanguage),
+              const Spacer(),
+              _TextSizeButtons(large: large, onChanged: onTextSize),
+            ],
+          ),
+        ),
+        const SizedBox(height: 124 - 68 - 44),
+      ],
+    );
+  }
+}
+
+/// `seg_tabs(..., w=160, h=40)`: a White 50% frosted track (radius 20, no shadow); the active
+/// segment is White with the `sh-sm` shadow, 4 px inside the track, with a Blue 14/600 label
+/// (Slate when inactive) on the baseline 25. Each language is named in itself.
+class _LanguageTabs extends StatelessWidget {
+  const _LanguageTabs({required this.selected, required this.onSelect});
+
+  final String selected;
+  final ValueChanged<String> onSelect;
+
+  static const _width = 160.0;
+
+  @override
+  Widget build(BuildContext context) {
+    const locales = AppLocalizations.supportedLocales;
+    final segment = (_width - 8) / locales.length;
+    return SizedBox(
+      width: _width,
+      height: 48,
+      child: Stack(
+        children: [
+          const Positioned(
+            left: 0,
+            top: 4,
+            width: _width,
+            height: 40,
+            child: Glass(radius: 20, shadow: false, opacity: 0.5),
+          ),
+          for (final (i, locale) in locales.indexed)
+            Positioned(
+              left: 4 + i * segment,
+              top: 0,
+              width: segment,
+              height: 48,
+              child: _LanguageSegment(
+                label: lookupAppLocalizations(locale).languageNativeName,
+                active: locale.languageCode == selected,
+                onTap: () => onSelect(locale.languageCode),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageSegment extends StatelessWidget {
+  const _LanguageSegment({required this.label, required this.active, required this.onTap});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stack(
+          children: [
+            if (active)
+              const Positioned(
+                left: 0,
+                right: 0,
+                top: 8,
+                height: 32,
+                child: CustomPaint(painter: _ActiveSegmentPainter()),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 4,
+              child: BaselineBox(
+                baseline: 25,
+                style: AppText.label,
+                child: FText(
+                  label,
+                  style: AppText.label,
+                  color: active ? AppColors.blue : AppColors.slate,
+                  align: TextAlign.center,
+                  maxLines: 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActiveSegmentPainter extends CustomPainter {
+  const _ActiveSegmentPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = svgRRect(Offset.zero & size, size.height / 2);
+    paintSvgShadow(canvas, rrect, AppShadows.small);
+    canvas.drawRRect(rrect, Paint()..color = AppColors.white);
+  }
+
+  @override
+  bool shouldRepaint(_ActiveSegmentPainter oldDelegate) => false;
+}
+
+/// The text size buttons: an 80 x 40 White box (radius 12, 1 px Card Border) with a 13/700 and
+/// an 18/700 "A" centered 20 and 56 px from its left. Large: the big A is Blue and the small
+/// one Tertiary; standard: both Navy. Each half is a 48 x 48 target (they reach 16 px left of
+/// the box).
+class _TextSizeButtons extends StatelessWidget {
+  const _TextSizeButtons({required this.large, required this.onChanged});
+
+  final bool large;
+  final ValueChanged<bool> onChanged;
+
+  static final _small = AppText.notice.copyWith(weight: FontWeight.w700);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return SizedBox(
+      width: 96,
+      height: 48,
+      child: Stack(
+        children: [
+          const Positioned(left: 16, top: 4, width: 80, height: 40, child: CustomPaint(painter: _SizeBoxPainter())),
+          Positioned(
+            left: 0,
+            top: 0,
+            width: 48,
+            height: 48,
+            child: _SizeButton(
+              symbol: l.legalTextSizeSymbol,
+              semanticLabel: l.legalTextSmaller,
+              selected: !large,
+              style: _small,
+              color: large ? AppColors.tertiary : AppColors.navy,
+              centerX: 36,
+              baseline: 29,
+              onTap: () => onChanged(false),
+            ),
+          ),
+          Positioned(
+            left: 48,
+            top: 0,
+            width: 48,
+            height: 48,
+            child: _SizeButton(
+              symbol: l.legalTextSizeSymbol,
+              semanticLabel: l.legalTextLarger,
+              selected: large,
+              style: AppText.h4,
+              color: large ? AppColors.blue : AppColors.navy,
+              centerX: 24,
+              baseline: 30,
+              onTap: () => onChanged(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SizeButton extends StatelessWidget {
+  const _SizeButton({
+    required this.symbol,
+    required this.semanticLabel,
+    required this.selected,
+    required this.style,
+    required this.color,
+    required this.centerX,
+    required this.baseline,
+    required this.onTap,
+  });
+
+  final String symbol;
+  final String semanticLabel;
+  final bool selected;
+  final FStyle style;
+  final Color color;
+
+  /// Center of the letter and its baseline, in this 48 x 48 target.
+  final double centerX;
+  final double baseline;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticLabel,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stack(
+          children: [
+            Positioned(
+              left: centerX - 24,
+              width: 48,
+              top: 0,
+              child: BaselineBox(
+                baseline: baseline,
+                style: style,
+                child: FText(symbol, style: style, color: color, align: TextAlign.center, maxLines: 1),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SizeBoxPainter extends CustomPainter {
+  const _SizeBoxPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = svgRRect(Offset.zero & size, 12);
+    canvas.drawRRect(rrect, Paint()..color = AppColors.white);
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = AppColors.cardBorder,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SizeBoxPainter oldDelegate) => false;
+}
+
+/// `legal_body()`: headings 17/700/26 Navy and Body paragraphs (15/22 Slate), 4 px under a
+/// heading and 20 px before the next one; Large-Text 19/700/30 and 17/26. Paragraphs and
+/// lists that follow each other are 16 px apart, list items 8 px.
+class _DocumentBody extends StatelessWidget {
+  const _DocumentBody({required this.blocks, required this.large});
+
+  final List<LegalBlock> blocks;
+  final bool large;
+
+  static final _heading = AppText.h4.copyWith(size: 17);
+  static final _headingLarge = AppText.h4.copyWith(size: 19, lineHeight: 30);
+
+  static double _gap(LegalBlock previous, LegalBlock next) => next is LegalHeading
+      ? 20
+      : previous is LegalHeading
+      ? 4
+      : 16;
+
+  @override
+  Widget build(BuildContext context) {
+    final heading = large ? _headingLarge : _heading;
+    final body = large ? AppText.bodyLarge : AppText.body;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, block) in blocks.indexed) ...[
+          if (i > 0) SizedBox(height: _gap(blocks[i - 1], block)),
+          switch (block) {
+            LegalHeading(:final text) => Semantics(header: true, child: FText(text, style: heading)),
+            LegalParagraph(:final text) => FText(text, style: body),
+            LegalList(:final items) => _Bullets(items: items, style: body),
+          },
+        ],
+      ],
+    );
+  }
+}
+
+class _Bullets extends StatelessWidget {
+  const _Bullets({required this.items, required this.style});
+
+  final List<String> items;
+  final FStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = style.size / 4;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, item) in items.indexed) ...[
+          if (i > 0) const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 16,
+                height: style.lineHeight,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    width: dot,
+                    height: dot,
+                    decoration: BoxDecoration(color: style.color, shape: BoxShape.circle),
+                  ),
+                ),
+              ),
+              Expanded(child: FText(item, style: style)),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The blocking variant's bottom panel (White from 88 px above the button): the 24 px
+/// checkbox at x 28 with its 48 px target, the Navy Body label from x 64 (290 wide, 10 px under
+/// the target's top), then Accept & Continue 22 px under the label.
+class _AcceptPanel extends StatelessWidget {
+  const _AcceptPanel({required this.agreed, required this.accepting, required this.onAgree, required this.onAccept});
+
+  final bool agreed;
+  final bool accepting;
+  final ValueChanged<bool>? onAgree;
+  final VoidCallback? onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final onAgree = this.onAgree;
+    return ColoredBox(
+      color: AppColors.white,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + ActionArea.bottomGap),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            MergeSemantics(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onAgree == null ? null : () => onAgree(!agreed),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(width: 16),
+                    FrnduCheckbox(checked: agreed, onChanged: onAgree),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 10, right: 36),
+                        child: FText(l.legalAgreeUpdated, style: AppText.body, color: AppColors.navy),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: FrnduButton(label: l.legalAcceptContinue, onPressed: onAccept, loading: accepting),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

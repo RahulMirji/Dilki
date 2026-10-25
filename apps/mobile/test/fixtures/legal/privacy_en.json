@@ -1,0 +1,18 @@
+{
+  "type": "privacy",
+  "title": "Privacy Policy",
+  "version": "3.2",
+  "effective_date": "2026-10-01",
+  "blocks": [
+    {"type": "heading", "text": "1. Who can use Frndu"},
+    {"type": "paragraph", "text": "You must be 18 or older to use Frndu. We verify hosts with a video check before they can take calls."},
+    {"type": "heading", "text": "2. Your account"},
+    {"type": "paragraph", "text": "Keep your phone number up to date. You are responsible for activity on your account."},
+    {"type": "heading", "text": "3. Diamonds and payments"},
+    {"type": "paragraph", "text": "Diamonds are a virtual currency used for calls and chat. Diamonds have no cash value for users and are non-refundable except as stated in the Refund Policy."},
+    {"type": "heading", "text": "4. Community rules"},
+    {"type": "paragraph", "text": "Be respectful. No nudity, harassment, fraud, or sharing of personal contact details. We may end calls, issue strikes, or suspend accounts that break these rules."},
+    {"type": "heading", "text": "5. Hosts"},
+    {"type": "paragraph", "text": "Hosts earn diamonds from calls after the platform commission. Payouts need completed KYC."}
+  ]
+}

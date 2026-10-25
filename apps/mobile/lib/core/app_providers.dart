@@ -1,0 +1,97 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/config/config_repository.dart';
+import 'package:frndu_mobile/core/config/remote_config.dart';
+import 'package:frndu_mobile/core/env/app_environment.dart';
+import 'package:frndu_mobile/core/network/api_client.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/storage/secure_store.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Overridden in `main.dart` (and in tests).
+final appEnvironmentProvider = Provider<AppEnvironment>((ref) => AppEnvironment.fromDefines);
+
+/// The app version sent as `X-App-Version`. Overridden in `main.dart` with the platform value.
+final appVersionProvider = Provider<String>((ref) => throw UnimplementedError('appVersionProvider is set in main()'));
+
+final secureStoreProvider = Provider<SecureStore>((ref) => SecureStore());
+
+final dioProvider = Provider<Dio>((ref) {
+  return buildApiClient(
+    env: ref.watch(appEnvironmentProvider),
+    store: ref.watch(secureStoreProvider),
+    appVersion: ref.watch(appVersionProvider),
+    languageCode: () => ref.read(localeControllerProvider).languageCode,
+    // A rejected refresh token ends the session; the router guard then opens 01 (M-10).
+    onSessionExpired: () => ref.read(sessionProvider.notifier).expired(),
+  );
+});
+
+final configRepositoryProvider = Provider<ConfigRepository>((ref) => ConfigRemote(ref.watch(dioProvider)));
+
+/// `GET /config`, fetched once per app start (re-fetched on `ref.invalidate`).
+final remoteConfigProvider = FutureProvider<RemoteConfig>((ref) => ref.watch(configRepositoryProvider).getConfig());
+
+// ------------------------------------------------------------------ language
+
+/// The UI languages, in the order the language sheet (01.1) lists them.
+const kLanguageOrder = [Locale('hi'), Locale('en')];
+
+/// The language code the language sheet (01.1) saved, read once in `main()` before the first
+/// frame (review M-13: no async work in a provider's `build`). Null when nothing is saved.
+final savedLocaleCodeProvider = Provider<String?>((ref) => null);
+
+/// The app language: the saved choice, else the device language when the app has it, else
+/// the template language of the ARB files.
+class LocaleController extends Notifier<Locale> {
+  /// The shared_preferences key of the saved choice.
+  static const prefsKey = 'frndu.locale';
+
+  /// Reads the saved choice for [savedLocaleCodeProvider]. A storage error counts as "nothing
+  /// saved": the app then follows the device language.
+  static Future<String?> readSaved() async {
+    try {
+      return await SharedPreferencesAsync().getString(prefsKey);
+    } on Exception {
+      return null;
+    }
+  }
+
+  @override
+  Locale build() {
+    final saved = _supported(ref.read(savedLocaleCodeProvider));
+    if (saved != null) return saved;
+    final device = WidgetsBinding.instance.platformDispatcher.locale;
+    return _supported(device.languageCode) ?? const Locale('en');
+  }
+
+  Locale? _supported(String? code) {
+    for (final l in AppLocalizations.supportedLocales) {
+      if (l.languageCode == code) return l;
+    }
+    return null;
+  }
+
+  Future<void> set(Locale locale) async {
+    state = locale;
+    await SharedPreferencesAsync().setString(prefsKey, locale.languageCode);
+  }
+}
+
+final localeControllerProvider = NotifierProvider<LocaleController, Locale>(LocaleController.new);
+
+// ------------------------------------------------------------------ connectivity
+
+/// False while the device has no network at all (the offline banner of 64 and the forms).
+final onlineProvider = StreamProvider<bool>((ref) async* {
+  final connectivity = Connectivity();
+  bool online(List<ConnectivityResult> r) => r.any((c) => c != ConnectivityResult.none);
+  yield online(await connectivity.checkConnectivity());
+  yield* connectivity.onConnectivityChanged.map(online);
+});
+
+/// Convenience read: treats "not known yet" as online so nothing flashes on start.
+bool isOnline(WidgetRef ref) => ref.watch(onlineProvider).value ?? true;

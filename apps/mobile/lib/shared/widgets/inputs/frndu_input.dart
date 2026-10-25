@@ -1,0 +1,287 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
+import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+
+/// How an input looks besides its focus and content.
+enum FrnduInputLook { normal, error, disabled }
+
+/// The input box of the frames (`input_box()` in the design generator): 56 high, fully rounded,
+/// frosted. It casts the `sh-card` shadow only while it is empty and idle; focused it has a 2 px
+/// Blue rim, on error a 2 px Error rim; disabled it is White 35% with a White 60% outline.
+class FrnduInputBox extends StatelessWidget {
+  const FrnduInputBox({
+    super.key,
+    required this.empty,
+    this.focused = false,
+    this.look = FrnduInputLook.normal,
+    required this.child,
+  });
+
+  final bool empty;
+  final bool focused;
+  final FrnduInputLook look;
+  final Widget child;
+
+  static const double height = 56;
+
+  /// Left edge of the text without a leading icon, and with one (icon 20 at x 16, then 12).
+  static const double textLeft = 16;
+  static const double textLeftAfterIcon = 48;
+
+  /// Baseline of the value and the hint (`h / 2 + 6`).
+  static const double baseline = 34;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = look == FrnduInputLook.error;
+    final disabled = look == FrnduInputLook.disabled;
+    return SizedBox(
+      height: height,
+      child: CustomPaint(
+        painter: _InputPainter(
+          shadow: empty && !focused && look == FrnduInputLook.normal,
+          rim: error ? AppColors.error : (focused && !disabled ? AppColors.blue : null),
+          disabled: disabled,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _InputPainter extends CustomPainter {
+  const _InputPainter({required this.shadow, required this.rim, required this.disabled});
+
+  final bool shadow;
+  final Color? rim;
+  final bool disabled;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final r = size.height / 2;
+    if (disabled) {
+      canvas.drawRRect(svgRRect(rect, r), Paint()..color = AppColors.white.withValues(alpha: 0.35));
+      canvas.drawRRect(
+        svgRRect(rect, r),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = AppColors.white.withValues(alpha: 0.6),
+      );
+      return;
+    }
+    paintGlass(canvas, svgRRect(rect, r), shadow: shadow);
+    if (rim != null) {
+      canvas.drawRRect(
+        svgRRect(rect.deflate(1), r),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = rim!,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_InputPainter old) => old.shadow != shadow || old.rim != rim || old.disabled != disabled;
+}
+
+/// A single-line text input in the [FrnduInputBox]: the value (16/500 Navy) or the hint (16/400
+/// Placeholder) on the baseline 34, an optional 20 px leading icon, and the frames' caret
+/// ([FieldCaret]) instead of Flutter's.
+class FrnduTextInput extends StatelessWidget {
+  const FrnduTextInput({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.hint,
+    required this.semanticLabel,
+    this.look = FrnduInputLook.normal,
+    this.leadingGlyph,
+    this.onChanged,
+    this.onSubmitted,
+    this.inputFormatters = const [],
+    this.keyboardType,
+    this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
+    this.autofillHints,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final String hint;
+  final String semanticLabel;
+  final FrnduInputLook look;
+  final LucideGlyph? leadingGlyph;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final List<TextInputFormatter> inputFormatters;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final TextCapitalization textCapitalization;
+  final Iterable<String>? autofillHints;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = look == FrnduInputLook.disabled;
+    final textTop = FrnduInputBox.baseline - AppText.input.baselineInLine;
+    return ListenableBuilder(
+      listenable: Listenable.merge([controller, focusNode]),
+      builder: (context, _) {
+        final empty = controller.text.isEmpty;
+        return FrnduInputBox(
+          empty: empty,
+          focused: focusNode.hasFocus,
+          look: look,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (leadingGlyph != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 16, top: (FrnduInputBox.height - 20) / 2),
+                  child: LucideIcon(leadingGlyph!, size: 20, color: AppColors.slate),
+                ),
+                const SizedBox(width: FrnduInputBox.textLeftAfterIcon - 36),
+              ] else
+                const SizedBox(width: FrnduInputBox.textLeft),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: textTop, right: 16),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (empty)
+                        IgnorePointer(
+                          child: FText(hint, style: AppText.inputHint, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                      // Paint-only shift onto the frame baseline, as FText does (FStyle.paintShift).
+                      Transform.translate(
+                        offset: Offset(0, AppText.input.paintShift),
+                        child: Semantics(
+                          label: semanticLabel,
+                          child: TextField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            enabled: !disabled,
+                            style: AppText.input.textStyle(color: disabled ? AppColors.disabledText : AppColors.navy),
+                            strutStyle: AppText.input.strut,
+                            showCursor: false,
+                            decoration: const InputDecoration.collapsed(hintText: null),
+                            keyboardType: keyboardType,
+                            textInputAction: textInputAction,
+                            textCapitalization: textCapitalization,
+                            autofillHints: autofillHints,
+                            onChanged: onChanged,
+                            onSubmitted: onSubmitted,
+                            inputFormatters: inputFormatters,
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: FieldCaret(
+                          controller: controller,
+                          focusNode: focusNode,
+                          style: AppText.input,
+                          top: FrnduInputBox.height / 2 - BlinkingCaret.height / 2 - textTop,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// An input-shaped field that opens a picker instead of the keyboard (`input_box()` with
+/// `right_icon`): the value or the hint on the baseline 34, a 20 px Slate icon 16 px from the right
+/// edge, and an optional [accessory] (the age pill) ending 8 px before the icon. [focused] gives it
+/// the Blue rim while its picker is open.
+class FrnduPickerField extends StatelessWidget {
+  const FrnduPickerField({
+    super.key,
+    required this.value,
+    required this.hint,
+    required this.glyph,
+    required this.semanticLabel,
+    required this.onTap,
+    this.focused = false,
+    this.look = FrnduInputLook.normal,
+    this.accessory,
+  });
+
+  final String? value;
+  final String hint;
+  final LucideGlyph glyph;
+  final String semanticLabel;
+  final VoidCallback? onTap;
+  final bool focused;
+  final FrnduInputLook look;
+
+  /// Vertically centered, right edge 44 px from the field's right edge.
+  final Widget? accessory;
+
+  /// Height of an [accessory] (the age pill).
+  static const double accessoryHeight = 26;
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = look == FrnduInputLook.disabled;
+    final style = value == null ? AppText.inputHint : AppText.input;
+    return Semantics(
+      button: true,
+      enabled: !disabled,
+      label: semanticLabel,
+      value: value,
+      onTap: disabled ? null : onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: disabled ? null : onTap,
+        child: FrnduInputBox(
+          empty: value == null,
+          focused: focused,
+          look: look,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: FrnduInputBox.textLeft,
+                right: 44,
+                top: 0,
+                child: BaselineBox(
+                  baseline: FrnduInputBox.baseline,
+                  style: style,
+                  child: FText(
+                    value ?? hint,
+                    style: style,
+                    color: disabled ? AppColors.disabledText : null,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              if (accessory != null)
+                Positioned(right: 44, top: (FrnduInputBox.height - accessoryHeight) / 2, child: accessory!),
+              Positioned(
+                right: 16,
+                top: (FrnduInputBox.height - 20) / 2,
+                child: LucideIcon(glyph, size: 20, color: AppColors.slate),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

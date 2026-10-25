@@ -1,0 +1,87 @@
+# Pixel parity tests
+
+Each test renders one design frame's state in Flutter at 390 x 844, device pixel ratio 3
+(1170 x 2532, the frames' iPhone insets 47 / 34), and compares it with the PNG that
+`tool/design/render_frames.mjs` renders from the frame's SVG. Fixture data that fills a screen
+lives only in the test files; `lib/` never sees it.
+
+```sh
+node tool/design/render_frames.mjs --only 01 01.1 02 03   # reference PNGs -> build/parity/expected
+flutter test test/parity                                   # fails when a frame is over the limit
+PARITY_ENFORCE=0 flutter test test/parity                  # record only (calibration)
+```
+
+Outputs, all under `build/parity/` (git-ignored):
+
+| Path | Content |
+|---|---|
+| `actual/<frame>.png` | The Flutter render |
+| `diff/<frame>.png` | Red: pixel over the tolerance. Gray: within it (the frame, faded). Light blue: masked |
+| `report.jsonl` | One line per run and frame: `differing_pct`, `mean_delta`, `p99_delta`, `compared` |
+
+A frame without a reference PNG is skipped, not passed. Run the renderer first.
+
+## The frozen threshold
+
+Frozen at Checkpoint A from the 30 pilot frames (01, 01.1, 02, 03). It holds for all four UI phases.
+
+| Rule | Value |
+|---|---|
+| Pixel differs | Largest channel difference above **24 / 255** (`parityTolerance`) |
+| Frame passes | At most **1.0 %** of the compared pixels differ (`parityMaxDifferingPct`) |
+| Always masked | Status bar time `(30, 12, 60, 26)`, status icons `(284, 10, 82, 26)`, home indicator `(120, 820, 150, 16)` (logical px). The OS draws its own |
+| Masked in Keyboard-Open frames | The drawn keyboard `(0, 553, 390, 291)` (`keyboardMask`). The OS draws its own |
+
+Pilot result: worst frame 0.49 %, mean 0.25 %, p99 of the per-pixel difference 2 to 4 out of 255.
+What is left is glyph anti-aliasing (Chrome and Flutter rasterize the same font slightly
+differently) and the listed exceptions.
+
+A mask or a per-frame limit (`maxDifferingPct:`) is allowed only for a deviation listed below,
+with a comment at the call site that points here. The PR of the phase lists them again.
+
+## Exceptions
+
+| Frame | What differs | Why | Handling |
+|---|---|---|---|
+| 02 Country-Picker | Flags | The frame draws gray ISO plates; the app shows real flag artwork (`country_flags`) | The 8 flag boxes are masked |
+| 02 Country-Picker | A 9th row below Canada | The frame draws 8 sample rows; the app lists every country | `(0, 802, 390, 42)` masked |
+| 01, 01.1, 02, 03 | Centered groups move 1 to 3 px sideways: language pill, inline messages, the 02 notice row, button label with arrow | The generator centers with an approximate width table (`tw()` in `_gen/lib.py`); Flutter centers the real glyphs | Within the limit |
+| 02 Blocked-Number | The message wraps after "contact" | The copy is 1.8 px wider than its 314 px box with real glyphs; the frame draws one line. The copy is a placeholder (PRD D8, `tasks.md` T-11) | Within the limit; recheck with the final copy |
+| 03 Resend-Sending | "Sending a new code…" row is centered | The frame puts it at a fixed x (140 / 156), off center | Within the limit |
+| 02 Keyboard-Open | Caret after the typed digits is a fraction of a px off | The frame places it with `tw()`; the app 2 px after the real glyphs | Within the limit |
+
+Deviations the goldens do not show (behavior, not pixels):
+
+- 01.1 Hindi-Selected: the frame keeps "English" in the pill behind the sheet. The app shows the
+  name of the current language there.
+- 01 Low-Power: drawn like Ready. There is no animation asset yet, so both are static.
+- Status bar and home indicator come from the OS, on Android with different insets.
+
+## Rendering rules that keep frames in parity
+
+Follow these on every new screen; each fixed a measurable offset in the pilot.
+
+- **Text** goes through `FText` (or `FText.rich`) with an `AppText` style. The forced strut puts
+  each baseline at `top + (lineHeight - size) / 2 + 0.78 * size`, the generator's rule. SkParagraph
+  then paints glyphs at the baseline rounded to a whole logical px; `FStyle.paintShift` moves the
+  painted text back (a 16/22 label was 0.48 px high without it). Text drawn at an explicit
+  baseline uses `BaselineBox`.
+- **Text fields** wrap the `TextField` in `Transform.translate(Offset(0, style.paintShift))`, run
+  with `showCursor: false` and draw `FieldCaret` (2 x 22, vertically centered in the field, 2 px
+  after the text). Flutter's own caret sat 2.7 px higher.
+- **Shadows** (`feDropShadow`) use `MaskFilter.blur(BlurStyle.normal, sigma)` with the SVG
+  `stdDeviation` as sigma (`AppShadows`, `paintSvgShadow`), not `BoxShadow`.
+- **Gradients** use `SvgGradient` (objectBoundingBox, so diagonals skew with the box as in SVG).
+- **Art** is the PNG exported from the frames (`tool/design/export_art.py`), **icons** are
+  `LucideIcon` with the frame's stroke width.
+
+## Adding a frame
+
+1. Render its reference: `node tool/design/render_frames.mjs --only <screen id>`.
+2. Build the state from widget inputs and test fixtures, then call
+   `expectParity(tester, '<frame file name without .svg>')`.
+3. Look at `build/parity/diff/<frame>.png`, not only the number: a small but solid red shape is a
+   real error even under the limit.
+
+The reference PNGs depend on the Chrome version (`render_frames.mjs` prints it). After a Chrome
+update or a design change, re-render with `--force` and rerun.

@@ -1,0 +1,59 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+
+/// The gender saved on the account (`MALE` / `FEMALE` on the wire). It never changes once
+/// saved (PRD §7.3).
+enum Gender {
+  female('FEMALE'),
+  male('MALE');
+
+  const Gender(this.wire);
+
+  final String wire;
+
+  static Gender fromWire(String value) {
+    for (final g in values) {
+      if (g.wire == value) return g;
+    }
+    throw ContractFailure('unknown gender "$value"');
+  }
+}
+
+/// `POST /users/gender` and `GET /users/me` (`architecture.md` §7.3; draft contract in
+/// `tool/mock_api/modules/onboarding.md`). Every method throws an [AppFailure].
+class GenderApi {
+  GenderApi(this._dio);
+
+  final Dio _dio;
+
+  Future<T> _call<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
+
+  /// Saves [gender] for good. Answers with the next session (05 for women, 06 for men).
+  Future<SessionInfo> save(Gender gender) => _call(() async {
+    final res = await _dio.post<Object?>('/users/gender', data: {'gender': gender.wire});
+    return SessionInfo.fromJson(Json.of(res.data).obj('session'));
+  });
+
+  /// The gender saved on the account, null while none is saved. `gender` is a required
+  /// field of `GET /users/me` that is null until 04 saves it.
+  Future<Gender?> savedGender() => _call(() async {
+    final res = await _dio.get<Object?>('/users/me');
+    final me = Json.of(res.data);
+    if (!me.raw.containsKey('gender')) throw const ContractFailure('"gender" is missing');
+    final wire = me.strOrNull('gender');
+    return wire == null ? null : Gender.fromWire(wire);
+  });
+}
+
+final genderApiProvider = Provider<GenderApi>((ref) => GenderApi(ref.watch(dioProvider)));

@@ -1,0 +1,4 @@
+{
+  "FRNDU_FLAVOR": "staging",
+  "FRNDU_API_BASE_URL": "https://api-stg.frndu.app/v1"
+}

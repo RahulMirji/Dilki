@@ -1,0 +1,342 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
+import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
+import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
+import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
+import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
+import 'package:go_router/go_router.dart';
+
+/// 06 Basic Profile, for users and (since the 21 Oct update) hosts.
+///
+/// The host variant follows the session: `SessionInfo.role` HOST (set by 05's answer, or by
+/// `GET /auth/session` when onboarding resumes here) shows the Host-* frames. The next screen is
+/// whatever session `POST /users/profile` returns (06A, 07 for hosts, 06.1 under 18).
+class BasicProfileScreen extends ConsumerStatefulWidget {
+  const BasicProfileScreen({super.key, this.params = const {}});
+
+  final Map<String, String> params;
+
+  @override
+  ConsumerState<BasicProfileScreen> createState() => _BasicProfileScreenState();
+}
+
+enum _Picker { date, state }
+
+class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
+  final _nickname = TextEditingController();
+  final _nicknameFocus = FocusNode();
+  final _nicknameKey = GlobalKey();
+  final _referral = TextEditingController();
+  final _referralFocus = FocusNode();
+  final _referralKey = GlobalKey();
+  final _scroll = ScrollController();
+  final _keyboard = KeyboardOpenedNotifier();
+  _Picker? _openPicker;
+  bool _photoBusy = false;
+  Uint8List? _previewBytes;
+  ImageProvider? _preview;
+
+  /// Where the Keyboard frames put the focused field: the nickname 48 px under the TopBar
+  /// (Keyboard-Nickname), the referral code 165 px under it (Keyboard-Referral).
+  static const double _nicknameGap = 48;
+  static const double _referralGap = 165;
+
+  BasicProfileController get _ctrl => ref.read(basicProfileControllerProvider.notifier);
+
+  ProfileOptions? get _options => ref.read(profileOptionsProvider).value;
+
+  @override
+  void initState() {
+    super.initState();
+    _nicknameFocus.addListener(() {
+      if (!_nicknameFocus.hasFocus) unawaited(_ctrl.checkNickname());
+    });
+    _referralFocus.addListener(() {
+      final rules = _options?.referral;
+      if (!_referralFocus.hasFocus && rules != null) _ctrl.checkReferral(rules);
+    });
+  }
+
+  @override
+  void dispose() {
+    _nickname.dispose();
+    _nicknameFocus.dispose();
+    _referral.dispose();
+    _referralFocus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool get _host => ref.read(sessionProvider)?.role == UserRole.host;
+
+  DateTime get _today {
+    final now = ref.read(clockProvider)();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      // Reached with `go` after 04 or 05 answered: 05 for a host, 04 for a user (04 sends a
+      // woman on to 05 again).
+      context.goScreen(_host ? '05' : '04');
+    }
+  }
+
+  void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
+
+  Future<void> _photo(AvatarRules rules) async {
+    if (_photoBusy) return;
+    _unfocus();
+    final l = AppLocalizations.of(context);
+    final choice = await showPhotoSourceSheet(
+      context,
+      title: l.profilePhotoSheetTitle,
+      cameraLabel: l.profileTakePhoto,
+      galleryLabel: l.profileChooseFromGallery,
+      removeLabel: l.profileRemovePhoto,
+    );
+    if (choice == null || !mounted) return;
+    if (choice == PhotoSourceChoice.remove) {
+      _ctrl.removeAvatar();
+      return;
+    }
+    _photoBusy = true;
+    try {
+      var source = choice == PhotoSourceChoice.camera ? PhotoSource.camera : PhotoSource.gallery;
+      while (mounted) {
+        // Twice the output size, so zooming in on the crop keeps full resolution.
+        final bytes = await ref.read(photoPickerProvider).pick(source, maxDimension: rules.maxDimension * 2);
+        if (bytes == null || !mounted) return;
+        final image = await decodePhoto(bytes);
+        if (!mounted) {
+          image.dispose();
+          return;
+        }
+        final outcome = await pushCropScreen(
+          context,
+          image: image,
+          maxDimension: rules.maxDimension,
+          maxBytes: rules.maxBytes,
+          labels: CropLabels(
+            close: l.profileClose,
+            hint: l.profileCropHint,
+            usePhoto: l.profileUsePhoto,
+            chooseAnother: l.profileChooseAnother,
+            area: l.profileCropArea,
+          ),
+        );
+        switch (outcome) {
+          case CropUsed(:final jpeg):
+            unawaited(_ctrl.uploadAvatar(jpeg));
+            return;
+          case CropChooseAnother():
+            source = PhotoSource.gallery;
+          case CropFailed() || null:
+            return;
+        }
+      }
+    } on Object {
+      // A photo the platform could not give or decode; no frame for it, 06 stays as it was.
+      return;
+    } finally {
+      _photoBusy = false;
+    }
+  }
+
+  Future<void> _pickDate(ProfileOptions options) async {
+    _unfocus();
+    final l = AppLocalizations.of(context);
+    final today = _today;
+    setState(() => _openPicker = _Picker.date);
+    final picked = await showDatePickerSheet(
+      context,
+      title: l.profileDobLabel,
+      doneLabel: l.profileDatePickerDone,
+      dayLabel: l.profileDatePickerDay,
+      monthLabel: l.profileDatePickerMonth,
+      yearLabel: l.profileDatePickerYear,
+      initial:
+          ref.read(basicProfileControllerProvider).dateOfBirth ??
+          DateTime(today.year - options.minAge, today.month, today.day),
+      first: DateTime(today.year - options.maxAge, today.month, today.day),
+      last: today,
+    );
+    if (!mounted) return;
+    setState(() => _openPicker = null);
+    if (picked != null) _ctrl.setDateOfBirth(picked);
+  }
+
+  Future<void> _pickState(ProfileOptions options) async {
+    _unfocus();
+    final l = AppLocalizations.of(context);
+    setState(() => _openPicker = _Picker.state);
+    final picked = await showStatePickerSheet(
+      context,
+      title: l.profileStateSheetTitle,
+      searchHint: l.profileStateSearchHint,
+      closeLabel: l.profileClose,
+      options: [for (final s in options.states) PickerOption(id: s.code, label: s.name)],
+      selectedId: ref.read(basicProfileControllerProvider).stateCode,
+    );
+    if (!mounted) return;
+    setState(() => _openPicker = null);
+    if (picked != null) _ctrl.setStateCode(picked.id);
+  }
+
+  void _toggleReferral() {
+    final opening = !ref.read(basicProfileControllerProvider).referralOpen;
+    _ctrl.toggleReferral();
+    if (opening) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _referralFocus.requestFocus();
+      });
+    } else {
+      _referralFocus.unfocus();
+    }
+  }
+
+  Future<void> _save() async {
+    _unfocus();
+    final options = _options;
+    if (options == null) {
+      // The options failed to load (Error banner): the button tries again.
+      ref.invalidate(profileOptionsProvider);
+      return;
+    }
+    final session = await _ctrl.save(options: options, online: ref.read(onlineProvider).value ?? true);
+    if (session != null && mounted) goToSession(context, ref, session);
+  }
+
+  ImageProvider? _previewOf(AvatarState avatar) {
+    final bytes = switch (avatar) {
+      AvatarUploading(:final preview) || AvatarReady(:final preview) => preview,
+      NoAvatar() || AvatarRejected() => null,
+    };
+    if (!identical(bytes, _previewBytes)) {
+      _previewBytes = bytes;
+      _preview = bytes == null ? null : MemoryImage(bytes);
+    }
+    return _preview;
+  }
+
+  String? _nicknameError(AppLocalizations l, NicknameProblem? p) => switch (p) {
+    NicknameProblem.rejected => l.profileNicknameRejected,
+    NicknameProblem.invalid => l.profileNicknameHelper,
+    null => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final s = ref.watch(basicProfileControllerProvider);
+    final optionsValue = ref.watch(profileOptionsProvider);
+    final options = optionsValue.value;
+    final online = isOnline(ref);
+    final host = ref.watch(sessionProvider)?.role == UserRole.host;
+    _keyboard.update(context, () {
+      if (_nicknameFocus.hasFocus) scrollTargetToTop(_scroll, _nicknameKey, gap: _nicknameGap);
+      if (_referralFocus.hasFocus) scrollTargetToTop(_scroll, _referralKey, gap: _referralGap);
+    });
+
+    final optionsFailed = optionsValue.hasError && !optionsValue.isLoading;
+    final ProfileBanner? banner = !online
+        ? ProfileBanner.offline
+        : optionsFailed || s.failed
+        ? ProfileBanner.error
+        : null;
+    final ButtonUi button = s.saving
+        ? ButtonUi.loading
+        : _ctrl.canSave(options: options, online: online) || (optionsFailed && online)
+        ? ButtonUi.enabled
+        : ButtonUi.disabled;
+
+    final nickname = s.nickname.trim();
+    final avatar = s.avatar;
+    final dob = s.dateOfBirth;
+    final avatarRules = options?.avatar;
+    final referralRules = options?.referral;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: BasicProfileView(
+            host: host,
+            banner: banner,
+            avatar: ProfileAvatarUi(
+              photo: _previewOf(avatar),
+              initial: nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
+              uploading: avatar is AvatarUploading,
+              rejected: avatar is AvatarRejected,
+              accepted: avatar is AvatarReady,
+            ),
+            onPhoto: avatarRules == null ? null : () => unawaited(_photo(avatarRules)),
+            nicknameController: _nickname,
+            nicknameFocus: _nicknameFocus,
+            nicknameKey: _nicknameKey,
+            nicknameCount: nicknameLength(s.nickname),
+            nicknameMax: options?.nicknameMaxLength,
+            nicknameFormatters: [if (options != null) LengthLimitingTextInputFormatter(options.nicknameMaxLength)],
+            nicknameError: _nicknameError(l, s.nicknameProblem),
+            dateOfBirth: dob == null ? null : l.profileDobValue(dob),
+            age: dob == null ? null : ageOn(dob, _today),
+            minAge: options?.minAge,
+            datePickerOpen: _openPicker == _Picker.date,
+            stateName: options?.stateByCode(s.stateCode)?.name,
+            statePickerOpen: _openPicker == _Picker.state,
+            languages: options?.languages,
+            selectedLanguages: s.languages,
+            languagesMin: options?.languagesMin,
+            languagesMax: options?.languagesMax,
+            referralAvailable: referralRules != null,
+            referralOpen: s.referralOpen,
+            referralController: _referral,
+            referralFocus: _referralFocus,
+            referralKey: _referralKey,
+            referralFormatters: [if (referralRules != null) LengthLimitingTextInputFormatter(referralRules.maxLength)],
+            referralInvalid: s.referralInvalid,
+            scrollController: _scroll,
+            button: button,
+            onBack: _back,
+            onSave: () => unawaited(_save()),
+            onNicknameChanged: _ctrl.editNickname,
+            onDateOfBirth: () {
+              if (options != null) unawaited(_pickDate(options));
+            },
+            onState: () {
+              if (options != null) unawaited(_pickState(options));
+            },
+            onLanguage: (code) {
+              if (options != null) _ctrl.toggleLanguage(code, max: options.languagesMax);
+            },
+            onReferralToggle: _toggleReferral,
+            onReferralChanged: _ctrl.editReferral,
+          ),
+        ),
+      ),
+    );
+  }
+}
