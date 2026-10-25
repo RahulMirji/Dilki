@@ -95,7 +95,10 @@ void main() {
         ),
       ),
     );
-    testWidgets('Loading-Prices', (t) => _sheet(t, '13.1_Quick-Match-Picker_Loading-Prices', quote: null, maskQuoteRows: true));
+    testWidgets(
+      'Loading-Prices',
+      (t) => _sheet(t, '13.1_Quick-Match-Picker_Loading-Prices', quote: null, maskQuoteRows: true),
+    );
     testWidgets('Offline', (t) => _sheet(t, '13.1_Quick-Match-Picker_Offline', offline: true));
   });
 }

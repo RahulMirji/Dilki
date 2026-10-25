@@ -47,6 +47,12 @@ abstract final class ArtAssets {
   /// Guidelines illustration (11A). Anchor: centre x, the y passed to hero_guidelines.
   static const heroGuidelines = ArtSpec('assets/art/hero_guidelines.png', dx: -77, dy: -9, width: 182, height: 164);
 
+  /// Halo, rings and white disc of 15 Matching Radar (the photo is drawn by the app). Anchor: circle centre.
+  static const radarBase = ArtSpec('assets/art/radar_base.png', dx: -132, dy: -132, width: 264, height: 264);
+
+  /// Turning orbit layer of 15 (dots, Coral ring, decorative portraits). Anchor: circle centre.
+  static const radarOrbit = ArtSpec('assets/art/radar_orbit.png', dx: -152, dy: -153, width: 304, height: 337);
+
   /// Girl portrait in a 56 px Coral Tint circle (04 Female card, every state). Anchor: the circle centre.
   static const faceGirl = ArtSpec('assets/art/face_girl.png', dx: -29, dy: -29, width: 58, height: 58);
 
