@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/theme/app_theme.dart';
@@ -51,27 +52,41 @@ Future<void> loadAppFonts() async {
 }
 
 /// Pumps [child] as a full frame. [keyboard] is the keyboard height in logical px.
+///
+/// [size] is the canvas in logical px: the phone frame by default, or the size of a
+/// component sheet (00C). [deviceInsets] gives the child the frames' iPhone insets (47 top,
+/// 34 bottom); component sheets have none.
+///
+/// Frames are rendered with "reduce motion" on, the way the frames are drawn: one still
+/// moment of each animation (spinner, caret, transitions).
 Future<void> pumpFrame(
   WidgetTester tester,
   Widget child, {
   double keyboard = 0,
   Locale locale = const Locale('en'),
-  List<dynamic> overrides = const [],
+  List<Override> overrides = const [],
+  Size size = frameSize,
+  bool deviceInsets = true,
 }) async {
   await loadAppFonts();
   EditableText.debugDeterministicCursor = true;
   addTearDown(() => EditableText.debugDeterministicCursor = false);
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  final insets = deviceInsets
+      ? const FakeViewPadding(top: 47 * frameScale, bottom: 34 * frameScale)
+      : FakeViewPadding.zero;
   tester.view
-    ..physicalSize = Size(frameSize.width * frameScale, frameSize.height * frameScale)
+    ..physicalSize = Size(size.width * frameScale, size.height * frameScale)
     ..devicePixelRatio = frameScale
-    ..padding = const FakeViewPadding(top: 47 * frameScale, bottom: 34 * frameScale)
-    ..viewPadding = const FakeViewPadding(top: 47 * frameScale, bottom: 34 * frameScale)
+    ..padding = insets
+    ..viewPadding = insets
     ..viewInsets = FakeViewPadding(bottom: keyboard * frameScale);
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: overrides.cast(),
+      overrides: overrides,
       retry: (count, error) => null,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -121,10 +136,12 @@ Future<img.Image> captureFrame(WidgetTester tester) async {
 /// Regions the comparison ignores, in logical px: the iPhone status bar glyphs and home
 /// indicator the frames draw (the OS draws its own), plus [extra] (for example the drawn
 /// keyboard of Keyboard-Open frames).
-List<Rect> frameMasks({List<Rect> extra = const []}) => [
-  const Rect.fromLTWH(30, 12, 60, 26), // 9:41
-  const Rect.fromLTWH(284, 10, 82, 26), // signal, wifi, battery
-  const Rect.fromLTWH(120, 820, 150, 16), // home indicator
+List<Rect> frameMasks({List<Rect> extra = const [], bool deviceChrome = true}) => [
+  if (deviceChrome) ...[
+    const Rect.fromLTWH(30, 12, 60, 26), // 9:41
+    const Rect.fromLTWH(284, 10, 82, 26), // signal, wifi, battery
+    const Rect.fromLTWH(120, 820, 150, 16), // home indicator
+  ],
   ...extra,
 ];
 
@@ -170,7 +187,15 @@ File _out(String dir, String name) => File('build/parity/$dir/$name.png')..paren
 
 /// Compares the rendered frame with the reference PNG, writes actual / diff PNGs and a report
 /// line, and returns the result (null when the reference PNG is not there).
-Future<FrameDiff?> compareWithDesign(WidgetTester tester, String frame, {List<Rect> masks = const []}) async {
+///
+/// [deviceChrome]: false for canvases without the phone's status bar and home indicator
+/// (the 00C component sheets).
+Future<FrameDiff?> compareWithDesign(
+  WidgetTester tester,
+  String frame, {
+  List<Rect> masks = const [],
+  bool deviceChrome = true,
+}) async {
   final expectedFile = File('build/parity/expected/$frame.png');
   final actual = await captureFrame(tester);
   _out('actual', frame).writeAsBytesSync(img.encodePng(actual));
@@ -183,7 +208,7 @@ Future<FrameDiff?> compareWithDesign(WidgetTester tester, String frame, {List<Re
   final w = actual.width;
   final h = actual.height;
   final masked = Uint8List(w * h);
-  for (final r in frameMasks(extra: masks)) {
+  for (final r in frameMasks(extra: masks, deviceChrome: deviceChrome)) {
     final x0 = (r.left * frameScale).floor().clamp(0, w);
     final x1 = (r.right * frameScale).ceil().clamp(0, w);
     final y0 = (r.top * frameScale).floor().clamp(0, h);
@@ -253,8 +278,9 @@ Future<void> expectParity(
   String frame, {
   List<Rect> masks = const [],
   double maxDifferingPct = parityMaxDifferingPct,
+  bool deviceChrome = true,
 }) async {
-  final result = await compareWithDesign(tester, frame, masks: masks);
+  final result = await compareWithDesign(tester, frame, masks: masks, deviceChrome: deviceChrome);
   if (result == null) {
     markTestSkipped('no reference PNG for $frame (run tool/design/render_frames.mjs)');
     return;
