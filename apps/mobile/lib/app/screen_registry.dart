@@ -5,8 +5,10 @@ import 'package:frndu_mobile/features/account/restore/account_restore_screen.dar
 import 'package:frndu_mobile/features/account/restricted/account_restricted_screen.dart';
 import 'package:frndu_mobile/features/account/strike/strike_notice_screen.dart';
 import 'package:frndu_mobile/features/account/underage/underage_blocked_screen.dart';
+import 'package:frndu_mobile/features/calls/calls_routes.dart';
 import 'package:frndu_mobile/features/home/home_routes.dart';
 import 'package:frndu_mobile/features/host_onboarding/host_onboarding_routes.dart';
+import 'package:frndu_mobile/features/host_ops/host_ops_routes.dart';
 import 'package:frndu_mobile/features/hosts/hosts_routes.dart';
 import 'package:frndu_mobile/features/legal/legal_viewer_screen.dart';
 import 'package:frndu_mobile/features/match/match_routes.dart';
@@ -17,10 +19,11 @@ import 'package:frndu_mobile/features/onboarding/profile/basic_profile_screen.da
 import 'package:frndu_mobile/features/onboarding/role/role_screen.dart';
 import 'package:frndu_mobile/features/system/system_state_screen.dart';
 import 'package:frndu_mobile/features/verification/verification_routes.dart';
+import 'package:frndu_mobile/features/wallet/wallet_routes.dart';
 
 /// Design IDs that are not `/screen/<id>` routes: screens with their own path (01, 02, 03),
 /// and sheets, drawers and overlays opened over another screen.
-const nonRouteScreens = {'01', '01.1', '02', '03'};
+const nonRouteScreens = {'01', '01.1', '02', '03', '38'};
 
 /// Release builds must not reach a development stub (review M-20). Throws in release when a
 /// screen of the design set ([ScreenIds.phaseOf]) has no builder yet; a no-op in debug and
@@ -55,4 +58,7 @@ final Map<String, ScreenBuilder> screenBuilders = {
   ...hostsScreens,
   ...verificationScreens,
   ...hostOnboardingScreens,
+  ...callsScreens,
+  ...walletScreens,
+  ...hostOpsScreens,
 };

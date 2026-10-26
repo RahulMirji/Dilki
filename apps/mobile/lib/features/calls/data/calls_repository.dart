@@ -1,0 +1,128 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/calls/data/calls_models.dart';
+import 'package:uuid/uuid.dart';
+
+export 'package:frndu_mobile/features/calls/data/calls_models.dart';
+
+/// Calls (draft contract in `tool/mock_api/modules/calls.md`, `architecture.md` §7). Shared by
+/// 17 and 18 (worker ring), 19 and 20 (incall) and the billing screens. Every method throws an
+/// [AppFailure]; [ApiFailure.code] carries `CALL_HOST_BUSY`, `CALL_HOST_UNAVAILABLE`,
+/// `CALL_INSUFFICIENT_BALANCE`, `CALL_NOT_FOUND` or `CALL_ALREADY_ENDED`.
+abstract class CallsRepository {
+  /// `POST /calls`: rings [hostId] in [kind]. Answers with the call in `RINGING`.
+  Future<CallSession> start({required String hostId, required CallKind kind});
+
+  /// `GET /calls/{id}`: the call as it is now (17 polls this when no realtime event comes).
+  Future<CallSession> get(String id);
+
+  /// `POST /calls/{id}/accept`: the callee picks up (18). Answers with the call in `CONNECTING`
+  /// or `ACTIVE`. [kind] [CallKind.voice] answers a video call with audio only (18 Audio Only).
+  Future<CallSession> accept(String id, {CallKind? kind});
+
+  /// `POST /calls/{id}/decline`: the callee declines (18). [reason] is `DECLINED` by default,
+  /// `NO_ANSWER` when 18's countdown ran out.
+  Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined});
+
+  /// `POST /calls/{id}/end`: the caller cancels while ringing (17) or either side hangs up.
+  Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp});
+}
+
+/// The realtime call events (`call.incoming`, `call.accepted`, `call.ended`,
+/// `moderation.warning`). The production source is the realtime socket (Phase 6); until then
+/// [NoCallEvents] delivers nothing and screens fall back to polling [CallsRepository.get].
+abstract interface class CallEvents {
+  /// Every call event for this user, broadcast.
+  Stream<CallEvent> get events;
+}
+
+extension CallEventsFor on CallEvents {
+  /// The events of one call.
+  Stream<CallEvent> of(String callId) => events.where((e) => e.callId == callId);
+}
+
+/// A [CallEvents] without a transport: never emits.
+class NoCallEvents implements CallEvents {
+  const NoCallEvents();
+
+  @override
+  Stream<CallEvent> get events => const Stream.empty();
+}
+
+/// A [CallEvents] fed by hand: tests, and the push/socket layer once it lands.
+class CallEventBus implements CallEvents {
+  final _controller = StreamController<CallEvent>.broadcast();
+
+  @override
+  Stream<CallEvent> get events => _controller.stream;
+
+  void add(CallEvent event) {
+    if (!_controller.isClosed) _controller.add(event);
+  }
+
+  Future<void> close() => _controller.close();
+}
+
+class CallsRemote implements CallsRepository {
+  CallsRemote(this._dio, {String Function()? idempotencyKey}) : _key = idempotencyKey ?? (() => const Uuid().v4());
+
+  final Dio _dio;
+  final String Function() _key;
+
+  Future<T> _call<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
+
+  static String _path(String id, [String? action]) =>
+      '/calls/${Uri.encodeComponent(id)}${action == null ? '' : '/$action'}';
+
+  static CallSession _session(Object? data) => CallSession.fromJson(Json.of(data).obj('call'));
+
+  @override
+  Future<CallSession> start({required String hostId, required CallKind kind}) => _call(() async {
+    final res = await _dio.post<Object?>(
+      '/calls',
+      data: {'host_id': hostId, 'mode': kind.wire},
+      // A retried POST must not ring the host twice.
+      options: Options(headers: {'Idempotency-Key': _key()}),
+    );
+    return _session(res.data);
+  });
+
+  @override
+  Future<CallSession> get(String id) => _call(() async {
+    final res = await _dio.get<Object?>(_path(id));
+    return _session(res.data);
+  });
+
+  @override
+  Future<CallSession> accept(String id, {CallKind? kind}) => _call(() async {
+    final res = await _dio.post<Object?>(_path(id, 'accept'), data: {if (kind != null) 'mode': kind.wire});
+    return _session(res.data);
+  });
+
+  @override
+  Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) => _call(() async {
+    await _dio.post<Object?>(_path(id, 'decline'), data: {'reason': reason.wire});
+  });
+
+  @override
+  Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp}) => _call(() async {
+    final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': reason.wire});
+    return _session(res.data);
+  });
+}
+
+final callsRepositoryProvider = Provider<CallsRepository>((ref) => CallsRemote(ref.watch(dioProvider)));
+
+/// Override with the realtime source (or a [CallEventBus] in tests).
+final callEventsProvider = Provider<CallEvents>((ref) => const NoCallEvents());
