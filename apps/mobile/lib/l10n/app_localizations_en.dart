@@ -1655,4 +1655,452 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moderationOk => 'OK';
+
+  @override
+  String dashGreeting(String name) {
+    return 'Hi, $name';
+  }
+
+  @override
+  String get dashMenu => 'Open menu';
+
+  @override
+  String get dashOfflineTitle => 'You\'re Offline';
+
+  @override
+  String get dashOnlineTitle => 'You\'re Online';
+
+  @override
+  String get dashOnCallTitle => 'On a call';
+
+  @override
+  String get dashOfflineCaption => 'Go online to receive calls.';
+
+  @override
+  String get dashOnlineCaption => 'You can receive calls now.';
+
+  @override
+  String get dashOnCallCaption => 'You\'re in a call right now.';
+
+  @override
+  String get dashMasterSwitch => 'Online';
+
+  @override
+  String get dashVoiceMode => 'Voice Mode';
+
+  @override
+  String get dashVideoMode => 'Video Mode';
+
+  @override
+  String get dashChatMode => 'Chat Mode';
+
+  @override
+  String get dashChannelsHint => 'Turn on at least Voice or Video to go online.';
+
+  @override
+  String get dashToday => 'Today';
+
+  @override
+  String get dashDiamondsEarned => 'Diamonds earned';
+
+  @override
+  String get dashCallsCompleted => 'Calls completed';
+
+  @override
+  String get dashTalkTime => 'Talk time';
+
+  @override
+  String get dashMissedCalls => 'Missed calls';
+
+  @override
+  String get dashHealthTitle => 'Connection health';
+
+  @override
+  String get dashNetwork => 'Network';
+
+  @override
+  String get dashMicrophone => 'Microphone';
+
+  @override
+  String get dashCamera => 'Camera';
+
+  @override
+  String get dashHealthGood => 'Good';
+
+  @override
+  String get dashHealthReady => 'Ready';
+
+  @override
+  String get dashHealthNoConnection => 'No connection';
+
+  @override
+  String get dashHealthOff => 'Off';
+
+  @override
+  String get dashLinkCallHistory => 'Call history';
+
+  @override
+  String get dashLinkEarnings => 'Earnings';
+
+  @override
+  String get dashLinkProfile => 'Profile & rates';
+
+  @override
+  String dashAutoOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You were set to Offline after $count missed calls.',
+      one: 'You were set to Offline after $count missed call.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashLoadError => 'We couldn\'t load your dashboard. Try again in a moment.';
+
+  @override
+  String get dashErrorTitle => 'Something didn\'t load';
+
+  @override
+  String get dashErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get dashRetry => 'Try again';
+
+  @override
+  String get dashSaveError => 'We couldn\'t save that change. Try again.';
+
+  @override
+  String get dashBeforeTitle => 'Before you go online';
+
+  @override
+  String get dashBeforeBody => 'Fix these to start receiving calls.';
+
+  @override
+  String get dashPermissionsLabel => 'Permissions';
+
+  @override
+  String get dashPermissionsDetail => 'Camera, microphone, notifications';
+
+  @override
+  String get dashLanguagesLabel => 'Languages';
+
+  @override
+  String get dashLanguagesDetailEmpty => 'Choose the languages you speak';
+
+  @override
+  String get dashTermsLabel => 'Terms accepted';
+
+  @override
+  String get dashTermsDetail => 'Accept the latest Host Terms';
+
+  @override
+  String get dashDone => 'Done';
+
+  @override
+  String get dashFix => 'Fix';
+
+  @override
+  String dashFixSemantics(String item) {
+    return 'Fix $item';
+  }
+
+  @override
+  String get dashClose => 'Close';
+
+  @override
+  String get callHistoryTitle => 'Call history';
+
+  @override
+  String get callHistoryDates => 'Choose dates';
+
+  @override
+  String get callHistoryFilterAll => 'All';
+
+  @override
+  String get callHistoryFilterAnswered => 'Answered';
+
+  @override
+  String get callHistoryFilterMissed => 'Missed';
+
+  @override
+  String get callHistoryFilterRejected => 'Rejected';
+
+  @override
+  String get callHistoryToday => 'Today';
+
+  @override
+  String get callHistoryYesterday => 'Yesterday';
+
+  @override
+  String get callHistoryLoadingMore => 'Loading more calls…';
+
+  @override
+  String get callHistoryOfflineCached => 'You\'re offline. Showing your last saved calls.';
+
+  @override
+  String get callHistoryEmptyTitle => 'No calls yet.';
+
+  @override
+  String get callHistoryEmptyBody => 'Go online to start receiving calls.';
+
+  @override
+  String get callHistoryEmptyLink => 'Go to dashboard';
+
+  @override
+  String get callHistoryEmptyFilteredTitle => 'No calls match these filters.';
+
+  @override
+  String get callHistoryResetFilters => 'Reset filters';
+
+  @override
+  String get callHistoryErrorTitle => 'We couldn\'t load your calls';
+
+  @override
+  String get callHistoryErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get callHistoryRetry => 'Try again';
+
+  @override
+  String get callHistoryQuick7 => '7 days';
+
+  @override
+  String get callHistoryQuick30 => '30 days';
+
+  @override
+  String get callHistoryFrom => 'From';
+
+  @override
+  String get callHistoryTo => 'To';
+
+  @override
+  String get callHistoryApply => 'Apply';
+
+  @override
+  String get callHistoryReset => 'Reset';
+
+  @override
+  String get callHistoryDay => 'Day';
+
+  @override
+  String get callHistoryMonth => 'Month';
+
+  @override
+  String get callHistoryYear => 'Year';
+
+  @override
+  String get callHistoryPickerDone => 'Done';
+
+  @override
+  String get callHistoryDetailDate => 'Date';
+
+  @override
+  String get callHistoryDetailDuration => 'Duration';
+
+  @override
+  String get callHistoryDetailType => 'Call type';
+
+  @override
+  String get callHistoryDetailStatus => 'Status';
+
+  @override
+  String get callHistoryTypeVideo => 'Video';
+
+  @override
+  String get callHistoryTypeVoice => 'Voice';
+
+  @override
+  String get callHistoryVideoCall => 'Video call';
+
+  @override
+  String get callHistoryVoiceCall => 'Voice call';
+
+  @override
+  String get callHistoryGross => 'Gross';
+
+  @override
+  String callHistoryCommission(int percent) {
+    return 'Commission ($percent%)';
+  }
+
+  @override
+  String callHistoryCommissionValue(String amount) {
+    return '−$amount';
+  }
+
+  @override
+  String get callHistoryNet => 'Net';
+
+  @override
+  String callHistoryEarned(String amount) {
+    return '+$amount';
+  }
+
+  @override
+  String callHistoryRowSemantics(String name, String when) {
+    return '$name, $when';
+  }
+
+  @override
+  String callHistoryDurationMs(int minutes, String seconds) {
+    return '${minutes}m ${seconds}s';
+  }
+
+  @override
+  String callHistoryDurationHm(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String get inCallMute => 'Mute';
+
+  @override
+  String get inCallUnmute => 'Unmute';
+
+  @override
+  String get inCallMuted => 'Muted';
+
+  @override
+  String get inCallEndCall => 'End Call';
+
+  @override
+  String inCallRate(int rate) {
+    return '-$rate/min';
+  }
+
+  @override
+  String get inCallReconnecting => 'Reconnecting…';
+
+  @override
+  String get inCallLoading => 'Opening the call';
+
+  @override
+  String get inCallLoadFailedTitle => 'Couldn\'t open the call';
+
+  @override
+  String get inCallLoadFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get inCallRetry => 'Try again';
+
+  @override
+  String get inCallLeave => 'Leave';
+
+  @override
+  String get videoCallStopVideo => 'Stop Video';
+
+  @override
+  String get videoCallStartVideo => 'Start Video';
+
+  @override
+  String get videoCallChat => 'Chat';
+
+  @override
+  String get videoCallFlip => 'Flip';
+
+  @override
+  String get videoCallSafety => 'Safety';
+
+  @override
+  String get videoCallSelfPreview => 'Your camera';
+
+  @override
+  String videoCallRemoteCameraOff(String name) {
+    return '$name turned off the camera';
+  }
+
+  @override
+  String get videoCallWeakTitle => 'Your connection is weak. Switch to audio only?';
+
+  @override
+  String get videoCallSwitchAudio => 'Switch to audio';
+
+  @override
+  String get videoCallKeepVideo => 'Keep video';
+
+  @override
+  String videoCallFaceHiddenTitle(String name) {
+    return '$name\'s face isn\'t visible';
+  }
+
+  @override
+  String videoCallFaceHiddenBody(String name) {
+    return 'The video is blurred until $name is back in view.';
+  }
+
+  @override
+  String videoCallOwnFaceHidden(String name) {
+    return 'We can\'t see your face. $name sees a blurred video until you\'re back in view.';
+  }
+
+  @override
+  String videoCallScreenRecording(String name) {
+    return 'Screen recording is on. Please respect $name’s privacy.';
+  }
+
+  @override
+  String get videoCallShieldTitle => 'Stay safe';
+
+  @override
+  String get videoCallReportBlock => 'Report or block';
+
+  @override
+  String get videoCallSafetyTips => 'Safety tips';
+
+  @override
+  String videoCallChatTitle(String name) {
+    return 'Chat with $name';
+  }
+
+  @override
+  String get videoCallChatHint => 'Type a message';
+
+  @override
+  String get videoCallChatSend => 'Send';
+
+  @override
+  String get videoCallChatClose => 'Close';
+
+  @override
+  String get videoCallChatError => 'Couldn\'t load the chat.';
+
+  @override
+  String get videoCallChatRetry => 'Try again';
+
+  @override
+  String get videoCallChatSendFailed => 'Message not sent. Try again.';
+
+  @override
+  String get voiceCallBluetooth => 'Bluetooth headset';
+
+  @override
+  String voiceCallHostMuted(String name) {
+    return '$name muted her mic';
+  }
+
+  @override
+  String get lowBalanceBannerRunningLow => 'Running low on diamonds.';
+
+  @override
+  String get lowBalanceBannerAdd => 'Add';
+
+  @override
+  String lowBalanceBannerEndsIn(String time) {
+    return 'Your call will end in $time unless you add diamonds.';
+  }
+
+  @override
+  String callHistoryTimeDuration(String time, String duration) {
+    return '$time · $duration';
+  }
+
+  @override
+  String callHistoryDateTime(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String get callHistoryDateHint => 'DD / MM / YYYY';
 }

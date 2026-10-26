@@ -1,0 +1,77 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:frndu_mobile/features/host_ops/history/history_controller.dart';
+import 'package:frndu_mobile/features/host_ops/history/history_sheets.dart';
+import 'package:frndu_mobile/features/host_ops/history/history_view.dart';
+import 'package:frndu_mobile/features/shell/app_shell.dart';
+import 'package:frndu_mobile/features/shell/shell_tab.dart';
+import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
+
+/// 25 Host Call History, the Calls tab root of the host shell.
+class HistoryScreen extends ConsumerStatefulWidget {
+  const HistoryScreen({super.key});
+
+  @override
+  ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  final _scroll = ScrollController();
+
+  HistoryController get _ctrl => ref.read(historyControllerProvider.notifier);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  static ImageProvider? _image(String? url) => url == null ? null : NetworkImage(url);
+
+  Future<void> _dates() async {
+    final filters = ref.read(historyControllerProvider).filters;
+    final range = await showFrnduSheet<HistoryDateRange>(
+      context,
+      builder: (_) => DateRangeSheet(now: ref.read(clockProvider)(), from: filters.from, to: filters.to),
+    );
+    if (range == null || !mounted) return;
+    await _ctrl.setDates(from: range.from, to: range.to);
+  }
+
+  Future<void> _detail(HostCall call) => showFrnduSheet<void>(
+    context,
+    builder: (_) => CallDetailSheet(call: call, image: _image(call.callerPhotoUrl)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(historyControllerProvider);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: AppShell(
+        tab: ShellTab.hostCalls,
+        child: HistoryView(
+          state: s,
+          now: ref.read(clockProvider)(),
+          image: _image,
+          scrollController: _scroll,
+          onStatus: (status) => unawaited(_ctrl.setStatus(status)),
+          onDates: () => unawaited(_dates()),
+          onCall: (call) => unawaited(_detail(call)),
+          onRetry: () => unawaited(_ctrl.load()),
+          onRetryPage: () => unawaited(_ctrl.loadMore()),
+          onResetFilters: () => unawaited(_ctrl.resetFilters()),
+          onDashboard: () => context.goScreen('24'),
+          onRefresh: _ctrl.refresh,
+          onNearEnd: () => unawaited(_ctrl.loadMore()),
+        ),
+      ),
+    );
+  }
+}

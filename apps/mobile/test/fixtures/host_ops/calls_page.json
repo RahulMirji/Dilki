@@ -1,0 +1,12 @@
+{
+  "items": [
+    {"id": "c1", "caller": {"name": "Rohan_K", "photo_url": "https://cdn.example/rohan.jpg"}, "started_at": "2026-10-09T10:42:00", "kind": "VIDEO", "status": "ANSWERED", "duration_seconds": 750, "earned": 360, "gross": 360, "commission_percent": 30, "commission": 108, "net": 252},
+    {"id": "c2", "caller": {"name": "Vikram", "photo_url": null}, "started_at": "2026-10-09T09:15:00", "kind": "VOICE", "status": "ANSWERED", "duration_seconds": 365, "earned": 240, "gross": 240, "commission_percent": 30, "commission": 72, "net": 168},
+    {"id": "c3", "caller": {"name": "Arjun.S", "photo_url": null}, "started_at": "2026-10-09T08:02:00", "kind": "VOICE", "status": "MISSED"},
+    {"id": "c4", "caller": {"name": "Sameer", "photo_url": null}, "started_at": "2026-10-08T23:48:00", "kind": "VIDEO", "status": "ANSWERED", "duration_seconds": 1330, "earned": 1320, "gross": 1320, "commission_percent": 30, "commission": 396, "net": 924},
+    {"id": "c5", "caller": {"name": "Kabir_07", "photo_url": null}, "started_at": "2026-10-08T21:30:00", "kind": "VOICE", "status": "REJECTED"},
+    {"id": "c6", "caller": {"name": "Dev", "photo_url": null}, "started_at": "2026-10-08T19:12:00", "kind": "VOICE", "status": "ANSWERED", "duration_seconds": 220, "earned": 160, "gross": 160, "commission_percent": 30, "commission": 48, "net": 112},
+    {"id": "c7", "caller": {"name": "Nikhil R", "photo_url": null}, "started_at": "2026-10-08T18:05:00", "kind": "VIDEO", "status": "ANSWERED", "duration_seconds": 480, "earned": 480, "gross": 480, "commission_percent": 30, "commission": 144, "net": 336}
+  ],
+  "next_cursor": "cur2"
+}

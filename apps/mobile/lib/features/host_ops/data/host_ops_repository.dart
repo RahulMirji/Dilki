@@ -1,0 +1,415 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/shell/shell_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Host operations: 24 Host Dashboard and 25 Host Call History (UI Phase 3).
+// Endpoints: `GET /host/stats`, `GET` and `POST /host/availability`, `GET /host/calls`
+// (architecture.md section 7.3). Contract details are drafted in tool/mock_api/modules/host_ops.md.
+
+int? _intOrNull(Json j, String key) => j.raw[key] == null ? null : j.integer(key);
+
+List<Json> _objects(Json j, String key) {
+  final v = j.raw[key];
+  if (v is! List) throw ContractFailure('"$key" must be a list');
+  return [for (final e in v) Json.of(e, '"$key" item')];
+}
+
+// ------------------------------------------------------------------ availability
+
+/// The channels a host takes calls on.
+enum HostChannel { voice, video, chat }
+
+/// Why the server turned the host Offline by itself (shown once on the next open of 24).
+class AutoOfflineNotice {
+  const AutoOfflineNotice({required this.missedCalls});
+
+  factory AutoOfflineNotice.fromJson(Json j) {
+    final n = j.integer('missed_calls');
+    if (n < 1) throw const ContractFailure('"missed_calls" must be positive');
+    return AutoOfflineNotice(missedCalls: n);
+  }
+
+  final int missedCalls;
+}
+
+/// What must be true before the host can go online, as far as the server knows. The device
+/// permissions are checked on the device.
+class HostRequirements {
+  const HostRequirements({required this.languages, required this.termsAccepted});
+
+  factory HostRequirements.fromJson(Json j) =>
+      HostRequirements(languages: j.strings('languages'), termsAccepted: j.boolean('terms_accepted'));
+
+  /// The languages the host speaks, as names in the user's language. Empty: none chosen.
+  final List<String> languages;
+  final bool termsAccepted;
+
+  bool get complete => languages.isNotEmpty && termsAccepted;
+}
+
+/// `GET /host/availability` and the answer of `POST /host/availability`.
+class HostAvailability {
+  const HostAvailability({
+    required this.online,
+    required this.onCall,
+    required this.voice,
+    required this.video,
+    required this.chat,
+    required this.requirements,
+    required this.autoOffline,
+  });
+
+  factory HostAvailability.fromJson(Json j) {
+    final channels = j.obj('channels');
+    return HostAvailability(
+      online: j.boolean('online'),
+      onCall: j.boolean('on_call'),
+      voice: channels.boolean('voice'),
+      video: channels.boolean('video'),
+      chat: channels.boolean('chat'),
+      requirements: HostRequirements.fromJson(j.obj('requirements')),
+      autoOffline: j.objOrNull('auto_offline') == null ? null : AutoOfflineNotice.fromJson(j.obj('auto_offline')),
+    );
+  }
+
+  final bool online;
+  final bool onCall;
+  final bool voice;
+  final bool video;
+  final bool chat;
+  final HostRequirements requirements;
+  final AutoOfflineNotice? autoOffline;
+
+  bool channel(HostChannel c) => switch (c) {
+    HostChannel.voice => voice,
+    HostChannel.video => video,
+    HostChannel.chat => chat,
+  };
+
+  /// Going online needs Voice or Video.
+  bool get canTakeCalls => voice || video;
+
+  HostAvailability withChannel(HostChannel c, bool on) => HostAvailability(
+    online: online,
+    onCall: onCall,
+    voice: c == HostChannel.voice ? on : voice,
+    video: c == HostChannel.video ? on : video,
+    chat: c == HostChannel.chat ? on : chat,
+    requirements: requirements,
+    autoOffline: autoOffline,
+  );
+}
+
+/// `GET /host/stats`: today's numbers.
+class HostStats {
+  const HostStats({
+    required this.diamonds,
+    required this.callsCompleted,
+    required this.talkSeconds,
+    required this.missedCalls,
+  });
+
+  factory HostStats.fromJson(Json j) {
+    final t = j.obj('today');
+    final stats = HostStats(
+      diamonds: t.integer('diamonds'),
+      callsCompleted: t.integer('calls_completed'),
+      talkSeconds: t.integer('talk_seconds'),
+      missedCalls: t.integer('missed_calls'),
+    );
+    if (stats.diamonds < 0 || stats.callsCompleted < 0 || stats.talkSeconds < 0 || stats.missedCalls < 0) {
+      throw const ContractFailure('stats must not be negative');
+    }
+    return stats;
+  }
+
+  final int diamonds;
+  final int callsCompleted;
+  final int talkSeconds;
+  final int missedCalls;
+}
+
+// ------------------------------------------------------------------ call history
+
+enum HostCallKind {
+  voice('VOICE'),
+  video('VIDEO');
+
+  const HostCallKind(this.wire);
+  final String wire;
+
+  static HostCallKind fromWire(String v) =>
+      values.firstWhere((k) => k.wire == v, orElse: () => throw ContractFailure('unknown call kind "$v"'));
+}
+
+enum HostCallStatus {
+  answered('ANSWERED'),
+  missed('MISSED'),
+  rejected('REJECTED');
+
+  const HostCallStatus(this.wire);
+  final String wire;
+
+  static HostCallStatus fromWire(String v) =>
+      values.firstWhere((s) => s.wire == v, orElse: () => throw ContractFailure('unknown call status "$v"'));
+}
+
+/// What the host earned on an answered call.
+class HostCallEarnings {
+  const HostCallEarnings({
+    required this.earned,
+    required this.gross,
+    required this.commissionPercent,
+    required this.commission,
+    required this.net,
+  });
+
+  /// The amount the list row shows.
+  final int earned;
+  final int gross;
+
+  /// The commission rate of this call, from the API (never assumed).
+  final int commissionPercent;
+  final int commission;
+  final int net;
+}
+
+/// One call of `GET /host/calls`.
+class HostCall {
+  const HostCall({
+    required this.id,
+    required this.callerName,
+    required this.callerPhotoUrl,
+    required this.startedAt,
+    required this.kind,
+    required this.status,
+    required this.durationSeconds,
+    required this.earnings,
+  });
+
+  factory HostCall.fromJson(Json j) {
+    final status = HostCallStatus.fromWire(j.str('status'));
+    final answered = status == HostCallStatus.answered;
+    final startedAt = DateTime.tryParse(j.str('started_at'));
+    if (startedAt == null) throw const ContractFailure('"started_at" must be an ISO 8601 date-time');
+    final caller = j.obj('caller');
+    final duration = _intOrNull(j, 'duration_seconds');
+    final earned = _intOrNull(j, 'earned');
+    if (answered && (duration == null || earned == null)) {
+      throw const ContractFailure('an answered call needs "duration_seconds" and "earned"');
+    }
+    return HostCall(
+      id: j.str('id'),
+      callerName: caller.str('name'),
+      callerPhotoUrl: caller.strOrNull('photo_url'),
+      startedAt: startedAt.toLocal(),
+      kind: HostCallKind.fromWire(j.str('kind')),
+      status: status,
+      durationSeconds: answered ? duration : null,
+      earnings: !answered
+          ? null
+          : HostCallEarnings(
+              earned: earned!,
+              gross: j.integer('gross'),
+              commissionPercent: j.integer('commission_percent'),
+              commission: j.integer('commission'),
+              net: j.integer('net'),
+            ),
+    );
+  }
+
+  final String id;
+  final String callerName;
+  final String? callerPhotoUrl;
+
+  /// In the device's time zone.
+  final DateTime startedAt;
+  final HostCallKind kind;
+  final HostCallStatus status;
+
+  /// Answered calls only.
+  final int? durationSeconds;
+
+  /// Answered calls only.
+  final HostCallEarnings? earnings;
+}
+
+/// What 25 asks for: a status filter, a date range and a cursor.
+class HostCallsQuery {
+  const HostCallsQuery({this.status, this.from, this.to, this.cursor});
+
+  final HostCallStatus? status;
+
+  /// Calendar days (the time of day is ignored), both inclusive.
+  final DateTime? from;
+  final DateTime? to;
+  final String? cursor;
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Map<String, String> toQuery() => {
+    'status': ?status?.wire,
+    'from': ?(from == null ? null : _day(from!)),
+    'to': ?(to == null ? null : _day(to!)),
+    'cursor': ?cursor,
+  };
+
+  /// The same filters for the first page.
+  HostCallsQuery firstPage() => HostCallsQuery(status: status, from: from, to: to);
+
+  HostCallsQuery after(String cursor) => HostCallsQuery(status: status, from: from, to: to, cursor: cursor);
+}
+
+class HostCallsPage {
+  const HostCallsPage({required this.items, required this.nextCursor});
+
+  factory HostCallsPage.fromJson(Json j) => HostCallsPage(
+    items: [for (final c in _objects(j, 'items')) HostCall.fromJson(c)],
+    nextCursor: j.strOrNull('next_cursor'),
+  );
+
+  final List<HostCall> items;
+
+  /// Null on the last page.
+  final String? nextCursor;
+}
+
+// ------------------------------------------------------------------ repository
+
+abstract interface class HostOpsRepository {
+  /// Throws only [AppFailure]s.
+  Future<HostAvailability> availability();
+
+  /// Sets the given fields and answers with the state the server now has. A host that is not
+  /// ready to go online gets an [ApiFailure] with [notReadyCode].
+  Future<HostAvailability> setAvailability({bool? online, Map<HostChannel, bool> channels = const {}});
+
+  Future<HostStats> stats();
+
+  Future<HostCallsPage> calls(HostCallsQuery query);
+
+  /// The last first page the API returned for [query] on this account (25 Offline-Cached), or
+  /// null when there is none. Only real responses are ever saved.
+  Future<HostCallsPage?> cachedCalls(HostCallsQuery query);
+
+  static const notReadyCode = 'HOST_NOT_READY';
+}
+
+/// Saves the body of the last successful first page per filter and account.
+class HostCallsCache {
+  HostCallsCache(this._prefs);
+
+  final Future<SharedPreferences> Function() _prefs;
+
+  static String _key(String scope, HostCallsQuery q) {
+    final parts = q.firstPage().toQuery().entries.map((e) => '${e.key}=${e.value}').join('&');
+    return 'frndu.hostcalls.$scope.$parts';
+  }
+
+  Future<Object?> read(String scope, HostCallsQuery q) async {
+    final saved = (await _prefs()).getString(_key(scope, q));
+    if (saved == null) return null;
+    try {
+      return jsonDecode(saved);
+    } on FormatException {
+      return null; // A copy this build cannot read counts as no copy.
+    }
+  }
+
+  Future<void> write(String scope, HostCallsQuery q, Object? body) async {
+    await (await _prefs()).setString(_key(scope, q), jsonEncode(body));
+  }
+}
+
+class HostOpsRemote implements HostOpsRepository {
+  HostOpsRemote(this._dio, this._cache, this._scope);
+
+  final Dio _dio;
+  final HostCallsCache _cache;
+
+  /// The signed-in account (public ID); null while unknown: nothing is cached then.
+  final String? Function() _scope;
+
+  @override
+  Future<HostAvailability> availability() async {
+    try {
+      final res = await _dio.get<Object?>('/host/availability');
+      return HostAvailability.fromJson(Json.of(res.data));
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
+
+  @override
+  Future<HostAvailability> setAvailability({bool? online, Map<HostChannel, bool> channels = const {}}) async {
+    try {
+      final res = await _dio.post<Object?>(
+        '/host/availability',
+        data: {
+          'online': ?online,
+          if (channels.isNotEmpty) 'channels': {for (final e in channels.entries) e.key.name: e.value},
+        },
+      );
+      return HostAvailability.fromJson(Json.of(res.data));
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
+
+  @override
+  Future<HostStats> stats() async {
+    try {
+      final res = await _dio.get<Object?>('/host/stats');
+      return HostStats.fromJson(Json.of(res.data));
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
+
+  @override
+  Future<HostCallsPage> calls(HostCallsQuery query) async {
+    try {
+      final res = await _dio.get<Object?>('/host/calls', queryParameters: query.toQuery());
+      final page = HostCallsPage.fromJson(Json.of(res.data));
+      final scope = _scope();
+      if (query.cursor == null && scope != null) {
+        try {
+          await _cache.write(scope, query, res.data);
+        } on Object {
+          // A copy that cannot be saved only costs the offline view.
+        }
+      }
+      return page;
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
+
+  @override
+  Future<HostCallsPage?> cachedCalls(HostCallsQuery query) async {
+    final scope = _scope();
+    if (scope == null) return null;
+    try {
+      final body = await _cache.read(scope, query);
+      return body == null ? null : HostCallsPage.fromJson(Json.of(body));
+    } on AppFailure {
+      return null;
+    }
+  }
+}
+
+final hostCallsCacheProvider = Provider<HostCallsCache>((ref) => HostCallsCache(SharedPreferences.getInstance));
+
+final hostOpsRepositoryProvider = Provider<HostOpsRepository>((ref) {
+  return HostOpsRemote(ref.watch(dioProvider), ref.watch(hostCallsCacheProvider), () {
+    final shell = ref.read(shellControllerProvider);
+    return shell is ShellLoaded ? shell.summary.publicId : null;
+  });
+});
