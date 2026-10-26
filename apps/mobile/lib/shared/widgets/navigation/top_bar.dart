@@ -9,6 +9,10 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 /// The TopBar (T1 Standard) of the frames: 56 high under the status bar, a 48 x 48 back or
 /// close target at x 12 with a 44 px frosted circle and a 24 px Navy icon at x 24, an optional
 /// step progress centered at y 26, and an optional right action mirrored at x 330.
+///
+/// [trailing2] is the second right action, its 48 px target ending at x 330 (`topbar1(right2=)`).
+/// [largeTitle] is the T2 tab-root title: H2 (26/700) at x 24 on the frame baseline 86 (39 in the
+/// bar). T3 Media uses [TopBarButtonLook.media] buttons; T4 (sheet header) is [SheetTopBar].
 class FrnduTopBar extends StatelessWidget {
   const FrnduTopBar({
     super.key,
@@ -17,6 +21,8 @@ class FrnduTopBar extends StatelessWidget {
     this.trailing,
     this.title,
     this.titleColor = AppColors.navy,
+    this.trailing2,
+    this.largeTitle,
   });
 
   final Widget? leading;
@@ -28,6 +34,12 @@ class FrnduTopBar extends StatelessWidget {
   /// The centered H4 title (18/700) on the baseline 34 of the bar, between the buttons.
   final String? title;
   final Color titleColor;
+
+  /// Second right action, left of [trailing] (target x 282 to 330).
+  final Widget? trailing2;
+
+  /// T2 tab-root title (left aligned, H2), drawn in [titleColor].
+  final String? largeTitle;
 
   static const height = 56.0;
 
@@ -57,8 +69,29 @@ class FrnduTopBar extends StatelessWidget {
                 ),
               ),
             ),
+          if (largeTitle != null)
+            Positioned(
+              left: 24,
+              right: trailing2 != null ? 108 : (trailing != null ? 60 : 24),
+              top: 0,
+              child: Semantics(
+                header: true,
+                child: BaselineBox(
+                  baseline: 39,
+                  style: AppText.h2,
+                  child: FText(
+                    largeTitle!,
+                    style: AppText.h2,
+                    color: titleColor,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ),
           if (center != null) Positioned(left: 0, right: 0, top: 26, child: Center(child: center)),
           if (leading != null) Positioned(left: 12, top: 4, child: leading!),
+          if (trailing2 != null) Positioned(right: 60, top: 4, child: trailing2!),
           if (trailing != null) Positioned(right: 12, top: 4, child: trailing!),
         ],
       ),
@@ -66,9 +99,21 @@ class FrnduTopBar extends StatelessWidget {
   }
 }
 
+/// How a [TopBarButton] is drawn.
+enum TopBarButtonLook {
+  /// 44 px frosted circle (T1), or the White 18% circle with [TopBarButton.onDark].
+  glass,
+
+  /// The icon alone (T1 second action, T2 action, T4 close).
+  bare,
+
+  /// T3 Media: a 48 px Navy 40% circle behind a White icon.
+  media,
+}
+
 /// The round icon button of the TopBar (back, close, right action): a 44 px frosted circle
 /// with a 24 px Navy icon, or on a dark background ([onDark]) a White 18% circle with a White
-/// icon. The touch target is 48 x 48.
+/// icon. The touch target is 48 x 48. [look] picks the bare or T3 media variants.
 class TopBarButton extends StatelessWidget {
   const TopBarButton({
     super.key,
@@ -76,12 +121,18 @@ class TopBarButton extends StatelessWidget {
     required this.onTap,
     required this.semanticLabel,
     this.onDark = false,
+    this.look = TopBarButtonLook.glass,
+    this.color,
   });
 
   final LucideGlyph glyph;
   final VoidCallback? onTap;
   final String semanticLabel;
   final bool onDark;
+  final TopBarButtonLook look;
+
+  /// Icon color of the bare look (Navy by default, White on dark).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -97,24 +148,87 @@ class TopBarButton extends StatelessWidget {
           dimension: 48,
           child: Stack(
             children: [
+              if (look == TopBarButtonLook.glass)
+                Positioned(
+                  left: 2,
+                  top: 2,
+                  width: 44,
+                  height: 44,
+                  child: onDark
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.white.withValues(alpha: 0.18),
+                            shape: BoxShape.circle,
+                          ),
+                        )
+                      : const Glass(radius: 22),
+                ),
+              if (look == TopBarButtonLook.media)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: AppColors.navy.withValues(alpha: 0.4), shape: BoxShape.circle),
+                  ),
+                ),
               Positioned(
-                left: 2,
-                top: 2,
-                width: 44,
-                height: 44,
-                child: onDark
-                    ? DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    : const Glass(radius: 22),
+                left: 12,
+                top: 12,
+                child: LucideIcon(
+                  glyph,
+                  color: look == TopBarButtonLook.media
+                      ? AppColors.white
+                      : color ?? (onDark ? AppColors.white : AppColors.navy),
+                ),
               ),
-              Positioned(left: 12, top: 12, child: LucideIcon(glyph, color: onDark ? AppColors.white : AppColors.navy)),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// T4, the header of a bottom sheet (`gen_00` TopBar-T4-Sheet): the H3 [title] at x 24 with its
+/// line 24 px under the sheet top, and an optional bare close button whose 48 px target sits at
+/// x 330, 8 px under the sheet top. Laid out from the sheet top; 54 high (the title's line ends there).
+class SheetTopBar extends StatelessWidget {
+  const SheetTopBar({super.key, required this.title, this.onClose, this.closeLabel});
+
+  final String title;
+  final VoidCallback? onClose;
+
+  /// Screen reader label of the close button; required with [onClose].
+  final String? closeLabel;
+
+  static const height = 54.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final onClose = this.onClose;
+    return SizedBox(
+      height: height,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 24,
+            right: onClose != null ? 60 : 24,
+            top: 24,
+            child: Semantics(
+              header: true,
+              child: FText(title, style: AppText.h3, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          if (onClose != null)
+            Positioned(
+              right: 12,
+              top: 8,
+              child: TopBarButton(
+                glyph: LucideGlyph.x,
+                onTap: onClose,
+                semanticLabel: closeLabel ?? title,
+                look: TopBarButtonLook.bare,
+              ),
+            ),
+        ],
       ),
     );
   }
