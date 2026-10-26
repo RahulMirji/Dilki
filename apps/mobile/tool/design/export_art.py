@@ -69,6 +69,31 @@ class Art:
     note: str
 
 
+def _radar_base():
+    """15 Matching Radar: halo, rings and the white disc of `call_halo` without the photo
+    (the user's photo comes from the API) and without the orbit dots."""
+    import re
+    import lib2
+    svg = lib2.call_halo(195, 340, 52, 'boy', lib.BTINT, dots=False)
+    return re.sub(r'<clipPath id="ch\d+">.*', '', svg, flags=re.S).replace(f'<circle cx="195" cy="340" r="52" fill="{lib.BTINT}"/>', '')
+
+
+def _radar_orbit():
+    """15 Matching Radar: the orbit layer that turns (dots, Coral ring, decorative portraits)."""
+    import math
+    import lib2
+    full = lib2.call_halo(195, 340, 52, 'boy', lib.BTINT, dots=True)
+    dots = ''.join(m for m in full.split('\n') if 'opacity="0.55"' in m)
+    import re
+    dots = ''.join(re.findall(r'<circle[^>]*opacity="0.55"/>', full))
+    o = [dots, f'<circle cx="195" cy="340" r="150" fill="none" stroke="{lib.CORAL}" stroke-opacity="0.18" stroke-width="1.5"/>']
+    for ang, rr, bg in [(-40, 110, lib.CTINT), (150, 110, lib.CSURF), (60, 150, lib.BTINT), (230, 150, lib.CTINT)]:
+        a = math.radians(ang)
+        px, py = 195 + rr * math.cos(a), 340 + rr * math.sin(a)
+        o.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="24" fill="{lib.WHITE}" filter="url(#sh-card)"/>' + illus.portrait(px, py, 21, 'girl', bg))
+    return ''.join(o)
+
+
 ART = [
     Art('logo_mark', 'logoMark', lambda: illus.logo_mark(195, 282, 168, sparks_on=True), 195, 282,
         'Logo mark with sparks, 168 wide (01 Splash). Anchor: the mark centre.'),
@@ -88,6 +113,22 @@ ART = [
         lambda: _without(illus.hero_calendar(71), lib.t1(195, 71 + 78 + 28, '12', 34, 700, lib.NAVY, 'middle')), 195, 71,
         'Calendar without its day count (03A Account Restore): the screen draws the days left from the API, '
         '34/700 Navy, centred on x 195, baseline y + 106. Anchor: centre x, the y passed to hero_calendar.'),
+    Art('hero_verify', 'heroVerify', lambda: illus.hero_verify(111), 195, 111,
+        'Girl holding a phone with a face-scan bubble (07). Anchor: centre x, the y passed to hero_verify.'),
+    Art('hero_clock', 'heroClock', lambda: illus.hero_clock(150), 195, 150,
+        'Clock (10 Verification Pending, 13 Guest banner). Anchor: centre x, the y passed to hero_clock.'),
+    Art('hero_approved', 'heroApproved', lambda: illus.hero_approved(150), 195, 150,
+        'Girl, confetti and check badge (11 Approved). Anchor: centre x, the y passed to hero_approved.'),
+    Art('hero_rejected', 'heroRejected', lambda: illus.hero_rejected(150), 195, 150,
+        'Rejected illustration (11 B and C). Anchor: centre x, the y passed to hero_rejected.'),
+    Art('hero_languages', 'heroLanguages', lambda: illus.hero_languages(150), 195, 150,
+        'Speech bubbles (09A). Anchor: centre x, the y passed to hero_languages.'),
+    Art('hero_guidelines', 'heroGuidelines', lambda: illus.hero_guidelines(150), 195, 150,
+        'Guidelines illustration (11A). Anchor: centre x, the y passed to hero_guidelines.'),
+    Art('radar_base', 'radarBase', _radar_base, 195, 340,
+        'Halo, rings and white disc of 15 Matching Radar (the photo is drawn by the app). Anchor: circle centre.'),
+    Art('radar_orbit', 'radarOrbit', _radar_orbit, 195, 340,
+        'Turning orbit layer of 15 (dots, Coral ring, decorative portraits). Anchor: circle centre.'),
     Art('face_girl', 'faceGirl', lambda: lib.face_circle('girl', lib.CTINT)(167, 394), 195, 422,
         'Girl portrait in a 56 px Coral Tint circle (04 Female card, every state). Anchor: the circle centre.'),
     Art('face_boy', 'faceBoy', lambda: lib.face_circle('boy', lib.BTINT)(167, 394), 195, 422,

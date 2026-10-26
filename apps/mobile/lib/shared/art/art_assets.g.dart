@@ -29,6 +29,30 @@ abstract final class ArtAssets {
   /// Calendar without its day count (03A Account Restore): the screen draws the days left from the API, 34/700 Navy, centred on x 195, baseline y + 106. Anchor: centre x, the y passed to hero_calendar.
   static const heroCalendar = ArtSpec('assets/art/hero_calendar.png', dx: -105, dy: 11, width: 208, height: 146);
 
+  /// Girl holding a phone with a face-scan bubble (07). Anchor: centre x, the y passed to hero_verify.
+  static const heroVerify = ArtSpec('assets/art/hero_verify.png', dx: -127, dy: -14, width: 288, height: 187);
+
+  /// Clock (10 Verification Pending, 13 Guest banner). Anchor: centre x, the y passed to hero_clock.
+  static const heroClock = ArtSpec('assets/art/hero_clock.png', dx: -103, dy: 9, width: 219, height: 146);
+
+  /// Girl, confetti and check badge (11 Approved). Anchor: centre x, the y passed to hero_approved.
+  static const heroApproved = ArtSpec('assets/art/hero_approved.png', dx: -133, dy: -12, width: 267, height: 185);
+
+  /// Rejected illustration (11 B and C). Anchor: centre x, the y passed to hero_rejected.
+  static const heroRejected = ArtSpec('assets/art/hero_rejected.png', dx: -93, dy: 5, width: 174, height: 156);
+
+  /// Speech bubbles (09A). Anchor: centre x, the y passed to hero_languages.
+  static const heroLanguages = ArtSpec('assets/art/hero_languages.png', dx: -81, dy: 6, width: 180, height: 111);
+
+  /// Guidelines illustration (11A). Anchor: centre x, the y passed to hero_guidelines.
+  static const heroGuidelines = ArtSpec('assets/art/hero_guidelines.png', dx: -77, dy: -9, width: 182, height: 164);
+
+  /// Halo, rings and white disc of 15 Matching Radar (the photo is drawn by the app). Anchor: circle centre.
+  static const radarBase = ArtSpec('assets/art/radar_base.png', dx: -132, dy: -132, width: 264, height: 264);
+
+  /// Turning orbit layer of 15 (dots, Coral ring, decorative portraits). Anchor: circle centre.
+  static const radarOrbit = ArtSpec('assets/art/radar_orbit.png', dx: -152, dy: -153, width: 304, height: 337);
+
   /// Girl portrait in a 56 px Coral Tint circle (04 Female card, every state). Anchor: the circle centre.
   static const faceGirl = ArtSpec('assets/art/face_girl.png', dx: -29, dy: -29, width: 58, height: 58);
 

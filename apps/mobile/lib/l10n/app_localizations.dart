@@ -1555,6 +1555,1170 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose another'**
   String get profileChooseAnother;
+
+  /// 00 user bottom bar tab label (opens 13).
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get navExplore;
+
+  /// 00 bottom bar tab label (opens 27).
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get navMessages;
+
+  /// 00 user bottom bar tab label (opens 30).
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get navWallet;
+
+  /// 00 bottom bar tab label (user opens 40, host opens 26).
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// 00 host bottom bar tab label (opens 24).
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get navDashboard;
+
+  /// 00 host bottom bar tab label (opens 25).
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get navCalls;
+
+  /// 00 host bottom bar tab label (opens 32).
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get navEarnings;
+
+  /// 00 Messages badge when more than 99 chats are unread.
+  ///
+  /// In en, this message translates to:
+  /// **'99+'**
+  String get navBadgeOverflow;
+
+  /// 00 screen reader label of a tab with an unread badge.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {count} unread'**
+  String navUnreadSemantics(String label, int count);
+
+  /// 00.1 drawer: the public user ID under the nickname.
+  ///
+  /// In en, this message translates to:
+  /// **'ID: {id}'**
+  String drawerUserId(String id);
+
+  /// 00.1 drawer: screen reader label of the copy icon next to the ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ID'**
+  String get drawerCopyId;
+
+  /// 00.1 drawer: toast after the ID was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'ID copied'**
+  String get drawerIdCopied;
+
+  /// 00.1 drawer: link to 40.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get drawerEditProfile;
+
+  /// 00.1 host drawer: available earnings pill (diamonds).
+  ///
+  /// In en, this message translates to:
+  /// **'Available {amount}'**
+  String drawerAvailable(String amount);
+
+  /// 00.1 drawer row (opens 40).
+  ///
+  /// In en, this message translates to:
+  /// **'Profile & Settings'**
+  String get drawerProfileSettings;
+
+  /// 00.1 drawer row (opens 30).
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge Diamonds'**
+  String get drawerRecharge;
+
+  /// 00.1 drawer row (opens 31).
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction History'**
+  String get drawerTransactions;
+
+  /// 00.1 drawer row (opens 41).
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked Users'**
+  String get drawerBlocked;
+
+  /// 00.1 drawer row (opens 60).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get drawerNotifications;
+
+  /// 00.1 drawer row (opens 01.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get drawerLanguage;
+
+  /// 00.1 drawer row (opens 59).
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Center'**
+  String get drawerSafety;
+
+  /// 00.1 drawer row (opens 65).
+  ///
+  /// In en, this message translates to:
+  /// **'Help Center'**
+  String get drawerHelp;
+
+  /// 00.1 drawer row (opens 63).
+  ///
+  /// In en, this message translates to:
+  /// **'About Frndu'**
+  String get drawerAbout;
+
+  /// 00.1 drawer row for an approved host in the user view (opens 24).
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Host mode'**
+  String get drawerSwitchToHost;
+
+  /// 00.1 host drawer row (opens 13).
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to User view'**
+  String get drawerSwitchToUser;
+
+  /// 00.1 host drawer row (opens 32).
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get drawerEarnings;
+
+  /// 00.1 host drawer row (opens 25).
+  ///
+  /// In en, this message translates to:
+  /// **'Call History'**
+  String get drawerCallHistory;
+
+  /// 00.1 drawer: pinned Log Out row.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Out'**
+  String get drawerLogOut;
+
+  /// 00.1 drawer: app version footer.
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu v{version}'**
+  String drawerVersion(String version);
+
+  /// 00.1 drawer: Log Out confirm dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of Frndu?'**
+  String get drawerLogOutTitle;
+
+  /// 00.1 drawer: Log Out confirm dialog body.
+  ///
+  /// In en, this message translates to:
+  /// **'You can log in again with your phone number.'**
+  String get drawerLogOutBody;
+
+  /// 00.1 drawer: Log Out confirm dialog, keep signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get drawerCancel;
+
+  /// 00.1 drawer: screen reader label of the scrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Close menu'**
+  String get drawerCloseMenu;
+
+  /// 00.1 drawer: header when the profile summary failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your profile. Tap to try again.'**
+  String get drawerLoadError;
+
+  /// 14 Filter & Search: sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Search & filters'**
+  String get hostsSearchTitle;
+
+  /// 14: search field placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or Host ID'**
+  String get hostsSearchHint;
+
+  /// Semantics label of the close (x) button of a sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get hostsClose;
+
+  /// 14: section label above the recent searches
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get hostsRecentSearches;
+
+  /// 14: link that clears the recent searches
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get hostsClearAll;
+
+  /// 14: section label of the call mode filter
+  ///
+  /// In en, this message translates to:
+  /// **'Call mode'**
+  String get hostsCallMode;
+
+  /// 14: call mode filter, all modes
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get hostsModeAll;
+
+  /// 14: call mode filter, video only
+  ///
+  /// In en, this message translates to:
+  /// **'Video Only'**
+  String get hostsModeVideo;
+
+  /// 14: call mode filter, voice only
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Only'**
+  String get hostsModeVoice;
+
+  /// 14: section label of the language filter
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get hostsLanguage;
+
+  /// 14: link that shows every language
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get hostsShowAll;
+
+  /// 14: section label of the age group filter (Q2)
+  ///
+  /// In en, this message translates to:
+  /// **'Age group'**
+  String get hostsAgeGroup;
+
+  /// 14: pill next to the age group label, as the Q2 frame draws it
+  ///
+  /// In en, this message translates to:
+  /// **'Q2'**
+  String get hostsAgeGroupBadge;
+
+  /// 14: primary button
+  ///
+  /// In en, this message translates to:
+  /// **'Apply Filters'**
+  String get hostsApplyFilters;
+
+  /// 14: ghost button that clears the filters
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Filters'**
+  String get hostsResetFilters;
+
+  /// 14: empty search result title
+  ///
+  /// In en, this message translates to:
+  /// **'No hosts found.'**
+  String get hostsNoResultsTitle;
+
+  /// 14: empty search result body
+  ///
+  /// In en, this message translates to:
+  /// **'Try another name or Host ID.'**
+  String get hostsNoResultsBody;
+
+  /// 14: error banner
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load filters. Try again in a moment.'**
+  String get hostsFiltersError;
+
+  /// 14 and 16: retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get hostsTryAgain;
+
+  /// Host status badge
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get hostsStatusOnline;
+
+  /// Host status badge
+  ///
+  /// In en, this message translates to:
+  /// **'Busy'**
+  String get hostsStatusBusy;
+
+  /// Host status badge
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get hostsStatusOffline;
+
+  /// 16 Host Profile: plays the intro clip
+  ///
+  /// In en, this message translates to:
+  /// **'Play intro'**
+  String get hostsPlayIntro;
+
+  /// 16: public host ID line
+  ///
+  /// In en, this message translates to:
+  /// **'Host ID: {id}'**
+  String hostsHostId(String id);
+
+  /// 16: number of languages the host speaks
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 language} other{{count} languages}}'**
+  String hostsLanguagesCount(int count);
+
+  /// 16: under the rating in the stats card
+  ///
+  /// In en, this message translates to:
+  /// **'({count} reviews)'**
+  String hostsReviewsInBrackets(int count);
+
+  /// 16: total talk time in hours
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String hostsTalkHours(int hours);
+
+  /// 16: caption under the talk time
+  ///
+  /// In en, this message translates to:
+  /// **'talk time'**
+  String get hostsTalkTime;
+
+  /// 16: expands the bio
+  ///
+  /// In en, this message translates to:
+  /// **'Read more'**
+  String get hostsReadMore;
+
+  /// 16: voice call mode card and button
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get hostsVoice;
+
+  /// 16: video call mode card and button
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get hostsVideo;
+
+  /// 16: call mode card when the host has the mode off
+  ///
+  /// In en, this message translates to:
+  /// **'Not available right now'**
+  String get hostsModeNotAvailable;
+
+  /// 16: diamonds per minute
+  ///
+  /// In en, this message translates to:
+  /// **'{rate}/min'**
+  String hostsRatePerMin(int rate);
+
+  /// 16: reviews section title
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get hostsReviews;
+
+  /// 16: under the average rating
+  ///
+  /// In en, this message translates to:
+  /// **'{count} reviews'**
+  String hostsReviewsTotal(int count);
+
+  /// 16: empty reviews title
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get hostsNoReviewsTitle;
+
+  /// 16: empty reviews body
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to talk to {name}.'**
+  String hostsNoReviewsBody(String name);
+
+  /// 16: loads the next page of reviews
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get hostsShowMore;
+
+  /// 16: review age
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String hostsDaysAgo(int count);
+
+  /// 16: review age
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week ago} other{{count} weeks ago}}'**
+  String hostsWeeksAgo(int count);
+
+  /// 16: review written today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get hostsToday;
+
+  /// 16: above the call bar when the host is offline
+  ///
+  /// In en, this message translates to:
+  /// **'Host is offline right now'**
+  String get hostsOfflineNow;
+
+  /// 16: above the call bar when the host is busy
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on another call'**
+  String hostsBusyNow(String name);
+
+  /// 16: toast when chat is off
+  ///
+  /// In en, this message translates to:
+  /// **'This host isn\'t accepting messages'**
+  String get hostsChatOff;
+
+  /// 16: toast when the balance is too low, before 30 opens
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge to call'**
+  String get hostsRechargeToCall;
+
+  /// 16 overflow sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get hostsReport;
+
+  /// 16 overflow sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get hostsBlock;
+
+  /// 16: error banner
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this profile. Try again in a moment.'**
+  String get hostsProfileError;
+
+  /// 16: back button semantics
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get hostsBack;
+
+  /// 16: favorite toggle semantics
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get hostsFavorite;
+
+  /// 16: overflow button semantics
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get hostsMore;
+
+  /// 16: message button semantics
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get hostsMessage;
+
+  /// 07 title
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Your Identity to Start Hosting'**
+  String get verifyMethodTitle;
+
+  /// 07 description
+  ///
+  /// In en, this message translates to:
+  /// **'A quick video helps us make sure every host is real.'**
+  String get verifyMethodDescription;
+
+  /// 07 video method card title
+  ///
+  /// In en, this message translates to:
+  /// **'Video (Fast Track)'**
+  String get verifyMethodVideoTitle;
+
+  /// 07 video method card description
+  ///
+  /// In en, this message translates to:
+  /// **'A 15-second recording with a few simple gestures. Review in 1 to 2 hours.'**
+  String get verifyMethodVideoDescription;
+
+  /// 07 privacy card title
+  ///
+  /// In en, this message translates to:
+  /// **'Your privacy matters'**
+  String get verifyMethodPrivacyTitle;
+
+  /// 07 privacy card body
+  ///
+  /// In en, this message translates to:
+  /// **'Only our review team sees your video. It is never shown publicly.'**
+  String get verifyMethodPrivacyBody;
+
+  /// 07 primary button
+  ///
+  /// In en, this message translates to:
+  /// **'Proceed with Selected Method'**
+  String get verifyMethodProceed;
+
+  /// 08 title
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the prompts'**
+  String get verifyVideoTitle;
+
+  /// 08 subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your face in the circle.'**
+  String get verifyVideoSubtitle;
+
+  /// 08 gesture prompt LOOK_STRAIGHT
+  ///
+  /// In en, this message translates to:
+  /// **'Look straight'**
+  String get verifyVideoPromptLookStraight;
+
+  /// 08 gesture prompt TURN_RIGHT
+  ///
+  /// In en, this message translates to:
+  /// **'Turn your head right'**
+  String get verifyVideoPromptTurnRight;
+
+  /// 08 gesture prompt TURN_LEFT
+  ///
+  /// In en, this message translates to:
+  /// **'Turn your head left'**
+  String get verifyVideoPromptTurnLeft;
+
+  /// 08 gesture prompt SMILE
+  ///
+  /// In en, this message translates to:
+  /// **'Smile'**
+  String get verifyVideoPromptSmile;
+
+  /// 08 Review prompt bar
+  ///
+  /// In en, this message translates to:
+  /// **'All done. Check your video.'**
+  String get verifyVideoPromptDone;
+
+  /// 08 Uploading prompt bar
+  ///
+  /// In en, this message translates to:
+  /// **'Sending your video…'**
+  String get verifyVideoPromptSending;
+
+  /// 08 pre-check chip
+  ///
+  /// In en, this message translates to:
+  /// **'Face centred'**
+  String get verifyVideoCheckFace;
+
+  /// 08 pre-check chip
+  ///
+  /// In en, this message translates to:
+  /// **'Good light'**
+  String get verifyVideoCheckLight;
+
+  /// 08 pre-check chip
+  ///
+  /// In en, this message translates to:
+  /// **'Mic on'**
+  String get verifyVideoCheckMic;
+
+  /// 08 Precheck-Low-Light banner
+  ///
+  /// In en, this message translates to:
+  /// **'We need better light.'**
+  String get verifyVideoLowLight;
+
+  /// 08 Precheck-Face-Off-Centre banner
+  ///
+  /// In en, this message translates to:
+  /// **'Centre your face in the circle.'**
+  String get verifyVideoOffCentre;
+
+  /// 08 Face-Lost banner
+  ///
+  /// In en, this message translates to:
+  /// **'We lost your face. Let\'s start again.'**
+  String get verifyVideoFaceLost;
+
+  /// 08 Daily-Limit banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used all your tries for today. Come back tomorrow.'**
+  String get verifyVideoDailyLimit;
+
+  /// 08 Upload-Failed banner
+  ///
+  /// In en, this message translates to:
+  /// **'Upload paused. Check your connection.'**
+  String get verifyVideoUploadPaused;
+
+  /// 08 start recording button
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get verifyVideoStart;
+
+  /// 08 cancel recording
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get verifyVideoCancel;
+
+  /// 08 Review submit
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get verifyVideoSubmit;
+
+  /// 08 Review retake
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get verifyVideoRetake;
+
+  /// 08 Upload-Failed resume
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get verifyVideoTryAgain;
+
+  /// 08 upload progress label
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}%'**
+  String verifyVideoUploading(int percent);
+
+  /// 08 Review play button (screen reader)
+  ///
+  /// In en, this message translates to:
+  /// **'Play your video'**
+  String get verifyVideoPlay;
+
+  /// 08 Permission-Denied dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Camera is off'**
+  String get verifyCameraOffTitle;
+
+  /// 08 Permission-Denied dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the camera in Settings to record your video.'**
+  String get verifyCameraOffBody;
+
+  /// 08 dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get verifyOpenSettings;
+
+  /// 08 dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get verifyNotNow;
+
+  /// 09A title
+  ///
+  /// In en, this message translates to:
+  /// **'Which languages can you speak?'**
+  String get verifyLanguagesTitle;
+
+  /// 09A description; max from the server
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to {max}. Callers use this to find you.'**
+  String verifyLanguagesDescription(int max);
+
+  /// 09A search placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Search languages'**
+  String get verifyLanguagesSearch;
+
+  /// 09A counter
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} selected'**
+  String verifyLanguagesCount(int count, int max);
+
+  /// 09A counter at the limit
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max} selected · That\'s the maximum'**
+  String verifyLanguagesCountLimit(int count, int max);
+
+  /// 09A Load-Failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load languages. Check your connection and try again.'**
+  String get verifyLanguagesLoadFailed;
+
+  /// 09A Load-Failed retry
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get verifyLanguagesRetry;
+
+  /// 09A No-Result title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find that language'**
+  String get verifyLanguagesNoResultTitle;
+
+  /// 09A No-Result body
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling or try another name.'**
+  String get verifyLanguagesNoResultBody;
+
+  /// 09A continue (full screen)
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get verifyLanguagesContinue;
+
+  /// 09A save (as a sheet)
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get verifyLanguagesSave;
+
+  /// Host card: the first two languages, then how many more
+  ///
+  /// In en, this message translates to:
+  /// **'{languages} +{count}'**
+  String hostCardLanguagesMore(String languages, int count);
+
+  /// Host card screen reader label
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {status}, {languages}, {rate} diamonds per minute'**
+  String hostCardSemantics(String name, String status, String languages, int rate);
+
+  /// DiamondPill screen reader label, opens 30
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond balance {balance}. Recharge'**
+  String diamondPillSemantics(String balance);
+
+  /// 13: avatar button that opens the side drawer (00.1)
+  ///
+  /// In en, this message translates to:
+  /// **'Open menu'**
+  String get homeMenu;
+
+  /// 13: read-only search row, opens 14
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or Host ID'**
+  String get homeSearchHint;
+
+  /// 13: filters button semantics, opens 14
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get homeFilters;
+
+  /// 13: filters button semantics with active filters
+  ///
+  /// In en, this message translates to:
+  /// **'Filters, {count} active'**
+  String homeFiltersActive(int count);
+
+  /// 13: category tab
+  ///
+  /// In en, this message translates to:
+  /// **'Popular'**
+  String get homeCategoryPopular;
+
+  /// 13: category tab
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get homeCategoryNew;
+
+  /// 13: category tab
+  ///
+  /// In en, this message translates to:
+  /// **'Video Hosts'**
+  String get homeCategoryVideo;
+
+  /// 13: category tab
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Hosts'**
+  String get homeCategoryAudio;
+
+  /// 13: category tab (shown only when the server lists it)
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get homeCategoryNearby;
+
+  /// 13: title of the host grid
+  ///
+  /// In en, this message translates to:
+  /// **'All hosts'**
+  String get homeAllHosts;
+
+  /// 13: floating button, opens 13.1
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Match'**
+  String get homeQuickMatch;
+
+  /// 13: empty feed title
+  ///
+  /// In en, this message translates to:
+  /// **'No hosts available right now.'**
+  String get homeEmptyTitle;
+
+  /// 13: empty feed body
+  ///
+  /// In en, this message translates to:
+  /// **'Try Quick Match.'**
+  String get homeEmptyBody;
+
+  /// 13: banner while the saved feed is shown offline
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing saved hosts.'**
+  String get homeOfflineCached;
+
+  /// 13: banner for a host applicant browsing as a guest
+  ///
+  /// In en, this message translates to:
+  /// **'Host verification in progress'**
+  String get homeGuestPending;
+
+  /// 13: banner when the feed failed and nothing is saved
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load hosts. Pull down to try again.'**
+  String get homeLoadError;
+
+  /// 13.1 Quick Match sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'How do you want to talk?'**
+  String get qmTitle;
+
+  /// 13.1 mode card
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get qmVoice;
+
+  /// 13.1 mode card
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get qmVideo;
+
+  /// 13.1 lowest price per minute, followed by the diamond glyph and qmPerMinute
+  ///
+  /// In en, this message translates to:
+  /// **'from {price}'**
+  String qmFrom(int price);
+
+  /// 13.1 after the diamond glyph of the price
+  ///
+  /// In en, this message translates to:
+  /// **'/min'**
+  String get qmPerMinute;
+
+  /// 13.1 warning on a mode card, two lines
+  ///
+  /// In en, this message translates to:
+  /// **'Few hosts\nonline'**
+  String get qmFewHosts;
+
+  /// 13.1 how long the balance lasts in the selected mode
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance covers about {minutes} min.'**
+  String qmBalanceCovers(int minutes);
+
+  /// 13.1 warning when the balance covers less than a minute
+  ///
+  /// In en, this message translates to:
+  /// **'You need at least 1 minute of balance.'**
+  String get qmBalanceLow;
+
+  /// 13.1 switch
+  ///
+  /// In en, this message translates to:
+  /// **'Match my languages first'**
+  String get qmMatchLanguages;
+
+  /// 13.1 primary button, opens 15
+  ///
+  /// In en, this message translates to:
+  /// **'Start Matching'**
+  String get qmStart;
+
+  /// 13.1 primary button when the balance is too low, opens 30
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge to continue'**
+  String get qmRecharge;
+
+  /// 15 mode pill
+  ///
+  /// In en, this message translates to:
+  /// **'Video match'**
+  String get radarVideoMatch;
+
+  /// 15 mode pill
+  ///
+  /// In en, this message translates to:
+  /// **'Voice match'**
+  String get radarVoiceMatch;
+
+  /// 15 title while searching
+  ///
+  /// In en, this message translates to:
+  /// **'Matching with available host…'**
+  String get radarSearching;
+
+  /// 15 title after 10 s
+  ///
+  /// In en, this message translates to:
+  /// **'Still looking…'**
+  String get radarStillLooking;
+
+  /// 15 title while the match is cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get radarCancelling;
+
+  /// 15 title while offline
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for connection…'**
+  String get radarWaiting;
+
+  /// 15 body
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes a few seconds.'**
+  String get radarUsually;
+
+  /// 15 body after 10 s
+  ///
+  /// In en, this message translates to:
+  /// **'Hang on, we are checking more hosts.'**
+  String get radarStillBody;
+
+  /// 15 secondary button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Match'**
+  String get radarCancel;
+
+  /// 15 title after 30 s without a match
+  ///
+  /// In en, this message translates to:
+  /// **'No hosts available right now'**
+  String get radarNoHostsTitle;
+
+  /// 15 body after 30 s without a match
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get radarNoHostsBody;
+
+  /// 15 primary button, restarts matching
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get radarTryAgain;
+
+  /// 15 ghost button, opens 13
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get radarBackHome;
+
+  /// 10 Verification Pending heading
+  ///
+  /// In en, this message translates to:
+  /// **'Application Under Review'**
+  String get pendingTitle;
+
+  /// 10 under the heading while waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Usually 1 to 2 hours for video.'**
+  String get pendingUsually;
+
+  /// 10 Taking-Longer copy
+  ///
+  /// In en, this message translates to:
+  /// **'This is taking a little longer than usual. We\'re on it.'**
+  String get pendingTakingLonger;
+
+  /// 10 notification card
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll let you know as soon as there\'s a decision.'**
+  String get pendingNotify;
+
+  /// 10 secondary button, opens 13 as a guest
+  ///
+  /// In en, this message translates to:
+  /// **'Explore App as Guest User'**
+  String get pendingExploreGuest;
+
+  /// Persistent banner on 13 while host verification is pending
+  ///
+  /// In en, this message translates to:
+  /// **'Host verification in progress'**
+  String get pendingBanner;
+
+  /// 11 Approved badge
+  ///
+  /// In en, this message translates to:
+  /// **'Host Mode'**
+  String get resultHostMode;
+
+  /// 11 Approved heading
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re verified!'**
+  String get resultVerified;
+
+  /// 11 Approved body
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Frndu hosting.'**
+  String get resultWelcome;
+
+  /// 11 Approved button: 11A first time, else 24
+  ///
+  /// In en, this message translates to:
+  /// **'Launch Host Dashboard'**
+  String get resultLaunchDashboard;
+
+  /// 11 Rejected heading
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t verify you this time'**
+  String get resultRejectedTitle;
+
+  /// 11 Rejected button, opens 07
+  ///
+  /// In en, this message translates to:
+  /// **'Re-apply Now'**
+  String get resultReapply;
+
+  /// 11 Permanent rejection body
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t approve this application.'**
+  String get resultPermanentBody;
+
+  /// 11 Permanent rejection link
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get resultContactSupport;
+
+  /// 11 reason POOR_LIGHTING
+  ///
+  /// In en, this message translates to:
+  /// **'The light was too low. Try again in a brighter place.'**
+  String get resultReasonPoorLighting;
+
+  /// 11 reason SCRIPT_MISMATCH
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t match what you said to the script. Try again.'**
+  String get resultReasonScriptMismatch;
+
+  /// 11 reason LIVENESS_FAILED
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm the gestures. Follow the prompts and try again.'**
+  String get resultReasonLivenessFailed;
+
+  /// 11 reason FACE_NOT_VISIBLE
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t see your face clearly. Keep it centred in the circle.'**
+  String get resultReasonFaceNotVisible;
+
+  /// 11 reason SUSPECTED_MINOR
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confirm that you meet our age requirement.'**
+  String get resultReasonSuspectedMinor;
+
+  /// 11 reason DUPLICATE_ACCOUNT
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like an account that already exists.'**
+  String get resultReasonDuplicateAccount;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

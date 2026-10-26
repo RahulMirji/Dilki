@@ -49,7 +49,11 @@ final class ReportingProviderObserver extends ProviderObserver {
 void installErrorHooks(ErrorReporter reporter) {
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    reporter.report(details.exception, details.stack, source: 'flutter ${details.library ?? ''}'.trim());
+    reporter.report(
+      details.exception,
+      details.stack,
+      source: details.library == null ? 'flutter' : 'flutter ${details.library}',
+    );
   };
   PlatformDispatcher.instance.onError = (error, stack) {
     reporter.report(error, stack, source: 'platform', fatal: true);

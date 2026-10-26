@@ -10,7 +10,8 @@ class OtpArgs {
   static OtpArgs? fromQuery(Map<String, String> query) {
     final e164 = query[_phone];
     final display = query[_display];
-    final resendAt = DateTime.tryParse(query[_resendAt] ?? '');
+    final rawResendAt = query[_resendAt];
+    final resendAt = rawResendAt == null ? null : DateTime.tryParse(rawResendAt);
     if (e164 == null || e164.isEmpty || display == null || display.isEmpty || resendAt == null) return null;
     return OtpArgs(e164: e164, display: display, resendAt: resendAt);
   }

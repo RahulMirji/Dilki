@@ -836,4 +836,638 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get profileChooseAnother => 'Choose another';
+
+  @override
+  String get navExplore => 'Explore';
+
+  @override
+  String get navMessages => 'Messages';
+
+  @override
+  String get navWallet => 'Wallet';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get navDashboard => 'Dashboard';
+
+  @override
+  String get navCalls => 'Calls';
+
+  @override
+  String get navEarnings => 'Earnings';
+
+  @override
+  String get navBadgeOverflow => '99+';
+
+  @override
+  String navUnreadSemantics(String label, int count) {
+    return '$label, $count unread';
+  }
+
+  @override
+  String drawerUserId(String id) {
+    return 'ID: $id';
+  }
+
+  @override
+  String get drawerCopyId => 'Copy ID';
+
+  @override
+  String get drawerIdCopied => 'ID copied';
+
+  @override
+  String get drawerEditProfile => 'Edit profile';
+
+  @override
+  String drawerAvailable(String amount) {
+    return 'Available $amount';
+  }
+
+  @override
+  String get drawerProfileSettings => 'Profile & Settings';
+
+  @override
+  String get drawerRecharge => 'Recharge Diamonds';
+
+  @override
+  String get drawerTransactions => 'Transaction History';
+
+  @override
+  String get drawerBlocked => 'Blocked Users';
+
+  @override
+  String get drawerNotifications => 'Notifications';
+
+  @override
+  String get drawerLanguage => 'Language';
+
+  @override
+  String get drawerSafety => 'Safety Center';
+
+  @override
+  String get drawerHelp => 'Help Center';
+
+  @override
+  String get drawerAbout => 'About Frndu';
+
+  @override
+  String get drawerSwitchToHost => 'Switch to Host mode';
+
+  @override
+  String get drawerSwitchToUser => 'Switch to User view';
+
+  @override
+  String get drawerEarnings => 'Earnings';
+
+  @override
+  String get drawerCallHistory => 'Call History';
+
+  @override
+  String get drawerLogOut => 'Log Out';
+
+  @override
+  String drawerVersion(String version) {
+    return 'Frndu v$version';
+  }
+
+  @override
+  String get drawerLogOutTitle => 'Log out of Frndu?';
+
+  @override
+  String get drawerLogOutBody => 'You can log in again with your phone number.';
+
+  @override
+  String get drawerCancel => 'Cancel';
+
+  @override
+  String get drawerCloseMenu => 'Close menu';
+
+  @override
+  String get drawerLoadError => 'Couldn\'t load your profile. Tap to try again.';
+
+  @override
+  String get hostsSearchTitle => 'Search & filters';
+
+  @override
+  String get hostsSearchHint => 'Search by name or Host ID';
+
+  @override
+  String get hostsClose => 'Close';
+
+  @override
+  String get hostsRecentSearches => 'Recent searches';
+
+  @override
+  String get hostsClearAll => 'Clear all';
+
+  @override
+  String get hostsCallMode => 'Call mode';
+
+  @override
+  String get hostsModeAll => 'All';
+
+  @override
+  String get hostsModeVideo => 'Video Only';
+
+  @override
+  String get hostsModeVoice => 'Voice Only';
+
+  @override
+  String get hostsLanguage => 'Language';
+
+  @override
+  String get hostsShowAll => 'Show all';
+
+  @override
+  String get hostsAgeGroup => 'Age group';
+
+  @override
+  String get hostsAgeGroupBadge => 'Q2';
+
+  @override
+  String get hostsApplyFilters => 'Apply Filters';
+
+  @override
+  String get hostsResetFilters => 'Reset Filters';
+
+  @override
+  String get hostsNoResultsTitle => 'No hosts found.';
+
+  @override
+  String get hostsNoResultsBody => 'Try another name or Host ID.';
+
+  @override
+  String get hostsFiltersError => 'We couldn\'t load filters. Try again in a moment.';
+
+  @override
+  String get hostsTryAgain => 'Try again';
+
+  @override
+  String get hostsStatusOnline => 'Online';
+
+  @override
+  String get hostsStatusBusy => 'Busy';
+
+  @override
+  String get hostsStatusOffline => 'Offline';
+
+  @override
+  String get hostsPlayIntro => 'Play intro';
+
+  @override
+  String hostsHostId(String id) {
+    return 'Host ID: $id';
+  }
+
+  @override
+  String hostsLanguagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count languages', one: '1 language');
+    return '$_temp0';
+  }
+
+  @override
+  String hostsReviewsInBrackets(int count) {
+    return '($count reviews)';
+  }
+
+  @override
+  String hostsTalkHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get hostsTalkTime => 'talk time';
+
+  @override
+  String get hostsReadMore => 'Read more';
+
+  @override
+  String get hostsVoice => 'Voice';
+
+  @override
+  String get hostsVideo => 'Video';
+
+  @override
+  String get hostsModeNotAvailable => 'Not available right now';
+
+  @override
+  String hostsRatePerMin(int rate) {
+    return '$rate/min';
+  }
+
+  @override
+  String get hostsReviews => 'Reviews';
+
+  @override
+  String hostsReviewsTotal(int count) {
+    return '$count reviews';
+  }
+
+  @override
+  String get hostsNoReviewsTitle => 'No reviews yet';
+
+  @override
+  String hostsNoReviewsBody(String name) {
+    return 'Be the first to talk to $name.';
+  }
+
+  @override
+  String get hostsShowMore => 'Show more';
+
+  @override
+  String hostsDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days ago', one: '1 day ago');
+    return '$_temp0';
+  }
+
+  @override
+  String hostsWeeksAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count weeks ago', one: '1 week ago');
+    return '$_temp0';
+  }
+
+  @override
+  String get hostsToday => 'Today';
+
+  @override
+  String get hostsOfflineNow => 'Host is offline right now';
+
+  @override
+  String hostsBusyNow(String name) {
+    return '$name is on another call';
+  }
+
+  @override
+  String get hostsChatOff => 'This host isn\'t accepting messages';
+
+  @override
+  String get hostsRechargeToCall => 'Recharge to call';
+
+  @override
+  String get hostsReport => 'Report';
+
+  @override
+  String get hostsBlock => 'Block';
+
+  @override
+  String get hostsProfileError => 'We couldn\'t load this profile. Try again in a moment.';
+
+  @override
+  String get hostsBack => 'Back';
+
+  @override
+  String get hostsFavorite => 'Favorite';
+
+  @override
+  String get hostsMore => 'More options';
+
+  @override
+  String get hostsMessage => 'Message';
+
+  @override
+  String get verifyMethodTitle => 'Verify Your Identity to Start Hosting';
+
+  @override
+  String get verifyMethodDescription => 'A quick video helps us make sure every host is real.';
+
+  @override
+  String get verifyMethodVideoTitle => 'Video (Fast Track)';
+
+  @override
+  String get verifyMethodVideoDescription =>
+      'A 15-second recording with a few simple gestures. Review in 1 to 2 hours.';
+
+  @override
+  String get verifyMethodPrivacyTitle => 'Your privacy matters';
+
+  @override
+  String get verifyMethodPrivacyBody => 'Only our review team sees your video. It is never shown publicly.';
+
+  @override
+  String get verifyMethodProceed => 'Proceed with Selected Method';
+
+  @override
+  String get verifyVideoTitle => 'Follow the prompts';
+
+  @override
+  String get verifyVideoSubtitle => 'Keep your face in the circle.';
+
+  @override
+  String get verifyVideoPromptLookStraight => 'Look straight';
+
+  @override
+  String get verifyVideoPromptTurnRight => 'Turn your head right';
+
+  @override
+  String get verifyVideoPromptTurnLeft => 'Turn your head left';
+
+  @override
+  String get verifyVideoPromptSmile => 'Smile';
+
+  @override
+  String get verifyVideoPromptDone => 'All done. Check your video.';
+
+  @override
+  String get verifyVideoPromptSending => 'Sending your video…';
+
+  @override
+  String get verifyVideoCheckFace => 'Face centred';
+
+  @override
+  String get verifyVideoCheckLight => 'Good light';
+
+  @override
+  String get verifyVideoCheckMic => 'Mic on';
+
+  @override
+  String get verifyVideoLowLight => 'We need better light.';
+
+  @override
+  String get verifyVideoOffCentre => 'Centre your face in the circle.';
+
+  @override
+  String get verifyVideoFaceLost => 'We lost your face. Let\'s start again.';
+
+  @override
+  String get verifyVideoDailyLimit => 'You\'ve used all your tries for today. Come back tomorrow.';
+
+  @override
+  String get verifyVideoUploadPaused => 'Upload paused. Check your connection.';
+
+  @override
+  String get verifyVideoStart => 'Start';
+
+  @override
+  String get verifyVideoCancel => 'Cancel';
+
+  @override
+  String get verifyVideoSubmit => 'Submit';
+
+  @override
+  String get verifyVideoRetake => 'Retake';
+
+  @override
+  String get verifyVideoTryAgain => 'Try again';
+
+  @override
+  String verifyVideoUploading(int percent) {
+    return 'Uploading… $percent%';
+  }
+
+  @override
+  String get verifyVideoPlay => 'Play your video';
+
+  @override
+  String get verifyCameraOffTitle => 'Camera is off';
+
+  @override
+  String get verifyCameraOffBody => 'Turn on the camera in Settings to record your video.';
+
+  @override
+  String get verifyOpenSettings => 'Open Settings';
+
+  @override
+  String get verifyNotNow => 'Not now';
+
+  @override
+  String get verifyLanguagesTitle => 'Which languages can you speak?';
+
+  @override
+  String verifyLanguagesDescription(int max) {
+    return 'Pick up to $max. Callers use this to find you.';
+  }
+
+  @override
+  String get verifyLanguagesSearch => 'Search languages';
+
+  @override
+  String verifyLanguagesCount(int count, int max) {
+    return '$count of $max selected';
+  }
+
+  @override
+  String verifyLanguagesCountLimit(int count, int max) {
+    return '$count of $max selected · That\'s the maximum';
+  }
+
+  @override
+  String get verifyLanguagesLoadFailed => 'We couldn\'t load languages. Check your connection and try again.';
+
+  @override
+  String get verifyLanguagesRetry => 'Try again';
+
+  @override
+  String get verifyLanguagesNoResultTitle => 'We couldn\'t find that language';
+
+  @override
+  String get verifyLanguagesNoResultBody => 'Check the spelling or try another name.';
+
+  @override
+  String get verifyLanguagesContinue => 'Continue';
+
+  @override
+  String get verifyLanguagesSave => 'Save';
+
+  @override
+  String hostCardLanguagesMore(String languages, int count) {
+    return '$languages +$count';
+  }
+
+  @override
+  String hostCardSemantics(String name, String status, String languages, int rate) {
+    return '$name, $status, $languages, $rate diamonds per minute';
+  }
+
+  @override
+  String diamondPillSemantics(String balance) {
+    return 'Diamond balance $balance. Recharge';
+  }
+
+  @override
+  String get homeMenu => 'Open menu';
+
+  @override
+  String get homeSearchHint => 'Search by name or Host ID';
+
+  @override
+  String get homeFilters => 'Filters';
+
+  @override
+  String homeFiltersActive(int count) {
+    return 'Filters, $count active';
+  }
+
+  @override
+  String get homeCategoryPopular => 'Popular';
+
+  @override
+  String get homeCategoryNew => 'New';
+
+  @override
+  String get homeCategoryVideo => 'Video Hosts';
+
+  @override
+  String get homeCategoryAudio => 'Audio Hosts';
+
+  @override
+  String get homeCategoryNearby => 'Nearby';
+
+  @override
+  String get homeAllHosts => 'All hosts';
+
+  @override
+  String get homeQuickMatch => 'Quick Match';
+
+  @override
+  String get homeEmptyTitle => 'No hosts available right now.';
+
+  @override
+  String get homeEmptyBody => 'Try Quick Match.';
+
+  @override
+  String get homeOfflineCached => 'You\'re offline. Showing saved hosts.';
+
+  @override
+  String get homeGuestPending => 'Host verification in progress';
+
+  @override
+  String get homeLoadError => 'We couldn\'t load hosts. Pull down to try again.';
+
+  @override
+  String get qmTitle => 'How do you want to talk?';
+
+  @override
+  String get qmVoice => 'Voice';
+
+  @override
+  String get qmVideo => 'Video';
+
+  @override
+  String qmFrom(int price) {
+    return 'from $price';
+  }
+
+  @override
+  String get qmPerMinute => '/min';
+
+  @override
+  String get qmFewHosts => 'Few hosts\nonline';
+
+  @override
+  String qmBalanceCovers(int minutes) {
+    return 'Your balance covers about $minutes min.';
+  }
+
+  @override
+  String get qmBalanceLow => 'You need at least 1 minute of balance.';
+
+  @override
+  String get qmMatchLanguages => 'Match my languages first';
+
+  @override
+  String get qmStart => 'Start Matching';
+
+  @override
+  String get qmRecharge => 'Recharge to continue';
+
+  @override
+  String get radarVideoMatch => 'Video match';
+
+  @override
+  String get radarVoiceMatch => 'Voice match';
+
+  @override
+  String get radarSearching => 'Matching with available host…';
+
+  @override
+  String get radarStillLooking => 'Still looking…';
+
+  @override
+  String get radarCancelling => 'Cancelling…';
+
+  @override
+  String get radarWaiting => 'Waiting for connection…';
+
+  @override
+  String get radarUsually => 'This usually takes a few seconds.';
+
+  @override
+  String get radarStillBody => 'Hang on, we are checking more hosts.';
+
+  @override
+  String get radarCancel => 'Cancel Match';
+
+  @override
+  String get radarNoHostsTitle => 'No hosts available right now';
+
+  @override
+  String get radarNoHostsBody => 'Try again in a moment.';
+
+  @override
+  String get radarTryAgain => 'Try again';
+
+  @override
+  String get radarBackHome => 'Back to home';
+
+  @override
+  String get pendingTitle => 'Application Under Review';
+
+  @override
+  String get pendingUsually => 'Usually 1 to 2 hours for video.';
+
+  @override
+  String get pendingTakingLonger => 'This is taking a little longer than usual. We\'re on it.';
+
+  @override
+  String get pendingNotify => 'We\'ll let you know as soon as there\'s a decision.';
+
+  @override
+  String get pendingExploreGuest => 'Explore App as Guest User';
+
+  @override
+  String get pendingBanner => 'Host verification in progress';
+
+  @override
+  String get resultHostMode => 'Host Mode';
+
+  @override
+  String get resultVerified => 'You\'re verified!';
+
+  @override
+  String get resultWelcome => 'Welcome to Frndu hosting.';
+
+  @override
+  String get resultLaunchDashboard => 'Launch Host Dashboard';
+
+  @override
+  String get resultRejectedTitle => 'इस बार हम आपको सत्यापित नहीं कर सके';
+
+  @override
+  String get resultReapply => 'अभी फिर से आवेदन करें';
+
+  @override
+  String get resultPermanentBody => 'We can\'t approve this application.';
+
+  @override
+  String get resultContactSupport => 'Contact Support';
+
+  @override
+  String get resultReasonPoorLighting => 'रोशनी बहुत कम थी। किसी ज़्यादा रोशनी वाली जगह पर फिर से कोशिश करें।';
+
+  @override
+  String get resultReasonScriptMismatch => 'We couldn\'t match what you said to the script. Try again.';
+
+  @override
+  String get resultReasonLivenessFailed => 'We couldn\'t confirm the gestures. Follow the prompts and try again.';
+
+  @override
+  String get resultReasonFaceNotVisible => 'We couldn\'t see your face clearly. Keep it centred in the circle.';
+
+  @override
+  String get resultReasonSuspectedMinor => 'We couldn\'t confirm that you meet our age requirement.';
+
+  @override
+  String get resultReasonDuplicateAccount => 'This looks like an account that already exists.';
 }

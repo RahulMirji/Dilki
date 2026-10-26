@@ -1,0 +1,226 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/home/data/feed_repository.dart';
+import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
+
+/// The filters applied from 14 (Filter & Search): 14 sets them, 13 reloads with them.
+class FeedFiltersController extends Notifier<FeedFilters> {
+  @override
+  FeedFilters build() => const FeedFilters();
+
+  void apply(FeedFilters filters) => state = filters;
+  void reset() => state = const FeedFilters();
+}
+
+final feedFiltersProvider = NotifierProvider<FeedFiltersController, FeedFilters>(FeedFiltersController.new);
+
+sealed class HomeState {
+  const HomeState();
+}
+
+/// First load (13 Loading).
+class HomeLoading extends HomeState {
+  const HomeLoading();
+}
+
+/// Nothing to show: the first load failed and nothing is saved.
+class HomeFailed extends HomeState {
+  const HomeFailed({this.refreshing = false});
+  final bool refreshing;
+}
+
+/// The feed (live, or the saved feed when [offline]).
+class HomeLoaded extends HomeState {
+  const HomeLoaded({
+    required this.summary,
+    required this.featured,
+    required this.hosts,
+    required this.nextCursor,
+    required this.category,
+    required this.offline,
+    this.refreshing = false,
+    this.loadingMore = false,
+  });
+
+  final HomeSummary summary;
+  final List<FeedHost> featured;
+  final List<FeedHost> hosts;
+  final String? nextCursor;
+  final FeedCategory category;
+
+  /// The saved feed is shown because the network failed (13 Offline-Cached).
+  final bool offline;
+  final bool refreshing;
+  final bool loadingMore;
+
+  bool get isEmpty => featured.isEmpty && hosts.isEmpty;
+
+  HomeLoaded copyWith({
+    List<FeedHost>? featured,
+    List<FeedHost>? hosts,
+    String? Function()? nextCursor,
+    bool? refreshing,
+    bool? loadingMore,
+  }) => HomeLoaded(
+    summary: summary,
+    featured: featured ?? this.featured,
+    hosts: hosts ?? this.hosts,
+    nextCursor: nextCursor == null ? this.nextCursor : nextCursor(),
+    category: category,
+    offline: offline,
+    refreshing: refreshing ?? this.refreshing,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
+}
+
+/// 13 Home Feed: `GET /home` plus `GET /hosts` (cursor pagination), pull to refresh, the saved
+/// feed offline, and presence updates.
+class HomeController extends Notifier<HomeState> {
+  Timer? _presenceTimer;
+  int _generation = 0;
+
+  static const presenceInterval = Duration(seconds: 15);
+
+  @override
+  HomeState build() {
+    ref.listen(feedFiltersProvider, (_, _) => unawaited(refresh()));
+    ref.onDispose(() => _presenceTimer?.cancel());
+    // After build: the load sets the state.
+    unawaited(Future.microtask(() => _load(FeedCategory.popular)));
+    return const HomeLoading();
+  }
+
+  FeedRepository get _repo => ref.read(feedRepositoryProvider);
+
+  FeedCategory get _category => switch (state) {
+    HomeLoaded(:final category) => category,
+    _ => FeedCategory.popular,
+  };
+
+  Future<void> _load(FeedCategory category) async {
+    final gen = ++_generation;
+    final filters = ref.read(feedFiltersProvider);
+    try {
+      final results = await Future.wait<Object>([_repo.home(), _repo.hosts(category: category, filters: filters)]);
+      if (!ref.mounted || gen != _generation) return;
+      final page = results[1] as HostsPage;
+      state = HomeLoaded(
+        summary: results[0] as HomeSummary,
+        featured: page.featured,
+        hosts: page.items,
+        nextCursor: page.nextCursor,
+        category: category,
+        offline: false,
+      );
+    } on AppFailure catch (e) {
+      if (!ref.mounted || gen != _generation) return;
+      final current = state;
+      if (e is NetworkFailure) {
+        final saved = await _repo.cached();
+        if (!ref.mounted || gen != _generation) return;
+        if (saved != null) {
+          state = HomeLoaded(
+            summary: saved.summary,
+            featured: saved.page.featured,
+            hosts: saved.page.items,
+            nextCursor: null,
+            category: FeedCategory.popular,
+            offline: true,
+          );
+          return;
+        }
+      }
+      // A failed refresh keeps what is on screen.
+      state = current is HomeLoaded ? current.copyWith(refreshing: false) : const HomeFailed();
+    }
+  }
+
+  /// Pull to refresh (and after the filters changed).
+  Future<void> refresh() async {
+    final s = state;
+    if (s is HomeLoaded) {
+      if (s.refreshing) return;
+      state = s.copyWith(refreshing: true);
+    } else if (s is HomeFailed) {
+      state = const HomeFailed(refreshing: true);
+    }
+    await _load(_category);
+  }
+
+  Future<void> selectCategory(FeedCategory category) async {
+    final s = state;
+    if (s is! HomeLoaded || s.category == category) return;
+    state = HomeLoaded(
+      summary: s.summary,
+      featured: s.featured,
+      hosts: s.hosts,
+      nextCursor: s.nextCursor,
+      category: category,
+      offline: s.offline,
+      refreshing: true,
+    );
+    await _load(category);
+  }
+
+  /// Next page, when the grid nears its end.
+  Future<void> loadMore() async {
+    final s = state;
+    if (s is! HomeLoaded || s.loadingMore || s.refreshing || s.offline || s.nextCursor == null) return;
+    final gen = _generation;
+    state = s.copyWith(loadingMore: true);
+    try {
+      final page = await _repo.hosts(
+        category: s.category,
+        filters: ref.read(feedFiltersProvider),
+        cursor: s.nextCursor,
+      );
+      final now = state;
+      if (!ref.mounted || gen != _generation || now is! HomeLoaded) return;
+      state = now.copyWith(hosts: [...now.hosts, ...page.items], nextCursor: () => page.nextCursor, loadingMore: false);
+    } on AppFailure {
+      final now = state;
+      if (ref.mounted && now is HomeLoaded) state = now.copyWith(loadingMore: false);
+    }
+  }
+
+  /// Applies presence changes (the cards cross-fade their badge).
+  void applyPresence(Map<String, HostPresence> changes) {
+    final s = state;
+    if (s is! HomeLoaded || changes.isEmpty) return;
+    List<FeedHost> map(List<FeedHost> list) => [
+      for (final h in list)
+        if (changes[h.id] case final p? when p != h.presence) h.withPresence(p) else h,
+    ];
+    state = s.copyWith(featured: map(s.featured), hosts: map(s.hosts));
+  }
+
+  /// Polls `GET /hosts/presence` while 13 is open ([stopPresenceUpdates] when it closes).
+  void startPresenceUpdates() {
+    _presenceTimer?.cancel();
+    _presenceTimer = Timer.periodic(presenceInterval, (_) => unawaited(pollPresence()));
+  }
+
+  void stopPresenceUpdates() {
+    _presenceTimer?.cancel();
+    _presenceTimer = null;
+  }
+
+  Future<void> pollPresence() async {
+    final s = state;
+    if (s is! HomeLoaded || s.offline) return;
+    final ids = {
+      for (final h in [...s.featured, ...s.hosts]) h.id,
+    }.toList();
+    if (ids.isEmpty) return;
+    try {
+      final changes = await _repo.presence(ids);
+      if (ref.mounted) applyPresence(changes);
+    } on AppFailure {
+      // The next poll tries again.
+    }
+  }
+}
+
+final homeControllerProvider = NotifierProvider.autoDispose<HomeController, HomeState>(HomeController.new);
