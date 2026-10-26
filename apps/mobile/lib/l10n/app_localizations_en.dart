@@ -2103,4 +2103,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callHistoryDateHint => 'DD / MM / YYYY';
+
+  @override
+  String get paymentSuccessTitle => 'Payment successful';
+
+  @override
+  String paymentAmountAdded(String amount) {
+    return '+$amount added';
+  }
+
+  @override
+  String paymentBonusDiamonds(String bonus) {
+    return 'Includes $bonus bonus diamonds';
+  }
+
+  @override
+  String get paymentNewBalanceLabel => 'New balance';
+
+  @override
+  String get paymentOrderIdLabel => 'Order ID';
+
+  @override
+  String get paymentContinue => 'Continue';
+
+  @override
+  String get paymentViewReceipt => 'View receipt';
+
+  @override
+  String get paymentPendingTitle => 'Payment processing…';
+
+  @override
+  String get paymentPendingBody =>
+      'Your diamonds will arrive as soon as the bank confirms, usually in under 5 minutes.';
+
+  @override
+  String get paymentCheckStatus => 'Check status';
+
+  @override
+  String get paymentBackToApp => 'Back to app';
+
+  @override
+  String get paymentFailedTitle => 'That payment didn\'t go through.';
+
+  @override
+  String get paymentReasonDeclined => 'Your card or account declined the payment.';
+
+  @override
+  String get paymentReasonFunds => 'There wasn\'t enough money in the account.';
+
+  @override
+  String get paymentReasonStore => 'The store had a problem. Try again in a moment.';
+
+  @override
+  String get paymentReasonTimeout => 'The payment took too long to confirm.';
+
+  @override
+  String get paymentFailureNote => 'If any money was taken, it comes back automatically in 5 to 7 business days.';
+
+  @override
+  String get paymentTryAgain => 'Try again';
+
+  @override
+  String get paymentChooseAnotherBundle => 'Choose another bundle';
+
+  @override
+  String get paymentContactSupport => 'Contact support';
+
+  @override
+  String get paymentCompactFailedTitle => 'Payment didn\'t go through';
+
+  @override
+  String get paymentCompactDeclinedBody => 'Your card was declined.';
+
+  @override
+  String paymentCompactSuccessBody(String balance) {
+    return 'New balance $balance. Keep talking!';
+  }
+
+  @override
+  String get paymentCompactPendingBody => 'Diamonds arrive in under 5 minutes.';
+
+  @override
+  String get paymentCompactContinueCall => 'Continue call';
+
+  @override
+  String get paymentCompactBackToCall => 'Back to call';
 }
