@@ -1,0 +1,9 @@
+import 'package:frndu_mobile/core/routing/routes.dart';
+import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_screen.dart';
+import 'package:frndu_mobile/features/host_ops/history/history_screen.dart';
+
+/// UI Phase 3: 24, 25, 26. Screen builders by design ID, merged into `screenBuilders`.
+final Map<String, ScreenBuilder> hostOpsScreens = {
+  '24': (_) => const DashboardScreen(),
+  '25': (_) => const HistoryScreen(),
+};

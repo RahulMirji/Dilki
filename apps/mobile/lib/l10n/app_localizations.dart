@@ -2719,6 +2719,1128 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This looks like an account that already exists.'**
   String get resultReasonDuplicateAccount;
+
+  /// 11A top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Host guidelines'**
+  String get tutorialTitle;
+
+  /// 11A H2 heading above the guideline cards
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get tutorialHeading;
+
+  /// 11A Terms-Updated: info banner when the Host Terms version changed
+  ///
+  /// In en, this message translates to:
+  /// **'Our Host Terms have been updated'**
+  String get tutorialTermsUpdated;
+
+  /// 11A checkbox label; {terms} is the tutorialTermsLink link text
+  ///
+  /// In en, this message translates to:
+  /// **'I accept the {terms}'**
+  String tutorialAccept(String terms);
+
+  /// 11A link inside the checkbox label, opens the Host Terms (68)
+  ///
+  /// In en, this message translates to:
+  /// **'Host Terms & Conditions'**
+  String get tutorialTermsLink;
+
+  /// 11A caption under the locked checkbox
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the guidelines to continue'**
+  String get tutorialLockedHint;
+
+  /// 11A caption under the video progress while locked; percent from the API
+  ///
+  /// In en, this message translates to:
+  /// **'Watch at least {percent}% to continue'**
+  String tutorialVideoHint(int percent);
+
+  /// 11A caption under the video progress once unlocked
+  ///
+  /// In en, this message translates to:
+  /// **'Watched {percent}%. You can continue now.'**
+  String tutorialVideoDone(int percent);
+
+  /// 11A screen reader label of the video card play button
+  ///
+  /// In en, this message translates to:
+  /// **'Play the tutorial video'**
+  String get tutorialPlayVideo;
+
+  /// 11A primary button, records the acceptance and opens 24
+  ///
+  /// In en, this message translates to:
+  /// **'Proceed to Dashboard'**
+  String get tutorialProceed;
+
+  /// 11A button that loads the guidelines again after an error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tutorialTryAgain;
+
+  /// 17 Outbound Ringing: pill at the top for a video call.
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get ringVideoCall;
+
+  /// 17 Outbound Ringing: pill at the top for a voice call.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get ringVoiceCall;
+
+  /// 17 Outbound Ringing: title while the host's phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling {name}…'**
+  String ringCalling(String name);
+
+  /// 17 Outbound Ringing: title while the call is being placed and the host is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling…'**
+  String get ringCallingNoName;
+
+  /// 17 Outbound Ringing: title after the host picked up, while media connects.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get ringConnecting;
+
+  /// 17 Host-Busy: title.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on another call'**
+  String ringBusyTitle(String name);
+
+  /// 17 Host-Busy: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a few minutes.'**
+  String get ringBusyBody;
+
+  /// 17 Outbound Ringing: the call's price in Diamonds per minute, after a Diamond glyph.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate}/min, charged from pickup.'**
+  String ringRate(int rate);
+
+  /// 17 Host-Unavailable: title (no answer in time or the host went away).
+  ///
+  /// In en, this message translates to:
+  /// **'Host unavailable'**
+  String get ringUnavailableTitle;
+
+  /// 17 Host-Unavailable: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t charged.'**
+  String get ringNotCharged;
+
+  /// 17 Connection-Dropped: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your connection dropped'**
+  String get ringDroppedTitle;
+
+  /// 17 Connection-Dropped: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t charged. Check your connection and try again.'**
+  String get ringDroppedBody;
+
+  /// 17 Offline: title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get ringOfflineTitle;
+
+  /// 17 Offline: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to call {name}.'**
+  String ringOfflineBody(String name);
+
+  /// 17 Offline: line under the title when the host's name is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to make this call.'**
+  String get ringOfflineBodyNoName;
+
+  /// 17 end states: button back to the host's profile (16).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to profile'**
+  String get ringBackToProfile;
+
+  /// Call controls (17, 19, 20): mute the microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get callMute;
+
+  /// 17 Outbound Ringing: red button that stops ringing the host.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Call'**
+  String get callCancel;
+
+  /// Call controls (17, 20): loudspeaker on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get callSpeaker;
+
+  /// Call screens: screen reader label of the Blue badge next to a verified host's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get callVerified;
+
+  /// 17: screen reader label of the rating line "4.8 (120)".
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {rating} from {count} reviews'**
+  String callRatingLabel(String rating, int count);
+
+  /// Call screens: screen reader label of the other person's photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of {name}'**
+  String callPhotoOf(String name);
+
+  /// 18 Incoming Call: line under the Frndu mark for a video call.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Video Call…'**
+  String get incomingVideoCall;
+
+  /// 18 Incoming Call: line under the Frndu mark for a voice call.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Voice Call…'**
+  String get incomingVoiceCall;
+
+  /// 18 Incoming Call: badge with the caller's recharge tier in Diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharged {amount}+'**
+  String incomingRecharged(int amount);
+
+  /// 18 Incoming Call: countdown under the progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s left to answer'**
+  String incomingSecondsLeft(int seconds);
+
+  /// 18 Auto-Declined: title after the countdown ran out.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-declined'**
+  String get incomingAutoDeclined;
+
+  /// 18 Auto-Declined: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed this call. We\'ll let you know if they call again.'**
+  String get incomingMissedBody;
+
+  /// 18 Auto-Declined: button to the host dashboard (24).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to dashboard'**
+  String get incomingBackToDashboard;
+
+  /// 18 Accepting: label under the Accept button while the call connects.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting…'**
+  String get incomingAccepting;
+
+  /// 18 Incoming Call: toast when accepting or declining failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get incomingActionFailed;
+
+  /// 18 Incoming Call: button that opens the chat with the caller.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get callMessage;
+
+  /// 18 Incoming Call: red button that declines the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get callDecline;
+
+  /// 18 Incoming Call: Blue button that picks up the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get callAccept;
+
+  /// 18 Incoming Call: picks up a video call with audio only.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Only'**
+  String get callAudioOnly;
+
+  /// 38 Moderation Overlay: title of the warning card over the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Potential policy violation detected'**
+  String get moderationTitle;
+
+  /// 38 First-Warning: body of the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Please keep calls respectful. If this continues, the call will end and your account may be restricted.'**
+  String get moderationWarningBody;
+
+  /// 38 Own-Camera-Flagged: body of the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your camera was flagged. Please check what is visible.'**
+  String get moderationOwnCameraBody;
+
+  /// 38 Moderation Overlay: button that closes the warning card.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand'**
+  String get moderationUnderstand;
+
+  /// 38 Call-Terminated: title.
+  ///
+  /// In en, this message translates to:
+  /// **'This call was ended because of a policy violation.'**
+  String get moderationTerminatedTitle;
+
+  /// 38 Call-Terminated: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'If you think this is a mistake, contact support.'**
+  String get moderationTerminatedBody;
+
+  /// 38 Call-Terminated: button that leaves to the call summary (23).
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get moderationOk;
+
+  /// 24 Host Dashboard: greeting next to the host's avatar in the header.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, {name}'**
+  String dashGreeting(String name);
+
+  /// 24 Host Dashboard: screen reader label of the avatar that opens the side drawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open menu'**
+  String get dashMenu;
+
+  /// 24 Host Dashboard: master card title while the host is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re Offline'**
+  String get dashOfflineTitle;
+
+  /// 24 Host Dashboard: master card title while the host is online.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re Online'**
+  String get dashOnlineTitle;
+
+  /// 24 Host Dashboard: master card title while the host is in a call.
+  ///
+  /// In en, this message translates to:
+  /// **'On a call'**
+  String get dashOnCallTitle;
+
+  /// 24 Host Dashboard: master card caption while offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Go online to receive calls.'**
+  String get dashOfflineCaption;
+
+  /// 24 Host Dashboard: master card caption while online.
+  ///
+  /// In en, this message translates to:
+  /// **'You can receive calls now.'**
+  String get dashOnlineCaption;
+
+  /// 24 Host Dashboard: master card caption while in a call.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in a call right now.'**
+  String get dashOnCallCaption;
+
+  /// 24 Host Dashboard: screen reader label of the master switch that goes online or offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get dashMasterSwitch;
+
+  /// 24 Host Dashboard: channel switch label for voice calls.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Mode'**
+  String get dashVoiceMode;
+
+  /// 24 Host Dashboard: channel switch label for video calls.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Mode'**
+  String get dashVideoMode;
+
+  /// 24 Host Dashboard: channel switch label for chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat Mode'**
+  String get dashChatMode;
+
+  /// 24 Host Dashboard: helper line under the channel switches; shown in the error color when both Voice and Video are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on at least Voice or Video to go online.'**
+  String get dashChannelsHint;
+
+  /// 24 Host Dashboard: heading of today's numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dashToday;
+
+  /// 24 Host Dashboard: stat label for diamonds earned today.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamonds earned'**
+  String get dashDiamondsEarned;
+
+  /// 24 Host Dashboard: stat label for calls completed today.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls completed'**
+  String get dashCallsCompleted;
+
+  /// 24 Host Dashboard: stat label for the time spent talking today.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk time'**
+  String get dashTalkTime;
+
+  /// 24 Host Dashboard: stat label for calls missed today.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed calls'**
+  String get dashMissedCalls;
+
+  /// 24 Host Dashboard: title of the card that checks network, microphone and camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection health'**
+  String get dashHealthTitle;
+
+  /// 24 Host Dashboard: connection health item for the network.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get dashNetwork;
+
+  /// 24 Host Dashboard: connection health item for the microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get dashMicrophone;
+
+  /// 24 Host Dashboard: connection health item for the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get dashCamera;
+
+  /// 24 Host Dashboard: network status when the device is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get dashHealthGood;
+
+  /// 24 Host Dashboard: microphone or camera status when its permission is granted.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get dashHealthReady;
+
+  /// 24 Host Dashboard: network status when the device is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection'**
+  String get dashHealthNoConnection;
+
+  /// 24 Host Dashboard: microphone or camera status when its permission is not granted.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get dashHealthOff;
+
+  /// 24 Host Dashboard: quick link to 25 Host Call History.
+  ///
+  /// In en, this message translates to:
+  /// **'Call history'**
+  String get dashLinkCallHistory;
+
+  /// 24 Host Dashboard: quick link to 32 Earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get dashLinkEarnings;
+
+  /// 24 Host Dashboard: quick link to 26 Host Profile & Rates.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile & rates'**
+  String get dashLinkProfile;
+
+  /// 24 Host Dashboard: banner shown on the next open after the server set the host to Offline because of missed calls.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{You were set to Offline after {count} missed call.} other{You were set to Offline after {count} missed calls.}}'**
+  String dashAutoOffline(int count);
+
+  /// 24 Host Dashboard: banner above the error state.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your dashboard. Try again in a moment.'**
+  String get dashLoadError;
+
+  /// 24 Host Dashboard: title of the error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Something didn\'t load'**
+  String get dashErrorTitle;
+
+  /// 24 Host Dashboard: body of the error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get dashErrorBody;
+
+  /// 24 Host Dashboard: button of the error state that loads the dashboard again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get dashRetry;
+
+  /// 24 Host Dashboard: banner when a switch change did not reach the server; the switch goes back.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save that change. Try again.'**
+  String get dashSaveError;
+
+  /// 24 Host Dashboard: title of the sheet that lists what is missing before the host can go online.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you go online'**
+  String get dashBeforeTitle;
+
+  /// 24 Host Dashboard: body of the before-you-go-online sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix these to start receiving calls.'**
+  String get dashBeforeBody;
+
+  /// 24 Host Dashboard: checklist row for device permissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get dashPermissionsLabel;
+
+  /// 24 Host Dashboard: what the permissions row covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera, microphone, notifications'**
+  String get dashPermissionsDetail;
+
+  /// 24 Host Dashboard: checklist row for the languages the host speaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get dashLanguagesLabel;
+
+  /// 24 Host Dashboard: languages row detail while the host has not chosen any language.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the languages you speak'**
+  String get dashLanguagesDetailEmpty;
+
+  /// 24 Host Dashboard: checklist row for the Host Terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms accepted'**
+  String get dashTermsLabel;
+
+  /// 24 Host Dashboard: terms row detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the latest Host Terms'**
+  String get dashTermsDetail;
+
+  /// 24 Host Dashboard: label on a checklist row that is complete.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get dashDone;
+
+  /// 24 Host Dashboard: action on a checklist row that is not complete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get dashFix;
+
+  /// 24 Host Dashboard: screen reader label of the Fix action of a checklist row.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix {item}'**
+  String dashFixSemantics(String item);
+
+  /// 24 Host Dashboard: screen reader label to close the before-you-go-online sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get dashClose;
+
+  /// 25 Host Call History: title of the tab root.
+  ///
+  /// In en, this message translates to:
+  /// **'Call history'**
+  String get callHistoryTitle;
+
+  /// 25 Host Call History: screen reader label of the calendar button, and title of the date range sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get callHistoryDates;
+
+  /// 25 Host Call History: filter chip for all calls.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get callHistoryFilterAll;
+
+  /// 25 Host Call History: filter chip for answered calls.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get callHistoryFilterAnswered;
+
+  /// 25 Host Call History: filter chip for missed calls, and the label on a missed call row.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get callHistoryFilterMissed;
+
+  /// 25 Host Call History: filter chip for rejected calls, and the label on a rejected call row.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get callHistoryFilterRejected;
+
+  /// 25 Host Call History: date header of today's calls.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get callHistoryToday;
+
+  /// 25 Host Call History: date header of yesterday's calls.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get callHistoryYesterday;
+
+  /// 25 Host Call History: text under the spinner while the next page loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more calls…'**
+  String get callHistoryLoadingMore;
+
+  /// 25 Host Call History: banner when the list comes from the saved copy of the last response.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing your last saved calls.'**
+  String get callHistoryOfflineCached;
+
+  /// 25 Host Call History: title when the host has no calls.
+  ///
+  /// In en, this message translates to:
+  /// **'No calls yet.'**
+  String get callHistoryEmptyTitle;
+
+  /// 25 Host Call History: body when the host has no calls.
+  ///
+  /// In en, this message translates to:
+  /// **'Go online to start receiving calls.'**
+  String get callHistoryEmptyBody;
+
+  /// 25 Host Call History: link to 24 when the host has no calls.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to dashboard'**
+  String get callHistoryEmptyLink;
+
+  /// 25 Host Call History: title when filters leave no calls.
+  ///
+  /// In en, this message translates to:
+  /// **'No calls match these filters.'**
+  String get callHistoryEmptyFilteredTitle;
+
+  /// 25 Host Call History: link that sets the filter to All and clears the dates.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filters'**
+  String get callHistoryResetFilters;
+
+  /// 25 Host Call History: title of the error state.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your calls'**
+  String get callHistoryErrorTitle;
+
+  /// 25 Host Call History: body of the error state.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get callHistoryErrorBody;
+
+  /// 25 Host Call History: retry button of the error state and of a failed page load.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get callHistoryRetry;
+
+  /// 25 Host Call History: quick option in the date range sheet for the last 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get callHistoryQuick7;
+
+  /// 25 Host Call History: quick option in the date range sheet for the last 30 days.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get callHistoryQuick30;
+
+  /// 25 Host Call History: label of the start date field.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get callHistoryFrom;
+
+  /// 25 Host Call History: label of the end date field.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get callHistoryTo;
+
+  /// 25 Host Call History: button that applies the chosen dates.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get callHistoryApply;
+
+  /// 25 Host Call History: button that clears the dates.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get callHistoryReset;
+
+  /// 25 Host Call History: screen reader label of the day wheel of the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get callHistoryDay;
+
+  /// 25 Host Call History: screen reader label of the month wheel of the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get callHistoryMonth;
+
+  /// 25 Host Call History: screen reader label of the year wheel of the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get callHistoryYear;
+
+  /// 25 Host Call History: button that confirms the date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get callHistoryPickerDone;
+
+  /// 25 Host Call History: call detail row label for the date and time.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get callHistoryDetailDate;
+
+  /// 25 Host Call History: call detail row label for the call length.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get callHistoryDetailDuration;
+
+  /// 25 Host Call History: call detail row label for voice or video.
+  ///
+  /// In en, this message translates to:
+  /// **'Call type'**
+  String get callHistoryDetailType;
+
+  /// 25 Host Call History: call detail row label for a call that was not answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get callHistoryDetailStatus;
+
+  /// 25 Host Call History: call type value for a video call.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get callHistoryTypeVideo;
+
+  /// 25 Host Call History: call type value for a voice call.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get callHistoryTypeVoice;
+
+  /// 25 Host Call History: caption under the caller's name in the detail sheet for a video call.
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get callHistoryVideoCall;
+
+  /// 25 Host Call History: caption under the caller's name in the detail sheet for a voice call.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get callHistoryVoiceCall;
+
+  /// 25 Host Call History: call detail row label for the diamonds the call earned before commission.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross'**
+  String get callHistoryGross;
+
+  /// 25 Host Call History: call detail row label for the platform commission; the percentage comes from the API.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission ({percent}%)'**
+  String callHistoryCommission(int percent);
+
+  /// 25 Host Call History: the commission amount shown as a deduction.
+  ///
+  /// In en, this message translates to:
+  /// **'−{amount}'**
+  String callHistoryCommissionValue(String amount);
+
+  /// 25 Host Call History: call detail row label for the diamonds the host keeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get callHistoryNet;
+
+  /// 25 Host Call History: diamonds earned on a call row.
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount}'**
+  String callHistoryEarned(String amount);
+
+  /// 25 Host Call History: screen reader label of a call row, before its result.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {when}'**
+  String callHistoryRowSemantics(String name, String when);
+
+  /// Host call length under one hour; seconds are two digits.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m {seconds}s'**
+  String callHistoryDurationMs(int minutes, String seconds);
+
+  /// Host call length or talk time of one hour or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String callHistoryDurationHm(int hours, int minutes);
+
+  /// 19 Video Call: label of the Mute control while the mic is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get inCallMute;
+
+  /// 19 Video Call: label of the Mute control while the mic is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get inCallUnmute;
+
+  /// 20 Voice Call: label of the Mute control while the mic is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get inCallMuted;
+
+  /// 19 and 20: label of the red End Call control.
+  ///
+  /// In en, this message translates to:
+  /// **'End Call'**
+  String get inCallEndCall;
+
+  /// 19 and 20: the call's price in Diamonds per minute, after a Diamond glyph.
+  ///
+  /// In en, this message translates to:
+  /// **'-{rate}/min'**
+  String inCallRate(int rate);
+
+  /// 19 and 20: shown while the connection is lost and being restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get inCallReconnecting;
+
+  /// 19 and 20: screen reader label while the call loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the call'**
+  String get inCallLoading;
+
+  /// 19 and 20: title when the call could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the call'**
+  String get inCallLoadFailedTitle;
+
+  /// 19 and 20: body when the call could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get inCallLoadFailedBody;
+
+  /// 19 and 20: retry loading the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get inCallRetry;
+
+  /// 19 and 20: leave the call screen after a load failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get inCallLeave;
+
+  /// 19 Video Call: label of the camera control while the camera is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Video'**
+  String get videoCallStopVideo;
+
+  /// 19 Video Call: label of the camera control while the camera is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Video'**
+  String get videoCallStartVideo;
+
+  /// 19 Video Call: label of the control that opens the chat drawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get videoCallChat;
+
+  /// 19 Video Call: label of the control that switches the front and back camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip'**
+  String get videoCallFlip;
+
+  /// 19 Video Call: screen reader label of the shield button.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get videoCallSafety;
+
+  /// 19 Video Call: screen reader label of the small preview of the user's own camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Your camera'**
+  String get videoCallSelfPreview;
+
+  /// 19 Video Call: under the photo when the other person's camera is off.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} turned off the camera'**
+  String videoCallRemoteCameraOff(String name);
+
+  /// 19 Video Call Weak-Connection: card title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your connection is weak. Switch to audio only?'**
+  String get videoCallWeakTitle;
+
+  /// 19 Video Call Weak-Connection: button that continues the call as a voice call.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to audio'**
+  String get videoCallSwitchAudio;
+
+  /// 19 Video Call Weak-Connection: button that dismisses the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep video'**
+  String get videoCallKeepVideo;
+
+  /// 19 Video Call Host-Face-Not-Detected: card title.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s face isn\'t visible'**
+  String videoCallFaceHiddenTitle(String name);
+
+  /// 19 Video Call Host-Face-Not-Detected: card body.
+  ///
+  /// In en, this message translates to:
+  /// **'The video is blurred until {name} is back in view.'**
+  String videoCallFaceHiddenBody(String name);
+
+  /// 19 Video Call Own-Face-Not-Detected: banner under the header.
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t see your face. {name} sees a blurred video until you\'re back in view.'**
+  String videoCallOwnFaceHidden(String name);
+
+  /// 19 Video Call Screen-Recording-Warning: banner under the header.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen recording is on. Please respect {name}’s privacy.'**
+  String videoCallScreenRecording(String name);
+
+  /// 19 Video Call Shield-Sheet: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay safe'**
+  String get videoCallShieldTitle;
+
+  /// 19 Video Call Shield-Sheet: row that opens the report screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block'**
+  String get videoCallReportBlock;
+
+  /// 19 Video Call Shield-Sheet: row that opens the safety tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety tips'**
+  String get videoCallSafetyTips;
+
+  /// 19 Video Call Chat-Drawer: drawer title.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with {name}'**
+  String videoCallChatTitle(String name);
+
+  /// 19 Video Call Chat-Drawer: placeholder of the message field.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get videoCallChatHint;
+
+  /// 19 Video Call Chat-Drawer: screen reader label of the send button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get videoCallChatSend;
+
+  /// 19 Video Call Chat-Drawer: screen reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get videoCallChatClose;
+
+  /// 19 Video Call Chat-Drawer: shown when the messages could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the chat.'**
+  String get videoCallChatError;
+
+  /// 19 Video Call Chat-Drawer: retry loading the messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get videoCallChatRetry;
+
+  /// 19 Video Call Chat-Drawer: shown when sending a message failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Message not sent. Try again.'**
+  String get videoCallChatSendFailed;
+
+  /// 20 Voice Call Bluetooth-Connected: pill when the audio goes to a Bluetooth device that gave no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth headset'**
+  String get voiceCallBluetooth;
+
+  /// 20 Voice Call Host-Muted: line under the name while the host's mic is off.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} muted her mic'**
+  String voiceCallHostMuted(String name);
+
+  /// Low balance banner during a call (19, 20).
+  ///
+  /// In en, this message translates to:
+  /// **'Running low on diamonds.'**
+  String get lowBalanceBannerRunningLow;
+
+  /// Low balance banner: action that opens the recharge drawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get lowBalanceBannerAdd;
+
+  /// Zero balance countdown banner during a call (19, 20); time is m:ss.
+  ///
+  /// In en, this message translates to:
+  /// **'Your call will end in {time} unless you add diamonds.'**
+  String lowBalanceBannerEndsIn(String time);
+
+  /// 25 Host Call History: second line of an answered call row, the time of day and the call length.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · {duration}'**
+  String callHistoryTimeDuration(String time, String duration);
+
+  /// 25 Host Call History: date and time of a call in the detail sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String callHistoryDateTime(String date, String time);
+
+  /// 25 Host Call History: hint of a date field in the date range sheet while no date is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'DD / MM / YYYY'**
+  String get callHistoryDateHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
