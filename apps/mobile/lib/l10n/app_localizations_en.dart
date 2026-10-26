@@ -1470,4 +1470,189 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resultReasonDuplicateAccount => 'This looks like an account that already exists.';
+
+  @override
+  String get tutorialTitle => 'Host guidelines';
+
+  @override
+  String get tutorialHeading => 'Before you start';
+
+  @override
+  String get tutorialTermsUpdated => 'Our Host Terms have been updated';
+
+  @override
+  String tutorialAccept(String terms) {
+    return 'I accept the $terms';
+  }
+
+  @override
+  String get tutorialTermsLink => 'Host Terms & Conditions';
+
+  @override
+  String get tutorialLockedHint => 'Finish the guidelines to continue';
+
+  @override
+  String tutorialVideoHint(int percent) {
+    return 'Watch at least $percent% to continue';
+  }
+
+  @override
+  String tutorialVideoDone(int percent) {
+    return 'Watched $percent%. You can continue now.';
+  }
+
+  @override
+  String get tutorialPlayVideo => 'Play the tutorial video';
+
+  @override
+  String get tutorialProceed => 'Proceed to Dashboard';
+
+  @override
+  String get tutorialTryAgain => 'Try again';
+
+  @override
+  String get ringVideoCall => 'Video call';
+
+  @override
+  String get ringVoiceCall => 'Voice call';
+
+  @override
+  String ringCalling(String name) {
+    return 'Calling $name…';
+  }
+
+  @override
+  String get ringCallingNoName => 'Calling…';
+
+  @override
+  String get ringConnecting => 'Connecting…';
+
+  @override
+  String ringBusyTitle(String name) {
+    return '$name is on another call';
+  }
+
+  @override
+  String get ringBusyBody => 'Try again in a few minutes.';
+
+  @override
+  String ringRate(int rate) {
+    return '$rate/min, charged from pickup.';
+  }
+
+  @override
+  String get ringUnavailableTitle => 'Host unavailable';
+
+  @override
+  String get ringNotCharged => 'You weren\'t charged.';
+
+  @override
+  String get ringDroppedTitle => 'Your connection dropped';
+
+  @override
+  String get ringDroppedBody => 'You weren\'t charged. Check your connection and try again.';
+
+  @override
+  String get ringOfflineTitle => 'You\'re offline';
+
+  @override
+  String ringOfflineBody(String name) {
+    return 'Connect to the internet to call $name.';
+  }
+
+  @override
+  String get ringOfflineBodyNoName => 'Connect to the internet to make this call.';
+
+  @override
+  String get ringBackToProfile => 'Back to profile';
+
+  @override
+  String get callMute => 'Mute';
+
+  @override
+  String get callCancel => 'Cancel Call';
+
+  @override
+  String get callSpeaker => 'Speaker';
+
+  @override
+  String get callVerified => 'Verified';
+
+  @override
+  String callRatingLabel(String rating, int count) {
+    return 'Rated $rating from $count reviews';
+  }
+
+  @override
+  String callPhotoOf(String name) {
+    return 'Photo of $name';
+  }
+
+  @override
+  String get incomingVideoCall => 'Incoming Video Call…';
+
+  @override
+  String get incomingVoiceCall => 'Incoming Voice Call…';
+
+  @override
+  String incomingRecharged(int amount) {
+    final intl.NumberFormat amountNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return 'Recharged $amountString+';
+  }
+
+  @override
+  String incomingSecondsLeft(int seconds) {
+    return '$seconds s left to answer';
+  }
+
+  @override
+  String get incomingAutoDeclined => 'Auto-declined';
+
+  @override
+  String get incomingMissedBody => 'You missed this call. We\'ll let you know if they call again.';
+
+  @override
+  String get incomingBackToDashboard => 'Back to dashboard';
+
+  @override
+  String get incomingAccepting => 'Accepting…';
+
+  @override
+  String get incomingActionFailed => 'Something went wrong. Please try again.';
+
+  @override
+  String get callMessage => 'Message';
+
+  @override
+  String get callDecline => 'Decline';
+
+  @override
+  String get callAccept => 'Accept';
+
+  @override
+  String get callAudioOnly => 'Audio Only';
+
+  @override
+  String get moderationTitle => 'Potential policy violation detected';
+
+  @override
+  String get moderationWarningBody =>
+      'Please keep calls respectful. If this continues, the call will end and your account may be restricted.';
+
+  @override
+  String get moderationOwnCameraBody => 'Your camera was flagged. Please check what is visible.';
+
+  @override
+  String get moderationUnderstand => 'I understand';
+
+  @override
+  String get moderationTerminatedTitle => 'This call was ended because of a policy violation.';
+
+  @override
+  String get moderationTerminatedBody => 'If you think this is a mistake, contact support.';
+
+  @override
+  String get moderationOk => 'OK';
 }

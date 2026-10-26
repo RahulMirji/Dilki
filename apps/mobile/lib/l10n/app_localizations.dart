@@ -2719,6 +2719,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This looks like an account that already exists.'**
   String get resultReasonDuplicateAccount;
+
+  /// 11A top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Host guidelines'**
+  String get tutorialTitle;
+
+  /// 11A H2 heading above the guideline cards
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get tutorialHeading;
+
+  /// 11A Terms-Updated: info banner when the Host Terms version changed
+  ///
+  /// In en, this message translates to:
+  /// **'Our Host Terms have been updated'**
+  String get tutorialTermsUpdated;
+
+  /// 11A checkbox label; {terms} is the tutorialTermsLink link text
+  ///
+  /// In en, this message translates to:
+  /// **'I accept the {terms}'**
+  String tutorialAccept(String terms);
+
+  /// 11A link inside the checkbox label, opens the Host Terms (68)
+  ///
+  /// In en, this message translates to:
+  /// **'Host Terms & Conditions'**
+  String get tutorialTermsLink;
+
+  /// 11A caption under the locked checkbox
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the guidelines to continue'**
+  String get tutorialLockedHint;
+
+  /// 11A caption under the video progress while locked; percent from the API
+  ///
+  /// In en, this message translates to:
+  /// **'Watch at least {percent}% to continue'**
+  String tutorialVideoHint(int percent);
+
+  /// 11A caption under the video progress once unlocked
+  ///
+  /// In en, this message translates to:
+  /// **'Watched {percent}%. You can continue now.'**
+  String tutorialVideoDone(int percent);
+
+  /// 11A screen reader label of the video card play button
+  ///
+  /// In en, this message translates to:
+  /// **'Play the tutorial video'**
+  String get tutorialPlayVideo;
+
+  /// 11A primary button, records the acceptance and opens 24
+  ///
+  /// In en, this message translates to:
+  /// **'Proceed to Dashboard'**
+  String get tutorialProceed;
+
+  /// 11A button that loads the guidelines again after an error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tutorialTryAgain;
+
+  /// 17 Outbound Ringing: pill at the top for a video call.
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get ringVideoCall;
+
+  /// 17 Outbound Ringing: pill at the top for a voice call.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get ringVoiceCall;
+
+  /// 17 Outbound Ringing: title while the host's phone rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling {name}…'**
+  String ringCalling(String name);
+
+  /// 17 Outbound Ringing: title while the call is being placed and the host is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling…'**
+  String get ringCallingNoName;
+
+  /// 17 Outbound Ringing: title after the host picked up, while media connects.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get ringConnecting;
+
+  /// 17 Host-Busy: title.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on another call'**
+  String ringBusyTitle(String name);
+
+  /// 17 Host-Busy: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a few minutes.'**
+  String get ringBusyBody;
+
+  /// 17 Outbound Ringing: the call's price in Diamonds per minute, after a Diamond glyph.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate}/min, charged from pickup.'**
+  String ringRate(int rate);
+
+  /// 17 Host-Unavailable: title (no answer in time or the host went away).
+  ///
+  /// In en, this message translates to:
+  /// **'Host unavailable'**
+  String get ringUnavailableTitle;
+
+  /// 17 Host-Unavailable: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t charged.'**
+  String get ringNotCharged;
+
+  /// 17 Connection-Dropped: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your connection dropped'**
+  String get ringDroppedTitle;
+
+  /// 17 Connection-Dropped: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'You weren\'t charged. Check your connection and try again.'**
+  String get ringDroppedBody;
+
+  /// 17 Offline: title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get ringOfflineTitle;
+
+  /// 17 Offline: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to call {name}.'**
+  String ringOfflineBody(String name);
+
+  /// 17 Offline: line under the title when the host's name is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to make this call.'**
+  String get ringOfflineBodyNoName;
+
+  /// 17 end states: button back to the host's profile (16).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to profile'**
+  String get ringBackToProfile;
+
+  /// Call controls (17, 19, 20): mute the microphone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get callMute;
+
+  /// 17 Outbound Ringing: red button that stops ringing the host.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Call'**
+  String get callCancel;
+
+  /// Call controls (17, 20): loudspeaker on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get callSpeaker;
+
+  /// Call screens: screen reader label of the Blue badge next to a verified host's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get callVerified;
+
+  /// 17: screen reader label of the rating line "4.8 (120)".
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {rating} from {count} reviews'**
+  String callRatingLabel(String rating, int count);
+
+  /// Call screens: screen reader label of the other person's photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of {name}'**
+  String callPhotoOf(String name);
+
+  /// 18 Incoming Call: line under the Frndu mark for a video call.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Video Call…'**
+  String get incomingVideoCall;
+
+  /// 18 Incoming Call: line under the Frndu mark for a voice call.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming Voice Call…'**
+  String get incomingVoiceCall;
+
+  /// 18 Incoming Call: badge with the caller's recharge tier in Diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharged {amount}+'**
+  String incomingRecharged(int amount);
+
+  /// 18 Incoming Call: countdown under the progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s left to answer'**
+  String incomingSecondsLeft(int seconds);
+
+  /// 18 Auto-Declined: title after the countdown ran out.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-declined'**
+  String get incomingAutoDeclined;
+
+  /// 18 Auto-Declined: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'You missed this call. We\'ll let you know if they call again.'**
+  String get incomingMissedBody;
+
+  /// 18 Auto-Declined: button to the host dashboard (24).
+  ///
+  /// In en, this message translates to:
+  /// **'Back to dashboard'**
+  String get incomingBackToDashboard;
+
+  /// 18 Accepting: label under the Accept button while the call connects.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting…'**
+  String get incomingAccepting;
+
+  /// 18 Incoming Call: toast when accepting or declining failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get incomingActionFailed;
+
+  /// 18 Incoming Call: button that opens the chat with the caller.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get callMessage;
+
+  /// 18 Incoming Call: red button that declines the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get callDecline;
+
+  /// 18 Incoming Call: Blue button that picks up the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get callAccept;
+
+  /// 18 Incoming Call: picks up a video call with audio only.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Only'**
+  String get callAudioOnly;
+
+  /// 38 Moderation Overlay: title of the warning card over the call.
+  ///
+  /// In en, this message translates to:
+  /// **'Potential policy violation detected'**
+  String get moderationTitle;
+
+  /// 38 First-Warning: body of the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Please keep calls respectful. If this continues, the call will end and your account may be restricted.'**
+  String get moderationWarningBody;
+
+  /// 38 Own-Camera-Flagged: body of the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your camera was flagged. Please check what is visible.'**
+  String get moderationOwnCameraBody;
+
+  /// 38 Moderation Overlay: button that closes the warning card.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand'**
+  String get moderationUnderstand;
+
+  /// 38 Call-Terminated: title.
+  ///
+  /// In en, this message translates to:
+  /// **'This call was ended because of a policy violation.'**
+  String get moderationTerminatedTitle;
+
+  /// 38 Call-Terminated: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'If you think this is a mistake, contact support.'**
+  String get moderationTerminatedBody;
+
+  /// 38 Call-Terminated: button that leaves to the call summary (23).
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get moderationOk;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
