@@ -1287,5 +1287,11 @@
   "paymentCompactContinueCall": "Continue call",
   "@paymentCompactContinueCall": {"description":"Button to continue call from compact success sheet"},
   "paymentCompactBackToCall": "Back to call",
-  "@paymentCompactBackToCall": {"description":"Link/button to return to call from compact sheet"}
+  "@paymentCompactBackToCall": {"description":"Link/button to return to call from compact sheet"},
+  "paymentLoading": "Checking your payment…",
+  "@paymentLoading": {"description":"48: screen reader label while the order loads"},
+  "paymentLoadErrorTitle": "We couldn't check this payment.",
+  "@paymentLoadErrorTitle": {"description":"48: the order could not be loaded"},
+  "paymentLoadErrorBody": "Your diamonds are safe. Try again in a moment.",
+  "@paymentLoadErrorBody": {"description":"48: body under the load error title"}
 }

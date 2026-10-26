@@ -147,6 +147,26 @@ void main() {
       expect(state, isA<PaymentResultLoaded>());
       expect((state as PaymentResultLoaded).isChecking, isFalse);
     });
+
+    test('a failed load shows the error, and retry loads again', () async {
+      const order = PaymentOrder(id: 'ORD-88415', status: PaymentOrderStatus.failed, diamonds: 550);
+      var calls = 0;
+      when(() => repo.getOrder('ORD-88415')).thenAnswer((_) async {
+        calls++;
+        if (calls == 1) throw const ContractFailure('boom');
+        return order;
+      });
+
+      final container = ProviderContainer(overrides: [paymentOrderRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(container.dispose);
+      container.listen(paymentResultControllerProvider('ORD-88415'), (_, _) {});
+      await pumpEventQueue();
+      expect(container.read(paymentResultControllerProvider('ORD-88415')), isA<PaymentResultError>());
+
+      await container.read(paymentResultControllerProvider('ORD-88415').notifier).retry();
+      expect(container.read(paymentResultControllerProvider('ORD-88415')), isA<PaymentResultLoaded>());
+      expect(calls, 2);
+    });
   });
 
   group('PaymentResultScreen Widget', () {

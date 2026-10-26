@@ -87,109 +87,71 @@ class PaymentResultView extends StatelessWidget {
         };
     }
 
-    double cursorY = 318;
-    final List<Widget> positionedContent = [];
-
-    if (amountText != null) {
-      final baseline = cursorY + 30;
-      const amountStyle = FStyle(size: 30, weight: FontWeight.w700, lineHeight: 30);
-      final gemTop = (baseline - 30 * 0.85).roundToDouble();
-
-      positionedContent.add(
-        Positioned(
-          left: 0,
-          right: 0,
-          top: gemTop,
+    const amountStyle = FStyle(size: 30, weight: FontWeight.w700, lineHeight: 30);
+    const subStyle = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 19, color: AppColors.slate);
+    final content = <Widget>[
+      if (amountText != null) ...[
+        // One 44 px line: the 30 px gem and the amount share the baseline 30 px below its top.
+        SizedBox(
+          height: 44,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const LucideIcon(LucideGlyph.gem, size: 30, color: AppColors.blue),
+              const Padding(
+                padding: EdgeInsets.only(top: 5),
+                child: LucideIcon(LucideGlyph.gem, size: 30, color: AppColors.blue),
+              ),
               const SizedBox(width: 4),
               BaselineBox(
-                baseline: baseline - gemTop,
+                baseline: 30,
                 style: amountStyle,
                 child: FText(amountText, style: amountStyle, align: TextAlign.center),
               ),
             ],
           ),
         ),
-      );
-      cursorY += 44;
-
-      if (subText != null) {
-        final subBaseline = cursorY + 14;
-        const subStyle = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 19, color: AppColors.slate);
-        positionedContent.add(
-          Positioned(
-            left: 0,
-            right: 0,
-            top: subBaseline - subStyle.baselineInLine,
+        if (subText != null)
+          SizedBox(
+            height: 22,
             child: BaselineBox(
-              baseline: subStyle.baselineInLine,
+              baseline: 14,
               style: subStyle,
               child: FText(subText, style: subStyle, align: TextAlign.center),
             ),
           ),
-        );
-        cursorY += 22;
-      }
-      cursorY += 8;
-    }
-
-    // Generator: s, y = text(195, y, title, 'h2' if not amount else 'h4', anchor='middle', w=320)
-    // In h2 (26/34), "That payment didn't go through." wraps to 2 lines in 320 w!
-    // nlines in generator computes 2 lines for "That payment didn't go\nthrough."
-    // So h2 takes 2 * 34 = 68 px!
-    positionedContent.add(
-      Positioned(
-        left: (390 - 320) / 2,
-        width: 320,
-        top: cursorY,
+        const SizedBox(height: 8),
+      ],
+      _TextColumn(
         child: Semantics(
           header: true,
           child: FText(title, style: titleStyle, align: TextAlign.center),
         ),
       ),
-    );
-    final titleLines = (order.status == PaymentOrderStatus.failed) ? 2 : 1;
-    cursorY += titleLines * titleStyle.lineHeight;
-
-    if (body != null) {
-      cursorY += 8;
-      positionedContent.add(
-        Positioned(
-          left: (390 - 320) / 2,
-          width: 320,
-          top: cursorY,
+      if (body != null) ...[
+        const SizedBox(height: 8),
+        _TextColumn(
           child: Semantics(
             liveRegion: true,
             child: FText(body, style: AppText.body, align: TextAlign.center),
           ),
         ),
-      );
-      final bodyLines = (order.status == PaymentOrderStatus.pending) ? 2 : 1;
-      cursorY += bodyLines * AppText.body.lineHeight;
-    }
-
-    cursorY += 24;
-
-    final hasKvCard = order.status != PaymentOrderStatus.failed;
-    if (hasKvCard) {
-      final rows = <_KvCardRowData>[
-        if (order.status == PaymentOrderStatus.succeeded && order.newBalance != null)
-          _KvCardRowData(label: l.paymentNewBalanceLabel, value: numberFormat.format(order.newBalance!), isGem: true),
-        _KvCardRowData(label: l.paymentOrderIdLabel, value: order.id, isGem: false),
-      ];
-      positionedContent.add(
-        Positioned(
-          left: 24,
-          top: cursorY,
-          width: 342,
-          child: _ExactKvCard(rows: rows),
+      ],
+      if (order.status != PaymentOrderStatus.failed) ...[
+        const SizedBox(height: 24),
+        _ExactKvCard(
+          rows: [
+            if (order.status == PaymentOrderStatus.succeeded && order.newBalance != null)
+              _KvCardRowData(
+                label: l.paymentNewBalanceLabel,
+                value: numberFormat.format(order.newBalance!),
+                isGem: true,
+              ),
+            _KvCardRowData(label: l.paymentOrderIdLabel, value: order.id, isGem: false),
+          ],
         ),
-      );
-    }
+      ],
+    ];
 
     final actionItems = <Widget>[
       if (order.status == PaymentOrderStatus.failed)
@@ -210,20 +172,43 @@ class PaymentResultView extends StatelessWidget {
       ],
     ];
 
+    // Hero centre 230 and content top 318 on the 844 frame: 183 / 271 below the 47 px status bar.
     return FrnduBackground(
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned(
-            left: (390 - 112) / 2,
-            top: 230 - 112 / 2,
-            child: IconHero(glyph: glyph, color: color, background: bg),
+          SizedBox(height: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(24, 127, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: IconHero(glyph: glyph, color: color, background: bg),
+                  ),
+                  const SizedBox(height: 32),
+                  ...content,
+                ],
+              ),
+            ),
           ),
-          ...positionedContent,
-          Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: actionItems)),
+          ActionArea(children: actionItems),
         ],
       ),
     );
   }
+}
+
+/// Title and body wrap at 320 px, centred on the 342 px content column.
+class _TextColumn extends StatelessWidget {
+  const _TextColumn({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(child: SizedBox(width: 320, child: child));
 }
 
 class _KvCardRowData {
@@ -234,80 +219,70 @@ class _KvCardRowData {
   final bool isGem;
 }
 
+/// [KvCard]'s geometry (Glass radius 20, padding 16, 32 px rows, baselines 21 px below the row
+/// top) with a gem before diamond values; [KvCard] has no gem slot. Long values ellipsize.
 class _ExactKvCard extends StatelessWidget {
   const _ExactKvCard({required this.rows});
 
   final List<_KvCardRowData> rows;
 
+  static const _baseline = 21.0;
+
   @override
   Widget build(BuildContext context) {
-    const pad = 16.0;
-    const rowh = 32.0;
-    final totalHeight = pad * 2 + rows.length * rowh;
-
-    return SizedBox(
-      height: totalHeight,
-      child: Stack(
-        children: [
-          const Positioned.fill(child: Glass(radius: 20)),
-          for (var i = 0; i < rows.length; i++) ...[
-            // Label: t1(x + pad, ry + 21, lab, 15, 400, SLATE)
-            Positioned(
-              left: pad,
-              top: pad + i * rowh,
-              height: rowh,
-              child: BaselineBox(
-                baseline: 21,
-                style: const FStyle(size: 15, weight: FontWeight.w400, lineHeight: 22, color: AppColors.slate),
-                child: FText(
-                  rows[i].label,
-                  style: const FStyle(size: 15, weight: FontWeight.w400, lineHeight: 22, color: AppColors.slate),
-                ),
-              ),
-            ),
-            // Value: t1(x + w - pad, ry + 21, val, 15, 500, NAVY, 'end')
-            // If dia: gem(round(x + w - pad - tw(val, 15, 500) - 26), ry + 7, 18)
-            // In the frame generator:
-            // for 'Success-Long-Order-ID', the value is literally 'ORD-2026-10-09-8841-5512…'.
-            // It was drawn at x + w - pad with anchor='end' without clipping or font-truncation.
-            // Using a Text without ellipse-overflow avoids differences in ellipsis substitution.
-            Positioned(
-              right: pad,
-              top: pad + i * rowh,
-              height: rowh,
-              child: rows[i].isGem
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 7, right: 8),
-                          child: LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue),
-                        ),
-                        BaselineBox(
-                          baseline: 21,
-                          style: const FStyle(size: 15, weight: FontWeight.w500, lineHeight: 22),
-                          child: FText(
-                            rows[i].value,
-                            style: const FStyle(size: 15, weight: FontWeight.w500, lineHeight: 22),
-                            align: TextAlign.end,
-                          ),
-                        ),
-                      ],
-                    )
-                  : BaselineBox(
-                      baseline: 21,
-                      style: const FStyle(size: 15, weight: FontWeight.w500, lineHeight: 22),
-                      child: FText(
-                        rows[i].value,
-                        style: const FStyle(size: 15, weight: FontWeight.w500, lineHeight: 22),
-                        align: TextAlign.end,
-                      ),
-                    ),
-            ),
-          ],
-        ],
+    return Glass(
+      radius: 20,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [for (final row in rows) _row(row)],
+        ),
       ),
     );
   }
+
+  Widget _row(_KvCardRowData row) => MergeSemantics(
+    child: SizedBox(
+      height: 32,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          BaselineBox(
+            baseline: _baseline,
+            style: AppText.body,
+            child: FText(row.label, style: AppText.body),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (row.isGem)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 7, right: 8),
+                    child: LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue),
+                  ),
+                Flexible(
+                  child: BaselineBox(
+                    baseline: _baseline,
+                    style: AppText.bodyMedium,
+                    child: FText(
+                      row.value,
+                      style: AppText.bodyMedium,
+                      align: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

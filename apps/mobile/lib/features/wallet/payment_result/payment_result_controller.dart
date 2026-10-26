@@ -61,11 +61,16 @@ class PaymentResultController extends Notifier<PaymentResultState> {
     }
   }
 
+  Future<void> retry() async {
+    if (state is! PaymentResultError) return;
+    state = const PaymentResultInitial();
+    await load();
+  }
+
   Future<void> checkStatus() async {
     final current = state;
-    if (current is PaymentResultLoaded) {
-      state = current.copyWith(isChecking: true);
-    }
+    if (current is! PaymentResultLoaded || current.isChecking) return;
+    state = current.copyWith(isChecking: true);
     try {
       final order = await ref.read(paymentOrderRepositoryProvider).getOrder(orderId);
       if (!ref.mounted) return;
@@ -73,9 +78,7 @@ class PaymentResultController extends Notifier<PaymentResultState> {
       _handlePolling(order.status);
     } on Object catch (_) {
       if (!ref.mounted) return;
-      if (current is PaymentResultLoaded) {
-        state = current.copyWith(isChecking: false);
-      }
+      state = current.copyWith(isChecking: false);
     }
   }
 

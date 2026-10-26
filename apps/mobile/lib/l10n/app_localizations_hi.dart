@@ -2188,4 +2188,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get paymentCompactBackToCall => 'Back to call';
+
+  @override
+  String get paymentLoading => 'Checking your payment…';
+
+  @override
+  String get paymentLoadErrorTitle => 'We couldn\'t check this payment.';
+
+  @override
+  String get paymentLoadErrorBody => 'Your diamonds are safe. Try again in a moment.';
 }

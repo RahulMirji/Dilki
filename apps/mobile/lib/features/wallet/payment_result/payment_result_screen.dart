@@ -5,9 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/system/external_links.dart';
 import 'package:frndu_mobile/features/wallet/payment_result/payment_result_controller.dart';
 import 'package:frndu_mobile/features/wallet/payment_result/payment_result_view.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
 import 'package:go_router/go_router.dart';
 
 class PaymentResultScreen extends ConsumerWidget {
@@ -37,8 +45,29 @@ class PaymentResultScreen extends ConsumerWidget {
     }
 
     final Widget body = switch (state) {
-      PaymentResultInitial() => const SizedBox.shrink(),
-      PaymentResultError() => const SizedBox.shrink(),
+      PaymentResultInitial() => FrnduBackground(
+        child: Center(
+          child: Semantics(
+            label: AppLocalizations.of(context).paymentLoading,
+            liveRegion: true,
+            child: const FrnduSpinner(color: AppColors.blue),
+          ),
+        ),
+      ),
+      PaymentResultError() => FrnduBackground(
+        child: CenterState(
+          glyph: LucideGlyph.cloudOff,
+          title: AppLocalizations.of(context).paymentLoadErrorTitle,
+          body: AppLocalizations.of(context).paymentLoadErrorBody,
+          actions: [
+            FrnduButton(
+              label: AppLocalizations.of(context).paymentTryAgain,
+              onPressed: () => ref.read(paymentResultControllerProvider(orderId).notifier).retry(),
+            ),
+            LinkRow(label: AppLocalizations.of(context).paymentBackToApp, onTap: onContinue),
+          ],
+        ),
+      ),
       PaymentResultLoaded(:final order, :final isChecking) => PaymentResultView(
         order: order,
         isChecking: isChecking,

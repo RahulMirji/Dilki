@@ -3997,6 +3997,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to call'**
   String get paymentCompactBackToCall;
+
+  /// 48: screen reader label while the order loads
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your payment…'**
+  String get paymentLoading;
+
+  /// 48: the order could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check this payment.'**
+  String get paymentLoadErrorTitle;
+
+  /// 48: body under the load error title
+  ///
+  /// In en, this message translates to:
+  /// **'Your diamonds are safe. Try again in a moment.'**
+  String get paymentLoadErrorBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
