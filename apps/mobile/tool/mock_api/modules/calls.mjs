@@ -1,5 +1,5 @@
 /**
- * Calls (17 Outbound Ringing, 18 Incoming Call, 19/20 In Call). DEVELOPMENT ONLY: this module
+ * Calls (17 Outbound Ringing, 18 Incoming Call, 19/20 In Call, 23 Call Ended). DEVELOPMENT ONLY: this module
  * serves sample data by design and must never be imported by the app. Contract and scenarios:
  * calls.md.
  */
@@ -69,6 +69,25 @@ export const scenarios = {
       slow: 'Waits 3 s, then answers like ok (18 Accepting)',
       drop: 'Closes the connection without a response',
       server_error: '500 SERVER_ERROR',
+    },
+  },
+  call_ended_summary: {
+    endpoint: 'GET /v1/calls/:id/summary',
+    default: 'user',
+    values: {
+      user: '200, role USER, Priya, duration 12:40, spent 480 diamonds, rateable',
+      user_short: '200, role USER, Priya, duration 0:24, spent 40 diamonds, not rateable (< 30s)',
+      host: '200, role HOST, Rohan_K, gross 1016, comm 30% (305), net 711',
+      server_error: '500 SERVER_ERROR',
+    },
+  },
+  call_rating: {
+    endpoint: 'POST /v1/calls/:id/rating',
+    default: 'ok',
+    values: {
+      ok: '204 Rating accepted',
+      server_error: '500 SERVER_ERROR',
+      drop: 'Closes connection without response',
     },
   },
 };
@@ -212,6 +231,57 @@ async function endCall(ctx) {
   return lib.json(200, { call: outboundJson(ctx, call) });
 }
 
+/** GET /v1/calls/:id/summary */
+async function getSummary(ctx) {
+  await ready();
+  auth(ctx);
+  const scenario = ctx.app.store.get().call_ended_summary;
+  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Failed to retrieve summary.');
+
+  const id = ctx.params.id;
+  if (scenario === 'host') {
+    return lib.json(200, {
+      summary: {
+        call_id: id,
+        role: 'HOST',
+        counterpart: { name: 'Rohan_K', photo_url: photoUrl(ctx, 'rohan') },
+        duration_seconds: 760, // 12:40
+        rateable: false,
+        gross_diamonds: 1016,
+        commission_percent: 30,
+        commission_diamonds: 305,
+        net_diamonds: 711,
+      },
+    });
+  }
+
+  const short = scenario === 'user_short';
+  return lib.json(200, {
+    summary: {
+      call_id: id,
+      role: 'USER',
+      counterpart: { name: 'Priya', photo_url: photoUrl(ctx, 'priya') },
+      duration_seconds: short ? 24 : 760,
+      diamonds_spent: short ? 40 : 480,
+      rateable: !short,
+    },
+  });
+}
+
+/** POST /v1/calls/:id/rating */
+async function rateCall(ctx) {
+  await ready();
+  auth(ctx);
+  const scenario = ctx.app.store.get().call_rating;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Failed to save rating.');
+  const body = lib.bodyObject(ctx.body);
+  if (typeof body.stars !== 'number' || body.stars < 1 || body.stars > 5) {
+    throw new lib.ApiError(400, 'VALIDATION_FAILED', 'stars must be between 1 and 5.');
+  }
+  return lib.noContent();
+}
+
 /** GET /__mock/calls/photo/:name (mock only, no auth): the peer photos. */
 async function getPhoto(ctx) {
   await ready();
@@ -239,6 +309,8 @@ export const routes = [
   { method: 'POST', path: '/v1/calls/:id/accept', keys: ['call_action', 'call_incoming'], handler: acceptCall },
   { method: 'POST', path: '/v1/calls/:id/decline', keys: ['call_action'], handler: declineCall },
   { method: 'POST', path: '/v1/calls/:id/end', keys: ['call_action'], handler: endCall },
+  { method: 'GET', path: '/v1/calls/:id/summary', keys: ['call_ended_summary'], handler: getSummary },
+  { method: 'POST', path: '/v1/calls/:id/rating', keys: ['call_rating'], handler: rateCall },
   { method: 'GET', path: PHOTO_PATH, keys: [], handler: getPhoto },
 ];
 
@@ -336,6 +408,20 @@ export async function smoke(t) {
     assert.equal(res.status, 204);
     await t.setState({ call_action: 'already_ended' });
     t.assertError(await t.call('POST', `/v1/calls/${INCOMING_ID}/accept`, { token }), 409, 'CALL_ALREADY_ENDED');
+  });
+  await t.check('GET /v1/calls/:id/summary -> 200 with summary object', async () => {
+    await t.resetMock();
+    const res = await t.call('GET', '/v1/calls/CALL-1000/summary', { token });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.summary.role, 'USER');
+    assert.equal(res.json.summary.counterpart.name, 'Priya');
+  });
+  await t.check('POST /v1/calls/:id/rating -> 204', async () => {
+    const res = await t.call('POST', '/v1/calls/CALL-1000/rating', {
+      body: { stars: 5, tags: ['FRIENDLY'], add_friend: true, add_favorite: false },
+      token,
+    });
+    assert.equal(res.status, 204);
   });
   await t.check('GET /__mock/calls/photo/priya -> 200 image/jpeg', async () => {
     const res = await fetch(`${t.server.base}/__mock/calls/photo/priya`);

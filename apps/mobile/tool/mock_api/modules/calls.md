@@ -1,4 +1,4 @@
-# Calls (17 Outbound Ringing, 18 Incoming Call, 19/20 In Call)
+# Calls (17 Outbound Ringing, 18 Incoming Call, 19/20 In Call, 23 Call Ended)
 
 > Development only. `calls.mjs` serves sample data by design and must never be imported by the app.
 
@@ -101,3 +101,32 @@ A missing required field is a contract error in the app.
 | `slow` | 3 s, then `ok` | 18 Accepting |
 | `drop` | no response | Error toast |
 | `server_error` | 500 | Error toast |
+
+## 23 Call Ended
+
+| Method and path | Request | Success response |
+|---|---|---|
+| `GET /v1/calls/:id/summary` | none | `200` `{"summary": summary}` |
+| `POST /v1/calls/:id/rating` | `{"stars": 1-5, "tags": [tag], "comment"?: string, "add_friend": bool, "add_favorite": bool}` | `204`; `400 VALIDATION_FAILED` when `stars` is outside 1-5 |
+
+### `summary` object
+
+```json
+{"call_id": "CALL-1000", "role": "USER", "counterpart": {"name": "Priya", "photo_url": "..."},
+ "duration_seconds": 760, "diamonds_spent": 480, "rateable": true}
+```
+
+| Field | Required | Values |
+|---|---|---|
+| `call_id` | yes | Non-empty string |
+| `role` | yes | `USER` or `HOST` (who is reading the summary) |
+| `counterpart.name` | yes | Non-empty string; `counterpart.photo_url` optional |
+| `duration_seconds` | yes | Integer >= 0 |
+| `rateable` | yes | `false` for calls under 30 s: no rating UI |
+| `diamonds_spent` | when `USER` | Integer >= 0 |
+| `gross_diamonds`, `commission_percent`, `commission_diamonds`, `net_diamonds` | when `HOST` | Integers; `commission_diamonds` is the positive amount taken |
+
+Tags: `FRIENDLY`, `GREAT_VOICE`, `POLITE`. A missing required field or an unknown `role` is a contract error.
+
+Scenario keys: `call_ended_summary` (`user`, `user_short`, `host`, `server_error`) and `call_rating` (`ok`,
+`server_error`, `drop`). Descriptions are in `calls.mjs`.

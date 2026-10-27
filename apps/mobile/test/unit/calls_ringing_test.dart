@@ -85,6 +85,12 @@ class _FakeCalls implements CallsRepository {
     log.add('end $id ${reason.wire}');
     return current;
   }
+
+  @override
+  Future<CallSummary> getSummary(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> rate(String id, CallRating rating) => throw UnimplementedError();
 }
 
 class _FakePermissions implements DevicePermissions {

@@ -2197,4 +2197,93 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get paymentLoadErrorBody => 'Your diamonds are safe. Try again in a moment.';
+
+  @override
+  String get endedCallEnded => 'Call ended';
+
+  @override
+  String get endedDuration => 'Duration';
+
+  @override
+  String get endedSpent => 'Spent';
+
+  @override
+  String get endedGrossEarned => 'Gross earned';
+
+  @override
+  String endedCommission(int percent) {
+    return 'Commission ($percent%)';
+  }
+
+  @override
+  String get endedNetCredited => 'Net credited';
+
+  @override
+  String get endedHowWasCall => 'How was your call?';
+
+  @override
+  String get endedTagFriendly => 'Friendly';
+
+  @override
+  String get endedTagGreatVoice => 'Great Voice';
+
+  @override
+  String get endedTagPolite => 'Polite';
+
+  @override
+  String get endedCommentPlaceholder => 'Add a comment (optional)';
+
+  @override
+  String get endedAddFriend => 'Add Friend';
+
+  @override
+  String get endedAddedFriend => 'Added Friend';
+
+  @override
+  String get endedAddToFavorites => 'Add to Favorites';
+
+  @override
+  String get endedInFavorites => 'In Favorites';
+
+  @override
+  String get endedWantToReport => 'Want to report something?';
+
+  @override
+  String get endedReport => 'Report';
+
+  @override
+  String get endedSubmit => 'Submit';
+
+  @override
+  String get endedSkip => 'Skip';
+
+  @override
+  String get endedDone => 'Done';
+
+  @override
+  String get endedOfflineBanner => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get endedErrorBanner => 'We couldn\'t send your rating. Try again.';
+
+  @override
+  String get endedClose => 'Close';
+
+  @override
+  String get endedRetry => 'Retry';
+
+  @override
+  String get endedLoading => 'Loading your call summary…';
+
+  @override
+  String get endedLoadErrorTitle => 'We couldn\'t load this call.';
+
+  @override
+  String get endedLoadErrorBody => 'Try again, or go back to the app.';
+
+  @override
+  String endedStarLabel(int stars) {
+    String _temp0 = intl.Intl.pluralLogic(stars, locale: localeName, other: '$stars stars', one: '1 star');
+    return '$_temp0';
+  }
 }

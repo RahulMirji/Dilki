@@ -31,6 +31,12 @@ abstract class CallsRepository {
 
   /// `POST /calls/{id}/end`: the caller cancels while ringing (17) or either side hangs up.
   Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp});
+
+  /// `GET /calls/{id}/summary`: end-of-call summary for user or host (23 Call Ended).
+  Future<CallSummary> getSummary(String id);
+
+  /// `POST /calls/{id}/rating`: rate the call counterpart (23 Call Ended).
+  Future<void> rate(String id, CallRating rating);
 }
 
 /// The realtime call events (`call.incoming`, `call.accepted`, `call.ended`,
@@ -119,6 +125,17 @@ class CallsRemote implements CallsRepository {
   Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp}) => _call(() async {
     final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': reason.wire});
     return _session(res.data);
+  });
+
+  @override
+  Future<CallSummary> getSummary(String id) => _call(() async {
+    final res = await _dio.get<Object?>(_path(id, 'summary'));
+    return CallSummary.fromJson(Json.of(res.data).obj('summary'));
+  });
+
+  @override
+  Future<void> rate(String id, CallRating rating) => _call(() async {
+    await _dio.post<Object?>(_path(id, 'rating'), data: rating.toJson());
   });
 }
 

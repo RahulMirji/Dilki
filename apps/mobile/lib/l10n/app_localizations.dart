@@ -4015,6 +4015,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your diamonds are safe. Try again in a moment.'**
   String get paymentLoadErrorBody;
+
+  /// Title shown on Call Ended screen
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get endedCallEnded;
+
+  /// Label for call duration card
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get endedDuration;
+
+  /// Label for diamonds spent card
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get endedSpent;
+
+  /// Label for gross diamonds earned by host
+  ///
+  /// In en, this message translates to:
+  /// **'Gross earned'**
+  String get endedGrossEarned;
+
+  /// Label for platform commission percentage on host earnings
+  ///
+  /// In en, this message translates to:
+  /// **'Commission ({percent}%)'**
+  String endedCommission(int percent);
+
+  /// Label for net diamonds credited to host
+  ///
+  /// In en, this message translates to:
+  /// **'Net credited'**
+  String get endedNetCredited;
+
+  /// Prompt asking user to rate the call
+  ///
+  /// In en, this message translates to:
+  /// **'How was your call?'**
+  String get endedHowWasCall;
+
+  /// Rating tag for friendly peer
+  ///
+  /// In en, this message translates to:
+  /// **'Friendly'**
+  String get endedTagFriendly;
+
+  /// Rating tag for great voice
+  ///
+  /// In en, this message translates to:
+  /// **'Great Voice'**
+  String get endedTagGreatVoice;
+
+  /// Rating tag for polite peer
+  ///
+  /// In en, this message translates to:
+  /// **'Polite'**
+  String get endedTagPolite;
+
+  /// Placeholder for optional comment input
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment (optional)'**
+  String get endedCommentPlaceholder;
+
+  /// Toggle button to add counterpart as friend
+  ///
+  /// In en, this message translates to:
+  /// **'Add Friend'**
+  String get endedAddFriend;
+
+  /// Toggled state when friend is added
+  ///
+  /// In en, this message translates to:
+  /// **'Added Friend'**
+  String get endedAddedFriend;
+
+  /// Toggle button to add counterpart to favorites
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favorites'**
+  String get endedAddToFavorites;
+
+  /// Toggled state when in favorites
+  ///
+  /// In en, this message translates to:
+  /// **'In Favorites'**
+  String get endedInFavorites;
+
+  /// Prompt for low rating report link
+  ///
+  /// In en, this message translates to:
+  /// **'Want to report something?'**
+  String get endedWantToReport;
+
+  /// Report action button text
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get endedReport;
+
+  /// Submit rating button label
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get endedSubmit;
+
+  /// Skip rating button label
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get endedSkip;
+
+  /// Done button label on short call or host summary
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get endedDone;
+
+  /// Banner message when rating submission is queued offline
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get endedOfflineBanner;
+
+  /// Banner message when sending rating failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your rating. Try again.'**
+  String get endedErrorBanner;
+
+  /// Close button tooltip in top bar
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get endedClose;
+
+  /// Button to retry loading call summary
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get endedRetry;
+
+  /// 23: screen reader label while the summary loads
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your call summary…'**
+  String get endedLoading;
+
+  /// 23: the call summary failed to load
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this call.'**
+  String get endedLoadErrorTitle;
+
+  /// 23: body under the load error title
+  ///
+  /// In en, this message translates to:
+  /// **'Try again, or go back to the app.'**
+  String get endedLoadErrorBody;
+
+  /// 23: screen reader label of one rating star
+  ///
+  /// In en, this message translates to:
+  /// **'{stars, plural, =1{1 star} other{{stars} stars}}'**
+  String endedStarLabel(int stars);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1,0 +1,297 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/l10n_delegates.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
+import 'package:frndu_mobile/features/calls/ended/call_ended_controller.dart';
+import 'package:frndu_mobile/features/calls/ended/call_ended_screen.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
+
+import '../support/frame_harness.dart';
+
+class _FakeEndedCalls implements CallsRepository {
+  _FakeEndedCalls({required this.summary});
+
+  CallSummary summary;
+  AppFailure? summaryFailure;
+  AppFailure? rateFailure;
+  final log = <String>[];
+
+  @override
+  Future<CallSession> start({required String hostId, required CallKind kind}) => throw UnimplementedError();
+
+  @override
+  Future<CallSession> get(String id) => throw UnimplementedError();
+
+  @override
+  Future<CallSession> accept(String id, {CallKind? kind}) => throw UnimplementedError();
+
+  @override
+  Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) => throw UnimplementedError();
+
+  @override
+  Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp}) => throw UnimplementedError();
+
+  @override
+  Future<CallSummary> getSummary(String id) async {
+    log.add('getSummary $id');
+    if (summaryFailure != null) throw summaryFailure!;
+    return summary;
+  }
+
+  @override
+  Future<void> rate(String id, CallRating rating) async {
+    log.add('rate $id ${rating.stars} stars ${rating.toJson()['tags']} ${rating.toJson()['comment']}');
+    if (rateFailure != null) throw rateFailure!;
+  }
+}
+
+CallSummary _testSummary({CallRole role = CallRole.user, bool short = false}) => CallSummary(
+  callId: 'CALL-1',
+  role: role,
+  counterpart: const CallSummaryPeer(name: 'Priya'),
+  durationSeconds: short ? 24 : 760,
+  diamondsSpent: role == CallRole.user ? 480 : null,
+  rateable: role == CallRole.user && !short,
+  hostEarnings: role == CallRole.host
+      ? const HostEarnings(grossDiamonds: 1016, commissionPercent: 30, commissionDiamonds: 305, netDiamonds: 711)
+      : null,
+);
+
+void main() {
+  group('CallSummary JSON Contract', () {
+    test('valid user summary deserialization', () {
+      final json = Json({
+        'call_id': 'CALL-1',
+        'role': 'USER',
+        'counterpart': {'name': 'Priya', 'photo_url': 'http://example.com/p.jpg'},
+        'duration_seconds': 760,
+        'diamonds_spent': 480,
+        'rateable': true,
+      });
+      final s = CallSummary.fromJson(json);
+      expect(s.callId, 'CALL-1');
+      expect(s.role, CallRole.user);
+      expect(s.counterpart.name, 'Priya');
+      expect(s.diamondsSpent, 480);
+      expect(s.rateable, isTrue);
+    });
+
+    test('valid host summary deserialization', () {
+      final json = Json({
+        'call_id': 'CALL-1',
+        'role': 'HOST',
+        'counterpart': {'name': 'Rohan_K'},
+        'duration_seconds': 760,
+        'rateable': false,
+        'gross_diamonds': 1016,
+        'commission_percent': 30,
+        'commission_diamonds': 305,
+        'net_diamonds': 711,
+      });
+      final s = CallSummary.fromJson(json);
+      expect(s.role, CallRole.host);
+      expect(s.hostEarnings!.grossDiamonds, 1016);
+      expect(s.hostEarnings!.commissionPercent, 30);
+      expect(s.hostEarnings!.commissionDiamonds, 305);
+      expect(s.hostEarnings!.netDiamonds, 711);
+      expect(s.diamondsSpent, isNull);
+    });
+
+    test('unknown role throws ContractFailure', () {
+      final json = Json({
+        'call_id': 'CALL-1',
+        'role': 'ADMIN',
+        'counterpart': {'name': 'Priya'},
+        'duration_seconds': 760,
+        'rateable': true,
+      });
+      expect(() => CallSummary.fromJson(json), throwsA(isA<ContractFailure>()));
+    });
+
+    test('rating body sends wire tags in a fixed order and drops a blank comment', () {
+      const rating = CallRating(stars: 4, tags: {CallTag.polite, CallTag.friendly}, comment: '  ');
+      expect(rating.toJson(), {
+        'stars': 4,
+        'tags': ['FRIENDLY', 'POLITE'],
+        'add_friend': false,
+        'add_favorite': false,
+      });
+    });
+
+    test('missing required user field throws ContractFailure', () {
+      final json = Json({
+        'call_id': 'CALL-1',
+        'role': 'USER',
+        'counterpart': {'name': 'Priya'},
+        'duration_seconds': 760,
+        'rateable': true,
+      });
+      expect(() => CallSummary.fromJson(json), throwsA(isA<ContractFailure>()));
+    });
+
+    test('missing required host fields throws ContractFailure', () {
+      final json = Json({
+        'call_id': 'CALL-1',
+        'role': 'HOST',
+        'counterpart': {'name': 'Rohan_K'},
+        'duration_seconds': 760,
+        'rateable': false,
+        'gross_diamonds': 1016,
+      });
+      expect(() => CallSummary.fromJson(json), throwsA(isA<ContractFailure>()));
+    });
+  });
+
+  group('CallEndedController Transitions', () {
+    test('loads summary and updates rating, tags, comment, toggles', () async {
+      final repo = _FakeEndedCalls(summary: _testSummary());
+      final container = ProviderContainer(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(repo),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final sub = container.listen(callEndedControllerProvider('CALL-1'), (_, _) {});
+      addTearDown(sub.close);
+
+      expect(container.read(callEndedControllerProvider('CALL-1')), isA<CallEndedLoading>());
+      await Future<void>.delayed(Duration.zero);
+
+      final loaded = container.read(callEndedControllerProvider('CALL-1'));
+      expect(loaded, isA<CallEndedLoaded>());
+
+      final ctrl = container.read(callEndedControllerProvider('CALL-1').notifier);
+      ctrl
+        ..setRating(5)
+        ..toggleTag(CallTag.friendly)
+        ..toggleFriend()
+        ..toggleFavorite();
+
+      final state = container.read(callEndedControllerProvider('CALL-1')) as CallEndedLoaded;
+      expect(state.rating, 5);
+      expect(state.tags, {CallTag.friendly});
+      expect(state.addFriend, isTrue);
+      expect(state.addFavorite, isTrue);
+
+      await ctrl.submit('Great chat');
+      expect(repo.log, contains('rate CALL-1 5 stars [FRIENDLY] Great chat'));
+      final submittedState = container.read(callEndedControllerProvider('CALL-1')) as CallEndedLoaded;
+      expect(submittedState.done, isTrue);
+    });
+
+    test('a server error shows the error banner and keeps the user on the screen', () async {
+      final repo = _FakeEndedCalls(summary: _testSummary())
+        ..rateFailure = const ApiFailure(status: 500, code: 'SERVER_ERROR');
+      final container = ProviderContainer(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(repo),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(callEndedControllerProvider('CALL-1'), (_, _) {});
+      await Future<void>.delayed(Duration.zero);
+      final ctrl = container.read(callEndedControllerProvider('CALL-1').notifier)..setRating(4);
+      await ctrl.submit('');
+      final state = container.read(callEndedControllerProvider('CALL-1')) as CallEndedLoaded;
+      expect(state.banner, EndedBannerKind.error);
+      expect(state.done, isFalse);
+      expect(state.submitting, isFalse);
+    });
+
+    test('a failed summary load can be retried', () async {
+      final repo = _FakeEndedCalls(summary: _testSummary())..summaryFailure = const NetworkFailure();
+      final container = ProviderContainer(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(repo),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(callEndedControllerProvider('CALL-1'), (_, _) {});
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(callEndedControllerProvider('CALL-1')), isA<CallEndedFailed>());
+      repo.summaryFailure = null;
+      await container.read(callEndedControllerProvider('CALL-1').notifier).load();
+      expect(container.read(callEndedControllerProvider('CALL-1')), isA<CallEndedLoaded>());
+    });
+
+    test('offline queuing: queues payload when offline and banner is shown', () async {
+      final repo = _FakeEndedCalls(summary: _testSummary());
+      final container = ProviderContainer(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(repo),
+          onlineProvider.overrideWith((ref) => Stream.value(false)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(callEndedControllerProvider('CALL-1'), (_, _) {});
+      await Future<void>.delayed(Duration.zero);
+
+      final ctrl = container.read(callEndedControllerProvider('CALL-1').notifier);
+      ctrl.setRating(4);
+      await ctrl.submit('');
+
+      final state = container.read(callEndedControllerProvider('CALL-1')) as CallEndedLoaded;
+      expect(state.banner, EndedBannerKind.offline);
+      expect(state.queued, isNotNull);
+      expect(repo.log.where((l) => l.startsWith('rate')), isEmpty);
+    });
+  });
+
+  group('CallEndedScreen Widget', () {
+    testWidgets('renders user summary and taps Done/Close to navigate to 13', (t) async {
+      await loadAppFonts();
+      final repo = _FakeEndedCalls(summary: _testSummary(short: true));
+      final router = GoRouter(
+        initialLocation: '/screen/23?call=CALL-1',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (_, state) => switch (state.pathParameters['id']) {
+              '23' => CallEndedScreen(params: state.uri.queryParameters),
+              _ => Text('screen ${state.pathParameters['id']}'),
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            callsRepositoryProvider.overrideWithValue(repo),
+            onlineProvider.overrideWith((ref) => Stream.value(true)),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+
+      expect(find.text('Call ended'), findsOneWidget);
+      expect(find.text('Priya'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+
+      await t.tap(find.text('Done'));
+      await t.pump();
+      await t.pump();
+      expect(router.state.uri.toString(), '/screen/13');
+    });
+  });
+}
