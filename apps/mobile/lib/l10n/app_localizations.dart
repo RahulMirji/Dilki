@@ -3841,6 +3841,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'DD / MM / YYYY'**
   String get callHistoryDateHint;
+
+  /// Title shown when a diamond purchase succeeds
+  ///
+  /// In en, this message translates to:
+  /// **'Payment successful'**
+  String get paymentSuccessTitle;
+
+  /// Diamonds added banner
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount} added'**
+  String paymentAmountAdded(String amount);
+
+  /// Sub-line when bonus diamonds are included
+  ///
+  /// In en, this message translates to:
+  /// **'Includes {bonus} bonus diamonds'**
+  String paymentBonusDiamonds(String bonus);
+
+  /// Label for new balance row in KV card
+  ///
+  /// In en, this message translates to:
+  /// **'New balance'**
+  String get paymentNewBalanceLabel;
+
+  /// Label for order ID row in KV card
+  ///
+  /// In en, this message translates to:
+  /// **'Order ID'**
+  String get paymentOrderIdLabel;
+
+  /// Button to continue after successful payment
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get paymentContinue;
+
+  /// Link to view purchase receipt
+  ///
+  /// In en, this message translates to:
+  /// **'View receipt'**
+  String get paymentViewReceipt;
+
+  /// Title shown when payment is still pending
+  ///
+  /// In en, this message translates to:
+  /// **'Payment processing…'**
+  String get paymentPendingTitle;
+
+  /// Body copy for pending payment
+  ///
+  /// In en, this message translates to:
+  /// **'Your diamonds will arrive as soon as the bank confirms, usually in under 5 minutes.'**
+  String get paymentPendingBody;
+
+  /// Button to manually poll payment status
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get paymentCheckStatus;
+
+  /// Link to go back to the app from pending screen
+  ///
+  /// In en, this message translates to:
+  /// **'Back to app'**
+  String get paymentBackToApp;
+
+  /// Title shown when payment fails
+  ///
+  /// In en, this message translates to:
+  /// **'That payment didn\'t go through.'**
+  String get paymentFailedTitle;
+
+  /// Reason shown when card is declined
+  ///
+  /// In en, this message translates to:
+  /// **'Your card or account declined the payment.'**
+  String get paymentReasonDeclined;
+
+  /// Reason shown when there are insufficient funds
+  ///
+  /// In en, this message translates to:
+  /// **'There wasn\'t enough money in the account.'**
+  String get paymentReasonFunds;
+
+  /// Reason shown on store error
+  ///
+  /// In en, this message translates to:
+  /// **'The store had a problem. Try again in a moment.'**
+  String get paymentReasonStore;
+
+  /// Reason shown when payment times out
+  ///
+  /// In en, this message translates to:
+  /// **'The payment took too long to confirm.'**
+  String get paymentReasonTimeout;
+
+  /// Refund guarantee notice on failure
+  ///
+  /// In en, this message translates to:
+  /// **'If any money was taken, it comes back automatically in 5 to 7 business days.'**
+  String get paymentFailureNote;
+
+  /// Button to retry failed payment
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get paymentTryAgain;
+
+  /// Link to choose another bundle after payment failure
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another bundle'**
+  String get paymentChooseAnotherBundle;
+
+  /// Link to contact support after payment failure
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get paymentContactSupport;
+
+  /// Title for compact failed sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Payment didn\'t go through'**
+  String get paymentCompactFailedTitle;
+
+  /// Short declined body for compact sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Your card was declined.'**
+  String get paymentCompactDeclinedBody;
+
+  /// Body for compact success sheet
+  ///
+  /// In en, this message translates to:
+  /// **'New balance {balance}. Keep talking!'**
+  String paymentCompactSuccessBody(String balance);
+
+  /// Body for compact pending sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Diamonds arrive in under 5 minutes.'**
+  String get paymentCompactPendingBody;
+
+  /// Button to continue call from compact success sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Continue call'**
+  String get paymentCompactContinueCall;
+
+  /// Link/button to return to call from compact sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Back to call'**
+  String get paymentCompactBackToCall;
+
+  /// 48: screen reader label while the order loads
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your payment…'**
+  String get paymentLoading;
+
+  /// 48: the order could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check this payment.'**
+  String get paymentLoadErrorTitle;
+
+  /// 48: body under the load error title
+  ///
+  /// In en, this message translates to:
+  /// **'Your diamonds are safe. Try again in a moment.'**
+  String get paymentLoadErrorBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
