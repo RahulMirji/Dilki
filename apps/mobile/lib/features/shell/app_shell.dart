@@ -20,10 +20,13 @@ import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 /// is open) and owns the 00.1 side drawer: a tab root opens it with [AppShell.openDrawer]
 /// (13 and 24 avatar) and a swipe from the left edge opens it too.
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, required this.tab, required this.child});
+  const AppShell({super.key, required this.tab, required this.child, this.overlay});
 
   final ShellTab tab;
   final Widget child;
+
+  /// See [AppShellView.overlay].
+  final Widget? overlay;
 
   /// Opens the side drawer of the enclosing shell.
   static void openDrawer(BuildContext context) => context.findAncestorStateOfType<_AppShellState>()?.openDrawer();
@@ -142,7 +145,13 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     final base = Stack(
       fit: StackFit.expand,
       children: [
-        AppShellView(tab: widget.tab, unreadChats: summary?.unreadChats, onTab: _onTab, child: widget.child),
+        AppShellView(
+          tab: widget.tab,
+          unreadChats: summary?.unreadChats,
+          onTab: _onTab,
+          overlay: widget.overlay,
+          child: widget.child,
+        ),
         // Left-edge swipe opens the drawer.
         Positioned(
           left: 0,

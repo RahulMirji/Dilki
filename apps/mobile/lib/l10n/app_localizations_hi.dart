@@ -2643,4 +2643,105 @@ class AppLocalizationsHi extends AppLocalizations {
   String inCallGrace(String time) {
     return 'Your call will end in $time unless you add diamonds.';
   }
+
+  @override
+  String get hostProfileTitle => 'My profile';
+
+  @override
+  String get hostProfileSave => 'Save';
+
+  @override
+  String get hostProfileSaved => 'Saved';
+
+  @override
+  String get hostProfileSaveError => 'We couldn\'t save your changes. Try again in a moment.';
+
+  @override
+  String get hostProfileGreeting => 'Greeting';
+
+  @override
+  String get hostProfileGreetingHint => 'Say hello to your callers';
+
+  @override
+  String get hostProfileLimit => 'That\'s the limit';
+
+  @override
+  String get hostProfileLanguages => 'Languages';
+
+  @override
+  String get hostProfileEdit => 'Edit';
+
+  @override
+  String get hostProfileAddCover => 'Add cover photo';
+
+  @override
+  String get hostProfileChange => 'Change';
+
+  @override
+  String hostProfileUploading(int percent) {
+    return 'Uploading… $percent%';
+  }
+
+  @override
+  String get hostProfileUnderReview => 'Under review';
+
+  @override
+  String get hostProfileCoverRejected => 'This photo can\'t be used.';
+
+  @override
+  String get hostProfileCoverRejectedHint => 'Try another one.';
+
+  @override
+  String get hostProfileIntroAudio => 'Intro audio';
+
+  @override
+  String get hostProfileRecordHello => 'Record a short hello';
+
+  @override
+  String get hostProfileRecordTap => 'Tap to start recording';
+
+  @override
+  String hostProfileRecording(String time) {
+    return 'Recording… $time';
+  }
+
+  @override
+  String get hostProfileVoice => 'Voice';
+
+  @override
+  String get hostProfileVideo => 'Video';
+
+  @override
+  String hostProfilePerMinute(String value) {
+    return '$value/min';
+  }
+
+  @override
+  String get hostProfileRateNotice => 'New rates apply to new calls. You can change them once an hour.';
+
+  @override
+  String hostProfileRateLocked(int minutes) {
+    return 'You can change your rate again in $minutes min.';
+  }
+
+  @override
+  String get hostProfileAccountSettings => 'Account settings';
+
+  @override
+  String get hostProfileSwitchUser => 'Switch to User view';
+
+  @override
+  String get hostProfileUnsavedTitle => 'Save your changes?';
+
+  @override
+  String get hostProfileUnsavedBody => 'You\'ve edited your profile. Save before you leave?';
+
+  @override
+  String get hostProfileDiscard => 'Discard';
+
+  @override
+  String get hostProfileLoadError => 'We couldn\'t load your profile.';
+
+  @override
+  String get hostProfileRetry => 'Try again';
 }

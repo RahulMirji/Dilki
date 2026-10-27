@@ -4801,6 +4801,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your call will end in {time} unless you add diamonds.'**
   String inCallGrace(String time);
+
+  /// 26 Host Profile: large title of the tab root.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get hostProfileTitle;
+
+  /// 26 Host Profile: primary button that saves the changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get hostProfileSave;
+
+  /// 26 Host Profile: toast after a successful save.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get hostProfileSaved;
+
+  /// 26 Host Profile: banner when the save did not reach the server.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your changes. Try again in a moment.'**
+  String get hostProfileSaveError;
+
+  /// 26 Host Profile: section label above the greeting box.
+  ///
+  /// In en, this message translates to:
+  /// **'Greeting'**
+  String get hostProfileGreeting;
+
+  /// 26 Host Profile: placeholder in the empty greeting box.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello to your callers'**
+  String get hostProfileGreetingHint;
+
+  /// 26 Host Profile: shown under the greeting at 120 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s the limit'**
+  String get hostProfileLimit;
+
+  /// 26 Host Profile: section label for the languages the host speaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get hostProfileLanguages;
+
+  /// 26 Host Profile: link that opens the languages editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get hostProfileEdit;
+
+  /// 26 Host Profile: empty cover photo prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cover photo'**
+  String get hostProfileAddCover;
+
+  /// 26 Host Profile: chip on the cover photo that picks a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get hostProfileChange;
+
+  /// 26 Host Profile: upload progress for the cover photo or the intro audio.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}%'**
+  String hostProfileUploading(int percent);
+
+  /// 26 Host Profile: status pill while a photo or audio is being reviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get hostProfileUnderReview;
+
+  /// 26 Host Profile: cover photo was rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo can\'t be used.'**
+  String get hostProfileCoverRejected;
+
+  /// 26 Host Profile: follow-up line under the rejected cover message.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another one.'**
+  String get hostProfileCoverRejectedHint;
+
+  /// 26 Host Profile: title of the intro audio card.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro audio'**
+  String get hostProfileIntroAudio;
+
+  /// 26 Host Profile: intro audio empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a short hello'**
+  String get hostProfileRecordHello;
+
+  /// 26 Host Profile: intro audio empty state hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to start recording'**
+  String get hostProfileRecordTap;
+
+  /// 26 Host Profile: elapsed time while the intro audio is recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording… {time}'**
+  String hostProfileRecording(String time);
+
+  /// 26 Host Profile: voice call rate label.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get hostProfileVoice;
+
+  /// 26 Host Profile: video call rate label.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get hostProfileVideo;
+
+  /// 26 Host Profile: rate in diamonds per minute next to the rate label.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}/min'**
+  String hostProfilePerMinute(String value);
+
+  /// 26 Host Profile: explains when a rate change takes effect.
+  ///
+  /// In en, this message translates to:
+  /// **'New rates apply to new calls. You can change them once an hour.'**
+  String get hostProfileRateNotice;
+
+  /// 26 Host Profile: rates are locked after a change.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your rate again in {minutes} min.'**
+  String hostProfileRateLocked(int minutes);
+
+  /// 26 Host Profile: menu row that opens account settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Account settings'**
+  String get hostProfileAccountSettings;
+
+  /// 26 Host Profile: menu row that switches to the user side of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to User view'**
+  String get hostProfileSwitchUser;
+
+  /// 26 Host Profile: dialog title when leaving with unsaved edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your changes?'**
+  String get hostProfileUnsavedTitle;
+
+  /// 26 Host Profile: dialog body when leaving with unsaved edits.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve edited your profile. Save before you leave?'**
+  String get hostProfileUnsavedBody;
+
+  /// 26 Host Profile: dialog button that drops the edits and leaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get hostProfileDiscard;
+
+  /// 26 Host Profile: shown when the profile could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your profile.'**
+  String get hostProfileLoadError;
+
+  /// 26 Host Profile: button that loads the profile again after an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get hostProfileRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

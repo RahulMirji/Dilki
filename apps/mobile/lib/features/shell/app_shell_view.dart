@@ -13,10 +13,14 @@ class AppShellView extends StatelessWidget {
     required this.unreadChats,
     required this.onTab,
     this.pressed,
+    this.overlay,
   });
 
   final ShellTab tab;
   final Widget child;
+
+  /// Drawn over the bar (a tab root's toast or dialog, which the frames paint above the bar).
+  final Widget? overlay;
 
   /// The Messages badge; null while unknown (no badge).
   final int? unreadChats;
@@ -72,6 +76,7 @@ class AppShellView extends StatelessWidget {
               onTap: (i) => onTab(tabs[i]),
             ),
           ),
+        ?overlay,
       ],
     );
   }
