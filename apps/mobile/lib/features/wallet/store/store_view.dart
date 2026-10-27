@@ -160,7 +160,7 @@ class _Content extends StatelessWidget {
               glyph: LucideGlyph.cloudOff,
               title: l.storeFailedTitle,
               body: l.storeFailedBody,
-              actionGap: 18,
+              actionGap: 14,
               actions: [
                 Center(
                   child: SizedBox(

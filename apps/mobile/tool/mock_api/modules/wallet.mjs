@@ -1,5 +1,5 @@
 /**
- * Wallet (30 Recharge Store, 48 Payment Result). DEVELOPMENT ONLY: this module serves sample data by design and must
+ * Wallet (30 Recharge Store, 31 Transaction History, 48 Payment Result). DEVELOPMENT ONLY: this module serves sample data by design and must
  * never be imported by the app. Contract and scenarios: wallet.md.
  */
 
@@ -23,6 +23,18 @@ export const scenarios = {
       slow: 'Waits 3 s, then answers like ok (30 Loading)',
       drop: 'Closes the connection without a response (30 Prices-Failed)',
       server_error: '500 SERVER_ERROR (30 Prices-Failed)',
+    },
+  },
+  wallet_transactions: {
+    endpoint: 'GET /v1/wallet/transactions, GET /v1/wallet/transactions/:id, POST /v1/wallet/receipts/export',
+    default: 'list',
+    values: {
+      list: '200, eight transactions over October and September in two pages of six (31 All, Load-More)',
+      empty: '200, no transactions (31 Empty)',
+      contract_error: '200 with a row of an unknown kind (31 Error)',
+      slow: 'Waits 3 s, then answers like list (31 Loading)',
+      drop: 'Closes the connection without a response (31 Error)',
+      server_error: '500 SERVER_ERROR (31 Error; the export toast says it failed)',
     },
   },
   wallet_order: {
@@ -75,6 +87,79 @@ async function getStore(ctx) {
   return lib.json(200, { balance: BALANCE[scenario] ?? 1250, bundles });
 }
 
+// ------------------------------------------------------------------ transactions
+
+const TX = [
+  { id: 'TX-1', kind: 'RECHARGE', created_at: '2026-10-09T03:30:00Z', diamonds: 550, status: 'SUCCEEDED', receipt_id: 'RCPT-88415' },
+  { id: 'TX-2', kind: 'CALL', created_at: '2026-10-08T16:11:00Z', diamonds: -480, counterpart_name: 'Priya', call_mode: 'VIDEO', duration_seconds: 760 },
+  { id: 'TX-3', kind: 'CHAT', created_at: '2026-10-08T12:32:00Z', diamonds: -9, counterpart_name: 'Ananya', message_count: 3 },
+  { id: 'TX-4', kind: 'RECHARGE', created_at: '2026-10-05T07:45:00Z', diamonds: 100, status: 'PENDING', receipt_id: 'RCPT-88102' },
+  { id: 'TX-5', kind: 'CALL', created_at: '2026-10-04T16:50:00Z', diamonds: -200, counterpart_name: 'Meera', call_mode: 'VOICE', duration_seconds: 302 },
+  { id: 'TX-6', kind: 'RECHARGE', created_at: '2026-10-01T14:30:00Z', diamonds: 1200, status: 'FAILED', receipt_id: 'RCPT-87730' },
+  { id: 'TX-7', kind: 'CALL', created_at: '2026-09-28T15:00:00Z', diamonds: -320, counterpart_name: 'Priya', call_mode: 'VOICE', duration_seconds: 480 },
+  { id: 'TX-8', kind: 'RECHARGE', created_at: '2026-09-20T10:00:00Z', diamonds: 3000, status: 'SUCCEEDED', receipt_id: 'RCPT-86001' },
+];
+const DETAILS = {
+  'TX-1': { bundle_diamonds: 550, bonus_diamonds: 50, amount_paid: INR(499), payment_method: 'Google Play', order_id: 'ORD-88415', invoice_id: 'INV-2026-1009-15' },
+  'TX-4': { bundle_diamonds: 100, amount_paid: INR(299), payment_method: 'UPI', order_id: 'ORD-88102' },
+  'TX-6': { bundle_diamonds: 1200, amount_paid: INR(699), payment_method: 'Card', order_id: 'ORD-87730' },
+  'TX-8': { bundle_diamonds: 3000, bonus_diamonds: 900, amount_paid: INR(999), payment_method: 'App Store', order_id: 'ORD-86001', invoice_id: 'INV-2026-0920-01' },
+  'TX-2': { rate_per_minute: 80 },
+  'TX-5': { rate_per_minute: 40 },
+  'TX-7': { rate_per_minute: 40 },
+};
+const TX_PAGE = 6;
+const TX_CURSOR = 'tx-page-2';
+
+async function txScenario(ctx) {
+  await ready();
+  const scenario = ctx.app.store.get().wallet_transactions;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Something went wrong.');
+  return scenario;
+}
+
+/** GET /v1/wallet/transactions?tab=all|purchases&type=&status=&cursor= (Bearer auth). */
+async function listTransactions(ctx) {
+  const scenario = await txScenario(ctx);
+  const tab = ctx.query.get('tab') ?? 'all';
+  const type = ctx.query.get('type');
+  const status = ctx.query.get('status');
+  const cursor = ctx.query.get('cursor');
+  if (tab !== 'all' && tab !== 'purchases') throw lib.errors.badRequest('tab must be all or purchases.');
+  if (type !== null && !['recharge', 'call', 'chat'].includes(type)) throw lib.errors.badRequest('type must be recharge, call or chat.');
+  if (status !== null && !['SUCCEEDED', 'PENDING', 'FAILED'].includes(status)) {
+    throw lib.errors.badRequest('status must be SUCCEEDED, PENDING or FAILED.');
+  }
+  if (cursor !== null && cursor !== TX_CURSOR) throw lib.errors.badRequest('Unknown cursor.');
+  if (scenario === 'empty') return lib.json(200, { items: [], next_cursor: null });
+  const matching = TX.filter(
+    (t) =>
+      (tab === 'all' || t.kind === 'RECHARGE') &&
+      (type === null || t.kind === type.toUpperCase()) &&
+      (status === null || t.status === status),
+  );
+  const start = cursor === null ? 0 : TX_PAGE;
+  const items = structuredClone(matching.slice(start, start + TX_PAGE));
+  if (scenario === 'contract_error' && items.length > 0) items[0].kind = 'GIFT';
+  return lib.json(200, { items, next_cursor: matching.length > start + TX_PAGE ? TX_CURSOR : null });
+}
+
+/** GET /v1/wallet/transactions/:id (Bearer auth). */
+async function getTransaction(ctx) {
+  await txScenario(ctx);
+  const tx = TX.find((t) => t.id === ctx.params.id);
+  if (!tx || !DETAILS[tx.id] && tx.kind !== 'CHAT') throw new lib.ApiError(404, 'NOT_FOUND', 'No such transaction.');
+  return lib.json(200, { transaction: { ...tx, ...(DETAILS[tx.id] ?? {}) } });
+}
+
+/** POST /v1/wallet/receipts/export (Bearer auth): emails the receipts. */
+async function exportReceipts(ctx) {
+  await txScenario(ctx);
+  return lib.json(202, {});
+}
+
 // ------------------------------------------------------------------ orders
 
 const FAILED = {
@@ -120,6 +205,9 @@ async function getOrder(ctx) {
 
 export const routes = [
   { method: 'GET', path: '/v1/wallet/store', keys: ['wallet_store'], handler: getStore },
+  { method: 'GET', path: '/v1/wallet/transactions', keys: ['wallet_transactions'], handler: listTransactions },
+  { method: 'GET', path: '/v1/wallet/transactions/:id', keys: ['wallet_transactions'], handler: getTransaction },
+  { method: 'POST', path: '/v1/wallet/receipts/export', keys: ['wallet_transactions'], handler: exportReceipts },
   { method: 'GET', path: '/v1/wallet/orders/:id', keys: ['wallet_order'], handler: getOrder },
 ];
 
@@ -153,6 +241,49 @@ export async function smoke(t) {
   await t.check('wallet_store=contract_error -> a bundle without a price', async () => {
     await t.setState({ wallet_store: 'contract_error' });
     assert.equal((await t.call('GET', '/v1/wallet/store', auth)).json.bundles[1].price, undefined);
+  });
+  await t.check('wallet_transactions=list -> six rows and a cursor, then the last two', async () => {
+    await t.resetMock();
+    const first = await t.call('GET', '/v1/wallet/transactions?tab=all', auth);
+    assert.equal(first.status, 200, first.text);
+    assert.equal(first.json.items.length, 6);
+    assert.equal(first.json.next_cursor, 'tx-page-2');
+    const second = await t.call('GET', '/v1/wallet/transactions?tab=all&cursor=tx-page-2', auth);
+    assert.deepEqual(second.json.items.map((x) => x.id), ['TX-7', 'TX-8']);
+    assert.equal(second.json.next_cursor, null);
+  });
+  await t.check('wallet_transactions filters: purchases, type, status; bad values -> 400', async () => {
+    await t.resetMock();
+    const purchases = await t.call('GET', '/v1/wallet/transactions?tab=purchases', auth);
+    assert.ok(purchases.json.items.every((x) => x.kind === 'RECHARGE'));
+    const calls = await t.call('GET', '/v1/wallet/transactions?tab=all&type=call', auth);
+    assert.ok(calls.json.items.every((x) => x.kind === 'CALL'));
+    const pending = await t.call('GET', '/v1/wallet/transactions?tab=purchases&status=PENDING', auth);
+    assert.deepEqual(pending.json.items.map((x) => x.id), ['TX-4']);
+    t.assertError(await t.call('GET', '/v1/wallet/transactions?tab=x', auth), 400, 'BAD_REQUEST');
+    t.assertError(await t.call('GET', '/v1/wallet/transactions?type=gift', auth), 400, 'BAD_REQUEST');
+  });
+  await t.check('wallet_transactions detail: a receipt, a call, and 404', async () => {
+    await t.resetMock();
+    const receipt = await t.call('GET', '/v1/wallet/transactions/TX-1', auth);
+    assert.equal(receipt.json.transaction.order_id, 'ORD-88415');
+    assert.equal(receipt.json.transaction.amount_paid.amount_minor, 49900);
+    const call = await t.call('GET', '/v1/wallet/transactions/TX-2', auth);
+    assert.equal(call.json.transaction.rate_per_minute, 80);
+    t.assertError(await t.call('GET', '/v1/wallet/transactions/TX-99', auth), 404, 'NOT_FOUND');
+  });
+  await t.check('wallet_transactions export -> 202; empty -> no rows; contract_error -> unknown kind', async () => {
+    await t.resetMock();
+    assert.equal((await t.call('POST', '/v1/wallet/receipts/export', auth)).status, 202);
+    await t.setState({ wallet_transactions: 'empty' });
+    assert.deepEqual((await t.call('GET', '/v1/wallet/transactions', auth)).json.items, []);
+    await t.setState({ wallet_transactions: 'contract_error' });
+    assert.equal((await t.call('GET', '/v1/wallet/transactions', auth)).json.items[0].kind, 'GIFT');
+  });
+  await t.check('wallet_transactions=server_error -> 500 on the list and the export', async () => {
+    await t.setState({ wallet_transactions: 'server_error' });
+    t.assertError(await t.call('GET', '/v1/wallet/transactions', auth), 500, 'SERVER_ERROR');
+    t.assertError(await t.call('POST', '/v1/wallet/receipts/export', auth), 500, 'SERVER_ERROR');
   });
   await t.check('wallet_store without a token -> 401; server_error -> 500', async () => {
     await t.resetMock();

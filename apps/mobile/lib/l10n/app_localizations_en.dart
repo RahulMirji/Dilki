@@ -2344,4 +2344,172 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storeLoading => 'Loading prices…';
+
+  @override
+  String get txTitle => 'Transaction history';
+
+  @override
+  String get txExport => 'Email my receipts';
+
+  @override
+  String get txExported => 'Receipts sent to your email';
+
+  @override
+  String get txExportFailed => 'We couldn\'t send your receipts. Try again.';
+
+  @override
+  String get txTabAll => 'All';
+
+  @override
+  String get txTabPurchases => 'Purchases';
+
+  @override
+  String get txFilterAllTypes => 'All types';
+
+  @override
+  String get txFilterRecharges => 'Recharges';
+
+  @override
+  String get txFilterCalls => 'Calls';
+
+  @override
+  String get txFilterChat => 'Chat';
+
+  @override
+  String get txFilterAll => 'All';
+
+  @override
+  String get txStatusSuccess => 'Success';
+
+  @override
+  String get txStatusPending => 'Pending';
+
+  @override
+  String get txStatusFailed => 'Failed';
+
+  @override
+  String get txRecharge => 'Recharge';
+
+  @override
+  String txCallWith(String name) {
+    return 'Call with $name';
+  }
+
+  @override
+  String txChatWith(String name) {
+    return 'Chat with $name';
+  }
+
+  @override
+  String txMinutes(String duration) {
+    return '$duration min';
+  }
+
+  @override
+  String txMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count messages', one: '1 message');
+    return '$_temp0';
+  }
+
+  @override
+  String get txDiamonds => 'diamonds';
+
+  @override
+  String get txEmptyTitle => 'No transactions yet.';
+
+  @override
+  String get txEmptyBody => 'Recharges, calls and chats show up here.';
+
+  @override
+  String get txErrorTitle => 'We couldn\'t load your history.';
+
+  @override
+  String get txErrorBody => 'Try again in a moment.';
+
+  @override
+  String get txRetry => 'Try again';
+
+  @override
+  String get txLoading => 'Loading your transactions…';
+
+  @override
+  String get txLoadingMore => 'Loading more…';
+
+  @override
+  String get txClose => 'Close';
+
+  @override
+  String get txReceipt => 'Receipt';
+
+  @override
+  String get txPaymentPending => 'Payment pending';
+
+  @override
+  String get txCallDetails => 'Call details';
+
+  @override
+  String get txBundle => 'Bundle';
+
+  @override
+  String txBundleBonus(String diamonds, String bonus) {
+    return '$diamonds + $bonus bonus';
+  }
+
+  @override
+  String get txAmountPaid => 'Amount paid';
+
+  @override
+  String get txPaymentMethod => 'Payment method';
+
+  @override
+  String get txStatus => 'Status';
+
+  @override
+  String get txOrderId => 'Order ID';
+
+  @override
+  String get txInvoice => 'Invoice';
+
+  @override
+  String get txDownloadPdf => 'Download PDF';
+
+  @override
+  String get txPaymentIssue => 'Payment issue?';
+
+  @override
+  String get txCheckStatus => 'Check status';
+
+  @override
+  String get txHost => 'Host';
+
+  @override
+  String get txType => 'Type';
+
+  @override
+  String get txVideoCall => 'Video call';
+
+  @override
+  String get txVoiceCall => 'Voice call';
+
+  @override
+  String get txDuration => 'Duration';
+
+  @override
+  String get txRate => 'Rate';
+
+  @override
+  String txRateValue(String rate) {
+    return '$rate / min';
+  }
+
+  @override
+  String get txCharged => 'Charged';
+
+  @override
+  String get txChargeNote => 'Report a charge arrives later.';
+
+  @override
+  String txRowLabel(String title, String amount, String time) {
+    return '$title, $amount diamonds, $time';
+  }
 }

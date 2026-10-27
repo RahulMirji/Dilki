@@ -15,11 +15,15 @@ enum FrnduChipState { unselected, selected, disabled }
 /// The chip sits in a 48 px tall touch target (4 px above and below, the frames' 8 px row gap),
 /// so lay chips out with [FrnduChipWrap].
 class FrnduChip extends StatelessWidget {
-  const FrnduChip({super.key, required this.label, required this.state, required this.onTap});
+  const FrnduChip({super.key, required this.label, required this.state, required this.onTap, this.chipHeight = height});
 
   final String label;
   final FrnduChipState state;
   final VoidCallback onTap;
+
+  /// [height], or 36 for the compact filter chips (`chips_wrap(..., h=36)`); the touch target
+  /// grows to keep 48 px.
+  final double chipHeight;
 
   static const double height = 40;
 
@@ -46,15 +50,16 @@ class FrnduChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onTap : null,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: touchPadding),
+          padding: EdgeInsets.symmetric(vertical: touchPadding + (height - chipHeight) / 2),
           child: CustomPaint(
             painter: _ChipPainter(selected: selected),
             child: SizedBox(
-              height: height,
+              height: chipHeight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: BaselineBox(
-                  baseline: 25,
+                  // The label is on the baseline h / 2 + 5.
+                  baseline: chipHeight / 2 + 5,
                   style: AppText.label,
                   child: FText(label, style: AppText.label, color: color, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
@@ -92,10 +97,14 @@ class _ChipPainter extends CustomPainter {
 /// The first row's chips start 4 px below the top of this widget, the last row's end 4 px above
 /// its bottom (the touch padding of [FrnduChip]).
 class FrnduChipWrap extends StatelessWidget {
-  const FrnduChipWrap({super.key, required this.children});
+  const FrnduChipWrap({super.key, required this.children, this.chipHeight = FrnduChip.height});
 
   final List<FrnduChip> children;
 
+  /// The [FrnduChip.chipHeight] of the children: rows stay `chipHeight + 8` apart while each
+  /// chip keeps its 48 px touch target.
+  final double chipHeight;
+
   @override
-  Widget build(BuildContext context) => Wrap(spacing: 8, children: children);
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: chipHeight - FrnduChip.height, children: children);
 }

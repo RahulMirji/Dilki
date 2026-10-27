@@ -4291,6 +4291,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading prices…'**
   String get storeLoading;
+
+  /// 31: page title
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction history'**
+  String get txTitle;
+
+  /// 31: screen reader label of the mail button
+  ///
+  /// In en, this message translates to:
+  /// **'Email my receipts'**
+  String get txExport;
+
+  /// 31: toast after the export
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts sent to your email'**
+  String get txExported;
+
+  /// 31: toast when the export fails
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your receipts. Try again.'**
+  String get txExportFailed;
+
+  /// 31: tab with every transaction
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get txTabAll;
+
+  /// 31: tab with recharges only
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get txTabPurchases;
+
+  /// 31: chip, no type filter
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get txFilterAllTypes;
+
+  /// 31: chip, recharges only
+  ///
+  /// In en, this message translates to:
+  /// **'Recharges'**
+  String get txFilterRecharges;
+
+  /// 31: chip, calls only
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get txFilterCalls;
+
+  /// 31: chip, chats only
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get txFilterChat;
+
+  /// 31: Purchases chip, any status
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get txFilterAll;
+
+  /// 31: purchase status
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get txStatusSuccess;
+
+  /// 31: purchase status
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get txStatusPending;
+
+  /// 31: purchase status
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get txStatusFailed;
+
+  /// 31: row title of a recharge
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get txRecharge;
+
+  /// 31: row title of a call
+  ///
+  /// In en, this message translates to:
+  /// **'Call with {name}'**
+  String txCallWith(String name);
+
+  /// 31: row title of a chat
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with {name}'**
+  String txChatWith(String name);
+
+  /// 31: call length under the row title
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} min'**
+  String txMinutes(String duration);
+
+  /// 31: chat size under the row title
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}}'**
+  String txMessages(int count);
+
+  /// 31: unit under the amount
+  ///
+  /// In en, this message translates to:
+  /// **'diamonds'**
+  String get txDiamonds;
+
+  /// 31: empty state title
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.'**
+  String get txEmptyTitle;
+
+  /// 31: empty state body
+  ///
+  /// In en, this message translates to:
+  /// **'Recharges, calls and chats show up here.'**
+  String get txEmptyBody;
+
+  /// 31: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your history.'**
+  String get txErrorTitle;
+
+  /// 31: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get txErrorBody;
+
+  /// 31: retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get txRetry;
+
+  /// 31: screen reader label while loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your transactions…'**
+  String get txLoading;
+
+  /// 31: screen reader label of the bottom spinner
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more…'**
+  String get txLoadingMore;
+
+  /// 31: close a sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get txClose;
+
+  /// 31: receipt sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get txReceipt;
+
+  /// 31: pending purchase sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Payment pending'**
+  String get txPaymentPending;
+
+  /// 31: call sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Call details'**
+  String get txCallDetails;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Bundle'**
+  String get txBundle;
+
+  /// 31: bundle with bonus
+  ///
+  /// In en, this message translates to:
+  /// **'{diamonds} + {bonus} bonus'**
+  String txBundleBonus(String diamonds, String bonus);
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid'**
+  String get txAmountPaid;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get txPaymentMethod;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get txStatus;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Order ID'**
+  String get txOrderId;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get txInvoice;
+
+  /// 31: receipt button
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDF'**
+  String get txDownloadPdf;
+
+  /// 31: receipt link to support
+  ///
+  /// In en, this message translates to:
+  /// **'Payment issue?'**
+  String get txPaymentIssue;
+
+  /// 31: pending sheet button, opens 48
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get txCheckStatus;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get txHost;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get txType;
+
+  /// 31: call type
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get txVideoCall;
+
+  /// 31: call type
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get txVoiceCall;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get txDuration;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get txRate;
+
+  /// 31: per-minute rate
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} / min'**
+  String txRateValue(String rate);
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Charged'**
+  String get txCharged;
+
+  /// 31: note at the bottom of the call sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Report a charge arrives later.'**
+  String get txChargeNote;
+
+  /// 31: screen reader label of a row
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {amount} diamonds, {time}'**
+  String txRowLabel(String title, String amount, String time);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
