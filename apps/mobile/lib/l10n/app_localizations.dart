@@ -4183,6 +4183,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{stars, plural, =1{1 star} other{{stars} stars}}'**
   String endedStarLabel(int stars);
+
+  /// 30: tab root title
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get storeTabTitle;
+
+  /// 30: title when pushed from another screen
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get storePushedTitle;
+
+  /// 30: label on the balance card
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance'**
+  String get storeBalanceLabel;
+
+  /// 30: chip on the balance card that opens 31
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get storeHistory;
+
+  /// 30: section title above the bundles
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a bundle'**
+  String get storeChooseBundle;
+
+  /// 30: subtitle of a bundle without a bonus
+  ///
+  /// In en, this message translates to:
+  /// **'Starter'**
+  String get storeStarter;
+
+  /// 30: bonus badge of a bundle
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}% bonus'**
+  String storeBonusPercent(int percent);
+
+  /// 30: ribbon on the VIP bundle
+  ///
+  /// In en, this message translates to:
+  /// **'VIP'**
+  String get storeVip;
+
+  /// 30: notice under the bundles
+  ///
+  /// In en, this message translates to:
+  /// **'Payments are handled securely by the App Store or Google Play.'**
+  String get storeSecurityNotice;
+
+  /// 30: warning banner when the balance is negative
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance is below zero because of a refund. Add diamonds to continue.'**
+  String get storeNegativeBalance;
+
+  /// 30: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get storeOffline;
+
+  /// 30: prices failed to load
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load prices.'**
+  String get storeFailedTitle;
+
+  /// 30: body under the prices error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again.'**
+  String get storeFailedBody;
+
+  /// 30: retry loading the prices
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get storeRetry;
+
+  /// 30: toast while a purchase is confirmed
+  ///
+  /// In en, this message translates to:
+  /// **'Processing…'**
+  String get storeProcessing;
+
+  /// 30: toast when the store purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'That purchase didn\'t go through. Try again.'**
+  String get storePurchaseFailed;
+
+  /// 30: screen reader label of a bundle card
+  ///
+  /// In en, this message translates to:
+  /// **'{diamonds} diamonds for {price}'**
+  String storeBundleLabel(String diamonds, String price);
+
+  /// 30: screen reader label while the store loads
+  ///
+  /// In en, this message translates to:
+  /// **'Loading prices…'**
+  String get storeLoading;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

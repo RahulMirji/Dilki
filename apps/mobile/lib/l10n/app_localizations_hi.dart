@@ -2286,4 +2286,62 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(stars, locale: localeName, other: '$stars stars', one: '1 star');
     return '$_temp0';
   }
+
+  @override
+  String get storeTabTitle => 'Wallet';
+
+  @override
+  String get storePushedTitle => 'Recharge';
+
+  @override
+  String get storeBalanceLabel => 'Your balance';
+
+  @override
+  String get storeHistory => 'History';
+
+  @override
+  String get storeChooseBundle => 'Choose a bundle';
+
+  @override
+  String get storeStarter => 'Starter';
+
+  @override
+  String storeBonusPercent(int percent) {
+    return '+$percent% bonus';
+  }
+
+  @override
+  String get storeVip => 'VIP';
+
+  @override
+  String get storeSecurityNotice => 'Payments are handled securely by the App Store or Google Play.';
+
+  @override
+  String get storeNegativeBalance => 'Your balance is below zero because of a refund. Add diamonds to continue.';
+
+  @override
+  String get storeOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get storeFailedTitle => 'We couldn\'t load prices.';
+
+  @override
+  String get storeFailedBody => 'Try again.';
+
+  @override
+  String get storeRetry => 'Retry';
+
+  @override
+  String get storeProcessing => 'Processing…';
+
+  @override
+  String get storePurchaseFailed => 'That purchase didn\'t go through. Try again.';
+
+  @override
+  String storeBundleLabel(String diamonds, String price) {
+    return '$diamonds diamonds for $price';
+  }
+
+  @override
+  String get storeLoading => 'Loading prices…';
 }

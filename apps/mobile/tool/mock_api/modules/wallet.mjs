@@ -1,5 +1,5 @@
 /**
- * Wallet (48 Payment Result). DEVELOPMENT ONLY: this module serves sample data by design and must
+ * Wallet (30 Recharge Store, 48 Payment Result). DEVELOPMENT ONLY: this module serves sample data by design and must
  * never be imported by the app. Contract and scenarios: wallet.md.
  */
 
@@ -11,6 +11,20 @@ const ready = async () => {
 };
 
 export const scenarios = {
+  wallet_store: {
+    endpoint: 'GET /v1/wallet/store',
+    default: 'ok',
+    values: {
+      ok: '200, balance 1250, the four bundles 100 / 550 / 1200 / 3000 (30 Tab-Root, Pushed)',
+      balance_zero: '200 like ok with balance 0 (30 Balance-Zero)',
+      balance_five_digit: '200 like ok with balance 12480 (30 Balance-Five-Digit)',
+      negative_balance: '200 like ok with balance -120 after a refund reversal (30 Negative-Balance)',
+      contract_error: '200 with a bundle that has no price (30 Prices-Failed)',
+      slow: 'Waits 3 s, then answers like ok (30 Loading)',
+      drop: 'Closes the connection without a response (30 Prices-Failed)',
+      server_error: '500 SERVER_ERROR (30 Prices-Failed)',
+    },
+  },
   wallet_order: {
     endpoint: 'GET /v1/wallet/orders/:id',
     default: 'succeeded',
@@ -30,6 +44,36 @@ export const scenarios = {
     },
   },
 };
+
+// ------------------------------------------------------------------ store
+
+const INR = (rupees) => ({ amount_minor: rupees * 100, currency: 'INR' });
+const BUNDLES = [
+  { id: 'B100', diamonds: 100, bonus_percent: 0, price: INR(299), vip: false },
+  { id: 'B550', diamonds: 550, bonus_percent: 10, price: INR(499), vip: false },
+  { id: 'B1200', diamonds: 1200, bonus_percent: 20, price: INR(699), vip: false },
+  { id: 'B3000', diamonds: 3000, bonus_percent: 30, price: INR(999), vip: true },
+];
+// The in-call sheet (22) offers small top-ups.
+const MICRO = [
+  { id: 'M50', diamonds: 50, bonus_percent: 0, price: INR(49), vip: false },
+  { id: 'M120', diamonds: 120, bonus_percent: 0, price: INR(99), vip: false },
+  { id: 'M300', diamonds: 300, bonus_percent: 0, price: INR(199), vip: false },
+];
+const BALANCE = { balance_zero: 0, balance_five_digit: 12480, negative_balance: -120 };
+
+/** GET /v1/wallet/store?context=in_call (Bearer auth). */
+async function getStore(ctx) {
+  await ready();
+  const scenario = ctx.app.store.get().wallet_store;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  const context = ctx.query.get('context');
+  if (context !== null && context !== 'in_call') throw lib.errors.badRequest('context must be in_call.');
+  const bundles = structuredClone(context === 'in_call' ? MICRO : BUNDLES);
+  if (scenario === 'contract_error') delete bundles[1].price;
+  return lib.json(200, { balance: BALANCE[scenario] ?? 1250, bundles });
+}
 
 // ------------------------------------------------------------------ orders
 
@@ -74,12 +118,48 @@ async function getOrder(ctx) {
   return lib.json(200, { order: orderBody(id, scenario) });
 }
 
-export const routes = [{ method: 'GET', path: '/v1/wallet/orders/:id', keys: ['wallet_order'], handler: getOrder }];
+export const routes = [
+  { method: 'GET', path: '/v1/wallet/store', keys: ['wallet_store'], handler: getStore },
+  { method: 'GET', path: '/v1/wallet/orders/:id', keys: ['wallet_order'], handler: getOrder },
+];
 
 export async function smoke(t) {
   const { assert } = t;
   const auth = { token: 'mock-access-smoke' };
   const path = '/v1/wallet/orders/ORD-88415';
+
+  await t.check('wallet_store=ok -> 200, balance 1250 and four bundles, VIP last', async () => {
+    await t.resetMock();
+    const res = await t.call('GET', '/v1/wallet/store', auth);
+    assert.equal(res.status, 200, res.text);
+    assert.equal(res.json.balance, 1250);
+    assert.deepEqual(
+      res.json.bundles.map((b) => [b.diamonds, b.price.amount_minor, b.vip]),
+      [[100, 29900, false], [550, 49900, false], [1200, 69900, false], [3000, 99900, true]],
+    );
+  });
+  await t.check('wallet_store context=in_call -> three micro-bundles; an unknown context -> 400', async () => {
+    await t.resetMock();
+    const res = await t.call('GET', '/v1/wallet/store?context=in_call', auth);
+    assert.deepEqual(res.json.bundles.map((b) => b.diamonds), [50, 120, 300]);
+    t.assertError(await t.call('GET', '/v1/wallet/store?context=x', auth), 400, 'BAD_REQUEST');
+  });
+  await t.check('wallet_store balances: zero, five digits, negative', async () => {
+    for (const [value, balance] of Object.entries(BALANCE)) {
+      await t.setState({ wallet_store: value });
+      assert.equal((await t.call('GET', '/v1/wallet/store', auth)).json.balance, balance);
+    }
+  });
+  await t.check('wallet_store=contract_error -> a bundle without a price', async () => {
+    await t.setState({ wallet_store: 'contract_error' });
+    assert.equal((await t.call('GET', '/v1/wallet/store', auth)).json.bundles[1].price, undefined);
+  });
+  await t.check('wallet_store without a token -> 401; server_error -> 500', async () => {
+    await t.resetMock();
+    t.assertError(await t.call('GET', '/v1/wallet/store'), 401, 'AUTH_UNAUTHENTICATED');
+    await t.setState({ wallet_store: 'server_error' });
+    t.assertError(await t.call('GET', '/v1/wallet/store', auth), 500, 'SERVER_ERROR');
+  });
 
   await t.check('wallet_order without a token -> 401 AUTH_UNAUTHENTICATED', async () => {
     await t.resetMock();
