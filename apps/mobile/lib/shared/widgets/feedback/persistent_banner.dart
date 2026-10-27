@@ -10,13 +10,23 @@ enum BannerVariant { info, offline, warning, error, success, clock, lock, reason
 
 /// PersistentBanner (`banner()` in the design generator): frosted, radius 16, with the variant
 /// tint at 70% on top; icon 20 at x 16, Notice Navy text from x 48; height
-/// `max(44, lines x 19 + 24)`.
+/// `max(44, lines x 19 + 24)`. An optional [actionLabel] (14/600 Blue) ends 16 px from the right
+/// edge, on the baseline 5 px below the middle (`banner(..., action=)`).
 class PersistentBanner extends StatelessWidget {
-  const PersistentBanner({super.key, required this.message, this.variant = BannerVariant.info, this.glyph});
+  const PersistentBanner({
+    super.key,
+    required this.message,
+    this.variant = BannerVariant.info,
+    this.glyph,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final String message;
   final BannerVariant variant;
   final LucideGlyph? glyph;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   (Color bg, Color icon, LucideGlyph glyph) get _look => switch (variant) {
     BannerVariant.info => (AppColors.blueTint, AppColors.blue, LucideGlyph.info),
@@ -32,7 +42,8 @@ class PersistentBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, iconColor, defaultGlyph) = _look;
-    return Semantics(
+    final action = actionLabel;
+    final banner = Semantics(
       liveRegion: true,
       label: message,
       excludeSemantics: true,
@@ -51,6 +62,8 @@ class PersistentBanner extends StatelessWidget {
                   Expanded(
                     child: FText(message, style: AppText.notice, color: AppColors.navy),
                   ),
+                  // Room for the action, which is laid over the banner so its tap target can be 48 high.
+                  if (action != null) SizedBox(width: _actionWidth(action)),
                 ],
               ),
             ),
@@ -58,5 +71,43 @@ class PersistentBanner extends StatelessWidget {
         ),
       ),
     );
+    if (action == null) return banner;
+    return Stack(
+      children: [
+        banner,
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          child: Semantics(
+            button: true,
+            label: action,
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onAction,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 12, right: 16),
+                child: Center(
+                  child: FText(action, style: AppText.label, color: AppColors.blue),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The action label's width (14/600) plus the 12 px gap before it.
+  static double _actionWidth(String label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: AppText.label.textStyle()),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final w = painter.width + 12;
+    painter.dispose();
+    return w;
   }
 }

@@ -3,7 +3,7 @@
 > Development only. `calls.mjs` serves sample data by design and must never be imported by the app.
 
 Draft contract for the call lifecycle (`architecture.md` §7). The realtime events (`call.incoming`,
-`call.accepted`, `call.ended`, `moderation.warning`) come over the socket in Phase 6; until then
+`call.accepted`, `call.ended`, `moderation.warning`, `call.billing`) come over the socket in Phase 6; until then
 17 polls `GET /v1/calls/:id`. Start the incoming side in development with `/18?call=CALL-IN-1`.
 
 ## Endpoints
@@ -130,3 +130,22 @@ Tags: `FRIENDLY`, `GREAT_VOICE`, `POLITE`. A missing required field or an unknow
 
 Scenario keys: `call_ended_summary` (`user`, `user_short`, `host`, `server_error`) and `call_rating` (`ok`,
 `server_error`, `drop`). Descriptions are in `calls.mjs`.
+
+## 19 Video Call, 20 Voice Call, 22 Low Balance
+
+The running call reads `GET /v1/calls/:id` once (timer from `started_at`), then follows the realtime
+events. `call.billing` drives 22:
+
+```json
+{"type": "call.billing", "call_id": "CALL-1000", "balance": 60, "minutes_left": 1, "grace_seconds": 12}
+```
+
+| Field | Required | Values |
+|---|---|---|
+| `balance` | yes | The caller's diamonds now |
+| `minutes_left` | yes | Whole minutes left at the call's rate; the low-balance banner shows from 2 |
+| `grace_seconds` | no | Once the balance is 0: seconds before the server ends the call (the countdown banner) |
+
+Sent when the balance changes and once a minute. Hosts do not receive it. The in-call top-up sheet lists
+`GET /v1/wallet/store?context=in_call` (see `wallet.md`); End Call is `POST /v1/calls/:id/end`.
+

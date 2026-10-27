@@ -4597,6 +4597,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{title}, {amount} diamonds, {time}'**
   String txRowLabel(String title, String amount, String time);
+
+  /// 22: banner during a call when the balance runs low
+  ///
+  /// In en, this message translates to:
+  /// **'Running low on diamonds.'**
+  String get lowBalanceRunningLow;
+
+  /// 22: banner action that opens the top-up sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get lowBalanceAdd;
+
+  /// 22: banner when the balance is 0
+  ///
+  /// In en, this message translates to:
+  /// **'Balance is 0. Your call ends in {time} unless you add diamonds.'**
+  String lowBalanceGrace(String time);
+
+  /// 22: top-up sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Add diamonds to keep talking'**
+  String get lowBalanceTitle;
+
+  /// 22: time left at the current rate
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{You have less than a minute left.} =1{You have about 1 minute left.} other{You have about {minutes} minutes left.}}'**
+  String lowBalanceMinutesLeft(int minutes);
+
+  /// 22: inline error after a failed top-up
+  ///
+  /// In en, this message translates to:
+  /// **'That payment didn\'t go through. Try again.'**
+  String get lowBalanceFailed;
+
+  /// 22: link to 30 Recharge Store
+  ///
+  /// In en, this message translates to:
+  /// **'See all bundles'**
+  String get lowBalanceSeeAll;
+
+  /// 22: toast after a top-up
+  ///
+  /// In en, this message translates to:
+  /// **'+{diamonds} diamonds added'**
+  String lowBalanceAdded(String diamonds);
+
+  /// 19: screen reader label of the shield button
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get inCallSafety;
+
+  /// 19: control
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Video'**
+  String get inCallStopVideo;
+
+  /// 19: control while the camera is off
+  ///
+  /// In en, this message translates to:
+  /// **'Start Video'**
+  String get inCallStartVideo;
+
+  /// 19: control
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get inCallChat;
+
+  /// 19: control that switches the camera
+  ///
+  /// In en, this message translates to:
+  /// **'Flip'**
+  String get inCallFlip;
+
+  /// 20: control
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get inCallSpeaker;
+
+  /// 19: the other side turned the camera off
+  ///
+  /// In en, this message translates to:
+  /// **'{name} turned off the camera'**
+  String inCallRemoteCameraOff(String name);
+
+  /// 19: weak connection card
+  ///
+  /// In en, this message translates to:
+  /// **'Your connection is weak. Switch to audio only?'**
+  String get inCallWeakTitle;
+
+  /// 19: weak connection card
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to audio'**
+  String get inCallSwitchAudio;
+
+  /// 19: weak connection card
+  ///
+  /// In en, this message translates to:
+  /// **'Keep video'**
+  String get inCallKeepVideo;
+
+  /// 19: screen recording banner
+  ///
+  /// In en, this message translates to:
+  /// **'Screen recording is on. Please respect {name}\'s privacy.'**
+  String inCallRecording(String name);
+
+  /// 19: own face not detected
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t see your face. {name} sees a blurred video until you\'re back in view.'**
+  String inCallOwnFaceHidden(String name);
+
+  /// 19: other face not detected
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s face isn\'t visible'**
+  String inCallFaceHiddenTitle(String name);
+
+  /// 19: other face not detected
+  ///
+  /// In en, this message translates to:
+  /// **'The video is blurred until {name} is back in view.'**
+  String inCallFaceHiddenBody(String name);
+
+  /// 19: safety sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Stay safe'**
+  String get inCallStaySafe;
+
+  /// 19: safety sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block'**
+  String get inCallReportBlock;
+
+  /// 19: safety sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'Safety tips'**
+  String get inCallSafetyTips;
+
+  /// 19: chat drawer title
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with {name}'**
+  String inCallChatWith(String name);
+
+  /// 19: chat drawer input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get inCallTypeMessage;
+
+  /// 19: chat drawer send button
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get inCallSend;
+
+  /// 19: close the chat drawer
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get inCallClose;
+
+  /// 20: the host muted
+  ///
+  /// In en, this message translates to:
+  /// **'{name} muted her mic'**
+  String inCallHostMuted(String name);
+
+  /// 20: audio route pill
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth headset'**
+  String get inCallBluetooth;
+
+  /// 20: brand next to the logo
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu'**
+  String get inCallBrand;
+
+  /// 19/20: screen reader label while the call ends
+  ///
+  /// In en, this message translates to:
+  /// **'Ending the call…'**
+  String get inCallEnding;
+
+  /// 19/20: banner when the balance is 0, before the 22 sheet opens
+  ///
+  /// In en, this message translates to:
+  /// **'Your call will end in {time} unless you add diamonds.'**
+  String inCallGrace(String time);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

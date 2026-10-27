@@ -242,6 +242,12 @@ sealed class CallEvent {
       'call.accepted' => CallAccepted(id),
       'call.ended' => CallEnded(id, CallEndReason.parse(j.raw['reason'])),
       'moderation.warning' => ModerationWarning(id, ModerationLevel.parse(j.raw['level'])),
+      'call.billing' => CallBilling(
+        id,
+        balance: j.integer('balance'),
+        minutesLeft: j.integer('minutes_left'),
+        graceSeconds: j.raw['grace_seconds'] == null ? null : j.integer('grace_seconds'),
+      ),
       _ => null,
     };
   }
@@ -271,6 +277,22 @@ class ModerationWarning extends CallEvent {
   const ModerationWarning(super.callId, this.level);
 
   final ModerationLevel level;
+}
+
+/// The caller's balance during a call (`call.billing`, sent when it changes and every minute).
+class CallBilling extends CallEvent {
+  const CallBilling(super.callId, {required this.balance, required this.minutesLeft, this.graceSeconds});
+
+  final int balance;
+
+  /// Whole minutes left at the current rate (22's "about 1 minute left").
+  final int minutesLeft;
+
+  /// Set once the balance is 0: seconds before the server ends the call (19/20 countdown).
+  final int? graceSeconds;
+
+  /// The low-balance banner shows from 2 minutes left.
+  bool get low => graceSeconds != null || minutesLeft <= 2;
 }
 
 /// Who reads a call summary (`GET /v1/calls/:id/summary`).

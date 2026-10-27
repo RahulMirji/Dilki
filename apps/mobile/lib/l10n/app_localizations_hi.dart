@@ -2512,4 +2512,135 @@ class AppLocalizationsHi extends AppLocalizations {
   String txRowLabel(String title, String amount, String time) {
     return '$title, $amount diamonds, $time';
   }
+
+  @override
+  String get lowBalanceRunningLow => 'Running low on diamonds.';
+
+  @override
+  String get lowBalanceAdd => 'Add';
+
+  @override
+  String lowBalanceGrace(String time) {
+    return 'Balance is 0. Your call ends in $time unless you add diamonds.';
+  }
+
+  @override
+  String get lowBalanceTitle => 'Add diamonds to keep talking';
+
+  @override
+  String lowBalanceMinutesLeft(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'You have about $minutes minutes left.',
+      one: 'You have about 1 minute left.',
+      zero: 'You have less than a minute left.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lowBalanceFailed => 'That payment didn\'t go through. Try again.';
+
+  @override
+  String get lowBalanceSeeAll => 'See all bundles';
+
+  @override
+  String lowBalanceAdded(String diamonds) {
+    return '+$diamonds diamonds added';
+  }
+
+  @override
+  String get inCallSafety => 'Safety';
+
+  @override
+  String get inCallStopVideo => 'Stop Video';
+
+  @override
+  String get inCallStartVideo => 'Start Video';
+
+  @override
+  String get inCallChat => 'Chat';
+
+  @override
+  String get inCallFlip => 'Flip';
+
+  @override
+  String get inCallSpeaker => 'Speaker';
+
+  @override
+  String inCallRemoteCameraOff(String name) {
+    return '$name turned off the camera';
+  }
+
+  @override
+  String get inCallWeakTitle => 'Your connection is weak. Switch to audio only?';
+
+  @override
+  String get inCallSwitchAudio => 'Switch to audio';
+
+  @override
+  String get inCallKeepVideo => 'Keep video';
+
+  @override
+  String inCallRecording(String name) {
+    return 'Screen recording is on. Please respect $name\'s privacy.';
+  }
+
+  @override
+  String inCallOwnFaceHidden(String name) {
+    return 'We can\'t see your face. $name sees a blurred video until you\'re back in view.';
+  }
+
+  @override
+  String inCallFaceHiddenTitle(String name) {
+    return '$name\'s face isn\'t visible';
+  }
+
+  @override
+  String inCallFaceHiddenBody(String name) {
+    return 'The video is blurred until $name is back in view.';
+  }
+
+  @override
+  String get inCallStaySafe => 'Stay safe';
+
+  @override
+  String get inCallReportBlock => 'Report or block';
+
+  @override
+  String get inCallSafetyTips => 'Safety tips';
+
+  @override
+  String inCallChatWith(String name) {
+    return 'Chat with $name';
+  }
+
+  @override
+  String get inCallTypeMessage => 'Type a message';
+
+  @override
+  String get inCallSend => 'Send';
+
+  @override
+  String get inCallClose => 'Close';
+
+  @override
+  String inCallHostMuted(String name) {
+    return '$name muted her mic';
+  }
+
+  @override
+  String get inCallBluetooth => 'Bluetooth headset';
+
+  @override
+  String get inCallBrand => 'Frndu';
+
+  @override
+  String get inCallEnding => 'Ending the call…';
+
+  @override
+  String inCallGrace(String time) {
+    return 'Your call will end in $time unless you add diamonds.';
+  }
 }
