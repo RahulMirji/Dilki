@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/host_ops/profile/data/host_media_uploads.dart';
@@ -52,7 +53,7 @@ class HostProfileLoaded extends HostProfileState {
   /// The server refused a rate change with RATE_LOCKED.
   final bool rateLockedError;
 
-  bool get atLimit => greeting.length >= HostProfileRepository.greetingMax;
+  bool get atLimit => greeting.characters.length >= HostProfileRepository.greetingMax;
 
   /// No greeting on the server and an empty box are the same thing.
   bool get greetingDirty => greeting != greetingOf(saved);
@@ -126,8 +127,10 @@ class HostProfileController extends Notifier<HostProfileState> {
   void editGreeting(String value) {
     final s = state;
     if (s is! HostProfileLoaded || s.saving) return;
-    final capped = value.length > HostProfileRepository.greetingMax
-        ? value.substring(0, HostProfileRepository.greetingMax)
+    // Count and cut by what the host sees as characters: an emoji is several UTF-16 code units, and
+    // cutting between them would leave half of it.
+    final capped = value.characters.length > HostProfileRepository.greetingMax
+        ? value.characters.take(HostProfileRepository.greetingMax).toString()
         : value;
     state = s.copyWith(greeting: capped, saveFailed: false, toast: false, rateLockedError: false);
   }

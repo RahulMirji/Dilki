@@ -90,16 +90,25 @@ class _FakePurchases implements StorePurchases {
 }
 
 class _ShellRepo implements ShellRepository {
+  /// How many times the summary (balance, badge, drawer) was read.
+  var reads = 0;
+
+  /// The balance the next read answers with.
+  var balance = 1250;
+
   @override
-  Future<ShellSummary> summary() async => const ShellSummary(
-    nickname: 'Priya',
-    publicId: '4821930',
-    avatarUrl: null,
-    diamondBalance: 1250,
-    availableEarnings: 0,
-    isApprovedHost: false,
-    unreadChats: 0,
-  );
+  Future<ShellSummary> summary() async {
+    reads++;
+    return ShellSummary(
+      nickname: 'Priya',
+      publicId: '4821930',
+      avatarUrl: null,
+      diamondBalance: balance,
+      availableEarnings: 0,
+      isApprovedHost: false,
+      unreadChats: 0,
+    );
+  }
 }
 
 ProviderContainer _container(StoreRepository repo, StorePurchases purchases) {
@@ -199,6 +208,7 @@ void main() {
   testWidgets('pushed store: back pops; a completed purchase opens 48 with the order', (t) async {
     await loadAppFonts();
     final purchases = _FakePurchases();
+    final shell = _ShellRepo();
     final router = GoRouter(
       initialLocation: '/screen/13',
       routes: [
@@ -217,7 +227,7 @@ void main() {
         overrides: [
           storeRepositoryProvider.overrideWithValue(_FakeStore()),
           storePurchasesProvider.overrideWithValue(purchases),
-          shellRepositoryProvider.overrideWithValue(_ShellRepo()),
+          shellRepositoryProvider.overrideWithValue(shell),
           onlineProvider.overrideWith((ref) => Stream.value(true)),
         ],
         child: MaterialApp.router(
@@ -238,5 +248,13 @@ void main() {
     purchases.completer.complete('ORD-9');
     await t.pumpAndSettle();
     expect(find.text('screen 48 {order: ORD-9}'), findsOneWidget);
+
+    // Back from 48 after the purchase: the prices and the shell's balance are read again, so the
+    // header and the side drawer show the new balance and not the old one.
+    final readsBefore = shell.reads;
+    shell.balance = 1800;
+    router.pop();
+    await t.pumpAndSettle();
+    expect(shell.reads, greaterThan(readsBefore), reason: 'the shell summary must be refreshed after a purchase');
   });
 }

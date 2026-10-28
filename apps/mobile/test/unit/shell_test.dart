@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/shell/app_shell.dart';
 import 'package:frndu_mobile/features/shell/app_shell_view.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
 import 'package:frndu_mobile/features/shell/shell_controller.dart';
@@ -13,6 +14,7 @@ import 'package:frndu_mobile/features/shell/shell_tab.dart';
 import 'package:frndu_mobile/features/shell/side_drawer_view.dart';
 import 'package:frndu_mobile/l10n/app_localizations_en.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:go_router/go_router.dart';
 
 final _json = <String, Object?>{
   'nickname': 'Aarav',
@@ -151,5 +153,77 @@ void main() {
     await t.pump();
     await t.tap(find.text('Wallet'));
     expect(tapped, ShellTab.wallet);
+  });
+
+  group('AppShell leave guard', () {
+    Future<(GoRouter, _FakeRepo)> pumpShell(WidgetTester t, {Future<bool> Function()? confirmLeave}) async {
+      final repo = _FakeRepo()..results.add(() => ShellSummary.fromJson(Json(_json)));
+      final router = GoRouter(
+        initialLocation: '/screen/13',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (_, state) => switch (state.pathParameters['id']) {
+              '13' => AppShell(tab: ShellTab.explore, confirmLeave: confirmLeave, child: const SizedBox.expand()),
+              final id => Text('screen $id'),
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [shellRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp.router(routerConfig: router, localizationsDelegates: appLocalizationsDelegates),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+      return (router, repo);
+    }
+
+    testWidgets('a tab tap goes straight through when the tab has nothing to protect', (t) async {
+      await pumpShell(t);
+      await t.tap(find.text('Wallet'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 30'), findsOneWidget);
+    });
+
+    testWidgets('a tab tap asks first, and stays when the answer is no', (t) async {
+      var asked = 0;
+      await pumpShell(
+        t,
+        confirmLeave: () async {
+          asked++;
+          return false;
+        },
+      );
+      await t.tap(find.text('Wallet'));
+      await t.pumpAndSettle();
+      expect(asked, 1);
+      expect(find.text('screen 30'), findsNothing);
+      expect(find.byType(FrnduBottomNav), findsOneWidget);
+    });
+
+    testWidgets('a tab tap leaves when the answer is yes', (t) async {
+      await pumpShell(t, confirmLeave: () async => true);
+      await t.tap(find.text('Wallet'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 30'), findsOneWidget);
+    });
+
+    testWidgets('tapping the tab you are on never asks', (t) async {
+      var asked = 0;
+      await pumpShell(
+        t,
+        confirmLeave: () async {
+          asked++;
+          return true;
+        },
+      );
+      await t.tap(find.text('Explore'));
+      await t.pumpAndSettle();
+      expect(asked, 0);
+    });
   });
 }

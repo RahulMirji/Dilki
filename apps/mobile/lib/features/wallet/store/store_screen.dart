@@ -39,8 +39,12 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
     switch (outcome) {
       case PurchaseCompleted(:final orderId):
         await context.pushScreen<String>('48', params: {'order': orderId});
-        // Back from 48 (done or "Try again"): reload so the balance is current.
-        if (mounted) unawaited(_ctrl.load());
+        // Back from 48 (done or "Try again"): reload the prices and the balance, here and in the
+        // shell (the side drawer and the bar read it), so neither shows the old one.
+        if (mounted) {
+          unawaited(_ctrl.load());
+          unawaited(ref.read(shellControllerProvider.notifier).refresh());
+        }
       case PurchaseFailed():
         _toast(AppLocalizations.of(context).storePurchaseFailed);
       case null:

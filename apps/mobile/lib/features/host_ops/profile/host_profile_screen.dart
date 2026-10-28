@@ -190,7 +190,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         onRate: ({required bool video, required int perMinute}) => _ctrl.setRate(video: video, perMinute: perMinute),
         onEditLanguages: () => unawaited(_editLanguages()),
         onAccount: () => unawaited(context.pushScreen<void>('40')),
-        onSwitchUser: () => context.goScreen('13'),
+        onSwitchUser: () => unawaited(_switchToUser()),
         onSave: () => unawaited(_ctrl.save()),
         onDialogSave: null,
         onDialogDiscard: null,
@@ -208,11 +208,17 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         value: SystemUiOverlayStyle.dark,
         child: AppShell(
           tab: ShellTab.hostProfile,
+          // Another tab, or Switch to User view, would drop the edits: ask first.
+          confirmLeave: _confirmLeave,
           overlay: body is HostProfileView ? body.overlay(context) : null,
           child: body,
         ),
       ),
     );
+  }
+
+  Future<void> _switchToUser() async {
+    if (await _confirmLeave() && mounted) context.goScreen('13');
   }
 
   Future<void> _leaveAfterCheck() async {

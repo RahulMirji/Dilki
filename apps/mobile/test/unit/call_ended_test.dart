@@ -10,6 +10,7 @@ import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
 import 'package:frndu_mobile/features/calls/ended/call_ended_controller.dart';
 import 'package:frndu_mobile/features/calls/ended/call_ended_screen.dart';
+import 'package:frndu_mobile/features/calls/ended/pending_ratings.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
@@ -225,27 +226,73 @@ void main() {
       expect(container.read(callEndedControllerProvider('CALL-1')), isA<CallEndedLoaded>());
     });
 
-    test('offline queuing: queues payload when offline and banner is shown', () async {
+    test('offline: the rating goes to the app queue, the screen leaves, and it is sent when back online', () async {
       final repo = _FakeEndedCalls(summary: _testSummary());
+      final online = StreamController<bool>();
+      addTearDown(online.close);
       final container = ProviderContainer(
         overrides: [
           callsRepositoryProvider.overrideWithValue(repo),
-          onlineProvider.overrideWith((ref) => Stream.value(false)),
+          onlineProvider.overrideWith((ref) => online.stream),
         ],
       );
       addTearDown(container.dispose);
+      container.listen(pendingRatingsProvider, (_, _) {});
+      final sub = container.listen(callEndedControllerProvider('CALL-1'), (_, _) {});
+      online.add(false);
+      await pumpEventQueue();
 
-      container.listen(callEndedControllerProvider('CALL-1'), (_, _) {});
-      await Future<void>.delayed(Duration.zero);
-
-      final ctrl = container.read(callEndedControllerProvider('CALL-1').notifier);
-      ctrl.setRating(4);
+      final ctrl = container.read(callEndedControllerProvider('CALL-1').notifier)..setRating(4);
       await ctrl.submit('');
-
       final state = container.read(callEndedControllerProvider('CALL-1')) as CallEndedLoaded;
+      expect(state.done, isTrue);
       expect(state.banner, EndedBannerKind.offline);
-      expect(state.queued, isNotNull);
+      expect(container.read(pendingRatingsProvider).keys, ['CALL-1']);
       expect(repo.log.where((l) => l.startsWith('rate')), isEmpty);
+
+      // The user left: the screen's controller is gone, the queue is not.
+      sub.close();
+      await pumpEventQueue();
+      online.add(true);
+      await pumpEventQueue();
+      expect(repo.log.where((l) => l.startsWith('rate')), ['rate CALL-1 4 stars [] null']);
+      expect(container.read(pendingRatingsProvider), isEmpty);
+    });
+
+    test('a rating that fails on the connection stays queued; a refusal drops it', () async {
+      final repo = _FakeEndedCalls(summary: _testSummary())..rateFailure = const NetworkFailure();
+      final container = ProviderContainer(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(repo),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(pendingRatingsProvider, (_, _) {});
+      final queue = container.read(pendingRatingsProvider.notifier)..queue('CALL-1', const CallRating(stars: 5));
+      await queue.flush();
+      expect(container.read(pendingRatingsProvider).keys, ['CALL-1']);
+      repo.rateFailure = const ApiFailure(status: 400, code: 'VALIDATION_FAILED');
+      await queue.flush();
+      expect(container.read(pendingRatingsProvider), isEmpty);
+    });
+
+    test('a dropped connection while sending also hands the rating to the queue', () async {
+      final repo = _FakeEndedCalls(summary: _testSummary())..rateFailure = const NetworkFailure();
+      final container = ProviderContainer(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(repo),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(pendingRatingsProvider, (_, _) {});
+      container.listen(callEndedControllerProvider('CALL-1'), (_, _) {});
+      await pumpEventQueue();
+      final ctrl = container.read(callEndedControllerProvider('CALL-1').notifier)..setRating(3);
+      await ctrl.submit('ok');
+      expect((container.read(callEndedControllerProvider('CALL-1')) as CallEndedLoaded).done, isTrue);
+      expect(container.read(pendingRatingsProvider).keys, ['CALL-1']);
     });
   });
 

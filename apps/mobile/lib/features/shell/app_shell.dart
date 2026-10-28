@@ -20,10 +20,15 @@ import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 /// is open) and owns the 00.1 side drawer: a tab root opens it with [AppShell.openDrawer]
 /// (13 and 24 avatar) and a swipe from the left edge opens it too.
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, required this.tab, required this.child, this.overlay});
+  const AppShell({super.key, required this.tab, required this.child, this.overlay, this.confirmLeave});
 
   final ShellTab tab;
   final Widget child;
+
+  /// Asked before the shell leaves this tab root for another tab or a mode switch (`goScreen`
+  /// replaces the page, so a `PopScope` inside the tab never hears about it). Null: leave at
+  /// once. A tab with unsaved edits asks the user here and answers false to stay.
+  final Future<bool> Function()? confirmLeave;
 
   /// See [AppShellView.overlay].
   final Widget? overlay;
@@ -70,9 +75,16 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     }
   }
 
+  /// Runs [go] unless the tab root asks to stay (unsaved edits the user chose to keep editing).
+  Future<void> _guarded(void Function() go) async {
+    final ask = widget.confirmLeave;
+    if (ask != null && !await ask()) return;
+    if (mounted) go();
+  }
+
   void _onTab(ShellTab tab) {
     if (tab == widget.tab) return;
-    context.goScreen(tab.screenId);
+    unawaited(_guarded(() => context.goScreen(tab.screenId)));
   }
 
   Future<void> _then(void Function() go) async {
@@ -81,7 +93,11 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   }
 
   void _onEntry(DrawerEntry e) => unawaited(
-    _then(() => e.switchesMode ? context.goScreen(e.screenId) : unawaited(context.pushScreen<void>(e.screenId))),
+    _then(
+      () => e.switchesMode
+          ? unawaited(_guarded(() => context.goScreen(e.screenId)))
+          : unawaited(context.pushScreen<void>(e.screenId)),
+    ),
   );
 
   Future<void> _onCopy(String id) async {

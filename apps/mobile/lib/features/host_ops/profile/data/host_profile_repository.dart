@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
@@ -104,7 +105,7 @@ class HostProfile {
 
   factory HostProfile.fromJson(Json j) {
     final greeting = j.strOrNull('greeting');
-    if (greeting != null && greeting.length > HostProfileRepository.greetingMax) {
+    if (greeting != null && greeting.characters.length > HostProfileRepository.greetingMax) {
       throw ContractFailure('"greeting" must be at most ${HostProfileRepository.greetingMax} characters');
     }
     return HostProfile(

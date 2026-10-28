@@ -1,14 +1,23 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/features/host_ops/profile/data/host_profile_repository.dart';
 import 'package:frndu_mobile/features/host_ops/profile/host_profile_controller.dart';
+import 'package:frndu_mobile/features/host_ops/profile/host_profile_screen.dart';
+import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 
-Map<String, Object?> _json({String coverStatus = 'APPROVED', String? greeting = 'Hi there'}) => {
-  'cover': {'url': 'https://x/cover.jpg', 'status': coverStatus},
+import '../support/frame_harness.dart';
+
+Map<String, Object?> _json({String coverStatus = 'APPROVED', String? greeting = 'Hi there', bool cover = true}) => {
+  'cover': {if (cover) 'url': 'https://x/cover.jpg', 'status': cover ? coverStatus : 'NONE'},
   'intro_audio': {'url': 'https://x/a.m4a', 'duration_seconds': 12, 'status': 'APPROVED'},
   'greeting': greeting,
   'languages': ['Hindi', 'English'],
@@ -45,6 +54,19 @@ class _Repo implements HostProfileRepository {
     if (greeting != null) profile = profile.withGreeting(greeting);
     return profile;
   }
+}
+
+class _ShellRepo implements ShellRepository {
+  @override
+  Future<ShellSummary> summary() async => const ShellSummary(
+    nickname: 'Priya',
+    publicId: '4821930',
+    avatarUrl: null,
+    diamondBalance: 0,
+    availableEarnings: 0,
+    isApprovedHost: true,
+    unreadChats: 0,
+  );
 }
 
 ProviderContainer _container(_Repo repo) {
@@ -101,6 +123,29 @@ void main() {
       expect(_loaded(c).voiceRate, 40);
     });
 
+    test('the cap counts and cuts by characters, so an emoji at the limit is never split', () async {
+      final c = _container(_Repo(_profile()));
+      await pumpEventQueue();
+      final ctrl = c.read(hostProfileControllerProvider.notifier);
+      // 119 letters, then a family emoji (one character, eleven UTF-16 code units), then more.
+      const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}';
+      ctrl.editGreeting('${'a' * 119}${family}bbb');
+      final greeting = _loaded(c).greeting;
+      expect(greeting, '${'a' * 119}$family');
+      expect(greeting.characters.length, 120);
+      expect(_loaded(c).atLimit, isTrue);
+      // The same text built of 120 emojis stays whole too.
+      ctrl.editGreeting('\u{1F600}' * 130);
+      expect(_loaded(c).greeting.characters.length, 120);
+      expect(_loaded(c).greeting.runes.every((r) => r == 0x1F600), isTrue);
+    });
+
+    test('a greeting longer than 120 characters from the server is a ContractFailure', () {
+      expect(() => HostProfile.fromJson(Json.of(_json(greeting: 'x' * 121))), throwsA(isA<ContractFailure>()));
+      // 120 emojis are 240 code units but 120 characters: allowed.
+      expect(HostProfile.fromJson(Json.of(_json(greeting: '\u{1F600}' * 120))).greeting, isNotNull);
+    });
+
     test('save sends the changed fields, shows the toast and ignores a second tap', () async {
       final repo = _Repo(_profile())..gate = Completer<void>();
       final c = _container(repo);
@@ -140,6 +185,95 @@ void main() {
       repo.loadFailure = null;
       await c.read(hostProfileControllerProvider.notifier).load();
       expect(c.read(hostProfileControllerProvider), isA<HostProfileLoaded>());
+    });
+  });
+
+  group('HostProfileScreen leave guard', () {
+    Future<void> pumpScreen(WidgetTester t, _Repo repo) async {
+      await loadAppFonts();
+      t.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final router = GoRouter(
+        initialLocation: '/screen/26',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (_, state) => switch (state.pathParameters['id']) {
+              '26' => const HostProfileScreen(),
+              final id => Text('screen $id'),
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            hostProfileRepositoryProvider.overrideWithValue(repo),
+            shellRepositoryProvider.overrideWithValue(_ShellRepo()),
+            onlineProvider.overrideWith((ref) => Stream.value(true)),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('another tab with unsaved edits asks first; Discard leaves, Save keeps the edits and goes', (t) async {
+      final repo = _Repo(HostProfile.fromJson(Json.of(_json(cover: false))));
+      await pumpScreen(t, repo);
+      expect(find.text('My profile'), findsOneWidget);
+      // Edit the greeting.
+      await t.enterText(find.byType(EditableText), 'A new hello');
+      await t.pump();
+
+      await t.tap(find.text('Calls'));
+      await t.pumpAndSettle();
+      expect(find.text('Save your changes?'), findsOneWidget, reason: 'unsaved edits must not be dropped silently');
+      expect(find.text('screen 25'), findsNothing);
+
+      // Save: the edits are sent, then the tab opens.
+      await t.tap(find.widgetWithText(GestureDetector, 'Save').last);
+      await t.pumpAndSettle();
+      expect(repo.changes, [
+        {'greeting': 'A new hello'},
+      ]);
+      expect(find.text('screen 25'), findsOneWidget);
+    });
+
+    testWidgets('Discard goes without saving; a clean profile never asks', (t) async {
+      final repo = _Repo(HostProfile.fromJson(Json.of(_json(cover: false))));
+      await pumpScreen(t, repo);
+      await t.tap(find.text('Calls'));
+      await t.pumpAndSettle();
+      expect(find.text('Save your changes?'), findsNothing);
+      expect(find.text('screen 25'), findsOneWidget);
+    });
+
+    testWidgets('Switch to User view with edits asks too, and Discard drops them', (t) async {
+      final repo = _Repo(HostProfile.fromJson(Json.of(_json(cover: false))));
+      await pumpScreen(t, repo);
+      await t.enterText(find.byType(EditableText), 'Changed');
+      await t.pump();
+      // The caret of the focused field blinks forever, so settle with bounded pumps and drop the focus.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pump(const Duration(milliseconds: 100));
+      await t.ensureVisible(find.text('Switch to User view'));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.text('Switch to User view'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('Save your changes?'), findsOneWidget);
+      await t.tap(find.text('Discard'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('screen 13'), findsOneWidget);
+      expect(repo.changes, isEmpty);
     });
   });
 }
