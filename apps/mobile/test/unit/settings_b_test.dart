@@ -1,17 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:ui' show Tristate;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/config/remote_config.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:frndu_mobile/features/settings/about/about_controller.dart';
+import 'package:frndu_mobile/features/settings/about/about_screen.dart';
+import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
 import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_screen.dart';
@@ -168,6 +173,55 @@ ProviderContainer _prefsContainer(_FakePrefs repo) {
   c.listen(notifPrefsControllerProvider, (_, _) {});
   return c;
 }
+
+// ------------------------------------------------------------------ 63 fixtures
+
+Map<String, Object?> _infoJson({String? latest = '1.0.0'}) => {
+  'latest_version': latest,
+  'company': {'name': 'Frndu Technologies Pvt Ltd'},
+  'grievance_officer': {'email': 'grievance@frndu.app'},
+  'support': {'email': 'support@frndu.app'},
+  'legal': [
+    {'type': 'terms', 'title': 'Terms of Service'},
+    {'type': 'refund', 'title': 'Refund Policy'},
+  ],
+  'licences_url': 'https://frndu.app/legal/open-source',
+};
+
+class _FakeInfo implements AppInfoRepository {
+  _FakeInfo({this.failure});
+
+  AppFailure? failure;
+  String? latest = '1.0.0';
+  var loads = 0;
+
+  @override
+  Future<AppInfo> load() async {
+    loads++;
+    if (failure != null) throw failure!;
+    return AppInfo.fromJson(Json.of(_infoJson(latest: latest)));
+  }
+}
+
+ProviderContainer _aboutContainer(_FakeInfo repo, {String version = '1.0.0'}) {
+  final c = ProviderContainer(
+    overrides: [appInfoRepositoryProvider.overrideWithValue(repo), appVersionProvider.overrideWithValue(version)],
+  );
+  addTearDown(c.dispose);
+  c.listen(aboutControllerProvider, (_, _) {});
+  return c;
+}
+
+RemoteConfig _config({bool store = true}) => RemoteConfig.fromJson({
+  'min_supported_version': '1.0.0',
+  'maintenance': {'active': false},
+  'features': <String, Object?>{},
+  'otp': {'length': 6},
+  'links': {
+    if (store) 'store_android': 'https://play.example/frndu',
+    if (store) 'store_ios': 'https://apps.example/frndu',
+  },
+});
 
 void main() {
   // ================================================================ 60
@@ -452,6 +506,200 @@ void main() {
       await t.pumpAndSettle();
       expect(repo.saves.single, isA<QuietHoursChange>());
       expect(find.text('No presence or promotion alerts during these hours.'), findsNothing);
+    });
+  });
+
+  // ================================================================ 63
+  group('AppInfoRemote', () {
+    test('maps company, contacts, legal links and the latest version', () async {
+      final server = _Server(200, _infoJson(latest: '1.1.0'));
+      final info = await AppInfoRemote(_dio(server)).load();
+      expect(server.last!.path, '/app-info');
+      expect(info.companyName, 'Frndu Technologies Pvt Ltd');
+      expect(info.grievanceEmail, 'grievance@frndu.app');
+      expect(info.supportEmail, 'support@frndu.app');
+      expect(info.legal.map((d) => d.type), ['terms', 'refund']);
+      expect(info.legal.last.title, 'Refund Policy');
+      expect(info.latestVersion, '1.1.0');
+      expect(info.licencesUrl, 'https://frndu.app/legal/open-source');
+    });
+
+    test('optional fields may be missing or empty; a relative licences URL is dropped', () async {
+      final body = _infoJson()
+        ..remove('latest_version')
+        ..remove('grievance_officer')
+        ..['support'] = {'email': ''}
+        ..['licences_url'] = '/licences';
+      final info = await AppInfoRemote(_dio(_Server(200, body))).load();
+      expect(info.latestVersion, isNull);
+      expect(info.grievanceEmail, isNull);
+      expect(info.supportEmail, isNull);
+      expect(info.licencesUrl, isNull);
+    });
+
+    test('a missing company, legal list or malformed legal entry is a ContractFailure', () async {
+      for (final body in [
+        _infoJson()..remove('company'),
+        _infoJson()..['company'] = {'name': ' '},
+        _infoJson()..remove('legal'),
+        _infoJson()
+          ..['legal'] = [
+            {'type': 'terms'},
+          ],
+        _infoJson()
+          ..['legal'] = [
+            {'type': '', 'title': 'x'},
+          ],
+        _infoJson()..['latest_version'] = 5,
+      ]) {
+        await expectLater(
+          AppInfoRemote(_dio(_Server(200, body))).load(),
+          throwsA(isA<ContractFailure>()),
+          reason: jsonEncode(body),
+        );
+      }
+    });
+
+    test('a server error becomes an ApiFailure', () async {
+      final server = _Server(500, {
+        'error': {'code': 'SERVER_ERROR', 'message': 'x'},
+      });
+      await expectLater(AppInfoRemote(_dio(server)).load(), throwsA(isA<ApiFailure>()));
+    });
+  });
+
+  group('AboutController', () {
+    test('loads; a failed load can be retried', () async {
+      final repo = _FakeInfo(failure: const NetworkFailure());
+      final c = _aboutContainer(repo);
+      await pumpEventQueue();
+      expect(c.read(aboutControllerProvider), isA<AboutFailed>());
+      repo.failure = null;
+      await c.read(aboutControllerProvider.notifier).load();
+      expect(c.read(aboutControllerProvider), isA<AboutLoaded>());
+    });
+
+    test('update check: newer -> available, same or older or unknown -> latest', () async {
+      final repo = _FakeInfo();
+      final c = _aboutContainer(repo, version: '1.0.0');
+      await pumpEventQueue();
+      final ctrl = c.read(aboutControllerProvider.notifier);
+      repo.latest = '1.1.0';
+      final pending = ctrl.checkForUpdate();
+      expect((c.read(aboutControllerProvider) as AboutLoaded).update, isA<UpdateChecking>());
+      expect(await ctrl.checkForUpdate(), isTrue, reason: 'a second tap while checking is ignored');
+      expect(await pending, isTrue);
+      expect(
+        (c.read(aboutControllerProvider) as AboutLoaded).update,
+        isA<UpdateAvailable>().having((u) => u.version, 'version', '1.1.0'),
+      );
+      expect(repo.loads, 2);
+      for (final latest in ['1.0.0', '0.9.9', null]) {
+        repo.latest = latest;
+        await ctrl.checkForUpdate();
+        expect((c.read(aboutControllerProvider) as AboutLoaded).update, isA<UpdateLatest>(), reason: '$latest');
+      }
+    });
+
+    test('a failed update check brings the button back and keeps the info', () async {
+      final repo = _FakeInfo();
+      final c = _aboutContainer(repo);
+      await pumpEventQueue();
+      repo.failure = const NetworkFailure();
+      expect(await c.read(aboutControllerProvider.notifier).checkForUpdate(), isFalse);
+      final s = c.read(aboutControllerProvider) as AboutLoaded;
+      expect(s.update, isA<UpdateIdle>());
+      expect(s.info.companyName, 'Frndu Technologies Pvt Ltd');
+    });
+  });
+
+  group('63 AboutScreen', () {
+    List<dynamic> overrides(_FakeInfo repo, List<String> opened, {bool store = true}) => [
+      appInfoRepositoryProvider.overrideWithValue(repo),
+      appVersionProvider.overrideWithValue('1.0.0'),
+      appBuildProvider.overrideWith((ref) async => '112'),
+      remoteConfigProvider.overrideWith((ref) async => _config(store: store)),
+      diagnosticIdProvider.overrideWithValue(() async => 'device-123'),
+      aboutOpenLinkProvider.overrideWithValue((link) async => opened.add(link)),
+      onlineProvider.overrideWith((ref) => Stream.value(true)),
+    ];
+
+    testWidgets('shows the API details; legal opens 68 with the type; store and licences links open', (t) async {
+      await _phone(t);
+      final opened = <String>[];
+      final router = _router('63', (_) => const AboutScreen());
+      await _pumpApp(t, router, overrides(_FakeInfo(), opened));
+      unawaited(router.push('/screen/63'));
+      await t.pumpAndSettle();
+      expect(find.text('Version 1.0.0 (build 112)'), findsOneWidget);
+      expect(find.text('Frndu Technologies Pvt Ltd'), findsOneWidget);
+      expect(find.text('grievance@frndu.app'), findsOneWidget);
+
+      await t.tap(find.bySemanticsLabel('Rate Frndu'));
+      await t.tap(find.bySemanticsLabel('Open-source licences'));
+      await t.pump();
+      expect(opened, [
+        defaultTargetPlatform == TargetPlatform.iOS ? 'https://apps.example/frndu' : 'https://play.example/frndu',
+        'https://frndu.app/legal/open-source',
+      ]);
+
+      await t.tap(find.bySemanticsLabel('Refund Policy'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 68 {type: refund}'), findsOneWidget);
+    });
+
+    testWidgets('check for update shows the result; Update opens the store', (t) async {
+      await _phone(t);
+      final opened = <String>[];
+      final repo = _FakeInfo();
+      final router = _router('63', (_) => const AboutScreen());
+      await _pumpApp(t, router, overrides(repo, opened));
+      unawaited(router.push('/screen/63'));
+      await t.pumpAndSettle();
+      repo.latest = '1.1.0';
+      await t.tap(find.bySemanticsLabel('Check for update'));
+      await t.pumpAndSettle();
+      expect(find.text('Update available · 1.1.0'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Update available · 1.1.0'));
+      await t.pump();
+      expect(opened, hasLength(1));
+    });
+
+    testWidgets('copy diagnostic ID puts the install id on the clipboard and shows the toast', (t) async {
+      await _phone(t);
+      String? copied;
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+        return null;
+      });
+      addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      final router = _router('63', (_) => const AboutScreen());
+      await _pumpApp(t, router, overrides(_FakeInfo(), []));
+      unawaited(router.push('/screen/63'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.bySemanticsLabel('Copy diagnostic ID'), 200);
+      await t.tap(find.bySemanticsLabel('Copy diagnostic ID'));
+      await t.pump();
+      await t.pump();
+      expect(copied, 'device-123');
+      expect(find.text('Diagnostic ID copied'), findsOneWidget);
+      await t.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('no store link hides Rate Frndu; a load error has Try again', (t) async {
+      await _phone(t);
+      final repo = _FakeInfo(failure: const NetworkFailure());
+      final router = _router('63', (_) => const AboutScreen());
+      await _pumpApp(t, router, overrides(repo, [], store: false));
+      unawaited(router.push('/screen/63'));
+      await t.pumpAndSettle();
+      expect(find.text("You're offline."), findsOneWidget);
+      expect(find.text('Version 1.0.0 (build 112)'), findsOneWidget, reason: 'the version is local');
+      repo.failure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.text('Frndu Technologies Pvt Ltd'), findsOneWidget);
+      expect(find.text('Rate Frndu'), findsNothing);
     });
   });
 }

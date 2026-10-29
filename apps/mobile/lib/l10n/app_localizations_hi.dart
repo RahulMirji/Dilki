@@ -2872,4 +2872,88 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get notifPrefsRetry => 'Try again';
+
+  @override
+  String get aboutTitle => 'About Frndu';
+
+  @override
+  String get aboutAppName => 'Frndu';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String aboutVersionBuild(String version, String build) {
+    return 'Version $version (build $build)';
+  }
+
+  @override
+  String get aboutCheckUpdate => 'Check for update';
+
+  @override
+  String get aboutChecking => 'Checking for updates';
+
+  @override
+  String aboutUpdateAvailable(String version) {
+    return 'Update available · $version';
+  }
+
+  @override
+  String get aboutLatest => 'You\'re on the latest version';
+
+  @override
+  String get aboutCheckFailed => 'Couldn\'t check for updates. Try again.';
+
+  @override
+  String get aboutSectionLegal => 'Legal';
+
+  @override
+  String get aboutSectionMore => 'More';
+
+  @override
+  String get aboutSectionCompany => 'Company';
+
+  @override
+  String get aboutLicences => 'Open-source licences';
+
+  @override
+  String get aboutRate => 'Rate Frndu';
+
+  @override
+  String get aboutCopyDiagnostic => 'Copy diagnostic ID';
+
+  @override
+  String get aboutDiagnosticCopied => 'Diagnostic ID copied';
+
+  @override
+  String get aboutDiagnosticFailed => 'Couldn\'t copy the diagnostic ID.';
+
+  @override
+  String get aboutCompany => 'Company';
+
+  @override
+  String get aboutGrievance => 'Grievance Officer';
+
+  @override
+  String get aboutSupport => 'Support';
+
+  @override
+  String get aboutLoading => 'Loading app info';
+
+  @override
+  String get aboutErrorTitle => 'We couldn\'t load this page.';
+
+  @override
+  String get aboutErrorBody => 'Try again in a moment.';
+
+  @override
+  String get aboutOfflineTitle => 'You\'re offline.';
+
+  @override
+  String get aboutOfflineBody => 'Check your connection and try again.';
+
+  @override
+  String get aboutRetry => 'Try again';
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/features/settings/about/about_controller.dart';
+import 'package:frndu_mobile/features/settings/about/about_view.dart';
+import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
 import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_view.dart';
@@ -67,6 +70,39 @@ Future<void> _frame(WidgetTester t, String frame, Widget body, {List<Rect> masks
   await expectParity(t, frame, masks: masks);
 }
 
+// ------------------------------------------------------------------ 63 About & App Info
+
+const _info = AppInfo(
+  latestVersion: '1.0.0',
+  companyName: 'Frndu Technologies Pvt Ltd',
+  grievanceEmail: 'grievance@frndu.app',
+  supportEmail: 'support@frndu.app',
+  legal: [
+    LegalLink(type: 'terms', title: 'Terms of Service'),
+    LegalLink(type: 'privacy', title: 'Privacy Policy'),
+    LegalLink(type: 'community_guidelines', title: 'Community Guidelines'),
+    LegalLink(type: 'refund', title: 'Refund Policy'),
+  ],
+  licencesUrl: 'https://frndu.app/legal/open-source',
+);
+
+Widget _about(UpdateCheck update, {String? toast, ScrollController? scroll}) => AboutView(
+  state: AboutLoaded(info: _info, update: update),
+  version: '1.0.0',
+  buildNumber: '112',
+  canRate: true,
+  toast: toast,
+  onBack: () {},
+  onCheckUpdate: () {},
+  onUpdate: () {},
+  onLegal: (_) {},
+  onLicences: () {},
+  onRate: () {},
+  onCopyDiagnostic: () {},
+  onRetry: () {},
+  scrollController: scroll,
+);
+
 void main() {
   group('60 Notification Preferences parity', () {
     testWidgets('Default', (t) => _frame(t, '60_Notification-Preferences_Default', _notif(_userPrefs())));
@@ -107,6 +143,25 @@ void main() {
           ],
         ),
       ),
+    );
+  });
+
+  group('63 About parity', () {
+    testWidgets('Default', (t) => _frame(t, '63_About_Default', _about(const UpdateIdle())));
+    testWidgets('Scrolled', (t) async {
+      final scroll = ScrollController(initialScrollOffset: 330);
+      addTearDown(scroll.dispose);
+      await _frame(t, '63_About_Scrolled', _about(const UpdateIdle(), scroll: scroll));
+    });
+    testWidgets('Checking-Update', (t) => _frame(t, '63_About_Checking-Update', _about(const UpdateChecking())));
+    testWidgets(
+      'Update-Available',
+      (t) => _frame(t, '63_About_Update-Available', _about(const UpdateAvailable('1.1.0'))),
+    );
+    testWidgets('Up-To-Date', (t) => _frame(t, '63_About_Up-To-Date', _about(const UpdateLatest())));
+    testWidgets(
+      'Diagnostic-ID-Copied',
+      (t) => _frame(t, '63_About_Diagnostic-ID-Copied', _about(const UpdateIdle(), toast: 'Diagnostic ID copied')),
     );
   });
 }

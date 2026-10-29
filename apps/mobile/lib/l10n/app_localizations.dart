@@ -5239,6 +5239,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get notifPrefsRetry;
+
+  /// 63 About & App Info: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'About Frndu'**
+  String get aboutTitle;
+
+  /// 63 About & App Info: the app name under the logo (the brand, not translated).
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu'**
+  String get aboutAppName;
+
+  /// 63 About & App Info: the installed version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
+
+  /// 63 About & App Info: the installed version and build number.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} (build {build})'**
+  String aboutVersionBuild(String version, String build);
+
+  /// 63 About & App Info: button under the version.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for update'**
+  String get aboutCheckUpdate;
+
+  /// 63 About & App Info: screen reader label of the spinner while the update check runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates'**
+  String get aboutChecking;
+
+  /// 63 About & App Info: pill when a newer version exists; opens the store.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available · {version}'**
+  String aboutUpdateAvailable(String version);
+
+  /// 63 About & App Info: pill when no newer version exists.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the latest version'**
+  String get aboutLatest;
+
+  /// 63 About & App Info: toast when the update check failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for updates. Try again.'**
+  String get aboutCheckFailed;
+
+  /// 63 About & App Info: section label.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get aboutSectionLegal;
+
+  /// 63 About & App Info: section label.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get aboutSectionMore;
+
+  /// 63 About & App Info: section label.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get aboutSectionCompany;
+
+  /// 63 About & App Info: row opening the open-source licences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get aboutLicences;
+
+  /// 63 About & App Info: row opening the store listing.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate Frndu'**
+  String get aboutRate;
+
+  /// 63 About & App Info: row copying this install's id for support.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostic ID'**
+  String get aboutCopyDiagnostic;
+
+  /// 63 About & App Info: toast after copying.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic ID copied'**
+  String get aboutDiagnosticCopied;
+
+  /// 63 About & App Info: toast when copying failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t copy the diagnostic ID.'**
+  String get aboutDiagnosticFailed;
+
+  /// 63 About & App Info: company card row label (value from the API).
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get aboutCompany;
+
+  /// 63 About & App Info: company card row label (email from the API).
+  ///
+  /// In en, this message translates to:
+  /// **'Grievance Officer'**
+  String get aboutGrievance;
+
+  /// 63 About & App Info: company card row label (email from the API).
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get aboutSupport;
+
+  /// 63 About & App Info: screen reader label of the loading skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading app info'**
+  String get aboutLoading;
+
+  /// 63 About & App Info: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this page.'**
+  String get aboutErrorTitle;
+
+  /// 63 About & App Info: error state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get aboutErrorBody;
+
+  /// 63 About & App Info: offline state title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get aboutOfflineTitle;
+
+  /// 63 About & App Info: offline state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get aboutOfflineBody;
+
+  /// 63 About & App Info: error state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get aboutRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
