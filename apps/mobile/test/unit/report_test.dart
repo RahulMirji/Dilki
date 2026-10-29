@@ -74,7 +74,7 @@ class _FakePicker implements PhotoPicker {
   bool fail = false;
 
   @override
-  Future<Uint8List?> pick(PhotoSource source, {required int maxDimension}) async {
+  Future<Uint8List?> pick(PhotoSource source, {required int maxDimension, bool rearCamera = false}) async {
     if (fail) throw PlatformException(code: 'photo_access_denied');
     return next;
   }

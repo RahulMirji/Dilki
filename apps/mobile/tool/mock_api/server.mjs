@@ -32,6 +32,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { closeAllSockets, handleUpgrade } from './ws.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -514,6 +515,8 @@ async function putMockState(ctx) {
 async function resetMock(ctx) {
   ctx.app.store.reset();
   ctx.app.wrongAttempts.clear();
+  closeAllSockets();
+  for (const mod of loadedModules ?? []) mod.reset?.();
   return json(200, stateView(ctx.app));
 }
 
@@ -886,6 +889,8 @@ export function createMockServer({
       req.socket.destroy();
     });
   });
+  // The app WebSocket (`ws://<host>/ws`, see ws.mjs): chat events for 28.
+  server.on('upgrade', (req, socket) => handleUpgrade(req, socket, log));
 
   return {
     server,
@@ -901,6 +906,7 @@ export function createMockServer({
     },
     stop() {
       return new Promise((resolve) => {
+        closeAllSockets();
         server.close(() => resolve());
         server.closeAllConnections();
       });
@@ -939,7 +945,7 @@ export async function loadModules(dir = MODULES_DIR) {
       SCENARIOS[key] = scenario;
     }
     routes.push(...(mod.routes ?? []));
-    loaded.push({ file, scenarios: mod.scenarios ?? {}, routes: mod.routes ?? [], smoke: mod.smoke });
+    loaded.push({ file, scenarios: mod.scenarios ?? {}, routes: mod.routes ?? [], smoke: mod.smoke, reset: mod.reset });
   }
   loadedModules = loaded;
   return loaded;

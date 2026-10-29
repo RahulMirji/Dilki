@@ -18,7 +18,10 @@ enum UploadPurpose {
   livePhoto('LIVE_PHOTO'),
 
   /// 39 Report Sheet: the optional screenshot attached as evidence.
-  reportScreenshot('REPORT_SCREENSHOT');
+  reportScreenshot('REPORT_SCREENSHOT'),
+
+  /// 51 KYC Status: the identity document photographed again after an unclear one.
+  kycDocument('KYC_DOCUMENT');
 
   const UploadPurpose(this.wire);
 

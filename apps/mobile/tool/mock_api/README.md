@@ -303,6 +303,14 @@ module at startup, the switcher page lists their scenarios, and `smoke.mjs` runs
 Import `../server.mjs` lazily, inside the handlers. A static import at the top of a module is a
 circular top-level-await import and makes `node server.mjs` exit with code 13.
 
+A module may export `reset()`; `POST /__mock/reset` calls it to forget in-memory state and cancel
+timers. The app WebSocket is `ws://<host>/ws` (`ws.mjs`, `architecture.md` §7.4); a module pushes an
+event to every authenticated socket with `publish(type, payload)` from `../ws.mjs`. 28 Chat Conversation
+uses it for `message.new`, `message.delivered`, `message.read` and `chat.typing` (`chat_messages.md`).
+
+`test/unit/mock_contract_test.dart` starts this server and runs the Phase 4 repositories of the app
+against it, so a parser and its mock cannot drift apart. It needs `node` on the PATH or `FRNDU_NODE`.
+
 ```js
 // modules/<area>.mjs
 let lib; // helpers of server.mjs: json, errors, ApiError, applyTransportScenario, sessionWith, ...

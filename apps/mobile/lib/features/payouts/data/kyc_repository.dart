@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
+import 'package:frndu_mobile/shared/data/uploads_api.dart';
 
 T _parse<T extends Enum>(List<T> values, String Function(T) wire, String value, String what) =>
     values.firstWhere((v) => wire(v) == value, orElse: () => throw ContractFailure('unknown $what "$value"'));
@@ -197,19 +199,50 @@ class KycRemote implements KycRepository {
 
 final kycRepositoryProvider = Provider<KycRepository>((ref) => KycRemote(ref.watch(dioProvider)));
 
-/// Captures and uploads an identity document (rejections for an unclear document). The device
-/// side is not built yet, so the default answers [UnexpectedFailure]. Tests fake it.
+/// Captures and uploads an identity document (rejections for an unclear document). Tests fake it.
 abstract interface class KycDocuments {
   /// Captures a document and uploads it. Returns false when the host cancels.
   Future<bool> captureAndUpload();
 }
 
-class UnavailableKycDocuments implements KycDocuments {
-  const UnavailableKycDocuments();
+/// Photographs the document with the back camera, uploads it (purpose `KYC_DOCUMENT`) and sends
+/// it with `POST /host/kyc/documents`. An upload the scan rejected is an [UnexpectedFailure], which
+/// 51 shows as its document toast; network and API errors keep their own failure.
+class CameraKycDocuments implements KycDocuments {
+  CameraKycDocuments({required this.picker, required this.uploader, required this.dio});
+
+  final PhotoPicker picker;
+  final Uploader uploader;
+  final Dio dio;
+
+  /// Long side of the photo: enough to read a PAN card, small enough to upload on mobile data.
+  static const maxDimension = 2000;
 
   @override
-  Future<bool> captureAndUpload() async =>
-      throw const UnexpectedFailure('document capture is not available on this build');
+  Future<bool> captureAndUpload() async {
+    final bytes = await picker.pick(PhotoSource.camera, maxDimension: maxDimension, rearCamera: true);
+    if (bytes == null) return false;
+    try {
+      final upload = await uploader.upload(
+        purpose: UploadPurpose.kycDocument,
+        bytes: bytes,
+        contentType: UploadMediaType.jpeg,
+      );
+      if (upload.state != UploadState.ready) throw const UnexpectedFailure('the document upload was not accepted');
+      await dio.post<Object?>('/host/kyc/documents', data: {'upload_id': upload.uploadId});
+      return true;
+    } on AppFailure {
+      rethrow;
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
 }
 
-final kycDocumentsProvider = Provider<KycDocuments>((ref) => const UnavailableKycDocuments());
+final kycDocumentsProvider = Provider<KycDocuments>(
+  (ref) => CameraKycDocuments(
+    picker: ref.watch(photoPickerProvider),
+    uploader: ref.watch(uploaderProvider),
+    dio: ref.watch(dioProvider),
+  ),
+);

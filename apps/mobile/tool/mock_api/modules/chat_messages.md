@@ -56,6 +56,25 @@ Key `msg_thread` (default `default`): `default`, `empty`, `masked`, `long`, `hin
 Key `msg_send` (default `ok`): `ok`, `masked`, `insufficient_balance`, `host_not_accepting`, `blocked`, `slow`,
 `drop`, `server_error`.
 
+Key `msg_live` (default `on`): `on` pushes the socket events below after each new message; `off` sends none.
+
 Block and unblock follow `blocks_delete` in `safety.md` (`ok`, `slow`, `drop`, `server_error`).
+
+## WebSocket
+
+`ws://<host>/ws` (`architecture.md` §7.4, served by `../ws.mjs`). The first frame is
+`{"type": "auth", "token": "<any token>"}`; the mock answers `auth.ok`, or closes when the first frame
+is anything else. `{"type": "ping"}` answers `pong`. Every event comes in the envelope
+`{"id", "type", "seq", "ts", "payload"}` with `seq` increasing.
+
+| Event | Payload | When (`msg_live=on`, after a send) |
+|---|---|---|
+| `message.delivered` | `{"chat_id", "message_id"}` | 0.6 s |
+| `chat.typing` | `{"chat_id", "typing": true \| false}` | 1 s (true), 2.5 s (false) |
+| `message.new` | `{"chat_id", "message": message}` | 2.5 s: the peer's reply, also stored for REST |
+| `message.read` | `{"chat_id", "message_id"}` | 3 s |
+
+Sockets are hints and REST is the source of truth: the app drops frames it cannot read.
+`POST /__mock/reset` closes every socket and cancels events still to come.
 
 Descriptions are in `chat_messages.mjs`.

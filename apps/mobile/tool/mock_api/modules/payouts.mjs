@@ -3,6 +3,8 @@
  * sample data by design and must never be imported by the app. Contract and scenarios: payouts.md.
  */
 
+import { findUpload } from './uploads.mjs';
+
 // The helpers of server.mjs, loaded by `ready()` at the start of every handler (a static import
 // deadlocks `node server.mjs`, see strikes.mjs).
 let lib;
@@ -50,6 +52,8 @@ export const scenarios = {
       verified: 'GET 200 VERIFIED (51 Verified)',
       rejected_name: 'GET 200 REJECTED with NAME_MISMATCH (51 Rejected-Name-Mismatch)',
       rejected_pan: 'GET 200 REJECTED with INVALID_PAN (51 Rejected-Invalid-PAN)',
+      rejected_document:
+        'GET 200 REJECTED with DOCUMENT_UNCLEAR; POST /documents with a ready KYC_DOCUMENT upload moves it to IN_REVIEW',
       manual_review: 'GET 200 MANUAL_REVIEW after 3 failed checks (51 Manual-Review)',
       contract_error: 'GET 200 with an unknown status (51 error state)',
       slow: 'Waits 3 s, then answers like in_review (51 loading)',
@@ -168,6 +172,12 @@ const KYC = {
     timeline: ['submitted', 'pan_ok', 'bank_fail'],
   },
   rejected_pan: { status: 'REJECTED', reason: 'INVALID_PAN', steps: ['FAILED', 'TODO', 'TODO'], timeline: ['submitted', 'pan_fail'] },
+  rejected_document: {
+    status: 'REJECTED',
+    reason: 'DOCUMENT_UNCLEAR',
+    steps: ['FAILED', 'TODO', 'TODO'],
+    timeline: ['submitted', 'pan_fail'],
+  },
   manual_review: {
     status: 'MANUAL_REVIEW',
     steps: ['DONE', 'FAILED', 'CURRENT'],
@@ -196,7 +206,31 @@ async function kycScenario(ctx) {
 
 /** GET /v1/host/kyc (Bearer auth). */
 async function getKyc(ctx) {
-  return lib.json(200, kycBody(await kycScenario(ctx)));
+  const scenario = await kycScenario(ctx);
+  // After a document was sent under rejected_document, the KYC is back in review.
+  return lib.json(200, kycBody(scenario === 'rejected_document' && documentSent ? 'in_review' : scenario));
+}
+
+// Set by POST /v1/host/kyc/documents; cleared by /__mock/reset.
+let documentSent = false;
+
+export function reset() {
+  documentSent = false;
+}
+
+/** POST /v1/host/kyc/documents {"upload_id"} (Bearer auth): a ready KYC_DOCUMENT upload for 51. */
+async function postKycDocument(ctx) {
+  const scenario = await kycScenario(ctx);
+  const uploadId = lib.bodyObject(ctx.body).upload_id;
+  if (typeof uploadId !== 'string' || uploadId.length === 0) throw lib.errors.badRequest('upload_id is required.');
+  if (KYC[scenario]?.reason !== 'DOCUMENT_UNCLEAR' || documentSent) {
+    throw new lib.ApiError(409, 'KYC_NOT_REJECTED', 'There is nothing to fix right now.');
+  }
+  const upload = findUpload(uploadId);
+  if (!upload || upload.purpose !== 'KYC_DOCUMENT') throw new lib.ApiError(404, 'UPLOAD_NOT_FOUND', 'No such upload.');
+  if (upload.status !== 'READY') throw new lib.ApiError(409, 'UPLOAD_NOT_READY', 'The document is still being checked.');
+  documentSent = true;
+  return lib.json(200, kycBody('in_review'));
 }
 
 /** POST /v1/host/kyc {"action": "START" | "RESUBMIT"} (Bearer auth): returns the next step to open. */
@@ -220,6 +254,7 @@ export const routes = [
   { method: 'POST', path: '/v1/host/payout-method', keys: ['payout_method'], handler: saveMethod },
   { method: 'GET', path: '/v1/host/kyc', keys: ['payout_kyc'], handler: getKyc },
   { method: 'POST', path: '/v1/host/kyc', keys: ['payout_kyc'], handler: postKyc },
+  { method: 'POST', path: '/v1/host/kyc/documents', keys: ['payout_kyc', 'uploads'], handler: postKycDocument },
 ];
 
 export async function smoke(t) {
@@ -328,5 +363,27 @@ export async function smoke(t) {
     t.assertError(await post('START'), 409, 'KYC_ALREADY_STARTED');
     await t.setState({ payout_kyc: 'server_error' });
     t.assertError(await t.call('GET', '/v1/host/kyc', auth), 500, 'SERVER_ERROR');
+  });
+  await t.check('payout_kyc=rejected_document: a ready KYC_DOCUMENT upload moves 51 to IN_REVIEW', async () => {
+    await t.resetMock();
+    await t.setState({ payout_kyc: 'rejected_document' });
+    const before = (await t.call('GET', '/v1/host/kyc', auth)).json;
+    assert.deepEqual([before.status, before.reason], ['REJECTED', 'DOCUMENT_UNCLEAR']);
+    const send = (uploadId) => t.call('POST', '/v1/host/kyc/documents', { ...auth, body: { upload_id: uploadId } });
+    t.assertError(await send(''), 400, 'BAD_REQUEST');
+    t.assertError(await send('upl_0000000000000000'), 404, 'UPLOAD_NOT_FOUND');
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
+    const sign = { purpose: 'KYC_DOCUMENT', content_type: 'image/jpeg', size: jpeg.length };
+    const ticket = (await t.call('POST', '/v1/uploads/sign', { ...auth, body: sign })).json;
+    const url = new URL(ticket.url);
+    await t.call('PUT', url.pathname + url.search, { rawBody: jpeg, headers: { 'Content-Type': 'image/jpeg' } });
+    await t.call('POST', `/v1/uploads/${ticket.upload_id}/complete`, auth);
+    t.assertError(await send(ticket.upload_id), 409, 'UPLOAD_NOT_READY');
+    await t.sleep(1300);
+    const sent = await send(ticket.upload_id);
+    assert.equal(sent.status, 200, sent.text);
+    assert.equal(sent.json.status, 'IN_REVIEW');
+    assert.equal((await t.call('GET', '/v1/host/kyc', auth)).json.status, 'IN_REVIEW');
+    t.assertError(await send(ticket.upload_id), 409, 'KYC_NOT_REJECTED');
   });
 }

@@ -799,10 +799,6 @@ void main() {
       server.body = {'next': 'SELFIE'};
       await expectLater(KycRemote(_dio(server)).act(KycAction.start), throwsA(isA<ContractFailure>()));
     });
-
-    test('document capture is unavailable by default', () async {
-      await expectLater(const UnavailableKycDocuments().captureAndUpload(), throwsA(isA<UnexpectedFailure>()));
-    });
   });
 
   group('KycController', () {

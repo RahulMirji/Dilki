@@ -145,7 +145,7 @@ ProviderContainer _container(_FakeRepo repo, {StreamController<bool>? online, Ch
     overrides: [
       conversationRepositoryProvider.overrideWithValue(repo),
       onlineProvider.overrideWith((ref) => online?.stream ?? Stream.value(true)),
-      if (events != null) chatEventsProvider.overrideWithValue(events),
+      chatEventsProvider.overrideWithValue(events ?? const NoChatEvents()),
       clockProvider.overrideWithValue(() => DateTime.utc(2026, 10, 20, 10)),
     ],
   );

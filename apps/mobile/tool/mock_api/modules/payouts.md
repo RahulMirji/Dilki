@@ -16,6 +16,7 @@ All need `Authorization: Bearer <any token>` (`401 AUTH_UNAUTHENTICATED` without
 | `POST /v1/host/payout-method` | `{"type": "UPI" or "BANK", "holder_name", "pan", "upi_id"}` or `{..., "account_number", "ifsc"}` | `200` `{"method": method, "kyc_status": "IN_REVIEW"}` |
 | `GET /v1/host/kyc` | none | `200` KYC object |
 | `POST /v1/host/kyc` | `{"action": "START" or "RESUBMIT"}` | `200` `{"next": "PAYOUT_METHOD"}`: the app opens 33 |
+| `POST /v1/host/kyc/documents` | `{"upload_id": string}`, a `READY` upload of purpose `KYC_DOCUMENT` | `200` KYC object, now `IN_REVIEW`; `404 UPLOAD_NOT_FOUND`, `409 UPLOAD_NOT_READY` (still scanning), `409 KYC_NOT_REJECTED` (no document was asked for) |
 
 ### Wallet object
 
@@ -101,6 +102,7 @@ for `RESUBMIT` when nothing was rejected; `400 BAD_REQUEST` for another action.
 | | `rejected_name` | REJECTED, NAME_MISMATCH (51 Rejected-Name-Mismatch) |
 | | `rejected_pan` | REJECTED, INVALID_PAN (51 Rejected-Invalid-PAN) |
 | | `manual_review` | MANUAL_REVIEW (51 Manual-Review) |
+| | `rejected_document` | REJECTED, DOCUMENT_UNCLEAR (no frame; the 51 rejected layout with the document copy). Re-upload sends a `KYC_DOCUMENT` upload to `POST /v1/host/kyc/documents`, then the status is IN_REVIEW until `/__mock/reset` |
 | | `contract_error` | Unknown status (51 error state) |
 | | `slow` | Waits 3 s, then like `in_review` (51 loading) |
 | | `drop` | Closes the connection (51 error state) |

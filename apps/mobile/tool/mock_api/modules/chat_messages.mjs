@@ -3,6 +3,8 @@
  * imported by the app. Contract and scenarios: chat_messages.md.
  */
 
+import { publish } from '../ws.mjs';
+
 let lib;
 const ready = async () => {
   lib ??= await import('../server.mjs');
@@ -22,7 +24,7 @@ export const scenarios = {
       balance_low: '200 like quota_used with balance 2 (28 Balance-Too-Low)',
       request_pending: '200, one sent message and state REQUEST_PENDING (28 Request-Pending)',
       host_not_accepting: '200 like default with state HOST_NOT_ACCEPTING (28 Host-Not-Accepting)',
-      blocked: '200 like default with state BLOCKED and a block id (28 Blocked-User)',
+      blocked: '200 like default with state BLOCKED (28 Blocked-User)',
       host_view: '200, the host side: peer Rohan_K, viewer_role HOST, no quota (28 Host-View)',
       paged: '200, two pages: the newest five, then two older from yesterday',
       contract_error: '200 with a message without created_at (28 load error)',
@@ -43,6 +45,14 @@ export const scenarios = {
       slow: 'Waits 3 s, then answers like ok (28 Sending)',
       drop: 'Closes the connection without a response (28 Failed, or queued while offline)',
       server_error: '500 SERVER_ERROR (28 Failed)',
+    },
+  },
+  msg_live: {
+    endpoint: 'WebSocket /ws (message.new, message.delivered, message.read, chat.typing)',
+    default: 'on',
+    values: {
+      on: 'After each send: delivered at 0.6 s, the peer types at 1 s, replies at 2.5 s, reads at 3 s',
+      off: 'No socket events; the thread changes only when it is reloaded',
     },
   },
 };
@@ -97,6 +107,9 @@ let muted = new Set();
 let cleared = new Set();
 let stateFor = null;
 
+// Socket events still to come from msg_live (cancelled when the mock resets).
+const pendingLive = new Set();
+
 function freshFor(scenario) {
   if (stateFor !== scenario) {
     sent = new Map();
@@ -104,6 +117,14 @@ function freshFor(scenario) {
     cleared = new Set();
     stateFor = scenario;
   }
+}
+
+/** Called by POST /__mock/reset: forgets this run's messages and cancels pending socket events. */
+export function reset() {
+  for (const timer of pendingLive) clearTimeout(timer);
+  pendingLive.clear();
+  stateFor = null;
+  freshFor(undefined);
 }
 
 function chatBody(id, scenario) {
@@ -183,8 +204,43 @@ async function sendMessage(ctx) {
       masked,
     };
     sent.set(id, [...own, message]);
+    if (ctx.app.store.get().msg_live === 'on') liveReply(id, message, thread);
   }
   return lib.json(201, { message, chat: chatBody(id, thread) });
+}
+
+/**
+ * msg_live=on: what the gateway would push after a send, over the mock WebSocket (ws.mjs):
+ * delivered after 0.6 s, the peer types at 1 s, replies at 2.5 s, and reads the message at 3 s.
+ * The reply is stored, so a reload over REST shows it too.
+ */
+function liveReply(chatId, message, thread) {
+  const peerName = thread === 'host_view' ? 'Rohan_K' : 'Priya';
+  const later = (ms, fn) => {
+    const timer = setTimeout(() => {
+      pendingLive.delete(timer);
+      fn();
+    }, ms).unref();
+    pendingLive.add(timer);
+  };
+  later(600, () => publish('message.delivered', { chat_id: chatId, message_id: message.id }));
+  later(1000, () => publish('chat.typing', { chat_id: chatId, typing: true }));
+  later(2500, () => {
+    const own = sent.get(chatId) ?? [];
+    const reply = {
+      id: `M-R${own.length + 1}`,
+      client_msg_id: null,
+      from_me: false,
+      text: `${peerName} here, got your message!`,
+      created_at: new Date().toISOString(),
+      status: 'READ',
+      masked: false,
+    };
+    sent.set(chatId, [...own, reply]);
+    publish('chat.typing', { chat_id: chatId, typing: false });
+    publish('message.new', { chat_id: chatId, message: reply });
+  });
+  later(3000, () => publish('message.read', { chat_id: chatId, message_id: message.id }));
 }
 
 /** PATCH /v1/chats/:id {mute} or {clear: true} (Bearer auth). */
@@ -315,6 +371,38 @@ export async function smoke(t) {
     assert.equal(res.status, 201, res.text);
     assert.equal((await t.call('DELETE', '/v1/blocks/H-1', auth)).status, 204);
     t.assertError(await t.call('POST', '/v1/blocks', { ...auth, body: {} }), 400, 'BAD_REQUEST');
+  });
+  await t.check('msg_live=on: /ws auth.ok, then delivered, typing, the reply and read after a send', async () => {
+    await t.resetMock();
+    const ws = new WebSocket(t.server.base.replace('http', 'ws') + '/ws');
+    const got = [];
+    ws.onmessage = (e) => got.push(JSON.parse(e.data));
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve;
+      ws.onerror = reject;
+    });
+    ws.send(JSON.stringify({ type: 'auth', token: 'mock-access-smoke' }));
+    await t.sleep(150);
+    assert.equal(got[0]?.type, 'auth.ok');
+    const sentRes = await t.call('POST', path, { ...auth, body: { client_msg_id: 'live-1', text: 'Hi there' } });
+    const id = sentRes.json.message.id;
+    await t.sleep(3300);
+    ws.close();
+    const types = got.map((e) => e.type);
+    assert.deepEqual(types, ['auth.ok', 'message.delivered', 'chat.typing', 'chat.typing', 'message.new', 'message.read']);
+    assert.ok(got.every((e, i) => i === 0 || e.seq > got[i - 1].seq), 'seq increases');
+    assert.equal(got[1].payload.message_id, id);
+    assert.equal(got[4].payload.chat_id, 'C-1');
+    assert.equal(got[4].payload.message.from_me, false);
+    const reload = await t.call('GET', path, auth);
+    assert.ok(reload.json.items.some((m) => m.id === got[4].payload.message.id), 'the reply is stored');
+  });
+  await t.check('/ws closes a socket whose first frame is not auth', async () => {
+    const ws = new WebSocket(t.server.base.replace('http', 'ws') + '/ws');
+    await new Promise((resolve) => (ws.onopen = resolve));
+    const closed = new Promise((resolve) => (ws.onclose = resolve));
+    ws.send(JSON.stringify({ type: 'ping' }));
+    await Promise.race([closed, t.sleep(2000).then(() => assert.fail('socket stayed open'))]);
   });
   await t.check('chat messages without a token -> 401', async () => {
     await t.resetMock();

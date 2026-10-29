@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/chat/conversation/data/chat_socket.dart';
 import 'package:frndu_mobile/features/chat/conversation/data/conversation_models.dart';
 import 'package:uuid/uuid.dart';
 
@@ -125,4 +126,5 @@ final conversationRepositoryProvider = Provider<ConversationRepository>(
   (ref) => ConversationRemote(ref.watch(dioProvider)),
 );
 
-final chatEventsProvider = Provider<ChatEvents>((ref) => const NoChatEvents());
+/// The app WebSocket (`chat_socket.dart`). Tests override it with a [ChatEventBus].
+final chatEventsProvider = Provider<ChatEvents>((ref) => ref.watch(socketChatEventsProvider));

@@ -22,7 +22,7 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // largest object the signed URL acce
 const SIGNED_URL_TTL = 600; // seconds (`expires_in`)
 const PROCESSING_MS = 1200; // how long the moderation scan takes before READY or REJECTED
 const KEEP_UPLOADS = 50; // older uploads are forgotten so the mock never grows without bound
-const PURPOSES = new Set(['AVATAR', 'LIVE_PHOTO', 'REPORT_SCREENSHOT']);
+const PURPOSES = new Set(['AVATAR', 'LIVE_PHOTO', 'REPORT_SCREENSHOT', 'KYC_DOCUMENT']);
 const CONTENT_TYPES = new Set(['image/jpeg']);
 
 /** upload_id -> { purpose, contentType, size, bytes, completedAt, outcome } */
@@ -222,6 +222,9 @@ export async function smoke(t) {
   });
   await t.check('POST /v1/uploads/sign accepts REPORT_SCREENSHOT (39)', async () => {
     await signed({ ...signBody, purpose: 'REPORT_SCREENSHOT' });
+  });
+  await t.check('POST /v1/uploads/sign accepts KYC_DOCUMENT (51)', async () => {
+    await signed({ ...signBody, purpose: 'KYC_DOCUMENT' });
   });
   await t.check('POST /v1/uploads/sign validates purpose, content_type, size and the bearer token', async () => {
     const call = (body, token = TOKEN) => t.call('POST', '/v1/uploads/sign', { body, token });
