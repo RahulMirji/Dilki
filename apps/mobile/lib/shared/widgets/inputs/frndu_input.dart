@@ -110,6 +110,7 @@ class FrnduTextInput extends StatelessWidget {
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
+    this.unfocusedDisplay,
   });
 
   final TextEditingController controller;
@@ -126,6 +127,10 @@ class FrnduTextInput extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
 
+  /// What to show instead of the value while the field is not focused (a masked account
+  /// number); null shows the value. Tapping still edits the real value.
+  final String? Function(String value)? unfocusedDisplay;
+
   @override
   Widget build(BuildContext context) {
     final disabled = look == FrnduInputLook.disabled;
@@ -134,6 +139,8 @@ class FrnduTextInput extends StatelessWidget {
       listenable: Listenable.merge([controller, focusNode]),
       builder: (context, _) {
         final empty = controller.text.isEmpty;
+        final display = empty || focusNode.hasFocus ? null : unfocusedDisplay?.call(controller.text);
+        final valueColor = disabled ? AppColors.disabledText : AppColors.navy;
         return FrnduInputBox(
           empty: empty,
           focused: focusNode.hasFocus,
@@ -159,6 +166,16 @@ class FrnduTextInput extends StatelessWidget {
                         IgnorePointer(
                           child: FText(hint, style: AppText.inputHint, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
+                      if (display != null)
+                        IgnorePointer(
+                          child: FText(
+                            display,
+                            style: AppText.input,
+                            color: valueColor,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       // Paint-only shift onto the frame baseline, as FText does (FStyle.paintShift).
                       Transform.translate(
                         offset: Offset(0, AppText.input.paintShift),
@@ -168,7 +185,9 @@ class FrnduTextInput extends StatelessWidget {
                             controller: controller,
                             focusNode: focusNode,
                             enabled: !disabled,
-                            style: AppText.input.textStyle(color: disabled ? AppColors.disabledText : AppColors.navy),
+                            style: AppText.input.textStyle(
+                              color: display == null ? valueColor : valueColor.withValues(alpha: 0),
+                            ),
                             strutStyle: AppText.input.strut,
                             showCursor: false,
                             decoration: const InputDecoration.collapsed(hintText: null),
