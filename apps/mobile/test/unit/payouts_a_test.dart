@@ -11,8 +11,11 @@ import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
+import 'package:frndu_mobile/features/payouts/kyc/kyc_controller.dart';
+import 'package:frndu_mobile/features/payouts/kyc/kyc_screen.dart';
 import 'package:frndu_mobile/features/payouts/setup/payout_setup_controller.dart';
 import 'package:frndu_mobile/features/payouts/setup/payout_setup_screen.dart';
 import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
@@ -141,6 +144,78 @@ ProviderContainer _setupContainer(PayoutMethodRepository repo) {
   final c = ProviderContainer(overrides: [payoutMethodRepositoryProvider.overrideWithValue(repo)]);
   addTearDown(c.dispose);
   c.listen(payoutSetupControllerProvider, (_, _) {});
+  return c;
+}
+
+Map<String, Object?> _kycJson({String status = 'IN_REVIEW', String? reason}) => {
+  'status': status,
+  'reason': reason,
+  'steps': {'identity': 'DONE', 'payout': 'DONE', 'review': 'CURRENT'},
+  'details': {
+    'pan_masked': 'XXXXX1234X',
+    'name': 'Priya Sharma',
+    'payout_method': {'type': 'UPI', 'last4': '1234'},
+  },
+  'timeline': [
+    {'kind': 'SUBMITTED', 'state': 'DONE', 'at': '2026-10-08T10:40:00Z'},
+    {'kind': 'IN_REVIEW', 'state': 'CURRENT', 'at': null},
+  ],
+};
+
+KycInfo _kycInfo(KycStatus status, {KycReason? reason}) => KycInfo(
+  status: status,
+  reason: reason,
+  identity: KycStepState.done,
+  payout: KycStepState.done,
+  review: KycStepState.current,
+  panMasked: 'XXXXX1234X',
+  name: 'Priya Sharma',
+  payoutMethod: null,
+  timeline: const [],
+);
+
+class _FakeKyc implements KycRepository {
+  _FakeKyc(this.info);
+
+  KycInfo info;
+  AppFailure? loadFailure;
+  AppFailure? actFailure;
+  final acts = <KycAction>[];
+  var loads = 0;
+
+  @override
+  Future<KycInfo> status() async {
+    loads++;
+    if (loadFailure != null) throw loadFailure!;
+    return info;
+  }
+
+  @override
+  Future<void> act(KycAction action) async {
+    acts.add(action);
+    if (actFailure != null) throw actFailure!;
+  }
+}
+
+class _FakeDocuments implements KycDocuments {
+  var calls = 0;
+
+  @override
+  Future<bool> captureAndUpload() async {
+    calls++;
+    return true;
+  }
+}
+
+ProviderContainer _kycContainer(KycRepository repo, {KycDocuments? documents}) {
+  final c = ProviderContainer(
+    overrides: [
+      kycRepositoryProvider.overrideWithValue(repo),
+      if (documents != null) kycDocumentsProvider.overrideWithValue(documents),
+    ],
+  );
+  addTearDown(c.dispose);
+  c.listen(kycControllerProvider, (_, _) {});
   return c;
 }
 
@@ -681,6 +756,185 @@ void main() {
       await t.tap(find.text('Try again'));
       await t.pumpAndSettle();
       expect(find.text('Where should we send your money?'), findsOneWidget);
+    });
+  });
+
+  group('KycRemote', () {
+    test('maps status, steps, masked details and the timeline', () async {
+      final server = _Server(200, _kycJson());
+      final k = await KycRemote(_dio(server)).status();
+      expect(server.last!.path, '/host/kyc');
+      expect(k.status, KycStatus.inReview);
+      expect([k.identity, k.payout, k.review], [KycStepState.done, KycStepState.done, KycStepState.current]);
+      expect([k.panMasked, k.name, k.payoutMethod!.last4], ['XXXXX1234X', 'Priya Sharma', '1234']);
+      expect(k.timeline.map((e) => e.kind), [KycEventKind.submitted, KycEventKind.inReview]);
+      expect(k.timeline.last.at, isNull);
+    });
+
+    test('null details are allowed; broken bodies are a ContractFailure', () async {
+      final body = _kycJson(status: 'NOT_STARTED')
+        ..['details'] = {'pan_masked': null, 'name': null, 'payout_method': null}
+        ..['timeline'] = <Object?>[];
+      final k = await KycRemote(_dio(_Server(200, body))).status();
+      expect([k.panMasked, k.name, k.payoutMethod], [null, null, null]);
+      for (final bad in <Map<String, Object?>>[
+        _kycJson(status: 'SOMETHING_ELSE'),
+        _kycJson(status: 'REJECTED'),
+        _kycJson(status: 'REJECTED', reason: 'BAD_LUCK'),
+        _kycJson()..remove('steps'),
+        _kycJson()..['timeline'] = null,
+        _kycJson()
+          ..['timeline'] = [
+            {'kind': 'SUBMITTED', 'state': 'DONE'},
+          ],
+      ]) {
+        await expectLater(KycRemote(_dio(_Server(200, bad))).status(), throwsA(isA<ContractFailure>()));
+      }
+    });
+
+    test('POST sends the action and needs next PAYOUT_METHOD', () async {
+      final server = _Server(200, {'next': 'PAYOUT_METHOD'});
+      await KycRemote(_dio(server)).act(KycAction.resubmit);
+      expect(server.lastBody, {'action': 'RESUBMIT'});
+      server.body = {'next': 'SELFIE'};
+      await expectLater(KycRemote(_dio(server)).act(KycAction.start), throwsA(isA<ContractFailure>()));
+    });
+
+    test('document capture is unavailable by default', () async {
+      await expectLater(const UnavailableKycDocuments().captureAndUpload(), throwsA(isA<UnexpectedFailure>()));
+    });
+  });
+
+  group('KycController', () {
+    test('the action follows the status', () {
+      expect(kycCtaOf(_kycInfo(KycStatus.notStarted)), KycCta.start);
+      expect(kycCtaOf(_kycInfo(KycStatus.rejected, reason: KycReason.invalidPan)), KycCta.resubmit);
+      expect(kycCtaOf(_kycInfo(KycStatus.verified)), KycCta.cashOut);
+      expect(kycCtaOf(_kycInfo(KycStatus.inReview)), KycCta.none);
+      expect(kycCtaOf(_kycInfo(KycStatus.manualReview)), KycCta.none);
+      expect(kycShowsSupport(_kycInfo(KycStatus.verified)), isFalse);
+      expect(kycShowsSupport(_kycInfo(KycStatus.manualReview)), isTrue);
+    });
+
+    test('start posts START and opens 33; a 409 reads the status again', () async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.notStarted));
+      final c = _kycContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(kycControllerProvider.notifier);
+      expect(await ctrl.act(), isA<KycOpenPayout>());
+      expect(repo.acts, [KycAction.start]);
+      repo.actFailure = const ApiFailure(status: 409, code: 'KYC_ALREADY_STARTED');
+      final before = repo.loads;
+      expect(await ctrl.act(), isA<KycStale>());
+      expect(repo.loads, before + 1);
+    });
+
+    test('an unclear document uses the document capture; unavailable is reported', () async {
+      final docs = _FakeDocuments();
+      final repo = _FakeKyc(_kycInfo(KycStatus.rejected, reason: KycReason.documentUnclear));
+      final c = _kycContainer(repo, documents: docs);
+      await pumpEventQueue();
+      expect(await c.read(kycControllerProvider.notifier).act(), isA<KycDocumentSent>());
+      expect([docs.calls, repo.acts.length], [1, 0]);
+
+      final c2 = _kycContainer(_FakeKyc(_kycInfo(KycStatus.rejected, reason: KycReason.documentUnclear)));
+      await pumpEventQueue();
+      expect(await c2.read(kycControllerProvider.notifier).act(), isA<KycDocumentUnavailable>());
+    });
+
+    test('a failed refresh keeps the status; in review has nothing to do', () async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.inReview));
+      final c = _kycContainer(repo);
+      await pumpEventQueue();
+      repo.loadFailure = const NetworkFailure();
+      await c.read(kycControllerProvider.notifier).refresh();
+      expect(c.read(kycControllerProvider), isA<KycLoaded>());
+      expect(await c.read(kycControllerProvider.notifier).act(), isA<KycNothing>());
+      expect(repo.acts, isEmpty);
+    });
+  });
+
+  group('51 screen', () {
+    Future<GoRouter> pump(WidgetTester t, _FakeKyc repo) => _pumpApp(
+      t,
+      initial: '/screen/51',
+      overrides: [kycRepositoryProvider.overrideWithValue(repo)],
+      builder: (id, params) =>
+          id == '51' ? const KycScreen() : Scaffold(body: Text('screen $id ${params['from'] ?? ''}'.trim())),
+    );
+
+    testWidgets('Re-upload details resubmits, opens 33 from 51, and reads again on return', (t) async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.rejected, reason: KycReason.nameMismatch));
+      final router = await pump(t, repo);
+      await t.pumpAndSettle();
+      expect(find.text("The names don't match"), findsOneWidget);
+      await t.tap(find.text('Re-upload details'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 33 51'), findsOneWidget);
+      expect(repo.acts, [KycAction.resubmit]);
+      final before = repo.loads;
+      router.pop(true);
+      await t.pumpAndSettle();
+      expect(repo.loads, before + 1);
+    });
+
+    testWidgets('verified: Request Cash Out opens 34', (t) async {
+      await pump(t, _FakeKyc(_kycInfo(KycStatus.verified)));
+      await t.pumpAndSettle();
+      expect(find.text('You are verified'), findsOneWidget);
+      await t.tap(find.text('Request Cash Out'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 34'), findsOneWidget);
+    });
+
+    testWidgets('a failed start shows a toast and stays', (t) async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.notStarted))..actFailure = const NetworkFailure();
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Complete KYC'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text("We couldn't continue. Try again."), findsOneWidget);
+      expect(find.text('screen 33 51'), findsNothing);
+    });
+
+    testWidgets('a failed load shows Try again, which loads again', (t) async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.inReview))..loadFailure = const NetworkFailure();
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      expect(find.text("We couldn't load your KYC status."), findsOneWidget);
+      repo.loadFailure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.text('We are checking your details'), findsOneWidget);
+    });
+  });
+
+  group('33 to 51', () {
+    testWidgets('opened from 51, a saved method pops back with true', (t) async {
+      final repo = _FakeMethod();
+      Object? popped;
+      final router = await _pumpApp(
+        t,
+        initial: '/screen/32',
+        overrides: [payoutMethodRepositoryProvider.overrideWithValue(repo)],
+        builder: (id, params) => id == '33' ? PayoutSetupScreen(params: params) : Scaffold(body: Text('screen $id')),
+      );
+      await t.pumpAndSettle();
+      unawaited(router.push<Object?>('/screen/33?from=51').then((v) => popped = v));
+      await t.pumpAndSettle();
+      await t.tap(find.text('UPI'));
+      await t.pump();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      await t.enterText(find.bySemanticsLabel('Account holder name'), 'Priya Sharma');
+      await t.enterText(find.bySemanticsLabel('UPI ID'), 'priya@okhdfc');
+      await t.enterText(find.bySemanticsLabel('PAN'), 'ABCDE1234F');
+      await t.pump();
+      await t.tap(find.text('Submit'));
+      await t.pumpAndSettle();
+      expect(popped, true);
+      expect(find.text('screen 32'), findsOneWidget);
     });
   });
 }

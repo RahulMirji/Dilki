@@ -5437,6 +5437,324 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get payoutSetupRetry;
+
+  /// 51: top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'KYC status'**
+  String get kycTitle;
+
+  /// 51: first step of the stepper, PAN check
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get kycStepIdentity;
+
+  /// 51: second step of the stepper, payout account check
+  ///
+  /// In en, this message translates to:
+  /// **'Bank / UPI'**
+  String get kycStepPayout;
+
+  /// 51: third step of the stepper
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get kycStepReview;
+
+  /// 51: screen reader label of one step
+  ///
+  /// In en, this message translates to:
+  /// **'{step}, step {number} of 3, {state}'**
+  String kycStepState(String step, int number, String state);
+
+  /// 51: screen reader state of a step not reached
+  ///
+  /// In en, this message translates to:
+  /// **'not started'**
+  String get kycStepTodo;
+
+  /// 51: screen reader state of the current step
+  ///
+  /// In en, this message translates to:
+  /// **'in progress'**
+  String get kycStepCurrent;
+
+  /// 51: screen reader state of a finished step
+  ///
+  /// In en, this message translates to:
+  /// **'done'**
+  String get kycStepDone;
+
+  /// 51: screen reader state of a failed step
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get kycStepFailed;
+
+  /// 51: status pill
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get kycPillNotStarted;
+
+  /// 51: status pill, also manual review
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get kycPillInReview;
+
+  /// 51: status pill
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get kycPillVerified;
+
+  /// 51: status pill
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get kycPillRejected;
+
+  /// 51: status card title before KYC
+  ///
+  /// In en, this message translates to:
+  /// **'Verify to get paid'**
+  String get kycNotStartedTitle;
+
+  /// 51: status card body before KYC
+  ///
+  /// In en, this message translates to:
+  /// **'We need your PAN and payout details before your first withdrawal.'**
+  String get kycNotStartedBody;
+
+  /// 51: status card title while checks run
+  ///
+  /// In en, this message translates to:
+  /// **'We are checking your details'**
+  String get kycInReviewTitle;
+
+  /// 51: status card body while checks run
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes under 24 hours. We will notify you.'**
+  String get kycInReviewBody;
+
+  /// 51: status card title once verified
+  ///
+  /// In en, this message translates to:
+  /// **'You are verified'**
+  String get kycVerifiedTitle;
+
+  /// 51: status card body once verified
+  ///
+  /// In en, this message translates to:
+  /// **'You can now withdraw your earnings.'**
+  String get kycVerifiedBody;
+
+  /// 51: status card title for manual review
+  ///
+  /// In en, this message translates to:
+  /// **'Our team will review this'**
+  String get kycManualTitle;
+
+  /// 51: status card body for manual review
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic checks failed 3 times. A person will review your details within 48 hours.'**
+  String get kycManualBody;
+
+  /// 51: rejection title, NAME_MISMATCH
+  ///
+  /// In en, this message translates to:
+  /// **'The names don\'t match'**
+  String get kycRejectedNameTitle;
+
+  /// 51: rejection body, NAME_MISMATCH
+  ///
+  /// In en, this message translates to:
+  /// **'The name on your bank account must match the name on your PAN.'**
+  String get kycRejectedNameBody;
+
+  /// 51: rejection title, INVALID_PAN
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t verify your PAN'**
+  String get kycRejectedPanTitle;
+
+  /// 51: rejection body, INVALID_PAN
+  ///
+  /// In en, this message translates to:
+  /// **'The PAN is invalid or inactive. Check it and try again.'**
+  String get kycRejectedPanBody;
+
+  /// 51: rejection title, PENNY_DROP_FAILED
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check your account'**
+  String get kycRejectedBankTitle;
+
+  /// 51: rejection body, PENNY_DROP_FAILED
+  ///
+  /// In en, this message translates to:
+  /// **'A test deposit to your account failed. Check the account number and IFSC.'**
+  String get kycRejectedBankBody;
+
+  /// 51: rejection title, DOCUMENT_UNCLEAR
+  ///
+  /// In en, this message translates to:
+  /// **'Your document wasn\'t clear'**
+  String get kycRejectedDocumentTitle;
+
+  /// 51: rejection body, DOCUMENT_UNCLEAR
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a clear photo of your document where every detail can be read.'**
+  String get kycRejectedDocumentBody;
+
+  /// 51: rejection title, UNDER_18
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or older'**
+  String get kycRejectedAgeTitle;
+
+  /// 51: rejection body, UNDER_18
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts must be adults. Contact support if this is a mistake.'**
+  String get kycRejectedAgeBody;
+
+  /// 51: section title above the masked details
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get kycDetails;
+
+  /// 51: details row label
+  ///
+  /// In en, this message translates to:
+  /// **'PAN'**
+  String get kycDetailPan;
+
+  /// 51: details row label
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get kycDetailName;
+
+  /// 51: details row label
+  ///
+  /// In en, this message translates to:
+  /// **'Payout'**
+  String get kycDetailPayout;
+
+  /// 51: section title above the check history
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get kycTimeline;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'Details submitted'**
+  String get kycEventSubmitted;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'PAN verified'**
+  String get kycEventPanVerified;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'Bank check'**
+  String get kycEventBankCheck;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get kycEventApproved;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get kycEventInReview;
+
+  /// 51: time of a timeline entry happening now
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get kycEventNow;
+
+  /// 51: button that starts KYC
+  ///
+  /// In en, this message translates to:
+  /// **'Complete KYC'**
+  String get kycComplete;
+
+  /// 51: button after a rejection
+  ///
+  /// In en, this message translates to:
+  /// **'Re-upload details'**
+  String get kycReupload;
+
+  /// 51: button once verified, opens cash out
+  ///
+  /// In en, this message translates to:
+  /// **'Request Cash Out'**
+  String get kycCashOut;
+
+  /// 51: link to support
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get kycContactSupport;
+
+  /// 51: toast when starting or resubmitting fails
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t continue. Try again.'**
+  String get kycActionFailed;
+
+  /// 51: toast when the document camera is not available
+  ///
+  /// In en, this message translates to:
+  /// **'Document upload isn\'t available yet. Contact support.'**
+  String get kycDocumentUnavailable;
+
+  /// 51: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get kycOffline;
+
+  /// 51: screen reader label while loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your KYC status'**
+  String get kycLoading;
+
+  /// 51: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your KYC status.'**
+  String get kycFailedTitle;
+
+  /// 51: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get kycFailedBody;
+
+  /// 51: error state button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get kycRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

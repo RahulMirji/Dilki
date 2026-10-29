@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
+import 'package:frndu_mobile/features/payouts/kyc/kyc_controller.dart';
+import 'package:frndu_mobile/features/payouts/kyc/kyc_view.dart';
 import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_view.dart';
@@ -116,6 +119,51 @@ Future<void> _setup33(
 }
 
 const _upiFilled = {PayoutField.name: 'Priya Sharma', PayoutField.upi: 'priya@okhdfc', PayoutField.pan: 'ABCDE1234F'};
+
+// The generator's s51(): times as drawn (local), details XXXXX1234X / Priya Sharma / UPI 1234.
+KycEvent _ev(KycEventKind kind, KycEventState state, DateTime? at) => KycEvent(kind: kind, state: state, at: at);
+final _submitted = _ev(KycEventKind.submitted, KycEventState.done, DateTime(2026, 10, 8, 16, 10));
+final _panOk = _ev(KycEventKind.panVerified, KycEventState.done, DateTime(2026, 10, 8, 16, 12));
+final _panFail = _ev(KycEventKind.panVerified, KycEventState.failed, DateTime(2026, 10, 8, 16, 12));
+final _bankOk = _ev(KycEventKind.bankCheck, KycEventState.done, DateTime(2026, 10, 8, 16, 20));
+final _bankFail = _ev(KycEventKind.bankCheck, KycEventState.failed, DateTime(2026, 10, 8, 16, 20));
+final _approved = _ev(KycEventKind.approved, KycEventState.done, DateTime(2026, 10, 9, 10, 2));
+final _review = _ev(KycEventKind.inReview, KycEventState.current, null);
+
+KycInfo _kyc(KycStatus status, List<KycStepState> steps, List<KycEvent> timeline, {KycReason? reason}) => KycInfo(
+  status: status,
+  reason: reason,
+  identity: steps[0],
+  payout: steps[1],
+  review: steps[2],
+  panMasked: 'XXXXX1234X',
+  name: 'Priya Sharma',
+  payoutMethod: const PayoutMethodSummary(type: PayoutMethodType.upi, last4: '1234'),
+  timeline: timeline,
+);
+
+const _d = KycStepState.done;
+const _c = KycStepState.current;
+const _f = KycStepState.failed;
+const _t = KycStepState.todo;
+
+Future<void> _kyc51(WidgetTester t, String frame, KycInfo info) async {
+  await pumpFrame(
+    t,
+    Scaffold(
+      body: KycView(
+        state: KycLoaded(info),
+        deviceOnline: true,
+        onBack: _noop,
+        onAct: _noop,
+        onCashOut: _noop,
+        onSupport: _noop,
+        onRetry: _noop,
+      ),
+    ),
+  );
+  await expectParity(t, frame);
+}
 
 void main() {
   group('32 Host Earnings Wallet parity', () {
@@ -227,6 +275,53 @@ void main() {
         values: _upiFilled,
         canSubmit: true,
         submitting: true,
+      ),
+    );
+  });
+
+  group('51 KYC Status parity', () {
+    testWidgets(
+      'Not-Started',
+      (t) => _kyc51(t, '51_KYC-Status_Not-Started', _kyc(KycStatus.notStarted, const [_t, _t, _t], const [])),
+    );
+    testWidgets(
+      'In-Review',
+      (t) => _kyc51(
+        t,
+        '51_KYC-Status_In-Review',
+        _kyc(KycStatus.inReview, const [_d, _d, _c], [_submitted, _panOk, _bankOk, _review]),
+      ),
+    );
+    testWidgets(
+      'Verified',
+      (t) => _kyc51(
+        t,
+        '51_KYC-Status_Verified',
+        _kyc(KycStatus.verified, const [_d, _d, _d], [_submitted, _panOk, _bankOk, _approved]),
+      ),
+    );
+    testWidgets(
+      'Rejected-Name-Mismatch',
+      (t) => _kyc51(
+        t,
+        '51_KYC-Status_Rejected-Name-Mismatch',
+        _kyc(KycStatus.rejected, const [_d, _f, _t], [_submitted, _panOk, _bankFail], reason: KycReason.nameMismatch),
+      ),
+    );
+    testWidgets(
+      'Rejected-Invalid-PAN',
+      (t) => _kyc51(
+        t,
+        '51_KYC-Status_Rejected-Invalid-PAN',
+        _kyc(KycStatus.rejected, const [_f, _t, _t], [_submitted, _panFail], reason: KycReason.invalidPan),
+      ),
+    );
+    testWidgets(
+      'Manual-Review',
+      (t) => _kyc51(
+        t,
+        '51_KYC-Status_Manual-Review',
+        _kyc(KycStatus.manualReview, const [_d, _f, _c], [_submitted, _panOk, _bankFail, _review]),
       ),
     );
   });

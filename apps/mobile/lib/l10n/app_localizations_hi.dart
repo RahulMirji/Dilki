@@ -2989,4 +2989,165 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get payoutSetupRetry => 'Try again';
+
+  @override
+  String get kycTitle => 'KYC status';
+
+  @override
+  String get kycStepIdentity => 'Identity';
+
+  @override
+  String get kycStepPayout => 'Bank / UPI';
+
+  @override
+  String get kycStepReview => 'Review';
+
+  @override
+  String kycStepState(String step, int number, String state) {
+    return '$step, step $number of 3, $state';
+  }
+
+  @override
+  String get kycStepTodo => 'not started';
+
+  @override
+  String get kycStepCurrent => 'in progress';
+
+  @override
+  String get kycStepDone => 'done';
+
+  @override
+  String get kycStepFailed => 'failed';
+
+  @override
+  String get kycPillNotStarted => 'Not started';
+
+  @override
+  String get kycPillInReview => 'In review';
+
+  @override
+  String get kycPillVerified => 'Verified';
+
+  @override
+  String get kycPillRejected => 'Rejected';
+
+  @override
+  String get kycNotStartedTitle => 'Verify to get paid';
+
+  @override
+  String get kycNotStartedBody => 'We need your PAN and payout details before your first withdrawal.';
+
+  @override
+  String get kycInReviewTitle => 'We are checking your details';
+
+  @override
+  String get kycInReviewBody => 'This usually takes under 24 hours. We will notify you.';
+
+  @override
+  String get kycVerifiedTitle => 'You are verified';
+
+  @override
+  String get kycVerifiedBody => 'You can now withdraw your earnings.';
+
+  @override
+  String get kycManualTitle => 'Our team will review this';
+
+  @override
+  String get kycManualBody => 'Automatic checks failed 3 times. A person will review your details within 48 hours.';
+
+  @override
+  String get kycRejectedNameTitle => 'The names don\'t match';
+
+  @override
+  String get kycRejectedNameBody => 'The name on your bank account must match the name on your PAN.';
+
+  @override
+  String get kycRejectedPanTitle => 'We couldn\'t verify your PAN';
+
+  @override
+  String get kycRejectedPanBody => 'The PAN is invalid or inactive. Check it and try again.';
+
+  @override
+  String get kycRejectedBankTitle => 'We couldn\'t check your account';
+
+  @override
+  String get kycRejectedBankBody => 'A test deposit to your account failed. Check the account number and IFSC.';
+
+  @override
+  String get kycRejectedDocumentTitle => 'Your document wasn\'t clear';
+
+  @override
+  String get kycRejectedDocumentBody => 'Upload a clear photo of your document where every detail can be read.';
+
+  @override
+  String get kycRejectedAgeTitle => 'You must be 18 or older';
+
+  @override
+  String get kycRejectedAgeBody => 'Hosts must be adults. Contact support if this is a mistake.';
+
+  @override
+  String get kycDetails => 'Your details';
+
+  @override
+  String get kycDetailPan => 'PAN';
+
+  @override
+  String get kycDetailName => 'Name';
+
+  @override
+  String get kycDetailPayout => 'Payout';
+
+  @override
+  String get kycTimeline => 'Timeline';
+
+  @override
+  String get kycEventSubmitted => 'Details submitted';
+
+  @override
+  String get kycEventPanVerified => 'PAN verified';
+
+  @override
+  String get kycEventBankCheck => 'Bank check';
+
+  @override
+  String get kycEventApproved => 'Approved';
+
+  @override
+  String get kycEventInReview => 'In review';
+
+  @override
+  String get kycEventNow => 'Now';
+
+  @override
+  String get kycComplete => 'Complete KYC';
+
+  @override
+  String get kycReupload => 'Re-upload details';
+
+  @override
+  String get kycCashOut => 'Request Cash Out';
+
+  @override
+  String get kycContactSupport => 'Contact support';
+
+  @override
+  String get kycActionFailed => 'We couldn\'t continue. Try again.';
+
+  @override
+  String get kycDocumentUnavailable => 'Document upload isn\'t available yet. Contact support.';
+
+  @override
+  String get kycOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get kycLoading => 'Loading your KYC status';
+
+  @override
+  String get kycFailedTitle => 'We couldn\'t load your KYC status.';
+
+  @override
+  String get kycFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get kycRetry => 'Try again';
 }
