@@ -17,7 +17,7 @@ a response has the shape of `GET /v1/auth/session`.
 | # | Method and path | Request | Success |
 |---|---|---|---|
 | 1 | `POST /v1/users/gender` | `{"gender":"FEMALE"}` or `"MALE"` | `200 {"session":{...}}`: `onboarding_step` `ROLE` for `FEMALE` (05), `PROFILE` for `MALE` (06) |
-| 2 | `GET /v1/users/me` | none | `200 {"gender":"FEMALE"}`; `gender` is `"FEMALE"`, `"MALE"` or `null` while none is saved |
+| 2 | `GET /v1/users/me` | none | `200 {"gender":"FEMALE", ...}`; `gender` is `"FEMALE"`, `"MALE"` or `null` while none is saved. The other fields of the answer (nickname, public ID, photo, date of birth, state, languages) are the 40 / 40.1 profile of `settings.md` (scenario `settings_profile`) |
 | 3 | `POST /v1/users/role` | `{"role":"USER"}` or `"HOST"` | `200 {"session":{...}}`: `onboarding_step` `PROFILE` (06, the host variant for `HOST`), `role` as sent |
 | 4 | `POST /v1/users/permissions` | `{"camera":true,"microphone":false,"notifications":true}` | `200 {"session":{...}}`: `onboarding_step` `DONE` (13, a Phase 2 stub) |
 
