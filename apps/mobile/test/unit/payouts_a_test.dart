@@ -11,7 +11,11 @@ import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
+import 'package:frndu_mobile/features/payouts/setup/payout_setup_controller.dart';
+import 'package:frndu_mobile/features/payouts/setup/payout_setup_screen.dart';
+import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_screen.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
@@ -102,6 +106,42 @@ class _ShellRepo implements ShellRepository {
     isApprovedHost: true,
     unreadChats: 0,
   );
+}
+
+class _FakeMethod implements PayoutMethodRepository {
+  _FakeMethod({this.info = const PayoutMethodInfo(method: null, cooldown: null)});
+
+  PayoutMethodInfo info;
+  AppFailure? loadFailure;
+  AppFailure? saveFailure;
+  final saved = <PayoutMethodDraft>[];
+  var loads = 0;
+  Completer<void>? gate;
+
+  @override
+  Future<PayoutMethodInfo> current() async {
+    loads++;
+    if (loadFailure != null) throw loadFailure!;
+    return info;
+  }
+
+  @override
+  Future<PayoutMethodSummary> save(PayoutMethodDraft draft) async {
+    saved.add(draft);
+    final g = gate;
+    if (g != null) await g.future;
+    if (saveFailure != null) throw saveFailure!;
+    return PayoutMethodSummary(type: draft is BankDraft ? PayoutMethodType.bank : PayoutMethodType.upi, last4: '4521');
+  }
+}
+
+const _upiValues = {PayoutField.name: 'Priya Sharma', PayoutField.upi: 'priya@okhdfc', PayoutField.pan: 'ABCDE1234F'};
+
+ProviderContainer _setupContainer(PayoutMethodRepository repo) {
+  final c = ProviderContainer(overrides: [payoutMethodRepositoryProvider.overrideWithValue(repo)]);
+  addTearDown(c.dispose);
+  c.listen(payoutSetupControllerProvider, (_, _) {});
+  return c;
 }
 
 ProviderContainer _walletContainer(HostWalletRepository repo) {
@@ -347,6 +387,300 @@ void main() {
       await t.tap(find.text('Request Cash Out'));
       await t.pumpAndSettle();
       expect(find.text('screen 34'), findsNothing);
+    });
+  });
+
+  group('PayoutMethodRemote', () {
+    test('GET maps the method and the cooldown', () async {
+      final server = _Server(200, {
+        'method': {'type': 'UPI', 'last4': '1234'},
+        'cooldown': {'changed_at': '2026-10-08T10:00:00Z', 'withdraw_after': '2026-10-15T10:00:00Z'},
+      });
+      final info = await PayoutMethodRemote(_dio(server)).current();
+      expect(server.last!.path, '/host/payout-method');
+      expect(info.method!.last4, '1234');
+      expect(info.cooldown!.withdrawAfter, DateTime.utc(2026, 10, 15, 10));
+    });
+
+    test('null method and cooldown are allowed; missing keys or bad dates are a ContractFailure', () async {
+      final none = await PayoutMethodRemote(_dio(_Server(200, {'method': null, 'cooldown': null}))).current();
+      expect(none.method, isNull);
+      expect(none.cooldown, isNull);
+      for (final body in <Map<String, Object?>>[
+        {'method': null},
+        {'cooldown': null},
+        {
+          'method': null,
+          'cooldown': {'changed_at': 'yesterday', 'withdraw_after': '2026-10-15T10:00:00Z'},
+        },
+        {
+          'method': null,
+          'cooldown': {'changed_at': '2026-10-08T10:00:00Z'},
+        },
+      ]) {
+        await expectLater(PayoutMethodRemote(_dio(_Server(200, body))).current(), throwsA(isA<ContractFailure>()));
+      }
+    });
+
+    test('POST sends the UPI and bank bodies the contract states', () async {
+      final server = _Server(200, {
+        'method': {'type': 'UPI', 'last4': 'riya'},
+        'kyc_status': 'IN_REVIEW',
+      });
+      final m = await PayoutMethodRemote(
+        _dio(server),
+      ).save(const UpiDraft(holderName: 'Priya Sharma', pan: 'ABCDE1234F', upiId: 'priya@okhdfc'));
+      expect(server.last!.method, 'POST');
+      expect(server.lastBody, {
+        'type': 'UPI',
+        'holder_name': 'Priya Sharma',
+        'pan': 'ABCDE1234F',
+        'upi_id': 'priya@okhdfc',
+      });
+      expect(m.last4, 'riya');
+      await PayoutMethodRemote(_dio(server)).save(
+        const BankDraft(
+          holderName: 'Priya Sharma',
+          pan: 'ABCDE1234F',
+          accountNumber: '50100234564521',
+          ifsc: 'HDFC0001234',
+        ),
+      );
+      expect(server.lastBody, {
+        'type': 'BANK',
+        'holder_name': 'Priya Sharma',
+        'pan': 'ABCDE1234F',
+        'account_number': '50100234564521',
+        'ifsc': 'HDFC0001234',
+      });
+    });
+
+    test('a 422 keeps its code for the field mapping', () async {
+      final server = _Server(422, {
+        'error': {'code': 'PAYOUT_PAN_INVALID', 'message': 'x'},
+      });
+      await expectLater(
+        PayoutMethodRemote(
+          _dio(server),
+        ).save(const UpiDraft(holderName: 'Priya Sharma', pan: 'ABCDE1234F', upiId: 'priya@okhdfc')),
+        throwsA(isA<ApiFailure>().having((f) => f.code, 'code', 'PAYOUT_PAN_INVALID')),
+      );
+      expect(payoutFieldOfCode('PAYOUT_IFSC_INVALID'), PayoutField.ifsc);
+      expect(payoutFieldOfCode('SERVER_ERROR'), isNull);
+    });
+  });
+
+  group('payout field rules', () {
+    test('each field follows the contract', () {
+      expect(payoutFieldValid(PayoutField.pan, 'ABCDE1234F'), isTrue);
+      expect(payoutFieldValid(PayoutField.pan, 'ABCD1234'), isFalse);
+      expect(payoutFieldValid(PayoutField.ifsc, 'HDFC0001234'), isTrue);
+      expect(payoutFieldValid(PayoutField.ifsc, 'HDFC1001234'), isFalse);
+      expect(payoutFieldValid(PayoutField.upi, 'priya@okhdfc'), isTrue);
+      expect(payoutFieldValid(PayoutField.upi, 'priya'), isFalse);
+      expect(payoutFieldValid(PayoutField.account, '123456789'), isTrue);
+      expect(payoutFieldValid(PayoutField.account, '12345678'), isFalse);
+      expect(payoutFieldValid(PayoutField.account, '1' * 19), isFalse);
+      expect(payoutFieldValid(PayoutField.name, ' P '), isFalse);
+      expect(payoutFieldValid(PayoutField.name, '  Priya  '), isTrue);
+    });
+
+    test('a draft needs every field of its method, trimmed', () {
+      expect(payoutDraftOf(PayoutMethodType.upi, const {}), isNull);
+      expect(payoutDraftOf(PayoutMethodType.paypal, _upiValues), isNull);
+      final d = payoutDraftOf(PayoutMethodType.upi, {..._upiValues, PayoutField.name: ' Priya Sharma '});
+      expect((d! as UpiDraft).holderName, 'Priya Sharma');
+      expect(payoutDraftOf(PayoutMethodType.bank, _upiValues), isNull);
+    });
+
+    test('the account number is masked to its last four', () {
+      expect(maskAccountNumber('50100234564521'), '•••• •••• 4521');
+      expect(maskAccountNumber('1234'), isNull);
+      expect(maskAccountNumber(''), isNull);
+    });
+  });
+
+  group('PayoutSetupController', () {
+    test('the saved method starts selected; PayPal has no form', () async {
+      final c = _setupContainer(
+        _FakeMethod(
+          info: const PayoutMethodInfo(
+            method: PayoutMethodSummary(type: PayoutMethodType.bank, last4: '4521'),
+            cooldown: null,
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(c.read(payoutSetupControllerProvider).selected, PayoutMethodType.bank);
+      final ctrl = c.read(payoutSetupControllerProvider.notifier)..select(PayoutMethodType.paypal);
+      expect(ctrl.openForm(), isFalse);
+      ctrl.select(PayoutMethodType.upi);
+      expect(ctrl.openForm(), isTrue);
+      expect(c.read(payoutSetupControllerProvider).form, isTrue);
+    });
+
+    test('a server field error marks the field until it is edited', () async {
+      final repo = _FakeMethod()..saveFailure = const ApiFailure(status: 422, code: 'PAYOUT_PAN_INVALID');
+      final c = _setupContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(payoutSetupControllerProvider.notifier)
+        ..select(PayoutMethodType.upi)
+        ..openForm();
+      final r = await ctrl.submit(_upiValues);
+      expect(r, isA<PayoutFieldRejected>().having((x) => x.field, 'field', PayoutField.pan));
+      expect(c.read(payoutSetupControllerProvider).serverErrors, {PayoutField.pan});
+      ctrl.edited(PayoutField.pan);
+      expect(c.read(payoutSetupControllerProvider).serverErrors, isEmpty);
+    });
+
+    test('the cooldown error goes back to the list and reads the cooldown', () async {
+      final repo = _FakeMethod()..saveFailure = const ApiFailure(status: 409, code: 'PAYOUT_EDIT_COOLDOWN');
+      final c = _setupContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(payoutSetupControllerProvider.notifier)
+        ..select(PayoutMethodType.upi)
+        ..openForm();
+      expect(await ctrl.submit(_upiValues), isA<PayoutCooldownActive>());
+      await pumpEventQueue();
+      expect(c.read(payoutSetupControllerProvider).form, isFalse);
+      expect(repo.loads, 2);
+    });
+
+    test('an invalid form or a second tap sends nothing', () async {
+      final repo = _FakeMethod()..gate = Completer<void>();
+      final c = _setupContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(payoutSetupControllerProvider.notifier)
+        ..select(PayoutMethodType.upi)
+        ..openForm();
+      expect(await ctrl.submit({..._upiValues, PayoutField.pan: 'ABCD1234'}), isA<PayoutNotSent>());
+      final first = ctrl.submit(_upiValues);
+      expect(await ctrl.submit(_upiValues), isA<PayoutNotSent>());
+      repo.gate!.complete();
+      expect(await first, isA<PayoutSaved>());
+      expect(repo.saved, hasLength(1));
+    });
+
+    test('a network failure is reported and the form stays', () async {
+      final repo = _FakeMethod()..saveFailure = const NetworkFailure();
+      final c = _setupContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(payoutSetupControllerProvider.notifier)
+        ..select(PayoutMethodType.upi)
+        ..openForm();
+      expect(await ctrl.submit(_upiValues), isA<PayoutSaveFailed>());
+      final s = c.read(payoutSetupControllerProvider);
+      expect([s.form, s.submitting], [true, false]);
+    });
+  });
+
+  group('33 screen', () {
+    Future<GoRouter> pump(WidgetTester t, _FakeMethod repo, {String initial = '/screen/33'}) => _pumpApp(
+      t,
+      initial: initial,
+      overrides: [payoutMethodRepositoryProvider.overrideWithValue(repo)],
+      builder: (id, params) => id == '33' ? PayoutSetupScreen(params: params) : Scaffold(body: Text('screen $id')),
+    );
+
+    Future<void> fillUpi(WidgetTester t, {String pan = 'ABCDE1234F'}) async {
+      await t.tap(find.text('UPI'));
+      await t.pump();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      await t.enterText(find.bySemanticsLabel('Account holder name'), 'Priya Sharma');
+      await t.enterText(find.bySemanticsLabel('UPI ID'), 'priya@okhdfc');
+      await t.enterText(find.bySemanticsLabel('PAN'), pan);
+      await t.pump();
+    }
+
+    testWidgets('UPI: fill, submit, and 51 replaces the form', (t) async {
+      final repo = _FakeMethod();
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      await fillUpi(t, pan: 'abcde1234f');
+      await t.tap(find.text('Submit'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 51'), findsOneWidget);
+      expect((repo.saved.single as UpiDraft).pan, 'ABCDE1234F');
+    });
+
+    testWidgets('a PAN the server refuses is shown under the field', (t) async {
+      final repo = _FakeMethod()..saveFailure = const ApiFailure(status: 422, code: 'PAYOUT_PAN_INVALID');
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      await fillUpi(t);
+      await t.tap(find.text('Submit'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Enter a valid 10-character PAN, like ABCDE1234F.'), findsOneWidget);
+      expect(find.text('screen 51'), findsNothing);
+    });
+
+    testWidgets('a short PAN shows its error once the field is left, and Submit stays off', (t) async {
+      final repo = _FakeMethod();
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      await fillUpi(t, pan: 'ABCD1234');
+      await t.tap(find.bySemanticsLabel('UPI ID'));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('Enter a valid 10-character PAN, like ABCDE1234F.'), findsOneWidget);
+      await t.tap(find.text('Submit'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(repo.saved, isEmpty);
+    });
+
+    testWidgets('back from the form shows the list, back again leaves', (t) async {
+      final repo = _FakeMethod();
+      final router = await pump(t, repo, initial: '/screen/32');
+      await t.pumpAndSettle();
+      unawaited(router.push('/screen/33'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('UPI'));
+      await t.pump();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      expect(find.text('UPI details'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.text('Where should we send your money?'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 32'), findsOneWidget);
+    });
+
+    testWidgets('the cooldown banner shows the server dates; PayPal says it is not available', (t) async {
+      final repo = _FakeMethod(
+        info: PayoutMethodInfo(
+          method: const PayoutMethodSummary(type: PayoutMethodType.upi, last4: '1234'),
+          cooldown: PayoutCooldown(
+            changedAt: DateTime.utc(2026, 10, 8, 10),
+            withdrawAfter: DateTime.utc(2026, 10, 15, 10),
+          ),
+        ),
+      );
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      expect(
+        find.text('You changed your payout details on 8 Oct. You can withdraw again from 15 Oct.'),
+        findsOneWidget,
+      );
+      await t.tap(find.text('PayPal'));
+      await t.pump();
+      await t.tap(find.text('Continue'));
+      await t.pump();
+      expect(find.text("This payout method isn't available yet."), findsOneWidget);
+    });
+
+    testWidgets('a failed load shows Try again, which loads again', (t) async {
+      final repo = _FakeMethod()..loadFailure = const NetworkFailure();
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      expect(find.text("We couldn't load your payout method."), findsOneWidget);
+      repo.loadFailure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.text('Where should we send your money?'), findsOneWidget);
     });
   });
 }

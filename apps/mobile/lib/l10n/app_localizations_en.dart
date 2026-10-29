@@ -2877,4 +2877,116 @@ class AppLocalizationsEn extends AppLocalizations {
   String hostWalletSheetMinus(String amount) {
     return '−$amount';
   }
+
+  @override
+  String get payoutSetupTitle => 'Payout method';
+
+  @override
+  String get payoutSetupQuestion => 'Where should we send your money?';
+
+  @override
+  String get payoutSetupUpi => 'UPI';
+
+  @override
+  String get payoutSetupUpiDescription => 'Instant to any UPI ID';
+
+  @override
+  String get payoutSetupBank => 'Bank transfer';
+
+  @override
+  String get payoutSetupBankDescription => 'IFSC + account number';
+
+  @override
+  String get payoutSetupPaypal => 'PayPal';
+
+  @override
+  String get payoutSetupPaypalDescription => 'For hosts outside India';
+
+  @override
+  String get payoutSetupLocalWallet => 'Local wallet';
+
+  @override
+  String get payoutSetupLocalWalletDescription => 'Paytm, PhonePe and others';
+
+  @override
+  String get payoutSetupContinue => 'Continue';
+
+  @override
+  String get payoutSetupUnavailable => 'This payout method isn\'t available yet.';
+
+  @override
+  String payoutSetupCooldown(String changed, String after) {
+    return 'You changed your payout details on $changed. You can withdraw again from $after.';
+  }
+
+  @override
+  String get payoutSetupCooldownToast => 'You changed your payout details recently. Try again later.';
+
+  @override
+  String get payoutSetupUpiTitle => 'UPI details';
+
+  @override
+  String get payoutSetupBankTitle => 'Bank transfer details';
+
+  @override
+  String get payoutSetupNameLabel => 'Account holder name';
+
+  @override
+  String get payoutSetupUpiLabel => 'UPI ID';
+
+  @override
+  String get payoutSetupUpiHint => 'name@bank';
+
+  @override
+  String get payoutSetupAccountLabel => 'Account number';
+
+  @override
+  String payoutSetupAccountMasked(String last4) {
+    return 'Account number ending $last4';
+  }
+
+  @override
+  String get payoutSetupIfscLabel => 'IFSC code';
+
+  @override
+  String get payoutSetupPanLabel => 'PAN';
+
+  @override
+  String get payoutSetupNameError => 'Enter the name on your account.';
+
+  @override
+  String get payoutSetupUpiError => 'Enter a UPI ID like name@bank.';
+
+  @override
+  String get payoutSetupAccountError => 'Enter a valid account number, 9 to 18 digits.';
+
+  @override
+  String get payoutSetupIfscError => 'Enter a valid 11-character IFSC, like HDFC0001234.';
+
+  @override
+  String get payoutSetupPanError => 'Enter a valid 10-character PAN, like ABCDE1234F.';
+
+  @override
+  String get payoutSetupNote => 'Your details are encrypted. We check the name matches your PAN.';
+
+  @override
+  String get payoutSetupSubmit => 'Submit';
+
+  @override
+  String get payoutSetupSaveFailed => 'We couldn\'t save your payout method. Try again.';
+
+  @override
+  String get payoutSetupOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get payoutSetupLoading => 'Loading your payout method';
+
+  @override
+  String get payoutSetupFailedTitle => 'We couldn\'t load your payout method.';
+
+  @override
+  String get payoutSetupFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get payoutSetupRetry => 'Try again';
 }

@@ -5221,6 +5221,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'−{amount}'**
   String hostWalletSheetMinus(String amount);
+
+  /// 33: top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Payout method'**
+  String get payoutSetupTitle;
+
+  /// 33: title above the payout method choices
+  ///
+  /// In en, this message translates to:
+  /// **'Where should we send your money?'**
+  String get payoutSetupQuestion;
+
+  /// 33: option card title, UPI payout
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get payoutSetupUpi;
+
+  /// 33: option card description for UPI
+  ///
+  /// In en, this message translates to:
+  /// **'Instant to any UPI ID'**
+  String get payoutSetupUpiDescription;
+
+  /// 33: option card title, bank account payout
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get payoutSetupBank;
+
+  /// 33: option card description for bank transfer
+  ///
+  /// In en, this message translates to:
+  /// **'IFSC + account number'**
+  String get payoutSetupBankDescription;
+
+  /// 33: option card title, PayPal payout
+  ///
+  /// In en, this message translates to:
+  /// **'PayPal'**
+  String get payoutSetupPaypal;
+
+  /// 33: option card description for PayPal
+  ///
+  /// In en, this message translates to:
+  /// **'For hosts outside India'**
+  String get payoutSetupPaypalDescription;
+
+  /// 33: option card title, mobile wallet payout
+  ///
+  /// In en, this message translates to:
+  /// **'Local wallet'**
+  String get payoutSetupLocalWallet;
+
+  /// 33: option card description for local wallets
+  ///
+  /// In en, this message translates to:
+  /// **'Paytm, PhonePe and others'**
+  String get payoutSetupLocalWalletDescription;
+
+  /// 33: button after choosing a method
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get payoutSetupContinue;
+
+  /// 33: toast when the chosen method has no form yet (PayPal, local wallet)
+  ///
+  /// In en, this message translates to:
+  /// **'This payout method isn\'t available yet.'**
+  String get payoutSetupUnavailable;
+
+  /// 33: banner after a recent change, dates like 8 Oct
+  ///
+  /// In en, this message translates to:
+  /// **'You changed your payout details on {changed}. You can withdraw again from {after}.'**
+  String payoutSetupCooldown(String changed, String after);
+
+  /// 33: toast when the server refuses a change during the cooldown
+  ///
+  /// In en, this message translates to:
+  /// **'You changed your payout details recently. Try again later.'**
+  String get payoutSetupCooldownToast;
+
+  /// 33: title of the UPI form
+  ///
+  /// In en, this message translates to:
+  /// **'UPI details'**
+  String get payoutSetupUpiTitle;
+
+  /// 33: title of the bank form
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer details'**
+  String get payoutSetupBankTitle;
+
+  /// 33: field label and hint, name on the account
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder name'**
+  String get payoutSetupNameLabel;
+
+  /// 33: field label, UPI ID
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID'**
+  String get payoutSetupUpiLabel;
+
+  /// 33: hint of the UPI ID field
+  ///
+  /// In en, this message translates to:
+  /// **'name@bank'**
+  String get payoutSetupUpiHint;
+
+  /// 33: field label and hint, bank account number
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get payoutSetupAccountLabel;
+
+  /// 33: screen reader value of the masked account number
+  ///
+  /// In en, this message translates to:
+  /// **'Account number ending {last4}'**
+  String payoutSetupAccountMasked(String last4);
+
+  /// 33: field label and hint, bank branch code
+  ///
+  /// In en, this message translates to:
+  /// **'IFSC code'**
+  String get payoutSetupIfscLabel;
+
+  /// 33: field label and hint, Indian tax ID
+  ///
+  /// In en, this message translates to:
+  /// **'PAN'**
+  String get payoutSetupPanLabel;
+
+  /// 33: error under the name field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name on your account.'**
+  String get payoutSetupNameError;
+
+  /// 33: error under the UPI ID field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a UPI ID like name@bank.'**
+  String get payoutSetupUpiError;
+
+  /// 33: error under the account number field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid account number, 9 to 18 digits.'**
+  String get payoutSetupAccountError;
+
+  /// 33: error under the IFSC field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 11-character IFSC, like HDFC0001234.'**
+  String get payoutSetupIfscError;
+
+  /// 33: error under the PAN field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-character PAN, like ABCDE1234F.'**
+  String get payoutSetupPanError;
+
+  /// 33: privacy note under the form
+  ///
+  /// In en, this message translates to:
+  /// **'Your details are encrypted. We check the name matches your PAN.'**
+  String get payoutSetupNote;
+
+  /// 33: button that saves the payout method
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get payoutSetupSubmit;
+
+  /// 33: toast when saving fails for a network or server reason
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your payout method. Try again.'**
+  String get payoutSetupSaveFailed;
+
+  /// 33: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get payoutSetupOffline;
+
+  /// 33: screen reader label while loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your payout method'**
+  String get payoutSetupLoading;
+
+  /// 33: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your payout method.'**
+  String get payoutSetupFailedTitle;
+
+  /// 33: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get payoutSetupFailedBody;
+
+  /// 33: error state button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get payoutSetupRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
+import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_view.dart';
 import 'package:frndu_mobile/features/shell/app_shell_view.dart';
@@ -65,6 +67,56 @@ Future<void> _wallet32(WidgetTester t, String frame, HostWalletState s, {bool on
   await expectParity(t, frame);
 }
 
+Future<void> _setup33(
+  WidgetTester t,
+  String frame, {
+  PayoutSetupBody body = PayoutSetupBody.list,
+  PayoutMethodType? selected,
+  PayoutCooldown? cooldown,
+  Map<PayoutField, String> values = const {},
+  Set<PayoutField> errors = const {},
+  bool canSubmit = false,
+  bool submitting = false,
+}) async {
+  final fields = <PayoutField, PayoutFieldUi>{};
+  if (body == PayoutSetupBody.form) {
+    final order = selected == PayoutMethodType.bank
+        ? const [PayoutField.name, PayoutField.account, PayoutField.ifsc, PayoutField.pan]
+        : const [PayoutField.name, PayoutField.upi, PayoutField.pan];
+    for (final f in order) {
+      final c = TextEditingController(text: values[f] ?? '');
+      final n = FocusNode();
+      addTearDown(c.dispose);
+      addTearDown(n.dispose);
+      fields[f] = PayoutFieldUi(controller: c, focusNode: n, error: errors.contains(f));
+    }
+  }
+  await pumpFrame(
+    t,
+    Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: PayoutSetupView(
+        body: body,
+        deviceOnline: true,
+        selected: selected,
+        cooldown: cooldown,
+        fields: fields,
+        canSubmit: canSubmit,
+        submitting: submitting,
+        onBack: _noop,
+        onSelect: (_) {},
+        onContinue: _noop,
+        onSubmit: _noop,
+        onRetry: _noop,
+        onEdited: (_) {},
+      ),
+    ),
+  );
+  await expectParity(t, frame);
+}
+
+const _upiFilled = {PayoutField.name: 'Priya Sharma', PayoutField.upi: 'priya@okhdfc', PayoutField.pan: 'ABCDE1234F'};
+
 void main() {
   group('32 Host Earnings Wallet parity', () {
     testWidgets('Default', (t) => _wallet32(t, '32_Host-Wallet_Default', HostWalletLoaded(_wallet())));
@@ -103,5 +155,79 @@ void main() {
     );
     testWidgets('Loading', (t) => _wallet32(t, '32_Host-Wallet_Loading', const HostWalletLoading()));
     testWidgets('Offline', (t) => _wallet32(t, '32_Host-Wallet_Offline', HostWalletLoaded(_wallet()), online: false));
+  });
+
+  group('33 Withdrawal Method Setup parity', () {
+    testWidgets('Select-Method', (t) => _setup33(t, '33_Withdrawal-Setup_Select-Method'));
+    testWidgets(
+      'Method-Selected',
+      (t) => _setup33(t, '33_Withdrawal-Setup_Method-Selected', selected: PayoutMethodType.upi),
+    );
+    testWidgets(
+      'Edit-Cooldown',
+      (t) => _setup33(
+        t,
+        '33_Withdrawal-Setup_Edit-Cooldown',
+        selected: PayoutMethodType.upi,
+        cooldown: PayoutCooldown(
+          changedAt: DateTime.utc(2026, 10, 8, 10),
+          withdrawAfter: DateTime.utc(2026, 10, 15, 10),
+        ),
+      ),
+    );
+    testWidgets(
+      'UPI-Empty',
+      (t) => _setup33(t, '33_Withdrawal-Setup_UPI-Empty', body: PayoutSetupBody.form, selected: PayoutMethodType.upi),
+    );
+    testWidgets(
+      'UPI-Filled',
+      (t) => _setup33(
+        t,
+        '33_Withdrawal-Setup_UPI-Filled',
+        body: PayoutSetupBody.form,
+        selected: PayoutMethodType.upi,
+        values: _upiFilled,
+        canSubmit: true,
+      ),
+    );
+    testWidgets(
+      'PAN-Error',
+      (t) => _setup33(
+        t,
+        '33_Withdrawal-Setup_PAN-Error',
+        body: PayoutSetupBody.form,
+        selected: PayoutMethodType.upi,
+        values: {..._upiFilled, PayoutField.pan: 'ABCD1234'},
+        errors: {PayoutField.pan},
+      ),
+    );
+    testWidgets(
+      'Bank-Filled',
+      (t) => _setup33(
+        t,
+        '33_Withdrawal-Setup_Bank-Filled',
+        body: PayoutSetupBody.form,
+        selected: PayoutMethodType.bank,
+        values: {
+          PayoutField.name: 'Priya Sharma',
+          PayoutField.account: '50100234564521',
+          PayoutField.ifsc: 'HDFC0001234',
+          PayoutField.pan: 'ABCDE1234F',
+        },
+        canSubmit: true,
+      ),
+    );
+    testWidgets(
+      'Submitting',
+      (t) => _setup33(
+        t,
+        '33_Withdrawal-Setup_Submitting',
+        body: PayoutSetupBody.form,
+        selected: PayoutMethodType.upi,
+        values: _upiFilled,
+        canSubmit: true,
+        submitting: true,
+      ),
+    );
   });
 }
