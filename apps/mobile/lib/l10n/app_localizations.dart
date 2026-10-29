@@ -4987,6 +4987,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get hostProfileRetry;
+
+  /// 40 tab root title (user Profile tab)
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get settingsTitle;
+
+  /// 40 title when a host opens it from 26 (pushed page)
+  ///
+  /// In en, this message translates to:
+  /// **'Account settings'**
+  String get settingsHostTitle;
+
+  /// 40 screen reader label of the account card skeleton
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your profile'**
+  String get settingsLoading;
+
+  /// 40 account card when GET /users/me failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your profile.'**
+  String get settingsLoadError;
+
+  /// 40 retry link on the account card error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get settingsRetry;
+
+  /// 40 account card: the public user ID
+  ///
+  /// In en, this message translates to:
+  /// **'ID: {id}'**
+  String settingsUserId(String id);
+
+  /// 40 screen reader label of the copy-ID button
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ID'**
+  String get settingsCopyId;
+
+  /// 40 toast after the ID was copied
+  ///
+  /// In en, this message translates to:
+  /// **'ID copied'**
+  String get settingsIdCopied;
+
+  /// 40 account card link to 40.1 Edit Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get settingsEdit;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsSectionAccount;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get settingsSectionActivity;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsSectionHelp;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsSectionAbout;
+
+  /// 40 menu row to 40.1
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get settingsEditProfile;
+
+  /// 40 menu row to 60
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences'**
+  String get settingsNotifications;
+
+  /// 40 menu row opening the language sheet 01.1
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// 40 menu row and sheet title for the theme choice
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// 40 theme choice: follow the phone
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// 40 theme choice
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// 40 theme choice
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// 40 menu row to 31 Transaction History
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase history'**
+  String get settingsPurchaseHistory;
+
+  /// 40 menu row to 41
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get settingsBlocked;
+
+  /// 40 menu row to 65
+  ///
+  /// In en, this message translates to:
+  /// **'Help & Support'**
+  String get settingsHelp;
+
+  /// 40 menu row to 59
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Center'**
+  String get settingsSafety;
+
+  /// 40 menu row to 63
+  ///
+  /// In en, this message translates to:
+  /// **'About Frndu'**
+  String get settingsAbout;
+
+  /// 40 menu row to 68 (terms)
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get settingsTerms;
+
+  /// 40 menu row to 68 (privacy)
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsPrivacy;
+
+  /// 40 menu row and dialog button that signs out
+  ///
+  /// In en, this message translates to:
+  /// **'Log Out'**
+  String get settingsLogOut;
+
+  /// 40 menu row to 42 Account Deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDelete;
+
+  /// 40 footer: the app version
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu v{version}'**
+  String settingsVersion(String version);
+
+  /// 40 log-out dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of Frndu?'**
+  String get settingsLogOutTitle;
+
+  /// 40 log-out dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'You can log back in with your phone number.'**
+  String get settingsLogOutBody;
+
+  /// 40 log-out dialog cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get settingsCancel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

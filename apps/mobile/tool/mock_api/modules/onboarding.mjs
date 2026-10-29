@@ -10,6 +10,8 @@
 // The helpers of server.mjs, loaded by `ready()` at the start of every handler. A static import
 // of '../server.mjs' deadlocks `node server.mjs` (its top-level `await main()` is still pending
 // while main() imports this module).
+import { profileFor } from './settings.mjs';
+
 let lib;
 const ready = async () => {
   lib ??= await import('../server.mjs');
@@ -81,8 +83,14 @@ async function getMe(ctx) {
   const scenario = ctx.app.store.get().users_me;
   await lib.applyTransportScenario(ctx, scenario);
   requireBearer(ctx);
-  const forced = { female: 'FEMALE', male: 'MALE' }[scenario];
-  return lib.json(200, { gender: forced ?? savedGender.get(ctx.app) ?? null });
+  // The profile fields (40, 40.1) come from settings.mjs; gender stays this module's.
+  return lib.json(200, { ...profileFor(ctx), gender: genderOf(ctx) });
+}
+
+/** The gender `GET /v1/users/me` reports (also used by `PATCH /v1/users/me` in settings.mjs). */
+export function genderOf(ctx) {
+  const forced = { female: 'FEMALE', male: 'MALE' }[ctx.app.store.get().users_me];
+  return forced ?? savedGender.get(ctx.app) ?? null;
 }
 
 /** POST /v1/users/role {"role": "USER" | "HOST"} */
@@ -109,7 +117,7 @@ async function postPermissions(ctx) {
 
 export const routes = [
   { method: 'POST', path: '/v1/users/gender', keys: ['gender_save'], handler: postGender },
-  { method: 'GET', path: '/v1/users/me', keys: ['users_me'], handler: getMe },
+  { method: 'GET', path: '/v1/users/me', keys: ['users_me', 'settings_profile'], handler: getMe },
   { method: 'POST', path: '/v1/users/role', keys: ['role_save'], handler: postRole },
   { method: 'POST', path: '/v1/users/permissions', keys: ['permissions_save'], handler: postPermissions },
 ];
@@ -134,20 +142,20 @@ export async function smoke(t) {
   await t.check('GET /v1/users/me -> gender null before 04 saves one', async () => {
     const res = await me();
     t.assert.equal(res.status, 200, res.text);
-    t.assert.deepEqual(res.json, { gender: null });
+    t.assert.equal(res.json.gender, null);
   });
   await t.check('POST /v1/users/gender -> the next session (FEMALE: ROLE, MALE: PROFILE); /users/me returns it', async () => {
     const female = await post('/v1/users/gender', { gender: 'FEMALE' });
     t.assert.equal(female.status, 200, female.text);
     t.assert.deepEqual(female.json, { session: lib.sessionWith({ onboarding_step: 'ROLE' }) });
-    t.assert.deepEqual((await me()).json, { gender: 'FEMALE' });
+    t.assert.equal((await me()).json.gender, 'FEMALE');
     const male = await post('/v1/users/gender', { gender: 'MALE' });
     t.assert.deepEqual(male.json, { session: lib.sessionWith({ onboarding_step: 'PROFILE' }) });
-    t.assert.deepEqual((await me()).json, { gender: 'MALE' });
+    t.assert.equal((await me()).json.gender, 'MALE');
   });
   await t.check('users_me=female / male force the gender', async () => {
-    await withState({ users_me: 'female' }, async () => t.assert.deepEqual((await me()).json, { gender: 'FEMALE' }));
-    await withState({ users_me: 'male' }, async () => t.assert.deepEqual((await me()).json, { gender: 'MALE' }));
+    await withState({ users_me: 'female' }, async () => t.assert.equal((await me()).json.gender, 'FEMALE'));
+    await withState({ users_me: 'male' }, async () => t.assert.equal((await me()).json.gender, 'MALE'));
   });
   await t.check('POST /v1/users/role -> PROFILE, role HOST for HOST', async () => {
     const user = await post('/v1/users/role', { role: 'USER' });

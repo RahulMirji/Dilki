@@ -2744,4 +2744,107 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostProfileRetry => 'Try again';
+
+  @override
+  String get settingsTitle => 'Profile';
+
+  @override
+  String get settingsHostTitle => 'Account settings';
+
+  @override
+  String get settingsLoading => 'Loading your profile';
+
+  @override
+  String get settingsLoadError => 'Couldn\'t load your profile.';
+
+  @override
+  String get settingsRetry => 'Try again';
+
+  @override
+  String settingsUserId(String id) {
+    return 'ID: $id';
+  }
+
+  @override
+  String get settingsCopyId => 'Copy ID';
+
+  @override
+  String get settingsIdCopied => 'ID copied';
+
+  @override
+  String get settingsEdit => 'Edit';
+
+  @override
+  String get settingsSectionAccount => 'Account';
+
+  @override
+  String get settingsSectionActivity => 'Activity';
+
+  @override
+  String get settingsSectionHelp => 'Help';
+
+  @override
+  String get settingsSectionAbout => 'About';
+
+  @override
+  String get settingsEditProfile => 'Edit profile';
+
+  @override
+  String get settingsNotifications => 'Notification preferences';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsPurchaseHistory => 'Purchase history';
+
+  @override
+  String get settingsBlocked => 'Blocked users';
+
+  @override
+  String get settingsHelp => 'Help & Support';
+
+  @override
+  String get settingsSafety => 'Safety Center';
+
+  @override
+  String get settingsAbout => 'About Frndu';
+
+  @override
+  String get settingsTerms => 'Terms of Service';
+
+  @override
+  String get settingsPrivacy => 'Privacy Policy';
+
+  @override
+  String get settingsLogOut => 'Log Out';
+
+  @override
+  String get settingsDelete => 'Delete account';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Frndu v$version';
+  }
+
+  @override
+  String get settingsLogOutTitle => 'Log out of Frndu?';
+
+  @override
+  String get settingsLogOutBody => 'You can log back in with your phone number.';
+
+  @override
+  String get settingsCancel => 'Cancel';
 }
