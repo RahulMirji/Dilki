@@ -4987,6 +4987,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get hostProfileRetry;
+
+  /// 41 Blocked Users: top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get blockedTitle;
+
+  /// 41: line under a blocked person's name with the day they were blocked
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {date}'**
+  String blockedSince(String date);
+
+  /// 41: pill on each row, and the confirm button of the unblock dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get blockedUnblock;
+
+  /// 41: screen reader label of a row's Unblock pill
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}'**
+  String blockedUnblockLabel(String name);
+
+  /// 41: note under the list
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people can\'t call or message you, and you won\'t see them in the app.'**
+  String get blockedNote;
+
+  /// 41 Empty: title
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t blocked anyone.'**
+  String get blockedEmptyTitle;
+
+  /// 41 Empty: line under the title
+  ///
+  /// In en, this message translates to:
+  /// **'People you block show up here.'**
+  String get blockedEmptyBody;
+
+  /// 41 Error: title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this list.'**
+  String get blockedErrorTitle;
+
+  /// 41 Error: line under the title
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get blockedErrorBody;
+
+  /// 41: title when the list could not load because there is no connection
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get blockedOfflineTitle;
+
+  /// 41: line under the offline title
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to see who you\'ve blocked.'**
+  String get blockedOfflineBody;
+
+  /// 41 Error: button that loads the list again
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get blockedRetry;
+
+  /// 41 Loading: screen reader label of the placeholder rows
+  ///
+  /// In en, this message translates to:
+  /// **'Loading blocked users'**
+  String get blockedLoading;
+
+  /// 41 Unblock-Dialog: title
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}?'**
+  String blockedConfirmTitle(String name);
+
+  /// 41 Unblock-Dialog: body
+  ///
+  /// In en, this message translates to:
+  /// **'They will be able to see your profile, call and message you again.'**
+  String get blockedConfirmBody;
+
+  /// 41 Unblock-Dialog: closes the dialog without unblocking
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get blockedCancel;
+
+  /// 41 Unblocked-Toast: toast after an unblock went through
+  ///
+  /// In en, this message translates to:
+  /// **'{name} unblocked'**
+  String blockedDone(String name);
+
+  /// 41: toast when an unblock failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t unblock {name}. Try again.'**
+  String blockedFailed(String name);
+
+  /// 41: toast when an unblock failed for lack of a connection
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to unblock {name}.'**
+  String blockedFailedOffline(String name);
+
+  /// 59 Safety Center: top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Center'**
+  String get safetyTitle;
+
+  /// 59: title of the header card
+  ///
+  /// In en, this message translates to:
+  /// **'Your safety comes first'**
+  String get safetyHeroTitle;
+
+  /// 59: line under the header card title
+  ///
+  /// In en, this message translates to:
+  /// **'Tips, tools and help if something goes wrong.'**
+  String get safetyHeroBody;
+
+  /// 59: section label of the tips
+  ///
+  /// In en, this message translates to:
+  /// **'Safety tips'**
+  String get safetyTipsLabel;
+
+  /// 59: tip title
+  ///
+  /// In en, this message translates to:
+  /// **'Keep personal details private'**
+  String get safetyTipPrivateTitle;
+
+  /// 59: tip body
+  ///
+  /// In en, this message translates to:
+  /// **'Never share your phone number, address, OTPs or bank details.'**
+  String get safetyTipPrivateBody;
+
+  /// 59: tip title
+  ///
+  /// In en, this message translates to:
+  /// **'Never send money'**
+  String get safetyTipMoneyTitle;
+
+  /// 59: tip body
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu staff and hosts will never ask you for money or gift cards.'**
+  String get safetyTipMoneyBody;
+
+  /// 59: tip title
+  ///
+  /// In en, this message translates to:
+  /// **'Stay on Frndu'**
+  String get safetyTipStayTitle;
+
+  /// 59: tip body
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t move to other apps. We can only protect you here.'**
+  String get safetyTipStayBody;
+
+  /// 59: tip title
+  ///
+  /// In en, this message translates to:
+  /// **'Spot scams'**
+  String get safetyTipScamsTitle;
+
+  /// 59: tip body
+  ///
+  /// In en, this message translates to:
+  /// **'Be careful with links, urgent requests or offers that sound too good.'**
+  String get safetyTipScamsBody;
+
+  /// 59: section label of the protections
+  ///
+  /// In en, this message translates to:
+  /// **'How we protect you'**
+  String get safetyProtectLabel;
+
+  /// 59: protection title
+  ///
+  /// In en, this message translates to:
+  /// **'Verified hosts'**
+  String get safetyProtectVerifiedTitle;
+
+  /// 59: protection body
+  ///
+  /// In en, this message translates to:
+  /// **'Every host passes a video check before taking calls.'**
+  String get safetyProtectVerifiedBody;
+
+  /// 59: protection title
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details hidden'**
+  String get safetyProtectContactTitle;
+
+  /// 59: protection body
+  ///
+  /// In en, this message translates to:
+  /// **'Phone numbers and emails in chat are hidden automatically.'**
+  String get safetyProtectContactBody;
+
+  /// 59: protection title
+  ///
+  /// In en, this message translates to:
+  /// **'Calls are moderated'**
+  String get safetyProtectModeratedTitle;
+
+  /// 59: protection body
+  ///
+  /// In en, this message translates to:
+  /// **'We blur and end calls that break our rules.'**
+  String get safetyProtectModeratedBody;
+
+  /// 59: section label of the report and block links
+  ///
+  /// In en, this message translates to:
+  /// **'Report and block'**
+  String get safetyReportLabel;
+
+  /// 59: row that opens the reporting guide
+  ///
+  /// In en, this message translates to:
+  /// **'How to report someone'**
+  String get safetyHowToReport;
+
+  /// 59: row that opens 41 Blocked Users
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get safetyBlockedUsers;
+
+  /// 59: row that opens the Community Guidelines (68)
+  ///
+  /// In en, this message translates to:
+  /// **'Community Guidelines'**
+  String get safetyGuidelines;
+
+  /// 59: section label of the helplines; region is the account's country from the API
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency help ({region})'**
+  String safetyEmergencyLabel(String region);
+
+  /// 59: screen reader label of a helpline row (tapping it starts a phone call)
+  ///
+  /// In en, this message translates to:
+  /// **'Call {label}, {number}'**
+  String safetyCallHelpline(String label, String number);
+
+  /// 59: note under the helplines (the API may add its own disclaimer after it)
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu is for adults 18+ only.'**
+  String get safetyAdultsOnly;
+
+  /// 59: screen reader label of the helpline placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Loading helplines'**
+  String get safetyHelplinesLoading;
+
+  /// 59: message in place of the helplines when they failed to load
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the helplines.'**
+  String get safetyHelplinesError;
+
+  /// 59: message in place of the helplines when there is no connection
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to load the helplines.'**
+  String get safetyHelplinesOffline;
+
+  /// 59: link that loads the helplines again
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get safetyRetry;
+
+  /// 59: bottom button that opens the emergency dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Report an emergency'**
+  String get safetyReportEmergency;
+
+  /// 59 Emergency-Dialog: title
+  ///
+  /// In en, this message translates to:
+  /// **'Are you in danger right now?'**
+  String get safetyDangerTitle;
+
+  /// 59 Emergency-Dialog: body; number is the emergency number from the API
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number} first. Then tell us what happened and our safety team will act right away.'**
+  String safetyDangerBody(String number);
+
+  /// 59 Emergency-Dialog: body while the helplines are not loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Call your local emergency number first. Then tell us what happened and our safety team will act right away.'**
+  String get safetyDangerBodyNoNumber;
+
+  /// 59 Emergency-Dialog: button that calls the emergency number
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}'**
+  String safetyCallNumber(String number);
+
+  /// 59 Emergency-Dialog: button that opens the support page
+  ///
+  /// In en, this message translates to:
+  /// **'Report to Frndu'**
+  String get safetyReportToFrndu;
+
+  /// 59 Emergency-Dialog: closes the dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get safetyCancel;
+
+  /// 59 Safety Center: the emergency section label while the account country's helplines are loading or failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency help'**
+  String get safetyEmergencyLabelPlain;
+
+  /// 59 Safety Center: the line under the helplines with the server's disclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu is for adults 18+ only. {note}'**
+  String safetyAdultsOnlyWithNote(String note);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
