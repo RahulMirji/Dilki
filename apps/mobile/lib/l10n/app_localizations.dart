@@ -4987,6 +4987,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get hostProfileRetry;
+
+  /// 34 Withdrawal Confirm: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash out'**
+  String get withdrawTitle;
+
+  /// 34: label above the diamond amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to withdraw'**
+  String get withdrawAmountLabel;
+
+  /// 34: diamonds the host can withdraw, right of the field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Available {amount}'**
+  String withdrawAvailable(String amount);
+
+  /// 34: placeholder of the empty amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'0'**
+  String get withdrawAmountHint;
+
+  /// 34: screen reader label of the amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in diamonds'**
+  String get withdrawAmountField;
+
+  /// 34: pill in the field that fills in everything available.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get withdrawMax;
+
+  /// 34: screen reader label of the Max pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw everything available'**
+  String get withdrawMaxLabel;
+
+  /// 34: error under the field when the amount is below the minimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum withdrawal is {amount} diamonds.'**
+  String withdrawBelowMinimum(String amount);
+
+  /// 34: error under the field when the amount is more than the available diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'You only have {amount} diamonds available.'**
+  String withdrawAboveAvailable(String amount);
+
+  /// 34: summary row, the money value of the diamonds before the fee.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout (estimate)'**
+  String get withdrawPayoutEstimate;
+
+  /// 34: summary row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform fee'**
+  String get withdrawFee;
+
+  /// 34: the fee shown as a deduction (a minus sign before the money).
+  ///
+  /// In en, this message translates to:
+  /// **'−{amount}'**
+  String withdrawFeeValue(String amount);
+
+  /// 34: summary total row label.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive'**
+  String get withdrawYouReceive;
+
+  /// 34: summary row label for the payout destination.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to'**
+  String get withdrawSentTo;
+
+  /// 34, 35: a UPI payout destination with the masked account.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI {account}'**
+  String withdrawDestUpi(String account);
+
+  /// 34, 35: a bank account payout destination with the masked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank {account}'**
+  String withdrawDestBank(String account);
+
+  /// 34: note under the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Payouts usually arrive in 3 to 5 business days.'**
+  String get withdrawArrival;
+
+  /// 34: main button, opens the 34.1 step-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Withdrawal'**
+  String get withdrawConfirm;
+
+  /// 34: the fee estimate could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t get the estimate.'**
+  String get withdrawQuoteFailed;
+
+  /// 34: retry link or button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get withdrawTryAgain;
+
+  /// 34: screen reader label while the estimate loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the estimate'**
+  String get withdrawCheckingQuote;
+
+  /// 34 KYC-Blocked: title when KYC is not verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete KYC to withdraw'**
+  String get withdrawBlockedTitle;
+
+  /// 34 KYC-Blocked: body.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals open once your identity and payout details are verified.'**
+  String get withdrawBlockedBody;
+
+  /// 34 KYC-Blocked: button to 51 KYC status.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to KYC status'**
+  String get withdrawGoToKyc;
+
+  /// 34, 34.1: link back to 32 host wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to wallet'**
+  String get withdrawBackToWallet;
+
+  /// 34.1 Requested: title after the withdrawal was created.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal requested'**
+  String get withdrawRequestedTitle;
+
+  /// 34.1 Requested: body.
+  ///
+  /// In en, this message translates to:
+  /// **'We will send {amount} to {destination}. It usually arrives in 3 to 5 business days.'**
+  String withdrawRequestedBody(String amount, String destination);
+
+  /// 34.1 Requested: button to 35 withdrawal history.
+  ///
+  /// In en, this message translates to:
+  /// **'View withdrawal'**
+  String get withdrawViewWithdrawal;
+
+  /// 34: screen reader label while the screen loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading cash out'**
+  String get withdrawLoading;
+
+  /// 34: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load cash out'**
+  String get withdrawErrorTitle;
+
+  /// 34: error state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get withdrawErrorBody;
+
+  /// 34: banner while the device is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to request a cash out.'**
+  String get withdrawOffline;
+
+  /// 34: the withdrawal request failed after the step-up.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t request the withdrawal. Try again.'**
+  String get withdrawSubmitFailed;
+
+  /// 34.1 step-up sheet title (also 42).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it’s you'**
+  String get reauthTitle;
+
+  /// 34.1: where the step-up code went.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the {length}-digit code we sent to {destination}.'**
+  String reauthSentTo(int length, String destination);
+
+  /// 34.1: screen reader label of the code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get reauthCodeField;
+
+  /// 34.1: countdown before a new code can be requested.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {time}'**
+  String reauthResendIn(String time);
+
+  /// 34.1: link that sends a new code.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get reauthResend;
+
+  /// 34.1: button that checks the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get reauthConfirm;
+
+  /// 34.1: screen reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get reauthClose;
+
+  /// 34.1 OTP-Wrong: the code did not match.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong. {count, plural, =1{1 try left.} other{{count} tries left.}}'**
+  String reauthWrong(int count);
+
+  /// 34.1: the code did not match and the server gave no tries count.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong. Try again.'**
+  String get reauthWrongNoCount;
+
+  /// 34.1: the code expired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has expired. Request a new one.'**
+  String get reauthExpired;
+
+  /// 34.1: too many wrong codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Try again later.'**
+  String get reauthLocked;
+
+  /// 34.1: no connection while sending or checking a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach Frndu. Check your connection and try again.'**
+  String get reauthNetwork;
+
+  /// 34.1: any other error.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get reauthFailed;
+
+  /// 34.1: while the code is being sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending a code…'**
+  String get reauthSending;
+
+  /// 34.1: the code could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send a code.'**
+  String get reauthSendFailed;
+
+  /// 34.1: retry sending the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get reauthTryAgain;
+
+  /// 34.1 Biometric: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with fingerprint'**
+  String get reauthBiometricTitle;
+
+  /// 34.1 Biometric: screen reader label of the fingerprint icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch the fingerprint sensor'**
+  String get reauthBiometricLabel;
+
+  /// 34.1 Biometric: switch to the SMS code.
+  ///
+  /// In en, this message translates to:
+  /// **'Use code instead'**
+  String get reauthUseCode;
+
+  /// 35 Withdrawal History: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals'**
+  String get wdHistoryTitle;
+
+  /// 35: row title, the withdrawn diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} diamonds'**
+  String wdHistoryAmount(String amount);
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get wdHistoryPending;
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get wdHistoryProcessing;
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get wdHistoryCompleted;
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get wdHistoryFailed;
+
+  /// 35: screen reader label of a row.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}, {date}, {status}'**
+  String wdHistoryRowLabel(String amount, String date, String status);
+
+  /// 35 Empty: title.
+  ///
+  /// In en, this message translates to:
+  /// **'No withdrawals yet.'**
+  String get wdHistoryEmptyTitle;
+
+  /// 35 Empty: body.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash outs you request show up here.'**
+  String get wdHistoryEmptyBody;
+
+  /// 35: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load withdrawals'**
+  String get wdHistoryErrorTitle;
+
+  /// 35: error state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get wdHistoryErrorBody;
+
+  /// 35: offline state title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get wdHistoryOfflineTitle;
+
+  /// 35: offline state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see your withdrawals.'**
+  String get wdHistoryOfflineBody;
+
+  /// 35: banner over a loaded list while offline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. This list may be out of date.'**
+  String get wdHistoryOffline;
+
+  /// 35: retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get wdHistoryRetry;
+
+  /// 35: screen reader label while loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading withdrawals'**
+  String get wdHistoryLoading;
+
+  /// 35: screen reader label while the next page loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more withdrawals'**
+  String get wdHistoryLoadingMore;
+
+  /// 35: detail sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal details'**
+  String get wdHistoryDetailsTitle;
+
+  /// 35 sheet: row label, diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get wdHistoryAmountLabel;
+
+  /// 35 sheet: money row label of a completed withdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'You received'**
+  String get wdHistoryReceived;
+
+  /// 35 sheet: money row label of a withdrawal that is not completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout'**
+  String get wdHistoryPayout;
+
+  /// 35 sheet: destination row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to'**
+  String get wdHistorySentTo;
+
+  /// 35 sheet: reference row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference ID'**
+  String get wdHistoryReference;
+
+  /// 35 sheet: a failed withdrawal, the server's reason then the refund.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason} Your {amount} diamonds are back in your wallet.'**
+  String wdHistoryRefunded(String reason, String amount);
+
+  /// 35 sheet: link to the receipt of a completed withdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Download receipt'**
+  String get wdHistoryDownloadReceipt;
+
+  /// 35 sheet: screen reader label to close the sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get wdHistoryClose;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

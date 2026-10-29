@@ -2744,4 +2744,265 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostProfileRetry => 'Try again';
+
+  @override
+  String get withdrawTitle => 'Cash out';
+
+  @override
+  String get withdrawAmountLabel => 'Amount to withdraw';
+
+  @override
+  String withdrawAvailable(String amount) {
+    return 'Available $amount';
+  }
+
+  @override
+  String get withdrawAmountHint => '0';
+
+  @override
+  String get withdrawAmountField => 'Amount in diamonds';
+
+  @override
+  String get withdrawMax => 'Max';
+
+  @override
+  String get withdrawMaxLabel => 'Withdraw everything available';
+
+  @override
+  String withdrawBelowMinimum(String amount) {
+    return 'Minimum withdrawal is $amount diamonds.';
+  }
+
+  @override
+  String withdrawAboveAvailable(String amount) {
+    return 'You only have $amount diamonds available.';
+  }
+
+  @override
+  String get withdrawPayoutEstimate => 'Payout (estimate)';
+
+  @override
+  String get withdrawFee => 'Platform fee';
+
+  @override
+  String withdrawFeeValue(String amount) {
+    return '−$amount';
+  }
+
+  @override
+  String get withdrawYouReceive => 'You receive';
+
+  @override
+  String get withdrawSentTo => 'Sent to';
+
+  @override
+  String withdrawDestUpi(String account) {
+    return 'UPI $account';
+  }
+
+  @override
+  String withdrawDestBank(String account) {
+    return 'Bank $account';
+  }
+
+  @override
+  String get withdrawArrival => 'Payouts usually arrive in 3 to 5 business days.';
+
+  @override
+  String get withdrawConfirm => 'Confirm Withdrawal';
+
+  @override
+  String get withdrawQuoteFailed => 'Couldn\'t get the estimate.';
+
+  @override
+  String get withdrawTryAgain => 'Try again';
+
+  @override
+  String get withdrawCheckingQuote => 'Getting the estimate';
+
+  @override
+  String get withdrawBlockedTitle => 'Complete KYC to withdraw';
+
+  @override
+  String get withdrawBlockedBody => 'Withdrawals open once your identity and payout details are verified.';
+
+  @override
+  String get withdrawGoToKyc => 'Go to KYC status';
+
+  @override
+  String get withdrawBackToWallet => 'Back to wallet';
+
+  @override
+  String get withdrawRequestedTitle => 'Withdrawal requested';
+
+  @override
+  String withdrawRequestedBody(String amount, String destination) {
+    return 'We will send $amount to $destination. It usually arrives in 3 to 5 business days.';
+  }
+
+  @override
+  String get withdrawViewWithdrawal => 'View withdrawal';
+
+  @override
+  String get withdrawLoading => 'Loading cash out';
+
+  @override
+  String get withdrawErrorTitle => 'Couldn\'t load cash out';
+
+  @override
+  String get withdrawErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get withdrawOffline => 'You\'re offline. Connect to request a cash out.';
+
+  @override
+  String get withdrawSubmitFailed => 'We couldn\'t request the withdrawal. Try again.';
+
+  @override
+  String get reauthTitle => 'Confirm it’s you';
+
+  @override
+  String reauthSentTo(int length, String destination) {
+    return 'Enter the $length-digit code we sent to $destination.';
+  }
+
+  @override
+  String get reauthCodeField => 'Verification code';
+
+  @override
+  String reauthResendIn(String time) {
+    return 'Resend code in $time';
+  }
+
+  @override
+  String get reauthResend => 'Resend code';
+
+  @override
+  String get reauthConfirm => 'Confirm';
+
+  @override
+  String get reauthClose => 'Close';
+
+  @override
+  String reauthWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count tries left.', one: '1 try left.');
+    return 'That code is wrong. $_temp0';
+  }
+
+  @override
+  String get reauthWrongNoCount => 'That code is wrong. Try again.';
+
+  @override
+  String get reauthExpired => 'This code has expired. Request a new one.';
+
+  @override
+  String get reauthLocked => 'Too many tries. Try again later.';
+
+  @override
+  String get reauthNetwork => 'Couldn\'t reach Frndu. Check your connection and try again.';
+
+  @override
+  String get reauthFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get reauthSending => 'Sending a code…';
+
+  @override
+  String get reauthSendFailed => 'We couldn\'t send a code.';
+
+  @override
+  String get reauthTryAgain => 'Try again';
+
+  @override
+  String get reauthBiometricTitle => 'Confirm with fingerprint';
+
+  @override
+  String get reauthBiometricLabel => 'Touch the fingerprint sensor';
+
+  @override
+  String get reauthUseCode => 'Use code instead';
+
+  @override
+  String get wdHistoryTitle => 'Withdrawals';
+
+  @override
+  String wdHistoryAmount(String amount) {
+    return '$amount diamonds';
+  }
+
+  @override
+  String get wdHistoryPending => 'Pending';
+
+  @override
+  String get wdHistoryProcessing => 'Processing';
+
+  @override
+  String get wdHistoryCompleted => 'Completed';
+
+  @override
+  String get wdHistoryFailed => 'Failed';
+
+  @override
+  String wdHistoryRowLabel(String amount, String date, String status) {
+    return '$amount, $date, $status';
+  }
+
+  @override
+  String get wdHistoryEmptyTitle => 'No withdrawals yet.';
+
+  @override
+  String get wdHistoryEmptyBody => 'Cash outs you request show up here.';
+
+  @override
+  String get wdHistoryErrorTitle => 'Couldn\'t load withdrawals';
+
+  @override
+  String get wdHistoryErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get wdHistoryOfflineTitle => 'You\'re offline';
+
+  @override
+  String get wdHistoryOfflineBody => 'Connect to see your withdrawals.';
+
+  @override
+  String get wdHistoryOffline => 'You\'re offline. This list may be out of date.';
+
+  @override
+  String get wdHistoryRetry => 'Try again';
+
+  @override
+  String get wdHistoryLoading => 'Loading withdrawals';
+
+  @override
+  String get wdHistoryLoadingMore => 'Loading more withdrawals';
+
+  @override
+  String get wdHistoryDetailsTitle => 'Withdrawal details';
+
+  @override
+  String get wdHistoryAmountLabel => 'Amount';
+
+  @override
+  String get wdHistoryReceived => 'You received';
+
+  @override
+  String get wdHistoryPayout => 'Payout';
+
+  @override
+  String get wdHistorySentTo => 'Sent to';
+
+  @override
+  String get wdHistoryReference => 'Reference ID';
+
+  @override
+  String wdHistoryRefunded(String reason, String amount) {
+    return '$reason Your $amount diamonds are back in your wallet.';
+  }
+
+  @override
+  String get wdHistoryDownloadReceipt => 'Download receipt';
+
+  @override
+  String get wdHistoryClose => 'Close';
 }
