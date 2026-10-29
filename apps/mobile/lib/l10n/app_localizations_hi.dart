@@ -2744,4 +2744,149 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostProfileRetry => 'Try again';
+
+  @override
+  String get chatListTitle => 'Messages';
+
+  @override
+  String get chatListSearchHint => 'Search messages';
+
+  @override
+  String get chatListTabChats => 'Chats';
+
+  @override
+  String get chatListTabRequests => 'Requests';
+
+  @override
+  String get chatListTabNotices => 'System Notices';
+
+  @override
+  String get chatListOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get chatListChatOff => 'Chat is off. Turn it on from your dashboard to get messages.';
+
+  @override
+  String get chatListTurnOn => 'Turn on';
+
+  @override
+  String get chatListTurnOnFailed => 'We couldn\'t turn chat on. Try again.';
+
+  @override
+  String get chatListTyping => 'Typing…';
+
+  @override
+  String get chatListYesterday => 'Yesterday';
+
+  @override
+  String chatListUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread messages',
+      one: '1 unread message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatListMute => 'Mute';
+
+  @override
+  String get chatListUnmute => 'Unmute';
+
+  @override
+  String get chatListDelete => 'Delete';
+
+  @override
+  String get chatListDeleteTitle => 'Delete this chat?';
+
+  @override
+  String get chatListDeleteBody => 'The conversation is removed from your list. This can\'t be undone.';
+
+  @override
+  String get chatListCancel => 'Cancel';
+
+  @override
+  String get chatListActionFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get chatListLoading => 'Loading conversations';
+
+  @override
+  String get chatListLoadingMore => 'Loading more';
+
+  @override
+  String get chatListEmptyTitle => 'No conversations yet.';
+
+  @override
+  String get chatListEmptyBody => 'Find someone to talk to.';
+
+  @override
+  String get chatListHostEmptyBody => 'Messages from people you talk to show up here.';
+
+  @override
+  String get chatListExplore => 'Explore hosts';
+
+  @override
+  String get chatListNoResultsTitle => 'No results';
+
+  @override
+  String get chatListNoResultsBody => 'Try a different name or word.';
+
+  @override
+  String get chatListNoticesEmptyTitle => 'Nothing new.';
+
+  @override
+  String get chatListNoticesEmptyBody => 'Updates about your account and wallet show up here.';
+
+  @override
+  String get chatListRequestsEmptyTitle => 'No new requests.';
+
+  @override
+  String get chatListRequestsEmptyBody => 'New messages from people you haven’t talked to show up here.';
+
+  @override
+  String get chatListErrorTitle => 'Couldn\'t load your messages';
+
+  @override
+  String get chatListErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get chatListRetry => 'Try again';
+
+  @override
+  String chatListRecharged(String amount) {
+    return 'Recharged $amount+';
+  }
+
+  @override
+  String get chatListNewUser => 'New user';
+
+  @override
+  String get chatListAccept => 'Accept';
+
+  @override
+  String get chatListDecline => 'Decline';
+
+  @override
+  String chatListAcceptLabel(String name) {
+    return 'Accept request from $name';
+  }
+
+  @override
+  String chatListDeclineLabel(String name) {
+    return 'Decline request from $name';
+  }
+
+  @override
+  String chatListRequestsExpire(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Requests expire after $days days',
+      one: 'Requests expire after 1 day',
+    );
+    return '$_temp0';
+  }
 }
