@@ -2744,4 +2744,193 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostProfileRetry => 'Try again';
+
+  @override
+  String get blockedTitle => 'Blocked users';
+
+  @override
+  String blockedSince(String date) {
+    return 'Blocked $date';
+  }
+
+  @override
+  String get blockedUnblock => 'Unblock';
+
+  @override
+  String blockedUnblockLabel(String name) {
+    return 'Unblock $name';
+  }
+
+  @override
+  String get blockedNote => 'Blocked people can\'t call or message you, and you won\'t see them in the app.';
+
+  @override
+  String get blockedEmptyTitle => 'You haven\'t blocked anyone.';
+
+  @override
+  String get blockedEmptyBody => 'People you block show up here.';
+
+  @override
+  String get blockedErrorTitle => 'We couldn\'t load this list.';
+
+  @override
+  String get blockedErrorBody => 'Try again in a moment.';
+
+  @override
+  String get blockedOfflineTitle => 'You\'re offline.';
+
+  @override
+  String get blockedOfflineBody => 'Connect to the internet to see who you\'ve blocked.';
+
+  @override
+  String get blockedRetry => 'Try again';
+
+  @override
+  String get blockedLoading => 'Loading blocked users';
+
+  @override
+  String blockedConfirmTitle(String name) {
+    return 'Unblock $name?';
+  }
+
+  @override
+  String get blockedConfirmBody => 'They will be able to see your profile, call and message you again.';
+
+  @override
+  String get blockedCancel => 'Cancel';
+
+  @override
+  String blockedDone(String name) {
+    return '$name unblocked';
+  }
+
+  @override
+  String blockedFailed(String name) {
+    return 'Couldn\'t unblock $name. Try again.';
+  }
+
+  @override
+  String blockedFailedOffline(String name) {
+    return 'You\'re offline. Connect to unblock $name.';
+  }
+
+  @override
+  String get safetyTitle => 'Safety Center';
+
+  @override
+  String get safetyHeroTitle => 'Your safety comes first';
+
+  @override
+  String get safetyHeroBody => 'Tips, tools and help if something goes wrong.';
+
+  @override
+  String get safetyTipsLabel => 'Safety tips';
+
+  @override
+  String get safetyTipPrivateTitle => 'Keep personal details private';
+
+  @override
+  String get safetyTipPrivateBody => 'Never share your phone number, address, OTPs or bank details.';
+
+  @override
+  String get safetyTipMoneyTitle => 'Never send money';
+
+  @override
+  String get safetyTipMoneyBody => 'Frndu staff and hosts will never ask you for money or gift cards.';
+
+  @override
+  String get safetyTipStayTitle => 'Stay on Frndu';
+
+  @override
+  String get safetyTipStayBody => 'Don\'t move to other apps. We can only protect you here.';
+
+  @override
+  String get safetyTipScamsTitle => 'Spot scams';
+
+  @override
+  String get safetyTipScamsBody => 'Be careful with links, urgent requests or offers that sound too good.';
+
+  @override
+  String get safetyProtectLabel => 'How we protect you';
+
+  @override
+  String get safetyProtectVerifiedTitle => 'Verified hosts';
+
+  @override
+  String get safetyProtectVerifiedBody => 'Every host passes a video check before taking calls.';
+
+  @override
+  String get safetyProtectContactTitle => 'Contact details hidden';
+
+  @override
+  String get safetyProtectContactBody => 'Phone numbers and emails in chat are hidden automatically.';
+
+  @override
+  String get safetyProtectModeratedTitle => 'Calls are moderated';
+
+  @override
+  String get safetyProtectModeratedBody => 'We blur and end calls that break our rules.';
+
+  @override
+  String get safetyReportLabel => 'Report and block';
+
+  @override
+  String get safetyHowToReport => 'How to report someone';
+
+  @override
+  String get safetyBlockedUsers => 'Blocked users';
+
+  @override
+  String get safetyGuidelines => 'Community Guidelines';
+
+  @override
+  String safetyEmergencyLabel(String region) {
+    return 'Emergency help ($region)';
+  }
+
+  @override
+  String safetyCallHelpline(String label, String number) {
+    return 'Call $label, $number';
+  }
+
+  @override
+  String get safetyAdultsOnly => 'Frndu is for adults 18+ only.';
+
+  @override
+  String get safetyHelplinesLoading => 'Loading helplines';
+
+  @override
+  String get safetyHelplinesError => 'We couldn\'t load the helplines.';
+
+  @override
+  String get safetyHelplinesOffline => 'You\'re offline. Connect to load the helplines.';
+
+  @override
+  String get safetyRetry => 'Try again';
+
+  @override
+  String get safetyReportEmergency => 'Report an emergency';
+
+  @override
+  String get safetyDangerTitle => 'Are you in danger right now?';
+
+  @override
+  String safetyDangerBody(String number) {
+    return 'Call $number first. Then tell us what happened and our safety team will act right away.';
+  }
+
+  @override
+  String get safetyDangerBodyNoNumber =>
+      'Call your local emergency number first. Then tell us what happened and our safety team will act right away.';
+
+  @override
+  String safetyCallNumber(String number) {
+    return 'Call $number';
+  }
+
+  @override
+  String get safetyReportToFrndu => 'Report to Frndu';
+
+  @override
+  String get safetyCancel => 'Cancel';
 }
