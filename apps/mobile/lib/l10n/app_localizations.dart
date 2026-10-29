@@ -4987,6 +4987,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get hostProfileRetry;
+
+  /// 32: tab root title of the host wallet
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get hostWalletTitle;
+
+  /// 32: label above the diamonds the host can cash out
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get hostWalletAvailable;
+
+  /// 32: money estimate of the available diamonds, amount is formatted money
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {amount} estimated'**
+  String hostWalletEstimate(String amount);
+
+  /// 32: screen reader label of the available amount
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw: {amount} diamonds'**
+  String hostWalletAvailableLabel(String amount);
+
+  /// 32: status pill on the earnings card when KYC is verified
+  ///
+  /// In en, this message translates to:
+  /// **'KYC verified'**
+  String get hostWalletKycVerified;
+
+  /// 32: status pill when KYC is in review
+  ///
+  /// In en, this message translates to:
+  /// **'KYC pending'**
+  String get hostWalletKycPending;
+
+  /// 32: status pill when the host must complete or fix KYC
+  ///
+  /// In en, this message translates to:
+  /// **'KYC action needed'**
+  String get hostWalletKycActionNeeded;
+
+  /// 32: row label, total diamonds earned
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime earned'**
+  String get hostWalletLifetime;
+
+  /// 32: row label, Frndu's share
+  ///
+  /// In en, this message translates to:
+  /// **'Commission'**
+  String get hostWalletCommission;
+
+  /// 32: a percentage value
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String hostWalletPercent(int percent);
+
+  /// 32: screen reader label of the info button next to Commission
+  ///
+  /// In en, this message translates to:
+  /// **'How earnings work'**
+  String get hostWalletCommissionInfo;
+
+  /// 32: row label, diamonds in withdrawals not paid yet
+  ///
+  /// In en, this message translates to:
+  /// **'Pending payouts'**
+  String get hostWalletPending;
+
+  /// 32: menu row to 35
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal history'**
+  String get hostWalletHistory;
+
+  /// 32: menu row to 33
+  ///
+  /// In en, this message translates to:
+  /// **'Payout method'**
+  String get hostWalletMethod;
+
+  /// 32: value of the payout method row when none is set up
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get hostWalletMethodAdd;
+
+  /// 32: masked payout method, e.g. UPI ••• 1234
+  ///
+  /// In en, this message translates to:
+  /// **'{type} ••• {last4}'**
+  String hostWalletMethodMasked(String type, String last4);
+
+  /// 32: short name of a UPI payout method
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get hostWalletTypeUpi;
+
+  /// 32: short name of a bank account payout method
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get hostWalletTypeBank;
+
+  /// 32: short name of a PayPal payout method
+  ///
+  /// In en, this message translates to:
+  /// **'PayPal'**
+  String get hostWalletTypePaypal;
+
+  /// 32: short name of a local wallet payout method
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get hostWalletTypeLocalWallet;
+
+  /// 32: menu row to 51
+  ///
+  /// In en, this message translates to:
+  /// **'KYC status'**
+  String get hostWalletKycRow;
+
+  /// 32: value of the KYC row
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get hostWalletKycValueVerified;
+
+  /// 32: value of the KYC row while in review
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get hostWalletKycValuePending;
+
+  /// 32: value of the KYC row when the host must act
+  ///
+  /// In en, this message translates to:
+  /// **'Action needed'**
+  String get hostWalletKycValueActionNeeded;
+
+  /// 32: primary button to 34
+  ///
+  /// In en, this message translates to:
+  /// **'Request Cash Out'**
+  String get hostWalletCashOut;
+
+  /// 32: primary button to 33 when no payout method is set up
+  ///
+  /// In en, this message translates to:
+  /// **'Add payout method'**
+  String get hostWalletAddMethod;
+
+  /// 32: note above the disabled Cash Out button
+  ///
+  /// In en, this message translates to:
+  /// **'Complete KYC to withdraw.'**
+  String get hostWalletKycNote;
+
+  /// 32: note above the disabled Cash Out button, amount is formatted
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum withdrawal is {amount} diamonds.'**
+  String hostWalletMinimumNote(String amount);
+
+  /// 32: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get hostWalletOffline;
+
+  /// 32: screen reader label of the loading skeleton
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your earnings'**
+  String get hostWalletLoading;
+
+  /// 32: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your earnings.'**
+  String get hostWalletFailedTitle;
+
+  /// 32: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get hostWalletFailedBody;
+
+  /// 32: error state button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get hostWalletRetry;
+
+  /// 32: commission sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'How earnings work'**
+  String get hostWalletSheetTitle;
+
+  /// 32: commission sheet body
+  ///
+  /// In en, this message translates to:
+  /// **'You keep {keep}% of what callers spend. Frndu keeps {fee}% to run the app, payments and safety.'**
+  String hostWalletSheetBody(int keep, int fee);
+
+  /// 32: commission sheet example row
+  ///
+  /// In en, this message translates to:
+  /// **'Caller spends'**
+  String get hostWalletSheetSpends;
+
+  /// 32: commission sheet example row
+  ///
+  /// In en, this message translates to:
+  /// **'Commission ({percent}%)'**
+  String hostWalletSheetCommission(int percent);
+
+  /// 32: commission sheet total row
+  ///
+  /// In en, this message translates to:
+  /// **'You earn'**
+  String get hostWalletSheetEarn;
+
+  /// 32: a deducted amount, with a minus sign
+  ///
+  /// In en, this message translates to:
+  /// **'−{amount}'**
+  String hostWalletSheetMinus(String amount);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

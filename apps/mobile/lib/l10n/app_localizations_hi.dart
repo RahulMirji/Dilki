@@ -2744,4 +2744,137 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostProfileRetry => 'Try again';
+
+  @override
+  String get hostWalletTitle => 'Earnings';
+
+  @override
+  String get hostWalletAvailable => 'Available to withdraw';
+
+  @override
+  String hostWalletEstimate(String amount) {
+    return '≈ $amount estimated';
+  }
+
+  @override
+  String hostWalletAvailableLabel(String amount) {
+    return 'Available to withdraw: $amount diamonds';
+  }
+
+  @override
+  String get hostWalletKycVerified => 'KYC verified';
+
+  @override
+  String get hostWalletKycPending => 'KYC pending';
+
+  @override
+  String get hostWalletKycActionNeeded => 'KYC action needed';
+
+  @override
+  String get hostWalletLifetime => 'Lifetime earned';
+
+  @override
+  String get hostWalletCommission => 'Commission';
+
+  @override
+  String hostWalletPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get hostWalletCommissionInfo => 'How earnings work';
+
+  @override
+  String get hostWalletPending => 'Pending payouts';
+
+  @override
+  String get hostWalletHistory => 'Withdrawal history';
+
+  @override
+  String get hostWalletMethod => 'Payout method';
+
+  @override
+  String get hostWalletMethodAdd => 'Add';
+
+  @override
+  String hostWalletMethodMasked(String type, String last4) {
+    return '$type ••• $last4';
+  }
+
+  @override
+  String get hostWalletTypeUpi => 'UPI';
+
+  @override
+  String get hostWalletTypeBank => 'Bank';
+
+  @override
+  String get hostWalletTypePaypal => 'PayPal';
+
+  @override
+  String get hostWalletTypeLocalWallet => 'Wallet';
+
+  @override
+  String get hostWalletKycRow => 'KYC status';
+
+  @override
+  String get hostWalletKycValueVerified => 'Verified';
+
+  @override
+  String get hostWalletKycValuePending => 'Pending';
+
+  @override
+  String get hostWalletKycValueActionNeeded => 'Action needed';
+
+  @override
+  String get hostWalletCashOut => 'Request Cash Out';
+
+  @override
+  String get hostWalletAddMethod => 'Add payout method';
+
+  @override
+  String get hostWalletKycNote => 'Complete KYC to withdraw.';
+
+  @override
+  String hostWalletMinimumNote(String amount) {
+    return 'Minimum withdrawal is $amount diamonds.';
+  }
+
+  @override
+  String get hostWalletOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get hostWalletLoading => 'Loading your earnings';
+
+  @override
+  String get hostWalletFailedTitle => 'We couldn\'t load your earnings.';
+
+  @override
+  String get hostWalletFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get hostWalletRetry => 'Try again';
+
+  @override
+  String get hostWalletSheetTitle => 'How earnings work';
+
+  @override
+  String hostWalletSheetBody(int keep, int fee) {
+    return 'You keep $keep% of what callers spend. Frndu keeps $fee% to run the app, payments and safety.';
+  }
+
+  @override
+  String get hostWalletSheetSpends => 'Caller spends';
+
+  @override
+  String hostWalletSheetCommission(int percent) {
+    return 'Commission ($percent%)';
+  }
+
+  @override
+  String get hostWalletSheetEarn => 'You earn';
+
+  @override
+  String hostWalletSheetMinus(String amount) {
+    return '−$amount';
+  }
 }

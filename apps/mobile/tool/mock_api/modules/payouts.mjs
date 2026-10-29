@@ -1,0 +1,332 @@
+/**
+ * Payouts (32 Host Earnings Wallet, 33 Withdrawal Method Setup, 51 KYC Status). DEVELOPMENT ONLY: this module serves
+ * sample data by design and must never be imported by the app. Contract and scenarios: payouts.md.
+ */
+
+// The helpers of server.mjs, loaded by `ready()` at the start of every handler (a static import
+// deadlocks `node server.mjs`, see strikes.mjs).
+let lib;
+const ready = async () => {
+  lib ??= await import('../server.mjs');
+};
+
+export const scenarios = {
+  payout_wallet: {
+    endpoint: 'GET /v1/host/wallet',
+    default: 'ok',
+    values: {
+      ok: '200, 12400 available, KYC VERIFIED, UPI ending 1234 (32 Default)',
+      below_minimum: '200 like ok with 3200 available, under the 5000 minimum (32 Below-Minimum)',
+      kyc_pending: '200 like ok with KYC PENDING (32 KYC-Pending)',
+      kyc_action_needed: '200 like ok with KYC ACTION_NEEDED (32 KYC-Action-Needed)',
+      no_method: '200 like kyc_action_needed with no payout method (32 No-Payout-Method)',
+      no_rate: '200 like ok without fiat_estimate (32 hides the estimate line)',
+      contract_error: '200 without kyc_status (32 error state)',
+      slow: 'Waits 3 s, then answers like ok (32 Loading)',
+      drop: 'Closes the connection without a response (32 error state)',
+      server_error: '500 SERVER_ERROR (32 error state)',
+    },
+  },
+  payout_method: {
+    endpoint: 'GET /v1/host/payout-method, POST /v1/host/payout-method',
+    default: 'none',
+    values: {
+      none: 'GET 200 with method null; POST validates and saves (33 Select-Method, UPI-Empty, Submitting)',
+      saved: 'GET 200 with UPI ending 1234, editable (33 Method-Selected)',
+      cooldown: 'GET 200 with UPI ending 1234 and a cooldown until 15 Oct; POST 409 PAYOUT_EDIT_COOLDOWN (33 Edit-Cooldown)',
+      pan_invalid: 'POST 422 PAYOUT_PAN_INVALID (33 PAN-Error)',
+      account_invalid: 'POST 422 PAYOUT_ACCOUNT_INVALID (33 inline error under the account field)',
+      slow: 'Waits 3 s, then answers like none (33 Submitting)',
+      drop: 'Closes the connection without a response (33 error toast)',
+      server_error: '500 SERVER_ERROR (33 error toast)',
+    },
+  },
+  payout_kyc: {
+    endpoint: 'GET /v1/host/kyc, POST /v1/host/kyc',
+    default: 'in_review',
+    values: {
+      not_started: 'GET 200 NOT_STARTED, no details or timeline (51 Not-Started)',
+      in_review: 'GET 200 IN_REVIEW with the timeline (51 In-Review)',
+      verified: 'GET 200 VERIFIED (51 Verified)',
+      rejected_name: 'GET 200 REJECTED with NAME_MISMATCH (51 Rejected-Name-Mismatch)',
+      rejected_pan: 'GET 200 REJECTED with INVALID_PAN (51 Rejected-Invalid-PAN)',
+      manual_review: 'GET 200 MANUAL_REVIEW after 3 failed checks (51 Manual-Review)',
+      contract_error: 'GET 200 with an unknown status (51 error state)',
+      slow: 'Waits 3 s, then answers like in_review (51 loading)',
+      drop: 'Closes the connection without a response (51 error state)',
+      server_error: '500 SERVER_ERROR (51 error state)',
+    },
+  },
+};
+
+// ------------------------------------------------------------------ wallet
+
+const UPI = { type: 'UPI', last4: '1234' };
+
+/** GET /v1/host/wallet (Bearer auth). */
+async function getWallet(ctx) {
+  await ready();
+  const scenario = ctx.app.store.get().payout_wallet;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  const available = scenario === 'below_minimum' ? 3200 : 12400;
+  const kyc = {
+    kyc_pending: 'PENDING',
+    kyc_action_needed: 'ACTION_NEEDED',
+    no_method: 'ACTION_NEEDED',
+  }[scenario] ?? 'VERIFIED';
+  const wallet = {
+    available,
+    lifetime_earned: 86950,
+    pending: 5000,
+    commission_percent: 30,
+    min_withdrawal: 5000,
+    // 10,000 diamonds = 70.00 USD.
+    fiat_estimate: { amount_minor: Math.round(available * 0.7), currency: 'USD' },
+    kyc_status: kyc,
+    payout_method: scenario === 'no_method' ? null : UPI,
+  };
+  if (scenario === 'no_rate') delete wallet.fiat_estimate;
+  if (scenario === 'contract_error') delete wallet.kyc_status;
+  return lib.json(200, wallet);
+}
+
+// ------------------------------------------------------------------ payout method
+
+const PAN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const UPI_ID = /^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$/;
+const ACCOUNT = /^[0-9]{9,18}$/;
+const COOLDOWN = { changed_at: '2026-10-08T10:00:00Z', withdraw_after: '2026-10-15T10:00:00Z' };
+
+async function methodScenario(ctx) {
+  await ready();
+  const scenario = ctx.app.store.get().payout_method;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  return scenario;
+}
+
+/** GET /v1/host/payout-method (Bearer auth). */
+async function getMethod(ctx) {
+  const scenario = await methodScenario(ctx);
+  const saved = scenario === 'saved' || scenario === 'cooldown';
+  return lib.json(200, {
+    method: saved ? UPI : null,
+    cooldown: scenario === 'cooldown' ? COOLDOWN : null,
+  });
+}
+
+/** POST /v1/host/payout-method {"type", "holder_name", "pan", "upi_id" | "account_number" + "ifsc"} (Bearer auth). */
+async function saveMethod(ctx) {
+  const scenario = await methodScenario(ctx);
+  const body = lib.bodyObject(ctx.body);
+  if (scenario === 'cooldown') {
+    throw new lib.ApiError(409, 'PAYOUT_EDIT_COOLDOWN', 'You changed your payout details recently.', COOLDOWN);
+  }
+  const text = (key) => (typeof body[key] === 'string' ? body[key].trim() : '');
+  if (body.type !== 'UPI' && body.type !== 'BANK') throw lib.errors.badRequest('type must be UPI or BANK.');
+  if (text('holder_name').length < 2) throw new lib.ApiError(422, 'PAYOUT_NAME_INVALID', 'Enter the name on the account.');
+  if (scenario === 'pan_invalid' || !PAN.test(text('pan'))) {
+    throw new lib.ApiError(422, 'PAYOUT_PAN_INVALID', 'Enter a valid 10-character PAN, like ABCDE1234F.');
+  }
+  let last4;
+  if (body.type === 'UPI') {
+    if (!UPI_ID.test(text('upi_id'))) throw new lib.ApiError(422, 'PAYOUT_UPI_INVALID', 'Enter a UPI ID like name@bank.');
+    last4 = text('upi_id').split('@')[0].slice(-4);
+  } else {
+    if (scenario === 'account_invalid' || !ACCOUNT.test(text('account_number'))) {
+      throw new lib.ApiError(422, 'PAYOUT_ACCOUNT_INVALID', 'Enter a valid account number.');
+    }
+    if (!IFSC.test(text('ifsc'))) throw new lib.ApiError(422, 'PAYOUT_IFSC_INVALID', 'Enter a valid IFSC code.');
+    last4 = text('account_number').slice(-4);
+  }
+  return lib.json(200, { method: { type: body.type, last4 }, kyc_status: 'IN_REVIEW' });
+}
+
+// ------------------------------------------------------------------ KYC
+
+const EVENTS = {
+  submitted: { kind: 'SUBMITTED', state: 'DONE', at: '2026-10-08T10:40:00Z' },
+  pan_ok: { kind: 'PAN_VERIFIED', state: 'DONE', at: '2026-10-08T10:42:00Z' },
+  pan_fail: { kind: 'PAN_VERIFIED', state: 'FAILED', at: '2026-10-08T10:42:00Z' },
+  bank_ok: { kind: 'BANK_CHECK', state: 'DONE', at: '2026-10-08T10:50:00Z' },
+  bank_fail: { kind: 'BANK_CHECK', state: 'FAILED', at: '2026-10-08T10:50:00Z' },
+  approved: { kind: 'APPROVED', state: 'DONE', at: '2026-10-09T04:32:00Z' },
+  review: { kind: 'IN_REVIEW', state: 'CURRENT', at: null },
+};
+const DETAILS = { pan_masked: 'XXXXX1234X', name: 'Priya Sharma', payout_method: UPI };
+
+const KYC = {
+  not_started: { status: 'NOT_STARTED', steps: ['TODO', 'TODO', 'TODO'], timeline: [] },
+  in_review: { status: 'IN_REVIEW', steps: ['DONE', 'DONE', 'CURRENT'], timeline: ['submitted', 'pan_ok', 'bank_ok', 'review'] },
+  verified: { status: 'VERIFIED', steps: ['DONE', 'DONE', 'DONE'], timeline: ['submitted', 'pan_ok', 'bank_ok', 'approved'] },
+  rejected_name: {
+    status: 'REJECTED',
+    reason: 'NAME_MISMATCH',
+    steps: ['DONE', 'FAILED', 'TODO'],
+    timeline: ['submitted', 'pan_ok', 'bank_fail'],
+  },
+  rejected_pan: { status: 'REJECTED', reason: 'INVALID_PAN', steps: ['FAILED', 'TODO', 'TODO'], timeline: ['submitted', 'pan_fail'] },
+  manual_review: {
+    status: 'MANUAL_REVIEW',
+    steps: ['DONE', 'FAILED', 'CURRENT'],
+    timeline: ['submitted', 'pan_ok', 'bank_fail', 'review'],
+  },
+};
+
+function kycBody(scenario) {
+  const k = KYC[scenario] ?? KYC.in_review;
+  return {
+    status: scenario === 'contract_error' ? 'SOMETHING_ELSE' : k.status,
+    reason: k.reason ?? null,
+    steps: { identity: k.steps[0], payout: k.steps[1], review: k.steps[2] },
+    details: k.status === 'NOT_STARTED' ? { pan_masked: null, name: null, payout_method: null } : DETAILS,
+    timeline: k.timeline.map((e) => EVENTS[e]),
+  };
+}
+
+async function kycScenario(ctx) {
+  await ready();
+  const scenario = ctx.app.store.get().payout_kyc;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  return scenario;
+}
+
+/** GET /v1/host/kyc (Bearer auth). */
+async function getKyc(ctx) {
+  return lib.json(200, kycBody(await kycScenario(ctx)));
+}
+
+/** POST /v1/host/kyc {"action": "START" | "RESUBMIT"} (Bearer auth): returns the next step to open. */
+async function postKyc(ctx) {
+  const scenario = await kycScenario(ctx);
+  const body = lib.bodyObject(ctx.body);
+  if (body.action !== 'START' && body.action !== 'RESUBMIT') throw lib.errors.badRequest('action must be START or RESUBMIT.');
+  const status = KYC[scenario]?.status;
+  if (body.action === 'START' && status !== 'NOT_STARTED') {
+    throw new lib.ApiError(409, 'KYC_ALREADY_STARTED', 'Your KYC is already submitted.');
+  }
+  if (body.action === 'RESUBMIT' && status !== 'REJECTED') {
+    throw new lib.ApiError(409, 'KYC_NOT_REJECTED', 'There is nothing to fix right now.');
+  }
+  return lib.json(200, { next: 'PAYOUT_METHOD' });
+}
+
+export const routes = [
+  { method: 'GET', path: '/v1/host/wallet', keys: ['payout_wallet'], handler: getWallet },
+  { method: 'GET', path: '/v1/host/payout-method', keys: ['payout_method'], handler: getMethod },
+  { method: 'POST', path: '/v1/host/payout-method', keys: ['payout_method'], handler: saveMethod },
+  { method: 'GET', path: '/v1/host/kyc', keys: ['payout_kyc'], handler: getKyc },
+  { method: 'POST', path: '/v1/host/kyc', keys: ['payout_kyc'], handler: postKyc },
+];
+
+export async function smoke(t) {
+  const { assert } = t;
+  const auth = { token: 'mock-access-smoke' };
+  const upi = { type: 'UPI', holder_name: 'Priya Sharma', upi_id: 'priya@okhdfc', pan: 'ABCDE1234F' };
+  const bank = { type: 'BANK', holder_name: 'Priya Sharma', account_number: '50100012344521', ifsc: 'HDFC0001234', pan: 'ABCDE1234F' };
+
+  await t.check('payouts endpoints without a token -> 401 AUTH_UNAUTHENTICATED', async () => {
+    await t.resetMock();
+    for (const [method, path] of routes.map((r) => [r.method, r.path])) {
+      t.assertError(await t.call(method, path, method === 'GET' ? {} : { body: {} }), 401, 'AUTH_UNAUTHENTICATED');
+    }
+  });
+  await t.check('payout_wallet=ok -> 200 with the figures of 32 Default', async () => {
+    await t.resetMock();
+    const res = await t.call('GET', '/v1/host/wallet', auth);
+    assert.equal(res.status, 200, res.text);
+    assert.deepEqual(
+      [res.json.available, res.json.lifetime_earned, res.json.pending, res.json.commission_percent, res.json.min_withdrawal],
+      [12400, 86950, 5000, 30, 5000],
+    );
+    assert.deepEqual(res.json.fiat_estimate, { amount_minor: 8680, currency: 'USD' });
+    assert.equal(res.json.kyc_status, 'VERIFIED');
+    assert.deepEqual(res.json.payout_method, { type: 'UPI', last4: '1234' });
+  });
+  await t.check('payout_wallet variants: below minimum, KYC states, no method, no rate, contract error', async () => {
+    const read = async (value) => {
+      await t.setState({ payout_wallet: value });
+      return (await t.call('GET', '/v1/host/wallet', auth)).json;
+    };
+    assert.equal((await read('below_minimum')).available, 3200);
+    assert.equal((await read('kyc_pending')).kyc_status, 'PENDING');
+    assert.equal((await read('kyc_action_needed')).kyc_status, 'ACTION_NEEDED');
+    const none = await read('no_method');
+    assert.equal(none.payout_method, null);
+    assert.equal(none.kyc_status, 'ACTION_NEEDED');
+    assert.equal((await read('no_rate')).fiat_estimate, undefined);
+    assert.equal((await read('contract_error')).kyc_status, undefined);
+  });
+  await t.check('payout_wallet=server_error -> 500 SERVER_ERROR', async () => {
+    await t.setState({ payout_wallet: 'server_error' });
+    t.assertError(await t.call('GET', '/v1/host/wallet', auth), 500, 'SERVER_ERROR');
+  });
+  await t.check('payout_method GET: none, saved, cooldown', async () => {
+    await t.resetMock();
+    assert.deepEqual((await t.call('GET', '/v1/host/payout-method', auth)).json, { method: null, cooldown: null });
+    await t.setState({ payout_method: 'saved' });
+    assert.deepEqual((await t.call('GET', '/v1/host/payout-method', auth)).json.method, UPI);
+    await t.setState({ payout_method: 'cooldown' });
+    assert.equal((await t.call('GET', '/v1/host/payout-method', auth)).json.cooldown.withdraw_after, COOLDOWN.withdraw_after);
+  });
+  await t.check('payout_method POST: UPI and bank save and return the masked method', async () => {
+    await t.resetMock();
+    const a = await t.call('POST', '/v1/host/payout-method', { ...auth, body: upi });
+    assert.equal(a.status, 200, a.text);
+    assert.deepEqual(a.json, { method: { type: 'UPI', last4: 'riya' }, kyc_status: 'IN_REVIEW' });
+    const b = await t.call('POST', '/v1/host/payout-method', { ...auth, body: bank });
+    assert.deepEqual(b.json.method, { type: 'BANK', last4: '4521' });
+  });
+  await t.check('payout_method POST validation: type 400, bad PAN / UPI / account / IFSC / name 422', async () => {
+    await t.resetMock();
+    const post = (body) => t.call('POST', '/v1/host/payout-method', { ...auth, body });
+    t.assertError(await post({ ...upi, type: 'CASH' }), 400, 'BAD_REQUEST');
+    t.assertError(await post({ ...upi, pan: 'ABCD1234' }), 422, 'PAYOUT_PAN_INVALID');
+    t.assertError(await post({ ...upi, upi_id: 'priya' }), 422, 'PAYOUT_UPI_INVALID');
+    t.assertError(await post({ ...bank, account_number: '12' }), 422, 'PAYOUT_ACCOUNT_INVALID');
+    t.assertError(await post({ ...bank, ifsc: 'HDFC1' }), 422, 'PAYOUT_IFSC_INVALID');
+    t.assertError(await post({ ...upi, holder_name: '' }), 422, 'PAYOUT_NAME_INVALID');
+  });
+  await t.check('payout_method scenarios: pan_invalid, account_invalid, cooldown, server_error', async () => {
+    const post = (body) => t.call('POST', '/v1/host/payout-method', { ...auth, body });
+    await t.setState({ payout_method: 'pan_invalid' });
+    t.assertError(await post(upi), 422, 'PAYOUT_PAN_INVALID');
+    await t.setState({ payout_method: 'account_invalid' });
+    t.assertError(await post(bank), 422, 'PAYOUT_ACCOUNT_INVALID');
+    await t.setState({ payout_method: 'cooldown' });
+    t.assertError(await post(upi), 409, 'PAYOUT_EDIT_COOLDOWN', COOLDOWN);
+    await t.setState({ payout_method: 'server_error' });
+    t.assertError(await post(upi), 500, 'SERVER_ERROR');
+  });
+  await t.check('payout_kyc GET: every state of 51', async () => {
+    const read = async (value) => {
+      await t.setState({ payout_kyc: value });
+      return (await t.call('GET', '/v1/host/kyc', auth)).json;
+    };
+    const ns = await read('not_started');
+    assert.equal(ns.status, 'NOT_STARTED');
+    assert.deepEqual(ns.timeline, []);
+    assert.equal(ns.details.pan_masked, null);
+    assert.deepEqual((await read('in_review')).steps, { identity: 'DONE', payout: 'DONE', review: 'CURRENT' });
+    assert.equal((await read('verified')).timeline.at(-1).kind, 'APPROVED');
+    assert.equal((await read('rejected_name')).reason, 'NAME_MISMATCH');
+    assert.equal((await read('rejected_pan')).reason, 'INVALID_PAN');
+    assert.equal((await read('manual_review')).status, 'MANUAL_REVIEW');
+    assert.equal((await read('contract_error')).status, 'SOMETHING_ELSE');
+  });
+  await t.check('payout_kyc POST: START when not started, RESUBMIT when rejected, else 409; bad action 400', async () => {
+    const post = (action) => t.call('POST', '/v1/host/kyc', { ...auth, body: { action } });
+    await t.setState({ payout_kyc: 'not_started' });
+    assert.deepEqual((await post('START')).json, { next: 'PAYOUT_METHOD' });
+    t.assertError(await post('RESUBMIT'), 409, 'KYC_NOT_REJECTED');
+    t.assertError(await post('NOPE'), 400, 'BAD_REQUEST');
+    await t.setState({ payout_kyc: 'rejected_pan' });
+    assert.equal((await post('RESUBMIT')).status, 200);
+    t.assertError(await post('START'), 409, 'KYC_ALREADY_STARTED');
+    await t.setState({ payout_kyc: 'server_error' });
+    t.assertError(await t.call('GET', '/v1/host/kyc', auth), 500, 'SERVER_ERROR');
+  });
+}

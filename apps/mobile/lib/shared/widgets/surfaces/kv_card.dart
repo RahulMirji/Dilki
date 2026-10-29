@@ -7,7 +7,15 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// One label/value row of a [KvCard].
 class KvRow {
-  const KvRow(this.label, this.value, {this.gem = false, this.emphasis = false, this.valueColor});
+  const KvRow(
+    this.label,
+    this.value, {
+    this.gem = false,
+    this.emphasis = false,
+    this.valueColor,
+    this.labelTrailing,
+    this.onTap,
+  });
 
   final String label;
   final String value;
@@ -20,6 +28,12 @@ class KvRow {
 
   /// Value color; Navy when null.
   final Color? valueColor;
+
+  /// Drawn 6 px after the label, top-aligned to the row (e.g. an info button).
+  final Widget? labelTrailing;
+
+  /// Makes the whole row a button (e.g. a row that opens an explanation).
+  final VoidCallback? onTap;
 }
 
 /// `kv_card()` of the design generator: a frosted card (radius 20, card shadow) of
@@ -61,7 +75,7 @@ class KvCard extends StatelessWidget {
       style: valueStyle,
       child: FText(row.value, style: valueStyle, color: row.valueColor, align: TextAlign.end),
     );
-    return MergeSemantics(
+    final content = MergeSemantics(
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: rowHeight),
         child: Row(
@@ -72,6 +86,7 @@ class KvCard extends StatelessWidget {
               style: labelStyle,
               child: FText(row.label, style: labelStyle),
             ),
+            if (row.labelTrailing case final trailing?) ...[const SizedBox(width: 6), trailing],
             const SizedBox(width: _gap),
             Expanded(
               child: row.gem
@@ -91,6 +106,13 @@ class KvCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+    final onTap = row.onTap;
+    if (onTap == null) return content;
+    return Semantics(
+      button: true,
+      onTap: onTap,
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: content),
     );
   }
 }

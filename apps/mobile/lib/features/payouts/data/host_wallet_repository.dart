@@ -1,0 +1,89 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
+
+/// `GET /v1/host/wallet`: what 32 Host Earnings Wallet shows. Amounts are diamonds.
+class HostWallet {
+  const HostWallet({
+    required this.available,
+    required this.lifetimeEarned,
+    required this.pending,
+    required this.commissionPercent,
+    required this.minWithdrawal,
+    required this.fiatEstimate,
+    required this.kycStatus,
+    required this.payoutMethod,
+  });
+
+  factory HostWallet.fromJson(Json j) {
+    int nonNegative(String key) {
+      final v = j.integer(key);
+      if (v < 0) throw ContractFailure('"$key" must not be negative');
+      return v;
+    }
+
+    final commission = j.integer('commission_percent');
+    if (commission < 0 || commission > 100) throw const ContractFailure('"commission_percent" must be 0 to 100');
+    final minimum = j.integer('min_withdrawal');
+    if (minimum <= 0) throw const ContractFailure('"min_withdrawal" must be positive');
+    final fiat = j.objOrNull('fiat_estimate');
+    // Present but null means "not set up yet"; an absent key breaks the contract.
+    if (!j.raw.containsKey('payout_method')) throw const ContractFailure('"payout_method" is missing');
+    final method = j.objOrNull('payout_method');
+    return HostWallet(
+      available: nonNegative('available'),
+      lifetimeEarned: nonNegative('lifetime_earned'),
+      pending: nonNegative('pending'),
+      commissionPercent: commission,
+      minWithdrawal: minimum,
+      fiatEstimate: fiat == null ? null : FiatAmount.fromJson(fiat),
+      kycStatus: WalletKycStatus.parse(j.str('kyc_status')),
+      payoutMethod: method == null ? null : PayoutMethodSummary.fromJson(method),
+    );
+  }
+
+  /// Diamonds the host can cash out now.
+  final int available;
+  final int lifetimeEarned;
+
+  /// Diamonds in withdrawals that have not been paid yet.
+  final int pending;
+
+  /// Frndu's share of what callers spend, 0 to 100.
+  final int commissionPercent;
+
+  /// The smallest withdrawal, in diamonds (server config).
+  final int minWithdrawal;
+
+  /// What [available] is worth in money; null while the server has no rate.
+  final FiatAmount? fiatEstimate;
+  final WalletKycStatus kycStatus;
+
+  /// Null until the host sets one up (33).
+  final PayoutMethodSummary? payoutMethod;
+}
+
+abstract interface class HostWalletRepository {
+  Future<HostWallet> wallet();
+}
+
+class HostWalletRemote implements HostWalletRepository {
+  HostWalletRemote(this._dio);
+
+  final Dio _dio;
+
+  @override
+  Future<HostWallet> wallet() async {
+    try {
+      final res = await _dio.get<Object?>('/host/wallet');
+      return HostWallet.fromJson(Json.of(res.data));
+    } on Object catch (e) {
+      throw AppFailure.from(e);
+    }
+  }
+}
+
+final hostWalletRepositoryProvider = Provider<HostWalletRepository>((ref) => HostWalletRemote(ref.watch(dioProvider)));
