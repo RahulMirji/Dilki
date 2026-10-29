@@ -7,12 +7,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/config/remote_config.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/features/safety/blocked/blocked_controller.dart';
 import 'package:frndu_mobile/features/safety/blocked/blocked_screen.dart';
+import 'package:frndu_mobile/features/safety/center/safety_controller.dart';
+import 'package:frndu_mobile/features/safety/center/safety_screen.dart';
 import 'package:frndu_mobile/features/safety/data/blocks_repository.dart';
+import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:go_router/go_router.dart';
@@ -77,6 +81,30 @@ class _FakeBlocks implements BlocksRepository {
     unblocked.add(userId);
     await unblockGate?.future;
     if (unblockFailure != null) throw unblockFailure!;
+  }
+}
+
+const _indiaJson = {
+  'region': 'India',
+  'helplines': [
+    {'kind': 'EMERGENCY', 'label': 'Emergency', 'number': '112'},
+    {'kind': 'HELPLINE', 'label': 'Cyber crime helpline', 'number': '1930'},
+  ],
+  'note': 'Numbers to be confirmed by Legal before launch.',
+};
+
+class _FakeSafety implements SafetyRepository {
+  _FakeSafety([Object? body]) : body = body ?? _indiaJson;
+
+  Object body;
+  AppFailure? failure;
+  var calls = 0;
+
+  @override
+  Future<SafetyResources> resources() async {
+    calls++;
+    if (failure != null) throw failure!;
+    return SafetyResources.fromJson(body);
   }
 }
 
@@ -371,6 +399,260 @@ void main() {
       expect(find.text('Rohan_K'), findsOneWidget);
       expect(find.text("Couldn't unblock Rohan_K. Try again."), findsOneWidget);
       await t.pump(const Duration(seconds: 3));
+    });
+  });
+  group('SafetyRemote', () {
+    test('GET /safety maps region, helplines in order and the note', () async {
+      final server = _Server(200, _indiaJson);
+      final r = await SafetyRemote(_dio(server)).resources();
+      expect(server.last!.path, '/safety');
+      expect(server.last!.method, 'GET');
+      expect(r.region, 'India');
+      expect(r.helplines.map((h) => (h.kind, h.label, h.number)), [
+        (HelplineKind.emergency, 'Emergency', '112'),
+        (HelplineKind.helpline, 'Cyber crime helpline', '1930'),
+      ]);
+      expect(r.note, 'Numbers to be confirmed by Legal before launch.');
+      expect(r.emergency!.telUri, 'tel:112');
+    });
+
+    test('the tel: link drops spaces and dashes; no note and no emergency are null', () {
+      final r = SafetyResources.fromJson({
+        'region': 'X',
+        'helplines': [
+          {'kind': 'HELPLINE', 'label': 'Line', 'number': '+91 22-1234 5678'},
+        ],
+      });
+      expect(r.helplines.single.telUri, 'tel:+912212345678');
+      expect(r.note, isNull);
+      expect(r.emergency, isNull);
+      expect(SafetyResources.fromJson({'region': 'X', 'helplines': <Object>[], 'note': ' '}).note, isNull);
+    });
+
+    Map<String, Object?> withLine(Map<String, Object?> line) => {
+      'region': 'India',
+      'helplines': [line],
+    };
+    const line = {'kind': 'EMERGENCY', 'label': 'Emergency', 'number': '112'};
+    for (final (what, broken) in <(String, Object?)>[
+      ('region missing', {..._indiaJson}..remove('region')),
+      ('region blank', {..._indiaJson, 'region': ' '}),
+      ('helplines missing', {..._indiaJson}..remove('helplines')),
+      ('helplines not a list', {..._indiaJson, 'helplines': 'none'}),
+      ('kind unknown', withLine({...line, 'kind': 'POLICE'})),
+      ('kind missing', withLine({...line}..remove('kind'))),
+      ('label blank', withLine({...line, 'label': ''})),
+      ('number missing', withLine({...line}..remove('number'))),
+      ('number not a phone number', withLine({...line, 'number': 'call us'})),
+      ('number a link', withLine({...line, 'number': 'https://x.test'})),
+      ('not an object', ['India']),
+    ]) {
+      test('$what -> ContractFailure', () async {
+        await expectLater(SafetyRemote(_dio(_Server(200, broken))).resources(), throwsA(isA<ContractFailure>()));
+      });
+    }
+
+    test('a server error is an ApiFailure', () async {
+      await expectLater(
+        SafetyRemote(
+          _dio(
+            _Server(500, {
+              'error': {'code': 'SERVER_ERROR'},
+            }),
+          ),
+        ).resources(),
+        throwsA(isA<ApiFailure>().having((f) => f.code, 'code', 'SERVER_ERROR')),
+      );
+    });
+  });
+
+  group('SafetyController', () {
+    test('loading -> loaded; offline and other failures told apart; retry recovers', () async {
+      final repo = _FakeSafety();
+      final c = ProviderContainer(overrides: [safetyRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(c.dispose);
+      c.listen(safetyControllerProvider, (_, _) {});
+      expect(c.read(safetyControllerProvider), isA<SafetyLoading>());
+      await pumpEventQueue();
+      expect((c.read(safetyControllerProvider) as SafetyLoaded).resources.region, 'India');
+
+      repo.failure = const NetworkFailure();
+      await c.read(safetyControllerProvider.notifier).load();
+      expect((c.read(safetyControllerProvider) as SafetyFailed).offline, isTrue);
+      repo.failure = const ContractFailure('x');
+      await c.read(safetyControllerProvider.notifier).load();
+      expect((c.read(safetyControllerProvider) as SafetyFailed).offline, isFalse);
+      repo.failure = null;
+      await c.read(safetyControllerProvider.notifier).load();
+      expect(c.read(safetyControllerProvider), isA<SafetyLoaded>());
+    });
+  });
+
+  group('59 SafetyScreen', () {
+    late StreamController<bool> online;
+    late List<String> opened;
+    late GoRouter router;
+
+    Future<void> pumpScreen(WidgetTester t, _FakeSafety repo, {Map<String, String> links = const {}}) async {
+      await loadAppFonts();
+      t.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      online = StreamController<bool>();
+      addTearDown(online.close);
+      opened = [];
+      router = GoRouter(
+        initialLocation: '/screen/40',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (_, state) => switch (state.pathParameters['id']) {
+              '59' => const SafetyScreen(),
+              final id => Text('screen $id ${state.uri.queryParameters}'),
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            safetyRepositoryProvider.overrideWithValue(repo),
+            onlineProvider.overrideWith((ref) => online.stream),
+            remoteConfigProvider.overrideWith(
+              (ref) async => RemoteConfig(
+                minSupportedVersion: '1.0.0',
+                maintenance: const Maintenance(active: false),
+                features: const {},
+                otpLength: 6,
+                links: links,
+              ),
+            ),
+            safetyLinkLauncherProvider.overrideWithValue((link) async => opened.add(link)),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
+        ),
+      );
+      online.add(true);
+      unawaited(router.push('/screen/59'));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> scrollTo(WidgetTester t, Finder f) async {
+      await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('helplines from the API dial through tel:; the 18+ line carries the note', (t) async {
+      await pumpScreen(t, _FakeSafety());
+      final cyber = find.bySemanticsLabel('Call Cyber crime helpline, 1930');
+      await scrollTo(t, cyber);
+      expect(find.text('Emergency help (India)'), findsOneWidget);
+      expect(
+        find.text('Frndu is for adults 18+ only. Numbers to be confirmed by Legal before launch.'),
+        findsOneWidget,
+      );
+      await t.tap(cyber);
+      await t.tap(find.bySemanticsLabel('Call Emergency, 112'));
+      expect(opened, ['tel:1930', 'tel:112']);
+    });
+
+    testWidgets('emergency dialog: Call dials, Report to Frndu opens support, Cancel does nothing', (t) async {
+      await pumpScreen(t, _FakeSafety(), links: {'support': 'https://help.test/safety'});
+      await t.tap(find.text('Report an emergency'));
+      await t.pumpAndSettle();
+      expect(find.text('Are you in danger right now?'), findsOneWidget);
+      await t.tap(find.text('Call 112'));
+      await t.pumpAndSettle();
+      expect(opened, ['tel:112']);
+
+      await t.tap(find.text('Report an emergency'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Report to Frndu'));
+      await t.pumpAndSettle();
+      expect(opened, ['tel:112', 'https://help.test/safety']);
+
+      await t.tap(find.text('Report an emergency'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      expect(opened, hasLength(2));
+      expect(find.text('Are you in danger right now?'), findsNothing);
+    });
+
+    testWidgets('no emergency number and no support link: only Cancel, the generic body', (t) async {
+      await pumpScreen(
+        t,
+        _FakeSafety({
+          'region': 'India',
+          'helplines': [
+            {'kind': 'HELPLINE', 'label': 'Cyber crime helpline', 'number': '1930'},
+          ],
+        }),
+      );
+      await t.tap(find.text('Report an emergency'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Call your local emergency number first.'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Call \d')), findsNothing);
+      expect(find.text('Report to Frndu'), findsNothing);
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('offline helplines: the offline line, then reload when back online; Try again after an error', (
+      t,
+    ) async {
+      final repo = _FakeSafety()..failure = const NetworkFailure();
+      await pumpScreen(t, repo);
+      final offlineLine = find.text("You're offline. Connect to load the helplines.");
+      await scrollTo(t, offlineLine);
+      expect(find.text('Safety tips'), findsOneWidget); // the static guidance stays
+      online.add(false);
+      await t.pump();
+      repo.failure = null;
+      final before = repo.calls;
+      online.add(true);
+      await t.pumpAndSettle();
+      expect(repo.calls, before + 1);
+      expect(find.text('Emergency help (India)'), findsOneWidget);
+
+      repo.failure = const ApiFailure(status: 500, code: 'SERVER_ERROR');
+      final container = ProviderScope.containerOf(t.element(find.byType(SafetyScreen)));
+      await container.read(safetyControllerProvider.notifier).load();
+      await t.pumpAndSettle();
+      expect(find.text("We couldn't load the helplines."), findsOneWidget);
+      repo.failure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.text('Emergency help (India)'), findsOneWidget);
+    });
+
+    for (final (label, target) in [
+      ('Blocked users', 'screen 41 {}'),
+      ('Community Guidelines', 'screen 68 {type: community_guidelines}'),
+      ('How to report someone', 'screen 39 {}'),
+    ]) {
+      testWidgets('$label opens $target', (t) async {
+        await pumpScreen(t, _FakeSafety());
+        await scrollTo(t, find.text(label));
+        await t.tap(find.text(label));
+        await t.pumpAndSettle();
+        expect(find.text(target), findsOneWidget);
+      });
+    }
+
+    testWidgets('back returns to where 59 was opened from', (t) async {
+      await pumpScreen(t, _FakeSafety());
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 40 {}'), findsOneWidget);
     });
   });
 }

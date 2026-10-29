@@ -5323,6 +5323,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get safetyCancel;
+
+  /// 59 Safety Center: the emergency section label while the account country's helplines are loading or failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency help'**
+  String get safetyEmergencyLabelPlain;
+
+  /// 59 Safety Center: the line under the helplines with the server's disclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu is for adults 18+ only. {note}'**
+  String safetyAdultsOnlyWithNote(String note);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

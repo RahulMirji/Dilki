@@ -2933,4 +2933,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safetyCancel => 'Cancel';
+
+  @override
+  String get safetyEmergencyLabelPlain => 'Emergency help';
+
+  @override
+  String safetyAdultsOnlyWithNote(String note) {
+    return 'Frndu is for adults 18+ only. $note';
+  }
 }

@@ -1729,5 +1729,9 @@
   "safetyReportToFrndu": "Report to Frndu",
   "@safetyReportToFrndu": {"description":"59 Emergency-Dialog: button that opens the support page"},
   "safetyCancel": "Cancel",
-  "@safetyCancel": {"description":"59 Emergency-Dialog: closes the dialog"}
+  "@safetyCancel": {"description":"59 Emergency-Dialog: closes the dialog"},
+  "safetyEmergencyLabelPlain": "Emergency help",
+  "@safetyEmergencyLabelPlain": {"description":"59 Safety Center: the emergency section label while the account country's helplines are loading or failed to load."},
+  "safetyAdultsOnlyWithNote": "Frndu is for adults 18+ only. {note}",
+  "@safetyAdultsOnlyWithNote": {"description":"59 Safety Center: the line under the helplines with the server's disclaimer.","placeholders":{"note":{"type":"String","example":"Numbers to be confirmed by Legal before launch."}}}
 }

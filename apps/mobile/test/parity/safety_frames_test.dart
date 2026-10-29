@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/safety/blocked/blocked_controller.dart';
 import 'package:frndu_mobile/features/safety/blocked/blocked_view.dart';
+import 'package:frndu_mobile/features/safety/center/safety_controller.dart';
+import 'package:frndu_mobile/features/safety/center/safety_view.dart';
 import 'package:frndu_mobile/features/safety/data/blocks_repository.dart';
+import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 import '../support/frame_harness.dart';
@@ -31,6 +34,39 @@ Widget _scrimmed(Widget dialog) => Stack(
     ColoredBox(color: AppColors.scrim),
     dialog,
   ],
+);
+
+// The mock's `india` body.
+final _india = SafetyLoaded(
+  SafetyResources.fromJson({
+    'region': 'India',
+    'helplines': [
+      {'kind': 'EMERGENCY', 'label': 'Emergency', 'number': '112'},
+      {'kind': 'HELPLINE', 'label': 'Cyber crime helpline', 'number': '1930'},
+    ],
+    'note': 'Numbers to be confirmed by Legal before launch.',
+  }),
+);
+
+Widget _safety({ScrollController? scroll, Widget? overlay}) => Scaffold(
+  resizeToAvoidBottomInset: false,
+  body: Stack(
+    fit: StackFit.expand,
+    children: [
+      SafetyView(
+        state: _india,
+        scrollController: scroll,
+        onBack: () {},
+        onHowToReport: () {},
+        onBlockedUsers: () {},
+        onGuidelines: () {},
+        onCall: (_) {},
+        onRetry: () {},
+        onEmergency: () {},
+      ),
+      ?overlay,
+    ],
+  ),
 );
 
 Future<void> _frame(WidgetTester t, String frame, Widget child) async {
@@ -68,5 +104,30 @@ void main() {
     testWidgets('Empty', (t) => _frame(t, '41_Blocked-Users_Empty', _blocked(const BlockedLoaded(items: []))));
     testWidgets('Loading', (t) => _frame(t, '41_Blocked-Users_Loading', _blocked(const BlockedLoading())));
     testWidgets('Error', (t) => _frame(t, '41_Blocked-Users_Error', _blocked(const BlockedFailed(offline: false))));
+  });
+  group('59 Safety Center parity', () {
+    testWidgets('Default', (t) => _frame(t, '59_Safety-Center_Default', _safety()));
+    for (final (state, offset) in [('Scrolled-Protections', 560.0), ('Scrolled-Emergency', 1040.0)]) {
+      testWidgets(state, (t) async {
+        final scroll = ScrollController();
+        await pumpFrame(t, _safety(scroll: scroll));
+        // The generator's 1040 lies past the list's end (752 here); jumpTo keeps the offset as drawn.
+        scroll.jumpTo(offset);
+        await t.pump();
+        await expectParity(t, '59_Safety-Center_$state');
+      });
+    }
+    testWidgets(
+      'Emergency-Dialog',
+      (t) => _frame(
+        t,
+        '59_Safety-Center_Emergency-Dialog',
+        _safety(
+          overlay: _scrimmed(
+            EmergencyDialog(emergency: _india.resources.emergency, onCall: () {}, onReport: () {}, onCancel: () {}),
+          ),
+        ),
+      ),
+    );
   });
 }
