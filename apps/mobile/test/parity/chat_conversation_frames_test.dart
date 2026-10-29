@@ -25,7 +25,6 @@ ChatMeta _meta({int used = 3, int balance = 120, ChatThreadState state = ChatThr
       viewerIsHost: host,
       state: state,
       muted: false,
-      blockId: state == ChatThreadState.blocked ? 'B-1' : null,
       quota: host ? null : ChatQuota(freeLimit: 10, freeUsed: used, pricePerMessage: 3),
       balance: host ? null : balance,
     );

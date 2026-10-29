@@ -4,14 +4,15 @@
 
 Draft contract for `GET /blocks`, `DELETE /blocks/{id}` (`architecture.md` §7.3) and `GET /safety`.
 `GET /safety` is not named in `architecture.md`; it is the app's proposal for the Safety Center's
-emergency resources (`ui_implementation_phases.md` Appendix B item 11). `POST /blocks` belongs to the
-report and block flow (39) and is not part of this module.
+emergency resources (`ui_implementation_phases.md` Appendix B item 11). This module also serves `POST /blocks` for 28 Chat
+Conversation, so a block made there shows in 41 and Unblock in 28 uses the same `DELETE`.
 
 ## Endpoints
 
 | Method and path | Auth | Request body | Success response |
 |---|---|---|---|
 | `GET /v1/blocks` | `Authorization: Bearer <any token>` | none | `200 {"items": [block, ...]}`, newest first |
+| `POST /v1/blocks` | `Authorization: Bearer <any token>` | `{"user_id": string}` | `201 {"block": {"user_id": string}}`; the person joins the top of the list (follows `blocks_delete`) |
 | `DELETE /v1/blocks/:id` | `Authorization: Bearer <any token>` | none | `204`: the block on user `:id` is lifted |
 | `GET /v1/safety` | `Authorization: Bearer <any token>` | none | `200` with the emergency resources of the account country |
 

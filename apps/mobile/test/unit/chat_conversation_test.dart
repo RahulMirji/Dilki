@@ -53,7 +53,6 @@ Map<String, Object?> _chatJson({String state = 'OPEN', String role = 'USER', int
   'viewer_role': role,
   'state': state,
   'muted': false,
-  if (state == 'BLOCKED') 'block_id': 'B-1',
   if (role == 'USER') 'quota': {'free_limit': 10, 'free_used': used, 'price_per_message': 3},
   if (role == 'USER') 'balance': balance,
 };
@@ -135,13 +134,10 @@ class _FakeRepo implements ConversationRepository {
   Future<void> clear(String chatId) async => clears++;
 
   @override
-  Future<String> block(String userId) async {
-    blocks.add(userId);
-    return 'B-9';
-  }
+  Future<void> block(String userId) async => blocks.add(userId);
 
   @override
-  Future<void> unblock(String blockId) async => unblocks.add(blockId);
+  Future<void> unblock(String userId) async => unblocks.add(userId);
 }
 
 ProviderContainer _container(_FakeRepo repo, {StreamController<bool>? online, ChatEvents? events}) {
@@ -199,13 +195,12 @@ void main() {
       expect(m.masked, isTrue);
     });
 
-    test('a host viewer needs no quota; a blocked thread needs a block id', () {
+    test('a host viewer needs no quota; a blocked thread parses as blocked', () {
       final host = ChatMeta.fromJson(Json.of(_chatJson(role: 'HOST')));
       expect(host.viewerIsHost, isTrue);
       expect(host.quota, isNull);
       final blocked = ChatMeta.fromJson(Json.of(_chatJson(state: 'BLOCKED')));
-      expect(blocked.blockId, 'B-1');
-      expect(() => ChatMeta.fromJson(Json.of({..._chatJson(), 'state': 'BLOCKED'})), throwsA(isA<ContractFailure>()));
+      expect(blocked.state, ChatThreadState.blocked);
     });
 
     test('bad data throws ContractFailure', () async {
@@ -253,11 +248,11 @@ void main() {
       final blocks = _Server(201, {
         'block': {'id': 'B-7', 'user_id': 'H-1'},
       });
-      expect(await ConversationRemote(_dio(blocks)).block('H-1'), 'B-7');
+      await ConversationRemote(_dio(blocks)).block('H-1');
       expect(blocks.last!.path, '/blocks');
       expect(blocks.lastBody, {'user_id': 'H-1'});
-      await ConversationRemote(_dio(blocks)).unblock('B-7');
-      expect((blocks.last!.method, blocks.last!.path), ('DELETE', '/blocks/B-7'));
+      await ConversationRemote(_dio(blocks)).unblock('H-1');
+      expect((blocks.last!.method, blocks.last!.path), ('DELETE', '/blocks/H-1'));
     });
 
     test('an API error maps to ApiFailure with its code', () async {
@@ -438,10 +433,9 @@ void main() {
       expect((c.read(conversationControllerProvider('C-1')) as ConvReady).messages, isEmpty);
       await ctrl.block();
       expect(repo.blocks, ['H-1']);
-      final blocked = (c.read(conversationControllerProvider('C-1')) as ConvReady).meta;
-      expect((blocked.state, blocked.blockId), (ChatThreadState.blocked, 'B-9'));
+      expect((c.read(conversationControllerProvider('C-1')) as ConvReady).meta.state, ChatThreadState.blocked);
       await ctrl.unblock();
-      expect(repo.unblocks, ['B-9']);
+      expect(repo.unblocks, ['H-1']);
       expect((c.read(conversationControllerProvider('C-1')) as ConvReady).meta.state, ChatThreadState.open);
     });
   });

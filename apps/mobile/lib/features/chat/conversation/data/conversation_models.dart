@@ -134,7 +134,6 @@ class ChatMeta {
     required this.viewerIsHost,
     required this.state,
     required this.muted,
-    this.blockId,
     this.quota,
     this.balance,
   });
@@ -152,7 +151,6 @@ class ChatMeta {
       viewerIsHost: host,
       state: state,
       muted: j.boolean('muted'),
-      blockId: state == ChatThreadState.blocked ? j.str('block_id') : null,
       // Users pay per message after the free ones; hosts never do.
       quota: host ? null : ChatQuota.fromJson(j.obj('quota')),
       balance: host ? null : j.integer('balance'),
@@ -164,17 +162,15 @@ class ChatMeta {
   final bool viewerIsHost;
   final ChatThreadState state;
   final bool muted;
-  final String? blockId;
   final ChatQuota? quota;
   final int? balance;
 
-  ChatMeta copyWith({ChatThreadState? state, bool? muted, String? blockId, bool clearBlock = false}) => ChatMeta(
+  ChatMeta copyWith({ChatThreadState? state, bool? muted}) => ChatMeta(
     id: id,
     peer: peer,
     viewerIsHost: viewerIsHost,
     state: state ?? this.state,
     muted: muted ?? this.muted,
-    blockId: clearBlock ? null : (blockId ?? this.blockId),
     quota: quota,
     balance: balance,
   );

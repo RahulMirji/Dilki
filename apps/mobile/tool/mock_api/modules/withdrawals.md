@@ -10,7 +10,7 @@ All need `Authorization: Bearer <any token>` (`401 AUTH_UNAUTHENTICATED` without
 
 | Method and path | Request | Success response |
 |---|---|---|
-| `GET /v1/host/kyc` | none | `200` `{"kyc_status": "NOT_STARTED" \| "IN_REVIEW" \| "MANUAL_REVIEW" \| "REJECTED" \| "VERIFIED"}` |
+| `GET /v1/host/kyc` | none | The 51 KYC contract in `payouts.md`; 34 reads only `status` (`NOT_STARTED` \| `IN_REVIEW` \| `MANUAL_REVIEW` \| `REJECTED` \| `VERIFIED`) |
 | `GET /v1/host/withdrawals/options` | none | `200` `{"available_diamonds": int, "minimum_diamonds": int, "destination": destination}` |
 | `GET /v1/host/withdrawals/quote` | query `amount_diamonds` (integer > 0) | `200` `{"quote": {"amount_diamonds", "fiat_amount", "fee", "net"}}` (money objects); `400 BAD_REQUEST` |
 | `POST /v1/host/withdrawals` | headers `X-Step-Up-Token`, `Idempotency-Key`; body `{"amount_diamonds": int}` | `201` `{"withdrawal": {"id", "net", "destination"}}` |
@@ -65,10 +65,7 @@ paid twice. `STEP_UP_INVALID` is a 403, not a 401, so it never looks like an exp
 
 | Key | Value | Behaviour |
 |---|---|---|
-| `wd_kyc` | `verified` (default) | 200 VERIFIED |
-| | `not_started`, `in_review`, `rejected` | 200 with that status (34 KYC-Blocked) |
-| | `contract_error` | 200 with an unknown status |
-| | `slow`, `drop`, `server_error` | transport scenarios |
+| `payout_kyc` (payouts.mjs) | `verified` | opens the 34 form; every other value shows 34 KYC-Blocked (default `in_review`) |
 | `wd_options` | `ok` (default) | 12,400 available, 5,000 minimum, UPI ••• 1234; quote 0.7 US cent per diamond minus $1.00 |
 | | `bank` | a bank account ••• 4521 |
 | | `low_balance` | 3,200 available |

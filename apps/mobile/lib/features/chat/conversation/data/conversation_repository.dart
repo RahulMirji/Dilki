@@ -27,11 +27,11 @@ abstract class ConversationRepository {
   /// `PATCH /chats/{id}` `{"clear": true}`: hides the messages for this viewer only.
   Future<void> clear(String chatId);
 
-  /// `POST /blocks`: answers with the block id.
-  Future<String> block(String userId);
+  /// `POST /blocks` `{"user_id": ...}`.
+  Future<void> block(String userId);
 
-  /// `DELETE /blocks/{id}`.
-  Future<void> unblock(String blockId);
+  /// `DELETE /blocks/{user_id}`, the same call as 41 Blocked Users.
+  Future<void> unblock(String userId);
 
   /// A new `client_msg_id`.
   String newClientMsgId();
@@ -115,13 +115,10 @@ class ConversationRemote implements ConversationRepository {
   Future<void> clear(String chatId) => _call(() => _dio.patch<Object?>(_chat(chatId), data: {'clear': true}));
 
   @override
-  Future<String> block(String userId) => _call(() async {
-    final res = await _dio.post<Object?>('/blocks', data: {'user_id': userId});
-    return Json.of(res.data).obj('block').str('id');
-  });
+  Future<void> block(String userId) => _call(() => _dio.post<Object?>('/blocks', data: {'user_id': userId}));
 
   @override
-  Future<void> unblock(String blockId) => _call(() => _dio.delete<Object?>('/blocks/${Uri.encodeComponent(blockId)}'));
+  Future<void> unblock(String userId) => _call(() => _dio.delete<Object?>('/blocks/${Uri.encodeComponent(userId)}'));
 }
 
 final conversationRepositoryProvider = Provider<ConversationRepository>(

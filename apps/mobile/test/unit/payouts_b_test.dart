@@ -278,7 +278,7 @@ void main() {
 
     test('an unknown KYC status, a negative balance or an empty account is a ContractFailure', () async {
       await expectLater(
-        WithdrawRemote(_dio(_Server(200, {'kyc_status': 'PAUSED'}))).kycStatus(),
+        WithdrawRemote(_dio(_Server(200, {'status': 'PAUSED'}))).kycStatus(),
         throwsA(isA<ContractFailure>()),
       );
       await expectLater(

@@ -33,10 +33,10 @@ export const scenarios = {
     },
   },
   chat_update: {
-    endpoint: 'PATCH /v1/chats/:id, DELETE /v1/chats/:id',
+    endpoint: 'DELETE /v1/chats/:id (the mute PATCH follows msg_thread in chat_messages.mjs)',
     default: 'ok',
     values: {
-      ok: '204: muted, unmuted or deleted',
+      ok: '204: deleted',
       slow: 'Waits 3 s, then answers like ok',
       drop: 'Closes the connection without a response (the row goes back, toast)',
       server_error: '500 SERVER_ERROR (the row goes back, toast)',
@@ -160,14 +160,7 @@ async function listChats(ctx) {
   return lib.json(200, { items: all.slice(start, start + PAGE), next_cursor: all.length > start + PAGE ? CURSOR : null });
 }
 
-/** PATCH /v1/chats/:id {"muted": bool} (Bearer auth). */
-async function updateChat(ctx) {
-  await guard(ctx, 'chat_update');
-  const body = lib.bodyObject(ctx.body);
-  if (typeof body.muted !== 'boolean') throw lib.errors.badRequest('muted must be true or false.');
-  if (!knownChats().has(ctx.params.id)) throw new lib.ApiError(404, 'CHAT_NOT_FOUND', 'There is no conversation with this ID.');
-  return lib.noContent();
-}
+// PATCH /v1/chats/:id (27 sends {"mute": "always" | "off"}) is served by chat_messages.mjs, the 28 contract.
 
 /** DELETE /v1/chats/:id (Bearer auth): removes the conversation from this account's list. */
 async function deleteChat(ctx) {
@@ -218,7 +211,6 @@ async function listNotices(ctx) {
 
 export const routes = [
   { method: 'GET', path: '/v1/chats', keys: ['chat_list'], handler: listChats },
-  { method: 'PATCH', path: '/v1/chats/:id', keys: ['chat_update'], handler: updateChat },
   { method: 'DELETE', path: '/v1/chats/:id', keys: ['chat_update'], handler: deleteChat },
   { method: 'GET', path: '/v1/host/chat-requests', keys: ['chat_requests'], handler: listRequests },
   { method: 'POST', path: '/v1/host/chat-requests/:id/accept', keys: ['chat_request_action'], handler: acceptRequest },
@@ -234,7 +226,6 @@ export async function smoke(t) {
   await t.check('chats endpoints without a bearer token -> 401 AUTH_UNAUTHENTICATED', async () => {
     await t.resetMock();
     t.assertError(await t.call('GET', '/v1/chats'), 401, 'AUTH_UNAUTHENTICATED');
-    t.assertError(await t.call('PATCH', '/v1/chats/chat_1', { body: { muted: true } }), 401, 'AUTH_UNAUTHENTICATED');
     t.assertError(await t.call('DELETE', '/v1/chats/chat_1'), 401, 'AUTH_UNAUTHENTICATED');
     t.assertError(await t.call('GET', '/v1/host/chat-requests'), 401, 'AUTH_UNAUTHENTICATED');
     t.assertError(await t.call('POST', '/v1/host/chat-requests/req_1/accept'), 401, 'AUTH_UNAUTHENTICATED');
@@ -282,12 +273,11 @@ export async function smoke(t) {
     assert.equal(broken.status, 200);
     assert.equal(Object.hasOwn(broken.json.items[0], 'peer'), false);
   });
-  await t.check('chat_update=ok -> PATCH and DELETE 204; unknown id 404; bad body 400', async () => {
+  await t.check('chat_update=ok -> DELETE 204, unknown id 404; the 27 mute (chat_messages.mjs) answers 200', async () => {
     await t.resetMock();
-    assert.equal((await t.call('PATCH', '/v1/chats/chat_1', { ...auth, body: { muted: true } })).status, 204);
+    assert.equal((await t.call('PATCH', '/v1/chats/chat_1', { ...auth, body: { mute: 'always' } })).status, 200);
+    assert.equal((await t.call('PATCH', '/v1/chats/chat_1', { ...auth, body: { mute: 'off' } })).status, 200);
     assert.equal((await t.call('DELETE', '/v1/chats/chat_2', auth)).status, 204);
-    t.assertError(await t.call('PATCH', '/v1/chats/chat_1', { ...auth, body: { muted: 'yes' } }), 400, 'BAD_REQUEST');
-    t.assertError(await t.call('PATCH', '/v1/chats/nope', { ...auth, body: { muted: true } }), 404, 'CHAT_NOT_FOUND');
     t.assertError(await t.call('DELETE', '/v1/chats/nope', auth), 404, 'CHAT_NOT_FOUND');
   });
   await t.check('chat_requests=list -> three requests and expiry_days 7; empty; contract_error', async () => {
@@ -344,7 +334,7 @@ export async function smoke(t) {
   await t.check('chats scenarios drop -> connection destroyed with no response', async () => {
     await t.setState({ chat_list: 'drop', chat_update: 'drop', chat_requests: 'drop', chat_request_action: 'drop', chat_notices: 'drop' });
     await t.assertDropped('GET', '/v1/chats', auth);
-    await t.assertDropped('PATCH', '/v1/chats/chat_1', { ...auth, body: { muted: true } });
+    await t.assertDropped('DELETE', '/v1/chats/chat_1', auth);
     await t.assertDropped('GET', '/v1/host/chat-requests', auth);
     await t.assertDropped('POST', '/v1/host/chat-requests/req_1/decline', auth);
     await t.assertDropped('GET', '/v1/notices', auth);

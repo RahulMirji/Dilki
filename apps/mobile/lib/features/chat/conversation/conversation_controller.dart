@@ -256,21 +256,18 @@ class ConversationController extends Notifier<ConvState> {
   Future<void> block() async {
     final s = _ready;
     if (s == null) return;
-    final blockId = await _repo.block(s.meta.peer.id);
+    await _repo.block(s.meta.peer.id);
     if (!ref.mounted) return;
     final now = _ready;
     if (now == null) return;
-    state = now.copyWith(
-      meta: now.meta.copyWith(state: ChatThreadState.blocked, blockId: blockId),
-    );
+    state = now.copyWith(meta: now.meta.copyWith(state: ChatThreadState.blocked));
   }
 
   /// Unblocks, then reloads: the thread may be open, pending or closed again.
   Future<void> unblock() async {
     final s = _ready;
-    final blockId = s?.meta.blockId;
-    if (blockId == null) return;
-    await _repo.unblock(blockId);
+    if (s == null || s.meta.state != ChatThreadState.blocked) return;
+    await _repo.unblock(s.meta.peer.id);
     if (!ref.mounted) return;
     await _load();
   }

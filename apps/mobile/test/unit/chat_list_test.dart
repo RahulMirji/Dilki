@@ -326,7 +326,9 @@ void main() {
       await remote.setMuted('a/b', muted: true);
       expect(server.last!.method, 'PATCH');
       expect(server.last!.path, '/chats/a%2Fb');
-      expect(server.last!.data, {'muted': true});
+      expect(server.last!.data, {'mute': 'always'});
+      await remote.setMuted('chat_1', muted: false);
+      expect(server.last!.data, {'mute': 'off'});
       await remote.delete('chat_1');
       expect((server.last!.method, server.last!.path), ('DELETE', '/chats/chat_1'));
       expect(await remote.accept('req_1'), 'chat_9');

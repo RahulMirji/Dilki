@@ -10,7 +10,7 @@ Draft contract for the conversation list, the host's message requests and the sy
 | Method and path | Auth | Request | Success response |
 |---|---|---|---|
 | `GET /v1/chats` | `Authorization: Bearer <any token>` | query `q` (optional, matches the peer's name or the last message), `cursor` (optional) | `200 {"items": [chat...], "next_cursor": string or null}`, newest first, 6 per page |
-| `PATCH /v1/chats/:id` | Bearer | `{"muted": true or false}` | `204`: notifications for the conversation are off or on again |
+| `PATCH /v1/chats/:id` | Bearer | `{"mute": "always" or "off"}` | `200 {"chat": ...}`: the 28 contract (`chat_messages.md`), served by `chat_messages.mjs` under `msg_thread` |
 | `DELETE /v1/chats/:id` | Bearer | none | `204`: the conversation leaves this account's list |
 | `GET /v1/host/chat-requests` | Bearer (host) | none | `200 {"items": [request...], "expiry_days": 7}` |
 | `POST /v1/host/chat-requests/:id/accept` | Bearer (host) | none | `200 {"chat_id": "..."}`: the conversation it opened |
@@ -96,7 +96,7 @@ The shared envelope `{"error":{"code","message"}}` of `../README.md`.
 | `drop` | No response | Offline with the saved copy, else the error state |
 | `server_error` | 500 | Error state |
 
-### `chat_update` (`PATCH /v1/chats/:id`, `DELETE /v1/chats/:id`)
+### `chat_update` (`DELETE /v1/chats/:id`)
 
 | Value | Result |
 |---|---|

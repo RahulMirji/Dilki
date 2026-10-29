@@ -18,7 +18,7 @@ abstract interface class ChatRepository {
   /// The last unfiltered first page the API returned on this account, or null (27 Offline).
   Future<ChatPage<ChatSummary>?> cachedChats();
 
-  /// `PATCH /chats/{id}` with `muted`: notifications only, the conversation stays.
+  /// `PATCH /chats/{id}` `{"mute": "always" | "off"}` (the 28 contract): notifications only, the conversation stays.
   Future<void> setMuted(String chatId, {required bool muted});
 
   /// `DELETE /chats/{id}`: removes the conversation from this account's list.
@@ -112,7 +112,7 @@ class ChatRemote implements ChatRepository {
 
   @override
   Future<void> setMuted(String chatId, {required bool muted}) =>
-      _call(() => _dio.patch<Object?>('/chats/${_id(chatId)}', data: {'muted': muted}));
+      _call(() => _dio.patch<Object?>('/chats/${_id(chatId)}', data: {'mute': muted ? 'always' : 'off'}));
 
   @override
   Future<void> delete(String chatId) => _call(() => _dio.delete<Object?>('/chats/${_id(chatId)}'));

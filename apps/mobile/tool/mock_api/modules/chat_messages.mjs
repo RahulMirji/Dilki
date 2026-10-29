@@ -45,14 +45,6 @@ export const scenarios = {
       server_error: '500 SERVER_ERROR (28 Failed)',
     },
   },
-  msg_blocks: {
-    endpoint: 'POST /v1/blocks, DELETE /v1/blocks/:id',
-    default: 'ok',
-    values: {
-      ok: '201 with the block id; DELETE 204',
-      server_error: '500 SERVER_ERROR (28 toast)',
-    },
-  },
 };
 
 const TODAY = '2026-10-20';
@@ -126,7 +118,6 @@ function chatBody(id, scenario) {
     state: STATE[scenario] ?? (own.length > 0 && scenario === 'empty' ? 'REQUEST_PENDING' : 'OPEN'),
     muted: muted.has(id),
   };
-  if (chat.state === 'BLOCKED') chat.block_id = 'B-1';
   if (!host) {
     chat.quota = { free_limit: 10, free_used: Math.min(10, (USED[scenario] ?? 3) + own.length), price_per_message: 3 };
     chat.balance = scenario === 'balance_low' ? 2 : 120;
@@ -139,7 +130,7 @@ async function threadScenario(ctx) {
   const scenario = ctx.app.store.get().msg_thread;
   await lib.applyTransportScenario(ctx, scenario);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  if (!/^[A-Za-z0-9-]{1,40}$/.test(ctx.params.id)) throw new lib.ApiError(404, 'NOT_FOUND', 'No such chat.');
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(ctx.params.id)) throw new lib.ApiError(404, 'NOT_FOUND', 'No such chat.');
   freshFor(scenario);
   return scenario;
 }
@@ -214,33 +205,11 @@ async function patchChat(ctx) {
   return lib.json(200, { chat: chatBody(id, scenario) });
 }
 
-async function blocksScenario(ctx) {
-  await ready();
-  const scenario = ctx.app.store.get().msg_blocks;
-  await lib.applyTransportScenario(ctx, scenario);
-  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-}
-
-/** POST /v1/blocks {user_id} (Bearer auth). */
-async function createBlock(ctx) {
-  await blocksScenario(ctx);
-  const userId = lib.bodyObject(ctx.body).user_id;
-  if (typeof userId !== 'string' || userId.length === 0) throw lib.errors.badRequest('user_id is required.');
-  return lib.json(201, { block: { id: `B-${userId}`, user_id: userId } });
-}
-
-/** DELETE /v1/blocks/:id (Bearer auth). */
-async function deleteBlock(ctx) {
-  await blocksScenario(ctx);
-  return lib.noContent();
-}
-
+// Block and unblock (POST /v1/blocks, DELETE /v1/blocks/:user_id) are served by safety.mjs, shared with 41.
 export const routes = [
   { method: 'GET', path: '/v1/chats/:id/messages', keys: ['msg_thread'], handler: listMessages },
   { method: 'POST', path: '/v1/chats/:id/messages', keys: ['msg_send', 'msg_thread'], handler: sendMessage },
   { method: 'PATCH', path: '/v1/chats/:id', keys: ['msg_thread'], handler: patchChat },
-  { method: 'POST', path: '/v1/blocks', keys: ['msg_blocks'], handler: createBlock },
-  { method: 'DELETE', path: '/v1/blocks/:id', keys: ['msg_blocks'], handler: deleteBlock },
 ];
 
 export async function smoke(t) {
@@ -265,8 +234,6 @@ export async function smoke(t) {
       await t.setState({ msg_thread: value });
       assert.equal((await t.call('GET', path, auth)).json.chat.state, state);
     }
-    await t.setState({ msg_thread: 'blocked' });
-    assert.equal((await t.call('GET', path, auth)).json.chat.block_id, 'B-1');
     await t.setState({ msg_thread: 'host_view' });
     const host = (await t.call('GET', path, auth)).json.chat;
     assert.equal(host.viewer_role, 'HOST');
@@ -342,15 +309,12 @@ export async function smoke(t) {
     assert.deepEqual((await t.call('GET', path, auth)).json.items, []);
     t.assertError(await t.call('PATCH', '/v1/chats/C-1', { ...auth, body: { mute: 'year' } }), 400, 'BAD_REQUEST');
   });
-  await t.check('msg_blocks=ok -> POST 201 with an id, DELETE 204; server_error -> 500', async () => {
+  await t.check('28 block then unblock the peer (safety.mjs): POST 201, DELETE by user_id 204', async () => {
     await t.resetMock();
     const res = await t.call('POST', '/v1/blocks', { ...auth, body: { user_id: 'H-1' } });
     assert.equal(res.status, 201, res.text);
-    assert.equal(res.json.block.id, 'B-H-1');
-    assert.equal((await t.call('DELETE', '/v1/blocks/B-H-1', auth)).status, 204);
+    assert.equal((await t.call('DELETE', '/v1/blocks/H-1', auth)).status, 204);
     t.assertError(await t.call('POST', '/v1/blocks', { ...auth, body: {} }), 400, 'BAD_REQUEST');
-    await t.setState({ msg_blocks: 'server_error' });
-    t.assertError(await t.call('POST', '/v1/blocks', { ...auth, body: { user_id: 'H-1' } }), 500, 'SERVER_ERROR');
   });
   await t.check('chat messages without a token -> 401', async () => {
     await t.resetMock();

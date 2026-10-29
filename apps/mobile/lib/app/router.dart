@@ -7,7 +7,6 @@ import 'package:frndu_mobile/core/session/session_routes.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_screen.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_screen.dart';
-import 'package:frndu_mobile/features/system/not_built_yet_screen.dart';
 import 'package:frndu_mobile/features/welcome/splash_screen.dart';
 import 'package:go_router/go_router.dart';
 
@@ -33,18 +32,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/screen/:id',
-        redirect: (context, state) {
-          // Release builds have no development stub: an unbuilt screen is a build error
-          // (`assertAllScreensBuilt` in main), so this only guards against a typo'd ID.
-          final id = state.pathParameters['id'];
-          return kReleaseMode && !screenBuilders.containsKey(id) ? AppRoutes.splash : null;
-        },
-        builder: (context, state) {
-          final id = state.pathParameters['id']!;
-          final params = state.uri.queryParameters;
-          final build = screenBuilders[id];
-          return build != null ? build(params) : NotBuiltYetScreen(screenId: id, reason: params['reason']);
-        },
+        // Every screen of the design set has a builder (test/unit/navigation_test.dart), so an
+        // unknown ID is only a typo'd or stale link: it goes to the splash, which routes on.
+        redirect: (context, state) => screenBuilders.containsKey(state.pathParameters['id']) ? null : AppRoutes.splash,
+        builder: (context, state) => screenBuilders[state.pathParameters['id']]!(state.uri.queryParameters),
       ),
     ],
   );

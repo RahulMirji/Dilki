@@ -5,7 +5,7 @@ import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
-/// `kyc_status` of `GET /host/kyc`. Only [verified] opens 34.
+/// `status` of `GET /host/kyc` (the 51 KYC contract). Only [verified] opens 34.
 enum KycStatus {
   notStarted('NOT_STARTED'),
   inReview('IN_REVIEW'),
@@ -18,7 +18,7 @@ enum KycStatus {
   final String wire;
 
   static KycStatus parse(String v) =>
-      values.firstWhere((s) => s.wire == v, orElse: () => throw ContractFailure('"kyc_status" is unknown: $v'));
+      values.firstWhere((s) => s.wire == v, orElse: () => throw ContractFailure('KYC "status" is unknown: $v'));
 }
 
 enum PayoutMethodType {
@@ -127,7 +127,7 @@ class WithdrawRemote implements WithdrawRepository {
   @override
   Future<KycStatus> kycStatus() => _call(() async {
     final res = await _dio.get<Object?>('/host/kyc');
-    return KycStatus.parse(Json.of(res.data).str('kyc_status'));
+    return KycStatus.parse(Json.of(res.data).str('status'));
   });
 
   @override

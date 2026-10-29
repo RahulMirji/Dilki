@@ -80,6 +80,18 @@ async function listBlocks(ctx) {
   return lib.json(200, { items });
 }
 
+/** POST /v1/blocks {user_id} (Bearer auth), from 28 and 39: the person joins the top of the list. */
+async function createBlock(ctx) {
+  await ready();
+  await lib.applyTransportScenario(ctx, ctx.app.store.get().blocks_delete);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  const userId = lib.bodyObject(ctx.body).user_id;
+  if (typeof userId !== 'string' || userId.length === 0) throw lib.errors.badRequest('user_id is required.');
+  const list = current(ctx.app.store.get().blocks_list);
+  if (!list.some((b) => b.user_id === userId)) list.unshift({ user_id: userId, display_name: userId, days_ago: 0, avatar_url: null });
+  return lib.json(201, { block: { user_id: userId } });
+}
+
 /** DELETE /v1/blocks/:id (Bearer auth): lifts the block; 404 when the id is not blocked. */
 async function deleteBlock(ctx) {
   await ready();
@@ -115,6 +127,7 @@ async function getSafety(ctx) {
 
 export const routes = [
   { method: 'GET', path: '/v1/blocks', keys: ['blocks_list'], handler: listBlocks },
+  { method: 'POST', path: '/v1/blocks', keys: ['blocks_list', 'blocks_delete'], handler: createBlock },
   { method: 'DELETE', path: '/v1/blocks/:id', keys: ['blocks_delete'], handler: deleteBlock },
   { method: 'GET', path: '/v1/safety', keys: ['safety_resources'], handler: getSafety },
 ];

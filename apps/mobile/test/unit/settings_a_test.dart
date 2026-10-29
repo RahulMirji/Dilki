@@ -100,6 +100,7 @@ class _Uploader implements Uploader {
     required UploadPurpose purpose,
     required Uint8List bytes,
     required String contentType,
+    ValueChanged<double>? onProgress,
   }) async {
     if (failure != null) throw failure!;
     return UploadStatus(uploadId: 'upl_1', state: result);

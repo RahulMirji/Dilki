@@ -10,21 +10,8 @@ const ready = async () => {
   lib ??= await import('../server.mjs');
 };
 
+// GET /v1/host/kyc, which 34 reads first, is served by payouts.mjs (scenario `payout_kyc`; `verified` opens the form).
 export const scenarios = {
-  wd_kyc: {
-    endpoint: 'GET /v1/host/kyc',
-    default: 'verified',
-    values: {
-      verified: '200, VERIFIED (34 opens the form)',
-      not_started: '200, NOT_STARTED (34 KYC-Blocked)',
-      in_review: '200, IN_REVIEW (34 KYC-Blocked)',
-      rejected: '200, REJECTED (34 KYC-Blocked)',
-      contract_error: '200 with an unknown status (34 load error)',
-      slow: 'Waits 3 s, then answers like verified (34 loading)',
-      drop: 'Closes the connection without a response (34 load error)',
-      server_error: '500 SERVER_ERROR (34 load error)',
-    },
-  },
   wd_options: {
     endpoint: 'GET /v1/host/withdrawals/options, GET /v1/host/withdrawals/quote',
     default: 'ok',
@@ -79,18 +66,7 @@ export const scenarios = {
   },
 };
 
-// ------------------------------------------------------------------ KYC and options
-
-const KYC = { verified: 'VERIFIED', not_started: 'NOT_STARTED', in_review: 'IN_REVIEW', rejected: 'REJECTED' };
-
-/** GET /v1/host/kyc (Bearer auth). */
-async function getKyc(ctx) {
-  await ready();
-  const scenario = ctx.app.store.get().wd_kyc;
-  await lib.applyTransportScenario(ctx, scenario);
-  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  return lib.json(200, { kyc_status: KYC[scenario] ?? 'PAUSED' });
-}
+// ------------------------------------------------------------------ options
 
 const USD = (cents) => ({ amount_minor: cents, currency: 'USD' });
 const UPI = { method_type: 'UPI', masked_account: '••• 1234' };
@@ -234,7 +210,6 @@ async function listWithdrawals(ctx) {
 }
 
 export const routes = [
-  { method: 'GET', path: '/v1/host/kyc', keys: ['wd_kyc'], handler: getKyc },
   { method: 'GET', path: '/v1/host/withdrawals/options', keys: ['wd_options'], handler: getOptions },
   { method: 'GET', path: '/v1/host/withdrawals/quote', keys: ['wd_options'], handler: getQuote },
   { method: 'POST', path: '/v1/host/withdrawals', keys: ['wd_create'], handler: createWithdrawal },
@@ -260,17 +235,10 @@ export async function smoke(t) {
       t.assertError(await t.call(r.method, path, r.method === 'GET' ? {} : { body: {} }), 401, 'AUTH_UNAUTHENTICATED');
     }
   });
-  await t.check('wd_kyc: VERIFIED by default, each blocked status, contract_error unknown, server_error 500', async () => {
+  await t.check('34 reads GET /v1/host/kyc from payouts.mjs: payout_kyc=verified -> status VERIFIED', async () => {
     await t.resetMock();
-    assert.equal((await t.call('GET', '/v1/host/kyc', auth)).json.kyc_status, 'VERIFIED');
-    for (const [value, status] of Object.entries(KYC)) {
-      await t.setState({ wd_kyc: value });
-      assert.equal((await t.call('GET', '/v1/host/kyc', auth)).json.kyc_status, status);
-    }
-    await t.setState({ wd_kyc: 'contract_error' });
-    assert.equal((await t.call('GET', '/v1/host/kyc', auth)).json.kyc_status, 'PAUSED');
-    await t.setState({ wd_kyc: 'server_error' });
-    t.assertError(await t.call('GET', '/v1/host/kyc', auth), 500, 'SERVER_ERROR');
+    await t.setState({ payout_kyc: 'verified' });
+    assert.equal((await t.call('GET', '/v1/host/kyc', auth)).json.status, 'VERIFIED');
   });
   await t.check('wd_options=ok -> limits and UPI; the quote of 10,000 is $70.00 - $1.00 = $69.00', async () => {
     await t.resetMock();
