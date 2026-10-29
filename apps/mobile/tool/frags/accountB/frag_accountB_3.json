@@ -1,0 +1,86 @@
+{
+ "helpTitle": "Help & Support",
+ "@helpTitle": {
+  "description": "65 Help Center: top bar title."
+ },
+ "helpSearchHint": "Search help articles",
+ "@helpSearchHint": {
+  "description": "65 Help Center: search field hint."
+ },
+ "helpBrowse": "Browse by topic",
+ "@helpBrowse": {
+  "description": "65 Help Center: section label above the topic cards."
+ },
+ "helpTopQuestions": "Top questions",
+ "@helpTopQuestions": {
+  "description": "65 Help Center: section label above the top questions."
+ },
+ "helpResults": "{count, plural, =1{1 result for \"{query}\"} other{{count} results for \"{query}\"}}",
+ "@helpResults": {
+  "description": "65 Help Center: number of search results for the typed text.",
+  "placeholders": {
+   "count": {
+    "type": "int"
+   },
+   "query": {
+    "type": "String"
+   }
+  }
+ },
+ "helpNoResultsTitle": "No articles found.",
+ "@helpNoResultsTitle": {
+  "description": "65 Help Center: empty search title."
+ },
+ "helpNoResultsBody": "Try other words, or contact support.",
+ "@helpNoResultsBody": {
+  "description": "65 Help Center: empty search text."
+ },
+ "helpWasHelpful": "Was this helpful?",
+ "@helpWasHelpful": {
+  "description": "65 Help Center: question under an open answer."
+ },
+ "helpYes": "Yes",
+ "@helpYes": {
+  "description": "65 Help Center: helpful chip."
+ },
+ "helpNo": "No",
+ "@helpNo": {
+  "description": "65 Help Center: not helpful chip."
+ },
+ "helpThanks": "Thanks for your feedback",
+ "@helpThanks": {
+  "description": "65 Help Center: toast after the feedback was sent."
+ },
+ "helpContact": "Contact Support",
+ "@helpContact": {
+  "description": "65 Help Center: bottom button opening the support link."
+ },
+ "helpOfflineCached": "You're offline. Showing saved articles.",
+ "@helpOfflineCached": {
+  "description": "65 Help Center: banner over the saved copy."
+ },
+ "helpLoading": "Loading help articles",
+ "@helpLoading": {
+  "description": "65 Help Center: screen reader label of the loading skeleton."
+ },
+ "helpErrorTitle": "We couldn't load help articles.",
+ "@helpErrorTitle": {
+  "description": "65 Help Center: error state title."
+ },
+ "helpErrorBody": "Try again in a moment.",
+ "@helpErrorBody": {
+  "description": "65 Help Center: error state text."
+ },
+ "helpOfflineTitle": "You're offline.",
+ "@helpOfflineTitle": {
+  "description": "65 Help Center: offline state title (no saved copy)."
+ },
+ "helpOfflineBody": "Check your connection and try again.",
+ "@helpOfflineBody": {
+  "description": "65 Help Center: offline state text."
+ },
+ "helpRetry": "Try again",
+ "@helpRetry": {
+  "description": "65 Help Center: error state button."
+ }
+}

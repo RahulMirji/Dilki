@@ -5395,6 +5395,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get aboutRetry;
+
+  /// 65 Help Center: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & Support'**
+  String get helpTitle;
+
+  /// 65 Help Center: search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search help articles'**
+  String get helpSearchHint;
+
+  /// 65 Help Center: section label above the topic cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse by topic'**
+  String get helpBrowse;
+
+  /// 65 Help Center: section label above the top questions.
+  ///
+  /// In en, this message translates to:
+  /// **'Top questions'**
+  String get helpTopQuestions;
+
+  /// 65 Help Center: number of search results for the typed text.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result for \"{query}\"} other{{count} results for \"{query}\"}}'**
+  String helpResults(int count, String query);
+
+  /// 65 Help Center: empty search title.
+  ///
+  /// In en, this message translates to:
+  /// **'No articles found.'**
+  String get helpNoResultsTitle;
+
+  /// 65 Help Center: empty search text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other words, or contact support.'**
+  String get helpNoResultsBody;
+
+  /// 65 Help Center: question under an open answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Was this helpful?'**
+  String get helpWasHelpful;
+
+  /// 65 Help Center: helpful chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get helpYes;
+
+  /// 65 Help Center: not helpful chip.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get helpNo;
+
+  /// 65 Help Center: toast after the feedback was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback'**
+  String get helpThanks;
+
+  /// 65 Help Center: bottom button opening the support link.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get helpContact;
+
+  /// 65 Help Center: banner over the saved copy.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing saved articles.'**
+  String get helpOfflineCached;
+
+  /// 65 Help Center: screen reader label of the loading skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading help articles'**
+  String get helpLoading;
+
+  /// 65 Help Center: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load help articles.'**
+  String get helpErrorTitle;
+
+  /// 65 Help Center: error state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get helpErrorBody;
+
+  /// 65 Help Center: offline state title (no saved copy).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get helpOfflineTitle;
+
+  /// 65 Help Center: offline state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get helpOfflineBody;
+
+  /// 65 Help Center: error state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get helpRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -17,11 +17,15 @@ import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.
 import 'package:frndu_mobile/features/settings/about/about_controller.dart';
 import 'package:frndu_mobile/features/settings/about/about_screen.dart';
 import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
+import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
+import 'package:frndu_mobile/features/settings/help/help_controller.dart';
+import 'package:frndu_mobile/features/settings/help/help_screen.dart';
 import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_screen.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/frame_harness.dart';
 
@@ -222,6 +226,68 @@ RemoteConfig _config({bool store = true}) => RemoteConfig.fromJson({
     if (store) 'store_ios': 'https://apps.example/frndu',
   },
 });
+
+// ------------------------------------------------------------------ 65 fixtures
+
+Map<String, Object?> _helpJson({List<Map<String, Object?>>? articles}) => {
+  'categories': [
+    {'id': 'calls', 'title': 'Calls & Billing', 'icon': 'phone'},
+    {'id': 'chat', 'title': 'Chat', 'icon': 'something-new'},
+  ],
+  'articles':
+      articles ??
+      [
+        {'id': 'HA-101', 'category': 'calls', 'question': 'How am I charged for a call?', 'answer': 'Per minute.'},
+        {'id': 'HA-104', 'category': 'calls', 'question': 'Can I get a refund?', 'answer': 'See the Refund Policy.'},
+      ],
+};
+
+class _FakeHelp implements HelpRepository {
+  final queries = <HelpQuery>[];
+  final feedbacks = <(String, bool)>[];
+  AppFailure? failure;
+  AppFailure? feedbackFailure;
+
+  /// Answers per query; the default answers the fixture.
+  HelpPage Function(HelpQuery q) answer = (_) => HelpPage.fromJson(Json.of(_helpJson()));
+  Completer<void>? gate;
+
+  @override
+  Future<HelpPage> articles(HelpQuery query) async {
+    queries.add(query);
+    final g = gate;
+    if (g != null) await g.future;
+    if (failure != null) throw failure!;
+    return answer(query);
+  }
+
+  @override
+  Future<void> feedback(String articleId, {required bool helpful}) async {
+    feedbacks.add((articleId, helpful));
+    if (feedbackFailure != null) throw feedbackFailure!;
+  }
+}
+
+class _MemoryCache extends HelpCache {
+  _MemoryCache() : super(SharedPreferences.getInstance, () => 'en');
+
+  final saved = <String, HelpPage>{};
+
+  @override
+  Future<HelpPage?> read(String key) async => saved[key];
+}
+
+ProviderContainer _helpContainer(_FakeHelp repo, [HelpCache? cache]) {
+  final c = ProviderContainer(
+    overrides: [
+      helpRepositoryProvider.overrideWithValue(repo),
+      helpCacheProvider.overrideWithValue(cache ?? _MemoryCache()),
+    ],
+  );
+  addTearDown(c.dispose);
+  c.listen(helpControllerProvider, (_, _) {});
+  return c;
+}
 
 void main() {
   // ================================================================ 60
@@ -700,6 +766,276 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Frndu Technologies Pvt Ltd'), findsOneWidget);
       expect(find.text('Rate Frndu'), findsNothing);
+    });
+  });
+
+  // ================================================================ 65
+  group('HelpRemote', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('maps categories (unknown icon -> help) and articles; sends q and category', () async {
+      final server = _Server(200, _helpJson());
+      final cache = HelpCache(SharedPreferences.getInstance, () => 'en');
+      final repo = HelpRemote(_dio(server), cache);
+      final page = await repo.articles(const HelpHome());
+      expect(server.last!.path, '/help/articles');
+      expect(server.last!.queryParameters, isEmpty);
+      expect(page.categories.map((c) => c.icon), [HelpIcon.phone, HelpIcon.help]);
+      expect(page.articles.first.answer, 'Per minute.');
+      await repo.articles(const HelpSearch('refund'));
+      expect(server.last!.queryParameters, {'q': 'refund'});
+      await repo.articles(HelpInCategory(page.categories.first));
+      expect(server.last!.queryParameters, {'category': 'calls'});
+    });
+
+    test('home and category pages are saved per language; searches are not', () async {
+      var language = 'en';
+      final cache = HelpCache(SharedPreferences.getInstance, () => language);
+      final repo = HelpRemote(_dio(_Server(200, _helpJson())), cache);
+      await repo.articles(const HelpHome());
+      await repo.articles(const HelpSearch('refund'));
+      expect((await cache.read('home'))!.articles, hasLength(2));
+      expect(await cache.read(''), isNull);
+      language = 'hi';
+      expect(await cache.read('home'), isNull);
+    });
+
+    test('a broken saved copy reads as no copy', () async {
+      SharedPreferences.setMockInitialValues({'frndu.help.en.home': '{"categories": 3}'});
+      expect(await HelpCache(SharedPreferences.getInstance, () => 'en').read('home'), isNull);
+    });
+
+    test('missing or empty fields are a ContractFailure and nothing is saved', () async {
+      final cache = HelpCache(SharedPreferences.getInstance, () => 'en');
+      for (final body in [
+        _helpJson()..remove('categories'),
+        _helpJson()..remove('articles'),
+        _helpJson(
+          articles: [
+            {'id': 'HA-1', 'category': 'calls', 'question': 'Q?'},
+          ],
+        ),
+        _helpJson(
+          articles: [
+            {'id': 'HA-1', 'category': 'calls', 'question': ' ', 'answer': 'A'},
+          ],
+        ),
+        _helpJson()
+          ..['categories'] = [
+            {'id': 'calls', 'title': 'Calls'},
+          ],
+      ]) {
+        await expectLater(
+          HelpRemote(_dio(_Server(200, body)), cache).articles(const HelpHome()),
+          throwsA(isA<ContractFailure>()),
+          reason: jsonEncode(body),
+        );
+      }
+      expect(await cache.read('home'), isNull);
+    });
+
+    test('feedback posts helpful to the article', () async {
+      final server = _Server(204, null);
+      await HelpRemote(
+        _dio(server),
+        HelpCache(SharedPreferences.getInstance, () => 'en'),
+      ).feedback('HA-101', helpful: false);
+      expect(server.last!.method, 'POST');
+      expect(server.last!.path, '/help/articles/HA-101/feedback');
+      expect(server.last!.data, {'helpful': false});
+    });
+  });
+
+  group('HelpController', () {
+    test('loads home, opens a category, toggles an article', () async {
+      final repo = _FakeHelp();
+      final c = _helpContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(helpControllerProvider.notifier);
+      expect(c.read(helpControllerProvider).body, isA<HelpLoaded>());
+      final calls = c.read(helpControllerProvider).categories.first;
+      await ctrl.openCategory(calls);
+      expect(c.read(helpControllerProvider).query, HelpInCategory(calls));
+      ctrl.toggle('HA-101');
+      expect(c.read(helpControllerProvider).openArticle, 'HA-101');
+      ctrl.toggle('HA-101');
+      expect(c.read(helpControllerProvider).openArticle, isNull);
+    });
+
+    testWidgets('search waits for a pause, ignores repeats, and empty text goes home', (t) async {
+      final repo = _FakeHelp();
+      final c = _helpContainer(repo);
+      await t.pump();
+      final ctrl = c.read(helpControllerProvider.notifier);
+      ctrl.search('ref');
+      await t.pump(const Duration(milliseconds: 100));
+      ctrl.search('refund');
+      await t.pump(HelpController.searchDelay);
+      await t.pump();
+      expect(repo.queries, [const HelpHome(), const HelpSearch('refund')]);
+      ctrl.search(' refund ');
+      await t.pump(HelpController.searchDelay);
+      expect(repo.queries, hasLength(2));
+      ctrl.search('  ');
+      await t.pump();
+      expect(repo.queries.last, const HelpHome());
+      expect(c.read(helpControllerProvider).query, const HelpHome());
+    });
+
+    test('an older answer arriving last is dropped', () async {
+      final repo = _FakeHelp();
+      final c = _helpContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(helpControllerProvider.notifier);
+      final slow = Completer<void>();
+      repo.gate = slow;
+      final calls = c.read(helpControllerProvider).categories.first;
+      final first = ctrl.openCategory(calls);
+      repo.gate = null;
+      repo.answer = (_) => HelpPage.fromJson(Json.of(_helpJson(articles: [])));
+      await ctrl.home();
+      slow.complete();
+      await first;
+      expect(c.read(helpControllerProvider).query, const HelpHome());
+      expect((c.read(helpControllerProvider).body as HelpLoaded).page.articles, isEmpty);
+    });
+
+    test('offline: the saved copy is shown with the banner flag; without one, the error', () async {
+      final cache = _MemoryCache()..saved['home'] = HelpPage.fromJson(Json.of(_helpJson()));
+      final repo = _FakeHelp()..failure = const NetworkFailure();
+      final c = _helpContainer(repo, cache);
+      await pumpEventQueue();
+      final body = c.read(helpControllerProvider).body;
+      expect(body, isA<HelpLoaded>().having((b) => b.cached, 'cached', isTrue));
+      c.read(helpControllerProvider.notifier).search('x');
+      await Future<void>.delayed(HelpController.searchDelay * 2);
+      expect(c.read(helpControllerProvider).body, isA<HelpFailed>(), reason: 'searches have no saved copy');
+    });
+
+    test('a server or contract error never shows the saved copy', () async {
+      final cache = _MemoryCache()..saved['home'] = HelpPage.fromJson(Json.of(_helpJson()));
+      final repo = _FakeHelp()..failure = const ContractFailure('x');
+      final c = _helpContainer(repo, cache);
+      await pumpEventQueue();
+      expect(c.read(helpControllerProvider).body, isA<HelpFailed>());
+      repo.failure = null;
+      await c.read(helpControllerProvider.notifier).retry();
+      expect(c.read(helpControllerProvider).body, isA<HelpLoaded>().having((b) => b.cached, 'cached', isFalse));
+    });
+
+    test('feedback is sent once; a failure lets the chip go back', () async {
+      final repo = _FakeHelp()..feedbackFailure = const NetworkFailure();
+      final c = _helpContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(helpControllerProvider.notifier);
+      expect(await ctrl.feedback('HA-101', helpful: true), isFalse);
+      expect(c.read(helpControllerProvider).feedback, isEmpty);
+      repo.feedbackFailure = null;
+      expect(await ctrl.feedback('HA-101', helpful: true), isTrue);
+      expect(await ctrl.feedback('HA-101', helpful: false), isFalse);
+      expect(c.read(helpControllerProvider).feedback, {'HA-101': true});
+      expect(repo.feedbacks, [('HA-101', true), ('HA-101', true)]);
+    });
+  });
+
+  group('65 HelpScreen', () {
+    List<dynamic> overrides(_FakeHelp repo, List<String> opened, {bool support = true, HelpCache? cache}) => [
+      helpRepositoryProvider.overrideWithValue(repo),
+      helpCacheProvider.overrideWithValue(cache ?? _MemoryCache()),
+      remoteConfigProvider.overrideWith(
+        (ref) async => RemoteConfig.fromJson({
+          'min_supported_version': '1.0.0',
+          'maintenance': {'active': false},
+          'features': <String, Object?>{},
+          'otp': {'length': 6},
+          'links': {if (support) 'support': 'https://frndu.app/support'},
+        }),
+      ),
+      helpOpenLinkProvider.overrideWithValue((link) async => opened.add(link)),
+      onlineProvider.overrideWith((ref) => Stream.value(true)),
+    ];
+
+    testWidgets('category -> article -> helpful shows the toast; back returns home, then to 40', (t) async {
+      await _phone(t);
+      final repo = _FakeHelp();
+      final router = _router('65', (_) => const HelpScreen());
+      await _pumpApp(t, router, overrides(repo, []));
+      unawaited(router.push('/screen/65'));
+      await t.pumpAndSettle();
+      expect(find.text('Browse by topic'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Calls & Billing'));
+      await t.pumpAndSettle();
+      expect(repo.queries.last, isA<HelpInCategory>());
+      await t.tap(find.bySemanticsLabel('Can I get a refund?'));
+      await t.pumpAndSettle();
+      expect(find.text('See the Refund Policy.'), findsOneWidget);
+      await t.tap(find.text('Yes'));
+      await t.pump();
+      await t.pump();
+      expect(find.text('Thanks for your feedback'), findsOneWidget);
+      expect(repo.feedbacks, [('HA-104', true)]);
+      await t.pump(const Duration(seconds: 4));
+
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.text('Browse by topic'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('screen 40'), findsOneWidget);
+    });
+
+    testWidgets('search shows results, then the empty state; Contact Support opens the support link', (t) async {
+      await _phone(t);
+      final opened = <String>[];
+      final repo = _FakeHelp()
+        ..answer = (q) =>
+            HelpPage.fromJson(Json.of(q is HelpSearch && q.text == 'xyz' ? _helpJson(articles: []) : _helpJson()));
+      final router = _router('65', (_) => const HelpScreen());
+      await _pumpApp(t, router, overrides(repo, opened));
+      unawaited(router.push('/screen/65'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(EditableText), 'refund');
+      // The focused field's caret blinks, so the screen never settles: pump fixed steps.
+      await t.pump(HelpController.searchDelay);
+      await t.pump();
+      await t.pump();
+      expect(find.text('2 results for "refund"'), findsOneWidget);
+      await t.enterText(find.byType(EditableText), 'xyz');
+      // The focused field's caret blinks, so the screen never settles: pump fixed steps.
+      await t.pump(HelpController.searchDelay);
+      await t.pump();
+      await t.pump();
+      expect(find.text('No articles found.'), findsOneWidget);
+      await t.tap(find.text('Contact Support'));
+      await t.pump();
+      expect(opened, ['https://frndu.app/support']);
+    });
+
+    testWidgets('offline with a saved copy shows the banner; no support link hides the button', (t) async {
+      await _phone(t);
+      final cache = _MemoryCache()..saved['home'] = HelpPage.fromJson(Json.of(_helpJson()));
+      final repo = _FakeHelp()..failure = const NetworkFailure();
+      final router = _router('65', (_) => const HelpScreen());
+      await _pumpApp(t, router, overrides(repo, [], support: false, cache: cache));
+      unawaited(router.push('/screen/65'));
+      await t.pumpAndSettle();
+      expect(find.text("You're offline. Showing saved articles."), findsOneWidget);
+      expect(find.text('Calls & Billing'), findsOneWidget);
+      expect(find.text('Contact Support'), findsNothing);
+    });
+
+    testWidgets('a load error without a saved copy has Try again', (t) async {
+      await _phone(t);
+      final repo = _FakeHelp()..failure = const UnexpectedFailure('x');
+      final router = _router('65', (_) => const HelpScreen());
+      await _pumpApp(t, router, overrides(repo, []));
+      unawaited(router.push('/screen/65'));
+      await t.pumpAndSettle();
+      expect(find.text("We couldn't load help articles."), findsOneWidget);
+      repo.failure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.text('Browse by topic'), findsOneWidget);
     });
   });
 }

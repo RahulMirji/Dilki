@@ -4,6 +4,9 @@ import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/settings/about/about_controller.dart';
 import 'package:frndu_mobile/features/settings/about/about_view.dart';
 import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
+import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
+import 'package:frndu_mobile/features/settings/help/help_controller.dart';
+import 'package:frndu_mobile/features/settings/help/help_view.dart';
 import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
 import 'package:frndu_mobile/features/settings/notifications/notification_prefs_view.dart';
@@ -103,6 +106,91 @@ Widget _about(UpdateCheck update, {String? toast, ScrollController? scroll}) => 
   scrollController: scroll,
 );
 
+// ------------------------------------------------------------------ 65 Help Center
+
+const _cats = [
+  HelpCategory(id: 'account', title: 'Account & Login', icon: HelpIcon.user),
+  HelpCategory(id: 'calls', title: 'Calls & Billing', icon: HelpIcon.phone),
+  HelpCategory(id: 'wallet', title: 'Wallet & Payments', icon: HelpIcon.wallet),
+  HelpCategory(id: 'host', title: 'Host Verification & Payouts', icon: HelpIcon.badgeCheck),
+  HelpCategory(id: 'safety', title: 'Safety & Reporting', icon: HelpIcon.shieldCheck),
+  HelpCategory(id: 'chat', title: 'Chat', icon: HelpIcon.messageCircle),
+];
+
+const _faq = [
+  HelpArticle(
+    id: 'HA-101',
+    categoryId: 'calls',
+    question: 'How am I charged for a call?',
+    answer:
+        'The first minute is charged when the call connects. After that, each new minute is charged at the start of '
+        'the minute. If the call never connects, the first minute is refunded automatically.',
+  ),
+  HelpArticle(
+    id: 'HA-102',
+    categoryId: 'calls',
+    question: 'What happens if my balance runs out?',
+    answer:
+        'You get a warning when you have about 2 minutes left. If your balance reaches zero, you have 15 seconds to '
+        'add diamonds before the call ends.',
+  ),
+  HelpArticle(
+    id: 'HA-103',
+    categoryId: 'calls',
+    question: 'Why did my call drop?',
+    answer:
+        'Calls end if the connection is lost for more than 10 seconds. You are only charged for minutes that started.',
+  ),
+  HelpArticle(
+    id: 'HA-104',
+    categoryId: 'calls',
+    question: 'Can I get a refund?',
+    answer: 'See the Refund Policy. Payments that fail are returned automatically in 5 to 7 business days.',
+  ),
+];
+
+Future<void> _help(WidgetTester t, String frame, HelpState state, {String query = '', String? toast}) async {
+  final controller = TextEditingController(text: query);
+  final focus = FocusNode();
+  addTearDown(controller.dispose);
+  addTearDown(focus.dispose);
+  await pumpFrame(
+    t,
+    Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: HelpView(
+        state: state,
+        searchController: controller,
+        searchFocus: focus,
+        toast: toast,
+        onBack: () {},
+        onSearch: (_) {},
+        onCategory: (_) {},
+        onToggle: (_) {},
+        onFeedback: (_, _) {},
+        onRetry: () {},
+        onContact: () {},
+      ),
+    ),
+  );
+  if (query.isNotEmpty) {
+    await t.showKeyboard(find.byType(EditableText));
+    // The caret of the frames is drawn while the field has focus, without blinking off.
+    await t.pump();
+  }
+  await expectParity(t, frame);
+}
+
+const _faqTop = [_faq0, _faq1, _faq2];
+const _faq0 = HelpArticle(id: 'HA-101', categoryId: 'calls', question: 'How am I charged for a call?', answer: 'a');
+const _faq1 = HelpArticle(
+  id: 'HA-102',
+  categoryId: 'calls',
+  question: 'What happens if my balance runs out?',
+  answer: 'a',
+);
+const _faq2 = HelpArticle(id: 'HA-103', categoryId: 'calls', question: 'Why did my call drop?', answer: 'a');
+
 void main() {
   group('60 Notification Preferences parity', () {
     testWidgets('Default', (t) => _frame(t, '60_Notification-Preferences_Default', _notif(_userPrefs())));
@@ -162,6 +250,62 @@ void main() {
     testWidgets(
       'Diagnostic-ID-Copied',
       (t) => _frame(t, '63_About_Diagnostic-ID-Copied', _about(const UpdateIdle(), toast: 'Diagnostic ID copied')),
+    );
+  });
+
+  group('65 Help Center parity', () {
+    const home = HelpPage(categories: _cats, articles: [..._faqTop]);
+    const category = HelpPage(categories: _cats, articles: _faq);
+    const calls = HelpInCategory(HelpCategory(id: 'calls', title: 'Calls & Billing', icon: HelpIcon.phone));
+    testWidgets('Default', (t) => _help(t, '65_Help-Center_Default', const HelpState(body: HelpLoaded(home))));
+    testWidgets(
+      'Category',
+      (t) => _help(t, '65_Help-Center_Category', const HelpState(query: calls, body: HelpLoaded(category))),
+    );
+    testWidgets(
+      'Article-Open',
+      (t) => _help(
+        t,
+        '65_Help-Center_Article-Open',
+        const HelpState(query: calls, body: HelpLoaded(category), openArticle: 'HA-101'),
+      ),
+    );
+    testWidgets(
+      'Helpful-Thanks',
+      (t) => _help(
+        t,
+        '65_Help-Center_Helpful-Thanks',
+        const HelpState(query: calls, body: HelpLoaded(category), openArticle: 'HA-101', feedback: {'HA-101': true}),
+        toast: 'Thanks for your feedback',
+      ),
+    );
+    testWidgets(
+      'Search-Results',
+      (t) => _help(
+        t,
+        '65_Help-Center_Search-Results',
+        HelpState(
+          query: const HelpSearch('refund'),
+          body: HelpLoaded(HelpPage(categories: _cats, articles: [_faq[3], _faq[0]])),
+        ),
+        query: 'refund',
+      ),
+    );
+    testWidgets(
+      'No-Results',
+      (t) => _help(
+        t,
+        '65_Help-Center_No-Results',
+        const HelpState(
+          query: HelpSearch('xyz'),
+          body: HelpLoaded(HelpPage(categories: _cats, articles: [])),
+        ),
+        query: 'xyz',
+      ),
+    );
+    testWidgets(
+      'Offline-Cached',
+      (t) => _help(t, '65_Help-Center_Offline-Cached', const HelpState(body: HelpLoaded(home, cached: true))),
     );
   });
 }

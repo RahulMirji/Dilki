@@ -2956,4 +2956,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutRetry => 'Try again';
+
+  @override
+  String get helpTitle => 'Help & Support';
+
+  @override
+  String get helpSearchHint => 'Search help articles';
+
+  @override
+  String get helpBrowse => 'Browse by topic';
+
+  @override
+  String get helpTopQuestions => 'Top questions';
+
+  @override
+  String helpResults(int count, String query) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results for \"$query\"',
+      one: '1 result for \"$query\"',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get helpNoResultsTitle => 'No articles found.';
+
+  @override
+  String get helpNoResultsBody => 'Try other words, or contact support.';
+
+  @override
+  String get helpWasHelpful => 'Was this helpful?';
+
+  @override
+  String get helpYes => 'Yes';
+
+  @override
+  String get helpNo => 'No';
+
+  @override
+  String get helpThanks => 'Thanks for your feedback';
+
+  @override
+  String get helpContact => 'Contact Support';
+
+  @override
+  String get helpOfflineCached => 'You\'re offline. Showing saved articles.';
+
+  @override
+  String get helpLoading => 'Loading help articles';
+
+  @override
+  String get helpErrorTitle => 'We couldn\'t load help articles.';
+
+  @override
+  String get helpErrorBody => 'Try again in a moment.';
+
+  @override
+  String get helpOfflineTitle => 'You\'re offline.';
+
+  @override
+  String get helpOfflineBody => 'Check your connection and try again.';
+
+  @override
+  String get helpRetry => 'Try again';
 }
