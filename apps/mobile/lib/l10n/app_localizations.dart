@@ -7873,6 +7873,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get deletionClose;
+
+  /// 27 Chat List: tab root title.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get chatListTitle;
+
+  /// 27 Chat List: hint and screen-reader label of the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get chatListSearchHint;
+
+  /// 27 Chat List: tab with the conversations.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatListTabChats;
+
+  /// 27 Chat List (host): tab with message requests from people the host has not talked to.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get chatListTabRequests;
+
+  /// 27 Chat List: tab with account, wallet and safety notices.
+  ///
+  /// In en, this message translates to:
+  /// **'System Notices'**
+  String get chatListTabNotices;
+
+  /// 27 Offline: banner above the saved list.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get chatListOffline;
+
+  /// 27 Host-Chat-Off: banner when the host's Chat channel is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat is off. Turn it on from your dashboard to get messages.'**
+  String get chatListChatOff;
+
+  /// 27 Host-Chat-Off: banner action that turns the Chat channel on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get chatListTurnOn;
+
+  /// 27 Host-Chat-Off: toast when turning chat on failed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t turn chat on. Try again.'**
+  String get chatListTurnOnFailed;
+
+  /// 27 Chat List: preview while the other person is typing.
+  ///
+  /// In en, this message translates to:
+  /// **'Typing…'**
+  String get chatListTyping;
+
+  /// 27 Chat List: time of a message sent yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatListYesterday;
+
+  /// 27 Chat List: screen-reader part of a row with unread messages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unread message} other{{count} unread messages}}'**
+  String chatListUnread(int count);
+
+  /// 27 Chats-Swipe-Actions: turns notifications of a conversation off.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get chatListMute;
+
+  /// 27 Chats-Swipe-Actions: turns notifications of a muted conversation back on.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get chatListUnmute;
+
+  /// 27 Chats-Swipe-Actions: removes a conversation from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatListDelete;
+
+  /// 27 Chat List: title of the delete confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat?'**
+  String get chatListDeleteTitle;
+
+  /// 27 Chat List: body of the delete confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation is removed from your list. This can\'t be undone.'**
+  String get chatListDeleteBody;
+
+  /// 27 Chat List: cancels the delete dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get chatListCancel;
+
+  /// 27 Chat List: toast when mute, delete, accept or decline failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again.'**
+  String get chatListActionFailed;
+
+  /// 27 Loading: screen-reader label of the skeleton rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversations'**
+  String get chatListLoading;
+
+  /// 27 Chat List: screen-reader label of the paging spinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more'**
+  String get chatListLoadingMore;
+
+  /// 27 Chats-Empty: title.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet.'**
+  String get chatListEmptyTitle;
+
+  /// 27 Chats-Empty (user): body.
+  ///
+  /// In en, this message translates to:
+  /// **'Find someone to talk to.'**
+  String get chatListEmptyBody;
+
+  /// 27 Chats-Empty (host): body.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from people you talk to show up here.'**
+  String get chatListHostEmptyBody;
+
+  /// 27 Chats-Empty: button to 13 Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore hosts'**
+  String get chatListExplore;
+
+  /// 27 Search-No-Results: title.
+  ///
+  /// In en, this message translates to:
+  /// **'No results'**
+  String get chatListNoResultsTitle;
+
+  /// 27 Search-No-Results: body.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different name or word.'**
+  String get chatListNoResultsBody;
+
+  /// 27 Notices-Empty: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new.'**
+  String get chatListNoticesEmptyTitle;
+
+  /// 27 Notices-Empty: body.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates about your account and wallet show up here.'**
+  String get chatListNoticesEmptyBody;
+
+  /// 27 Requests-Empty: title.
+  ///
+  /// In en, this message translates to:
+  /// **'No new requests.'**
+  String get chatListRequestsEmptyTitle;
+
+  /// 27 Requests-Empty: body.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages from people you haven’t talked to show up here.'**
+  String get chatListRequestsEmptyBody;
+
+  /// 27 Chat List: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your messages'**
+  String get chatListErrorTitle;
+
+  /// 27 Chat List: error state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get chatListErrorBody;
+
+  /// 27 Chat List: error state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get chatListRetry;
+
+  /// 27 Host-Requests: pill with the sender's recharge tier in diamonds (already formatted).
+  ///
+  /// In en, this message translates to:
+  /// **'Recharged {amount}+'**
+  String chatListRecharged(String amount);
+
+  /// 27 Host-Requests: pill of a sender who joined recently.
+  ///
+  /// In en, this message translates to:
+  /// **'New user'**
+  String get chatListNewUser;
+
+  /// 27 Host-Requests: accepts a message request.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get chatListAccept;
+
+  /// 27 Host-Requests: declines a message request (the sender is not told).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get chatListDecline;
+
+  /// 27 Host-Requests: screen-reader label of Accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept request from {name}'**
+  String chatListAcceptLabel(String name);
+
+  /// 27 Host-Requests: screen-reader label of Decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline request from {name}'**
+  String chatListDeclineLabel(String name);
+
+  /// 27 Host-Requests: note under the requests.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Requests expire after 1 day} other{Requests expire after {days} days}}'**
+  String chatListRequestsExpire(int days);
+
+  /// 39 Report Sheet title with the reported person's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Report {name}'**
+  String reportTitle(String name);
+
+  /// 39 screen reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get reportClose;
+
+  /// 39 screen reader label while the reported person's name loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get reportLoading;
+
+  /// 39 line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is private. They won\'t know it was you.'**
+  String get reportPrivacy;
+
+  /// 39 report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Nudity or inappropriate content'**
+  String get reportReasonNudity;
+
+  /// 39 report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment or abuse'**
+  String get reportReasonHarassment;
+
+  /// 39 report reason: the person seems to be under 18.
+  ///
+  /// In en, this message translates to:
+  /// **'Underage suspect'**
+  String get reportReasonUnderage;
+
+  /// 39 report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraud or scam'**
+  String get reportReasonFraud;
+
+  /// 39 report reason: pretending to be someone else.
+  ///
+  /// In en, this message translates to:
+  /// **'Impersonation'**
+  String get reportReasonImpersonation;
+
+  /// 39 label above the screenshot tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot (optional)'**
+  String get reportScreenshot;
+
+  /// 39 screen reader label of the empty screenshot tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a screenshot'**
+  String get reportAddScreenshot;
+
+  /// 39 screen reader label of the remove button on the added screenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove screenshot'**
+  String get reportRemoveScreenshot;
+
+  /// 39 screen reader label of the screenshot tile while it uploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading screenshot'**
+  String get reportScreenshotUploading;
+
+  /// 39 inline error after a failed screenshot upload.
+  ///
+  /// In en, this message translates to:
+  /// **'The screenshot didn\'t upload. Try again or remove it.'**
+  String get reportScreenshotFailed;
+
+  /// 39 inline error when moderation refused the screenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture can\'t be attached. Try another one.'**
+  String get reportScreenshotRejected;
+
+  /// 39 placeholder of the comment box.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened (optional)'**
+  String get reportCommentHint;
+
+  /// 39 note above the submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting also blocks this person.'**
+  String get reportAlsoBlocks;
+
+  /// 39 submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Report & Block'**
+  String get reportSubmit;
+
+  /// 39 error banner after a failed submit.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your report. Try again.'**
+  String get reportSendFailed;
+
+  /// 39 offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get reportOffline;
+
+  /// 39 error banner when the reported person could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this report.'**
+  String get reportTargetFailed;
+
+  /// 39 action of the load error banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get reportRetry;
+
+  /// 39 success title.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for letting us know'**
+  String get reportDoneTitle;
+
+  /// 39 success body with the reported person's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has been blocked. Our safety team will review your report.'**
+  String reportDoneBody(String name);
+
+  /// 39 success body when the name is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This person has been blocked. Our safety team will review your report.'**
+  String get reportDoneBodyNoName;
+
+  /// 39 success: the case number of the report.
+  ///
+  /// In en, this message translates to:
+  /// **'Case ID: {id}'**
+  String reportCaseId(String id);
+
+  /// 39 success button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reportDone;
+
+  /// 39 opened without a person, call or chat (a broken link).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to report'**
+  String get reportMissingTitle;
+
+  /// 39 body of the broken-link state.
+  ///
+  /// In en, this message translates to:
+  /// **'This link doesn\'t say who to report. Open the report from their profile, the call or the chat.'**
+  String get reportMissingBody;
+
+  /// 39 button of the broken-link state.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get reportGoBack;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

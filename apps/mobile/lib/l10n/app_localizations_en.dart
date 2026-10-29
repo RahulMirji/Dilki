@@ -4324,4 +4324,246 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deletionClose => 'Close';
+
+  @override
+  String get chatListTitle => 'Messages';
+
+  @override
+  String get chatListSearchHint => 'Search messages';
+
+  @override
+  String get chatListTabChats => 'Chats';
+
+  @override
+  String get chatListTabRequests => 'Requests';
+
+  @override
+  String get chatListTabNotices => 'System Notices';
+
+  @override
+  String get chatListOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get chatListChatOff => 'Chat is off. Turn it on from your dashboard to get messages.';
+
+  @override
+  String get chatListTurnOn => 'Turn on';
+
+  @override
+  String get chatListTurnOnFailed => 'We couldn\'t turn chat on. Try again.';
+
+  @override
+  String get chatListTyping => 'Typing…';
+
+  @override
+  String get chatListYesterday => 'Yesterday';
+
+  @override
+  String chatListUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread messages',
+      one: '1 unread message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatListMute => 'Mute';
+
+  @override
+  String get chatListUnmute => 'Unmute';
+
+  @override
+  String get chatListDelete => 'Delete';
+
+  @override
+  String get chatListDeleteTitle => 'Delete this chat?';
+
+  @override
+  String get chatListDeleteBody => 'The conversation is removed from your list. This can\'t be undone.';
+
+  @override
+  String get chatListCancel => 'Cancel';
+
+  @override
+  String get chatListActionFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get chatListLoading => 'Loading conversations';
+
+  @override
+  String get chatListLoadingMore => 'Loading more';
+
+  @override
+  String get chatListEmptyTitle => 'No conversations yet.';
+
+  @override
+  String get chatListEmptyBody => 'Find someone to talk to.';
+
+  @override
+  String get chatListHostEmptyBody => 'Messages from people you talk to show up here.';
+
+  @override
+  String get chatListExplore => 'Explore hosts';
+
+  @override
+  String get chatListNoResultsTitle => 'No results';
+
+  @override
+  String get chatListNoResultsBody => 'Try a different name or word.';
+
+  @override
+  String get chatListNoticesEmptyTitle => 'Nothing new.';
+
+  @override
+  String get chatListNoticesEmptyBody => 'Updates about your account and wallet show up here.';
+
+  @override
+  String get chatListRequestsEmptyTitle => 'No new requests.';
+
+  @override
+  String get chatListRequestsEmptyBody => 'New messages from people you haven’t talked to show up here.';
+
+  @override
+  String get chatListErrorTitle => 'Couldn\'t load your messages';
+
+  @override
+  String get chatListErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get chatListRetry => 'Try again';
+
+  @override
+  String chatListRecharged(String amount) {
+    return 'Recharged $amount+';
+  }
+
+  @override
+  String get chatListNewUser => 'New user';
+
+  @override
+  String get chatListAccept => 'Accept';
+
+  @override
+  String get chatListDecline => 'Decline';
+
+  @override
+  String chatListAcceptLabel(String name) {
+    return 'Accept request from $name';
+  }
+
+  @override
+  String chatListDeclineLabel(String name) {
+    return 'Decline request from $name';
+  }
+
+  @override
+  String chatListRequestsExpire(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Requests expire after $days days',
+      one: 'Requests expire after 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reportTitle(String name) {
+    return 'Report $name';
+  }
+
+  @override
+  String get reportClose => 'Close';
+
+  @override
+  String get reportLoading => 'Loading';
+
+  @override
+  String get reportPrivacy => 'Your report is private. They won\'t know it was you.';
+
+  @override
+  String get reportReasonNudity => 'Nudity or inappropriate content';
+
+  @override
+  String get reportReasonHarassment => 'Harassment or abuse';
+
+  @override
+  String get reportReasonUnderage => 'Underage suspect';
+
+  @override
+  String get reportReasonFraud => 'Fraud or scam';
+
+  @override
+  String get reportReasonImpersonation => 'Impersonation';
+
+  @override
+  String get reportScreenshot => 'Screenshot (optional)';
+
+  @override
+  String get reportAddScreenshot => 'Add a screenshot';
+
+  @override
+  String get reportRemoveScreenshot => 'Remove screenshot';
+
+  @override
+  String get reportScreenshotUploading => 'Uploading screenshot';
+
+  @override
+  String get reportScreenshotFailed => 'The screenshot didn\'t upload. Try again or remove it.';
+
+  @override
+  String get reportScreenshotRejected => 'This picture can\'t be attached. Try another one.';
+
+  @override
+  String get reportCommentHint => 'Tell us what happened (optional)';
+
+  @override
+  String get reportAlsoBlocks => 'Reporting also blocks this person.';
+
+  @override
+  String get reportSubmit => 'Submit Report & Block';
+
+  @override
+  String get reportSendFailed => 'We couldn\'t send your report. Try again.';
+
+  @override
+  String get reportOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get reportTargetFailed => 'We couldn\'t load this report.';
+
+  @override
+  String get reportRetry => 'Try again';
+
+  @override
+  String get reportDoneTitle => 'Thanks for letting us know';
+
+  @override
+  String reportDoneBody(String name) {
+    return '$name has been blocked. Our safety team will review your report.';
+  }
+
+  @override
+  String get reportDoneBodyNoName => 'This person has been blocked. Our safety team will review your report.';
+
+  @override
+  String reportCaseId(String id) {
+    return 'Case ID: $id';
+  }
+
+  @override
+  String get reportDone => 'Done';
+
+  @override
+  String get reportMissingTitle => 'Nothing to report';
+
+  @override
+  String get reportMissingBody =>
+      'This link doesn\'t say who to report. Open the report from their profile, the call or the chat.';
+
+  @override
+  String get reportGoBack => 'Go back';
 }
