@@ -65,6 +65,40 @@ permissions are checked on the device.
 none of them. `commission_percent` is the rate of that call (the app never assumes 30). `photo_url`
 may be `null`. Calls come newest first; `next_cursor` is passed back as `cursor`.
 
+### Profile (26 Host Profile & Rates)
+
+`GET /v1/host/profile` answers `200` with the profile. `PATCH /v1/host/profile` takes
+`{"greeting"?: string (at most 120 characters), "rates"?: {"voice"?: int, "video"?: int}}` (at least one
+field) and answers `200` with the profile the server now has.
+
+```json
+{
+  "cover": {"url": "https://cdn.example.com/cover.jpg", "status": "APPROVED"},
+  "intro_audio": {"url": "https://cdn.example.com/intro.m4a", "duration_seconds": 12, "status": "APPROVED"},
+  "greeting": "Hi! I love talking about music, movies and life. Say hello anytime.",
+  "languages": ["Hindi", "English", "Kannada"],
+  "rates": {
+    "voice": {"per_minute": 40, "min": 30, "max": 80},
+    "video": {"per_minute": 90, "min": 60, "max": 150},
+    "locked_until": null
+  }
+}
+```
+
+| Field | Required | Values |
+|---|---|---|
+| `cover`, `intro_audio` | yes | `status` is `NONE`, `APPROVED`, `UNDER_REVIEW` or `REJECTED`. `url` is `null` or absent when there is no file |
+| `intro_audio.duration_seconds` | no | Length of the intro in whole seconds; `null` or absent when there is no file |
+| `greeting` | yes, may be `null` | At most 120 characters |
+| `languages` | yes | Names in the user's language |
+| `rates.voice`, `rates.video` | yes | `per_minute` is the current rate in diamonds per minute, `min` and `max` the range the server allows (`per_minute` lies within it) |
+| `rates.locked_until` | yes, may be `null` | ISO 8601 time until which the rates cannot change; `null` when they can |
+
+`PATCH` errors: `400 BAD_REQUEST` (greeting too long or not text, a rate that is not an integer or outside
+`min` and `max`, an unknown rate name, an empty body), `409 RATE_LOCKED` (a rate change before
+`locked_until`; the app shows the lock line under the rates), `500 SERVER_ERROR`. A successful rate change
+locks the rates for one hour in the mock.
+
 ## Scenarios
 
 | Key | Value | Effect (frame) |
@@ -91,8 +125,17 @@ may be `null`. Calls come newest first; `next_cursor` is passed back as `cursor`
 | | `slow` | Waits 3 s (25 Loading, Loading-More) |
 | | `drop` | Closes the connection (25 Error, or Offline-Cached once a first page was saved) |
 | | `server_error` | `500 SERVER_ERROR` (25 Error) |
+| `hostops_profile` | `view` (default) | Saved profile with a photo, an intro audio of 12 s, the greeting, three languages, rates 40/min (30 to 80) and 90/min (60 to 150) and no lock (26 View, Edited, Saved-Toast) |
+| | `empty` | No cover, no intro audio, no greeting (26 Cover-Empty, Audio-Empty) |
+| | `under_review` | Cover and intro audio `UNDER_REVIEW` (26 Cover-Under-Review, Audio-Under-Review) |
+| | `rate_locked` | `locked_until` 42 min ahead; a rate PATCH is `409 RATE_LOCKED` (26 Rate-Locked) |
+| | `contract_error` | `200` without `rates.voice` (26 Error) |
+| | `slow` | Waits 3 s (26 Loading) |
+| | `drop` | Closes the connection (26 Error) |
+| | `server_error` | `500 SERVER_ERROR` (26 Error; a PATCH shows the save error banner) |
 
-A change made by `POST /v1/host/availability` stays until the `hostops_availability` value changes.
+A change made by `POST /v1/host/availability` stays until the `hostops_availability` value changes. A
+change made by `PATCH /v1/host/profile` stays until the `hostops_profile` value changes.
 
 ## Backend questions
 

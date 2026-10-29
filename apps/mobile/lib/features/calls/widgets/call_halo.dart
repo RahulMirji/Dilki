@@ -33,19 +33,24 @@ class CallHalo extends StatelessWidget {
   final bool online;
   final String? semanticLabel;
 
-  /// Side of the square the halo is painted in (the orbit dots reach r + 85).
+  /// Side of the square the default (r 64) halo is painted in (the orbit dots reach r + 85).
   static const double extent = 320;
+
+  /// Side of the square for a halo of [radius]: the soft glow reaches 2.3 r, the dots r + 85.
+  static double extentFor(double radius) =>
+      radius == 64 ? extent : 2 * math.max(radius * 2.3, radius + 85).ceilToDouble();
 
   @override
   Widget build(BuildContext context) {
     final image = photo;
-    const c = extent / 2;
+    final side = extentFor(radius);
+    final c = side / 2;
     final r = radius;
     return Semantics(
       image: semanticLabel != null,
       label: semanticLabel,
       child: SizedBox.square(
-        dimension: extent,
+        dimension: side,
         child: Stack(
           children: [
             Positioned.fill(

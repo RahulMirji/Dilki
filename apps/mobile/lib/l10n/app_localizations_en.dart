@@ -2197,4 +2197,551 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentLoadErrorBody => 'Your diamonds are safe. Try again in a moment.';
+
+  @override
+  String get endedCallEnded => 'Call ended';
+
+  @override
+  String get endedDuration => 'Duration';
+
+  @override
+  String get endedSpent => 'Spent';
+
+  @override
+  String get endedGrossEarned => 'Gross earned';
+
+  @override
+  String endedCommission(int percent) {
+    return 'Commission ($percent%)';
+  }
+
+  @override
+  String get endedNetCredited => 'Net credited';
+
+  @override
+  String get endedHowWasCall => 'How was your call?';
+
+  @override
+  String get endedTagFriendly => 'Friendly';
+
+  @override
+  String get endedTagGreatVoice => 'Great Voice';
+
+  @override
+  String get endedTagPolite => 'Polite';
+
+  @override
+  String get endedCommentPlaceholder => 'Add a comment (optional)';
+
+  @override
+  String get endedAddFriend => 'Add Friend';
+
+  @override
+  String get endedAddedFriend => 'Added Friend';
+
+  @override
+  String get endedAddToFavorites => 'Add to Favorites';
+
+  @override
+  String get endedInFavorites => 'In Favorites';
+
+  @override
+  String get endedWantToReport => 'Want to report something?';
+
+  @override
+  String get endedReport => 'Report';
+
+  @override
+  String get endedSubmit => 'Submit';
+
+  @override
+  String get endedSkip => 'Skip';
+
+  @override
+  String get endedDone => 'Done';
+
+  @override
+  String get endedOfflineBanner => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get endedErrorBanner => 'We couldn\'t send your rating. Try again.';
+
+  @override
+  String get endedClose => 'Close';
+
+  @override
+  String get endedRetry => 'Retry';
+
+  @override
+  String get endedLoading => 'Loading your call summary…';
+
+  @override
+  String get endedLoadErrorTitle => 'We couldn\'t load this call.';
+
+  @override
+  String get endedLoadErrorBody => 'Try again, or go back to the app.';
+
+  @override
+  String endedStarLabel(int stars) {
+    String _temp0 = intl.Intl.pluralLogic(stars, locale: localeName, other: '$stars stars', one: '1 star');
+    return '$_temp0';
+  }
+
+  @override
+  String get storeTabTitle => 'Wallet';
+
+  @override
+  String get storePushedTitle => 'Recharge';
+
+  @override
+  String get storeBalanceLabel => 'Your balance';
+
+  @override
+  String get storeHistory => 'History';
+
+  @override
+  String get storeChooseBundle => 'Choose a bundle';
+
+  @override
+  String get storeStarter => 'Starter';
+
+  @override
+  String storeBonusPercent(int percent) {
+    return '+$percent% bonus';
+  }
+
+  @override
+  String get storeVip => 'VIP';
+
+  @override
+  String get storeSecurityNotice => 'Payments are handled securely by the App Store or Google Play.';
+
+  @override
+  String get storeNegativeBalance => 'Your balance is below zero because of a refund. Add diamonds to continue.';
+
+  @override
+  String get storeOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get storeFailedTitle => 'We couldn\'t load prices.';
+
+  @override
+  String get storeFailedBody => 'Try again.';
+
+  @override
+  String get storeRetry => 'Retry';
+
+  @override
+  String get storeProcessing => 'Processing…';
+
+  @override
+  String get storePurchaseFailed => 'That purchase didn\'t go through. Try again.';
+
+  @override
+  String storeBundleLabel(String diamonds, String price) {
+    return '$diamonds diamonds for $price';
+  }
+
+  @override
+  String get storeLoading => 'Loading prices…';
+
+  @override
+  String get txTitle => 'Transaction history';
+
+  @override
+  String get txExport => 'Email my receipts';
+
+  @override
+  String get txExported => 'Receipts sent to your email';
+
+  @override
+  String get txExportFailed => 'We couldn\'t send your receipts. Try again.';
+
+  @override
+  String get txTabAll => 'All';
+
+  @override
+  String get txTabPurchases => 'Purchases';
+
+  @override
+  String get txFilterAllTypes => 'All types';
+
+  @override
+  String get txFilterRecharges => 'Recharges';
+
+  @override
+  String get txFilterCalls => 'Calls';
+
+  @override
+  String get txFilterChat => 'Chat';
+
+  @override
+  String get txFilterAll => 'All';
+
+  @override
+  String get txStatusSuccess => 'Success';
+
+  @override
+  String get txStatusPending => 'Pending';
+
+  @override
+  String get txStatusFailed => 'Failed';
+
+  @override
+  String get txRecharge => 'Recharge';
+
+  @override
+  String txCallWith(String name) {
+    return 'Call with $name';
+  }
+
+  @override
+  String txChatWith(String name) {
+    return 'Chat with $name';
+  }
+
+  @override
+  String txMinutes(String duration) {
+    return '$duration min';
+  }
+
+  @override
+  String txMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count messages', one: '1 message');
+    return '$_temp0';
+  }
+
+  @override
+  String get txDiamonds => 'diamonds';
+
+  @override
+  String get txEmptyTitle => 'No transactions yet.';
+
+  @override
+  String get txEmptyBody => 'Recharges, calls and chats show up here.';
+
+  @override
+  String get txErrorTitle => 'We couldn\'t load your history.';
+
+  @override
+  String get txErrorBody => 'Try again in a moment.';
+
+  @override
+  String get txRetry => 'Try again';
+
+  @override
+  String get txLoading => 'Loading your transactions…';
+
+  @override
+  String get txLoadingMore => 'Loading more…';
+
+  @override
+  String get txClose => 'Close';
+
+  @override
+  String get txReceipt => 'Receipt';
+
+  @override
+  String get txPaymentPending => 'Payment pending';
+
+  @override
+  String get txCallDetails => 'Call details';
+
+  @override
+  String get txBundle => 'Bundle';
+
+  @override
+  String txBundleBonus(String diamonds, String bonus) {
+    return '$diamonds + $bonus bonus';
+  }
+
+  @override
+  String get txAmountPaid => 'Amount paid';
+
+  @override
+  String get txPaymentMethod => 'Payment method';
+
+  @override
+  String get txStatus => 'Status';
+
+  @override
+  String get txOrderId => 'Order ID';
+
+  @override
+  String get txInvoice => 'Invoice';
+
+  @override
+  String get txDownloadPdf => 'Download PDF';
+
+  @override
+  String get txPaymentIssue => 'Payment issue?';
+
+  @override
+  String get txCheckStatus => 'Check status';
+
+  @override
+  String get txHost => 'Host';
+
+  @override
+  String get txType => 'Type';
+
+  @override
+  String get txVideoCall => 'Video call';
+
+  @override
+  String get txVoiceCall => 'Voice call';
+
+  @override
+  String get txDuration => 'Duration';
+
+  @override
+  String get txRate => 'Rate';
+
+  @override
+  String txRateValue(String rate) {
+    return '$rate / min';
+  }
+
+  @override
+  String get txCharged => 'Charged';
+
+  @override
+  String get txChargeNote => 'Report a charge arrives later.';
+
+  @override
+  String txRowLabel(String title, String amount, String time) {
+    return '$title, $amount diamonds, $time';
+  }
+
+  @override
+  String get lowBalanceRunningLow => 'Running low on diamonds.';
+
+  @override
+  String get lowBalanceAdd => 'Add';
+
+  @override
+  String lowBalanceGrace(String time) {
+    return 'Balance is 0. Your call ends in $time unless you add diamonds.';
+  }
+
+  @override
+  String get lowBalanceTitle => 'Add diamonds to keep talking';
+
+  @override
+  String lowBalanceMinutesLeft(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'You have about $minutes minutes left.',
+      one: 'You have about 1 minute left.',
+      zero: 'You have less than a minute left.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lowBalanceFailed => 'That payment didn\'t go through. Try again.';
+
+  @override
+  String get lowBalanceSeeAll => 'See all bundles';
+
+  @override
+  String lowBalanceAdded(String diamonds) {
+    return '+$diamonds diamonds added';
+  }
+
+  @override
+  String get inCallSafety => 'Safety';
+
+  @override
+  String get inCallStopVideo => 'Stop Video';
+
+  @override
+  String get inCallStartVideo => 'Start Video';
+
+  @override
+  String get inCallChat => 'Chat';
+
+  @override
+  String get inCallFlip => 'Flip';
+
+  @override
+  String get inCallSpeaker => 'Speaker';
+
+  @override
+  String inCallRemoteCameraOff(String name) {
+    return '$name turned off the camera';
+  }
+
+  @override
+  String get inCallWeakTitle => 'Your connection is weak. Switch to audio only?';
+
+  @override
+  String get inCallSwitchAudio => 'Switch to audio';
+
+  @override
+  String get inCallKeepVideo => 'Keep video';
+
+  @override
+  String inCallRecording(String name) {
+    return 'Screen recording is on. Please respect $name\'s privacy.';
+  }
+
+  @override
+  String inCallOwnFaceHidden(String name) {
+    return 'We can\'t see your face. $name sees a blurred video until you\'re back in view.';
+  }
+
+  @override
+  String inCallFaceHiddenTitle(String name) {
+    return '$name\'s face isn\'t visible';
+  }
+
+  @override
+  String inCallFaceHiddenBody(String name) {
+    return 'The video is blurred until $name is back in view.';
+  }
+
+  @override
+  String get inCallStaySafe => 'Stay safe';
+
+  @override
+  String get inCallReportBlock => 'Report or block';
+
+  @override
+  String get inCallSafetyTips => 'Safety tips';
+
+  @override
+  String inCallChatWith(String name) {
+    return 'Chat with $name';
+  }
+
+  @override
+  String get inCallTypeMessage => 'Type a message';
+
+  @override
+  String get inCallSend => 'Send';
+
+  @override
+  String get inCallClose => 'Close';
+
+  @override
+  String inCallHostMuted(String name) {
+    return '$name muted her mic';
+  }
+
+  @override
+  String get inCallBluetooth => 'Bluetooth headset';
+
+  @override
+  String get inCallBrand => 'Frndu';
+
+  @override
+  String get inCallEnding => 'Ending the call…';
+
+  @override
+  String inCallGrace(String time) {
+    return 'Your call will end in $time unless you add diamonds.';
+  }
+
+  @override
+  String get hostProfileTitle => 'My profile';
+
+  @override
+  String get hostProfileSave => 'Save';
+
+  @override
+  String get hostProfileSaved => 'Saved';
+
+  @override
+  String get hostProfileSaveError => 'We couldn\'t save your changes. Try again in a moment.';
+
+  @override
+  String get hostProfileGreeting => 'Greeting';
+
+  @override
+  String get hostProfileGreetingHint => 'Say hello to your callers';
+
+  @override
+  String get hostProfileLimit => 'That\'s the limit';
+
+  @override
+  String get hostProfileLanguages => 'Languages';
+
+  @override
+  String get hostProfileEdit => 'Edit';
+
+  @override
+  String get hostProfileAddCover => 'Add cover photo';
+
+  @override
+  String get hostProfileChange => 'Change';
+
+  @override
+  String hostProfileUploading(int percent) {
+    return 'Uploading… $percent%';
+  }
+
+  @override
+  String get hostProfileUnderReview => 'Under review';
+
+  @override
+  String get hostProfileCoverRejected => 'This photo can\'t be used.';
+
+  @override
+  String get hostProfileCoverRejectedHint => 'Try another one.';
+
+  @override
+  String get hostProfileIntroAudio => 'Intro audio';
+
+  @override
+  String get hostProfileRecordHello => 'Record a short hello';
+
+  @override
+  String get hostProfileRecordTap => 'Tap to start recording';
+
+  @override
+  String hostProfileRecording(String time) {
+    return 'Recording… $time';
+  }
+
+  @override
+  String get hostProfileVoice => 'Voice';
+
+  @override
+  String get hostProfileVideo => 'Video';
+
+  @override
+  String hostProfilePerMinute(String value) {
+    return '$value/min';
+  }
+
+  @override
+  String get hostProfileRateNotice => 'New rates apply to new calls. You can change them once an hour.';
+
+  @override
+  String hostProfileRateLocked(int minutes) {
+    return 'You can change your rate again in $minutes min.';
+  }
+
+  @override
+  String get hostProfileAccountSettings => 'Account settings';
+
+  @override
+  String get hostProfileSwitchUser => 'Switch to User view';
+
+  @override
+  String get hostProfileUnsavedTitle => 'Save your changes?';
+
+  @override
+  String get hostProfileUnsavedBody => 'You\'ve edited your profile. Save before you leave?';
+
+  @override
+  String get hostProfileDiscard => 'Discard';
+
+  @override
+  String get hostProfileLoadError => 'We couldn\'t load your profile.';
+
+  @override
+  String get hostProfileRetry => 'Try again';
 }

@@ -242,6 +242,12 @@ sealed class CallEvent {
       'call.accepted' => CallAccepted(id),
       'call.ended' => CallEnded(id, CallEndReason.parse(j.raw['reason'])),
       'moderation.warning' => ModerationWarning(id, ModerationLevel.parse(j.raw['level'])),
+      'call.billing' => CallBilling(
+        id,
+        balance: j.integer('balance'),
+        minutesLeft: j.integer('minutes_left'),
+        graceSeconds: j.raw['grace_seconds'] == null ? null : j.integer('grace_seconds'),
+      ),
       _ => null,
     };
   }
@@ -271,4 +277,142 @@ class ModerationWarning extends CallEvent {
   const ModerationWarning(super.callId, this.level);
 
   final ModerationLevel level;
+}
+
+/// The caller's balance during a call (`call.billing`, sent when it changes and every minute).
+class CallBilling extends CallEvent {
+  const CallBilling(super.callId, {required this.balance, required this.minutesLeft, this.graceSeconds});
+
+  final int balance;
+
+  /// Whole minutes left at the current rate (22's "about 1 minute left").
+  final int minutesLeft;
+
+  /// Set once the balance is 0: seconds before the server ends the call (19/20 countdown).
+  final int? graceSeconds;
+
+  /// The low-balance banner shows from 2 minutes left.
+  bool get low => graceSeconds != null || minutesLeft <= 2;
+}
+
+/// Who reads a call summary (`GET /v1/calls/:id/summary`).
+enum CallRole {
+  user,
+  host;
+
+  static CallRole parse(String value) => switch (value) {
+    'USER' => CallRole.user,
+    'HOST' => CallRole.host,
+    _ => throw ContractFailure('"role" must be USER or HOST, got $value'),
+  };
+}
+
+/// The compliments a user can add to a rating.
+enum CallTag {
+  friendly('FRIENDLY'),
+  greatVoice('GREAT_VOICE'),
+  polite('POLITE');
+
+  const CallTag(this.wire);
+
+  final String wire;
+}
+
+/// The other side of the call.
+class CallSummaryPeer {
+  const CallSummaryPeer({required this.name, this.photoUrl});
+
+  factory CallSummaryPeer.fromJson(Json j) => CallSummaryPeer(name: j.str('name'), photoUrl: j.strOrNull('photo_url'));
+
+  final String name;
+  final String? photoUrl;
+}
+
+/// What the host earned from the call (host summaries only).
+class HostEarnings {
+  const HostEarnings({
+    required this.grossDiamonds,
+    required this.commissionPercent,
+    required this.commissionDiamonds,
+    required this.netDiamonds,
+  });
+
+  final int grossDiamonds;
+  final int commissionPercent;
+
+  /// The commission taken, as a positive number.
+  final int commissionDiamonds;
+  final int netDiamonds;
+}
+
+/// End-of-call summary (23 Call Ended).
+class CallSummary {
+  const CallSummary({
+    required this.callId,
+    required this.role,
+    required this.counterpart,
+    required this.durationSeconds,
+    required this.rateable,
+    this.diamondsSpent,
+    this.hostEarnings,
+  });
+
+  /// User summaries need `diamonds_spent`; host summaries need the four earnings fields.
+  factory CallSummary.fromJson(Json j) {
+    final role = CallRole.parse(j.str('role'));
+    return CallSummary(
+      callId: j.str('call_id'),
+      role: role,
+      counterpart: CallSummaryPeer.fromJson(j.obj('counterpart')),
+      durationSeconds: j.integer('duration_seconds'),
+      rateable: j.boolean('rateable'),
+      diamondsSpent: role == CallRole.user ? j.integer('diamonds_spent') : null,
+      hostEarnings: role == CallRole.host
+          ? HostEarnings(
+              grossDiamonds: j.integer('gross_diamonds'),
+              commissionPercent: j.integer('commission_percent'),
+              commissionDiamonds: j.integer('commission_diamonds').abs(),
+              netDiamonds: j.integer('net_diamonds'),
+            )
+          : null,
+    );
+  }
+
+  final String callId;
+  final CallRole role;
+  final CallSummaryPeer counterpart;
+  final int durationSeconds;
+
+  /// False for calls under 30 s: no rating UI.
+  final bool rateable;
+  final int? diamondsSpent;
+  final HostEarnings? hostEarnings;
+}
+
+/// Body of `POST /v1/calls/:id/rating`.
+class CallRating {
+  const CallRating({
+    required this.stars,
+    this.tags = const {},
+    this.comment = '',
+    this.addFriend = false,
+    this.addFavorite = false,
+  });
+
+  final int stars;
+  final Set<CallTag> tags;
+  final String comment;
+  final bool addFriend;
+  final bool addFavorite;
+
+  Map<String, Object?> toJson() => {
+    'stars': stars,
+    'tags': [
+      for (final t in CallTag.values)
+        if (tags.contains(t)) t.wire,
+    ],
+    if (comment.trim().isNotEmpty) 'comment': comment.trim(),
+    'add_friend': addFriend,
+    'add_favorite': addFavorite,
+  };
 }

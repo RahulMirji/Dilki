@@ -34,4 +34,7 @@ abstract final class AppColors {
 
   /// Scrim behind sheets and dialogs: Navy at 32% (the frames draw 0.4 x 0.8).
   static final scrim = navy.withValues(alpha: 0.32);
+
+  /// Lighter scrim over a running call (`scrim(0.3)`: Navy at 24%), so the video stays visible.
+  static final scrimLight = navy.withValues(alpha: 0.24);
 }

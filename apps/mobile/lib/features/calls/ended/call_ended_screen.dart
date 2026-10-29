@@ -1,0 +1,128 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/features/calls/data/calls_models.dart';
+import 'package:frndu_mobile/features/calls/ended/call_ended_controller.dart';
+import 'package:frndu_mobile/features/calls/ended/call_ended_view.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
+
+/// 23 Call Ended. Route param `call` (required; missing -> Home 13). Users leave to 13, hosts to 24;
+/// back does the same, so the ended call never returns.
+class CallEndedScreen extends ConsumerStatefulWidget {
+  const CallEndedScreen({super.key, required this.params});
+
+  final Map<String, String> params;
+
+  @override
+  ConsumerState<CallEndedScreen> createState() => _CallEndedScreenState();
+}
+
+class _CallEndedScreenState extends ConsumerState<CallEndedScreen> {
+  final _comment = TextEditingController();
+  final _commentFocus = FocusNode();
+  late final String? _callId = switch (widget.params['call']) {
+    final id? when id.isNotEmpty => id,
+    _ => null,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (_callId == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.goScreen('13');
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    _commentFocus.dispose();
+    super.dispose();
+  }
+
+  void _leave(CallRole? role) => context.goScreen(role == CallRole.host ? '24' : '13');
+
+  @override
+  Widget build(BuildContext context) {
+    final id = _callId;
+    if (id == null) return const FrnduBackground(child: SizedBox.expand());
+    final l = AppLocalizations.of(context);
+    final provider = callEndedControllerProvider(id);
+    final state = ref.watch(provider);
+    final ctrl = ref.read(provider.notifier);
+    ref.listen(provider, (prev, next) {
+      if (next is CallEndedLoaded && next.done && !(prev is CallEndedLoaded && prev.done)) _leave(next.summary.role);
+    });
+    final role = state is CallEndedLoaded ? state.summary.role : null;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _leave(role);
+        },
+        child: Scaffold(
+          resizeToAvoidBottomInset: true,
+          body: switch (state) {
+            CallEndedLoading() => FrnduBackground(
+              child: Center(
+                child: Semantics(
+                  label: l.endedLoading,
+                  liveRegion: true,
+                  child: const FrnduSpinner(color: AppColors.blue),
+                ),
+              ),
+            ),
+            CallEndedFailed() => FrnduBackground(
+              child: CenterState(
+                glyph: LucideGlyph.cloudOff,
+                title: l.endedLoadErrorTitle,
+                body: l.endedLoadErrorBody,
+                actions: [
+                  FrnduButton(label: l.endedRetry, onPressed: () => unawaited(ctrl.load())),
+                  LinkRow(label: l.endedDone, onTap: () => _leave(null)),
+                ],
+              ),
+            ),
+            final CallEndedLoaded s => CallEndedView(
+              summary: s.summary,
+              rating: s.rating,
+              selectedTags: s.tags,
+              commentController: _comment,
+              commentFocus: _commentFocus,
+              addFriend: s.addFriend,
+              addFavorite: s.addFavorite,
+              submitting: s.submitting,
+              banner: s.banner,
+              photo: switch (s.summary.counterpart.photoUrl) {
+                final url? => NetworkImage(url),
+                null => null,
+              },
+              onClose: () => _leave(s.summary.role),
+              onSkip: () => _leave(s.summary.role),
+              onSubmit: () => unawaited(ctrl.submit(_comment.text)),
+              onRatingChanged: ctrl.setRating,
+              onTagToggled: ctrl.toggleTag,
+              onFriendToggled: ctrl.toggleFriend,
+              onFavoriteToggled: ctrl.toggleFavorite,
+              onReport: () => context.pushScreen('39', params: {'call': id}),
+            ),
+          },
+        ),
+      ),
+    );
+  }
+}

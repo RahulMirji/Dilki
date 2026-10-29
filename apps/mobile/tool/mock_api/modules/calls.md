@@ -1,9 +1,9 @@
-# Calls (17 Outbound Ringing, 18 Incoming Call, 19/20 In Call)
+# Calls (17 Outbound Ringing, 18 Incoming Call, 19/20 In Call, 23 Call Ended)
 
 > Development only. `calls.mjs` serves sample data by design and must never be imported by the app.
 
 Draft contract for the call lifecycle (`architecture.md` §7). The realtime events (`call.incoming`,
-`call.accepted`, `call.ended`, `moderation.warning`) come over the socket in Phase 6; until then
+`call.accepted`, `call.ended`, `moderation.warning`, `call.billing`) come over the socket in Phase 6; until then
 17 polls `GET /v1/calls/:id`. Start the incoming side in development with `/18?call=CALL-IN-1`.
 
 ## Endpoints
@@ -101,3 +101,51 @@ A missing required field is a contract error in the app.
 | `slow` | 3 s, then `ok` | 18 Accepting |
 | `drop` | no response | Error toast |
 | `server_error` | 500 | Error toast |
+
+## 23 Call Ended
+
+| Method and path | Request | Success response |
+|---|---|---|
+| `GET /v1/calls/:id/summary` | none | `200` `{"summary": summary}` |
+| `POST /v1/calls/:id/rating` | `{"stars": 1-5, "tags": [tag], "comment"?: string, "add_friend": bool, "add_favorite": bool}` | `204`; `400 VALIDATION_FAILED` when `stars` is outside 1-5 |
+
+### `summary` object
+
+```json
+{"call_id": "CALL-1000", "role": "USER", "counterpart": {"name": "Priya", "photo_url": "..."},
+ "duration_seconds": 760, "diamonds_spent": 480, "rateable": true}
+```
+
+| Field | Required | Values |
+|---|---|---|
+| `call_id` | yes | Non-empty string |
+| `role` | yes | `USER` or `HOST` (who is reading the summary) |
+| `counterpart.name` | yes | Non-empty string; `counterpart.photo_url` optional |
+| `duration_seconds` | yes | Integer >= 0 |
+| `rateable` | yes | `false` for calls under 30 s: no rating UI |
+| `diamonds_spent` | when `USER` | Integer >= 0 |
+| `gross_diamonds`, `commission_percent`, `commission_diamonds`, `net_diamonds` | when `HOST` | Integers; `commission_diamonds` is the positive amount taken |
+
+Tags: `FRIENDLY`, `GREAT_VOICE`, `POLITE`. A missing required field or an unknown `role` is a contract error.
+
+Scenario keys: `call_ended_summary` (`user`, `user_short`, `host`, `server_error`) and `call_rating` (`ok`,
+`server_error`, `drop`). Descriptions are in `calls.mjs`.
+
+## 19 Video Call, 20 Voice Call, 22 Low Balance
+
+The running call reads `GET /v1/calls/:id` once (timer from `started_at`), then follows the realtime
+events. `call.billing` drives 22:
+
+```json
+{"type": "call.billing", "call_id": "CALL-1000", "balance": 60, "minutes_left": 1, "grace_seconds": 12}
+```
+
+| Field | Required | Values |
+|---|---|---|
+| `balance` | yes | The caller's diamonds now |
+| `minutes_left` | yes | Whole minutes left at the call's rate; the low-balance banner shows from 2 |
+| `grace_seconds` | no | Once the balance is 0: seconds before the server ends the call (the countdown banner) |
+
+Sent when the balance changes and once a minute. Hosts do not receive it. The in-call top-up sheet lists
+`GET /v1/wallet/store?context=in_call` (see `wallet.md`); End Call is `POST /v1/calls/:id/end`.
+

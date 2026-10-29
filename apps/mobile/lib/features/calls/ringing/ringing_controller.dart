@@ -153,7 +153,7 @@ class RingingController extends Notifier<RingingState> {
       case CallEnded(:final reason):
         _stop();
         state = state.copyWith(phase: _phaseOfEnd(reason));
-      case CallIncoming() || ModerationWarning():
+      case CallIncoming() || ModerationWarning() || CallBilling():
         break;
     }
   }

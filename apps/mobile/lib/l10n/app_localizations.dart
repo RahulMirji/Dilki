@@ -4015,6 +4015,978 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your diamonds are safe. Try again in a moment.'**
   String get paymentLoadErrorBody;
+
+  /// Title shown on Call Ended screen
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get endedCallEnded;
+
+  /// Label for call duration card
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get endedDuration;
+
+  /// Label for diamonds spent card
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get endedSpent;
+
+  /// Label for gross diamonds earned by host
+  ///
+  /// In en, this message translates to:
+  /// **'Gross earned'**
+  String get endedGrossEarned;
+
+  /// Label for platform commission percentage on host earnings
+  ///
+  /// In en, this message translates to:
+  /// **'Commission ({percent}%)'**
+  String endedCommission(int percent);
+
+  /// Label for net diamonds credited to host
+  ///
+  /// In en, this message translates to:
+  /// **'Net credited'**
+  String get endedNetCredited;
+
+  /// Prompt asking user to rate the call
+  ///
+  /// In en, this message translates to:
+  /// **'How was your call?'**
+  String get endedHowWasCall;
+
+  /// Rating tag for friendly peer
+  ///
+  /// In en, this message translates to:
+  /// **'Friendly'**
+  String get endedTagFriendly;
+
+  /// Rating tag for great voice
+  ///
+  /// In en, this message translates to:
+  /// **'Great Voice'**
+  String get endedTagGreatVoice;
+
+  /// Rating tag for polite peer
+  ///
+  /// In en, this message translates to:
+  /// **'Polite'**
+  String get endedTagPolite;
+
+  /// Placeholder for optional comment input
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment (optional)'**
+  String get endedCommentPlaceholder;
+
+  /// Toggle button to add counterpart as friend
+  ///
+  /// In en, this message translates to:
+  /// **'Add Friend'**
+  String get endedAddFriend;
+
+  /// Toggled state when friend is added
+  ///
+  /// In en, this message translates to:
+  /// **'Added Friend'**
+  String get endedAddedFriend;
+
+  /// Toggle button to add counterpart to favorites
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favorites'**
+  String get endedAddToFavorites;
+
+  /// Toggled state when in favorites
+  ///
+  /// In en, this message translates to:
+  /// **'In Favorites'**
+  String get endedInFavorites;
+
+  /// Prompt for low rating report link
+  ///
+  /// In en, this message translates to:
+  /// **'Want to report something?'**
+  String get endedWantToReport;
+
+  /// Report action button text
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get endedReport;
+
+  /// Submit rating button label
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get endedSubmit;
+
+  /// Skip rating button label
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get endedSkip;
+
+  /// Done button label on short call or host summary
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get endedDone;
+
+  /// Banner message when rating submission is queued offline
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get endedOfflineBanner;
+
+  /// Banner message when sending rating failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your rating. Try again.'**
+  String get endedErrorBanner;
+
+  /// Close button tooltip in top bar
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get endedClose;
+
+  /// Button to retry loading call summary
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get endedRetry;
+
+  /// 23: screen reader label while the summary loads
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your call summary…'**
+  String get endedLoading;
+
+  /// 23: the call summary failed to load
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this call.'**
+  String get endedLoadErrorTitle;
+
+  /// 23: body under the load error title
+  ///
+  /// In en, this message translates to:
+  /// **'Try again, or go back to the app.'**
+  String get endedLoadErrorBody;
+
+  /// 23: screen reader label of one rating star
+  ///
+  /// In en, this message translates to:
+  /// **'{stars, plural, =1{1 star} other{{stars} stars}}'**
+  String endedStarLabel(int stars);
+
+  /// 30: tab root title
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get storeTabTitle;
+
+  /// 30: title when pushed from another screen
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get storePushedTitle;
+
+  /// 30: label on the balance card
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance'**
+  String get storeBalanceLabel;
+
+  /// 30: chip on the balance card that opens 31
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get storeHistory;
+
+  /// 30: section title above the bundles
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a bundle'**
+  String get storeChooseBundle;
+
+  /// 30: subtitle of a bundle without a bonus
+  ///
+  /// In en, this message translates to:
+  /// **'Starter'**
+  String get storeStarter;
+
+  /// 30: bonus badge of a bundle
+  ///
+  /// In en, this message translates to:
+  /// **'+{percent}% bonus'**
+  String storeBonusPercent(int percent);
+
+  /// 30: ribbon on the VIP bundle
+  ///
+  /// In en, this message translates to:
+  /// **'VIP'**
+  String get storeVip;
+
+  /// 30: notice under the bundles
+  ///
+  /// In en, this message translates to:
+  /// **'Payments are handled securely by the App Store or Google Play.'**
+  String get storeSecurityNotice;
+
+  /// 30: warning banner when the balance is negative
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance is below zero because of a refund. Add diamonds to continue.'**
+  String get storeNegativeBalance;
+
+  /// 30: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get storeOffline;
+
+  /// 30: prices failed to load
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load prices.'**
+  String get storeFailedTitle;
+
+  /// 30: body under the prices error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again.'**
+  String get storeFailedBody;
+
+  /// 30: retry loading the prices
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get storeRetry;
+
+  /// 30: toast while a purchase is confirmed
+  ///
+  /// In en, this message translates to:
+  /// **'Processing…'**
+  String get storeProcessing;
+
+  /// 30: toast when the store purchase fails
+  ///
+  /// In en, this message translates to:
+  /// **'That purchase didn\'t go through. Try again.'**
+  String get storePurchaseFailed;
+
+  /// 30: screen reader label of a bundle card
+  ///
+  /// In en, this message translates to:
+  /// **'{diamonds} diamonds for {price}'**
+  String storeBundleLabel(String diamonds, String price);
+
+  /// 30: screen reader label while the store loads
+  ///
+  /// In en, this message translates to:
+  /// **'Loading prices…'**
+  String get storeLoading;
+
+  /// 31: page title
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction history'**
+  String get txTitle;
+
+  /// 31: screen reader label of the mail button
+  ///
+  /// In en, this message translates to:
+  /// **'Email my receipts'**
+  String get txExport;
+
+  /// 31: toast after the export
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts sent to your email'**
+  String get txExported;
+
+  /// 31: toast when the export fails
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your receipts. Try again.'**
+  String get txExportFailed;
+
+  /// 31: tab with every transaction
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get txTabAll;
+
+  /// 31: tab with recharges only
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get txTabPurchases;
+
+  /// 31: chip, no type filter
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get txFilterAllTypes;
+
+  /// 31: chip, recharges only
+  ///
+  /// In en, this message translates to:
+  /// **'Recharges'**
+  String get txFilterRecharges;
+
+  /// 31: chip, calls only
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get txFilterCalls;
+
+  /// 31: chip, chats only
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get txFilterChat;
+
+  /// 31: Purchases chip, any status
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get txFilterAll;
+
+  /// 31: purchase status
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get txStatusSuccess;
+
+  /// 31: purchase status
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get txStatusPending;
+
+  /// 31: purchase status
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get txStatusFailed;
+
+  /// 31: row title of a recharge
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get txRecharge;
+
+  /// 31: row title of a call
+  ///
+  /// In en, this message translates to:
+  /// **'Call with {name}'**
+  String txCallWith(String name);
+
+  /// 31: row title of a chat
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with {name}'**
+  String txChatWith(String name);
+
+  /// 31: call length under the row title
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} min'**
+  String txMinutes(String duration);
+
+  /// 31: chat size under the row title
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}}'**
+  String txMessages(int count);
+
+  /// 31: unit under the amount
+  ///
+  /// In en, this message translates to:
+  /// **'diamonds'**
+  String get txDiamonds;
+
+  /// 31: empty state title
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.'**
+  String get txEmptyTitle;
+
+  /// 31: empty state body
+  ///
+  /// In en, this message translates to:
+  /// **'Recharges, calls and chats show up here.'**
+  String get txEmptyBody;
+
+  /// 31: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your history.'**
+  String get txErrorTitle;
+
+  /// 31: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get txErrorBody;
+
+  /// 31: retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get txRetry;
+
+  /// 31: screen reader label while loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your transactions…'**
+  String get txLoading;
+
+  /// 31: screen reader label of the bottom spinner
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more…'**
+  String get txLoadingMore;
+
+  /// 31: close a sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get txClose;
+
+  /// 31: receipt sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get txReceipt;
+
+  /// 31: pending purchase sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Payment pending'**
+  String get txPaymentPending;
+
+  /// 31: call sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Call details'**
+  String get txCallDetails;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Bundle'**
+  String get txBundle;
+
+  /// 31: bundle with bonus
+  ///
+  /// In en, this message translates to:
+  /// **'{diamonds} + {bonus} bonus'**
+  String txBundleBonus(String diamonds, String bonus);
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid'**
+  String get txAmountPaid;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get txPaymentMethod;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get txStatus;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Order ID'**
+  String get txOrderId;
+
+  /// 31: receipt row label
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get txInvoice;
+
+  /// 31: receipt button
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDF'**
+  String get txDownloadPdf;
+
+  /// 31: receipt link to support
+  ///
+  /// In en, this message translates to:
+  /// **'Payment issue?'**
+  String get txPaymentIssue;
+
+  /// 31: pending sheet button, opens 48
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get txCheckStatus;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get txHost;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get txType;
+
+  /// 31: call type
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get txVideoCall;
+
+  /// 31: call type
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get txVoiceCall;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get txDuration;
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get txRate;
+
+  /// 31: per-minute rate
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} / min'**
+  String txRateValue(String rate);
+
+  /// 31: call sheet row label
+  ///
+  /// In en, this message translates to:
+  /// **'Charged'**
+  String get txCharged;
+
+  /// 31: note at the bottom of the call sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Report a charge arrives later.'**
+  String get txChargeNote;
+
+  /// 31: screen reader label of a row
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {amount} diamonds, {time}'**
+  String txRowLabel(String title, String amount, String time);
+
+  /// 22: banner during a call when the balance runs low
+  ///
+  /// In en, this message translates to:
+  /// **'Running low on diamonds.'**
+  String get lowBalanceRunningLow;
+
+  /// 22: banner action that opens the top-up sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get lowBalanceAdd;
+
+  /// 22: banner when the balance is 0
+  ///
+  /// In en, this message translates to:
+  /// **'Balance is 0. Your call ends in {time} unless you add diamonds.'**
+  String lowBalanceGrace(String time);
+
+  /// 22: top-up sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Add diamonds to keep talking'**
+  String get lowBalanceTitle;
+
+  /// 22: time left at the current rate
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{You have less than a minute left.} =1{You have about 1 minute left.} other{You have about {minutes} minutes left.}}'**
+  String lowBalanceMinutesLeft(int minutes);
+
+  /// 22: inline error after a failed top-up
+  ///
+  /// In en, this message translates to:
+  /// **'That payment didn\'t go through. Try again.'**
+  String get lowBalanceFailed;
+
+  /// 22: link to 30 Recharge Store
+  ///
+  /// In en, this message translates to:
+  /// **'See all bundles'**
+  String get lowBalanceSeeAll;
+
+  /// 22: toast after a top-up
+  ///
+  /// In en, this message translates to:
+  /// **'+{diamonds} diamonds added'**
+  String lowBalanceAdded(String diamonds);
+
+  /// 19: screen reader label of the shield button
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get inCallSafety;
+
+  /// 19: control
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Video'**
+  String get inCallStopVideo;
+
+  /// 19: control while the camera is off
+  ///
+  /// In en, this message translates to:
+  /// **'Start Video'**
+  String get inCallStartVideo;
+
+  /// 19: control
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get inCallChat;
+
+  /// 19: control that switches the camera
+  ///
+  /// In en, this message translates to:
+  /// **'Flip'**
+  String get inCallFlip;
+
+  /// 20: control
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get inCallSpeaker;
+
+  /// 19: the other side turned the camera off
+  ///
+  /// In en, this message translates to:
+  /// **'{name} turned off the camera'**
+  String inCallRemoteCameraOff(String name);
+
+  /// 19: weak connection card
+  ///
+  /// In en, this message translates to:
+  /// **'Your connection is weak. Switch to audio only?'**
+  String get inCallWeakTitle;
+
+  /// 19: weak connection card
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to audio'**
+  String get inCallSwitchAudio;
+
+  /// 19: weak connection card
+  ///
+  /// In en, this message translates to:
+  /// **'Keep video'**
+  String get inCallKeepVideo;
+
+  /// 19: screen recording banner
+  ///
+  /// In en, this message translates to:
+  /// **'Screen recording is on. Please respect {name}\'s privacy.'**
+  String inCallRecording(String name);
+
+  /// 19: own face not detected
+  ///
+  /// In en, this message translates to:
+  /// **'We can\'t see your face. {name} sees a blurred video until you\'re back in view.'**
+  String inCallOwnFaceHidden(String name);
+
+  /// 19: other face not detected
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s face isn\'t visible'**
+  String inCallFaceHiddenTitle(String name);
+
+  /// 19: other face not detected
+  ///
+  /// In en, this message translates to:
+  /// **'The video is blurred until {name} is back in view.'**
+  String inCallFaceHiddenBody(String name);
+
+  /// 19: safety sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Stay safe'**
+  String get inCallStaySafe;
+
+  /// 19: safety sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block'**
+  String get inCallReportBlock;
+
+  /// 19: safety sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'Safety tips'**
+  String get inCallSafetyTips;
+
+  /// 19: chat drawer title
+  ///
+  /// In en, this message translates to:
+  /// **'Chat with {name}'**
+  String inCallChatWith(String name);
+
+  /// 19: chat drawer input hint
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get inCallTypeMessage;
+
+  /// 19: chat drawer send button
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get inCallSend;
+
+  /// 19: close the chat drawer
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get inCallClose;
+
+  /// 20: the host muted
+  ///
+  /// In en, this message translates to:
+  /// **'{name} muted her mic'**
+  String inCallHostMuted(String name);
+
+  /// 20: audio route pill
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth headset'**
+  String get inCallBluetooth;
+
+  /// 20: brand next to the logo
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu'**
+  String get inCallBrand;
+
+  /// 19/20: screen reader label while the call ends
+  ///
+  /// In en, this message translates to:
+  /// **'Ending the call…'**
+  String get inCallEnding;
+
+  /// 19/20: banner when the balance is 0, before the 22 sheet opens
+  ///
+  /// In en, this message translates to:
+  /// **'Your call will end in {time} unless you add diamonds.'**
+  String inCallGrace(String time);
+
+  /// 26 Host Profile: large title of the tab root.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get hostProfileTitle;
+
+  /// 26 Host Profile: primary button that saves the changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get hostProfileSave;
+
+  /// 26 Host Profile: toast after a successful save.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get hostProfileSaved;
+
+  /// 26 Host Profile: banner when the save did not reach the server.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your changes. Try again in a moment.'**
+  String get hostProfileSaveError;
+
+  /// 26 Host Profile: section label above the greeting box.
+  ///
+  /// In en, this message translates to:
+  /// **'Greeting'**
+  String get hostProfileGreeting;
+
+  /// 26 Host Profile: placeholder in the empty greeting box.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello to your callers'**
+  String get hostProfileGreetingHint;
+
+  /// 26 Host Profile: shown under the greeting at 120 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s the limit'**
+  String get hostProfileLimit;
+
+  /// 26 Host Profile: section label for the languages the host speaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get hostProfileLanguages;
+
+  /// 26 Host Profile: link that opens the languages editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get hostProfileEdit;
+
+  /// 26 Host Profile: empty cover photo prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cover photo'**
+  String get hostProfileAddCover;
+
+  /// 26 Host Profile: chip on the cover photo that picks a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get hostProfileChange;
+
+  /// 26 Host Profile: upload progress for the cover photo or the intro audio.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}%'**
+  String hostProfileUploading(int percent);
+
+  /// 26 Host Profile: status pill while a photo or audio is being reviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get hostProfileUnderReview;
+
+  /// 26 Host Profile: cover photo was rejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo can\'t be used.'**
+  String get hostProfileCoverRejected;
+
+  /// 26 Host Profile: follow-up line under the rejected cover message.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another one.'**
+  String get hostProfileCoverRejectedHint;
+
+  /// 26 Host Profile: title of the intro audio card.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro audio'**
+  String get hostProfileIntroAudio;
+
+  /// 26 Host Profile: intro audio empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a short hello'**
+  String get hostProfileRecordHello;
+
+  /// 26 Host Profile: intro audio empty state hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to start recording'**
+  String get hostProfileRecordTap;
+
+  /// 26 Host Profile: elapsed time while the intro audio is recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording… {time}'**
+  String hostProfileRecording(String time);
+
+  /// 26 Host Profile: voice call rate label.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get hostProfileVoice;
+
+  /// 26 Host Profile: video call rate label.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get hostProfileVideo;
+
+  /// 26 Host Profile: rate in diamonds per minute next to the rate label.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}/min'**
+  String hostProfilePerMinute(String value);
+
+  /// 26 Host Profile: explains when a rate change takes effect.
+  ///
+  /// In en, this message translates to:
+  /// **'New rates apply to new calls. You can change them once an hour.'**
+  String get hostProfileRateNotice;
+
+  /// 26 Host Profile: rates are locked after a change.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your rate again in {minutes} min.'**
+  String hostProfileRateLocked(int minutes);
+
+  /// 26 Host Profile: menu row that opens account settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Account settings'**
+  String get hostProfileAccountSettings;
+
+  /// 26 Host Profile: menu row that switches to the user side of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to User view'**
+  String get hostProfileSwitchUser;
+
+  /// 26 Host Profile: dialog title when leaving with unsaved edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your changes?'**
+  String get hostProfileUnsavedTitle;
+
+  /// 26 Host Profile: dialog body when leaving with unsaved edits.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve edited your profile. Save before you leave?'**
+  String get hostProfileUnsavedBody;
+
+  /// 26 Host Profile: dialog button that drops the edits and leaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get hostProfileDiscard;
+
+  /// 26 Host Profile: shown when the profile could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your profile.'**
+  String get hostProfileLoadError;
+
+  /// 26 Host Profile: button that loads the profile again after an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get hostProfileRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
