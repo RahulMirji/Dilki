@@ -2909,4 +2909,98 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editProfileKeepEditing => 'Keep editing';
+
+  @override
+  String get deletionTitle => 'Delete account';
+
+  @override
+  String get deletionHeading => 'Delete your account';
+
+  @override
+  String get deletionIntro =>
+      'Your account is hidden right away. You have 14 days to change your mind by logging in again.';
+
+  @override
+  String deletionPayoutPending(String amount) {
+    return 'You have a pending withdrawal of $amount. Wait for it to finish before deleting.';
+  }
+
+  @override
+  String get deletionPayoutPendingNoAmount => 'You have a pending withdrawal. Wait for it to finish before deleting.';
+
+  @override
+  String get deletionDiamondsTitle => 'Diamonds are lost';
+
+  @override
+  String deletionDiamondsBody(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Your balance of $countString diamonds will be forfeited. This cannot be refunded.';
+  }
+
+  @override
+  String get deletionChatsTitle => 'Chats and history';
+
+  @override
+  String get deletionChatsBody => 'Your chats, favourites and call history are deleted after 14 days.';
+
+  @override
+  String get deletionRecordsTitle => 'Some records are kept';
+
+  @override
+  String get deletionRecordsBody =>
+      'Payment and legal records are kept as the law requires, without your personal details.';
+
+  @override
+  String get deletionUnderstand => 'I understand my diamonds will be lost and this cannot be undone after 14 days.';
+
+  @override
+  String get deletionDelete => 'Permanently Delete Account';
+
+  @override
+  String get deletionKeep => 'Keep my account';
+
+  @override
+  String get deletionOtpTitle => 'Confirm deletion';
+
+  @override
+  String deletionOtpBody(int length, String phone) {
+    return 'Enter the $length-digit code we sent to $phone.';
+  }
+
+  @override
+  String get deletionOtpButton => 'Delete account';
+
+  @override
+  String get deletionOtpFailed => 'We couldn\'t check the code. Try again.';
+
+  @override
+  String get deletionSendFailed => 'We couldn\'t send a code. Try again.';
+
+  @override
+  String get deletionDoneTitle => 'Your account is scheduled for deletion';
+
+  @override
+  String deletionDoneBody(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM yyyy', localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'It will be deleted on $dateString. Log in before then to restore it.';
+  }
+
+  @override
+  String get deletionOk => 'OK';
+
+  @override
+  String get deletionLoadError => 'We couldn\'t load your account details.';
+
+  @override
+  String get deletionRetry => 'Try again';
+
+  @override
+  String get deletionGoBack => 'Go back';
+
+  @override
+  String get deletionClose => 'Close';
 }

@@ -5299,6 +5299,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get editProfileKeepEditing;
+
+  /// 42 top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deletionTitle;
+
+  /// 42 page heading
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account'**
+  String get deletionHeading;
+
+  /// 42 text under the heading (14-day grace period, PRD section 8)
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is hidden right away. You have 14 days to change your mind by logging in again.'**
+  String get deletionIntro;
+
+  /// 42 warning banner; amount is the pending withdrawal as the server formats it
+  ///
+  /// In en, this message translates to:
+  /// **'You have a pending withdrawal of {amount}. Wait for it to finish before deleting.'**
+  String deletionPayoutPending(String amount);
+
+  /// 42 warning banner when the server refused the deletion for a payout it did not list
+  ///
+  /// In en, this message translates to:
+  /// **'You have a pending withdrawal. Wait for it to finish before deleting.'**
+  String get deletionPayoutPendingNoAmount;
+
+  /// 42 info card title
+  ///
+  /// In en, this message translates to:
+  /// **'Diamonds are lost'**
+  String get deletionDiamondsTitle;
+
+  /// 42 info card body with the diamond balance
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance of {count} diamonds will be forfeited. This cannot be refunded.'**
+  String deletionDiamondsBody(int count);
+
+  /// 42 info card title
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and history'**
+  String get deletionChatsTitle;
+
+  /// 42 info card body
+  ///
+  /// In en, this message translates to:
+  /// **'Your chats, favourites and call history are deleted after 14 days.'**
+  String get deletionChatsBody;
+
+  /// 42 info card title
+  ///
+  /// In en, this message translates to:
+  /// **'Some records are kept'**
+  String get deletionRecordsTitle;
+
+  /// 42 info card body
+  ///
+  /// In en, this message translates to:
+  /// **'Payment and legal records are kept as the law requires, without your personal details.'**
+  String get deletionRecordsBody;
+
+  /// 42 confirmation checkbox text
+  ///
+  /// In en, this message translates to:
+  /// **'I understand my diamonds will be lost and this cannot be undone after 14 days.'**
+  String get deletionUnderstand;
+
+  /// 42 destructive button, opens the OTP sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently Delete Account'**
+  String get deletionDelete;
+
+  /// 42 ghost button, goes back
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get deletionKeep;
+
+  /// 42 OTP sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm deletion'**
+  String get deletionOtpTitle;
+
+  /// 42 OTP sheet text
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the {length}-digit code we sent to {phone}.'**
+  String deletionOtpBody(int length, String phone);
+
+  /// 42 OTP sheet destructive button
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deletionOtpButton;
+
+  /// 42 OTP sheet message when the request failed (network, server)
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check the code. Try again.'**
+  String get deletionOtpFailed;
+
+  /// 42 toast when the step-up code could not be sent
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send a code. Try again.'**
+  String get deletionSendFailed;
+
+  /// 42 Deleted state title. The no-break space keeps "scheduled for" together, as the frame breaks it
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is scheduled for deletion'**
+  String get deletionDoneTitle;
+
+  /// 42 Deleted state text with the deletion date
+  ///
+  /// In en, this message translates to:
+  /// **'It will be deleted on {date}. Log in before then to restore it.'**
+  String deletionDoneBody(DateTime date);
+
+  /// 42 Deleted state button: signs out
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get deletionOk;
+
+  /// 42 error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your account details.'**
+  String get deletionLoadError;
+
+  /// 42 error state retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get deletionRetry;
+
+  /// 42 error state way out
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get deletionGoBack;
+
+  /// 42 OTP sheet close button label
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get deletionClose;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

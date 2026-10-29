@@ -10,6 +10,7 @@ import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:frndu_mobile/features/settings/data/my_profile.dart';
 import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
+import 'package:frndu_mobile/features/settings/deletion/deletion_view.dart';
 import 'package:frndu_mobile/features/settings/edit/edit_profile_view.dart';
 import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
 import 'package:frndu_mobile/features/settings/profile/settings_profile_view.dart';
@@ -157,6 +158,53 @@ Future<void> _s401(
   await expectParity(t, frame);
 }
 
+Future<void> _s42(WidgetTester t, String frame, {bool checked = false, bool payout = false, Widget? overlay}) async {
+  final view = DeletionView(
+    body: DeletionBody.form,
+    online: true,
+    form: DeletionForm(
+      diamondBalance: 1250,
+      checked: checked,
+      canDelete: checked && !payout,
+      sendingCode: false,
+      payoutBanner: payout ? _en.deletionPayoutPending('10,000 diamonds') : null,
+    ),
+    onBack: _noop,
+    onRetry: _noop,
+    onChecked: (_) {},
+    onDelete: _noop,
+  );
+  await pumpFrame(
+    t,
+    Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Stack(fit: StackFit.expand, children: [view, ?overlay]),
+    ),
+  );
+  await expectParity(t, frame);
+}
+
+Widget _otpSheet({required bool deleting}) {
+  final controller = TextEditingController(text: '482913');
+  final focus = FocusNode();
+  addTearDown(controller.dispose);
+  addTearDown(focus.dispose);
+  return _sheetOverlay(
+    DeletionOtpSheet(
+      phone: '+91 98765 43210',
+      length: 6,
+      controller: controller,
+      focusNode: focus,
+      resend: const DeletionResendIn(Duration(seconds: 42)),
+      deleting: deleting,
+      onChanged: (_) {},
+      onConfirm: _noop,
+      onResend: _noop,
+      onClose: _noop,
+    ),
+  );
+}
+
 void main() {
   group('40 Profile & Settings parity', () {
     testWidgets('Default', (t) => _s40(t, '40_Profile-Settings_Default'));
@@ -241,5 +289,29 @@ void main() {
       (t) => _s401(t, '40.1_Edit-Profile_Saving', nickname: 'Aarav_K', canSave: true, saving: true),
     );
     testWidgets('Saved-Toast', (t) => _s401(t, '40.1_Edit-Profile_Saved-Toast', toast: EditProfileToast.saved));
+  });
+
+  group('42 Account Deletion parity', () {
+    testWidgets('Default', (t) => _s42(t, '42_Account-Deletion_Default'));
+    testWidgets('Checked', (t) => _s42(t, '42_Account-Deletion_Checked', checked: true));
+    testWidgets('Pending-Payout', (t) => _s42(t, '42_Account-Deletion_Pending-Payout', checked: true, payout: true));
+    testWidgets(
+      'OTP-Reauth',
+      (t) => _s42(t, '42_Account-Deletion_OTP-Reauth', checked: true, overlay: _otpSheet(deleting: false)),
+    );
+    testWidgets(
+      'Deleting',
+      (t) => _s42(t, '42_Account-Deletion_Deleting', checked: true, overlay: _otpSheet(deleting: true)),
+    );
+    testWidgets('Deleted', (t) async {
+      await pumpFrame(
+        t,
+        Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: DeletionDoneView(deleteAt: DateTime(2026, 10, 24), busy: false, onOk: _noop),
+        ),
+      );
+      await expectParity(t, '42_Account-Deletion_Deleted');
+    });
   });
 }

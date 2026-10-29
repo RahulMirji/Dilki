@@ -13,12 +13,18 @@ import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/account/restore/data/account_api.dart';
+import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
 import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/settings/data/deletion_repository.dart';
 import 'package:frndu_mobile/features/settings/data/my_profile.dart';
 import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
+import 'package:frndu_mobile/features/settings/deletion/deletion_controller.dart';
+import 'package:frndu_mobile/features/settings/deletion/deletion_screen.dart';
 import 'package:frndu_mobile/features/settings/edit/edit_profile_controller.dart';
 import 'package:frndu_mobile/features/settings/edit/edit_profile_screen.dart';
 import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
@@ -101,6 +107,52 @@ class _Uploader implements Uploader {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+Map<String, Object?> _deletionJson({bool pending = false}) => {
+  'delete_at': '2026-11-04T12:00:00.000Z',
+  'days_left': 14,
+  'diamond_balance': 1250,
+  'approved_host': pending,
+  'pending_withdrawals': pending ? {'amount': 1400, 'currency': 'INR', 'display': '₹ 1,400'} : null,
+  'can_restore': true,
+};
+
+class _AccountApi implements AccountApi {
+  _AccountApi({this.pending = false});
+
+  bool pending;
+  AppFailure? failure;
+
+  @override
+  Future<AccountDeletion> getDeletion() async {
+    if (failure != null) throw failure!;
+    return AccountDeletion.fromJson(_deletionJson(pending: pending));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+class _DeletionRepo implements DeletionRepository {
+  AppFailure? sendFailure;
+  AppFailure? deleteFailure;
+  int sends = 0;
+  final codes = <String>[];
+
+  @override
+  Future<DeletionCode> sendCode() async {
+    sends++;
+    if (sendFailure != null) throw sendFailure!;
+    return DeletionCode.fromJson({'phone_display': '+91 98765 43210', 'resend_after': 42, 'length': 6});
+  }
+
+  @override
+  Future<DeletionScheduled> delete(String code) async {
+    codes.add(code);
+    if (deleteFailure != null) throw deleteFailure!;
+    return DeletionScheduled.fromJson({'delete_at': '2026-11-04T12:00:00.000Z'});
+  }
 }
 
 class _ShellRepo implements ShellRepository {
@@ -689,6 +741,273 @@ void main() {
       await t.enterText(find.byType(EditableText), 'Aarav_K');
       await t.pump();
       expect(saveEnabled(t), isFalse);
+    });
+  });
+
+  group('Deletion contract', () {
+    test('the step-up code and the scheduled date map; bad fields are ContractFailures', () {
+      final c = DeletionCode.fromJson({'phone_display': '+91 98765 43210', 'resend_after': 42, 'length': 6});
+      expect(c.resendAfter, const Duration(seconds: 42));
+      expect(c.length, 6);
+      expect(
+        () => DeletionCode.fromJson({'phone_display': '', 'resend_after': 42, 'length': 6}),
+        throwsA(isA<ContractFailure>()),
+      );
+      expect(
+        () => DeletionCode.fromJson({'phone_display': 'x', 'resend_after': -1, 'length': 6}),
+        throwsA(isA<ContractFailure>()),
+      );
+      expect(
+        () => DeletionCode.fromJson({'phone_display': 'x', 'resend_after': 1, 'length': 12}),
+        throwsA(isA<ContractFailure>()),
+      );
+      expect(DeletionScheduled.fromJson({'delete_at': '2026-11-04T12:00:00.000Z'}).deleteAt.isUtc, isTrue);
+      expect(() => DeletionScheduled.fromJson(<String, Object?>{}), throwsA(isA<ContractFailure>()));
+    });
+  });
+
+  group('DeletionController', () {
+    var now = DateTime.utc(2026, 10, 21, 9);
+
+    ProviderContainer container(_AccountApi api, _DeletionRepo repo) {
+      now = DateTime.utc(2026, 10, 21, 9);
+      final c = ProviderContainer(
+        overrides: [
+          accountApiProvider.overrideWithValue(api),
+          deletionRepositoryProvider.overrideWithValue(repo),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(deletionControllerProvider, (_, _) {});
+      return c;
+    }
+
+    DeletionReady ready(ProviderContainer c) => c.read(deletionControllerProvider) as DeletionReady;
+    DeletionController ctrl(ProviderContainer c) => c.read(deletionControllerProvider.notifier);
+
+    test('loads the details; Delete waits for the box; a failed load retries', () async {
+      final api = _AccountApi()..failure = const NetworkFailure();
+      final c = container(api, _DeletionRepo());
+      await pumpEventQueue();
+      expect(c.read(deletionControllerProvider), isA<DeletionFailed>());
+      api.failure = null;
+      await ctrl(c).load();
+      expect(ready(c).details.diamondBalance, 1250);
+      expect(ready(c).canDelete, isFalse);
+      ctrl(c).setChecked(true);
+      expect(ready(c).canDelete, isTrue);
+    });
+
+    test('a pending payout blocks deletion', () async {
+      final repo = _DeletionRepo();
+      final c = container(_AccountApi(pending: true), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      expect(ready(c).payoutPending, isTrue);
+      expect(ready(c).canDelete, isFalse);
+      expect(await ctrl(c).requestCode(), isNull);
+      expect(repo.sends, 0);
+    });
+
+    test('the code opens the sheet; a right code schedules the deletion', () async {
+      final repo = _DeletionRepo();
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      expect(await ctrl(c).requestCode(), isNull);
+      final otp = ready(c).otp!;
+      expect(otp.code.length, 6);
+      expect(otp.resendAt, now.add(const Duration(seconds: 42)));
+      expect(await ctrl(c).confirm('123'), isFalse, reason: 'too short');
+      expect(await ctrl(c).confirm('482913'), isTrue);
+      expect(repo.codes, ['482913']);
+      expect((c.read(deletionControllerProvider) as DeletionDone).deleteAt, DateTime.utc(2026, 11, 4, 12));
+    });
+
+    test('a failed send stays on the page and reports the failure', () async {
+      final repo = _DeletionRepo()..sendFailure = const NetworkFailure();
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      expect(await ctrl(c).requestCode(), isA<NetworkFailure>());
+      expect(ready(c).otp, isNull);
+      expect(ready(c).sendingCode, isFalse);
+    });
+
+    test('wrong, expired and locked codes; typing clears a wrong code, not a lock', () async {
+      final repo = _DeletionRepo();
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      await ctrl(c).requestCode();
+
+      repo.deleteFailure = const ApiFailure(status: 422, code: 'AUTH_OTP_INVALID', attemptsLeft: 4);
+      expect(await ctrl(c).confirm('111111'), isFalse);
+      expect(ready(c).otp!.problem, isA<DeletionOtpWrong>());
+      ctrl(c).editCode();
+      expect(ready(c).otp!.problem, isNull);
+
+      repo.deleteFailure = const ApiFailure(status: 410, code: 'AUTH_OTP_EXPIRED');
+      await ctrl(c).confirm('222222');
+      expect(ready(c).otp!.problem, isA<DeletionOtpExpired>());
+
+      repo.deleteFailure = const ApiFailure(status: 429, code: 'AUTH_OTP_LOCKED', retryAfter: Duration(seconds: 899));
+      await ctrl(c).confirm('333333');
+      expect(ready(c).otp!.lockedAt(now), isTrue);
+      ctrl(c).editCode();
+      expect(ready(c).otp!.problem, isA<DeletionOtpLocked>());
+      expect(await ctrl(c).confirm('482913'), isFalse);
+      expect(repo.codes, hasLength(3), reason: 'no request while locked');
+      now = now.add(const Duration(seconds: 900));
+      expect(ready(c).otp!.lockedAt(now), isFalse);
+    });
+
+    test('a payout the details did not list closes the sheet onto the warning', () async {
+      final repo = _DeletionRepo()
+        ..deleteFailure = const ApiFailure(status: 409, code: DeletionRepository.payoutPending);
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      await ctrl(c).requestCode();
+      expect(await ctrl(c).confirm('482913'), isFalse);
+      expect(ready(c).otp, isNull);
+      expect(ready(c).payoutPending, isTrue);
+    });
+
+    test('resend waits for the countdown, then sends a new code', () async {
+      final repo = _DeletionRepo();
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      await ctrl(c).requestCode();
+      await ctrl(c).resend();
+      expect(repo.sends, 1);
+      now = now.add(const Duration(seconds: 43));
+      await ctrl(c).resend();
+      expect(repo.sends, 2);
+      expect(ready(c).otp!.resendAt, now.add(const Duration(seconds: 42)));
+    });
+  });
+
+  group('DeletionScreen', () {
+    List<Override> overrides(
+      _AccountApi api,
+      _DeletionRepo repo, {
+      bool online = true,
+      Future<void> Function()? signOut,
+    }) => [
+      accountApiProvider.overrideWithValue(api),
+      deletionRepositoryProvider.overrideWithValue(repo),
+      onlineProvider.overrideWith((ref) => Stream.value(online)),
+      if (signOut != null) signOutProvider.overrideWithValue(signOut),
+    ];
+
+    Future<GoRouter> pump(WidgetTester t, List<Override> o) async {
+      final router = await _pumpApp(t, initial: '40', screens: {'42': () => const DeletionScreen()}, overrides: o);
+      unawaited(router.push('/screen/42'));
+      await t.pumpAndSettle();
+      return router;
+    }
+
+    Finder deleteButton() => find.widgetWithText(FrnduButton, 'Permanently Delete Account');
+    bool enabled(WidgetTester t, Finder f) => t.widget<FrnduButton>(f).onPressed != null;
+
+    testWidgets('tick, code, delete, Deleted with the date, OK signs out', (t) async {
+      var signOuts = 0;
+      final repo = _DeletionRepo();
+      await pump(t, overrides(_AccountApi(), repo, signOut: () async => signOuts++));
+      expect(find.text('Your balance of 1,250 diamonds will be forfeited. This cannot be refunded.'), findsOneWidget);
+      expect(enabled(t, deleteButton()), isFalse);
+      await t.tap(find.textContaining('I understand'));
+      await t.pump();
+      expect(enabled(t, deleteButton()), isTrue);
+      await t.tap(deleteButton());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('Confirm deletion'), findsOneWidget);
+      expect(find.text('Enter the 6-digit code we sent to +91 98765 43210.'), findsOneWidget);
+      expect(find.text('Resend code in 0:42'), findsOneWidget);
+
+      await t.enterText(find.byType(EditableText).last, '482913');
+      await t.pump();
+      await t.tap(find.widgetWithText(FrnduButton, 'Delete account'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(repo.codes, ['482913']);
+      expect(find.text('Your account is scheduled\u00a0for deletion'), findsOneWidget);
+      expect(find.textContaining('It will be deleted on 4 Nov 2026'), findsOneWidget);
+      // The sheet closes itself once the account is scheduled.
+      await t.pumpAndSettle();
+      expect(find.text('Confirm deletion'), findsNothing);
+      await t.tap(find.text('OK'));
+      await t.pump();
+      expect(signOuts, 1);
+    });
+
+    testWidgets('a wrong code shows the message and clears the boxes', (t) async {
+      final repo = _DeletionRepo()
+        ..deleteFailure = const ApiFailure(status: 422, code: 'AUTH_OTP_INVALID', attemptsLeft: 4);
+      await pump(t, overrides(_AccountApi(), repo));
+      await t.tap(find.textContaining('I understand'));
+      await t.pump();
+      await t.tap(deleteButton());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      await t.enterText(find.byType(EditableText).last, '111111');
+      await t.pump();
+      await t.tap(find.widgetWithText(FrnduButton, 'Delete account'));
+      await t.pump();
+      await t.pump();
+      expect(find.text("That code isn't right. Try again."), findsOneWidget);
+      expect(t.widget<EditableText>(find.byType(EditableText).last).controller.text, isEmpty);
+      await t.tap(find.bySemanticsLabel('Close'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('Confirm deletion'), findsNothing);
+    });
+
+    testWidgets('a pending payout shows the warning and keeps Delete off', (t) async {
+      await pump(t, overrides(_AccountApi(pending: true), _DeletionRepo()));
+      expect(
+        find.text('You have a pending withdrawal of ₹ 1,400. Wait for it to finish before deleting.'),
+        findsOneWidget,
+      );
+      await t.tap(find.textContaining('I understand'));
+      await t.pump();
+      expect(enabled(t, deleteButton()), isFalse);
+    });
+
+    testWidgets('a failed send shows a toast and stays', (t) async {
+      final repo = _DeletionRepo()..sendFailure = const NetworkFailure();
+      await pump(t, overrides(_AccountApi(), repo));
+      await t.tap(find.textContaining('I understand'));
+      await t.pump();
+      await t.tap(deleteButton());
+      await t.pump();
+      expect(find.text("We couldn't send a code. Try again."), findsOneWidget);
+      expect(find.text('Confirm deletion'), findsNothing);
+      await t.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('Keep my account goes back; a failed load offers Try again', (t) async {
+      final api = _AccountApi()..failure = const NetworkFailure();
+      await pump(t, overrides(api, _DeletionRepo()));
+      expect(find.text("We couldn't load your account details."), findsOneWidget);
+      api.failure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Keep my account'));
+      await t.pumpAndSettle();
+      expect(find.byType(DeletionScreen), findsNothing);
+    });
+
+    testWidgets('offline shows the banner and keeps Delete off', (t) async {
+      await pump(t, overrides(_AccountApi(), _DeletionRepo(), online: false));
+      expect(find.text("You're offline. Check your connection and try again."), findsOneWidget);
+      await t.tap(find.textContaining('I understand'));
+      await t.pump();
+      expect(enabled(t, deleteButton()), isFalse);
     });
   });
 }
