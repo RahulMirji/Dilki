@@ -16,6 +16,7 @@ class FText extends StatelessWidget {
     this.maxLines,
     this.overflow,
     this.semanticsLabel,
+    this.textWidthBasis,
   }) : span = null;
 
   /// Rich text. [span] children inherit [style]; give them their own color, weight or
@@ -30,6 +31,7 @@ class FText extends StatelessWidget {
     this.maxLines,
     this.overflow,
     this.semanticsLabel,
+    this.textWidthBasis,
   }) : text = null;
 
   final String? text;
@@ -41,6 +43,9 @@ class FText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
   final String? semanticsLabel;
+
+  /// [TextWidthBasis.longestLine] sizes wrapped text to its longest line (chat bubbles).
+  final TextWidthBasis? textWidthBasis;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +62,7 @@ class FText extends StatelessWidget {
         maxLines: maxLines,
         overflow: overflow,
         semanticsLabel: semanticsLabel,
+        textWidthBasis: textWidthBasis,
       ),
     );
   }

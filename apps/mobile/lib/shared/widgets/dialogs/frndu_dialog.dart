@@ -45,7 +45,7 @@ class FrnduDialog extends StatelessWidget {
   final List<Widget> actions;
   final LucideGlyph? icon;
 
-  /// The [icon] and its box fill (Error on Coral Tint for danger dialogs).
+  /// The [icon] and its box fill: Blue on Blue Tint by default, Error on Coral Tint for danger dialogs.
   final Color iconColor;
   final Color iconBackground;
 

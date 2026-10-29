@@ -1,0 +1,244 @@
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
+
+/// Where a message is. [sending] and [failed] exist only on this phone (not sent yet, or the
+/// send failed); the server answers [sent], [delivered] or [read].
+enum MessageStatus {
+  sending,
+  sent,
+  delivered,
+  read,
+  failed;
+
+  static MessageStatus parse(String v) => switch (v) {
+    'SENT' => sent,
+    'DELIVERED' => delivered,
+    'READ' => read,
+    _ => throw ContractFailure('"status" is unknown: $v'),
+  };
+}
+
+/// One message of the thread. [text] is shown exactly as the server sends it: contact details
+/// are already redacted to `XXXXXXXX` and [masked] says so.
+class ChatMessage {
+  const ChatMessage({
+    required this.id,
+    required this.clientMsgId,
+    required this.fromMe,
+    required this.text,
+    required this.createdAt,
+    required this.status,
+    this.masked = false,
+  });
+
+  factory ChatMessage.fromJson(Json j) {
+    final created = j.dateTimeOrNull('created_at');
+    if (created == null) throw const ContractFailure('"created_at" is required');
+    return ChatMessage(
+      id: j.str('id'),
+      clientMsgId: j.strOrNull('client_msg_id'),
+      fromMe: j.boolean('from_me'),
+      text: j.str('text'),
+      createdAt: created,
+      status: MessageStatus.parse(j.str('status')),
+      masked: j.boolean('masked'),
+    );
+  }
+
+  /// Null until the server has stored it.
+  final String? id;
+
+  /// The dedupe key of a message sent from this phone (`chat_messages` unique per thread).
+  final String? clientMsgId;
+  final bool fromMe;
+  final String text;
+  final DateTime createdAt;
+  final MessageStatus status;
+  final bool masked;
+
+  ChatMessage withStatus(MessageStatus s) => ChatMessage(
+    id: id,
+    clientMsgId: clientMsgId,
+    fromMe: fromMe,
+    text: text,
+    createdAt: createdAt,
+    status: s,
+    masked: masked,
+  );
+
+  /// The same message: same server id, or the same `client_msg_id`.
+  bool sameAs(ChatMessage other) =>
+      (id != null && id == other.id) || (clientMsgId != null && clientMsgId == other.clientMsgId);
+}
+
+/// What the viewer can do in the thread.
+enum ChatThreadState {
+  open,
+
+  /// The user's first message is a request until the host accepts it (`chat_requests` PENDING).
+  requestPending,
+
+  /// The host has Chat Mode off.
+  hostNotAccepting,
+
+  /// The viewer blocked the other person.
+  blocked;
+
+  static ChatThreadState parse(String v) => switch (v) {
+    'OPEN' => open,
+    'REQUEST_PENDING' => requestPending,
+    'HOST_NOT_ACCEPTING' => hostNotAccepting,
+    'BLOCKED' => blocked,
+    _ => throw ContractFailure('"state" is unknown: $v'),
+  };
+}
+
+class ChatPeer {
+  const ChatPeer({required this.id, required this.name, required this.online, this.photoUrl});
+
+  factory ChatPeer.fromJson(Json j) =>
+      ChatPeer(id: j.str('id'), name: j.str('name'), online: j.boolean('online'), photoUrl: j.strOrNull('photo_url'));
+
+  final String id;
+  final String name;
+  final bool online;
+  final String? photoUrl;
+}
+
+/// The free daily messages of a user with this host (`chat_daily_counters`) and the price of a
+/// message once they are used up.
+class ChatQuota {
+  const ChatQuota({required this.freeLimit, required this.freeUsed, required this.pricePerMessage});
+
+  factory ChatQuota.fromJson(Json j) {
+    final limit = j.integer('free_limit');
+    final used = j.integer('free_used');
+    final price = j.integer('price_per_message');
+    if (limit < 0 || used < 0 || price < 0) throw const ContractFailure('"quota" values must not be negative');
+    return ChatQuota(freeLimit: limit, freeUsed: used, pricePerMessage: price);
+  }
+
+  final int freeLimit;
+  final int freeUsed;
+  final int pricePerMessage;
+
+  int get freeLeft => freeUsed >= freeLimit ? 0 : freeLimit - freeUsed;
+}
+
+/// The thread around the messages: who, what the viewer may do, and (users only) the quota
+/// and the diamond balance.
+class ChatMeta {
+  const ChatMeta({
+    required this.id,
+    required this.peer,
+    required this.viewerIsHost,
+    required this.state,
+    required this.muted,
+    this.blockId,
+    this.quota,
+    this.balance,
+  });
+
+  factory ChatMeta.fromJson(Json j) {
+    final host = switch (j.str('viewer_role')) {
+      'HOST' => true,
+      'USER' => false,
+      final r => throw ContractFailure('"viewer_role" is unknown: $r'),
+    };
+    final state = ChatThreadState.parse(j.str('state'));
+    return ChatMeta(
+      id: j.str('id'),
+      peer: ChatPeer.fromJson(j.obj('peer')),
+      viewerIsHost: host,
+      state: state,
+      muted: j.boolean('muted'),
+      blockId: state == ChatThreadState.blocked ? j.str('block_id') : null,
+      // Users pay per message after the free ones; hosts never do.
+      quota: host ? null : ChatQuota.fromJson(j.obj('quota')),
+      balance: host ? null : j.integer('balance'),
+    );
+  }
+
+  final String id;
+  final ChatPeer peer;
+  final bool viewerIsHost;
+  final ChatThreadState state;
+  final bool muted;
+  final String? blockId;
+  final ChatQuota? quota;
+  final int? balance;
+
+  ChatMeta copyWith({ChatThreadState? state, bool? muted, String? blockId, bool clearBlock = false}) => ChatMeta(
+    id: id,
+    peer: peer,
+    viewerIsHost: viewerIsHost,
+    state: state ?? this.state,
+    muted: muted ?? this.muted,
+    blockId: clearBlock ? null : (blockId ?? this.blockId),
+    quota: quota,
+    balance: balance,
+  );
+
+  /// The free messages are used up and the balance does not cover one more.
+  bool get balanceTooLow {
+    final q = quota;
+    final b = balance;
+    return q != null && b != null && q.freeLeft == 0 && b < q.pricePerMessage;
+  }
+}
+
+/// A page of `GET /chats/{id}/messages`: oldest first, [nextCursor] pages back in time.
+class MessagePage {
+  const MessagePage({required this.meta, required this.items, required this.nextCursor});
+
+  final ChatMeta meta;
+  final List<ChatMessage> items;
+  final String? nextCursor;
+}
+
+/// The answer to a send: the stored message and the thread after it (quota, balance, and the
+/// request created by a first message).
+class SentMessage {
+  const SentMessage({required this.message, required this.meta});
+
+  final ChatMessage message;
+  final ChatMeta meta;
+}
+
+enum MuteDuration {
+  hour('1h'),
+  eightHours('8h'),
+  week('1w'),
+  always('always');
+
+  const MuteDuration(this.wire);
+
+  final String wire;
+}
+
+/// Realtime events of the thread (`message.new`, `message.delivered`, `message.read`,
+/// `chat.typing`).
+sealed class ChatEvent {
+  const ChatEvent(this.chatId);
+
+  final String chatId;
+}
+
+class MessageArrived extends ChatEvent {
+  const MessageArrived(super.chatId, this.message);
+
+  final ChatMessage message;
+}
+
+class MessageStatusChanged extends ChatEvent {
+  const MessageStatusChanged(super.chatId, {required this.messageId, required this.status});
+
+  final String messageId;
+  final MessageStatus status;
+}
+
+class PeerTyping extends ChatEvent {
+  const PeerTyping(super.chatId, {required this.typing});
+
+  final bool typing;
+}
