@@ -2889,4 +2889,101 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String reportTitle(String name) {
+    return 'Report $name';
+  }
+
+  @override
+  String get reportClose => 'Close';
+
+  @override
+  String get reportLoading => 'Loading';
+
+  @override
+  String get reportPrivacy => 'Your report is private. They won\'t know it was you.';
+
+  @override
+  String get reportReasonNudity => 'Nudity or inappropriate content';
+
+  @override
+  String get reportReasonHarassment => 'Harassment or abuse';
+
+  @override
+  String get reportReasonUnderage => 'Underage suspect';
+
+  @override
+  String get reportReasonFraud => 'Fraud or scam';
+
+  @override
+  String get reportReasonImpersonation => 'Impersonation';
+
+  @override
+  String get reportScreenshot => 'Screenshot (optional)';
+
+  @override
+  String get reportAddScreenshot => 'Add a screenshot';
+
+  @override
+  String get reportRemoveScreenshot => 'Remove screenshot';
+
+  @override
+  String get reportScreenshotUploading => 'Uploading screenshot';
+
+  @override
+  String get reportScreenshotFailed => 'The screenshot didn\'t upload. Try again or remove it.';
+
+  @override
+  String get reportScreenshotRejected => 'This picture can\'t be attached. Try another one.';
+
+  @override
+  String get reportCommentHint => 'Tell us what happened (optional)';
+
+  @override
+  String get reportAlsoBlocks => 'Reporting also blocks this person.';
+
+  @override
+  String get reportSubmit => 'Submit Report & Block';
+
+  @override
+  String get reportSendFailed => 'We couldn\'t send your report. Try again.';
+
+  @override
+  String get reportOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get reportTargetFailed => 'We couldn\'t load this report.';
+
+  @override
+  String get reportRetry => 'Try again';
+
+  @override
+  String get reportDoneTitle => 'Thanks for letting us know';
+
+  @override
+  String reportDoneBody(String name) {
+    return '$name has been blocked. Our safety team will review your report.';
+  }
+
+  @override
+  String get reportDoneBodyNoName => 'This person has been blocked. Our safety team will review your report.';
+
+  @override
+  String reportCaseId(String id) {
+    return 'Case ID: $id';
+  }
+
+  @override
+  String get reportDone => 'Done';
+
+  @override
+  String get reportMissingTitle => 'Nothing to report';
+
+  @override
+  String get reportMissingBody =>
+      'This link doesn\'t say who to report. Open the report from their profile, the call or the chat.';
+
+  @override
+  String get reportGoBack => 'Go back';
 }

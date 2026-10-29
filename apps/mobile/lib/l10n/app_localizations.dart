@@ -5233,6 +5233,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days, plural, =1{Requests expire after 1 day} other{Requests expire after {days} days}}'**
   String chatListRequestsExpire(int days);
+
+  /// 39 Report Sheet title with the reported person's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Report {name}'**
+  String reportTitle(String name);
+
+  /// 39 screen reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get reportClose;
+
+  /// 39 screen reader label while the reported person's name loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get reportLoading;
+
+  /// 39 line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is private. They won\'t know it was you.'**
+  String get reportPrivacy;
+
+  /// 39 report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Nudity or inappropriate content'**
+  String get reportReasonNudity;
+
+  /// 39 report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment or abuse'**
+  String get reportReasonHarassment;
+
+  /// 39 report reason: the person seems to be under 18.
+  ///
+  /// In en, this message translates to:
+  /// **'Underage suspect'**
+  String get reportReasonUnderage;
+
+  /// 39 report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Fraud or scam'**
+  String get reportReasonFraud;
+
+  /// 39 report reason: pretending to be someone else.
+  ///
+  /// In en, this message translates to:
+  /// **'Impersonation'**
+  String get reportReasonImpersonation;
+
+  /// 39 label above the screenshot tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot (optional)'**
+  String get reportScreenshot;
+
+  /// 39 screen reader label of the empty screenshot tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a screenshot'**
+  String get reportAddScreenshot;
+
+  /// 39 screen reader label of the remove button on the added screenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove screenshot'**
+  String get reportRemoveScreenshot;
+
+  /// 39 screen reader label of the screenshot tile while it uploads.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading screenshot'**
+  String get reportScreenshotUploading;
+
+  /// 39 inline error after a failed screenshot upload.
+  ///
+  /// In en, this message translates to:
+  /// **'The screenshot didn\'t upload. Try again or remove it.'**
+  String get reportScreenshotFailed;
+
+  /// 39 inline error when moderation refused the screenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'This picture can\'t be attached. Try another one.'**
+  String get reportScreenshotRejected;
+
+  /// 39 placeholder of the comment box.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened (optional)'**
+  String get reportCommentHint;
+
+  /// 39 note above the submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting also blocks this person.'**
+  String get reportAlsoBlocks;
+
+  /// 39 submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Report & Block'**
+  String get reportSubmit;
+
+  /// 39 error banner after a failed submit.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send your report. Try again.'**
+  String get reportSendFailed;
+
+  /// 39 offline banner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get reportOffline;
+
+  /// 39 error banner when the reported person could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this report.'**
+  String get reportTargetFailed;
+
+  /// 39 action of the load error banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get reportRetry;
+
+  /// 39 success title.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for letting us know'**
+  String get reportDoneTitle;
+
+  /// 39 success body with the reported person's name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has been blocked. Our safety team will review your report.'**
+  String reportDoneBody(String name);
+
+  /// 39 success body when the name is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This person has been blocked. Our safety team will review your report.'**
+  String get reportDoneBodyNoName;
+
+  /// 39 success: the case number of the report.
+  ///
+  /// In en, this message translates to:
+  /// **'Case ID: {id}'**
+  String reportCaseId(String id);
+
+  /// 39 success button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reportDone;
+
+  /// 39 opened without a person, call or chat (a broken link).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to report'**
+  String get reportMissingTitle;
+
+  /// 39 body of the broken-link state.
+  ///
+  /// In en, this message translates to:
+  /// **'This link doesn\'t say who to report. Open the report from their profile, the call or the chat.'**
+  String get reportMissingBody;
+
+  /// 39 button of the broken-link state.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get reportGoBack;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

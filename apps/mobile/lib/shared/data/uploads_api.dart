@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:frndu_mobile/core/app_providers.dart';
@@ -14,7 +15,10 @@ enum UploadPurpose {
   avatar('AVATAR'),
 
   /// 06A Live Photo.
-  livePhoto('LIVE_PHOTO');
+  livePhoto('LIVE_PHOTO'),
+
+  /// 39 Report Sheet: the optional screenshot attached as evidence.
+  reportScreenshot('REPORT_SCREENSHOT');
 
   const UploadPurpose(this.wire);
 
@@ -121,8 +125,8 @@ class UploadsApi {
         return UploadTicket.fromJson(res.data);
       });
 
-  /// Sends [bytes] to the signed URL of [ticket].
-  Future<void> send(UploadTicket ticket, Uint8List bytes) => _call(() async {
+  /// Sends [bytes] to the signed URL of [ticket]. [onProgress] gets the sent share, 0 to 1.
+  Future<void> send(UploadTicket ticket, Uint8List bytes, {ValueChanged<double>? onProgress}) => _call(() async {
     await _storage.request<void>(
       ticket.url,
       data: Stream<List<int>>.value(bytes),
@@ -131,6 +135,7 @@ class UploadsApi {
         headers: {...ticket.headers, Headers.contentLengthHeader: bytes.length},
         responseType: ResponseType.plain,
       ),
+      onSendProgress: onProgress == null ? null : (sent, total) => onProgress(total > 0 ? sent / total : 0),
     );
   });
 
@@ -168,9 +173,10 @@ class Uploader {
     required UploadPurpose purpose,
     required Uint8List bytes,
     required String contentType,
+    ValueChanged<double>? onProgress,
   }) async {
     final ticket = await _api.sign(purpose: purpose, contentType: contentType, size: bytes.length);
-    await _api.send(ticket, bytes);
+    await _api.send(ticket, bytes, onProgress: onProgress);
     var status = await _api.complete(ticket.uploadId);
     for (final delay in pollDelays) {
       if (status.state != UploadState.processing) return status;

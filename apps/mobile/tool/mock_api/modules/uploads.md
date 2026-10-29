@@ -8,6 +8,7 @@ polls until the moderation scan has a verdict. Two callers in UI Phase 1:
 |---|---|---|
 | 06 Basic Profile (avatar) | `AVATAR` | `lib/shared/data/uploads_api.dart` (`Uploader.upload`) |
 | 06A Live Photo | `LIVE_PHOTO` | the same client |
+| 39 Report Sheet (evidence screenshot) | `REPORT_SCREENSHOT` | the same client |
 
 ## Endpoints
 
@@ -16,7 +17,7 @@ signed URL does not: it is a storage URL, so the app sends no API token or API h
 
 | # | Method and path | Request | Success |
 |---|---|---|---|
-| 1 | `POST /v1/uploads/sign` | `{"purpose":"AVATAR"\|"LIVE_PHOTO","content_type":"image/jpeg","size":<bytes>}` | `200 {"upload_id":"upl_<16 hex>","url":"http://<host>/mock-storage/uploads/<id>?expires=<unix>&signature=<hex>","method":"PUT","headers":{"Content-Type":"image/jpeg"},"expires_in":600}` |
+| 1 | `POST /v1/uploads/sign` | `{"purpose":"AVATAR"\|"LIVE_PHOTO"\|"REPORT_SCREENSHOT","content_type":"image/jpeg","size":<bytes>}` | `200 {"upload_id":"upl_<16 hex>","url":"http://<host>/mock-storage/uploads/<id>?expires=<unix>&signature=<hex>","method":"PUT","headers":{"Content-Type":"image/jpeg"},"expires_in":600}` |
 | 2 | `PUT <url>` = `PUT /mock-storage/uploads/:id` | the raw bytes, with the `headers` from 1. Up to 10 MB. The route is `raw: true`, the module reads the stream itself | `204`, no body |
 | 3 | `POST /v1/uploads/:id/complete` | none | `200 {"upload_id","status":"PROCESSING"}` (the scan starts) |
 | 4 | `GET /v1/uploads/:id` | none | `200 {"upload_id","status":"PROCESSING"\|"READY"\|"REJECTED","url"?,"reject_reason"?}`: `PROCESSING` for 1.2 s after 3, then `READY` with `url`, or `REJECTED` with `reject_reason` |
@@ -31,7 +32,7 @@ Envelope `{"error":{"code","message"}}` as everywhere.
 
 | HTTP | `error.code` | When |
 |---|---|---|
-| 400 | `UPLOAD_PURPOSE_INVALID` | `purpose` is not `AVATAR` or `LIVE_PHOTO` |
+| 400 | `UPLOAD_PURPOSE_INVALID` | `purpose` is not `AVATAR`, `LIVE_PHOTO` or `REPORT_SCREENSHOT` |
 | 400 | `UPLOAD_TYPE_UNSUPPORTED` | `content_type` is not `image/jpeg` |
 | 400 | `BAD_REQUEST` | `size` is not a positive integer |
 | 413 | `UPLOAD_TOO_LARGE` | `size` over 10 MB |
