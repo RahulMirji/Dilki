@@ -5335,6 +5335,2544 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frndu is for adults 18+ only. {note}'**
   String safetyAdultsOnlyWithNote(String note);
+
+  /// 60 Notification Preferences: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifPrefsTitle;
+
+  /// 60 Notification Preferences: banner when the OS notification permission is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for Frndu on this phone.'**
+  String get notifPrefsOsOff;
+
+  /// 60 Notification Preferences: banner action that opens the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get notifPrefsOpenSettings;
+
+  /// 60 Notification Preferences: banner while offline; the switches are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Changes can\'t be saved right now.'**
+  String get notifPrefsOffline;
+
+  /// 60 Notification Preferences: section label of the presence alerts card.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite hosts'**
+  String get notifPrefsGroupFavourites;
+
+  /// 60 Notification Preferences: section label of the host alerts card.
+  ///
+  /// In en, this message translates to:
+  /// **'Host alerts'**
+  String get notifPrefsGroupHost;
+
+  /// 60 Notification Preferences: section label of the other alerts card.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get notifPrefsGroupOther;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Presence alerts'**
+  String get notifPrefsPresence;
+
+  /// 60 Notification Preferences: line under Presence alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'When a favourite host comes online'**
+  String get notifPrefsPresenceSub;
+
+  /// 60 Notification Preferences: switch row label (hosts).
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming calls'**
+  String get notifPrefsIncomingCalls;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat messages'**
+  String get notifPrefsChatMessages;
+
+  /// 60 Notification Preferences: switch row label (hosts).
+  ///
+  /// In en, this message translates to:
+  /// **'Chat requests'**
+  String get notifPrefsChatRequests;
+
+  /// 60 Notification Preferences: switch row label (hosts).
+  ///
+  /// In en, this message translates to:
+  /// **'Payouts & KYC'**
+  String get notifPrefsPayoutsKyc;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers & promotions'**
+  String get notifPrefsOffers;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments & wallet'**
+  String get notifPrefsPayments;
+
+  /// 60 Notification Preferences: switch row label (always on).
+  ///
+  /// In en, this message translates to:
+  /// **'Account & safety'**
+  String get notifPrefsAccountSafety;
+
+  /// 60 Notification Preferences: line under a switch locked while the host is online.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t be turned off while you\'re online'**
+  String get notifPrefsLockOnline;
+
+  /// 60 Notification Preferences: line under a switch that is always on.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on for your security'**
+  String get notifPrefsLockSecurity;
+
+  /// 60 Notification Preferences: screen reader label of the lock icon next to a locked switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get notifPrefsLocked;
+
+  /// 60 Notification Preferences: screen reader label of the spinner while a change is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get notifPrefsSaving;
+
+  /// 60 Notification Preferences: presence frequency tab.
+  ///
+  /// In en, this message translates to:
+  /// **'All alerts'**
+  String get notifPrefsFreqAll;
+
+  /// 60 Notification Preferences: presence frequency tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Max 1 per day'**
+  String get notifPrefsFreqDaily;
+
+  /// 60 Notification Preferences: section label above the quiet hours row.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get notifPrefsQuietSection;
+
+  /// 60 Notification Preferences: quiet hours row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get notifPrefsQuietRow;
+
+  /// 60 Notification Preferences: quiet hours row line with the times from the API.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to} · presence and promotions'**
+  String notifPrefsQuietOn(String from, String to);
+
+  /// 60 Notification Preferences: quiet hours row line when quiet hours are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get notifPrefsQuietOff;
+
+  /// 60 Notification Preferences: quiet hours sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get notifPrefsQuietTitle;
+
+  /// 60 Notification Preferences: quiet hours sheet text.
+  ///
+  /// In en, this message translates to:
+  /// **'No presence or promotion alerts during these hours.'**
+  String get notifPrefsQuietBody;
+
+  /// 60 Notification Preferences: quiet hours start field label.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get notifPrefsQuietFrom;
+
+  /// 60 Notification Preferences: quiet hours end field label.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get notifPrefsQuietTo;
+
+  /// 60 Notification Preferences: time field hint when no time is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get notifPrefsQuietPick;
+
+  /// 60 Notification Preferences: quiet hours sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get notifPrefsQuietSave;
+
+  /// 60 Notification Preferences: time wheel sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get notifPrefsQuietDone;
+
+  /// 60 Notification Preferences: screen reader label of the hour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get notifPrefsQuietHour;
+
+  /// 60 Notification Preferences: screen reader label of the minute wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Minute'**
+  String get notifPrefsQuietMinute;
+
+  /// 60 Notification Preferences: toast and sheet line when a save failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save. Try again.'**
+  String get notifPrefsSaveFailed;
+
+  /// 60 Notification Preferences: screen reader label of the loading skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading notification settings'**
+  String get notifPrefsLoading;
+
+  /// 60 Notification Preferences: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your settings.'**
+  String get notifPrefsErrorTitle;
+
+  /// 60 Notification Preferences: error state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get notifPrefsErrorBody;
+
+  /// 60 Notification Preferences: offline state title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get notifPrefsOfflineTitle;
+
+  /// 60 Notification Preferences: offline state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get notifPrefsOfflineBody;
+
+  /// 60 Notification Preferences: error state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get notifPrefsRetry;
+
+  /// 63 About & App Info: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'About Frndu'**
+  String get aboutTitle;
+
+  /// 63 About & App Info: the app name under the logo (the brand, not translated).
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu'**
+  String get aboutAppName;
+
+  /// 63 About & App Info: the installed version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
+
+  /// 63 About & App Info: the installed version and build number.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} (build {build})'**
+  String aboutVersionBuild(String version, String build);
+
+  /// 63 About & App Info: button under the version.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for update'**
+  String get aboutCheckUpdate;
+
+  /// 63 About & App Info: screen reader label of the spinner while the update check runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates'**
+  String get aboutChecking;
+
+  /// 63 About & App Info: pill when a newer version exists; opens the store.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available · {version}'**
+  String aboutUpdateAvailable(String version);
+
+  /// 63 About & App Info: pill when no newer version exists.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the latest version'**
+  String get aboutLatest;
+
+  /// 63 About & App Info: toast when the update check failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check for updates. Try again.'**
+  String get aboutCheckFailed;
+
+  /// 63 About & App Info: section label.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get aboutSectionLegal;
+
+  /// 63 About & App Info: section label.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get aboutSectionMore;
+
+  /// 63 About & App Info: section label.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get aboutSectionCompany;
+
+  /// 63 About & App Info: row opening the open-source licences page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get aboutLicences;
+
+  /// 63 About & App Info: row opening the store listing.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate Frndu'**
+  String get aboutRate;
+
+  /// 63 About & App Info: row copying this install's id for support.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostic ID'**
+  String get aboutCopyDiagnostic;
+
+  /// 63 About & App Info: toast after copying.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic ID copied'**
+  String get aboutDiagnosticCopied;
+
+  /// 63 About & App Info: toast when copying failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t copy the diagnostic ID.'**
+  String get aboutDiagnosticFailed;
+
+  /// 63 About & App Info: company card row label (value from the API).
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get aboutCompany;
+
+  /// 63 About & App Info: company card row label (email from the API).
+  ///
+  /// In en, this message translates to:
+  /// **'Grievance Officer'**
+  String get aboutGrievance;
+
+  /// 63 About & App Info: company card row label (email from the API).
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get aboutSupport;
+
+  /// 63 About & App Info: screen reader label of the loading skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading app info'**
+  String get aboutLoading;
+
+  /// 63 About & App Info: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this page.'**
+  String get aboutErrorTitle;
+
+  /// 63 About & App Info: error state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get aboutErrorBody;
+
+  /// 63 About & App Info: offline state title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get aboutOfflineTitle;
+
+  /// 63 About & App Info: offline state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get aboutOfflineBody;
+
+  /// 63 About & App Info: error state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get aboutRetry;
+
+  /// 65 Help Center: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & Support'**
+  String get helpTitle;
+
+  /// 65 Help Center: search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search help articles'**
+  String get helpSearchHint;
+
+  /// 65 Help Center: section label above the topic cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse by topic'**
+  String get helpBrowse;
+
+  /// 65 Help Center: section label above the top questions.
+  ///
+  /// In en, this message translates to:
+  /// **'Top questions'**
+  String get helpTopQuestions;
+
+  /// 65 Help Center: number of search results for the typed text.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result for \"{query}\"} other{{count} results for \"{query}\"}}'**
+  String helpResults(int count, String query);
+
+  /// 65 Help Center: empty search title.
+  ///
+  /// In en, this message translates to:
+  /// **'No articles found.'**
+  String get helpNoResultsTitle;
+
+  /// 65 Help Center: empty search text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other words, or contact support.'**
+  String get helpNoResultsBody;
+
+  /// 65 Help Center: question under an open answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Was this helpful?'**
+  String get helpWasHelpful;
+
+  /// 65 Help Center: helpful chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get helpYes;
+
+  /// 65 Help Center: not helpful chip.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get helpNo;
+
+  /// 65 Help Center: toast after the feedback was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback'**
+  String get helpThanks;
+
+  /// 65 Help Center: bottom button opening the support link.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Support'**
+  String get helpContact;
+
+  /// 65 Help Center: banner over the saved copy.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing saved articles.'**
+  String get helpOfflineCached;
+
+  /// 65 Help Center: screen reader label of the loading skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading help articles'**
+  String get helpLoading;
+
+  /// 65 Help Center: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load help articles.'**
+  String get helpErrorTitle;
+
+  /// 65 Help Center: error state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get helpErrorBody;
+
+  /// 65 Help Center: offline state title (no saved copy).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get helpOfflineTitle;
+
+  /// 65 Help Center: offline state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get helpOfflineBody;
+
+  /// 65 Help Center: error state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get helpRetry;
+
+  /// 32: tab root title of the host wallet
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get hostWalletTitle;
+
+  /// 32: label above the diamonds the host can cash out
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get hostWalletAvailable;
+
+  /// 32: money estimate of the available diamonds, amount is formatted money
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {amount} estimated'**
+  String hostWalletEstimate(String amount);
+
+  /// 32: screen reader label of the available amount
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw: {amount} diamonds'**
+  String hostWalletAvailableLabel(String amount);
+
+  /// 32: status pill on the earnings card when KYC is verified
+  ///
+  /// In en, this message translates to:
+  /// **'KYC verified'**
+  String get hostWalletKycVerified;
+
+  /// 32: status pill when KYC is in review
+  ///
+  /// In en, this message translates to:
+  /// **'KYC pending'**
+  String get hostWalletKycPending;
+
+  /// 32: status pill when the host must complete or fix KYC
+  ///
+  /// In en, this message translates to:
+  /// **'KYC action needed'**
+  String get hostWalletKycActionNeeded;
+
+  /// 32: row label, total diamonds earned
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime earned'**
+  String get hostWalletLifetime;
+
+  /// 32: row label, Frndu's share
+  ///
+  /// In en, this message translates to:
+  /// **'Commission'**
+  String get hostWalletCommission;
+
+  /// 32: a percentage value
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String hostWalletPercent(int percent);
+
+  /// 32: screen reader label of the info button next to Commission
+  ///
+  /// In en, this message translates to:
+  /// **'How earnings work'**
+  String get hostWalletCommissionInfo;
+
+  /// 32: row label, diamonds in withdrawals not paid yet
+  ///
+  /// In en, this message translates to:
+  /// **'Pending payouts'**
+  String get hostWalletPending;
+
+  /// 32: menu row to 35
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal history'**
+  String get hostWalletHistory;
+
+  /// 32: menu row to 33
+  ///
+  /// In en, this message translates to:
+  /// **'Payout method'**
+  String get hostWalletMethod;
+
+  /// 32: value of the payout method row when none is set up
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get hostWalletMethodAdd;
+
+  /// 32: masked payout method, e.g. UPI ••• 1234
+  ///
+  /// In en, this message translates to:
+  /// **'{type} ••• {last4}'**
+  String hostWalletMethodMasked(String type, String last4);
+
+  /// 32: short name of a UPI payout method
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get hostWalletTypeUpi;
+
+  /// 32: short name of a bank account payout method
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get hostWalletTypeBank;
+
+  /// 32: short name of a PayPal payout method
+  ///
+  /// In en, this message translates to:
+  /// **'PayPal'**
+  String get hostWalletTypePaypal;
+
+  /// 32: short name of a local wallet payout method
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get hostWalletTypeLocalWallet;
+
+  /// 32: menu row to 51
+  ///
+  /// In en, this message translates to:
+  /// **'KYC status'**
+  String get hostWalletKycRow;
+
+  /// 32: value of the KYC row
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get hostWalletKycValueVerified;
+
+  /// 32: value of the KYC row while in review
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get hostWalletKycValuePending;
+
+  /// 32: value of the KYC row when the host must act
+  ///
+  /// In en, this message translates to:
+  /// **'Action needed'**
+  String get hostWalletKycValueActionNeeded;
+
+  /// 32: primary button to 34
+  ///
+  /// In en, this message translates to:
+  /// **'Request Cash Out'**
+  String get hostWalletCashOut;
+
+  /// 32: primary button to 33 when no payout method is set up
+  ///
+  /// In en, this message translates to:
+  /// **'Add payout method'**
+  String get hostWalletAddMethod;
+
+  /// 32: note above the disabled Cash Out button
+  ///
+  /// In en, this message translates to:
+  /// **'Complete KYC to withdraw.'**
+  String get hostWalletKycNote;
+
+  /// 32: note above the disabled Cash Out button, amount is formatted
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum withdrawal is {amount} diamonds.'**
+  String hostWalletMinimumNote(String amount);
+
+  /// 32: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get hostWalletOffline;
+
+  /// 32: screen reader label of the loading skeleton
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your earnings'**
+  String get hostWalletLoading;
+
+  /// 32: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your earnings.'**
+  String get hostWalletFailedTitle;
+
+  /// 32: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get hostWalletFailedBody;
+
+  /// 32: error state button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get hostWalletRetry;
+
+  /// 32: commission sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'How earnings work'**
+  String get hostWalletSheetTitle;
+
+  /// 32: commission sheet body
+  ///
+  /// In en, this message translates to:
+  /// **'You keep {keep}% of what callers spend. Frndu keeps {fee}% to run the app, payments and safety.'**
+  String hostWalletSheetBody(int keep, int fee);
+
+  /// 32: commission sheet example row
+  ///
+  /// In en, this message translates to:
+  /// **'Caller spends'**
+  String get hostWalletSheetSpends;
+
+  /// 32: commission sheet example row
+  ///
+  /// In en, this message translates to:
+  /// **'Commission ({percent}%)'**
+  String hostWalletSheetCommission(int percent);
+
+  /// 32: commission sheet total row
+  ///
+  /// In en, this message translates to:
+  /// **'You earn'**
+  String get hostWalletSheetEarn;
+
+  /// 32: a deducted amount, with a minus sign
+  ///
+  /// In en, this message translates to:
+  /// **'−{amount}'**
+  String hostWalletSheetMinus(String amount);
+
+  /// 33: top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Payout method'**
+  String get payoutSetupTitle;
+
+  /// 33: title above the payout method choices
+  ///
+  /// In en, this message translates to:
+  /// **'Where should we send your money?'**
+  String get payoutSetupQuestion;
+
+  /// 33: option card title, UPI payout
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get payoutSetupUpi;
+
+  /// 33: option card description for UPI
+  ///
+  /// In en, this message translates to:
+  /// **'Instant to any UPI ID'**
+  String get payoutSetupUpiDescription;
+
+  /// 33: option card title, bank account payout
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get payoutSetupBank;
+
+  /// 33: option card description for bank transfer
+  ///
+  /// In en, this message translates to:
+  /// **'IFSC + account number'**
+  String get payoutSetupBankDescription;
+
+  /// 33: option card title, PayPal payout
+  ///
+  /// In en, this message translates to:
+  /// **'PayPal'**
+  String get payoutSetupPaypal;
+
+  /// 33: option card description for PayPal
+  ///
+  /// In en, this message translates to:
+  /// **'For hosts outside India'**
+  String get payoutSetupPaypalDescription;
+
+  /// 33: option card title, mobile wallet payout
+  ///
+  /// In en, this message translates to:
+  /// **'Local wallet'**
+  String get payoutSetupLocalWallet;
+
+  /// 33: option card description for local wallets
+  ///
+  /// In en, this message translates to:
+  /// **'Paytm, PhonePe and others'**
+  String get payoutSetupLocalWalletDescription;
+
+  /// 33: button after choosing a method
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get payoutSetupContinue;
+
+  /// 33: toast when the chosen method has no form yet (PayPal, local wallet)
+  ///
+  /// In en, this message translates to:
+  /// **'This payout method isn\'t available yet.'**
+  String get payoutSetupUnavailable;
+
+  /// 33: banner after a recent change, dates like 8 Oct
+  ///
+  /// In en, this message translates to:
+  /// **'You changed your payout details on {changed}. You can withdraw again from {after}.'**
+  String payoutSetupCooldown(String changed, String after);
+
+  /// 33: toast when the server refuses a change during the cooldown
+  ///
+  /// In en, this message translates to:
+  /// **'You changed your payout details recently. Try again later.'**
+  String get payoutSetupCooldownToast;
+
+  /// 33: title of the UPI form
+  ///
+  /// In en, this message translates to:
+  /// **'UPI details'**
+  String get payoutSetupUpiTitle;
+
+  /// 33: title of the bank form
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer details'**
+  String get payoutSetupBankTitle;
+
+  /// 33: field label and hint, name on the account
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder name'**
+  String get payoutSetupNameLabel;
+
+  /// 33: field label, UPI ID
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID'**
+  String get payoutSetupUpiLabel;
+
+  /// 33: hint of the UPI ID field
+  ///
+  /// In en, this message translates to:
+  /// **'name@bank'**
+  String get payoutSetupUpiHint;
+
+  /// 33: field label and hint, bank account number
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get payoutSetupAccountLabel;
+
+  /// 33: screen reader value of the masked account number
+  ///
+  /// In en, this message translates to:
+  /// **'Account number ending {last4}'**
+  String payoutSetupAccountMasked(String last4);
+
+  /// 33: field label and hint, bank branch code
+  ///
+  /// In en, this message translates to:
+  /// **'IFSC code'**
+  String get payoutSetupIfscLabel;
+
+  /// 33: field label and hint, Indian tax ID
+  ///
+  /// In en, this message translates to:
+  /// **'PAN'**
+  String get payoutSetupPanLabel;
+
+  /// 33: error under the name field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name on your account.'**
+  String get payoutSetupNameError;
+
+  /// 33: error under the UPI ID field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a UPI ID like name@bank.'**
+  String get payoutSetupUpiError;
+
+  /// 33: error under the account number field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid account number, 9 to 18 digits.'**
+  String get payoutSetupAccountError;
+
+  /// 33: error under the IFSC field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 11-character IFSC, like HDFC0001234.'**
+  String get payoutSetupIfscError;
+
+  /// 33: error under the PAN field
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-character PAN, like ABCDE1234F.'**
+  String get payoutSetupPanError;
+
+  /// 33: privacy note under the form
+  ///
+  /// In en, this message translates to:
+  /// **'Your details are encrypted. We check the name matches your PAN.'**
+  String get payoutSetupNote;
+
+  /// 33: button that saves the payout method
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get payoutSetupSubmit;
+
+  /// 33: toast when saving fails for a network or server reason
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your payout method. Try again.'**
+  String get payoutSetupSaveFailed;
+
+  /// 33: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get payoutSetupOffline;
+
+  /// 33: screen reader label while loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your payout method'**
+  String get payoutSetupLoading;
+
+  /// 33: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your payout method.'**
+  String get payoutSetupFailedTitle;
+
+  /// 33: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get payoutSetupFailedBody;
+
+  /// 33: error state button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get payoutSetupRetry;
+
+  /// 51: top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'KYC status'**
+  String get kycTitle;
+
+  /// 51: first step of the stepper, PAN check
+  ///
+  /// In en, this message translates to:
+  /// **'Identity'**
+  String get kycStepIdentity;
+
+  /// 51: second step of the stepper, payout account check
+  ///
+  /// In en, this message translates to:
+  /// **'Bank / UPI'**
+  String get kycStepPayout;
+
+  /// 51: third step of the stepper
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get kycStepReview;
+
+  /// 51: screen reader label of one step
+  ///
+  /// In en, this message translates to:
+  /// **'{step}, step {number} of 3, {state}'**
+  String kycStepState(String step, int number, String state);
+
+  /// 51: screen reader state of a step not reached
+  ///
+  /// In en, this message translates to:
+  /// **'not started'**
+  String get kycStepTodo;
+
+  /// 51: screen reader state of the current step
+  ///
+  /// In en, this message translates to:
+  /// **'in progress'**
+  String get kycStepCurrent;
+
+  /// 51: screen reader state of a finished step
+  ///
+  /// In en, this message translates to:
+  /// **'done'**
+  String get kycStepDone;
+
+  /// 51: screen reader state of a failed step
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get kycStepFailed;
+
+  /// 51: status pill
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get kycPillNotStarted;
+
+  /// 51: status pill, also manual review
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get kycPillInReview;
+
+  /// 51: status pill
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get kycPillVerified;
+
+  /// 51: status pill
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get kycPillRejected;
+
+  /// 51: status card title before KYC
+  ///
+  /// In en, this message translates to:
+  /// **'Verify to get paid'**
+  String get kycNotStartedTitle;
+
+  /// 51: status card body before KYC
+  ///
+  /// In en, this message translates to:
+  /// **'We need your PAN and payout details before your first withdrawal.'**
+  String get kycNotStartedBody;
+
+  /// 51: status card title while checks run
+  ///
+  /// In en, this message translates to:
+  /// **'We are checking your details'**
+  String get kycInReviewTitle;
+
+  /// 51: status card body while checks run
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes under 24 hours. We will notify you.'**
+  String get kycInReviewBody;
+
+  /// 51: status card title once verified
+  ///
+  /// In en, this message translates to:
+  /// **'You are verified'**
+  String get kycVerifiedTitle;
+
+  /// 51: status card body once verified
+  ///
+  /// In en, this message translates to:
+  /// **'You can now withdraw your earnings.'**
+  String get kycVerifiedBody;
+
+  /// 51: status card title for manual review
+  ///
+  /// In en, this message translates to:
+  /// **'Our team will review this'**
+  String get kycManualTitle;
+
+  /// 51: status card body for manual review
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic checks failed 3 times. A person will review your details within 48 hours.'**
+  String get kycManualBody;
+
+  /// 51: rejection title, NAME_MISMATCH
+  ///
+  /// In en, this message translates to:
+  /// **'The names don\'t match'**
+  String get kycRejectedNameTitle;
+
+  /// 51: rejection body, NAME_MISMATCH
+  ///
+  /// In en, this message translates to:
+  /// **'The name on your bank account must match the name on your PAN.'**
+  String get kycRejectedNameBody;
+
+  /// 51: rejection title, INVALID_PAN
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t verify your PAN'**
+  String get kycRejectedPanTitle;
+
+  /// 51: rejection body, INVALID_PAN
+  ///
+  /// In en, this message translates to:
+  /// **'The PAN is invalid or inactive. Check it and try again.'**
+  String get kycRejectedPanBody;
+
+  /// 51: rejection title, PENNY_DROP_FAILED
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check your account'**
+  String get kycRejectedBankTitle;
+
+  /// 51: rejection body, PENNY_DROP_FAILED
+  ///
+  /// In en, this message translates to:
+  /// **'A test deposit to your account failed. Check the account number and IFSC.'**
+  String get kycRejectedBankBody;
+
+  /// 51: rejection title, DOCUMENT_UNCLEAR
+  ///
+  /// In en, this message translates to:
+  /// **'Your document wasn\'t clear'**
+  String get kycRejectedDocumentTitle;
+
+  /// 51: rejection body, DOCUMENT_UNCLEAR
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a clear photo of your document where every detail can be read.'**
+  String get kycRejectedDocumentBody;
+
+  /// 51: rejection title, UNDER_18
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or older'**
+  String get kycRejectedAgeTitle;
+
+  /// 51: rejection body, UNDER_18
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts must be adults. Contact support if this is a mistake.'**
+  String get kycRejectedAgeBody;
+
+  /// 51: section title above the masked details
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get kycDetails;
+
+  /// 51: details row label
+  ///
+  /// In en, this message translates to:
+  /// **'PAN'**
+  String get kycDetailPan;
+
+  /// 51: details row label
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get kycDetailName;
+
+  /// 51: details row label
+  ///
+  /// In en, this message translates to:
+  /// **'Payout'**
+  String get kycDetailPayout;
+
+  /// 51: section title above the check history
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get kycTimeline;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'Details submitted'**
+  String get kycEventSubmitted;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'PAN verified'**
+  String get kycEventPanVerified;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'Bank check'**
+  String get kycEventBankCheck;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get kycEventApproved;
+
+  /// 51: timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get kycEventInReview;
+
+  /// 51: time of a timeline entry happening now
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get kycEventNow;
+
+  /// 51: button that starts KYC
+  ///
+  /// In en, this message translates to:
+  /// **'Complete KYC'**
+  String get kycComplete;
+
+  /// 51: button after a rejection
+  ///
+  /// In en, this message translates to:
+  /// **'Re-upload details'**
+  String get kycReupload;
+
+  /// 51: button once verified, opens cash out
+  ///
+  /// In en, this message translates to:
+  /// **'Request Cash Out'**
+  String get kycCashOut;
+
+  /// 51: link to support
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get kycContactSupport;
+
+  /// 51: toast when starting or resubmitting fails
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t continue. Try again.'**
+  String get kycActionFailed;
+
+  /// 51: toast when the document camera is not available
+  ///
+  /// In en, this message translates to:
+  /// **'Document upload isn\'t available yet. Contact support.'**
+  String get kycDocumentUnavailable;
+
+  /// 51: offline banner
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Check your connection and try again.'**
+  String get kycOffline;
+
+  /// 51: screen reader label while loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your KYC status'**
+  String get kycLoading;
+
+  /// 51: error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your KYC status.'**
+  String get kycFailedTitle;
+
+  /// 51: error state body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get kycFailedBody;
+
+  /// 51: error state button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get kycRetry;
+
+  /// 34 Withdrawal Confirm: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash out'**
+  String get withdrawTitle;
+
+  /// 34: label above the diamond amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to withdraw'**
+  String get withdrawAmountLabel;
+
+  /// 34: diamonds the host can withdraw, right of the field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Available {amount}'**
+  String withdrawAvailable(String amount);
+
+  /// 34: placeholder of the empty amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'0'**
+  String get withdrawAmountHint;
+
+  /// 34: screen reader label of the amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in diamonds'**
+  String get withdrawAmountField;
+
+  /// 34: pill in the field that fills in everything available.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get withdrawMax;
+
+  /// 34: screen reader label of the Max pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw everything available'**
+  String get withdrawMaxLabel;
+
+  /// 34: error under the field when the amount is below the minimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum withdrawal is {amount} diamonds.'**
+  String withdrawBelowMinimum(String amount);
+
+  /// 34: error under the field when the amount is more than the available diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'You only have {amount} diamonds available.'**
+  String withdrawAboveAvailable(String amount);
+
+  /// 34: summary row, the money value of the diamonds before the fee.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout (estimate)'**
+  String get withdrawPayoutEstimate;
+
+  /// 34: summary row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform fee'**
+  String get withdrawFee;
+
+  /// 34: the fee shown as a deduction (a minus sign before the money).
+  ///
+  /// In en, this message translates to:
+  /// **'−{amount}'**
+  String withdrawFeeValue(String amount);
+
+  /// 34: summary total row label.
+  ///
+  /// In en, this message translates to:
+  /// **'You receive'**
+  String get withdrawYouReceive;
+
+  /// 34: summary row label for the payout destination.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to'**
+  String get withdrawSentTo;
+
+  /// 34, 35: a UPI payout destination with the masked account.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI {account}'**
+  String withdrawDestUpi(String account);
+
+  /// 34, 35: a bank account payout destination with the masked account.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank {account}'**
+  String withdrawDestBank(String account);
+
+  /// 34: note under the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Payouts usually arrive in 3 to 5 business days.'**
+  String get withdrawArrival;
+
+  /// 34: main button, opens the 34.1 step-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Withdrawal'**
+  String get withdrawConfirm;
+
+  /// 34: the fee estimate could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t get the estimate.'**
+  String get withdrawQuoteFailed;
+
+  /// 34: retry link or button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get withdrawTryAgain;
+
+  /// 34: screen reader label while the estimate loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the estimate'**
+  String get withdrawCheckingQuote;
+
+  /// 34 KYC-Blocked: title when KYC is not verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete KYC to withdraw'**
+  String get withdrawBlockedTitle;
+
+  /// 34 KYC-Blocked: body.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals open once your identity and payout details are verified.'**
+  String get withdrawBlockedBody;
+
+  /// 34 KYC-Blocked: button to 51 KYC status.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to KYC status'**
+  String get withdrawGoToKyc;
+
+  /// 34, 34.1: link back to 32 host wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to wallet'**
+  String get withdrawBackToWallet;
+
+  /// 34.1 Requested: title after the withdrawal was created.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal requested'**
+  String get withdrawRequestedTitle;
+
+  /// 34.1 Requested: body.
+  ///
+  /// In en, this message translates to:
+  /// **'We will send {amount} to {destination}. It usually arrives in 3 to 5 business days.'**
+  String withdrawRequestedBody(String amount, String destination);
+
+  /// 34.1 Requested: button to 35 withdrawal history.
+  ///
+  /// In en, this message translates to:
+  /// **'View withdrawal'**
+  String get withdrawViewWithdrawal;
+
+  /// 34: screen reader label while the screen loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading cash out'**
+  String get withdrawLoading;
+
+  /// 34: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load cash out'**
+  String get withdrawErrorTitle;
+
+  /// 34: error state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get withdrawErrorBody;
+
+  /// 34: banner while the device is offline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to request a cash out.'**
+  String get withdrawOffline;
+
+  /// 34: the withdrawal request failed after the step-up.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t request the withdrawal. Try again.'**
+  String get withdrawSubmitFailed;
+
+  /// 34.1 step-up sheet title (also 42).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it’s you'**
+  String get reauthTitle;
+
+  /// 34.1: where the step-up code went.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the {length}-digit code we sent to {destination}.'**
+  String reauthSentTo(int length, String destination);
+
+  /// 34.1: screen reader label of the code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get reauthCodeField;
+
+  /// 34.1: countdown before a new code can be requested.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {time}'**
+  String reauthResendIn(String time);
+
+  /// 34.1: link that sends a new code.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get reauthResend;
+
+  /// 34.1: button that checks the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get reauthConfirm;
+
+  /// 34.1: screen reader label of the close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get reauthClose;
+
+  /// 34.1 OTP-Wrong: the code did not match.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong. {count, plural, =1{1 try left.} other{{count} tries left.}}'**
+  String reauthWrong(int count);
+
+  /// 34.1: the code did not match and the server gave no tries count.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong. Try again.'**
+  String get reauthWrongNoCount;
+
+  /// 34.1: the code expired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code has expired. Request a new one.'**
+  String get reauthExpired;
+
+  /// 34.1: too many wrong codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Try again later.'**
+  String get reauthLocked;
+
+  /// 34.1: no connection while sending or checking a code.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach Frndu. Check your connection and try again.'**
+  String get reauthNetwork;
+
+  /// 34.1: any other error.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get reauthFailed;
+
+  /// 34.1: while the code is being sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending a code…'**
+  String get reauthSending;
+
+  /// 34.1: the code could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send a code.'**
+  String get reauthSendFailed;
+
+  /// 34.1: retry sending the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get reauthTryAgain;
+
+  /// 34.1 Biometric: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with fingerprint'**
+  String get reauthBiometricTitle;
+
+  /// 34.1 Biometric: screen reader label of the fingerprint icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch the fingerprint sensor'**
+  String get reauthBiometricLabel;
+
+  /// 34.1 Biometric: switch to the SMS code.
+  ///
+  /// In en, this message translates to:
+  /// **'Use code instead'**
+  String get reauthUseCode;
+
+  /// 35 Withdrawal History: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals'**
+  String get wdHistoryTitle;
+
+  /// 35: row title, the withdrawn diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} diamonds'**
+  String wdHistoryAmount(String amount);
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get wdHistoryPending;
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get wdHistoryProcessing;
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get wdHistoryCompleted;
+
+  /// 35: status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get wdHistoryFailed;
+
+  /// 35: screen reader label of a row.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}, {date}, {status}'**
+  String wdHistoryRowLabel(String amount, String date, String status);
+
+  /// 35 Empty: title.
+  ///
+  /// In en, this message translates to:
+  /// **'No withdrawals yet.'**
+  String get wdHistoryEmptyTitle;
+
+  /// 35 Empty: body.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash outs you request show up here.'**
+  String get wdHistoryEmptyBody;
+
+  /// 35: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load withdrawals'**
+  String get wdHistoryErrorTitle;
+
+  /// 35: error state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get wdHistoryErrorBody;
+
+  /// 35: offline state title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get wdHistoryOfflineTitle;
+
+  /// 35: offline state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see your withdrawals.'**
+  String get wdHistoryOfflineBody;
+
+  /// 35: banner over a loaded list while offline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. This list may be out of date.'**
+  String get wdHistoryOffline;
+
+  /// 35: retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get wdHistoryRetry;
+
+  /// 35: screen reader label while loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading withdrawals'**
+  String get wdHistoryLoading;
+
+  /// 35: screen reader label while the next page loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more withdrawals'**
+  String get wdHistoryLoadingMore;
+
+  /// 35: detail sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal details'**
+  String get wdHistoryDetailsTitle;
+
+  /// 35 sheet: row label, diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get wdHistoryAmountLabel;
+
+  /// 35 sheet: money row label of a completed withdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'You received'**
+  String get wdHistoryReceived;
+
+  /// 35 sheet: money row label of a withdrawal that is not completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout'**
+  String get wdHistoryPayout;
+
+  /// 35 sheet: destination row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to'**
+  String get wdHistorySentTo;
+
+  /// 35 sheet: reference row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference ID'**
+  String get wdHistoryReference;
+
+  /// 35 sheet: a failed withdrawal, the server's reason then the refund.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason} Your {amount} diamonds are back in your wallet.'**
+  String wdHistoryRefunded(String reason, String amount);
+
+  /// 35 sheet: link to the receipt of a completed withdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Download receipt'**
+  String get wdHistoryDownloadReceipt;
+
+  /// 35 sheet: screen reader label to close the sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get wdHistoryClose;
+
+  /// 28 header: the other person is online now
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get chatConvOnline;
+
+  /// 28 header: screen reader label of the phone button
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get chatConvVoiceCall;
+
+  /// 28 header: screen reader label of the video button
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get chatConvVideoCall;
+
+  /// 28 header: screen reader label of the overflow button
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get chatConvMore;
+
+  /// 28 header: screen reader label of the avatar and name
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}\'s profile'**
+  String chatConvOpenProfile(String name);
+
+  /// 28 quota banner: free messages left with this host today
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {limit} free messages left today'**
+  String chatConvQuotaLeft(int left, int limit);
+
+  /// 28 banner when the free messages are used up
+  ///
+  /// In en, this message translates to:
+  /// **'{price, plural, =1{Free messages used for today. Each message now costs 1 diamond.} other{Free messages used for today. Each message now costs {price} diamonds.}}'**
+  String chatConvQuotaUsed(int price);
+
+  /// 28 banner: the host has Chat Mode off
+  ///
+  /// In en, this message translates to:
+  /// **'This host isn\'t accepting messages'**
+  String get chatConvHostNotAccepting;
+
+  /// 28 banner while the device is offline
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Messages will send when you reconnect.'**
+  String get chatConvOffline;
+
+  /// 28 day separator for today's messages
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatConvToday;
+
+  /// 28 day separator for yesterday's messages
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatConvYesterday;
+
+  /// 28 screen reader label of the typing indicator
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing'**
+  String chatConvTyping(String name);
+
+  /// 28 status under a sent message that is on its way
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get chatConvStatusSending;
+
+  /// 28 status under a sent message stored by the server
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get chatConvStatusSent;
+
+  /// 28 status under a message that reached the other phone
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get chatConvStatusDelivered;
+
+  /// 28 status under a message the other person read
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get chatConvStatusRead;
+
+  /// 28 status under a message that could not be sent
+  ///
+  /// In en, this message translates to:
+  /// **'Failed · Tap to retry'**
+  String get chatConvStatusFailed;
+
+  /// 28 screen reader label of a failed message
+  ///
+  /// In en, this message translates to:
+  /// **'Message not sent: {text}. Double tap to retry'**
+  String chatConvRetryLabel(String text);
+
+  /// 28 composer hint
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get chatConvHint;
+
+  /// 28 composer: screen reader label of the input
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get chatConvMessageField;
+
+  /// 28 composer: screen reader label of the send button
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatConvSend;
+
+  /// 28 empty thread title
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi to {name}'**
+  String chatConvEmptyTitle(String name);
+
+  /// 28 empty thread body
+  ///
+  /// In en, this message translates to:
+  /// **'Start with something friendly.'**
+  String get chatConvEmptyBody;
+
+  /// 28 under the first message while the request is pending
+  ///
+  /// In en, this message translates to:
+  /// **'Message sent. Waiting for {name}.'**
+  String chatConvPendingNote(String name);
+
+  /// 28 composer area while the request is pending
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to accept'**
+  String chatConvPendingComposer(String name);
+
+  /// 28 composer area after blocking
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this person.'**
+  String get chatConvBlockedNote;
+
+  /// 28 link to unblock the person
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get chatConvUnblock;
+
+  /// 28 card when the balance cannot pay for a message
+  ///
+  /// In en, this message translates to:
+  /// **'Add diamonds to keep chatting'**
+  String get chatConvLowBalance;
+
+  /// 28 low balance card: opens the Recharge Store
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get chatConvRecharge;
+
+  /// 28 overflow sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'View profile'**
+  String get chatConvViewProfile;
+
+  /// 28 overflow sheet row: opens the mute sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get chatConvMute;
+
+  /// 28 overflow sheet row when the chat is muted
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get chatConvUnmute;
+
+  /// 28 overflow sheet row: opens Report
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get chatConvReport;
+
+  /// 28 overflow sheet row and block dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get chatConvBlock;
+
+  /// 28 overflow sheet row and clear dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat'**
+  String get chatConvClear;
+
+  /// 28 mute sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Mute notifications'**
+  String get chatConvMuteTitle;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get chatConvMuteHour;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'8 hours'**
+  String get chatConvMuteEightHours;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get chatConvMuteWeek;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get chatConvMuteAlways;
+
+  /// 28 toast after muting
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications muted'**
+  String get chatConvMuted;
+
+  /// 28 block dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String chatConvBlockTitle(String name);
+
+  /// 28 block dialog body (the user blocks a host; hosts are women)
+  ///
+  /// In en, this message translates to:
+  /// **'She won\'t be able to message or call you.'**
+  String get chatConvBlockBody;
+
+  /// 28 block dialog body when a host blocks a user
+  ///
+  /// In en, this message translates to:
+  /// **'He won\'t be able to message or call you.'**
+  String get chatConvBlockBodyHost;
+
+  /// 28 dialog cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get chatConvCancel;
+
+  /// 28 clear chat dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this chat?'**
+  String get chatConvClearTitle;
+
+  /// 28 clear chat dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'Messages are removed from this phone only.'**
+  String get chatConvClearBody;
+
+  /// 28 toast when mute, clear, block or unblock fails
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again.'**
+  String get chatConvActionFailed;
+
+  /// 28 load error title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this chat'**
+  String get chatConvErrorTitle;
+
+  /// 28 load error body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get chatConvErrorBody;
+
+  /// 28 load error button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get chatConvRetry;
+
+  /// 28 screen reader label while the thread loads
+  ///
+  /// In en, this message translates to:
+  /// **'Loading messages'**
+  String get chatConvLoading;
+
+  /// 40 tab root title (user Profile tab)
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get settingsTitle;
+
+  /// 40 title when a host opens it from 26 (pushed page)
+  ///
+  /// In en, this message translates to:
+  /// **'Account settings'**
+  String get settingsHostTitle;
+
+  /// 40 screen reader label of the account card skeleton
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your profile'**
+  String get settingsLoading;
+
+  /// 40 account card when GET /users/me failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your profile.'**
+  String get settingsLoadError;
+
+  /// 40 retry link on the account card error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get settingsRetry;
+
+  /// 40 account card: the public user ID
+  ///
+  /// In en, this message translates to:
+  /// **'ID: {id}'**
+  String settingsUserId(String id);
+
+  /// 40 screen reader label of the copy-ID button
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ID'**
+  String get settingsCopyId;
+
+  /// 40 toast after the ID was copied
+  ///
+  /// In en, this message translates to:
+  /// **'ID copied'**
+  String get settingsIdCopied;
+
+  /// 40 account card link to 40.1 Edit Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get settingsEdit;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsSectionAccount;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get settingsSectionActivity;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsSectionHelp;
+
+  /// 40 section label
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsSectionAbout;
+
+  /// 40 menu row to 40.1
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get settingsEditProfile;
+
+  /// 40 menu row to 60
+  ///
+  /// In en, this message translates to:
+  /// **'Notification preferences'**
+  String get settingsNotifications;
+
+  /// 40 menu row opening the language sheet 01.1
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// 40 menu row and sheet title for the theme choice
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// 40 theme choice: follow the phone
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// 40 theme choice
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// 40 theme choice
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// 40 menu row to 31 Transaction History
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase history'**
+  String get settingsPurchaseHistory;
+
+  /// 40 menu row to 41
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get settingsBlocked;
+
+  /// 40 menu row to 65
+  ///
+  /// In en, this message translates to:
+  /// **'Help & Support'**
+  String get settingsHelp;
+
+  /// 40 menu row to 59
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Center'**
+  String get settingsSafety;
+
+  /// 40 menu row to 63
+  ///
+  /// In en, this message translates to:
+  /// **'About Frndu'**
+  String get settingsAbout;
+
+  /// 40 menu row to 68 (terms)
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get settingsTerms;
+
+  /// 40 menu row to 68 (privacy)
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsPrivacy;
+
+  /// 40 menu row and dialog button that signs out
+  ///
+  /// In en, this message translates to:
+  /// **'Log Out'**
+  String get settingsLogOut;
+
+  /// 40 menu row to 42 Account Deletion
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDelete;
+
+  /// 40 footer: the app version
+  ///
+  /// In en, this message translates to:
+  /// **'Frndu v{version}'**
+  String settingsVersion(String version);
+
+  /// 40 log-out dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of Frndu?'**
+  String get settingsLogOutTitle;
+
+  /// 40 log-out dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'You can log back in with your phone number.'**
+  String get settingsLogOutBody;
+
+  /// 40 log-out dialog cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get settingsCancel;
+
+  /// 40.1 top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfileTitle;
+
+  /// 40.1 link under the avatar that opens the photo sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get editProfileChangePhoto;
+
+  /// 40.1 nickname too short, too long or with other characters
+  ///
+  /// In en, this message translates to:
+  /// **'Use 3 to 20 letters, numbers or underscores.'**
+  String get editProfileNicknameInvalid;
+
+  /// 40.1 the locked date of birth
+  ///
+  /// In en, this message translates to:
+  /// **'{date}'**
+  String editProfileDobValue(DateTime date);
+
+  /// 40.1 label of the locked gender row
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get editProfileGender;
+
+  /// 40.1 note under the locked rows
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth and gender can\'t be changed.'**
+  String get editProfileLockedNote;
+
+  /// 40.1 toast when the locked date of birth is tapped
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth can\'t be changed'**
+  String get editProfileDobLocked;
+
+  /// 40.1 toast when the locked gender is tapped
+  ///
+  /// In en, this message translates to:
+  /// **'Gender can\'t be changed'**
+  String get editProfileGenderLocked;
+
+  /// 40.1 save button
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get editProfileSave;
+
+  /// 40.1 toast after a save
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated'**
+  String get editProfileSaved;
+
+  /// 40.1 toast when the save failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your changes. Try again.'**
+  String get editProfileSaveFailed;
+
+  /// 40.1 toast when the photo upload failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t upload that photo. Try again.'**
+  String get editProfilePhotoFailed;
+
+  /// 40.1 error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your profile.'**
+  String get editProfileLoadError;
+
+  /// 40.1 error state retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get editProfileRetry;
+
+  /// 40.1 error state way out
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get editProfileGoBack;
+
+  /// 40.1 dialog when leaving with unsaved edits
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get editProfileUnsavedTitle;
+
+  /// 40.1 unsaved dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve edited your profile. Save before you leave?'**
+  String get editProfileUnsavedBody;
+
+  /// 40.1 unsaved dialog: leave without saving
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get editProfileDiscard;
+
+  /// 40.1 unsaved dialog: stay on the form
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get editProfileKeepEditing;
+
+  /// 42 top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deletionTitle;
+
+  /// 42 page heading
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account'**
+  String get deletionHeading;
+
+  /// 42 text under the heading (14-day grace period, PRD section 8)
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is hidden right away. You have 14 days to change your mind by logging in again.'**
+  String get deletionIntro;
+
+  /// 42 warning banner; amount is the pending withdrawal as the server formats it
+  ///
+  /// In en, this message translates to:
+  /// **'You have a pending withdrawal of {amount}. Wait for it to finish before deleting.'**
+  String deletionPayoutPending(String amount);
+
+  /// 42 warning banner when the server refused the deletion for a payout it did not list
+  ///
+  /// In en, this message translates to:
+  /// **'You have a pending withdrawal. Wait for it to finish before deleting.'**
+  String get deletionPayoutPendingNoAmount;
+
+  /// 42 info card title
+  ///
+  /// In en, this message translates to:
+  /// **'Diamonds are lost'**
+  String get deletionDiamondsTitle;
+
+  /// 42 info card body with the diamond balance
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance of {count} diamonds will be forfeited. This cannot be refunded.'**
+  String deletionDiamondsBody(int count);
+
+  /// 42 info card title
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and history'**
+  String get deletionChatsTitle;
+
+  /// 42 info card body
+  ///
+  /// In en, this message translates to:
+  /// **'Your chats, favourites and call history are deleted after 14 days.'**
+  String get deletionChatsBody;
+
+  /// 42 info card title
+  ///
+  /// In en, this message translates to:
+  /// **'Some records are kept'**
+  String get deletionRecordsTitle;
+
+  /// 42 info card body
+  ///
+  /// In en, this message translates to:
+  /// **'Payment and legal records are kept as the law requires, without your personal details.'**
+  String get deletionRecordsBody;
+
+  /// 42 confirmation checkbox text
+  ///
+  /// In en, this message translates to:
+  /// **'I understand my diamonds will be lost and this cannot be undone after 14 days.'**
+  String get deletionUnderstand;
+
+  /// 42 destructive button, opens the OTP sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently Delete Account'**
+  String get deletionDelete;
+
+  /// 42 ghost button, goes back
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get deletionKeep;
+
+  /// 42 OTP sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm deletion'**
+  String get deletionOtpTitle;
+
+  /// 42 OTP sheet text
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the {length}-digit code we sent to {phone}.'**
+  String deletionOtpBody(int length, String phone);
+
+  /// 42 OTP sheet destructive button
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deletionOtpButton;
+
+  /// 42 OTP sheet message when the request failed (network, server)
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t check the code. Try again.'**
+  String get deletionOtpFailed;
+
+  /// 42 toast when the step-up code could not be sent
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send a code. Try again.'**
+  String get deletionSendFailed;
+
+  /// 42 Deleted state title. The no-break space keeps "scheduled for" together, as the frame breaks it
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is scheduled for deletion'**
+  String get deletionDoneTitle;
+
+  /// 42 Deleted state text with the deletion date
+  ///
+  /// In en, this message translates to:
+  /// **'It will be deleted on {date}. Log in before then to restore it.'**
+  String deletionDoneBody(DateTime date);
+
+  /// 42 Deleted state button: signs out
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get deletionOk;
+
+  /// 42 error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your account details.'**
+  String get deletionLoadError;
+
+  /// 42 error state retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get deletionRetry;
+
+  /// 42 error state way out
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get deletionGoBack;
+
+  /// 42 OTP sheet close button label
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get deletionClose;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -2941,4 +2941,1387 @@ class AppLocalizationsHi extends AppLocalizations {
   String safetyAdultsOnlyWithNote(String note) {
     return 'Frndu is for adults 18+ only. $note';
   }
+
+  @override
+  String get notifPrefsTitle => 'Notifications';
+
+  @override
+  String get notifPrefsOsOff => 'Notifications are off for Frndu on this phone.';
+
+  @override
+  String get notifPrefsOpenSettings => 'Open Settings';
+
+  @override
+  String get notifPrefsOffline => 'You\'re offline. Changes can\'t be saved right now.';
+
+  @override
+  String get notifPrefsGroupFavourites => 'Favourite hosts';
+
+  @override
+  String get notifPrefsGroupHost => 'Host alerts';
+
+  @override
+  String get notifPrefsGroupOther => 'Other';
+
+  @override
+  String get notifPrefsPresence => 'Presence alerts';
+
+  @override
+  String get notifPrefsPresenceSub => 'When a favourite host comes online';
+
+  @override
+  String get notifPrefsIncomingCalls => 'Incoming calls';
+
+  @override
+  String get notifPrefsChatMessages => 'Chat messages';
+
+  @override
+  String get notifPrefsChatRequests => 'Chat requests';
+
+  @override
+  String get notifPrefsPayoutsKyc => 'Payouts & KYC';
+
+  @override
+  String get notifPrefsOffers => 'Offers & promotions';
+
+  @override
+  String get notifPrefsPayments => 'Payments & wallet';
+
+  @override
+  String get notifPrefsAccountSafety => 'Account & safety';
+
+  @override
+  String get notifPrefsLockOnline => 'Can\'t be turned off while you\'re online';
+
+  @override
+  String get notifPrefsLockSecurity => 'Always on for your security';
+
+  @override
+  String get notifPrefsLocked => 'Locked';
+
+  @override
+  String get notifPrefsSaving => 'Saving';
+
+  @override
+  String get notifPrefsFreqAll => 'All alerts';
+
+  @override
+  String get notifPrefsFreqDaily => 'Max 1 per day';
+
+  @override
+  String get notifPrefsQuietSection => 'Quiet hours';
+
+  @override
+  String get notifPrefsQuietRow => 'Quiet hours';
+
+  @override
+  String notifPrefsQuietOn(String from, String to) {
+    return '$from – $to · presence and promotions';
+  }
+
+  @override
+  String get notifPrefsQuietOff => 'Off';
+
+  @override
+  String get notifPrefsQuietTitle => 'Quiet hours';
+
+  @override
+  String get notifPrefsQuietBody => 'No presence or promotion alerts during these hours.';
+
+  @override
+  String get notifPrefsQuietFrom => 'From';
+
+  @override
+  String get notifPrefsQuietTo => 'To';
+
+  @override
+  String get notifPrefsQuietPick => 'Choose';
+
+  @override
+  String get notifPrefsQuietSave => 'Save';
+
+  @override
+  String get notifPrefsQuietDone => 'Done';
+
+  @override
+  String get notifPrefsQuietHour => 'Hour';
+
+  @override
+  String get notifPrefsQuietMinute => 'Minute';
+
+  @override
+  String get notifPrefsSaveFailed => 'Couldn\'t save. Try again.';
+
+  @override
+  String get notifPrefsLoading => 'Loading notification settings';
+
+  @override
+  String get notifPrefsErrorTitle => 'We couldn\'t load your settings.';
+
+  @override
+  String get notifPrefsErrorBody => 'Try again in a moment.';
+
+  @override
+  String get notifPrefsOfflineTitle => 'You\'re offline.';
+
+  @override
+  String get notifPrefsOfflineBody => 'Check your connection and try again.';
+
+  @override
+  String get notifPrefsRetry => 'Try again';
+
+  @override
+  String get aboutTitle => 'About Frndu';
+
+  @override
+  String get aboutAppName => 'Frndu';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String aboutVersionBuild(String version, String build) {
+    return 'Version $version (build $build)';
+  }
+
+  @override
+  String get aboutCheckUpdate => 'Check for update';
+
+  @override
+  String get aboutChecking => 'Checking for updates';
+
+  @override
+  String aboutUpdateAvailable(String version) {
+    return 'Update available · $version';
+  }
+
+  @override
+  String get aboutLatest => 'You\'re on the latest version';
+
+  @override
+  String get aboutCheckFailed => 'Couldn\'t check for updates. Try again.';
+
+  @override
+  String get aboutSectionLegal => 'Legal';
+
+  @override
+  String get aboutSectionMore => 'More';
+
+  @override
+  String get aboutSectionCompany => 'Company';
+
+  @override
+  String get aboutLicences => 'Open-source licences';
+
+  @override
+  String get aboutRate => 'Rate Frndu';
+
+  @override
+  String get aboutCopyDiagnostic => 'Copy diagnostic ID';
+
+  @override
+  String get aboutDiagnosticCopied => 'Diagnostic ID copied';
+
+  @override
+  String get aboutDiagnosticFailed => 'Couldn\'t copy the diagnostic ID.';
+
+  @override
+  String get aboutCompany => 'Company';
+
+  @override
+  String get aboutGrievance => 'Grievance Officer';
+
+  @override
+  String get aboutSupport => 'Support';
+
+  @override
+  String get aboutLoading => 'Loading app info';
+
+  @override
+  String get aboutErrorTitle => 'We couldn\'t load this page.';
+
+  @override
+  String get aboutErrorBody => 'Try again in a moment.';
+
+  @override
+  String get aboutOfflineTitle => 'You\'re offline.';
+
+  @override
+  String get aboutOfflineBody => 'Check your connection and try again.';
+
+  @override
+  String get aboutRetry => 'Try again';
+
+  @override
+  String get helpTitle => 'Help & Support';
+
+  @override
+  String get helpSearchHint => 'Search help articles';
+
+  @override
+  String get helpBrowse => 'Browse by topic';
+
+  @override
+  String get helpTopQuestions => 'Top questions';
+
+  @override
+  String helpResults(int count, String query) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results for \"$query\"',
+      one: '1 result for \"$query\"',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get helpNoResultsTitle => 'No articles found.';
+
+  @override
+  String get helpNoResultsBody => 'Try other words, or contact support.';
+
+  @override
+  String get helpWasHelpful => 'Was this helpful?';
+
+  @override
+  String get helpYes => 'Yes';
+
+  @override
+  String get helpNo => 'No';
+
+  @override
+  String get helpThanks => 'Thanks for your feedback';
+
+  @override
+  String get helpContact => 'Contact Support';
+
+  @override
+  String get helpOfflineCached => 'You\'re offline. Showing saved articles.';
+
+  @override
+  String get helpLoading => 'Loading help articles';
+
+  @override
+  String get helpErrorTitle => 'We couldn\'t load help articles.';
+
+  @override
+  String get helpErrorBody => 'Try again in a moment.';
+
+  @override
+  String get helpOfflineTitle => 'You\'re offline.';
+
+  @override
+  String get helpOfflineBody => 'Check your connection and try again.';
+
+  @override
+  String get helpRetry => 'Try again';
+
+  @override
+  String get hostWalletTitle => 'Earnings';
+
+  @override
+  String get hostWalletAvailable => 'Available to withdraw';
+
+  @override
+  String hostWalletEstimate(String amount) {
+    return '≈ $amount estimated';
+  }
+
+  @override
+  String hostWalletAvailableLabel(String amount) {
+    return 'Available to withdraw: $amount diamonds';
+  }
+
+  @override
+  String get hostWalletKycVerified => 'KYC verified';
+
+  @override
+  String get hostWalletKycPending => 'KYC pending';
+
+  @override
+  String get hostWalletKycActionNeeded => 'KYC action needed';
+
+  @override
+  String get hostWalletLifetime => 'Lifetime earned';
+
+  @override
+  String get hostWalletCommission => 'Commission';
+
+  @override
+  String hostWalletPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get hostWalletCommissionInfo => 'How earnings work';
+
+  @override
+  String get hostWalletPending => 'Pending payouts';
+
+  @override
+  String get hostWalletHistory => 'Withdrawal history';
+
+  @override
+  String get hostWalletMethod => 'Payout method';
+
+  @override
+  String get hostWalletMethodAdd => 'Add';
+
+  @override
+  String hostWalletMethodMasked(String type, String last4) {
+    return '$type ••• $last4';
+  }
+
+  @override
+  String get hostWalletTypeUpi => 'UPI';
+
+  @override
+  String get hostWalletTypeBank => 'Bank';
+
+  @override
+  String get hostWalletTypePaypal => 'PayPal';
+
+  @override
+  String get hostWalletTypeLocalWallet => 'Wallet';
+
+  @override
+  String get hostWalletKycRow => 'KYC status';
+
+  @override
+  String get hostWalletKycValueVerified => 'Verified';
+
+  @override
+  String get hostWalletKycValuePending => 'Pending';
+
+  @override
+  String get hostWalletKycValueActionNeeded => 'Action needed';
+
+  @override
+  String get hostWalletCashOut => 'Request Cash Out';
+
+  @override
+  String get hostWalletAddMethod => 'Add payout method';
+
+  @override
+  String get hostWalletKycNote => 'Complete KYC to withdraw.';
+
+  @override
+  String hostWalletMinimumNote(String amount) {
+    return 'Minimum withdrawal is $amount diamonds.';
+  }
+
+  @override
+  String get hostWalletOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get hostWalletLoading => 'Loading your earnings';
+
+  @override
+  String get hostWalletFailedTitle => 'We couldn\'t load your earnings.';
+
+  @override
+  String get hostWalletFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get hostWalletRetry => 'Try again';
+
+  @override
+  String get hostWalletSheetTitle => 'How earnings work';
+
+  @override
+  String hostWalletSheetBody(int keep, int fee) {
+    return 'You keep $keep% of what callers spend. Frndu keeps $fee% to run the app, payments and safety.';
+  }
+
+  @override
+  String get hostWalletSheetSpends => 'Caller spends';
+
+  @override
+  String hostWalletSheetCommission(int percent) {
+    return 'Commission ($percent%)';
+  }
+
+  @override
+  String get hostWalletSheetEarn => 'You earn';
+
+  @override
+  String hostWalletSheetMinus(String amount) {
+    return '−$amount';
+  }
+
+  @override
+  String get payoutSetupTitle => 'Payout method';
+
+  @override
+  String get payoutSetupQuestion => 'Where should we send your money?';
+
+  @override
+  String get payoutSetupUpi => 'UPI';
+
+  @override
+  String get payoutSetupUpiDescription => 'Instant to any UPI ID';
+
+  @override
+  String get payoutSetupBank => 'Bank transfer';
+
+  @override
+  String get payoutSetupBankDescription => 'IFSC + account number';
+
+  @override
+  String get payoutSetupPaypal => 'PayPal';
+
+  @override
+  String get payoutSetupPaypalDescription => 'For hosts outside India';
+
+  @override
+  String get payoutSetupLocalWallet => 'Local wallet';
+
+  @override
+  String get payoutSetupLocalWalletDescription => 'Paytm, PhonePe and others';
+
+  @override
+  String get payoutSetupContinue => 'Continue';
+
+  @override
+  String get payoutSetupUnavailable => 'This payout method isn\'t available yet.';
+
+  @override
+  String payoutSetupCooldown(String changed, String after) {
+    return 'You changed your payout details on $changed. You can withdraw again from $after.';
+  }
+
+  @override
+  String get payoutSetupCooldownToast => 'You changed your payout details recently. Try again later.';
+
+  @override
+  String get payoutSetupUpiTitle => 'UPI details';
+
+  @override
+  String get payoutSetupBankTitle => 'Bank transfer details';
+
+  @override
+  String get payoutSetupNameLabel => 'Account holder name';
+
+  @override
+  String get payoutSetupUpiLabel => 'UPI ID';
+
+  @override
+  String get payoutSetupUpiHint => 'name@bank';
+
+  @override
+  String get payoutSetupAccountLabel => 'Account number';
+
+  @override
+  String payoutSetupAccountMasked(String last4) {
+    return 'Account number ending $last4';
+  }
+
+  @override
+  String get payoutSetupIfscLabel => 'IFSC code';
+
+  @override
+  String get payoutSetupPanLabel => 'PAN';
+
+  @override
+  String get payoutSetupNameError => 'Enter the name on your account.';
+
+  @override
+  String get payoutSetupUpiError => 'Enter a UPI ID like name@bank.';
+
+  @override
+  String get payoutSetupAccountError => 'Enter a valid account number, 9 to 18 digits.';
+
+  @override
+  String get payoutSetupIfscError => 'Enter a valid 11-character IFSC, like HDFC0001234.';
+
+  @override
+  String get payoutSetupPanError => 'Enter a valid 10-character PAN, like ABCDE1234F.';
+
+  @override
+  String get payoutSetupNote => 'Your details are encrypted. We check the name matches your PAN.';
+
+  @override
+  String get payoutSetupSubmit => 'Submit';
+
+  @override
+  String get payoutSetupSaveFailed => 'We couldn\'t save your payout method. Try again.';
+
+  @override
+  String get payoutSetupOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get payoutSetupLoading => 'Loading your payout method';
+
+  @override
+  String get payoutSetupFailedTitle => 'We couldn\'t load your payout method.';
+
+  @override
+  String get payoutSetupFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get payoutSetupRetry => 'Try again';
+
+  @override
+  String get kycTitle => 'KYC status';
+
+  @override
+  String get kycStepIdentity => 'Identity';
+
+  @override
+  String get kycStepPayout => 'Bank / UPI';
+
+  @override
+  String get kycStepReview => 'Review';
+
+  @override
+  String kycStepState(String step, int number, String state) {
+    return '$step, step $number of 3, $state';
+  }
+
+  @override
+  String get kycStepTodo => 'not started';
+
+  @override
+  String get kycStepCurrent => 'in progress';
+
+  @override
+  String get kycStepDone => 'done';
+
+  @override
+  String get kycStepFailed => 'failed';
+
+  @override
+  String get kycPillNotStarted => 'Not started';
+
+  @override
+  String get kycPillInReview => 'In review';
+
+  @override
+  String get kycPillVerified => 'Verified';
+
+  @override
+  String get kycPillRejected => 'Rejected';
+
+  @override
+  String get kycNotStartedTitle => 'Verify to get paid';
+
+  @override
+  String get kycNotStartedBody => 'We need your PAN and payout details before your first withdrawal.';
+
+  @override
+  String get kycInReviewTitle => 'We are checking your details';
+
+  @override
+  String get kycInReviewBody => 'This usually takes under 24 hours. We will notify you.';
+
+  @override
+  String get kycVerifiedTitle => 'You are verified';
+
+  @override
+  String get kycVerifiedBody => 'You can now withdraw your earnings.';
+
+  @override
+  String get kycManualTitle => 'Our team will review this';
+
+  @override
+  String get kycManualBody => 'Automatic checks failed 3 times. A person will review your details within 48 hours.';
+
+  @override
+  String get kycRejectedNameTitle => 'The names don\'t match';
+
+  @override
+  String get kycRejectedNameBody => 'The name on your bank account must match the name on your PAN.';
+
+  @override
+  String get kycRejectedPanTitle => 'We couldn\'t verify your PAN';
+
+  @override
+  String get kycRejectedPanBody => 'The PAN is invalid or inactive. Check it and try again.';
+
+  @override
+  String get kycRejectedBankTitle => 'We couldn\'t check your account';
+
+  @override
+  String get kycRejectedBankBody => 'A test deposit to your account failed. Check the account number and IFSC.';
+
+  @override
+  String get kycRejectedDocumentTitle => 'Your document wasn\'t clear';
+
+  @override
+  String get kycRejectedDocumentBody => 'Upload a clear photo of your document where every detail can be read.';
+
+  @override
+  String get kycRejectedAgeTitle => 'You must be 18 or older';
+
+  @override
+  String get kycRejectedAgeBody => 'Hosts must be adults. Contact support if this is a mistake.';
+
+  @override
+  String get kycDetails => 'Your details';
+
+  @override
+  String get kycDetailPan => 'PAN';
+
+  @override
+  String get kycDetailName => 'Name';
+
+  @override
+  String get kycDetailPayout => 'Payout';
+
+  @override
+  String get kycTimeline => 'Timeline';
+
+  @override
+  String get kycEventSubmitted => 'Details submitted';
+
+  @override
+  String get kycEventPanVerified => 'PAN verified';
+
+  @override
+  String get kycEventBankCheck => 'Bank check';
+
+  @override
+  String get kycEventApproved => 'Approved';
+
+  @override
+  String get kycEventInReview => 'In review';
+
+  @override
+  String get kycEventNow => 'Now';
+
+  @override
+  String get kycComplete => 'Complete KYC';
+
+  @override
+  String get kycReupload => 'Re-upload details';
+
+  @override
+  String get kycCashOut => 'Request Cash Out';
+
+  @override
+  String get kycContactSupport => 'Contact support';
+
+  @override
+  String get kycActionFailed => 'We couldn\'t continue. Try again.';
+
+  @override
+  String get kycDocumentUnavailable => 'Document upload isn\'t available yet. Contact support.';
+
+  @override
+  String get kycOffline => 'You\'re offline. Check your connection and try again.';
+
+  @override
+  String get kycLoading => 'Loading your KYC status';
+
+  @override
+  String get kycFailedTitle => 'We couldn\'t load your KYC status.';
+
+  @override
+  String get kycFailedBody => 'Check your connection and try again.';
+
+  @override
+  String get kycRetry => 'Try again';
+
+  @override
+  String get withdrawTitle => 'Cash out';
+
+  @override
+  String get withdrawAmountLabel => 'Amount to withdraw';
+
+  @override
+  String withdrawAvailable(String amount) {
+    return 'Available $amount';
+  }
+
+  @override
+  String get withdrawAmountHint => '0';
+
+  @override
+  String get withdrawAmountField => 'Amount in diamonds';
+
+  @override
+  String get withdrawMax => 'Max';
+
+  @override
+  String get withdrawMaxLabel => 'Withdraw everything available';
+
+  @override
+  String withdrawBelowMinimum(String amount) {
+    return 'Minimum withdrawal is $amount diamonds.';
+  }
+
+  @override
+  String withdrawAboveAvailable(String amount) {
+    return 'You only have $amount diamonds available.';
+  }
+
+  @override
+  String get withdrawPayoutEstimate => 'Payout (estimate)';
+
+  @override
+  String get withdrawFee => 'Platform fee';
+
+  @override
+  String withdrawFeeValue(String amount) {
+    return '−$amount';
+  }
+
+  @override
+  String get withdrawYouReceive => 'You receive';
+
+  @override
+  String get withdrawSentTo => 'Sent to';
+
+  @override
+  String withdrawDestUpi(String account) {
+    return 'UPI $account';
+  }
+
+  @override
+  String withdrawDestBank(String account) {
+    return 'Bank $account';
+  }
+
+  @override
+  String get withdrawArrival => 'Payouts usually arrive in 3 to 5 business days.';
+
+  @override
+  String get withdrawConfirm => 'Confirm Withdrawal';
+
+  @override
+  String get withdrawQuoteFailed => 'Couldn\'t get the estimate.';
+
+  @override
+  String get withdrawTryAgain => 'Try again';
+
+  @override
+  String get withdrawCheckingQuote => 'Getting the estimate';
+
+  @override
+  String get withdrawBlockedTitle => 'Complete KYC to withdraw';
+
+  @override
+  String get withdrawBlockedBody => 'Withdrawals open once your identity and payout details are verified.';
+
+  @override
+  String get withdrawGoToKyc => 'Go to KYC status';
+
+  @override
+  String get withdrawBackToWallet => 'Back to wallet';
+
+  @override
+  String get withdrawRequestedTitle => 'Withdrawal requested';
+
+  @override
+  String withdrawRequestedBody(String amount, String destination) {
+    return 'We will send $amount to $destination. It usually arrives in 3 to 5 business days.';
+  }
+
+  @override
+  String get withdrawViewWithdrawal => 'View withdrawal';
+
+  @override
+  String get withdrawLoading => 'Loading cash out';
+
+  @override
+  String get withdrawErrorTitle => 'Couldn\'t load cash out';
+
+  @override
+  String get withdrawErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get withdrawOffline => 'You\'re offline. Connect to request a cash out.';
+
+  @override
+  String get withdrawSubmitFailed => 'We couldn\'t request the withdrawal. Try again.';
+
+  @override
+  String get reauthTitle => 'Confirm it’s you';
+
+  @override
+  String reauthSentTo(int length, String destination) {
+    return 'Enter the $length-digit code we sent to $destination.';
+  }
+
+  @override
+  String get reauthCodeField => 'Verification code';
+
+  @override
+  String reauthResendIn(String time) {
+    return 'Resend code in $time';
+  }
+
+  @override
+  String get reauthResend => 'Resend code';
+
+  @override
+  String get reauthConfirm => 'Confirm';
+
+  @override
+  String get reauthClose => 'Close';
+
+  @override
+  String reauthWrong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count tries left.', one: '1 try left.');
+    return 'That code is wrong. $_temp0';
+  }
+
+  @override
+  String get reauthWrongNoCount => 'That code is wrong. Try again.';
+
+  @override
+  String get reauthExpired => 'This code has expired. Request a new one.';
+
+  @override
+  String get reauthLocked => 'Too many tries. Try again later.';
+
+  @override
+  String get reauthNetwork => 'Couldn\'t reach Frndu. Check your connection and try again.';
+
+  @override
+  String get reauthFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get reauthSending => 'Sending a code…';
+
+  @override
+  String get reauthSendFailed => 'We couldn\'t send a code.';
+
+  @override
+  String get reauthTryAgain => 'Try again';
+
+  @override
+  String get reauthBiometricTitle => 'Confirm with fingerprint';
+
+  @override
+  String get reauthBiometricLabel => 'Touch the fingerprint sensor';
+
+  @override
+  String get reauthUseCode => 'Use code instead';
+
+  @override
+  String get wdHistoryTitle => 'Withdrawals';
+
+  @override
+  String wdHistoryAmount(String amount) {
+    return '$amount diamonds';
+  }
+
+  @override
+  String get wdHistoryPending => 'Pending';
+
+  @override
+  String get wdHistoryProcessing => 'Processing';
+
+  @override
+  String get wdHistoryCompleted => 'Completed';
+
+  @override
+  String get wdHistoryFailed => 'Failed';
+
+  @override
+  String wdHistoryRowLabel(String amount, String date, String status) {
+    return '$amount, $date, $status';
+  }
+
+  @override
+  String get wdHistoryEmptyTitle => 'No withdrawals yet.';
+
+  @override
+  String get wdHistoryEmptyBody => 'Cash outs you request show up here.';
+
+  @override
+  String get wdHistoryErrorTitle => 'Couldn\'t load withdrawals';
+
+  @override
+  String get wdHistoryErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get wdHistoryOfflineTitle => 'You\'re offline';
+
+  @override
+  String get wdHistoryOfflineBody => 'Connect to see your withdrawals.';
+
+  @override
+  String get wdHistoryOffline => 'You\'re offline. This list may be out of date.';
+
+  @override
+  String get wdHistoryRetry => 'Try again';
+
+  @override
+  String get wdHistoryLoading => 'Loading withdrawals';
+
+  @override
+  String get wdHistoryLoadingMore => 'Loading more withdrawals';
+
+  @override
+  String get wdHistoryDetailsTitle => 'Withdrawal details';
+
+  @override
+  String get wdHistoryAmountLabel => 'Amount';
+
+  @override
+  String get wdHistoryReceived => 'You received';
+
+  @override
+  String get wdHistoryPayout => 'Payout';
+
+  @override
+  String get wdHistorySentTo => 'Sent to';
+
+  @override
+  String get wdHistoryReference => 'Reference ID';
+
+  @override
+  String wdHistoryRefunded(String reason, String amount) {
+    return '$reason Your $amount diamonds are back in your wallet.';
+  }
+
+  @override
+  String get wdHistoryDownloadReceipt => 'Download receipt';
+
+  @override
+  String get wdHistoryClose => 'Close';
+
+  @override
+  String get chatConvOnline => 'Online';
+
+  @override
+  String get chatConvVoiceCall => 'Voice call';
+
+  @override
+  String get chatConvVideoCall => 'Video call';
+
+  @override
+  String get chatConvMore => 'More options';
+
+  @override
+  String chatConvOpenProfile(String name) {
+    return 'Open $name\'s profile';
+  }
+
+  @override
+  String chatConvQuotaLeft(int left, int limit) {
+    return '$left of $limit free messages left today';
+  }
+
+  @override
+  String chatConvQuotaUsed(int price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      price,
+      locale: localeName,
+      other: 'Free messages used for today. Each message now costs $price diamonds.',
+      one: 'Free messages used for today. Each message now costs 1 diamond.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatConvHostNotAccepting => 'This host isn\'t accepting messages';
+
+  @override
+  String get chatConvOffline => 'You\'re offline. Messages will send when you reconnect.';
+
+  @override
+  String get chatConvToday => 'Today';
+
+  @override
+  String get chatConvYesterday => 'Yesterday';
+
+  @override
+  String chatConvTyping(String name) {
+    return '$name is typing';
+  }
+
+  @override
+  String get chatConvStatusSending => 'Sending';
+
+  @override
+  String get chatConvStatusSent => 'Sent';
+
+  @override
+  String get chatConvStatusDelivered => 'Delivered';
+
+  @override
+  String get chatConvStatusRead => 'Read';
+
+  @override
+  String get chatConvStatusFailed => 'Failed · Tap to retry';
+
+  @override
+  String chatConvRetryLabel(String text) {
+    return 'Message not sent: $text. Double tap to retry';
+  }
+
+  @override
+  String get chatConvHint => 'Type a message';
+
+  @override
+  String get chatConvMessageField => 'Message';
+
+  @override
+  String get chatConvSend => 'Send';
+
+  @override
+  String chatConvEmptyTitle(String name) {
+    return 'Say hi to $name';
+  }
+
+  @override
+  String get chatConvEmptyBody => 'Start with something friendly.';
+
+  @override
+  String chatConvPendingNote(String name) {
+    return 'Message sent. Waiting for $name.';
+  }
+
+  @override
+  String chatConvPendingComposer(String name) {
+    return 'Waiting for $name to accept';
+  }
+
+  @override
+  String get chatConvBlockedNote => 'You blocked this person.';
+
+  @override
+  String get chatConvUnblock => 'Unblock';
+
+  @override
+  String get chatConvLowBalance => 'Add diamonds to keep chatting';
+
+  @override
+  String get chatConvRecharge => 'Recharge';
+
+  @override
+  String get chatConvViewProfile => 'View profile';
+
+  @override
+  String get chatConvMute => 'Mute';
+
+  @override
+  String get chatConvUnmute => 'Unmute';
+
+  @override
+  String get chatConvReport => 'Report';
+
+  @override
+  String get chatConvBlock => 'Block';
+
+  @override
+  String get chatConvClear => 'Clear chat';
+
+  @override
+  String get chatConvMuteTitle => 'Mute notifications';
+
+  @override
+  String get chatConvMuteHour => '1 hour';
+
+  @override
+  String get chatConvMuteEightHours => '8 hours';
+
+  @override
+  String get chatConvMuteWeek => '1 week';
+
+  @override
+  String get chatConvMuteAlways => 'Always';
+
+  @override
+  String get chatConvMuted => 'Notifications muted';
+
+  @override
+  String chatConvBlockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get chatConvBlockBody => 'She won\'t be able to message or call you.';
+
+  @override
+  String get chatConvBlockBodyHost => 'He won\'t be able to message or call you.';
+
+  @override
+  String get chatConvCancel => 'Cancel';
+
+  @override
+  String get chatConvClearTitle => 'Clear this chat?';
+
+  @override
+  String get chatConvClearBody => 'Messages are removed from this phone only.';
+
+  @override
+  String get chatConvActionFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get chatConvErrorTitle => 'We couldn\'t load this chat';
+
+  @override
+  String get chatConvErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get chatConvRetry => 'Try again';
+
+  @override
+  String get chatConvLoading => 'Loading messages';
+
+  @override
+  String get settingsTitle => 'Profile';
+
+  @override
+  String get settingsHostTitle => 'Account settings';
+
+  @override
+  String get settingsLoading => 'Loading your profile';
+
+  @override
+  String get settingsLoadError => 'Couldn\'t load your profile.';
+
+  @override
+  String get settingsRetry => 'Try again';
+
+  @override
+  String settingsUserId(String id) {
+    return 'ID: $id';
+  }
+
+  @override
+  String get settingsCopyId => 'Copy ID';
+
+  @override
+  String get settingsIdCopied => 'ID copied';
+
+  @override
+  String get settingsEdit => 'Edit';
+
+  @override
+  String get settingsSectionAccount => 'Account';
+
+  @override
+  String get settingsSectionActivity => 'Activity';
+
+  @override
+  String get settingsSectionHelp => 'Help';
+
+  @override
+  String get settingsSectionAbout => 'About';
+
+  @override
+  String get settingsEditProfile => 'Edit profile';
+
+  @override
+  String get settingsNotifications => 'Notification preferences';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsPurchaseHistory => 'Purchase history';
+
+  @override
+  String get settingsBlocked => 'Blocked users';
+
+  @override
+  String get settingsHelp => 'Help & Support';
+
+  @override
+  String get settingsSafety => 'Safety Center';
+
+  @override
+  String get settingsAbout => 'About Frndu';
+
+  @override
+  String get settingsTerms => 'Terms of Service';
+
+  @override
+  String get settingsPrivacy => 'Privacy Policy';
+
+  @override
+  String get settingsLogOut => 'Log Out';
+
+  @override
+  String get settingsDelete => 'Delete account';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Frndu v$version';
+  }
+
+  @override
+  String get settingsLogOutTitle => 'Log out of Frndu?';
+
+  @override
+  String get settingsLogOutBody => 'You can log back in with your phone number.';
+
+  @override
+  String get settingsCancel => 'Cancel';
+
+  @override
+  String get editProfileTitle => 'Edit profile';
+
+  @override
+  String get editProfileChangePhoto => 'Change photo';
+
+  @override
+  String get editProfileNicknameInvalid => 'Use 3 to 20 letters, numbers or underscores.';
+
+  @override
+  String editProfileDobValue(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat('dd / MM / yyyy', localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString';
+  }
+
+  @override
+  String get editProfileGender => 'Gender';
+
+  @override
+  String get editProfileLockedNote => 'Date of birth and gender can\'t be changed.';
+
+  @override
+  String get editProfileDobLocked => 'Date of birth can\'t be changed';
+
+  @override
+  String get editProfileGenderLocked => 'Gender can\'t be changed';
+
+  @override
+  String get editProfileSave => 'Save';
+
+  @override
+  String get editProfileSaved => 'Profile updated';
+
+  @override
+  String get editProfileSaveFailed => 'We couldn\'t save your changes. Try again.';
+
+  @override
+  String get editProfilePhotoFailed => 'We couldn\'t upload that photo. Try again.';
+
+  @override
+  String get editProfileLoadError => 'We couldn\'t load your profile.';
+
+  @override
+  String get editProfileRetry => 'Try again';
+
+  @override
+  String get editProfileGoBack => 'Go back';
+
+  @override
+  String get editProfileUnsavedTitle => 'Discard your changes?';
+
+  @override
+  String get editProfileUnsavedBody => 'You\'ve edited your profile. Save before you leave?';
+
+  @override
+  String get editProfileDiscard => 'Discard';
+
+  @override
+  String get editProfileKeepEditing => 'Keep editing';
+
+  @override
+  String get deletionTitle => 'Delete account';
+
+  @override
+  String get deletionHeading => 'Delete your account';
+
+  @override
+  String get deletionIntro =>
+      'Your account is hidden right away. You have 14 days to change your mind by logging in again.';
+
+  @override
+  String deletionPayoutPending(String amount) {
+    return 'You have a pending withdrawal of $amount. Wait for it to finish before deleting.';
+  }
+
+  @override
+  String get deletionPayoutPendingNoAmount => 'You have a pending withdrawal. Wait for it to finish before deleting.';
+
+  @override
+  String get deletionDiamondsTitle => 'Diamonds are lost';
+
+  @override
+  String deletionDiamondsBody(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Your balance of $countString diamonds will be forfeited. This cannot be refunded.';
+  }
+
+  @override
+  String get deletionChatsTitle => 'Chats and history';
+
+  @override
+  String get deletionChatsBody => 'Your chats, favourites and call history are deleted after 14 days.';
+
+  @override
+  String get deletionRecordsTitle => 'Some records are kept';
+
+  @override
+  String get deletionRecordsBody =>
+      'Payment and legal records are kept as the law requires, without your personal details.';
+
+  @override
+  String get deletionUnderstand => 'I understand my diamonds will be lost and this cannot be undone after 14 days.';
+
+  @override
+  String get deletionDelete => 'Permanently Delete Account';
+
+  @override
+  String get deletionKeep => 'Keep my account';
+
+  @override
+  String get deletionOtpTitle => 'Confirm deletion';
+
+  @override
+  String deletionOtpBody(int length, String phone) {
+    return 'Enter the $length-digit code we sent to $phone.';
+  }
+
+  @override
+  String get deletionOtpButton => 'Delete account';
+
+  @override
+  String get deletionOtpFailed => 'We couldn\'t check the code. Try again.';
+
+  @override
+  String get deletionSendFailed => 'We couldn\'t send a code. Try again.';
+
+  @override
+  String get deletionDoneTitle => 'Your account is scheduled for deletion';
+
+  @override
+  String deletionDoneBody(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM yyyy', localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'It will be deleted on $dateString. Log in before then to restore it.';
+  }
+
+  @override
+  String get deletionOk => 'OK';
+
+  @override
+  String get deletionLoadError => 'We couldn\'t load your account details.';
+
+  @override
+  String get deletionRetry => 'Try again';
+
+  @override
+  String get deletionGoBack => 'Go back';
+
+  @override
+  String get deletionClose => 'Close';
 }
