@@ -2744,4 +2744,184 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostProfileRetry => 'Try again';
+
+  @override
+  String get chatConvOnline => 'Online';
+
+  @override
+  String get chatConvVoiceCall => 'Voice call';
+
+  @override
+  String get chatConvVideoCall => 'Video call';
+
+  @override
+  String get chatConvMore => 'More options';
+
+  @override
+  String chatConvOpenProfile(String name) {
+    return 'Open $name\'s profile';
+  }
+
+  @override
+  String chatConvQuotaLeft(int left, int limit) {
+    return '$left of $limit free messages left today';
+  }
+
+  @override
+  String chatConvQuotaUsed(int price) {
+    String _temp0 = intl.Intl.pluralLogic(
+      price,
+      locale: localeName,
+      other: 'Free messages used for today. Each message now costs $price diamonds.',
+      one: 'Free messages used for today. Each message now costs 1 diamond.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatConvHostNotAccepting => 'This host isn\'t accepting messages';
+
+  @override
+  String get chatConvOffline => 'You\'re offline. Messages will send when you reconnect.';
+
+  @override
+  String get chatConvToday => 'Today';
+
+  @override
+  String get chatConvYesterday => 'Yesterday';
+
+  @override
+  String chatConvTyping(String name) {
+    return '$name is typing';
+  }
+
+  @override
+  String get chatConvStatusSending => 'Sending';
+
+  @override
+  String get chatConvStatusSent => 'Sent';
+
+  @override
+  String get chatConvStatusDelivered => 'Delivered';
+
+  @override
+  String get chatConvStatusRead => 'Read';
+
+  @override
+  String get chatConvStatusFailed => 'Failed · Tap to retry';
+
+  @override
+  String chatConvRetryLabel(String text) {
+    return 'Message not sent: $text. Double tap to retry';
+  }
+
+  @override
+  String get chatConvHint => 'Type a message';
+
+  @override
+  String get chatConvMessageField => 'Message';
+
+  @override
+  String get chatConvSend => 'Send';
+
+  @override
+  String chatConvEmptyTitle(String name) {
+    return 'Say hi to $name';
+  }
+
+  @override
+  String get chatConvEmptyBody => 'Start with something friendly.';
+
+  @override
+  String chatConvPendingNote(String name) {
+    return 'Message sent. Waiting for $name.';
+  }
+
+  @override
+  String chatConvPendingComposer(String name) {
+    return 'Waiting for $name to accept';
+  }
+
+  @override
+  String get chatConvBlockedNote => 'You blocked this person.';
+
+  @override
+  String get chatConvUnblock => 'Unblock';
+
+  @override
+  String get chatConvLowBalance => 'Add diamonds to keep chatting';
+
+  @override
+  String get chatConvRecharge => 'Recharge';
+
+  @override
+  String get chatConvViewProfile => 'View profile';
+
+  @override
+  String get chatConvMute => 'Mute';
+
+  @override
+  String get chatConvUnmute => 'Unmute';
+
+  @override
+  String get chatConvReport => 'Report';
+
+  @override
+  String get chatConvBlock => 'Block';
+
+  @override
+  String get chatConvClear => 'Clear chat';
+
+  @override
+  String get chatConvMuteTitle => 'Mute notifications';
+
+  @override
+  String get chatConvMuteHour => '1 hour';
+
+  @override
+  String get chatConvMuteEightHours => '8 hours';
+
+  @override
+  String get chatConvMuteWeek => '1 week';
+
+  @override
+  String get chatConvMuteAlways => 'Always';
+
+  @override
+  String get chatConvMuted => 'Notifications muted';
+
+  @override
+  String chatConvBlockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get chatConvBlockBody => 'She won\'t be able to message or call you.';
+
+  @override
+  String get chatConvBlockBodyHost => 'He won\'t be able to message or call you.';
+
+  @override
+  String get chatConvCancel => 'Cancel';
+
+  @override
+  String get chatConvClearTitle => 'Clear this chat?';
+
+  @override
+  String get chatConvClearBody => 'Messages are removed from this phone only.';
+
+  @override
+  String get chatConvActionFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get chatConvErrorTitle => 'We couldn\'t load this chat';
+
+  @override
+  String get chatConvErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get chatConvRetry => 'Try again';
+
+  @override
+  String get chatConvLoading => 'Loading messages';
 }

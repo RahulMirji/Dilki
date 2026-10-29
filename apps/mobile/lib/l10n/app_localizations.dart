@@ -4987,6 +4987,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get hostProfileRetry;
+
+  /// 28 header: the other person is online now
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get chatConvOnline;
+
+  /// 28 header: screen reader label of the phone button
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get chatConvVoiceCall;
+
+  /// 28 header: screen reader label of the video button
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get chatConvVideoCall;
+
+  /// 28 header: screen reader label of the overflow button
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get chatConvMore;
+
+  /// 28 header: screen reader label of the avatar and name
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}\'s profile'**
+  String chatConvOpenProfile(String name);
+
+  /// 28 quota banner: free messages left with this host today
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {limit} free messages left today'**
+  String chatConvQuotaLeft(int left, int limit);
+
+  /// 28 banner when the free messages are used up
+  ///
+  /// In en, this message translates to:
+  /// **'{price, plural, =1{Free messages used for today. Each message now costs 1 diamond.} other{Free messages used for today. Each message now costs {price} diamonds.}}'**
+  String chatConvQuotaUsed(int price);
+
+  /// 28 banner: the host has Chat Mode off
+  ///
+  /// In en, this message translates to:
+  /// **'This host isn\'t accepting messages'**
+  String get chatConvHostNotAccepting;
+
+  /// 28 banner while the device is offline
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Messages will send when you reconnect.'**
+  String get chatConvOffline;
+
+  /// 28 day separator for today's messages
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatConvToday;
+
+  /// 28 day separator for yesterday's messages
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatConvYesterday;
+
+  /// 28 screen reader label of the typing indicator
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing'**
+  String chatConvTyping(String name);
+
+  /// 28 status under a sent message that is on its way
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get chatConvStatusSending;
+
+  /// 28 status under a sent message stored by the server
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get chatConvStatusSent;
+
+  /// 28 status under a message that reached the other phone
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get chatConvStatusDelivered;
+
+  /// 28 status under a message the other person read
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get chatConvStatusRead;
+
+  /// 28 status under a message that could not be sent
+  ///
+  /// In en, this message translates to:
+  /// **'Failed · Tap to retry'**
+  String get chatConvStatusFailed;
+
+  /// 28 screen reader label of a failed message
+  ///
+  /// In en, this message translates to:
+  /// **'Message not sent: {text}. Double tap to retry'**
+  String chatConvRetryLabel(String text);
+
+  /// 28 composer hint
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get chatConvHint;
+
+  /// 28 composer: screen reader label of the input
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get chatConvMessageField;
+
+  /// 28 composer: screen reader label of the send button
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatConvSend;
+
+  /// 28 empty thread title
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi to {name}'**
+  String chatConvEmptyTitle(String name);
+
+  /// 28 empty thread body
+  ///
+  /// In en, this message translates to:
+  /// **'Start with something friendly.'**
+  String get chatConvEmptyBody;
+
+  /// 28 under the first message while the request is pending
+  ///
+  /// In en, this message translates to:
+  /// **'Message sent. Waiting for {name}.'**
+  String chatConvPendingNote(String name);
+
+  /// 28 composer area while the request is pending
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to accept'**
+  String chatConvPendingComposer(String name);
+
+  /// 28 composer area after blocking
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this person.'**
+  String get chatConvBlockedNote;
+
+  /// 28 link to unblock the person
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get chatConvUnblock;
+
+  /// 28 card when the balance cannot pay for a message
+  ///
+  /// In en, this message translates to:
+  /// **'Add diamonds to keep chatting'**
+  String get chatConvLowBalance;
+
+  /// 28 low balance card: opens the Recharge Store
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get chatConvRecharge;
+
+  /// 28 overflow sheet row
+  ///
+  /// In en, this message translates to:
+  /// **'View profile'**
+  String get chatConvViewProfile;
+
+  /// 28 overflow sheet row: opens the mute sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get chatConvMute;
+
+  /// 28 overflow sheet row when the chat is muted
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get chatConvUnmute;
+
+  /// 28 overflow sheet row: opens Report
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get chatConvReport;
+
+  /// 28 overflow sheet row and block dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get chatConvBlock;
+
+  /// 28 overflow sheet row and clear dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat'**
+  String get chatConvClear;
+
+  /// 28 mute sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Mute notifications'**
+  String get chatConvMuteTitle;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get chatConvMuteHour;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'8 hours'**
+  String get chatConvMuteEightHours;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get chatConvMuteWeek;
+
+  /// 28 mute sheet option
+  ///
+  /// In en, this message translates to:
+  /// **'Always'**
+  String get chatConvMuteAlways;
+
+  /// 28 toast after muting
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications muted'**
+  String get chatConvMuted;
+
+  /// 28 block dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String chatConvBlockTitle(String name);
+
+  /// 28 block dialog body (the user blocks a host; hosts are women)
+  ///
+  /// In en, this message translates to:
+  /// **'She won\'t be able to message or call you.'**
+  String get chatConvBlockBody;
+
+  /// 28 block dialog body when a host blocks a user
+  ///
+  /// In en, this message translates to:
+  /// **'He won\'t be able to message or call you.'**
+  String get chatConvBlockBodyHost;
+
+  /// 28 dialog cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get chatConvCancel;
+
+  /// 28 clear chat dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this chat?'**
+  String get chatConvClearTitle;
+
+  /// 28 clear chat dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'Messages are removed from this phone only.'**
+  String get chatConvClearBody;
+
+  /// 28 toast when mute, clear, block or unblock fails
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again.'**
+  String get chatConvActionFailed;
+
+  /// 28 load error title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this chat'**
+  String get chatConvErrorTitle;
+
+  /// 28 load error body
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get chatConvErrorBody;
+
+  /// 28 load error button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get chatConvRetry;
+
+  /// 28 screen reader label while the thread loads
+  ///
+  /// In en, this message translates to:
+  /// **'Loading messages'**
+  String get chatConvLoading;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
