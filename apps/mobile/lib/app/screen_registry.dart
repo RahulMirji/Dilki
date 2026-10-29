@@ -6,6 +6,7 @@ import 'package:frndu_mobile/features/account/restricted/account_restricted_scre
 import 'package:frndu_mobile/features/account/strike/strike_notice_screen.dart';
 import 'package:frndu_mobile/features/account/underage/underage_blocked_screen.dart';
 import 'package:frndu_mobile/features/calls/calls_routes.dart';
+import 'package:frndu_mobile/features/chat/chat_routes.dart';
 import 'package:frndu_mobile/features/home/home_routes.dart';
 import 'package:frndu_mobile/features/host_onboarding/host_onboarding_routes.dart';
 import 'package:frndu_mobile/features/host_ops/host_ops_routes.dart';
@@ -17,6 +18,9 @@ import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_screen.da
 import 'package:frndu_mobile/features/onboarding/permissions/permissions_primer_screen.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_screen.dart';
 import 'package:frndu_mobile/features/onboarding/role/role_screen.dart';
+import 'package:frndu_mobile/features/payouts/payouts_routes.dart';
+import 'package:frndu_mobile/features/safety/safety_routes.dart';
+import 'package:frndu_mobile/features/settings/settings_routes.dart';
 import 'package:frndu_mobile/features/system/system_state_screen.dart';
 import 'package:frndu_mobile/features/verification/verification_routes.dart';
 import 'package:frndu_mobile/features/wallet/wallet_routes.dart';
@@ -61,4 +65,8 @@ final Map<String, ScreenBuilder> screenBuilders = {
   ...callsScreens,
   ...walletScreens,
   ...hostOpsScreens,
+  ...chatScreens,
+  ...safetyScreens,
+  ...payoutsScreens,
+  ...settingsScreens,
 };
