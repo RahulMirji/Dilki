@@ -2847,4 +2847,66 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsCancel => 'Cancel';
+
+  @override
+  String get editProfileTitle => 'Edit profile';
+
+  @override
+  String get editProfileChangePhoto => 'Change photo';
+
+  @override
+  String get editProfileNicknameInvalid => 'Use 3 to 20 letters, numbers or underscores.';
+
+  @override
+  String editProfileDobValue(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat('dd / MM / yyyy', localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return '$dateString';
+  }
+
+  @override
+  String get editProfileGender => 'Gender';
+
+  @override
+  String get editProfileLockedNote => 'Date of birth and gender can\'t be changed.';
+
+  @override
+  String get editProfileDobLocked => 'Date of birth can\'t be changed';
+
+  @override
+  String get editProfileGenderLocked => 'Gender can\'t be changed';
+
+  @override
+  String get editProfileSave => 'Save';
+
+  @override
+  String get editProfileSaved => 'Profile updated';
+
+  @override
+  String get editProfileSaveFailed => 'We couldn\'t save your changes. Try again.';
+
+  @override
+  String get editProfilePhotoFailed => 'We couldn\'t upload that photo. Try again.';
+
+  @override
+  String get editProfileLoadError => 'We couldn\'t load your profile.';
+
+  @override
+  String get editProfileRetry => 'Try again';
+
+  @override
+  String get editProfileGoBack => 'Go back';
+
+  @override
+  String get editProfileUnsavedTitle => 'Discard your changes?';
+
+  @override
+  String get editProfileUnsavedBody => 'You\'ve edited your profile. Save before you leave?';
+
+  @override
+  String get editProfileDiscard => 'Discard';
+
+  @override
+  String get editProfileKeepEditing => 'Keep editing';
 }

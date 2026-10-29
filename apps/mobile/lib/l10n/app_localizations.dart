@@ -5185,6 +5185,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get settingsCancel;
+
+  /// 40.1 top bar title
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfileTitle;
+
+  /// 40.1 link under the avatar that opens the photo sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Change photo'**
+  String get editProfileChangePhoto;
+
+  /// 40.1 nickname too short, too long or with other characters
+  ///
+  /// In en, this message translates to:
+  /// **'Use 3 to 20 letters, numbers or underscores.'**
+  String get editProfileNicknameInvalid;
+
+  /// 40.1 the locked date of birth
+  ///
+  /// In en, this message translates to:
+  /// **'{date}'**
+  String editProfileDobValue(DateTime date);
+
+  /// 40.1 label of the locked gender row
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get editProfileGender;
+
+  /// 40.1 note under the locked rows
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth and gender can\'t be changed.'**
+  String get editProfileLockedNote;
+
+  /// 40.1 toast when the locked date of birth is tapped
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth can\'t be changed'**
+  String get editProfileDobLocked;
+
+  /// 40.1 toast when the locked gender is tapped
+  ///
+  /// In en, this message translates to:
+  /// **'Gender can\'t be changed'**
+  String get editProfileGenderLocked;
+
+  /// 40.1 save button
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get editProfileSave;
+
+  /// 40.1 toast after a save
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated'**
+  String get editProfileSaved;
+
+  /// 40.1 toast when the save failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your changes. Try again.'**
+  String get editProfileSaveFailed;
+
+  /// 40.1 toast when the photo upload failed
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t upload that photo. Try again.'**
+  String get editProfilePhotoFailed;
+
+  /// 40.1 error state title
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your profile.'**
+  String get editProfileLoadError;
+
+  /// 40.1 error state retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get editProfileRetry;
+
+  /// 40.1 error state way out
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get editProfileGoBack;
+
+  /// 40.1 dialog when leaving with unsaved edits
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get editProfileUnsavedTitle;
+
+  /// 40.1 unsaved dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve edited your profile. Save before you leave?'**
+  String get editProfileUnsavedBody;
+
+  /// 40.1 unsaved dialog: leave without saving
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get editProfileDiscard;
+
+  /// 40.1 unsaved dialog: stay on the form
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get editProfileKeepEditing;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -24,6 +24,7 @@ Future<PickerOption?> showStatePickerSheet(
   required String closeLabel,
   required List<PickerOption> options,
   String? selectedId,
+  double initialScrollOffset = 0,
 }) {
   return showFrnduSheet<PickerOption>(
     context,
@@ -33,6 +34,7 @@ Future<PickerOption?> showStatePickerSheet(
       closeLabel: closeLabel,
       options: options,
       selectedId: selectedId,
+      initialScrollOffset: initialScrollOffset,
       onSelect: (option) => Navigator.of(context).pop(option),
       onClose: () => Navigator.of(context).pop(),
     ),
@@ -53,6 +55,7 @@ class StatePickerSheet extends StatefulWidget {
     required this.onSelect,
     required this.onClose,
     this.selectedId,
+    this.initialScrollOffset = 0,
   });
 
   final String title;
@@ -60,6 +63,9 @@ class StatePickerSheet extends StatefulWidget {
   final String closeLabel;
   final List<PickerOption> options;
   final String? selectedId;
+
+  /// Where the list starts, so a sheet can open on the current choice (40.1 State-Sheet).
+  final double initialScrollOffset;
   final ValueChanged<PickerOption> onSelect;
   final VoidCallback onClose;
 
@@ -74,6 +80,7 @@ class StatePickerSheet extends StatefulWidget {
 class _StatePickerSheetState extends State<StatePickerSheet> {
   final _query = TextEditingController();
   final _focus = FocusNode();
+  late final _list = ScrollController(initialScrollOffset: widget.initialScrollOffset);
 
   @override
   void initState() {
@@ -85,6 +92,7 @@ class _StatePickerSheetState extends State<StatePickerSheet> {
   void dispose() {
     _query.dispose();
     _focus.dispose();
+    _list.dispose();
     super.dispose();
   }
 
@@ -150,6 +158,7 @@ class _StatePickerSheetState extends State<StatePickerSheet> {
                 removeTop: true,
                 removeBottom: true,
                 child: ListView.builder(
+                  controller: _list,
                   itemCount: rows.length,
                   itemExtent: StatePickerSheet.rowHeight,
                   itemBuilder: (context, i) {

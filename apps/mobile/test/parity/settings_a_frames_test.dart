@@ -1,17 +1,22 @@
 @Tags(['parity'])
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:frndu_mobile/features/settings/data/my_profile.dart';
 import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
+import 'package:frndu_mobile/features/settings/edit/edit_profile_view.dart';
 import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
 import 'package:frndu_mobile/features/settings/profile/settings_profile_view.dart';
 import 'package:frndu_mobile/features/shell/app_shell_view.dart';
 import 'package:frndu_mobile/features/shell/shell_tab.dart';
+import 'package:frndu_mobile/l10n/app_localizations_en.dart';
+import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 
 import '../support/frame_harness.dart';
 
@@ -29,6 +34,12 @@ MyProfile _me({String nickname = 'Aarav'}) => MyProfile(
 );
 
 void _noop() {}
+
+final _en = AppLocalizationsEn();
+final _options = ProfileOptions.fromJson(jsonDecode(File('test/fixtures/profile/options.json').readAsStringSync()));
+
+/// 40.1 draws five of the language chips (Hindi, English, Kannada, Tamil, Telugu).
+final _frameLanguages = _options.languages.take(5).toList();
 
 /// A modal over its screen, as the route draws it: scrim, then the sheet at the bottom.
 Widget _sheetOverlay(Widget sheet) => Stack(
@@ -84,6 +95,68 @@ Future<void> _s40(
   await expectParity(t, frame);
 }
 
+Future<void> _s401(
+  WidgetTester t,
+  String frame, {
+  String nickname = 'Aarav',
+  bool focus = false,
+  bool canSave = false,
+  bool saving = false,
+  String? error,
+  EditProfileToast? toast,
+  Widget? overlay,
+}) async {
+  final controller = TextEditingController(text: nickname);
+  final focusNode = FocusNode();
+  addTearDown(controller.dispose);
+  addTearDown(focusNode.dispose);
+  final view = EditProfileView(
+    body: EditProfileBody.form,
+    online: true,
+    toast: toast,
+    form: EditProfileForm(
+      nicknameController: controller,
+      nicknameFocus: focusNode,
+      nicknameCount: nickname.length,
+      nicknameMax: 20,
+      nicknameError: error,
+      stateName: 'Karnataka',
+      dateOfBirth: DateTime(1998, 3, 12),
+      age: 28,
+      gender: _en.genderMale,
+      languages: _frameLanguages,
+      selectedLanguages: const ['hi', 'en'],
+      languagesMax: 5,
+      avatarImage: null,
+      avatarInitial: 'A',
+      uploading: false,
+      canSave: canSave,
+      saving: saving,
+    ),
+    onBack: _noop,
+    onRetry: _noop,
+    onPhoto: _noop,
+    onNicknameChanged: (_) {},
+    onState: _noop,
+    onLocked: (_) {},
+    onLanguage: (_) {},
+    onSave: _noop,
+  );
+  await pumpFrame(
+    t,
+    Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: Stack(fit: StackFit.expand, children: [view, ?overlay]),
+    ),
+  );
+  if (focus) {
+    focusNode.requestFocus();
+    await t.pump();
+    await t.pump();
+  }
+  await expectParity(t, frame);
+}
+
 void main() {
   group('40 Profile & Settings parity', () {
     testWidgets('Default', (t) => _s40(t, '40_Profile-Settings_Default'));
@@ -124,5 +197,49 @@ void main() {
     );
     testWidgets('Host-Account', (t) => _s40(t, '40_Profile-Settings_Host-Account', host: true));
     testWidgets('Offline', (t) => _s40(t, '40_Profile-Settings_Offline', online: false));
+  });
+
+  group('40.1 Edit Profile parity', () {
+    testWidgets('Default', (t) => _s401(t, '40.1_Edit-Profile_Default'));
+    testWidgets(
+      'Editing',
+      (t) => _s401(t, '40.1_Edit-Profile_Editing', nickname: 'Aarav_K', focus: true, canSave: true),
+    );
+    testWidgets(
+      'Nickname-Error',
+      (t) => _s401(t, '40.1_Edit-Profile_Nickname-Error', nickname: 'Aa', error: _en.editProfileNicknameInvalid),
+    );
+    testWidgets(
+      'Locked-Field-Toast',
+      (t) => _s401(t, '40.1_Edit-Profile_Locked-Field-Toast', toast: EditProfileToast.dobLocked),
+    );
+    testWidgets(
+      'State-Sheet',
+      (t) => _s401(
+        t,
+        '40.1_Edit-Profile_State-Sheet',
+        overlay: _sheetOverlay(
+          StatePickerSheet(
+            title: _en.profileStateSheetTitle,
+            searchHint: _en.profileStateSearchHint,
+            closeLabel: _en.profileClose,
+            options: [for (final s in _options.states) PickerOption(id: s.code, label: s.name)],
+            selectedId: 'KA',
+            initialScrollOffset: 10 * StatePickerSheet.rowHeight,
+            onSelect: (_) {},
+            onClose: _noop,
+          ),
+        ),
+      ),
+    );
+    testWidgets(
+      'Photo-Sheet',
+      (t) => _s401(t, '40.1_Edit-Profile_Photo-Sheet', overlay: _sheetOverlay(EditPhotoSheet(onSelect: (_) {}))),
+    );
+    testWidgets(
+      'Saving',
+      (t) => _s401(t, '40.1_Edit-Profile_Saving', nickname: 'Aarav_K', canSave: true, saving: true),
+    );
+    testWidgets('Saved-Toast', (t) => _s401(t, '40.1_Edit-Profile_Saved-Toast', toast: EditProfileToast.saved));
   });
 }

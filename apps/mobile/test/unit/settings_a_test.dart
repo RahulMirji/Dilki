@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,12 +15,18 @@ import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:frndu_mobile/features/settings/data/my_profile.dart';
 import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
+import 'package:frndu_mobile/features/settings/edit/edit_profile_controller.dart';
+import 'package:frndu_mobile/features/settings/edit/edit_profile_screen.dart';
 import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
 import 'package:frndu_mobile/features/settings/profile/settings_profile_screen.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/data/uploads_api.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/frame_harness.dart';
@@ -59,6 +68,39 @@ class _ProfileRepo implements MyProfileRepository {
     if (updateFailure != null) throw updateFailure!;
     return profile;
   }
+}
+
+final _optionsJson = File('test/fixtures/profile/options.json').readAsStringSync();
+
+class _OptionsApi implements ProfileApi {
+  AppFailure? failure;
+
+  @override
+  Future<ProfileOptions> options() async {
+    if (failure != null) throw failure!;
+    return ProfileOptions.fromJson(jsonDecode(_optionsJson));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+class _Uploader implements Uploader {
+  UploadState result = UploadState.ready;
+  AppFailure? failure;
+
+  @override
+  Future<UploadStatus> upload({
+    required UploadPurpose purpose,
+    required Uint8List bytes,
+    required String contentType,
+  }) async {
+    if (failure != null) throw failure!;
+    return UploadStatus(uploadId: 'upl_1', state: result);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
 class _ShellRepo implements ShellRepository {
@@ -362,6 +404,291 @@ void main() {
       await t.tap(find.bySemanticsLabel('Back'));
       await t.pumpAndSettle();
       expect(find.textContaining('screen 26'), findsOneWidget);
+    });
+  });
+
+  group('EditProfileController', () {
+    ProviderContainer container(_ProfileRepo repo, {_OptionsApi? api, _Uploader? uploader}) {
+      final c = ProviderContainer(
+        overrides: [
+          myProfileRepositoryProvider.overrideWithValue(repo),
+          profileApiProvider.overrideWithValue(api ?? _OptionsApi()),
+          uploaderProvider.overrideWithValue(uploader ?? _Uploader()),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(editProfileControllerProvider, (_, _) {});
+      return c;
+    }
+
+    EditProfileReady ready(ProviderContainer c) => c.read(editProfileControllerProvider) as EditProfileReady;
+    EditProfileController ctrl(ProviderContainer c) => c.read(editProfileControllerProvider.notifier);
+
+    test('loads the account with the options; nothing to save until something changes', () async {
+      final c = container(_ProfileRepo(_me()));
+      expect(c.read(editProfileControllerProvider), isA<EditProfileLoading>());
+      await pumpEventQueue();
+      final r = ready(c);
+      expect(r.nickname, 'Aarav');
+      expect(r.stateCode, 'KA');
+      expect(r.dirty, isFalse);
+      expect(r.canSave, isFalse);
+    });
+
+    test('a failure of either load fails the page; Try again recovers', () async {
+      final api = _OptionsApi()..failure = const NetworkFailure();
+      final c = container(_ProfileRepo(_me()), api: api);
+      await pumpEventQueue();
+      expect(c.read(editProfileControllerProvider), isA<EditProfileFailed>());
+      api.failure = null;
+      await ctrl(c).load();
+      expect(c.read(editProfileControllerProvider), isA<EditProfileReady>());
+
+      final repo = _ProfileRepo(_me())..loadFailure = const NetworkFailure();
+      final c2 = container(repo);
+      await pumpEventQueue();
+      expect(c2.read(editProfileControllerProvider), isA<EditProfileFailed>());
+    });
+
+    test('the nickname is checked as typed: 3 to 20 letters, numbers, underscores or spaces', () async {
+      final c = container(_ProfileRepo(_me()));
+      await pumpEventQueue();
+      ctrl(c).setNickname('Aa');
+      expect(ready(c).nicknameProblem, NicknameProblem.invalid);
+      expect(ready(c).canSave, isFalse);
+      ctrl(c).setNickname('Aarav!');
+      expect(ready(c).nicknameProblem, NicknameProblem.invalid);
+      ctrl(c).setNickname('A' * 21);
+      expect(ready(c).nicknameProblem, NicknameProblem.invalid);
+      ctrl(c).setNickname('आरव_K');
+      expect(ready(c).nicknameProblem, isNull);
+      expect(ready(c).canSave, isTrue);
+      ctrl(c).setNickname('Aarav');
+      expect(ready(c).dirty, isFalse, reason: 'typing it back is no change');
+    });
+
+    test('languages stay within the limits; an unknown state is ignored', () async {
+      final c = container(_ProfileRepo(_me()));
+      await pumpEventQueue();
+      ctrl(c).toggleLanguage('hi');
+      ctrl(c).toggleLanguage('en');
+      expect(ready(c).languageCodes, isEmpty);
+      expect(ready(c).canSave, isFalse, reason: 'at least one language');
+      for (final code in ['hi', 'en', 'kn', 'ta', 'te', 'mr']) {
+        ctrl(c).toggleLanguage(code);
+      }
+      expect(ready(c).languageCodes, ['hi', 'en', 'kn', 'ta', 'te'], reason: 'at most 5');
+      ctrl(c).setStateCode('XX');
+      expect(ready(c).stateCode, 'KA');
+      ctrl(c).setStateCode('MH');
+      expect(ready(c).stateCode, 'MH');
+    });
+
+    test('Save sends only the changed fields and takes the saved profile as the new base', () async {
+      final repo = _ProfileRepo(_me());
+      final c = container(repo);
+      await pumpEventQueue();
+      ctrl(c).setNickname('Aarav_K');
+      ctrl(c).setStateCode('MH');
+      repo.profile = MyProfile.fromJson({..._meJson(), 'nickname': 'Aarav_K', 'state': 'MH'});
+      expect(await ctrl(c).save(), SaveOutcome.saved);
+      expect(repo.changes, [
+        {'nickname': 'Aarav_K', 'state': 'MH'},
+      ]);
+      expect(ready(c).dirty, isFalse);
+      expect(ready(c).nickname, 'Aarav_K');
+      expect(await ctrl(c).save(), isNull, reason: 'nothing left to save');
+    });
+
+    test('a refused nickname shows on the field; another failure keeps the draft', () async {
+      final repo = _ProfileRepo(_me())
+        ..updateFailure = const ApiFailure(status: 422, code: MyProfileRepository.nicknameRejected, message: 'no');
+      final c = container(repo);
+      await pumpEventQueue();
+      ctrl(c).setNickname('Aarav_K');
+      expect(await ctrl(c).save(), SaveOutcome.invalid);
+      expect(ready(c).nicknameProblem, NicknameProblem.rejected);
+      expect(ready(c).saving, isFalse);
+
+      repo.updateFailure = const NetworkFailure();
+      ctrl(c).setNickname('Aarav_R');
+      expect(await ctrl(c).save(), SaveOutcome.failed);
+      expect(ready(c).nickname, 'Aarav_R');
+      expect(ready(c).dirty, isTrue);
+    });
+
+    test('a ready upload replaces the avatar; a failed one goes back to the photo before', () async {
+      final uploader = _Uploader();
+      final repo = _ProfileRepo(_me());
+      final c = container(repo, uploader: uploader);
+      await pumpEventQueue();
+      final jpeg = Uint8List.fromList([1, 2, 3]);
+      expect(await ctrl(c).uploadPhoto(jpeg), isTrue);
+      expect(ready(c).change.toJson(), {'avatar_upload_id': 'upl_1'});
+
+      uploader.result = UploadState.rejected;
+      expect(await ctrl(c).uploadPhoto(jpeg), isFalse);
+      expect(ready(c).photo, isA<EditPhotoReady>());
+
+      uploader.failure = const NetworkFailure();
+      expect(await ctrl(c).uploadPhoto(jpeg), isFalse);
+      expect(ready(c).photo, isA<EditPhotoReady>());
+    });
+
+    test('removing a photo the account has sends a null upload id; with none it is no change', () async {
+      final c = container(_ProfileRepo(MyProfile.fromJson({..._meJson(), 'avatar_url': 'https://x/a.jpg'})));
+      await pumpEventQueue();
+      ctrl(c).removePhoto();
+      expect(ready(c).change.toJson(), {'avatar_upload_id': null});
+
+      final c2 = container(_ProfileRepo(_me()));
+      await pumpEventQueue();
+      ctrl(c2).removePhoto();
+      expect(ready(c2).dirty, isFalse);
+    });
+  });
+
+  group('EditProfileScreen', () {
+    List<Override> overrides(_ProfileRepo repo, {bool online = true, _OptionsApi? api}) => [
+      myProfileRepositoryProvider.overrideWithValue(repo),
+      profileApiProvider.overrideWithValue(api ?? _OptionsApi()),
+      uploaderProvider.overrideWithValue(_Uploader()),
+      onlineProvider.overrideWith((ref) => Stream.value(online)),
+    ];
+
+    /// 40 (a stub) with 40.1 pushed on top, as the app opens it.
+    Future<GoRouter> pump(WidgetTester t, List<Override> o) async {
+      final router = await _pumpApp(t, initial: '40', screens: {'40.1': () => const EditProfileScreen()}, overrides: o);
+      unawaited(router.push('/screen/40.1'));
+      await t.pumpAndSettle();
+      return router;
+    }
+
+    Finder save() => find.widgetWithText(FrnduButton, 'Save');
+    bool saveEnabled(WidgetTester t) => t.widget<FrnduButton>(save()).onPressed != null;
+
+    testWidgets('shows the account; Save turns on with a change, saves, toasts and goes back', (t) async {
+      final repo = _ProfileRepo(_me());
+      await pump(t, overrides(repo));
+      expect(find.text('Aarav'), findsOneWidget);
+      expect(find.text('Karnataka'), findsOneWidget);
+      expect(find.text('12 / 03 / 1998'), findsOneWidget);
+      expect(find.text('Male'), findsOneWidget);
+      expect(saveEnabled(t), isFalse);
+
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      expect(find.text('7/20'), findsOneWidget);
+      expect(saveEnabled(t), isTrue);
+      await t.tap(save());
+      await t.pump();
+      await t.pump();
+      expect(repo.changes, [
+        {'nickname': 'Aarav_K'},
+      ]);
+      expect(find.text('Profile updated'), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.textContaining('screen 40'), findsOneWidget);
+      expect(find.byType(EditProfileScreen), findsNothing);
+    });
+
+    testWidgets('a short nickname shows the rule and keeps Save off', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      await t.enterText(find.byType(EditableText), 'Aa');
+      await t.pump();
+      expect(find.text('Use 3 to 20 letters, numbers or underscores.'), findsOneWidget);
+      expect(saveEnabled(t), isFalse);
+    });
+
+    testWidgets('a locked row explains itself with a toast', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      await t.tap(find.text('12 / 03 / 1998'));
+      await t.pump();
+      expect(find.text("Date of birth can't be changed"), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.text("Date of birth can't be changed"), findsNothing);
+      await t.tap(find.text('Male'));
+      await t.pump();
+      expect(find.text("Gender can't be changed"), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 2));
+    });
+
+    testWidgets('the State field opens the picker and a pick changes the draft', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      await t.tap(find.text('Karnataka'));
+      await t.pumpAndSettle();
+      expect(find.text('Choose your state'), findsOneWidget);
+      expect(find.text('Karnataka'), findsNWidgets(2), reason: 'the list opens on the current state');
+      // The focused search field blinks its caret: pump fixed steps instead of settling.
+      await t.enterText(find.byType(EditableText).last, 'Maha');
+      await t.pump();
+      await t.tap(find.text('Maharashtra'));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Maharashtra'), findsOneWidget);
+      expect(saveEnabled(t), isTrue);
+    });
+
+    testWidgets('back with unsaved edits asks; Keep editing stays, Discard leaves', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.text('Discard your changes?'), findsOneWidget);
+      await t.tap(find.text('Keep editing'));
+      await t.pumpAndSettle();
+      expect(find.byType(EditProfileScreen), findsOneWidget);
+      expect(find.text('Aarav_K'), findsOneWidget);
+
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Discard'));
+      await t.pumpAndSettle();
+      expect(find.byType(EditProfileScreen), findsNothing);
+    });
+
+    testWidgets('back without edits leaves at once', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.byType(EditProfileScreen), findsNothing);
+    });
+
+    testWidgets('a failed save keeps the form and says so', (t) async {
+      final repo = _ProfileRepo(_me())..updateFailure = const NetworkFailure();
+      await pump(t, overrides(repo));
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      await t.tap(save());
+      await t.pump();
+      await t.pump();
+      expect(find.text("We couldn't save your changes. Try again."), findsOneWidget);
+      expect(find.byType(EditProfileScreen), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 2));
+    });
+
+    testWidgets('a failed load offers Try again and Go back', (t) async {
+      final repo = _ProfileRepo(_me())..loadFailure = const NetworkFailure();
+      await pump(t, overrides(repo));
+      expect(find.text("We couldn't load your profile."), findsOneWidget);
+      repo.loadFailure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.text('Aarav'), findsOneWidget);
+
+      repo.loadFailure = const NetworkFailure();
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(find.byType(EditProfileScreen), findsNothing);
+    });
+
+    testWidgets('offline shows the banner and keeps Save off', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me()), online: false));
+      expect(find.text("You're offline. Check your connection and try again."), findsOneWidget);
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      expect(saveEnabled(t), isFalse);
     });
   });
 }
