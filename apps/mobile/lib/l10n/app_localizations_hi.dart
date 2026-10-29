@@ -2744,4 +2744,132 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostProfileRetry => 'Try again';
+
+  @override
+  String get notifPrefsTitle => 'Notifications';
+
+  @override
+  String get notifPrefsOsOff => 'Notifications are off for Frndu on this phone.';
+
+  @override
+  String get notifPrefsOpenSettings => 'Open Settings';
+
+  @override
+  String get notifPrefsOffline => 'You\'re offline. Changes can\'t be saved right now.';
+
+  @override
+  String get notifPrefsGroupFavourites => 'Favourite hosts';
+
+  @override
+  String get notifPrefsGroupHost => 'Host alerts';
+
+  @override
+  String get notifPrefsGroupOther => 'Other';
+
+  @override
+  String get notifPrefsPresence => 'Presence alerts';
+
+  @override
+  String get notifPrefsPresenceSub => 'When a favourite host comes online';
+
+  @override
+  String get notifPrefsIncomingCalls => 'Incoming calls';
+
+  @override
+  String get notifPrefsChatMessages => 'Chat messages';
+
+  @override
+  String get notifPrefsChatRequests => 'Chat requests';
+
+  @override
+  String get notifPrefsPayoutsKyc => 'Payouts & KYC';
+
+  @override
+  String get notifPrefsOffers => 'Offers & promotions';
+
+  @override
+  String get notifPrefsPayments => 'Payments & wallet';
+
+  @override
+  String get notifPrefsAccountSafety => 'Account & safety';
+
+  @override
+  String get notifPrefsLockOnline => 'Can\'t be turned off while you\'re online';
+
+  @override
+  String get notifPrefsLockSecurity => 'Always on for your security';
+
+  @override
+  String get notifPrefsLocked => 'Locked';
+
+  @override
+  String get notifPrefsSaving => 'Saving';
+
+  @override
+  String get notifPrefsFreqAll => 'All alerts';
+
+  @override
+  String get notifPrefsFreqDaily => 'Max 1 per day';
+
+  @override
+  String get notifPrefsQuietSection => 'Quiet hours';
+
+  @override
+  String get notifPrefsQuietRow => 'Quiet hours';
+
+  @override
+  String notifPrefsQuietOn(String from, String to) {
+    return '$from – $to · presence and promotions';
+  }
+
+  @override
+  String get notifPrefsQuietOff => 'Off';
+
+  @override
+  String get notifPrefsQuietTitle => 'Quiet hours';
+
+  @override
+  String get notifPrefsQuietBody => 'No presence or promotion alerts during these hours.';
+
+  @override
+  String get notifPrefsQuietFrom => 'From';
+
+  @override
+  String get notifPrefsQuietTo => 'To';
+
+  @override
+  String get notifPrefsQuietPick => 'Choose';
+
+  @override
+  String get notifPrefsQuietSave => 'Save';
+
+  @override
+  String get notifPrefsQuietDone => 'Done';
+
+  @override
+  String get notifPrefsQuietHour => 'Hour';
+
+  @override
+  String get notifPrefsQuietMinute => 'Minute';
+
+  @override
+  String get notifPrefsSaveFailed => 'Couldn\'t save. Try again.';
+
+  @override
+  String get notifPrefsLoading => 'Loading notification settings';
+
+  @override
+  String get notifPrefsErrorTitle => 'We couldn\'t load your settings.';
+
+  @override
+  String get notifPrefsErrorBody => 'Try again in a moment.';
+
+  @override
+  String get notifPrefsOfflineTitle => 'You\'re offline.';
+
+  @override
+  String get notifPrefsOfflineBody => 'Check your connection and try again.';
+
+  @override
+  String get notifPrefsRetry => 'Try again';
 }

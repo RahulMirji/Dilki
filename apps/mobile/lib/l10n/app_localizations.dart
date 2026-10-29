@@ -4987,6 +4987,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get hostProfileRetry;
+
+  /// 60 Notification Preferences: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifPrefsTitle;
+
+  /// 60 Notification Preferences: banner when the OS notification permission is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for Frndu on this phone.'**
+  String get notifPrefsOsOff;
+
+  /// 60 Notification Preferences: banner action that opens the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get notifPrefsOpenSettings;
+
+  /// 60 Notification Preferences: banner while offline; the switches are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Changes can\'t be saved right now.'**
+  String get notifPrefsOffline;
+
+  /// 60 Notification Preferences: section label of the presence alerts card.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite hosts'**
+  String get notifPrefsGroupFavourites;
+
+  /// 60 Notification Preferences: section label of the host alerts card.
+  ///
+  /// In en, this message translates to:
+  /// **'Host alerts'**
+  String get notifPrefsGroupHost;
+
+  /// 60 Notification Preferences: section label of the other alerts card.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get notifPrefsGroupOther;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Presence alerts'**
+  String get notifPrefsPresence;
+
+  /// 60 Notification Preferences: line under Presence alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'When a favourite host comes online'**
+  String get notifPrefsPresenceSub;
+
+  /// 60 Notification Preferences: switch row label (hosts).
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming calls'**
+  String get notifPrefsIncomingCalls;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat messages'**
+  String get notifPrefsChatMessages;
+
+  /// 60 Notification Preferences: switch row label (hosts).
+  ///
+  /// In en, this message translates to:
+  /// **'Chat requests'**
+  String get notifPrefsChatRequests;
+
+  /// 60 Notification Preferences: switch row label (hosts).
+  ///
+  /// In en, this message translates to:
+  /// **'Payouts & KYC'**
+  String get notifPrefsPayoutsKyc;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers & promotions'**
+  String get notifPrefsOffers;
+
+  /// 60 Notification Preferences: switch row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments & wallet'**
+  String get notifPrefsPayments;
+
+  /// 60 Notification Preferences: switch row label (always on).
+  ///
+  /// In en, this message translates to:
+  /// **'Account & safety'**
+  String get notifPrefsAccountSafety;
+
+  /// 60 Notification Preferences: line under a switch locked while the host is online.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t be turned off while you\'re online'**
+  String get notifPrefsLockOnline;
+
+  /// 60 Notification Preferences: line under a switch that is always on.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on for your security'**
+  String get notifPrefsLockSecurity;
+
+  /// 60 Notification Preferences: screen reader label of the lock icon next to a locked switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get notifPrefsLocked;
+
+  /// 60 Notification Preferences: screen reader label of the spinner while a change is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get notifPrefsSaving;
+
+  /// 60 Notification Preferences: presence frequency tab.
+  ///
+  /// In en, this message translates to:
+  /// **'All alerts'**
+  String get notifPrefsFreqAll;
+
+  /// 60 Notification Preferences: presence frequency tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Max 1 per day'**
+  String get notifPrefsFreqDaily;
+
+  /// 60 Notification Preferences: section label above the quiet hours row.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get notifPrefsQuietSection;
+
+  /// 60 Notification Preferences: quiet hours row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get notifPrefsQuietRow;
+
+  /// 60 Notification Preferences: quiet hours row line with the times from the API.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to} · presence and promotions'**
+  String notifPrefsQuietOn(String from, String to);
+
+  /// 60 Notification Preferences: quiet hours row line when quiet hours are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get notifPrefsQuietOff;
+
+  /// 60 Notification Preferences: quiet hours sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get notifPrefsQuietTitle;
+
+  /// 60 Notification Preferences: quiet hours sheet text.
+  ///
+  /// In en, this message translates to:
+  /// **'No presence or promotion alerts during these hours.'**
+  String get notifPrefsQuietBody;
+
+  /// 60 Notification Preferences: quiet hours start field label.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get notifPrefsQuietFrom;
+
+  /// 60 Notification Preferences: quiet hours end field label.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get notifPrefsQuietTo;
+
+  /// 60 Notification Preferences: time field hint when no time is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get notifPrefsQuietPick;
+
+  /// 60 Notification Preferences: quiet hours sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get notifPrefsQuietSave;
+
+  /// 60 Notification Preferences: time wheel sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get notifPrefsQuietDone;
+
+  /// 60 Notification Preferences: screen reader label of the hour wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get notifPrefsQuietHour;
+
+  /// 60 Notification Preferences: screen reader label of the minute wheel.
+  ///
+  /// In en, this message translates to:
+  /// **'Minute'**
+  String get notifPrefsQuietMinute;
+
+  /// 60 Notification Preferences: toast and sheet line when a save failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save. Try again.'**
+  String get notifPrefsSaveFailed;
+
+  /// 60 Notification Preferences: screen reader label of the loading skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading notification settings'**
+  String get notifPrefsLoading;
+
+  /// 60 Notification Preferences: error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your settings.'**
+  String get notifPrefsErrorTitle;
+
+  /// 60 Notification Preferences: error state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in a moment.'**
+  String get notifPrefsErrorBody;
+
+  /// 60 Notification Preferences: offline state title.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline.'**
+  String get notifPrefsOfflineTitle;
+
+  /// 60 Notification Preferences: offline state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get notifPrefsOfflineBody;
+
+  /// 60 Notification Preferences: error state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get notifPrefsRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
