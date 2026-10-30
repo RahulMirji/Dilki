@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/app/router.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
+import 'package:frndu_mobile/core/storage/account_caches.dart';
 import 'package:frndu_mobile/core/theme/app_theme.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 
@@ -16,6 +17,8 @@ class FrnduApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The per-account offline copies go with the session (see the provider).
+    ref.watch(accountCachesGuardProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).brandName,
       debugShowCheckedModeBanner: false,

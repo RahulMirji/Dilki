@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
 
 /// The account summary behind the bottom bar badge and the drawer header.
@@ -22,12 +23,21 @@ class ShellFailed extends ShellState {
   const ShellFailed();
 }
 
-/// Loads `GET /shell/summary` once per shell; [refresh] loads it again (drawer opened, retry).
+/// Loads `GET /shell/summary` once per signed-in session; [refresh] loads it again (drawer
+/// opened, retry). Signing out or in starts over, so the next account never sees the last
+/// one's summary, and nothing keyed by [ShellSummary.publicId] (the offline caches of 25 and
+/// 27) is written or read under the wrong account.
 class ShellController extends Notifier<ShellState> {
   var _loading = false;
 
+  /// Bumped on every (re)build: an answer for an earlier session is dropped.
+  var _generation = 0;
+
   @override
   ShellState build() {
+    ref.watch(sessionProvider.select((s) => s != null));
+    _generation++;
+    _loading = false;
     // After build: the load sets the state.
     unawaited(Future.microtask(refresh));
     return const ShellLoading();
@@ -35,16 +45,17 @@ class ShellController extends Notifier<ShellState> {
 
   Future<void> refresh() async {
     if (_loading) return;
+    final generation = _generation;
     _loading = true;
     // A reload keeps what is shown; only a failed state goes back to loading.
     if (state is ShellFailed) state = const ShellLoading();
     try {
       final summary = await ref.read(shellRepositoryProvider).summary();
-      if (ref.mounted) state = ShellLoaded(summary);
+      if (ref.mounted && generation == _generation) state = ShellLoaded(summary);
     } on AppFailure {
-      if (ref.mounted && state is! ShellLoaded) state = const ShellFailed();
+      if (ref.mounted && generation == _generation && state is! ShellLoaded) state = const ShellFailed();
     } finally {
-      _loading = false;
+      if (generation == _generation) _loading = false;
     }
   }
 }

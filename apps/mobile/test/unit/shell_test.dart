@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/storage/account_caches.dart';
 import 'package:frndu_mobile/features/shell/app_shell.dart';
 import 'package:frndu_mobile/features/shell/app_shell_view.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
@@ -15,6 +18,15 @@ import 'package:frndu_mobile/features/shell/side_drawer_view.dart';
 import 'package:frndu_mobile/l10n/app_localizations_en.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _session = SessionInfo(
+  status: AccountStatus.active,
+  role: UserRole.user,
+  onboardingStep: OnboardingStep.done,
+  legalAcceptanceRequired: false,
+  strikePending: false,
+);
 
 final _json = <String, Object?>{
   'nickname': 'Aarav',
@@ -96,6 +108,62 @@ void main() {
       await c.read(shellControllerProvider.notifier).refresh();
       expect(c.read(shellControllerProvider), isA<ShellLoaded>());
       expect(repo.calls, 2);
+    });
+
+    test("signing out and in starts over: the next account never gets the last one's summary", () async {
+      ShellSummary of(String id) => ShellSummary.fromJson(Json.of({..._json, 'public_id': id}));
+      final slowA = Completer<ShellSummary>();
+      repo.results
+        ..add(() => of('A'))
+        ..add(() => slowA.future)
+        ..add(() => throw const NetworkFailure())
+        ..add(() => of('B'));
+      // As in the app: the shell is first read once the session is known.
+      c.read(sessionProvider.notifier).set(_session);
+      c.listen(shellControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      expect((c.read(shellControllerProvider) as ShellLoaded).summary.publicId, 'A');
+
+      // A drawer reload for A is still on its way when A signs out.
+      unawaited(c.read(shellControllerProvider.notifier).refresh());
+      await pumpEventQueue();
+      c.read(sessionProvider.notifier).clear();
+      await pumpEventQueue();
+      expect(c.read(shellControllerProvider), isNot(isA<ShellLoaded>()));
+
+      c.read(sessionProvider.notifier).set(_session);
+      slowA.complete(of('A'));
+      await pumpEventQueue();
+      expect((c.read(shellControllerProvider) as ShellLoaded).summary.publicId, 'B');
+    });
+  });
+
+  group('account caches', () {
+    test('clearAccountCaches removes the per-account copies only', () async {
+      SharedPreferences.setMockInitialValues({
+        'frndu.chats.4821930': '{}',
+        'frndu.hostcalls.4821930.all': '{}',
+        'frndu.locale': 'hi',
+        'frndu.theme': 'light',
+      });
+      await clearAccountCaches(SharedPreferences.getInstance);
+      final keys = (await SharedPreferences.getInstance()).getKeys();
+      expect(keys, {'frndu.locale', 'frndu.theme'});
+    });
+
+    test('the guard clears them when the session ends, not when it starts', () async {
+      var clears = 0;
+      final c = ProviderContainer(
+        overrides: [accountCachesCleanerProvider.overrideWithValue(() async => clears++)],
+      );
+      addTearDown(c.dispose);
+      c.listen(accountCachesGuardProvider, (_, _) {});
+      c.read(sessionProvider.notifier).set(_session);
+      await pumpEventQueue();
+      expect(clears, 0);
+      c.read(sessionProvider.notifier).expired();
+      await pumpEventQueue();
+      expect(clears, 1);
     });
   });
 
