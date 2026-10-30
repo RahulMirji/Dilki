@@ -572,6 +572,19 @@ void main() {
       expect(await ctrl(c).save(), isNull, reason: 'nothing left to save');
     });
 
+    test('the nickname is compared and sent without the spaces around it', () async {
+      final repo = _ProfileRepo(_me());
+      final c = container(repo);
+      await pumpEventQueue();
+      ctrl(c).setNickname('  Aarav ');
+      expect(ready(c).dirty, isFalse, reason: 'the saved nickname is Aarav');
+      ctrl(c).setNickname('Aarav_K ');
+      expect(await ctrl(c).save(), SaveOutcome.saved);
+      expect(repo.changes, [
+        {'nickname': 'Aarav_K'},
+      ]);
+    });
+
     test('a refused nickname shows on the field; another failure keeps the draft', () async {
       final repo = _ProfileRepo(_me())
         ..updateFailure = const ApiFailure(status: 422, code: MyProfileRepository.nicknameRejected, message: 'no');
@@ -718,6 +731,29 @@ void main() {
       await t.tap(find.text('Discard'));
       await t.pumpAndSettle();
       expect(find.byType(EditProfileScreen), findsNothing);
+    });
+
+    testWidgets('back while a save is in flight does nothing; the save then closes the page', (t) async {
+      final repo = _ProfileRepo(_me());
+      await pump(t, overrides(repo));
+      repo.gate = Completer<void>();
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      await t.tap(save());
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pump();
+      expect(find.text('Discard your changes?'), findsNothing);
+      expect(find.byType(EditProfileScreen), findsOneWidget);
+      repo.gate!.complete();
+      await t.pump();
+      await t.pump();
+      expect(find.text('Profile updated'), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.byType(EditProfileScreen), findsNothing);
+      expect(repo.changes, [
+        {'nickname': 'Aarav_K'},
+      ]);
     });
 
     testWidgets('back without edits leaves at once', (t) async {

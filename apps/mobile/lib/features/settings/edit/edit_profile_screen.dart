@@ -118,6 +118,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Future<void> _back() async {
     _unfocus();
     if (_leaving) return;
+    // A save in flight finishes first: Discard then would close the page and save anyway.
+    final s = ref.read(editProfileControllerProvider);
+    if (s is EditProfileReady && s.saving) return;
     if (await _confirmLeave() && mounted) {
       _leaving = true;
       _close();

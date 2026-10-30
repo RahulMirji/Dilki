@@ -95,9 +95,12 @@ class EditProfileReady extends EditProfileState {
     return a.length != b.length || !a.containsAll(b);
   }
 
+  /// The nickname as it is saved: without the spaces around it.
+  String get _nickname => nickname.trim();
+
   /// The draft differs from what is saved.
   bool get dirty =>
-      nickname != profile.nickname ||
+      _nickname != profile.nickname ||
       stateCode != profile.stateCode ||
       _languagesChanged ||
       photo is EditPhotoReady ||
@@ -116,7 +119,7 @@ class EditProfileReady extends EditProfileState {
       languageCodes.length <= options.languagesMax;
 
   ProfileChange get change => ProfileChange(
-    nickname: nickname == profile.nickname ? null : nickname,
+    nickname: _nickname == profile.nickname ? null : _nickname,
     stateCode: stateCode == profile.stateCode ? null : stateCode,
     languageCodes: _languagesChanged ? languageCodes : null,
     avatar: switch (photo) {
