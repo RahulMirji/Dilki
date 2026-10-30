@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum HelplineKind {
   /// The general emergency number, offered first in the emergency dialog.
@@ -42,7 +45,8 @@ class Helpline {
   String get telUri => 'tel:${number.replaceAll(RegExp('[ -]'), '')}';
 }
 
-/// `GET /safety`: the emergency resources of the account country.
+/// `GET /safety`: the emergency resources of the account country. A helpline row this build
+/// cannot read (a new `kind`, a bad number) is left out, so one row never hides 112.
 class SafetyResources {
   const SafetyResources({required this.region, required this.helplines, this.note});
 
@@ -55,7 +59,7 @@ class SafetyResources {
     final note = j.strOrNull('note')?.trim();
     return SafetyResources(
       region: region,
-      helplines: [for (final (i, h) in raw.indexed) Helpline.fromJson(Json.of(h, '"helplines[$i]"'))],
+      helplines: [for (final (i, h) in raw.indexed) ?_helplineOrNull(h, i)],
       note: note == null || note.isEmpty ? null : note,
     );
   }
@@ -67,6 +71,14 @@ class SafetyResources {
   /// A disclaimer from Legal shown after the 18+ line; absent shows nothing.
   final String? note;
 
+  static Helpline? _helplineOrNull(Object? h, int i) {
+    try {
+      return Helpline.fromJson(Json.of(h, '"helplines[$i]"'));
+    } on ContractFailure {
+      return null;
+    }
+  }
+
   Helpline? get emergency {
     for (final h in helplines) {
       if (h.kind == HelplineKind.emergency) return h;
@@ -77,22 +89,67 @@ class SafetyResources {
 
 abstract interface class SafetyRepository {
   Future<SafetyResources> resources();
+
+  /// The last answer of [resources] on this phone, for when 59 is offline or still loading: the
+  /// emergency number must not depend on a fresh request. Null when there is none.
+  Future<SafetyResources?> saved();
+}
+
+/// The body of the last good `GET /safety`, kept for the session (`frndu.safety.last`: the
+/// account country's numbers, so it goes with the session like the other per-account copies).
+class SafetyCache {
+  SafetyCache(this._prefs);
+
+  static const key = 'frndu.safety.last';
+
+  final Future<SharedPreferences> Function() _prefs;
+
+  Future<Object?> read() async {
+    final saved = (await _prefs()).getString(key);
+    if (saved == null) return null;
+    try {
+      return jsonDecode(saved);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> write(Object? body) async => (await _prefs()).setString(key, jsonEncode(body));
 }
 
 class SafetyRemote implements SafetyRepository {
-  SafetyRemote(this._dio);
+  SafetyRemote(this._dio, [this._cache]);
 
   final Dio _dio;
+  final SafetyCache? _cache;
 
   @override
   Future<SafetyResources> resources() async {
     try {
       final res = await _dio.get<Object?>('/safety');
-      return SafetyResources.fromJson(res.data);
+      final resources = SafetyResources.fromJson(res.data);
+      try {
+        await _cache?.write(res.data);
+      } on Object {
+        // A copy that cannot be saved only costs the offline view.
+      }
+      return resources;
     } on Object catch (e) {
       throw AppFailure.from(e);
     }
   }
+
+  @override
+  Future<SafetyResources?> saved() async {
+    try {
+      final body = await _cache?.read();
+      return body == null ? null : SafetyResources.fromJson(body);
+    } on Object {
+      return null;
+    }
+  }
 }
 
-final safetyRepositoryProvider = Provider<SafetyRepository>((ref) => SafetyRemote(ref.watch(dioProvider)));
+final safetyRepositoryProvider = Provider<SafetyRepository>(
+  (ref) => SafetyRemote(ref.watch(dioProvider), SafetyCache(SharedPreferences.getInstance)),
+);

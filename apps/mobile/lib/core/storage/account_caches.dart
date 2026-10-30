@@ -6,9 +6,10 @@ import 'package:frndu_mobile/core/telemetry/error_reporter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// SharedPreferences key prefixes of the per-account copies kept for the offline views:
-/// 27's chat list (`frndu.chats.<account>`: names and the last message of each chat) and 25's
-/// call history (`frndu.hostcalls.<account>...`). A new per-account cache adds its prefix here.
-const accountCachePrefixes = ['frndu.chats.', 'frndu.hostcalls.'];
+/// 27's chat list (`frndu.chats.<account>`: names and the last message of each chat), 25's
+/// call history (`frndu.hostcalls.<account>...`) and 59's helplines of the account country
+/// (`frndu.safety.last`). A new per-account cache adds its prefix here.
+const accountCachePrefixes = ['frndu.chats.', 'frndu.hostcalls.', 'frndu.safety.'];
 
 /// Deletes every per-account copy, so none outlives the account's session on this phone.
 Future<void> clearAccountCaches(Future<SharedPreferences> Function() prefs) async {

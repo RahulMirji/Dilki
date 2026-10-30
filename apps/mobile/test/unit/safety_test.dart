@@ -20,6 +20,7 @@ import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/frame_harness.dart';
 
@@ -98,6 +99,7 @@ class _FakeSafety implements SafetyRepository {
 
   Object body;
   AppFailure? failure;
+  Object? savedBody;
   var calls = 0;
 
   @override
@@ -106,6 +108,9 @@ class _FakeSafety implements SafetyRepository {
     if (failure != null) throw failure!;
     return SafetyResources.fromJson(body);
   }
+
+  @override
+  Future<SafetyResources?> saved() async => savedBody == null ? null : SafetyResources.fromJson(savedBody);
 }
 
 ProviderContainer _container(_FakeBlocks repo) {
@@ -429,28 +434,51 @@ void main() {
       expect(SafetyResources.fromJson({'region': 'X', 'helplines': <Object>[], 'note': ' '}).note, isNull);
     });
 
-    Map<String, Object?> withLine(Map<String, Object?> line) => {
-      'region': 'India',
-      'helplines': [line],
-    };
     const line = {'kind': 'EMERGENCY', 'label': 'Emergency', 'number': '112'};
     for (final (what, broken) in <(String, Object?)>[
       ('region missing', {..._indiaJson}..remove('region')),
       ('region blank', {..._indiaJson, 'region': ' '}),
       ('helplines missing', {..._indiaJson}..remove('helplines')),
       ('helplines not a list', {..._indiaJson, 'helplines': 'none'}),
-      ('kind unknown', withLine({...line, 'kind': 'POLICE'})),
-      ('kind missing', withLine({...line}..remove('kind'))),
-      ('label blank', withLine({...line, 'label': ''})),
-      ('number missing', withLine({...line}..remove('number'))),
-      ('number not a phone number', withLine({...line, 'number': 'call us'})),
-      ('number a link', withLine({...line, 'number': 'https://x.test'})),
       ('not an object', ['India']),
     ]) {
       test('$what -> ContractFailure', () async {
         await expectLater(SafetyRemote(_dio(_Server(200, broken))).resources(), throwsA(isA<ContractFailure>()));
       });
     }
+
+    // A row this build cannot read is left out: one bad row must never hide 112.
+    for (final (what, bad) in <(String, Map<String, Object?>)>[
+      ('kind unknown', {...line, 'kind': 'POLICE'}),
+      ('kind missing', {...line}..remove('kind')),
+      ('label blank', {...line, 'label': ''}),
+      ('number missing', {...line}..remove('number')),
+      ('number not a phone number', {...line, 'number': 'call us'}),
+      ('number a link', {...line, 'number': 'https://x.test'}),
+    ]) {
+      test('$what: that row is skipped, the emergency number stays', () async {
+        final r = await SafetyRemote(
+          _dio(
+            _Server(200, {
+              'region': 'India',
+              'helplines': [bad, line],
+            }),
+          ),
+        ).resources();
+        expect(r.helplines.single.number, '112');
+        expect(r.emergency!.telUri, 'tel:112');
+      });
+    }
+
+    test('the last good answer is kept and read back', () async {
+      SharedPreferences.setMockInitialValues({});
+      final cache = SafetyCache(SharedPreferences.getInstance);
+      final online = SafetyRemote(_dio(_Server(200, _indiaJson)), cache);
+      expect(await online.saved(), isNull);
+      await online.resources();
+      final offline = SafetyRemote(_dio(_Server(500, {'error': {'code': 'SERVER_ERROR'}})), cache);
+      expect((await offline.saved())!.emergency!.number, '112');
+    });
 
     test('a server error is an ApiFailure', () async {
       await expectLater(
@@ -467,6 +495,19 @@ void main() {
   });
 
   group('SafetyController', () {
+    test('offline with a saved answer shows it, emergency number included', () async {
+      final repo = _FakeSafety()
+        ..failure = const NetworkFailure()
+        ..savedBody = _indiaJson;
+      final c = ProviderContainer(overrides: [safetyRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(c.dispose);
+      c.listen(safetyControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      final s = c.read(safetyControllerProvider) as SafetyLoaded;
+      expect(s.saved, isTrue);
+      expect(s.resources.emergency!.number, '112');
+    });
+
     test('loading -> loaded; offline and other failures told apart; retry recovers', () async {
       final repo = _FakeSafety();
       final c = ProviderContainer(overrides: [safetyRepositoryProvider.overrideWithValue(repo)]);

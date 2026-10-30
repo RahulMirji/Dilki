@@ -21,12 +21,17 @@ class SafetyFailed extends SafetyState {
 }
 
 class SafetyLoaded extends SafetyState {
-  const SafetyLoaded(this.resources);
+  const SafetyLoaded(this.resources, {this.saved = false});
 
   final SafetyResources resources;
+
+  /// The last answer kept on this phone (offline, or the fresh one is still on its way).
+  final bool saved;
 }
 
-/// 59 Safety Center: `GET /safety` for the emergency resources of the account country.
+/// 59 Safety Center: `GET /safety` for the emergency resources of the account country. The last
+/// good answer shows at once and when the request fails, so the emergency number (and the
+/// Emergency dialog's Call) does not wait for, or depend on, the network.
 class SafetyController extends Notifier<SafetyState> {
   int _generation = 0;
 
@@ -38,14 +43,21 @@ class SafetyController extends Notifier<SafetyState> {
 
   Future<void> load() async {
     final generation = ++_generation;
+    final repo = ref.read(safetyRepositoryProvider);
     state = const SafetyLoading();
+    unawaited(
+      repo.saved().then((saved) {
+        if (saved != null && ref.mounted && generation == _generation && state is SafetyLoading) {
+          state = SafetyLoaded(saved, saved: true);
+        }
+      }),
+    );
     SafetyState next;
     try {
-      next = SafetyLoaded(await ref.read(safetyRepositoryProvider).resources());
-    } on NetworkFailure {
-      next = const SafetyFailed(offline: true);
-    } on AppFailure {
-      next = const SafetyFailed(offline: false);
+      next = SafetyLoaded(await repo.resources());
+    } on AppFailure catch (f) {
+      final saved = await repo.saved();
+      next = saved != null ? SafetyLoaded(saved, saved: true) : SafetyFailed(offline: f is NetworkFailure);
     }
     if (!ref.mounted || generation != _generation) return;
     state = next;
