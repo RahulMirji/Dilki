@@ -9,6 +9,7 @@ lives only in the test files; `lib/` never sees it.
 node tool/design/render_frames.mjs --only 01 01.1 02 03   # reference PNGs -> build/parity/expected
 flutter test test/parity                                   # fails when a frame is over the limit
 PARITY_ENFORCE=0 flutter test test/parity                  # record only (calibration)
+PARITY_REQUIRED=1 flutter test                             # also fails when a reference is missing
 ```
 
 Outputs, all under `build/parity/` (git-ignored):
@@ -19,7 +20,9 @@ Outputs, all under `build/parity/` (git-ignored):
 | `diff/<frame>.png` | Red: pixel over the tolerance. Gray: within it (the frame, faded). Light blue: masked |
 | `report.jsonl` | One line per run and frame: `differing_pct`, `mean_delta`, `p99_delta`, `compared` |
 
-A frame without a reference PNG is skipped, not passed. Run the renderer first.
+A frame without a reference PNG is skipped, not passed. Run the renderer first. On a clean
+checkout every parity test skips and `flutter test` still ends "All tests passed!"; run with
+`PARITY_REQUIRED=1` (a merge check, CI) to make a missing reference fail instead.
 
 ## The frozen threshold
 

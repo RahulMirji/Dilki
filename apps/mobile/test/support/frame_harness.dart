@@ -272,7 +272,9 @@ Future<FrameDiff?> compareWithDesign(
 const parityMaxDifferingPct = 1.0;
 
 /// Fails when more than [maxDifferingPct] % of the compared pixels differ (see
-/// test/parity/README.md). `PARITY_ENFORCE=0` records without failing (calibration).
+/// test/parity/README.md). `PARITY_ENFORCE=0` records without failing (calibration). A frame
+/// without a reference PNG is skipped, or fails with `PARITY_REQUIRED=1`, so a run that compared
+/// nothing cannot pass.
 Future<void> expectParity(
   WidgetTester tester,
   String frame, {
@@ -282,6 +284,9 @@ Future<void> expectParity(
 }) async {
   final result = await compareWithDesign(tester, frame, masks: masks, deviceChrome: deviceChrome);
   if (result == null) {
+    if (Platform.environment['PARITY_REQUIRED'] == '1') {
+      fail('no reference PNG for $frame (PARITY_REQUIRED=1): run tool/design/render_frames.mjs first');
+    }
     markTestSkipped('no reference PNG for $frame (run tool/design/render_frames.mjs)');
     return;
   }
