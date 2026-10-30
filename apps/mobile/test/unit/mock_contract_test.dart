@@ -129,13 +129,13 @@ void main() {
 
   test('28 block shows in 41, and 41 unblock lifts it', () async {
     final blocks = BlocksRemote(dio);
-    final before = await blocks.list();
+    final before = (await blocks.list()).items;
     await ConversationRemote(dio).block('H-77');
-    final after = await blocks.list();
+    final after = (await blocks.list()).items;
     expect(after.length, before.length + 1);
     expect(after.first.userId, 'H-77');
     await blocks.unblock('H-77');
-    expect((await blocks.list()).length, before.length);
+    expect((await blocks.list()).items.length, before.length);
   });
 
   test('39 report: target and submit', () async {

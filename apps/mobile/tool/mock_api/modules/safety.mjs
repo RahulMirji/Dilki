@@ -77,7 +77,8 @@ async function listBlocks(ctx) {
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
   const items = current(scenario).map(item);
   if (scenario === 'contract_error' && items.length) delete items[0].display_name;
-  return lib.json(200, { items });
+  // One page: the mock's lists are short. A real server pages with `cursor` (§7.1).
+  return lib.json(200, { items, next_cursor: null });
 }
 
 /** POST /v1/blocks {user_id} (Bearer auth), from 28 and 39: the person joins the top of the list. */
@@ -170,7 +171,7 @@ export async function smoke(t) {
     await t.setState({ blocks_list: 'empty' });
     const res = await t.call('GET', '/v1/blocks', auth);
     assert.equal(res.status, 200);
-    assert.deepEqual(res.json, { items: [] });
+    assert.deepEqual(res.json, { items: [], next_cursor: null });
   });
   await t.check('blocks_list=contract_error -> 200 with the first item missing display_name', async () => {
     await t.setState({ blocks_list: 'contract_error' });

@@ -20,12 +20,23 @@ class BlockedFailed extends BlockedState {
 }
 
 class BlockedLoaded extends BlockedState {
-  const BlockedLoaded({required this.items, this.busy = const {}});
+  const BlockedLoaded({required this.items, this.busy = const {}, this.nextCursor, this.loadingMore = false});
 
   final List<BlockedUser> items;
 
   /// User ids with an unblock on its way.
   final Set<String> busy;
+
+  /// Null on the last page.
+  final String? nextCursor;
+  final bool loadingMore;
+
+  BlockedLoaded copyWith({List<BlockedUser>? items, Set<String>? busy, bool? loadingMore}) => BlockedLoaded(
+    items: items ?? this.items,
+    busy: busy ?? this.busy,
+    nextCursor: nextCursor,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
 }
 
 enum UnblockOutcome {
@@ -37,8 +48,8 @@ enum UnblockOutcome {
   ignored,
 }
 
-/// 41 Blocked Users: `GET /blocks`, and `DELETE /blocks/{id}` after the user confirmed.
-/// A row leaves the list only once the server lifted the block.
+/// 41 Blocked Users: `GET /blocks` a page at a time, and `DELETE /blocks/{id}` after the user
+/// confirmed. A row leaves the list only once the server lifted the block.
 class BlockedController extends Notifier<BlockedState> {
   int _generation = 0;
 
@@ -55,7 +66,8 @@ class BlockedController extends Notifier<BlockedState> {
     state = const BlockedLoading();
     BlockedState next;
     try {
-      next = BlockedLoaded(items: await _repo.list());
+      final page = await _repo.list();
+      next = BlockedLoaded(items: page.items, nextCursor: page.nextCursor);
     } on NetworkFailure {
       next = const BlockedFailed(offline: true);
     } on AppFailure {
@@ -65,11 +77,39 @@ class BlockedController extends Notifier<BlockedState> {
     state = next;
   }
 
+  /// The next page, near the end of the list; a failed page leaves the list as it was, so
+  /// scrolling there again tries again.
+  Future<void> loadMore() async {
+    final s = state;
+    if (s is! BlockedLoaded || s.loadingMore || s.nextCursor == null) return;
+    final generation = _generation;
+    state = s.copyWith(loadingMore: true);
+    BlockedPage? page;
+    try {
+      page = await _repo.list(cursor: s.nextCursor);
+    } on AppFailure {
+      page = null;
+    }
+    if (!ref.mounted || generation != _generation) return;
+    final now = state;
+    if (now is! BlockedLoaded) return;
+    if (page == null) {
+      state = now.copyWith(loadingMore: false);
+      return;
+    }
+    final seen = {for (final u in now.items) u.userId};
+    state = BlockedLoaded(
+      items: [...now.items, ...page.items.where((u) => !seen.contains(u.userId))],
+      busy: now.busy,
+      nextCursor: page.nextCursor,
+    );
+  }
+
   Future<UnblockOutcome> unblock(BlockedUser user) async {
     final before = state;
     if (before is! BlockedLoaded || before.busy.contains(user.userId)) return UnblockOutcome.ignored;
     final generation = _generation;
-    state = BlockedLoaded(items: before.items, busy: {...before.busy, user.userId});
+    state = before.copyWith(busy: {...before.busy, user.userId});
     UnblockOutcome outcome;
     try {
       await _repo.unblock(user.userId);
@@ -85,7 +125,7 @@ class BlockedController extends Notifier<BlockedState> {
     if (!ref.mounted) return outcome;
     final now = state;
     if (generation != _generation || now is! BlockedLoaded) return outcome;
-    state = BlockedLoaded(
+    state = now.copyWith(
       items: outcome == UnblockOutcome.done
           ? [
               for (final u in now.items)

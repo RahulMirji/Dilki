@@ -30,6 +30,7 @@ class BlockedView extends StatelessWidget {
     required this.state,
     required this.onBack,
     required this.onUnblock,
+    this.onNearEnd,
     required this.onRetry,
     this.toast,
   });
@@ -37,6 +38,9 @@ class BlockedView extends StatelessWidget {
   final BlockedState state;
   final VoidCallback onBack;
   final ValueChanged<BlockedUser> onUnblock;
+
+  /// The end of the list is near: the next page of `GET /blocks`.
+  final VoidCallback? onNearEnd;
   final VoidCallback onRetry;
   final BlockedToast? toast;
 
@@ -56,10 +60,12 @@ class BlockedView extends StatelessWidget {
             top: _contentTop,
             child: ClipRect(
               child: switch (state) {
-                BlockedLoaded(:final items, :final busy) when items.isNotEmpty => _List(
+                BlockedLoaded(:final items, :final busy, :final loadingMore) when items.isNotEmpty => _List(
                   items: items,
                   busy: busy,
+                  loadingMore: loadingMore,
                   onUnblock: onUnblock,
+                  onNearEnd: onNearEnd,
                 ),
                 BlockedLoaded() => _centered(
                   // `empty_state(360)`: the disc's top at 320.
@@ -118,17 +124,26 @@ class BlockedView extends StatelessWidget {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.items, required this.busy, required this.onUnblock});
+  const _List({
+    required this.items,
+    required this.busy,
+    required this.loadingMore,
+    required this.onUnblock,
+    required this.onNearEnd,
+  });
 
   final List<BlockedUser> items;
   final Set<String> busy;
+  final bool loadingMore;
   final ValueChanged<BlockedUser> onUnblock;
+  final VoidCallback? onNearEnd;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final date = DateFormat('d MMM y', Localizations.localeOf(context).toLanguageTag());
-    return SingleChildScrollView(
+    final nearEnd = onNearEnd;
+    final list = SingleChildScrollView(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,6 +155,15 @@ class _List extends StatelessWidget {
               busy: busy.contains(user.userId),
               onUnblock: () => onUnblock(user),
             ),
+          if (loadingMore)
+            Semantics(
+              liveRegion: true,
+              label: l.blockedLoading,
+              child: const SizedBox(
+                height: 48,
+                child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+              ),
+            ),
           // `text(24, y + 16, ..., 'notice')` under the last row. The frame's first line is 345 px
           // wide (the generator wraps by an estimate), so the block gets 3 px of the right margin.
           Padding(
@@ -148,6 +172,14 @@ class _List extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (nearEnd == null) return list;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.depth == 0 && n.metrics.maxScrollExtent - n.metrics.pixels < 400) nearEnd();
+        return false;
+      },
+      child: list,
     );
   }
 }

@@ -95,6 +95,7 @@ class _BlockedScreenState extends ConsumerState<BlockedScreen> {
           state: ref.watch(blockedControllerProvider),
           toast: _toast,
           onBack: () => context.canPop() ? context.pop() : context.goScreen('40'),
+          onNearEnd: () => unawaited(ref.read(blockedControllerProvider.notifier).loadMore()),
           onUnblock: (user) => unawaited(_confirm(user)),
           onRetry: () => unawaited(_ctrl.load()),
         ),

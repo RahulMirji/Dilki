@@ -11,7 +11,7 @@ Conversation, so a block made there shows in 41 and Unblock in 28 uses the same 
 
 | Method and path | Auth | Request body | Success response |
 |---|---|---|---|
-| `GET /v1/blocks` | `Authorization: Bearer <any token>` | none | `200 {"items": [block, ...]}`, newest first |
+| `GET /v1/blocks` | `Authorization: Bearer <any token>` | query `cursor` (optional) | `200 {"items": [block, ...], "next_cursor": string or null}`, newest first; the mock answers one page |
 | `POST /v1/blocks` | `Authorization: Bearer <any token>` | `{"user_id": string}` | `201 {"block": {"user_id": string}}`; the person joins the top of the list (follows `blocks_delete`) |
 | `DELETE /v1/blocks/:id` | `Authorization: Bearer <any token>` | none | `204`: the block on user `:id` is lifted |
 | `GET /v1/safety` | `Authorization: Bearer <any token>` | none | `200` with the emergency resources of the account country |
@@ -76,7 +76,7 @@ which seeds the list again.
 | Value | Result | 41 state |
 |---|---|---|
 | `three` | Rohan_K (3 days ago), Vikram (17), Kabir_07 (34). Default | Default |
-| `empty` | `{"items": []}` | Empty |
+| `empty` | `{"items": [], "next_cursor": null}` | Empty |
 | `contract_error` | The first item without `display_name` | Error |
 | `slow` | 3 s, then like `three` | Loading |
 | `drop` | no response | Error (offline copy) |

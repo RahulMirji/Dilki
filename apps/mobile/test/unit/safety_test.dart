@@ -68,13 +68,20 @@ class _FakeBlocks implements BlocksRepository {
   AppFailure? unblockFailure;
   Completer<void>? unblockGate;
   final unblocked = <String>[];
+  final cursors = <String?>[];
   var lists = 0;
 
+  /// Pages after the first, by cursor.
+  final pages = <String, BlockedPage>{};
+  String? firstCursor;
+
   @override
-  Future<List<BlockedUser>> list() async {
+  Future<BlockedPage> list({String? cursor}) async {
     lists++;
+    cursors.add(cursor);
     if (listFailure != null) throw listFailure!;
-    return items;
+    if (cursor != null) return pages[cursor]!;
+    return BlockedPage(items: items, nextCursor: firstCursor);
   }
 
   @override
@@ -133,9 +140,12 @@ void main() {
           {..._rohanJson, 'user_id': 'USR-2043', 'display_name': 'Kabir_07', 'avatar_url': ''},
         ],
       });
-      final items = await BlocksRemote(_dio(server)).list();
+      final page = await BlocksRemote(_dio(server)).list();
+      final items = page.items;
       expect(server.last!.path, '/blocks');
       expect(server.last!.method, 'GET');
+      expect(server.last!.queryParameters, isEmpty);
+      expect(page.nextCursor, isNull);
       expect(items.map((u) => u.displayName), ['Rohan_K', 'Vikram', 'Kabir_07']);
       expect(items[0].avatarUrl, isNull);
       expect(items[1].avatarUrl, 'https://cdn.test/v.jpg');
@@ -144,7 +154,18 @@ void main() {
     });
 
     test('an empty list is a list', () async {
-      expect(await BlocksRemote(_dio(_Server(200, {'items': <Object>[]}))).list(), isEmpty);
+      expect((await BlocksRemote(_dio(_Server(200, {'items': <Object>[]}))).list()).items, isEmpty);
+    });
+
+    test('a cursor pages on; an empty next_cursor is the last page', () async {
+      final server = _Server(200, {
+        'items': [_rohanJson],
+        'next_cursor': 'b2',
+      });
+      expect((await BlocksRemote(_dio(server)).list()).nextCursor, 'b2');
+      final last = _Server(200, {'items': <Object>[], 'next_cursor': ''});
+      expect((await BlocksRemote(_dio(last)).list(cursor: 'b2')).nextCursor, isNull);
+      expect(last.last!.queryParameters, {'cursor': 'b2'});
     });
 
     for (final (what, broken) in [
@@ -196,6 +217,25 @@ void main() {
   });
 
   group('BlockedController', () {
+    test('the next page loads near the end; a failed page keeps the list', () async {
+      final repo = _FakeBlocks([_user('USR-1', 'Rohan_K')])
+        ..firstCursor = 'b2'
+        ..pages['b2'] = BlockedPage(items: [_user('USR-2', 'Vikram'), _user('USR-1', 'Rohan_K')], nextCursor: null);
+      final c = _container(repo);
+      await pumpEventQueue();
+      repo.listFailure = const NetworkFailure();
+      await c.read(blockedControllerProvider.notifier).loadMore();
+      var s = c.read(blockedControllerProvider) as BlockedLoaded;
+      expect((s.items.length, s.loadingMore, s.nextCursor), (1, false, 'b2'));
+      repo.listFailure = null;
+      await c.read(blockedControllerProvider.notifier).loadMore();
+      s = c.read(blockedControllerProvider) as BlockedLoaded;
+      expect(s.items.map((u) => u.userId), ['USR-1', 'USR-2'], reason: 'appended, no duplicate');
+      expect(s.nextCursor, isNull);
+      await c.read(blockedControllerProvider.notifier).loadMore();
+      expect(repo.cursors, [null, 'b2', 'b2'], reason: 'nothing after the last page');
+    });
+
     test('loading -> loaded; empty list is loaded with no items', () async {
       final repo = _FakeBlocks([_user('A', 'Asha')]);
       final c = _container(repo);

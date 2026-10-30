@@ -33,9 +33,18 @@ class BlockedUser {
   final String? avatarUrl;
 }
 
+/// A page of `GET /blocks`; [nextCursor] is null on the last page.
+class BlockedPage {
+  const BlockedPage({required this.items, required this.nextCursor});
+
+  final List<BlockedUser> items;
+  final String? nextCursor;
+}
+
 abstract interface class BlocksRepository {
-  /// Everyone the user blocked, newest first (the server's order).
-  Future<List<BlockedUser>> list();
+  /// The people the user blocked, newest first (the server's order), a cursor page at a time
+  /// (`architecture.md` §7.1).
+  Future<BlockedPage> list({String? cursor});
 
   /// Lifts the block on [userId].
   Future<void> unblock(String userId);
@@ -55,11 +64,16 @@ class BlocksRemote implements BlocksRepository {
   }
 
   @override
-  Future<List<BlockedUser>> list() => _call(() async {
-    final res = await _dio.get<Object?>('/blocks');
-    final raw = Json.of(res.data).raw['items'];
+  Future<BlockedPage> list({String? cursor}) => _call(() async {
+    final res = await _dio.get<Object?>('/blocks', queryParameters: {'cursor': ?cursor});
+    final j = Json.of(res.data);
+    final raw = j.raw['items'];
     if (raw is! List) throw const ContractFailure('"items" must be a list');
-    return [for (final (i, b) in raw.indexed) BlockedUser.fromJson(Json.of(b, '"items[$i]"'))];
+    final next = j.strOrNull('next_cursor');
+    return BlockedPage(
+      items: [for (final (i, b) in raw.indexed) BlockedUser.fromJson(Json.of(b, '"items[$i]"'))],
+      nextCursor: next == null || next.isEmpty ? null : next,
+    );
   });
 
   @override
