@@ -161,9 +161,15 @@ class UploadsApi {
   });
 }
 
+/// The server was still checking the upload when [Uploader] stopped polling. An
+/// [UnexpectedFailure], so callers that only show a generic error need nothing new.
+class UploadStillProcessing extends UnexpectedFailure {
+  const UploadStillProcessing() : super('upload still processing after the last poll');
+}
+
 /// Runs a whole upload: sign, send the bytes, complete, then poll while the server is still
 /// processing. Returns the final [UploadStatus] (ready or rejected); throws an [AppFailure] for
-/// anything else, including a server that never finishes.
+/// anything else, including a server that never finishes ([UploadStillProcessing]).
 class Uploader {
   Uploader(this._api, {Future<void> Function(Duration)? wait}) : _wait = wait ?? Future<void>.delayed;
 
@@ -195,7 +201,7 @@ class Uploader {
       status = await _api.status(ticket.uploadId);
     }
     if (status.state != UploadState.processing) return status;
-    throw const UnexpectedFailure('upload still processing after the last poll');
+    throw const UploadStillProcessing();
   }
 }
 

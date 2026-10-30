@@ -6590,10 +6590,10 @@ abstract class AppLocalizations {
   /// **'We couldn\'t continue. Try again.'**
   String get kycActionFailed;
 
-  /// 51: toast when the document camera is not available
+  /// 51: toast when the camera does not open for the document photo (no permission or no camera)
   ///
   /// In en, this message translates to:
-  /// **'Document upload isn\'t available yet. Contact support.'**
+  /// **'We couldn\'t open the camera. Allow camera access in Settings, then try again.'**
   String get kycDocumentUnavailable;
 
   /// 51: offline banner
@@ -8335,6 +8335,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications on'**
   String get chatConvUnmuted;
+
+  /// 51: toast when the scan refused the document photo, or had not finished checking it
+  ///
+  /// In en, this message translates to:
+  /// **'That photo didn\'t go through. Retake it in good light, with the whole card in view.'**
+  String get kycDocumentRetake;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

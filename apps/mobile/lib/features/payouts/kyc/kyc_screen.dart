@@ -53,6 +53,8 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         await _open('33', params: const {'from': '51'});
       case KycActFailed():
         _toast(l.kycActionFailed);
+      case KycDocumentRetake():
+        _toast(l.kycDocumentRetake);
       case KycDocumentUnavailable():
         _toast(l.kycDocumentUnavailable);
       case KycStale() || KycDocumentSent() || KycNothing():

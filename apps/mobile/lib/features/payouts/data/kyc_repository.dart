@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
@@ -199,15 +201,39 @@ class KycRemote implements KycRepository {
 
 final kycRepositoryProvider = Provider<KycRepository>((ref) => KycRemote(ref.watch(dioProvider)));
 
+/// What happened to a document photo.
+enum KycDocumentOutcome {
+  /// Uploaded and sent with `POST /host/kyc/documents`.
+  sent,
+
+  /// The host closed the camera; nothing was sent.
+  cancelled,
+
+  /// The scan refused the photo, or was still checking it when polling stopped: the host takes
+  /// it again. Nothing was sent.
+  retake,
+}
+
+/// The camera did not open: no permission, no camera, or no camera plugin on this build.
+class KycCameraUnavailable implements Exception {
+  const KycCameraUnavailable(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'KycCameraUnavailable($cause)';
+}
+
 /// Captures and uploads an identity document (rejections for an unclear document). Tests fake it.
 abstract interface class KycDocuments {
-  /// Captures a document and uploads it. Returns false when the host cancels.
-  Future<bool> captureAndUpload();
+  /// Captures a document and uploads it. Throws [KycCameraUnavailable] when the camera does not
+  /// open, and an [AppFailure] when the upload or the API call fails.
+  Future<KycDocumentOutcome> captureAndUpload();
 }
 
 /// Photographs the document with the back camera, uploads it (purpose `KYC_DOCUMENT`) and sends
-/// it with `POST /host/kyc/documents`. An upload the scan rejected is an [UnexpectedFailure], which
-/// 51 shows as its document toast; network and API errors keep their own failure.
+/// it with `POST /host/kyc/documents`. A photo the scan refused, or one it had not finished
+/// checking, is [KycDocumentOutcome.retake]; network and API errors keep their own failure.
 class CameraKycDocuments implements KycDocuments {
   CameraKycDocuments({required this.picker, required this.uploader, required this.dio});
 
@@ -219,18 +245,25 @@ class CameraKycDocuments implements KycDocuments {
   static const maxDimension = 2000;
 
   @override
-  Future<bool> captureAndUpload() async {
-    final bytes = await picker.pick(PhotoSource.camera, maxDimension: maxDimension, rearCamera: true);
-    if (bytes == null) return false;
+  Future<KycDocumentOutcome> captureAndUpload() async {
+    final Uint8List? bytes;
+    try {
+      bytes = await picker.pick(PhotoSource.camera, maxDimension: maxDimension, rearCamera: true);
+    } on Object catch (e) {
+      throw KycCameraUnavailable(e);
+    }
+    if (bytes == null) return KycDocumentOutcome.cancelled;
     try {
       final upload = await uploader.upload(
         purpose: UploadPurpose.kycDocument,
         bytes: bytes,
         contentType: UploadMediaType.jpeg,
       );
-      if (upload.state != UploadState.ready) throw const UnexpectedFailure('the document upload was not accepted');
+      if (upload.state != UploadState.ready) return KycDocumentOutcome.retake;
       await dio.post<Object?>('/host/kyc/documents', data: {'upload_id': upload.uploadId});
-      return true;
+      return KycDocumentOutcome.sent;
+    } on UploadStillProcessing {
+      return KycDocumentOutcome.retake;
     } on AppFailure {
       rethrow;
     } on Object catch (e) {

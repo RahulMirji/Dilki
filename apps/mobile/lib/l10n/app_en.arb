@@ -5105,9 +5105,9 @@
   "@kycActionFailed": {
     "description": "51: toast when starting or resubmitting fails"
   },
-  "kycDocumentUnavailable": "Document upload isn't available yet. Contact support.",
+  "kycDocumentUnavailable": "We couldn't open the camera. Allow camera access in Settings, then try again.",
   "@kycDocumentUnavailable": {
-    "description": "51: toast when the document camera is not available"
+    "description": "51: toast when the camera does not open for the document photo (no permission or no camera)"
   },
   "kycOffline": "You're offline. Check your connection and try again.",
   "@kycOffline": {
@@ -6510,5 +6510,9 @@
   "chatConvUnmuted": "Notifications on",
   "@chatConvUnmuted": {
     "description": "28 toast after Unmute (the opposite of chatConvMuted)."
+  },
+  "kycDocumentRetake": "That photo didn't go through. Retake it in good light, with the whole card in view.",
+  "@kycDocumentRetake": {
+    "description": "51: toast when the scan refused the document photo, or had not finished checking it"
   }
 }

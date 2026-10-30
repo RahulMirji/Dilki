@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
@@ -24,6 +25,7 @@ import 'package:frndu_mobile/features/payouts/wallet/host_wallet_screen.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
 import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/data/uploads_api.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/frame_harness.dart';
@@ -200,11 +202,46 @@ class _FakeKyc implements KycRepository {
 
 class _FakeDocuments implements KycDocuments {
   var calls = 0;
+  KycDocumentOutcome outcome = KycDocumentOutcome.sent;
+  Exception? error;
 
   @override
-  Future<bool> captureAndUpload() async {
+  Future<KycDocumentOutcome> captureAndUpload() async {
     calls++;
-    return true;
+    if (error != null) throw error!;
+    return outcome;
+  }
+}
+
+/// The camera plugin answering with an error (permission denied).
+class _ThrowingPicker implements PhotoPicker {
+  @override
+  Future<Uint8List?> pick(PhotoSource source, {required int maxDimension, bool rearCamera = false}) async =>
+      throw PlatformException(code: 'camera_access_denied');
+}
+
+class _DocPhoto implements PhotoPicker {
+  @override
+  Future<Uint8List?> pick(PhotoSource source, {required int maxDimension, bool rearCamera = false}) async =>
+      Uint8List.fromList([0xff, 0xd8, 0xff, 0xd9]);
+}
+
+/// An upload that fails with [failure]: by default, the scan still running after the last poll.
+class _StuckUploader extends Uploader {
+  _StuckUploader([this.failure = const UploadStillProcessing()]) : super(UploadsApi(Dio(), Dio()));
+
+  final AppFailure failure;
+  var calls = 0;
+
+  @override
+  Future<UploadStatus> upload({
+    required UploadPurpose purpose,
+    required Uint8List bytes,
+    required String contentType,
+    ValueChanged<double>? onProgress,
+  }) async {
+    calls++;
+    throw failure;
   }
 }
 
@@ -842,17 +879,47 @@ void main() {
       expect(repo.loads, before + 1);
     });
 
-    test('an unclear document uses the document capture; unavailable is reported', () async {
+    test('an unclear document uses the document capture; each outcome has its own result', () async {
       final docs = _FakeDocuments();
       final repo = _FakeKyc(_kycInfo(KycStatus.rejected, reason: KycReason.documentUnclear));
       final c = _kycContainer(repo, documents: docs);
       await pumpEventQueue();
-      expect(await c.read(kycControllerProvider.notifier).act(), isA<KycDocumentSent>());
-      expect([docs.calls, repo.acts.length], [1, 0]);
+      final ctrl = c.read(kycControllerProvider.notifier);
+      final loads = repo.loads;
+      expect(await ctrl.act(), isA<KycDocumentSent>());
+      expect([docs.calls, repo.acts.length, repo.loads], [1, 0, loads + 1]);
 
-      final c2 = _kycContainer(_FakeKyc(_kycInfo(KycStatus.rejected, reason: KycReason.documentUnclear)));
-      await pumpEventQueue();
-      expect(await c2.read(kycControllerProvider.notifier).act(), isA<KycDocumentUnavailable>());
+      // A refused photo asks for another one; the camera not opening has its own toast.
+      docs.outcome = KycDocumentOutcome.retake;
+      expect(await ctrl.act(), isA<KycDocumentRetake>());
+      docs.outcome = KycDocumentOutcome.cancelled;
+      expect(await ctrl.act(), isA<KycNothing>());
+      docs.error = KycCameraUnavailable(PlatformException(code: 'camera_access_denied'));
+      expect(await ctrl.act(), isA<KycDocumentUnavailable>());
+      // Anything else is the generic failure, never the camera toast.
+      docs.error = const UnexpectedFailure('boom');
+      expect(await ctrl.act(), isA<KycActFailed>());
+      expect(c.read(kycControllerProvider), isA<KycLoaded>().having((s) => s.acting, 'acting', isFalse));
+      expect(repo.acts, isEmpty);
+    });
+
+    test('the camera capture: a camera error is unavailable; a scan that never ends is a retake', () async {
+      CameraKycDocuments capture(PhotoPicker picker, Uploader uploader) =>
+          CameraKycDocuments(picker: picker, uploader: uploader, dio: Dio());
+      final idle = _StuckUploader();
+      await expectLater(
+        capture(_ThrowingPicker(), idle).captureAndUpload(),
+        throwsA(isA<KycCameraUnavailable>().having((e) => e.cause, 'cause', isA<PlatformException>())),
+      );
+      expect(idle.calls, 0);
+      final stuck = _StuckUploader();
+      expect(await capture(_DocPhoto(), stuck).captureAndUpload(), KycDocumentOutcome.retake);
+      expect(stuck.calls, 1);
+      // Network and API failures keep their own failure.
+      await expectLater(
+        capture(_DocPhoto(), _StuckUploader(const NetworkFailure())).captureAndUpload(),
+        throwsA(isA<NetworkFailure>()),
+      );
     });
 
     test('a failed refresh keeps the status; in review has nothing to do', () async {

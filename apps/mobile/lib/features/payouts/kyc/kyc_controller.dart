@@ -81,7 +81,12 @@ class KycActFailed extends KycActResult {
   final AppFailure failure;
 }
 
-/// The document camera is not available on this build.
+/// The scan refused the document photo, or had not finished checking it: take it again.
+class KycDocumentRetake extends KycActResult {
+  const KycDocumentRetake();
+}
+
+/// The camera did not open for the document photo (no permission or no camera).
 class KycDocumentUnavailable extends KycActResult {
   const KycDocumentUnavailable();
 }
@@ -125,20 +130,24 @@ class KycController extends Notifier<KycState> {
     state = KycLoaded(s.info, acting: true);
     try {
       if (cta == KycCta.resubmit && kycNeedsDocument(s.info)) {
-        final sent = await ref.read(kycDocumentsProvider).captureAndUpload();
-        if (!sent) {
-          if (ref.mounted) state = KycLoaded(s.info);
-          return const KycNothing();
+        final outcome = await ref.read(kycDocumentsProvider).captureAndUpload();
+        if (ref.mounted) state = KycLoaded(s.info);
+        switch (outcome) {
+          case KycDocumentOutcome.cancelled:
+            return const KycNothing();
+          case KycDocumentOutcome.retake:
+            return const KycDocumentRetake();
+          case KycDocumentOutcome.sent:
+            if (ref.mounted) await refresh();
+            return const KycDocumentSent();
         }
-        if (ref.mounted) {
-          state = KycLoaded(s.info);
-          await refresh();
-        }
-        return const KycDocumentSent();
       }
       await ref.read(kycRepositoryProvider).act(cta == KycCta.start ? KycAction.start : KycAction.resubmit);
       if (ref.mounted) state = KycLoaded(s.info);
       return const KycOpenPayout();
+    } on KycCameraUnavailable {
+      if (ref.mounted) state = KycLoaded(s.info);
+      return const KycDocumentUnavailable();
     } on Object catch (e) {
       final failure = AppFailure.from(e);
       if (!ref.mounted) return KycActFailed(failure);
@@ -146,9 +155,6 @@ class KycController extends Notifier<KycState> {
       if (failure is ApiFailure && kycStaleCodes.contains(failure.code)) {
         await refresh();
         return const KycStale();
-      }
-      if (cta == KycCta.resubmit && kycNeedsDocument(s.info) && failure is UnexpectedFailure) {
-        return const KycDocumentUnavailable();
       }
       return KycActFailed(failure);
     }

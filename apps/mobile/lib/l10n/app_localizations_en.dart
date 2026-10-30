@@ -3608,7 +3608,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kycActionFailed => 'We couldn\'t continue. Try again.';
 
   @override
-  String get kycDocumentUnavailable => 'Document upload isn\'t available yet. Contact support.';
+  String get kycDocumentUnavailable => 'We couldn\'t open the camera. Allow camera access in Settings, then try again.';
 
   @override
   String get kycOffline => 'You\'re offline. Check your connection and try again.';
@@ -4586,4 +4586,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatConvUnmuted => 'Notifications on';
+
+  @override
+  String get kycDocumentRetake =>
+      'That photo didn\'t go through. Retake it in good light, with the whole card in view.';
 }

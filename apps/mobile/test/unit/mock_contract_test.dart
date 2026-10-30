@@ -214,27 +214,36 @@ void main() {
     // The scan takes 1.2 s; poll quickly so the test stays short.
     Uploader uploader() =>
         Uploader(UploadsApi(dio, Dio()), wait: (_) => Future<void>.delayed(const Duration(milliseconds: 300)));
+    kyc51.CameraKycDocuments capture(PhotoPicker picker) =>
+        kyc51.CameraKycDocuments(picker: picker, uploader: uploader(), dio: dio);
+    // A photo the scan refuses (not the JPEG it was signed as) asks for another; KYC is unchanged.
+    expect(await capture(_OnePhoto(bytes: _png)).captureAndUpload(), kyc51.KycDocumentOutcome.retake);
+    expect((await kyc.status()).status, kyc51.KycStatus.rejected);
     final picker = _OnePhoto();
-    expect(await kyc51.CameraKycDocuments(picker: picker, uploader: uploader(), dio: dio).captureAndUpload(), isTrue);
+    expect(await capture(picker).captureAndUpload(), kyc51.KycDocumentOutcome.sent);
     expect(picker.rear, isTrue);
     expect((await kyc.status()).status, kyc51.KycStatus.inReview);
     // The host closed the camera: nothing is sent.
-    final cancelled = kyc51.CameraKycDocuments(picker: _OnePhoto(cancel: true), uploader: uploader(), dio: dio);
-    expect(await cancelled.captureAndUpload(), isFalse);
+    expect(await capture(_OnePhoto(cancel: true)).captureAndUpload(), kyc51.KycDocumentOutcome.cancelled);
   });
 }
 
-/// One small JPEG from the "camera", or a cancel.
+/// The first bytes of a PNG, which the mock's scan refuses as an image/jpeg.
+final _png = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+
+/// One small JPEG (or [bytes]) from the "camera", or a cancel.
 class _OnePhoto implements PhotoPicker {
-  _OnePhoto({this.cancel = false});
+  _OnePhoto({this.cancel = false, this.bytes});
 
   final bool cancel;
+  final Uint8List? bytes;
   bool rear = false;
 
   @override
   Future<Uint8List?> pick(PhotoSource source, {required int maxDimension, bool rearCamera = false}) async {
     rear = rearCamera;
     if (cancel) return null;
-    return Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
+    return bytes ??
+        Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
   }
 }
