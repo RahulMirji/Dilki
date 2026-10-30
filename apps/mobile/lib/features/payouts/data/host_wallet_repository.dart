@@ -4,6 +4,7 @@ import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
+import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
 /// `GET /v1/host/wallet`: what 32 Host Earnings Wallet shows. Amounts are diamonds.
 class HostWallet {
@@ -39,7 +40,7 @@ class HostWallet {
       pending: nonNegative('pending'),
       commissionPercent: commission,
       minWithdrawal: minimum,
-      fiatEstimate: fiat == null ? null : FiatAmount.fromJson(fiat),
+      fiatEstimate: fiat == null ? null : Money.fromJson(fiat),
       kycStatus: WalletKycStatus.parse(j.str('kyc_status')),
       payoutMethod: method == null ? null : PayoutMethodSummary.fromJson(method),
     );
@@ -59,7 +60,7 @@ class HostWallet {
   final int minWithdrawal;
 
   /// What [available] is worth in money; null while the server has no rate.
-  final FiatAmount? fiatEstimate;
+  final Money? fiatEstimate;
   final WalletKycStatus kycStatus;
 
   /// Null until the host sets one up (33).

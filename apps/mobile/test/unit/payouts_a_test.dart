@@ -22,6 +22,7 @@ import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_screen.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
+import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
@@ -75,7 +76,7 @@ HostWallet _wallet({
   pending: 5000,
   commissionPercent: 30,
   minWithdrawal: 5000,
-  fiatEstimate: const FiatAmount(amountMinor: 8680, currency: 'USD'),
+  fiatEstimate: const Money(amountMinor: 8680, currency: 'USD'),
   kycStatus: kyc,
   payoutMethod: method,
 );

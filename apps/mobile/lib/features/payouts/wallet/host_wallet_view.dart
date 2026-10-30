@@ -4,6 +4,7 @@ import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
 import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
+import 'package:frndu_mobile/features/payouts/withdraw/payout_format.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
@@ -303,7 +304,7 @@ class _HeroCard extends StatelessWidget {
                     style: _estimate,
                     child: FText(
                       l.hostWalletEstimate(
-                        NumberFormat.simpleCurrency(locale: locale, name: fiat.currency).format(fiat.amountMinor / 100),
+                        formatPayoutMoney(fiat, locale),
                       ),
                       style: _estimate,
                       color: AppColors.white,

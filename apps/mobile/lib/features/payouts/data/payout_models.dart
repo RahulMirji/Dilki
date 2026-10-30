@@ -1,24 +1,6 @@
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
 
-/// A fiat amount in minor units (cents for USD, paise for INR).
-class FiatAmount {
-  const FiatAmount({required this.amountMinor, required this.currency});
-
-  factory FiatAmount.fromJson(Json j) {
-    final amount = j.integer('amount_minor');
-    if (amount < 0) throw const ContractFailure('"amount_minor" must not be negative');
-    final currency = j.str('currency');
-    if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
-      throw ContractFailure('"currency" must be an ISO 4217 code, got $currency');
-    }
-    return FiatAmount(amountMinor: amount, currency: currency);
-  }
-
-  final int amountMinor;
-  final String currency;
-}
-
 /// Where a host's money is sent.
 enum PayoutMethodType {
   upi('UPI'),

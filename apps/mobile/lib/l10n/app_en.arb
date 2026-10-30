@@ -6494,5 +6494,17 @@
   "chatListNoConversation": "You don't have a chat with this person yet.",
   "@chatListNoConversation": {
     "description": "27 toast when 18's Message names a person the host has no conversation with."
+  },
+  "withdrawDestOther": "{type} {account}",
+  "@withdrawDestOther": {
+    "description": "34 destination of a payout method other than UPI or bank: the type as 32 names it, then the masked account.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -12,7 +12,9 @@ class Money {
     final amount = j.integer('amount_minor');
     if (amount < 0) throw const ContractFailure('"amount_minor" must not be negative');
     final currency = j.str('currency');
-    if (currency.length != 3) throw ContractFailure('"currency" must be an ISO 4217 code, got $currency');
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
+      throw ContractFailure('"currency" must be an ISO 4217 code, got $currency');
+    }
     return Money(amountMinor: amount, currency: currency);
   }
 

@@ -3,35 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
+import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart' show KycStatus;
+import 'package:frndu_mobile/features/payouts/data/payout_models.dart' show PayoutMethodType;
 import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
-/// `status` of `GET /host/kyc` (the 51 KYC contract). Only [verified] opens 34.
-enum KycStatus {
-  notStarted('NOT_STARTED'),
-  inReview('IN_REVIEW'),
-  manualReview('MANUAL_REVIEW'),
-  rejected('REJECTED'),
-  verified('VERIFIED');
-
-  const KycStatus(this.wire);
-
-  final String wire;
-
-  static KycStatus parse(String v) =>
-      values.firstWhere((s) => s.wire == v, orElse: () => throw ContractFailure('KYC "status" is unknown: $v'));
-}
-
-enum PayoutMethodType {
-  upi('UPI'),
-  bank('BANK');
-
-  const PayoutMethodType(this.wire);
-
-  final String wire;
-
-  static PayoutMethodType parse(String v) =>
-      values.firstWhere((t) => t.wire == v, orElse: () => throw ContractFailure('"method_type" is unknown: $v'));
-}
+// One KycStatus (51's `GET /host/kyc`, which 34 reads too) and one PayoutMethodType for every
+// payouts screen.
+export 'package:frndu_mobile/features/payouts/data/kyc_repository.dart' show KycStatus;
+export 'package:frndu_mobile/features/payouts/data/payout_models.dart' show PayoutMethodType;
 
 /// Where the payout goes: the method and the account as the server masks it (`••• 1234`).
 class PayoutDestination {

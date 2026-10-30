@@ -8323,6 +8323,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You don\'t have a chat with this person yet.'**
   String get chatListNoConversation;
+
+  /// 34 destination of a payout method other than UPI or bank: the type as 32 names it, then the masked account.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} {account}'**
+  String withdrawDestOther(String type, String account);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -4578,4 +4578,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatListNoConversation => 'You don\'t have a chat with this person yet.';
+
+  @override
+  String withdrawDestOther(String type, String account) {
+    return '$type $account';
+  }
 }

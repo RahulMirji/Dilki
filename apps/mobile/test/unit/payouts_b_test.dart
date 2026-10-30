@@ -300,8 +300,13 @@ void main() {
         throwsA(isA<ContractFailure>()),
       );
       expect(
-        () => PayoutDestination.fromJson(Json.of({'method_type': 'PAYPAL', 'masked_account': 'x'})),
+        () => PayoutDestination.fromJson(Json.of({'method_type': 'CASH', 'masked_account': 'x'})),
         throwsA(isA<ContractFailure>()),
+      );
+      // One PayoutMethodType for every payouts screen: a saved PayPal method no longer breaks 34.
+      expect(
+        PayoutDestination.fromJson(Json.of({'method_type': 'PAYPAL', 'masked_account': '••• 7'})).type,
+        PayoutMethodType.paypal,
       );
     });
 

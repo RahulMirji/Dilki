@@ -13,10 +13,12 @@ String formatPayoutMoney(Money money, String locale) {
   return format.format(money.amountMinor / math.pow(10, digits));
 }
 
-/// "UPI ••• 1234" or "Bank ••• 4521".
+/// "UPI ••• 1234" or "Bank ••• 4521" (the other types as 32 names them).
 String payoutDestinationLabel(AppLocalizations l, PayoutDestination d) => switch (d.type) {
   PayoutMethodType.upi => l.withdrawDestUpi(d.maskedAccount),
   PayoutMethodType.bank => l.withdrawDestBank(d.maskedAccount),
+  PayoutMethodType.paypal => l.withdrawDestOther(l.hostWalletTypePaypal, d.maskedAccount),
+  PayoutMethodType.localWallet => l.withdrawDestOther(l.hostWalletTypeLocalWallet, d.maskedAccount),
 };
 
 /// Keeps digits only (at most [maxDigits]) and groups them as the locale does (`10,000`), with the
