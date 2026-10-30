@@ -425,6 +425,45 @@ Future<Uint8List> cropSquareJpeg(
 Uint8List _encodeJob(({Uint8List rgba, int width, int height, int quality}) job) =>
     encodeJpeg(job.rgba, job.width, job.height, quality: job.quality);
 
+/// Re-encodes a picked picture (a PNG screenshot, a HEIC photo...) as a baseline JPEG at most
+/// [maxDimension] px on its longer side and at most [maxBytes], drawn on white so transparent
+/// pixels do not turn black. Metadata-free, like [cropSquareJpeg]. Upload purposes that take
+/// `image/jpeg` need it: the picker hands back PNG as PNG. Throws when the bytes are not a
+/// picture or no quality fits.
+Future<Uint8List> reencodeJpeg(Uint8List bytes, {required int maxDimension, required int maxBytes}) async {
+  final image = await decodePhoto(bytes);
+  try {
+    final longer = math.max(image.width, image.height);
+    final scale = longer <= maxDimension ? 1.0 : maxDimension / longer;
+    final w = math.max(1, (image.width * scale).round());
+    final h = math.max(1, (image.height * scale).round());
+    final target = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..drawRect(target, Paint()..color = AppColors.white)
+      ..drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        target,
+        Paint()..filterQuality = FilterQuality.high,
+      );
+    final picture = recorder.endRecording();
+    final scaled = await picture.toImage(w, h);
+    picture.dispose();
+    final data = await scaled.toByteData(format: ui.ImageByteFormat.rawRgba);
+    scaled.dispose();
+    if (data == null) throw const UnexpectedFailure('the picture could not be read back');
+    final rgba = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    for (final quality in _jpegQualities) {
+      final jpeg = await compute(_encodeJob, (rgba: rgba, width: w, height: h, quality: quality));
+      if (jpeg.length <= maxBytes) return jpeg;
+    }
+    throw const UnexpectedFailure('the picture does not fit the size limit');
+  } finally {
+    image.dispose();
+  }
+}
+
 /// Encodes [rgba] ([width] x [height] x 4 bytes, alpha ignored) as a baseline JPEG: JFIF, YCbCr
 /// without subsampling, the standard tables of ITU-T T.81 Annex K scaled for [quality] (1 to 100).
 /// After the public-domain JPEG encoder of Adobe's as3corelib (ported to JavaScript as jpeg-js).

@@ -305,59 +305,76 @@ class _ScreenshotTile extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.memory(bytes, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true),
-              ),
-              Positioned(
-                right: -14,
-                top: -14,
-                child: Semantics(
-                  button: true,
-                  label: l.reportRemoveScreenshot,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: enabled ? onRemove : null,
-                    child: SizedBox.square(
-                      dimension: 44,
-                      child: Center(
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
-                          alignment: Alignment.center,
-                          child: const LucideIcon(LucideGlyph.x, size: 14, color: AppColors.white),
-                        ),
-                      ),
-                    ),
-                  ),
+                child: Image.memory(
+                  bytes,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  // A 64 px tile: no need to decode the whole screenshot.
+                  cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
                 ),
               ),
+              _removeButton(l),
             ],
           ),
         ),
       ),
-      ShotNone() || ShotFailed() => Padding(
+      // A failed one keeps the add tile (pick another) and can be removed, as its message says.
+      ShotFailed() => Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: Semantics(
-          button: true,
-          label: l.reportAddScreenshot,
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: enabled ? onPick : null,
-            child: const CustomPaint(
-              painter: _DashedTilePainter(),
-              child: SizedBox.square(
-                dimension: size,
-                child: Center(child: LucideIcon(LucideGlyph.imagePlus, color: AppColors.blue)),
-              ),
+        child: SizedBox.square(
+          dimension: size,
+          child: Stack(clipBehavior: Clip.none, children: [_addTile(l), _removeButton(l)]),
+        ),
+      ),
+      ShotNone() => Padding(padding: const EdgeInsets.only(bottom: 16), child: _addTile(l)),
+    };
+    return Align(alignment: Alignment.centerLeft, child: tile);
+  }
+
+  Widget _addTile(AppLocalizations l) => Semantics(
+    button: true,
+    label: l.reportAddScreenshot,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: enabled ? onPick : null,
+      child: const CustomPaint(
+        painter: _DashedTilePainter(),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(child: LucideIcon(LucideGlyph.imagePlus, color: AppColors.blue)),
+        ),
+      ),
+    ),
+  );
+
+  Widget _removeButton(AppLocalizations l) => Positioned(
+    right: -14,
+    top: -14,
+    child: Semantics(
+      button: true,
+      label: l.reportRemoveScreenshot,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? onRemove : null,
+        child: SizedBox.square(
+          dimension: 44,
+          child: Center(
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: const LucideIcon(LucideGlyph.x, size: 14, color: AppColors.white),
             ),
           ),
         ),
       ),
-    };
-    return Align(alignment: Alignment.centerLeft, child: tile);
-  }
+    ),
+  );
 }
 
 /// White, radius 12, a 1 px Border stroke dashed 4 on 4 (centred on the 0.5 px inset edge).

@@ -4,7 +4,7 @@
 
 Draft contract for reporting a person (`architecture.md` §7.3, PRD safety). A report always blocks
 the person as well: the server creates the block, the app does not call a separate block endpoint.
-The optional screenshot is uploaded first through `uploads.md` with purpose `REPORT_SCREENSHOT`;
+The optional screenshot is uploaded first through `uploads.md` with purpose `REPORT_EVIDENCE`;
 its `upload_id` goes into `evidence_asset_ids`.
 
 39 opens from 16 (profile overflow: Report and Block), 19/20 (in-call shield), 23 (call ended),

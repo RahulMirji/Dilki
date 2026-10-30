@@ -7,6 +7,7 @@ import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
 import 'package:frndu_mobile/shared/data/uploads_api.dart';
+import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
 import 'package:uuid/uuid.dart';
 
 /// Who the report is about. Exclusive cases.
@@ -79,8 +80,13 @@ class ReportState {
   /// Set once [phase] is [ReportPhase.done].
   final String? caseId;
 
+  /// A failed screenshot holds Submit until it is removed or replaced (its message says so); an
+  /// upload still running is waited for by [ReportController.submit].
   bool get canSubmit =>
-      target is TargetLoaded && reason != null && (phase == ReportPhase.form || phase == ReportPhase.failed);
+      target is TargetLoaded &&
+      reason != null &&
+      shot is! ShotFailed &&
+      (phase == ReportPhase.form || phase == ReportPhase.failed);
 
   ReportState copyWith({
     ReportTargetBody? target,
@@ -97,8 +103,19 @@ class ReportState {
   );
 }
 
+/// Turns a picked screenshot into the bytes that are uploaded as `image/jpeg`: the picker hands
+/// PNG back as PNG (every iOS screenshot), which a server that checks magic bytes refuses
+/// (`architecture.md` §9.2, §14). Tests replace it.
+final reportEvidenceEncoderProvider = Provider<Future<Uint8List> Function(Uint8List bytes)>(
+  (ref) => (bytes) => reencodeJpeg(
+    bytes,
+    maxDimension: ReportController.screenshotMaxDimension,
+    maxBytes: ReportController.evidenceMaxBytes,
+  ),
+);
+
 /// 39 Report Sheet: loads the person of `GET /reports/target`, uploads the optional screenshot
-/// (purpose `REPORT_SCREENSHOT`) and files `POST /reports`, which also blocks the person.
+/// (purpose `REPORT_EVIDENCE`, as a JPEG) and files `POST /reports`, which also blocks the person.
 class ReportController extends Notifier<ReportState> {
   ReportController(this.subject);
 
@@ -106,6 +123,9 @@ class ReportController extends Notifier<ReportState> {
 
   /// The longest side of the screenshot sent; enough to read a chat or a call frame.
   static const screenshotMaxDimension = 2048;
+
+  /// `report_evidence` limit of `architecture.md` §11.2.
+  static const evidenceMaxBytes = 5 * 1024 * 1024;
 
   /// Bumped when a screenshot is picked or removed; progress of an older upload is dropped.
   int _shotGeneration = 0;
@@ -160,13 +180,22 @@ class ReportController extends Notifier<ReportState> {
 
   Future<void> _send(Uint8List bytes, int generation) async {
     bool current() => ref.mounted && generation == _shotGeneration;
+    final Uint8List jpeg;
+    try {
+      jpeg = await ref.read(reportEvidenceEncoderProvider)(bytes);
+    } on Object {
+      // Not a picture, or too large even as a small JPEG: another one is needed.
+      if (current()) state = state.copyWith(shot: const ShotFailed(rejected: true));
+      return;
+    }
+    if (!current()) return;
     ReportShot next;
     try {
       final status = await ref
           .read(uploaderProvider)
           .upload(
-            purpose: UploadPurpose.reportScreenshot,
-            bytes: bytes,
+            purpose: UploadPurpose.reportEvidence,
+            bytes: jpeg,
             contentType: UploadMediaType.jpeg,
             onProgress: (f) {
               if (current() && state.shot is ShotUploading) state = state.copyWith(shot: ShotUploading(bytes, f));

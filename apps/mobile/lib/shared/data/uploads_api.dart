@@ -17,8 +17,9 @@ enum UploadPurpose {
   /// 06A Live Photo.
   livePhoto('LIVE_PHOTO'),
 
-  /// 39 Report Sheet: the optional screenshot attached as evidence.
-  reportScreenshot('REPORT_SCREENSHOT'),
+  /// 39 Report Sheet: the optional screenshot attached as evidence (`report_evidence` of
+  /// `architecture.md` §11.2: 5 MB at most).
+  reportEvidence('REPORT_EVIDENCE'),
 
   /// 51 KYC Status: the identity document photographed again after an unclear one.
   kycDocument('KYC_DOCUMENT');
@@ -128,11 +129,18 @@ class UploadsApi {
         return UploadTicket.fromJson(res.data);
       });
 
+  /// Size of the pieces the body is streamed in, so [send]'s progress moves as it goes (one
+  /// piece reported 0 then 100 %).
+  static const chunkBytes = 64 * 1024;
+
   /// Sends [bytes] to the signed URL of [ticket]. [onProgress] gets the sent share, 0 to 1.
   Future<void> send(UploadTicket ticket, Uint8List bytes, {ValueChanged<double>? onProgress}) => _call(() async {
     await _storage.request<void>(
       ticket.url,
-      data: Stream<List<int>>.value(bytes),
+      data: Stream<List<int>>.fromIterable([
+        for (var at = 0; at < bytes.length; at += chunkBytes)
+          Uint8List.sublistView(bytes, at, at + chunkBytes > bytes.length ? bytes.length : at + chunkBytes),
+      ]),
       options: Options(
         method: ticket.method,
         headers: {...ticket.headers, Headers.contentLengthHeader: bytes.length},

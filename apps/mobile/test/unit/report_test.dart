@@ -85,6 +85,7 @@ class _FakeUploader implements Uploader {
   UploadState result = UploadState.ready;
   AppFailure? failure;
   final purposes = <UploadPurpose>[];
+  final sent = <Uint8List>[];
   var count = 0;
 
   @override
@@ -95,6 +96,7 @@ class _FakeUploader implements Uploader {
     ValueChanged<double>? onProgress,
   }) async {
     purposes.add(purpose);
+    sent.add(bytes);
     final id = 'upl_${++count}';
     onProgress?.call(0.5);
     final g = gate;
@@ -107,12 +109,21 @@ class _FakeUploader implements Uploader {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-ProviderContainer _container(_FakeRepo repo, {_FakePicker? picker, _FakeUploader? uploader}) {
+/// Stands in for the JPEG re-encode: marks the bytes so a test can see they went through it.
+Future<Uint8List> _fakeJpeg(Uint8List bytes) async => Uint8List.fromList([0xff, 0xd8, 0xff, ...bytes]);
+
+ProviderContainer _container(
+  _FakeRepo repo, {
+  _FakePicker? picker,
+  _FakeUploader? uploader,
+  Future<Uint8List> Function(Uint8List)? encoder,
+}) {
   final c = ProviderContainer(
     overrides: [
       reportRepositoryProvider.overrideWithValue(repo),
       photoPickerProvider.overrideWithValue(picker ?? _FakePicker()),
       uploaderProvider.overrideWithValue(uploader ?? _FakeUploader()),
+      reportEvidenceEncoderProvider.overrideWithValue(encoder ?? _fakeJpeg),
     ],
   );
   addTearDown(c.dispose);
@@ -273,7 +284,7 @@ void main() {
       expect(repo.drafts.length, 1);
     });
 
-    test('a screenshot uploads as REPORT_SCREENSHOT and its upload ID goes with the report', () async {
+    test('a screenshot uploads re-encoded as REPORT_EVIDENCE and its upload ID goes with the report', () async {
       final repo = _FakeRepo();
       final uploader = _FakeUploader()..gate = Completer();
       final c = _container(repo, uploader: uploader);
@@ -283,7 +294,8 @@ void main() {
       await pumpEventQueue();
       final uploading = read(c).shot as ShotUploading;
       expect(uploading.fraction, 0.5);
-      expect(uploader.purposes, [UploadPurpose.reportScreenshot]);
+      expect(uploader.purposes, [UploadPurpose.reportEvidence]);
+      expect(uploader.sent.single, [0xff, 0xd8, 0xff, 1, 2, 3], reason: 'the JPEG, not the picked bytes');
 
       // Submit while it uploads: waits for it, then sends it.
       final submitting = ctrl(c).submit('');
@@ -304,6 +316,7 @@ void main() {
       ctrl(c).setReason(ReportReason.harassment);
       await ctrl(c).pickScreenshot();
       expect((read(c).shot as ShotFailed).rejected, isTrue);
+      expect(read(c).canSubmit, isFalse);
       await ctrl(c).submit('');
       expect(repo.drafts, isEmpty);
       expect(read(c).phase, ReportPhase.form);
@@ -317,6 +330,19 @@ void main() {
       expect(read(c).shot, isA<ShotNone>());
       await ctrl(c).submit('');
       expect(repo.drafts.single.evidenceUploadIds, isEmpty);
+    });
+
+    test('a picture that cannot become a JPEG is refused without an upload', () async {
+      final uploader = _FakeUploader();
+      final c = _container(
+        _FakeRepo(),
+        uploader: uploader,
+        encoder: (_) async => throw const UnexpectedFailure('the picture does not fit the size limit'),
+      );
+      await pumpEventQueue();
+      await ctrl(c).pickScreenshot();
+      expect((read(c).shot as ShotFailed).rejected, isTrue);
+      expect(uploader.count, 0);
     });
 
     test('a cancelled pick changes nothing; a denied one shows the upload error', () async {
@@ -353,6 +379,7 @@ void main() {
       String location = '/screen/39?host=h_priya&action=block',
       bool online = true,
       _FakeRepo? repo,
+      _FakeUploader? uploader,
     }) async {
       await loadAppFonts();
       t.view
@@ -378,7 +405,8 @@ void main() {
           overrides: [
             reportRepositoryProvider.overrideWithValue(r),
             photoPickerProvider.overrideWithValue(_FakePicker()),
-            uploaderProvider.overrideWithValue(_FakeUploader()),
+            uploaderProvider.overrideWithValue(uploader ?? _FakeUploader()),
+            reportEvidenceEncoderProvider.overrideWithValue(_fakeJpeg),
             onlineProvider.overrideWith((ref) => Stream.value(online)),
           ],
           retry: (_, _) => null,
@@ -444,6 +472,21 @@ void main() {
       await t.tapAt(const Offset(195, 40));
       await t.pumpAndSettle();
       expect(find.text('screen 13'), findsOneWidget);
+    });
+
+    testWidgets('a failed screenshot can be removed, as its message says, and the report filed', (t) async {
+      final repo = _FakeRepo();
+      await pump(t, repo: repo, uploader: _FakeUploader()..failure = const NetworkFailure());
+      await t.tap(find.text(en.reportReasonHarassment));
+      await t.tap(find.bySemanticsLabel(en.reportAddScreenshot));
+      await t.pumpAndSettle();
+      expect(find.text(en.reportScreenshotFailed), findsOneWidget);
+      await t.tap(find.bySemanticsLabel(en.reportRemoveScreenshot));
+      await t.pumpAndSettle();
+      expect(find.text(en.reportScreenshotFailed), findsNothing);
+      await t.tap(find.text(en.reportSubmit));
+      await t.pumpAndSettle();
+      expect(repo.drafts.single.evidenceUploadIds, isEmpty);
     });
 
     testWidgets('offline: the banner shows and Submit stays disabled', (t) async {
