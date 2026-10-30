@@ -733,6 +733,39 @@ void main() {
       expect((repo.saved.single as UpiDraft).pan, 'ABCDE1234F');
     });
 
+    testWidgets('bank details: the keyboard never corrects or learns them; masked, the account reads its last four', (
+      t,
+    ) async {
+      await pump(t, _FakeMethod());
+      await t.pumpAndSettle();
+      await t.tap(find.text('Bank transfer'));
+      await t.pump();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      Finder field(String label) => find.descendant(of: find.bySemanticsLabel(label), matching: find.byType(TextField));
+      for (final label in ['Account number', 'IFSC code', 'PAN']) {
+        final f = t.widget<TextField>(field(label));
+        expect(
+          [f.autocorrect, f.enableSuggestions, f.enableIMEPersonalizedLearning],
+          [false, false, false],
+          reason: label,
+        );
+      }
+      expect(t.widget<TextField>(field('Account holder name')).enableSuggestions, isTrue);
+
+      await t.enterText(field('Account number'), '50100234564521');
+      await t.tap(field('IFSC code'));
+      await t.pump();
+      expect(find.text('•••• •••• 4521'), findsOneWidget);
+      expect(find.semantics.byValue('Account number ending 4521'), findsOne);
+      expect(find.semantics.byValue(RegExp('50100234564521')), findsNothing);
+      // Focused again, the real value is back for editing.
+      await t.tap(find.bySemanticsLabel('Account number').last);
+      await t.pump();
+      expect(find.text('•••• •••• 4521'), findsNothing);
+      expect(find.semantics.byValue('Account number ending 4521'), findsNothing);
+    });
+
     testWidgets('a PAN the server refuses is shown under the field', (t) async {
       final repo = _FakeMethod()..saveFailure = const ApiFailure(status: 422, code: 'PAYOUT_PAN_INVALID');
       await pump(t, repo);

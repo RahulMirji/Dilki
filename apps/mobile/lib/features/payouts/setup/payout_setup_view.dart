@@ -235,6 +235,8 @@ class PayoutSetupView extends StatelessWidget {
           if (upper) LengthLimitingTextInputFormatter(field == PayoutField.pan ? 10 : 11),
         ],
         unfocusedDisplay: field == PayoutField.account ? maskAccountNumber : null,
+        unfocusedSemanticsValue: field == PayoutField.account ? (v) => l.payoutSetupAccountMasked(_lastFour(v)) : null,
+        sensitive: field != PayoutField.name,
       ),
       if (ui.error) ...[const SizedBox(height: 8), InlineMessage(message: error)],
     ];
@@ -245,7 +247,12 @@ class PayoutSetupView extends StatelessWidget {
 String? maskAccountNumber(String value) {
   final v = value.trim();
   if (v.length <= 4) return null;
-  return '•••• •••• ${v.substring(v.length - 4)}';
+  return '•••• •••• ${_lastFour(v)}';
+}
+
+String _lastFour(String value) {
+  final v = value.trim();
+  return v.length <= 4 ? v : v.substring(v.length - 4);
 }
 
 class _UpperCase extends TextInputFormatter {
