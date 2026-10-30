@@ -406,6 +406,104 @@ void main() {
       expect(s.peerTyping, isFalse);
     });
 
+    test('a socket resync reloads the open thread, so a reply sent during a drop shows', () async {
+      final bus = ChatEventBus();
+      addTearDown(bus.close);
+      final repo = _FakeRepo()..page = MessagePage(meta: _meta(), items: [_msg('M-1')], nextCursor: null);
+      final c = _container(repo, events: bus);
+      await _loaded(c);
+      // The reply reached the server while the socket was down; REST has it.
+      repo.page = MessagePage(meta: _meta(), items: [_msg('M-1'), _msg('M-2', text: 'Missed me?')], nextCursor: null);
+      bus.add(const ChatResync());
+      await _settle();
+      final s = c.read(conversationControllerProvider('C-1')) as ConvReady;
+      expect(s.messages.map((m) => m.text), ['Hi', 'Missed me?']);
+      expect(repo.loads, 2);
+    });
+
+    test('an event during the first load reads the thread again once it is in', () async {
+      final bus = ChatEventBus();
+      addTearDown(bus.close);
+      final repo = _FakeRepo()..page = MessagePage(meta: _meta(), items: [_msg('M-1')], nextCursor: null);
+      final c = _container(repo, events: bus);
+      c.listen(conversationControllerProvider('C-1'), (_, _) {});
+      bus.add(MessageArrived('C-1', _msg('M-2')));
+      await _settle();
+      expect(c.read(conversationControllerProvider('C-1')), isA<ConvReady>());
+      expect(repo.loads, 2);
+    });
+
+    test('delivered before the send answered is kept; a late delivered never undoes read', () async {
+      final bus = ChatEventBus();
+      addTearDown(bus.close);
+      final repo = _FakeRepo()
+        ..page = MessagePage(meta: _meta(), items: const [], nextCursor: null)
+        ..sendGate = Completer<void>();
+      final c = _container(repo, events: bus);
+      await _loaded(c);
+      final ctrl = c.read(conversationControllerProvider('C-1').notifier);
+      final sending = ctrl.send('Hello');
+      await _settle();
+      // The peer's phone confirms S-1 before the POST answer arrives here.
+      bus.add(const MessageStatusChanged('C-1', messageId: 'S-1', status: MessageStatus.delivered));
+      await _settle();
+      repo.sendGate!.complete();
+      await sending;
+      MessageStatus status() => (c.read(conversationControllerProvider('C-1')) as ConvReady).messages.single.status;
+      expect(status(), MessageStatus.delivered);
+      bus.add(const MessageStatusChanged('C-1', messageId: 'S-1', status: MessageStatus.read));
+      await _settle();
+      bus.add(const MessageStatusChanged('C-1', messageId: 'S-1', status: MessageStatus.delivered));
+      await _settle();
+      expect(status(), MessageStatus.read);
+    });
+
+    test("the host's reply to a pending request reloads the thread, which opens the composer", () async {
+      final bus = ChatEventBus();
+      addTearDown(bus.close);
+      final repo = _FakeRepo()
+        ..meta = _meta(state: ChatThreadState.requestPending)
+        ..page = MessagePage(
+          meta: _meta(state: ChatThreadState.requestPending),
+          items: [_msg('M-1', me: true)],
+          nextCursor: null,
+        );
+      final c = _container(repo, events: bus);
+      expect((await _loaded(c)).canSend, isFalse);
+      repo.page = MessagePage(meta: _meta(), items: [_msg('M-1', me: true), _msg('M-2')], nextCursor: null);
+      bus.add(MessageArrived('C-1', _msg('M-2')));
+      await _settle();
+      final s = c.read(conversationControllerProvider('C-1')) as ConvReady;
+      expect(s.meta.state, ChatThreadState.open);
+      expect(s.canSend, isTrue);
+    });
+
+    test('refresh keeps older pages and their cursor; without them the newest cursor wins', () async {
+      ChatMessage at(String id, int minute) => ChatMessage.fromJson(
+        Json.of({..._msgJson(id), 'created_at': '2026-10-20T09:${minute.toString().padLeft(2, '0')}:00Z'}),
+      );
+      final repo = _FakeRepo()
+        ..pages[null] = MessagePage(meta: _meta(), items: [at('M-5', 5)], nextCursor: 'p2')
+        ..pages['p2'] = MessagePage(meta: _meta(), items: [at('M-1', 1)], nextCursor: 'p3');
+      final c = _container(repo);
+      await _loaded(c);
+      final ctrl = c.read(conversationControllerProvider('C-1').notifier);
+      await ctrl.loadOlder();
+      repo.pages[null] = MessagePage(meta: _meta(), items: [at('M-5', 5), at('M-6', 6)], nextCursor: 'p2');
+      await ctrl.refresh();
+      var s = c.read(conversationControllerProvider('C-1')) as ConvReady;
+      expect(s.messages.map((m) => m.id), ['M-1', 'M-5', 'M-6']);
+      expect(s.nextCursor, 'p3');
+
+      // Cleared elsewhere: the newest page is all there is, and it has no cursor.
+      repo.pages[null] = MessagePage(meta: _meta(), items: [at('M-7', 7)], nextCursor: null);
+      await ctrl.clear();
+      await ctrl.refresh();
+      s = c.read(conversationControllerProvider('C-1')) as ConvReady;
+      expect(s.messages.map((m) => m.id), ['M-7']);
+      expect(s.nextCursor, isNull);
+    });
+
     test('loadOlder prepends the older page; a failure keeps the thread', () async {
       final repo = _FakeRepo()
         ..pages[null] = MessagePage(meta: _meta(), items: [_msg('M-5')], nextCursor: 'p2')

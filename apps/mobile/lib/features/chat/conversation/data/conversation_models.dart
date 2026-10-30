@@ -16,6 +16,13 @@ enum MessageStatus {
     'READ' => read,
     _ => throw ContractFailure('"status" is unknown: $v'),
   };
+
+  /// Whether a server status may replace this one: only forward (sent, delivered, read), so
+  /// a `delivered` that arrives after `read` does not move the message back.
+  bool isBehind(MessageStatus server) => switch (this) {
+    sent || delivered || read => server.index > index,
+    sending || failed => false,
+  };
 }
 
 /// One message of the thread. [text] is shown exactly as the server sends it: contact details
@@ -212,28 +219,39 @@ enum MuteDuration {
   final String wire;
 }
 
-/// Realtime events of the thread (`message.new`, `message.delivered`, `message.read`,
-/// `chat.typing`).
+/// Realtime events of the chats: the socket's resync signal and the events of one thread.
 sealed class ChatEvent {
-  const ChatEvent(this.chatId);
+  const ChatEvent();
+}
+
+/// The socket is in sync again: it (re)authenticated, or the server answered `resync` because
+/// the gap was too long to replay. Events sent meanwhile may be missing, and REST is the source
+/// of truth (`architecture.md` §7.4), so every open thread reloads.
+class ChatResync extends ChatEvent {
+  const ChatResync();
+}
+
+/// An event of one thread (`message.new`, `message.delivered`, `message.read`, `chat.typing`).
+sealed class ChatThreadEvent extends ChatEvent {
+  const ChatThreadEvent(this.chatId);
 
   final String chatId;
 }
 
-class MessageArrived extends ChatEvent {
+class MessageArrived extends ChatThreadEvent {
   const MessageArrived(super.chatId, this.message);
 
   final ChatMessage message;
 }
 
-class MessageStatusChanged extends ChatEvent {
+class MessageStatusChanged extends ChatThreadEvent {
   const MessageStatusChanged(super.chatId, {required this.messageId, required this.status});
 
   final String messageId;
   final MessageStatus status;
 }
 
-class PeerTyping extends ChatEvent {
+class PeerTyping extends ChatThreadEvent {
   const PeerTyping(super.chatId, {required this.typing});
 
   final bool typing;

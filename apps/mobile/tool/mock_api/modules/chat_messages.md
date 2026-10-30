@@ -63,9 +63,21 @@ Block and unblock follow `blocks_delete` in `safety.md` (`ok`, `slow`, `drop`, `
 ## WebSocket
 
 `ws://<host>/ws` (`architecture.md` §7.4, served by `../ws.mjs`). The first frame is
-`{"type": "auth", "token": "<any token>"}`; the mock answers `auth.ok`, or closes when the first frame
-is anything else. `{"type": "ping"}` answers `pong`. Every event comes in the envelope
+`{"type": "auth", "token": "<any token>", "last_seq": 41}` (`last_seq`, the highest `seq` the app has
+seen, only on a reconnect); the mock answers `auth.ok`, or closes when the first frame is anything
+else. `{"type": "ping"}` answers `pong`. Every event comes in the envelope
 `{"id", "type", "seq", "ts", "payload"}` with `seq` increasing.
+
+What the app does with the socket (`chat_socket.dart`):
+
+- Only `auth.ok` counts as connected. It resets the reconnect backoff (1 s doubling to 30 s, with
+  jitter) and every open 28 reloads its thread over REST, since events sent while the socket was down
+  are not replayed by the mock. A `{"type": "resync"}` frame (the server's answer when the gap is too
+  long to replay) does the same.
+- A socket closed after it opened but before `auth.ok` was refused: the app renews the access token
+  through the REST client (a `GET /v1/auth/session`, whose 401 runs the one shared refresh) before
+  it tries again. Proposed for the gateway: close a refused socket with code `4401`.
+- When nothing (not even `pong`) arrives for 35 s, the socket is treated as dead and replaced.
 
 | Event | Payload | When (`msg_live=on`, after a send) |
 |---|---|---|

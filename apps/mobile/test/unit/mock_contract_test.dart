@@ -115,7 +115,9 @@ void main() {
     for (var i = 0; i < 40 && got.whereType<MessageStatusChanged>().length < 2; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    expect(got.every((e) => e.chatId == 'C-1'), isTrue);
+    // auth.ok is a resync (open threads reload over REST), then the thread's own events.
+    expect(got.first, isA<ChatResync>());
+    expect(got.whereType<ChatThreadEvent>().every((e) => e.chatId == 'C-1'), isTrue);
     final statuses = got.whereType<MessageStatusChanged>().toList();
     expect(statuses.map((e) => (e.messageId, e.status)), [
       (sent.message.id, MessageStatus.delivered),
