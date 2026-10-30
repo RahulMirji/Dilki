@@ -105,13 +105,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   /// Runs a thread action once at a time; a failure shows a toast.
-  Future<void> _act(Future<void> Function() run, {String? done}) async {
+  Future<void> _act(Future<void> Function() run, {String? done, LucideGlyph doneGlyph = LucideGlyph.bellOff}) async {
     if (_busy) return;
     _busy = true;
     final l = AppLocalizations.of(context);
     try {
       await run();
-      if (mounted && done != null) _toast(done, LucideGlyph.bellOff);
+      if (mounted && done != null) _toast(done, doneGlyph);
     } on Object catch (_) {
       if (mounted) _toast(l.chatConvActionFailed, LucideGlyph.alertCircle);
     } finally {
@@ -126,8 +126,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final l = AppLocalizations.of(context);
     final picked = await showFrnduSheet<ChatOverflowAction>(
       context,
-      builder: (sheet) =>
-          ConversationOverflowSheet(hostView: r.meta.viewerIsHost, onPick: (a) => Navigator.of(sheet).pop(a)),
+      builder: (sheet) => ConversationOverflowSheet(
+        hostView: r.meta.viewerIsHost,
+        muted: r.meta.muted,
+        onPick: (a) => Navigator.of(sheet).pop(a),
+      ),
     );
     if (!mounted || picked == null) return;
     switch (picked) {
@@ -139,6 +142,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           builder: (sheet) => MuteSheet(onPick: (d) => Navigator.of(sheet).pop(d)),
         );
         if (mounted && duration != null) await _act(() => _ctrl.mute(duration), done: l.chatConvMuted);
+      case ChatOverflowAction.unmute:
+        await _act(() => _ctrl.mute(MuteDuration.off), done: l.chatConvUnmuted, doneGlyph: LucideGlyph.bell);
       case ChatOverflowAction.report:
         unawaited(context.pushScreen<void>('39', params: {'host': r.meta.peer.id, 'chat': r.meta.id}));
       case ChatOverflowAction.block:
@@ -212,13 +217,16 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 }
 
 /// What the overflow sheet picked.
-enum ChatOverflowAction { profile, mute, report, block, clear }
+enum ChatOverflowAction { profile, mute, unmute, report, block, clear }
 
-/// The overflow sheet: View profile (users), Mute, Report, Block, Clear chat.
+/// The overflow sheet: View profile (users), Mute (Unmute while muted), Report, Block, Clear chat.
 class ConversationOverflowSheet extends StatelessWidget {
-  const ConversationOverflowSheet({super.key, required this.hostView, required this.onPick});
+  const ConversationOverflowSheet({super.key, required this.hostView, required this.onPick, this.muted = false});
 
   final bool hostView;
+
+  /// The thread is muted: the row lifts it instead.
+  final bool muted;
   final ValueChanged<ChatOverflowAction> onPick;
 
   @override
@@ -232,7 +240,10 @@ class ConversationOverflowSheet extends StatelessWidget {
             glyph: LucideGlyph.user,
             onTap: () => onPick(ChatOverflowAction.profile),
           ),
-        ChatSheetRow(label: l.chatConvMute, glyph: LucideGlyph.bellOff, onTap: () => onPick(ChatOverflowAction.mute)),
+        if (muted)
+          ChatSheetRow(label: l.chatConvUnmute, glyph: LucideGlyph.bell, onTap: () => onPick(ChatOverflowAction.unmute))
+        else
+          ChatSheetRow(label: l.chatConvMute, glyph: LucideGlyph.bellOff, onTap: () => onPick(ChatOverflowAction.mute)),
         ChatSheetRow(label: l.chatConvReport, glyph: LucideGlyph.flag, onTap: () => onPick(ChatOverflowAction.report)),
         ChatSheetRow(
           label: l.chatConvBlock,

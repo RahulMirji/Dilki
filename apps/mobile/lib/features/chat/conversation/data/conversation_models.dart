@@ -212,7 +212,10 @@ enum MuteDuration {
   hour('1h'),
   eightHours('8h'),
   week('1w'),
-  always('always');
+  always('always'),
+
+  /// Unmute.
+  off('off');
 
   const MuteDuration(this.wire);
 

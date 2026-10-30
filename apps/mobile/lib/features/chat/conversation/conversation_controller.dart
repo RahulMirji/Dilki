@@ -279,7 +279,7 @@ class ConversationController extends Notifier<ConvState> {
     if (s != null && s.peerTyping != typing) state = s.copyWith(peerTyping: typing);
   }
 
-  /// `PATCH /chats/{id}` mute. Throws the [AppFailure] for the screen's toast.
+  /// `PATCH /chats/{id}` mute ([MuteDuration.off] unmutes). Throws the [AppFailure] for the screen's toast.
   Future<void> mute(MuteDuration duration) async {
     final meta = await _repo.mute(_id, duration);
     if (!ref.mounted) return;

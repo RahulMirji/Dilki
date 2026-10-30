@@ -5708,7 +5708,7 @@
   },
   "chatConvUnmute": "Unmute",
   "@chatConvUnmute": {
-    "description": "28 overflow sheet row when the chat is muted"
+    "description": "28 overflow row while the thread is muted: turns its notifications back on."
   },
   "chatConvReport": "Report",
   "@chatConvReport": {
@@ -6506,5 +6506,9 @@
         "type": "String"
       }
     }
+  },
+  "chatConvUnmuted": "Notifications on",
+  "@chatConvUnmuted": {
+    "description": "28 toast after Unmute (the opposite of chatConvMuted)."
   }
 }

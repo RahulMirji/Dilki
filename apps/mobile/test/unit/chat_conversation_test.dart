@@ -127,7 +127,7 @@ class _FakeRepo implements ConversationRepository {
   @override
   Future<ChatMeta> mute(String chatId, MuteDuration duration) async {
     mutes.add(duration);
-    return meta.copyWith(muted: true);
+    return meta.copyWith(muted: duration != MuteDuration.off);
   }
 
   @override
@@ -632,6 +632,20 @@ void main() {
       await t.tap(find.text('Report'));
       await t.pumpAndSettle();
       expect(find.text('screen 39 {host: H-1, chat: C-1}'), findsOneWidget);
+    });
+
+    testWidgets('a muted thread offers Unmute, which sends mute off', (t) async {
+      final (repo, _) = await pump(t, meta: _meta().copyWith(muted: true));
+      await t.tap(find.bySemanticsLabel('More options'));
+      await t.pumpAndSettle();
+      expect(find.text('Mute'), findsNothing);
+      await t.tap(find.text('Unmute'));
+      await t.pumpAndSettle();
+      expect(repo.mutes, [MuteDuration.off]);
+      expect(find.text('Notifications on'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('More options'));
+      await t.pumpAndSettle();
+      expect(find.text('Mute'), findsOneWidget, reason: 'unmuted: Mute again');
     });
 
     testWidgets('block asks first, then shows Unblock', (t) async {

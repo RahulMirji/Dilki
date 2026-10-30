@@ -4583,4 +4583,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String withdrawDestOther(String type, String account) {
     return '$type $account';
   }
+
+  @override
+  String get chatConvUnmuted => 'Notifications on';
 }

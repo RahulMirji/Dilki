@@ -7280,7 +7280,7 @@ abstract class AppLocalizations {
   /// **'Mute'**
   String get chatConvMute;
 
-  /// 28 overflow sheet row when the chat is muted
+  /// 28 overflow row while the thread is muted: turns its notifications back on.
   ///
   /// In en, this message translates to:
   /// **'Unmute'**
@@ -8329,6 +8329,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{type} {account}'**
   String withdrawDestOther(String type, String account);
+
+  /// 28 toast after Unmute (the opposite of chatConvMuted).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications on'**
+  String get chatConvUnmuted;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
