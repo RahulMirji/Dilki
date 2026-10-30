@@ -22,14 +22,16 @@ String payoutDestinationLabel(AppLocalizations l, PayoutDestination d) => switch
 };
 
 /// Keeps digits only (at most [maxDigits]) and groups them as the locale does (`10,000`), with the
-/// caret kept after the same number of digits.
+/// caret kept after the same number of digits. Diamonds are whole: a fraction in what was typed or
+/// pasted ("5,000.00") is dropped, never read as more digits (500,000).
 class GroupedDigitsFormatter extends TextInputFormatter {
   GroupedDigitsFormatter(String locale, {this.maxDigits = 9}) : _format = NumberFormat.decimalPattern(locale);
 
   final NumberFormat _format;
   final int maxDigits;
 
-  /// The amount in [text], null when it has no digits.
+  /// The amount in [text] (this formatter's output: digits and group separators), null when it
+  /// has no digits.
   static int? parse(String text) {
     final digits = text.replaceAll(RegExp('[^0-9]'), '');
     return digits.isEmpty ? null : int.parse(digits);
@@ -37,16 +39,42 @@ class GroupedDigitsFormatter extends TextInputFormatter {
 
   String format(int value) => _format.format(value);
 
+  /// [value] without the fraction of the text this edit inserted. The old text is this
+  /// formatter's output, so any decimal separator in [value] was just typed or pasted; only what
+  /// follows it within the insertion goes ("5,0|00" with a "." typed keeps 5,000).
+  TextEditingValue _withoutInsertedFraction(String old, TextEditingValue value) {
+    final separator = _format.symbols.DECIMAL_SEP;
+    final text = value.text;
+    if (!text.contains(separator)) return value;
+    var start = 0;
+    while (start < old.length && start < text.length && old[start] == text[start]) {
+      start++;
+    }
+    var end = text.length;
+    var oldEnd = old.length;
+    while (end > start && oldEnd > start && old[oldEnd - 1] == text[end - 1]) {
+      end--;
+      oldEnd--;
+    }
+    final cut = text.substring(start, end).indexOf(separator);
+    if (cut < 0) return value;
+    return TextEditingValue(
+      text: text.substring(0, start + cut) + text.substring(end),
+      selection: TextSelection.collapsed(offset: start + cut),
+    );
+  }
+
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    var digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
+    final value = _withoutInsertedFraction(oldValue.text, newValue);
+    var digits = value.text.replaceAll(RegExp('[^0-9]'), '');
     if (digits.length > maxDigits) return oldValue;
     digits = digits.replaceFirst(RegExp('^0+(?=.)'), '');
     if (digits.isEmpty) return TextEditingValue.empty;
     final text = _format.format(int.parse(digits));
-    final caret = newValue.selection.isValid ? newValue.selection.extentOffset : newValue.text.length;
-    final digitsBefore = newValue.text
-        .substring(0, caret.clamp(0, newValue.text.length))
+    final caret = value.selection.isValid ? value.selection.extentOffset : value.text.length;
+    final digitsBefore = value.text
+        .substring(0, caret.clamp(0, value.text.length))
         .replaceAll(RegExp('[^0-9]'), '')
         .length;
     var offset = text.length;

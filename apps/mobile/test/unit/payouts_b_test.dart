@@ -442,6 +442,30 @@ void main() {
       expect(GroupedDigitsFormatter.parse('12,400'), 12400);
       expect(GroupedDigitsFormatter.parse(''), isNull);
     });
+
+    test('a pasted fraction is dropped, never read as more digits; a typed "." removes nothing', () {
+      TextEditingValue edit(String old, String text, {int? caret, String locale = 'en'}) =>
+          GroupedDigitsFormatter(locale).formatEditUpdate(
+            TextEditingValue(
+              text: old,
+              selection: TextSelection.collapsed(offset: old.length),
+            ),
+            TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: caret ?? text.length),
+            ),
+          );
+      expect(edit('', '5,000.00').text, '5,000');
+      expect(GroupedDigitsFormatter.parse(edit('', '5,000.00').text), 5000);
+      expect(edit('', '5000.75').text, '5,000');
+      expect(edit('12,345', '5,000.00').text, '5,000', reason: 'pasted over the whole amount');
+      expect(edit('12', '125,000.00').text, '125,000', reason: 'pasted after 12');
+      // A "." typed after "5,0" in 5,000 leaves the amount and the caret as they were.
+      final typed = edit('5,000', '5,0.00', caret: 4);
+      expect([typed.text, typed.selection.baseOffset], ['5,000', 3]);
+      expect(edit('5,000', '5,000.').text, '5,000');
+      expect(edit('', '2,500.50', locale: 'hi').text, '2,500');
+    });
   });
 
   // ------------------------------------------------------------------ controllers
