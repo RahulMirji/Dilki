@@ -19,6 +19,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
 import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
@@ -360,14 +361,9 @@ class _Scroll extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) unawaited(view.onRefresh());
-        if (m.maxScrollExtent - m.pixels < 400) view.onNearEnd();
-        return false;
-      },
+    return PullToRefreshListener(
+      onRefresh: view.onRefresh,
+      onNearEnd: view.onNearEnd,
       child: ListView(
         controller: view.scrollController,
         padding: EdgeInsets.zero,

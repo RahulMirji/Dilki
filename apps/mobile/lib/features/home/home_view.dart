@@ -17,6 +17,7 @@ import 'package:frndu_mobile/shared/widgets/hosts/diamond_pill.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/host_card.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
@@ -337,18 +338,7 @@ class _PullToRefresh extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) {
-          unawaited(onRefresh());
-        }
-        if (m.maxScrollExtent - m.pixels < 400) onNearEnd();
-        return false;
-      },
-      child: child,
-    );
+    return PullToRefreshListener(onRefresh: onRefresh, onNearEnd: onNearEnd, child: child);
   }
 }
 

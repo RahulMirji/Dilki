@@ -16,6 +16,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
@@ -244,18 +245,7 @@ class _PullToRefresh extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) {
-          unawaited(onRefresh());
-        }
-        if (m.maxScrollExtent - m.pixels < 400) onNearEnd();
-        return false;
-      },
-      child: child,
-    );
+    return PullToRefreshListener(onRefresh: onRefresh, onNearEnd: onNearEnd, child: child);
   }
 }
 

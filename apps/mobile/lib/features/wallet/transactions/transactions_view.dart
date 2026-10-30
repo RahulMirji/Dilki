@@ -14,6 +14,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
@@ -215,14 +216,9 @@ class _List extends StatelessWidget {
     }
     // Room under the last row so the list scrolls past its end, as the frames do (Load-More at 140).
     children.add(const SizedBox(height: 200));
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) unawaited(onRefresh());
-        if (m.maxScrollExtent - m.pixels < 400) onNearEnd();
-        return false;
-      },
+    return PullToRefreshListener(
+      onRefresh: onRefresh,
+      onNearEnd: onNearEnd,
       child: SingleChildScrollView(
         controller: controller,
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),

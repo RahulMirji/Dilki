@@ -15,6 +15,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:intl/intl.dart';
@@ -141,14 +142,9 @@ class _List extends StatelessWidget {
     final date = DateFormat('d MMM y', locale);
     final number = NumberFormat.decimalPattern(locale);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) unawaited(onRefresh());
-        if (m.maxScrollExtent - m.pixels < 400) onNearEnd();
-        return false;
-      },
+    return PullToRefreshListener(
+      onRefresh: onRefresh,
+      onNearEnd: onNearEnd,
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.fromLTRB(12, 16, 12, 24 + bottomInset),

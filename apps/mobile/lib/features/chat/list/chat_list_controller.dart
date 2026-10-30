@@ -168,28 +168,50 @@ class ChatListController extends Notifier<ChatListState> {
       final page = await _repo.chats(query: query.isEmpty ? null : query);
       next = PagedLoaded(items: page.items, nextCursor: page.nextCursor);
     } on NetworkFailure {
-      final saved = query.isEmpty ? await _repo.cachedChats() : null;
+      // Offline over a live list: keep the live list (the saved copy is older).
+      final saved = query.isEmpty && !keep ? await _repo.cachedChats() : null;
       if (saved != null) {
         next = PagedLoaded(items: saved.items, nextCursor: saved.nextCursor, cached: true);
       } else if (keep) {
+        _endLoadMore(generation);
         return;
       } else {
         next = const PagedFailed();
       }
     } on AppFailure {
-      if (keep) return;
+      if (keep) {
+        _endLoadMore(generation);
+        return;
+      }
       next = const PagedFailed();
     }
     if (!ref.mounted || generation != _chatsGeneration) return;
     state = state.copyWith(chats: next);
   }
 
-  /// Pull to refresh on the current tab; keeps what is shown on a failure.
-  Future<void> refresh() => switch (state.tab) {
-    ChatListTab.chats => loadChats(keepList: true),
-    ChatListTab.requests => loadRequests(keepList: true),
-    ChatListTab.notices => loadNotices(keepList: true),
-  };
+  /// A refresh that failed over the list dropped the page that was loading: its spinner goes too.
+  void _endLoadMore(int generation) {
+    if (!ref.mounted || generation != _chatsGeneration) return;
+    final body = state.chats;
+    if (body is PagedLoaded<ChatSummary> && body.loadingMore) {
+      state = state.copyWith(chats: body.copyWith(loadingMore: false));
+    }
+  }
+
+  final _refreshing = <ChatListTab, Future<void>>{};
+
+  /// Pull to refresh on the current tab; keeps what is shown on a failure. One per tab at a time.
+  Future<void> refresh() {
+    final tab = state.tab;
+    return _refreshing[tab] ??= switch (tab) {
+      ChatListTab.chats => loadChats(keepList: true),
+      ChatListTab.requests => loadRequests(keepList: true),
+      ChatListTab.notices => loadNotices(keepList: true),
+    }.whenComplete(
+      // Not `remove`: it returns this very future, which whenComplete would then wait for.
+      () => _refreshing.removeWhere((t, _) => t == tab),
+    );
+  }
 
   /// Retry of the current tab after its error state.
   Future<void> retry() => switch (state.tab) {

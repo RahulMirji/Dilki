@@ -50,7 +50,12 @@ class WithdrawalHistoryController extends Notifier<WdHistoryState> {
       next = WdHistoryLoaded(items: page.items, nextCursor: page.nextCursor);
     } on AppFailure catch (f) {
       if (!ref.mounted || generation != _generation) return;
-      if (keepList && state is WdHistoryLoaded) return;
+      final s = state;
+      if (keepList && s is WdHistoryLoaded) {
+        // A page that was loading was dropped by this refresh: its spinner goes too.
+        if (s.loadingMore) state = WdHistoryLoaded(items: s.items, nextCursor: s.nextCursor);
+        return;
+      }
       next = WdHistoryFailed(f);
     }
     if (!ref.mounted || generation != _generation) return;
@@ -59,8 +64,11 @@ class WithdrawalHistoryController extends Notifier<WdHistoryState> {
 
   Future<void> retry() => _load();
 
-  /// Pull to refresh: a failure keeps the list on screen.
-  Future<void> refresh() => _load(keepList: state is WdHistoryLoaded);
+  Future<void>? _refreshing;
+
+  /// Pull to refresh: a failure keeps the list on screen. One at a time.
+  Future<void> refresh() =>
+      _refreshing ??= _load(keepList: state is WdHistoryLoaded).whenComplete(() => _refreshing = null);
 
   /// Appends the next page; nothing on the last page or while one is on its way. A failed page
   /// leaves the list as it was, so scrolling to the end tries again.
