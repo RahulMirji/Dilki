@@ -21,6 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { appCallsWithoutRoute } from './coverage.mjs';
 import { loadModules } from './server.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -59,7 +60,6 @@ const OK_CONFIG = {
   maintenance: { active: false, message: null, eta: null },
   features: { live_photo: true, nearby: true },
   otp: { length: 6 },
-  phone: { default_country: 'IN', priority_countries: ['IN', 'AE', 'US', 'GB', 'SA', 'SG', 'AU', 'CA', 'NP'] },
   links: {
     support: 'https://frndu.app/support',
     age_verification: 'https://frndu.app/support/age-verification',
@@ -941,6 +941,14 @@ try {
 
   // ------------------------------------------------------------ repo files
   section('Deliverable files');
+  await check('every API call the app makes (lib/) has a route on the mock', async () => {
+    const missing = await appCallsWithoutRoute();
+    assert.deepEqual(
+      missing.map((c) => `${c.method} ${c.path} (${c.file})`),
+      [],
+      'add the route to a module in modules/, with its contract in modules/<area>.md',
+    );
+  });
   await check('.gitignore lists scenario.json', () => {
     const lines = fs.readFileSync(path.join(HERE, '.gitignore'), 'utf8').split(/\r?\n/).map((l) => l.trim());
     assert.ok(lines.includes('scenario.json'));

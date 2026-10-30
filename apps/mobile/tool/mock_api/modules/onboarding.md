@@ -29,7 +29,8 @@ Notes:
 - 2: `gender` is a required field that may be `null`. A missing `gender`, or a value other than the
   two, is a contract error for the app. The mock returns the gender saved by endpoint 1 in this
   server run (a restart clears it; `POST /__mock/reset` does not), unless `users_me` forces one.
-- 3: the mock puts the choice in the session's `role` so 06 can show its host variant; see question 2.
+- 3: the mock puts the choice in the session's `role` so 06 can show its host variant, and remembers it so the
+  06 save sends a host on to 07 (see `profile.md`); see question 2.
 - 4: one boolean per permission, true when the user granted it. Grant Permissions sends the answers
   of the system prompts; Not now sends what was already granted without asking.
 

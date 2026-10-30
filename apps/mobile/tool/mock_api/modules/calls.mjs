@@ -96,6 +96,17 @@ export const scenarios = {
 const calls = new Map();
 let nextId = 1000;
 
+/**
+ * Starts a call that was not made with POST /v1/calls: a Quick Match found a host (match.mjs). `mode` is
+ * `video` or `voice` and `outcome` a `call_outcome` value. Returns the call ID, which 17 then polls with
+ * GET /v1/calls/:id like any outbound call.
+ */
+export function startMatchedCall(hostId, mode, outcome) {
+  const call = { id: `CALL-${nextId++}`, mode, hostId, outcome, createdAt: Date.now() };
+  calls.set(call.id, call);
+  return call.id;
+}
+
 const photoUrl = (ctx, name) => `http://${ctx.req.headers.host}${PHOTO_PATH.replace(':name', name)}`;
 
 function hostPeer(ctx, hostId) {

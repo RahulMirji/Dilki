@@ -42,6 +42,26 @@ class LivePhotoView extends StatelessWidget {
     required this.onTryAgain,
   });
 
+  /// The camera step alone, for the avatar camera of 06: the camera heading, the viewfinder with
+  /// the [preview], and the shutter. Nothing else of 06A shows.
+  const LivePhotoView.camera({
+    super.key,
+    required this.preview,
+    required this.shutterEnabled,
+    required this.onBack,
+    required this.onShutter,
+  }) : step = LivePhotoStep.camera,
+       introPhoto = null,
+       photo = null,
+       face = FacePresence.unknown,
+       progress = 0,
+       skipping = false,
+       onTakeLivePhoto = _noop,
+       onSkip = _noop,
+       onUsePhoto = _noop,
+       onRetake = _noop,
+       onTryAgain = _noop;
+
   final LivePhotoStep step;
 
   /// The example photo in the Intro circle; null leaves the circle empty.
@@ -255,6 +275,8 @@ class LivePhotoView extends StatelessWidget {
     ];
   }
 }
+
+void _noop() {}
 
 /// A photo covering its circle (`preserveAspectRatio="xMidYMid slice"`).
 class _Photo extends StatelessWidget {

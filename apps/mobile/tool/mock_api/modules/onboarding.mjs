@@ -10,6 +10,7 @@
 // The helpers of server.mjs, loaded by `ready()` at the start of every handler. A static import
 // of '../server.mjs' deadlocks `node server.mjs` (its top-level `await main()` is still pending
 // while main() imports this module).
+import { rememberRole } from './profile.mjs';
 import { profileFor } from './settings.mjs';
 
 let lib;
@@ -100,6 +101,7 @@ async function postRole(ctx) {
   requireBearer(ctx);
   const { role } = lib.bodyObject(ctx.body);
   if (!ROLES.includes(role)) throw lib.errors.badRequest('role must be USER or HOST.');
+  rememberRole(ctx.app, role);
   return lib.json(200, { session: lib.sessionWith({ role, onboarding_step: 'PROFILE' }) });
 }
 

@@ -464,6 +464,21 @@ Future<Uint8List> reencodeJpeg(Uint8List bytes, {required int maxDimension, requ
   }
 }
 
+/// The largest centered square of a picked photo as a baseline JPEG at most [maxDimension] px
+/// wide and [maxBytes] (the avatar of 06, which has no crop screen). Like [cropSquareJpeg] it is
+/// never upscaled and carries no metadata. Throws when the bytes are not a picture or no quality
+/// fits.
+Future<Uint8List> centerSquareJpeg(Uint8List bytes, {required int maxDimension, required int maxBytes}) async {
+  final image = await decodePhoto(bytes);
+  try {
+    final side = math.min(image.width, image.height).toDouble();
+    final source = Rect.fromLTWH((image.width - side) / 2, (image.height - side) / 2, side, side);
+    return await cropSquareJpeg(image, source, maxDimension: maxDimension, maxBytes: maxBytes);
+  } finally {
+    image.dispose();
+  }
+}
+
 /// Encodes [rgba] ([width] x [height] x 4 bytes, alpha ignored) as a baseline JPEG: JFIF, YCbCr
 /// without subsampling, the standard tables of ITU-T T.81 Annex K scaled for [quality] (1 to 100).
 /// After the public-domain JPEG encoder of Adobe's as3corelib (ported to JavaScript as jpeg-js).

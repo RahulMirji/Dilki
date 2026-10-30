@@ -174,7 +174,7 @@ One Flutter app for Android and iOS. Host Mode and User view live in the same bi
 | Audio record/play | `record`, `just_audio` | Voice verification (Retain), intro audio snippet |
 | Phone sign-in (Firebase mode) | `firebase_auth` | `verifyPhoneNumber`: Android auto-retrieval, iOS APNs verification with reCAPTCHA fallback; fictional test numbers in dev and staging |
 | OTP UI / autofill | `pinput`, `sms_autofill` (server-OTP mode) | Android SMS Retriever, iOS `oneTimeCode` |
-| Phone input | `phone_numbers_parser`, `country_picker` | E.164 validation and picker |
+| Phone input | `phone_numbers_parser`, `country_flags` | E.164 validation; India (+91) only, no country picker |
 | Images | `cached_network_image`, `flutter_blurhash` | Lazy load with blurhash |
 | Animation | `lottie` | Splash, Retain gifts |
 | Permissions | `permission_handler` | Camera, mic, notifications |

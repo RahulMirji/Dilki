@@ -63,7 +63,7 @@ Base path `/v1`. JSON only. Timestamps are ISO 8601 UTC. Request headers such as
 
 | # | Method and path | Auth | Request body | Success response |
 |---|---|---|---|---|
-| 1 | `GET /v1/config` | none | none | `200 {"min_supported_version":"1.0.0","maintenance":{"active":false,"message":null,"eta":null},"features":{"live_photo":true,"nearby":true},"otp":{"length":6},"phone":{"default_country":"IN","priority_countries":["IN","AE","US","GB","SA","SG","AU","CA","NP"]},"links":{"support":"https://frndu.app/support","age_verification":"https://frndu.app/support/age-verification","store_android":"...","store_ios":"...","legal_terms":"...","legal_privacy":"...","legal_community_guidelines":"..."},"soft_update":{"recommended_version":"1.0.0","remind_after":259200},"region_available":true}`. `phone` is optional for the app: without it nothing is preselected and the picker is alphabetical. `links` is optional too: a link that is missing hides the button that opens it (`legal_*`: "Open in browser" on 68). While `maintenance.active` is true, `maintenance.retry_after` (seconds between the app's automatic checks) is required; `message` (the 64 heading) and `eta` are optional. `soft_update` is optional (none: no update sheet): below `recommended_version` the app offers the update, again after `remind_after` seconds. `region_available` is optional; `false` opens 64 Region-Unavailable |
+| 1 | `GET /v1/config` | none | none | `200 {"min_supported_version":"1.0.0","maintenance":{"active":false,"message":null,"eta":null},"features":{"live_photo":true,"nearby":true},"otp":{"length":6},"links":{"support":"https://frndu.app/support","age_verification":"https://frndu.app/support/age-verification","store_android":"...","store_ios":"...","legal_terms":"...","legal_privacy":"...","legal_community_guidelines":"..."},"soft_update":{"recommended_version":"1.0.0","remind_after":259200},"region_available":true}`. There is no `phone` object: sign-in is India only (+91), so 02 has no country to preselect or list. `links` is optional: a link that is missing hides the button that opens it (`legal_*`: "Open in browser" on 68). While `maintenance.active` is true, `maintenance.retry_after` (seconds between the app's automatic checks) is required; `message` (the 64 heading) and `eta` are optional. `soft_update` is optional (none: no update sheet): below `recommended_version` the app offers the update, again after `remind_after` seconds. `region_available` is optional; `false` opens 64 Region-Unavailable |
 | 2 | `GET /v1/auth/session` | `Authorization: Bearer <any token>` | none | `200 {"status":"ACTIVE","role":"USER","onboarding_step":"DONE","legal_acceptance_required":false,"strike_pending":false}` (shaped by the `session` scenario). A SUSPENDED or BANNED session adds `restriction` (below). No bearer header: `401 AUTH_UNAUTHENTICATED`. |
 | 3 | `POST /v1/auth/otp/send` | none | `{"phone":"+919876543210"}` (E.164, `^\+[1-9]\d{6,14}$`) | `200 {"resend_after":60,"expires_in":300}`. Bad phone: `400 AUTH_PHONE_INVALID`. |
 | 4 | `POST /v1/auth/otp/verify` | none | `{"phone":"+919876543210","code":"482913"}` | `200 {"access_token":"mock-access-<random>","refresh_token":"mock-refresh-<random>","expires_in":900,"is_new_user":true,"session":{...}}` (shaped by `user_kind`, outcome by the magic codes below) |
@@ -201,7 +201,7 @@ The phone must be valid E.164 and the code must be exactly 6 digits, otherwise 4
 ## Scenarios and the UI states they trigger
 
 "Frames" are the names in `docs/ui_implementation_phases.md`. Frames not listed (Empty, Focused, Keyboard-Open,
-Country-Picker, Low-Power and similar) are pure UI and need no scenario.
+Low-Power and similar) are pure UI and need no scenario. 02 Country-Picker is not built: sign-in is India only.
 
 ### 01 Splash & Welcome
 
@@ -290,7 +290,8 @@ node tool/mock_api/smoke.mjs        # from apps/mobile, about 6 s, exits 1 if an
 
 It starts `server.mjs` on a random free port with a temporary scenario file (your own `scenario.json` is never touched),
 calls every endpoint and every scenario value with `fetch`, and prints `PASS` or `FAIL` per check. The `slow` checks
-really wait 3 s, in parallel. It also checks that this README mentions every endpoint, scenario value and magic code.
+really wait 3 s, in parallel. It also checks that this README mentions every endpoint, scenario value and magic code,
+and that every API call in the app's `lib/` has a route here (`coverage.mjs`, see "Coverage of the app" below).
 
 ## Modules (every API area after sign-in)
 
@@ -335,6 +336,20 @@ export async function smoke(t) {
 
 A scenario key may not repeat across modules. `sessionWith(overrides)` returns the active user's
 session with the given fields changed, for endpoints that answer with the next session.
+
+## Coverage of the app
+
+A screen whose endpoint the mock does not serve never loads, and the golden tests cannot tell, because they never
+touch the network. That is how Explore (13) shipped without a mock in Phase 2. So
+
+```sh
+node tool/mock_api/coverage.mjs     # from apps/mobile; exits 1 and lists the calls that have no route
+```
+
+reads the real route table, scans `lib/**/*.dart` for the calls `dio` makes (`_dio.get('/hosts')`, a `final path = ...`
+used by two methods, a helper such as `_chat(id)`), and reports every method and path no route answers. `smoke.mjs`
+runs it, so a new endpoint in the app needs its route in the same change. Calls made through a variable are matched
+by path only. It cannot see a path built at run time from several parts; keep a path in one string literal.
 
 ## Adding an endpoint
 

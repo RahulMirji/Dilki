@@ -362,8 +362,6 @@ function buildConfig(scenario) {
     maintenance: { active: false, message: null, eta: null },
     features: { live_photo: true, nearby: true },
     otp: { length: 6 },
-    // Country picker (02): preselected when the device reports no region, and listed first.
-    phone: { default_country: 'IN', priority_countries: ['IN', 'AE', 'US', 'GB', 'SA', 'SG', 'AU', 'CA', 'NP'] },
     // External pages the app opens (support, age verification help, the store listing).
     links: {
       support: 'https://frndu.app/support',

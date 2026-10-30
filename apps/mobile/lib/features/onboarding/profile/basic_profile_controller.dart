@@ -7,6 +7,7 @@ import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:frndu_mobile/shared/data/uploads_api.dart';
+import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
 
 /// The profile photo of the form.
 sealed class AvatarState {
@@ -18,7 +19,8 @@ class NoAvatar extends AvatarState {
   const NoAvatar();
 }
 
-/// The cropped JPEG is on its way (Avatar-Uploading). [preview] is shown under the ring.
+/// The photo is on its way (Avatar-Uploading): being cut to its square and, once the backend
+/// takes avatar uploads, sent. [preview] is shown under the ring.
 class AvatarUploading extends AvatarState {
   const AvatarUploading(this.preview);
 
@@ -32,6 +34,15 @@ class AvatarReady extends AvatarState {
 
   final Uint8List preview;
   final String uploadId;
+}
+
+/// A photo taken on this phone and kept here, in memory only. The backend takes no avatar
+/// uploads yet, so nothing is sent: 06 shows [preview] as the profile photo, and it is gone when
+/// 06 is left or the app closes. [BasicProfileController.uploadAvatar] is the upload path.
+class AvatarTaken extends AvatarState {
+  const AvatarTaken(this.preview);
+
+  final Uint8List preview;
 }
 
 /// Moderation refused the photo (Avatar-Rejected): the default avatar and the message.
@@ -121,6 +132,13 @@ int ageOn(DateTime dateOfBirth, DateTime today) {
 /// The nickname's length as the counter and the limit count it: user-perceived characters.
 int nicknameLength(String nickname) => nickname.characters.length;
 
+/// Cuts the camera's photo to the square JPEG 06 keeps. Tests replace it (decoding needs the
+/// engine).
+final avatarEncoderProvider = Provider<Future<Uint8List> Function(Uint8List picked, AvatarRules rules)>(
+  (ref) =>
+      (picked, rules) => centerSquareJpeg(picked, maxDimension: rules.maxDimension, maxBytes: rules.maxBytes),
+);
+
 class BasicProfileController extends Notifier<BasicProfileState> {
   @override
   BasicProfileState build() => const BasicProfileState();
@@ -188,7 +206,26 @@ class BasicProfileController extends Notifier<BasicProfileState> {
     if (code.isNotEmpty && !rules.accepts(code)) state = state.copyWith(referralInvalid: true);
   }
 
-  /// Uploads the cropped photo and follows it to the server's verdict.
+  /// The photo the camera gave: shown at once under the ring, cut to its centered square, then
+  /// kept as [AvatarTaken]. There is no confirm step and nothing is uploaded (the backend takes no
+  /// avatar uploads yet), so the photo is lost when 06 is left or the app closes. A photo that
+  /// cannot be read leaves 06 as it was.
+  Future<void> takeAvatar(Uint8List picked, AvatarRules rules) async {
+    final run = ++_avatarRun;
+    final previous = state.avatar;
+    state = state.copyWith(avatar: AvatarUploading(picked), failed: false);
+    try {
+      final square = await ref.read(avatarEncoderProvider)(picked, rules);
+      if (!ref.mounted || run != _avatarRun) return;
+      state = state.copyWith(avatar: AvatarTaken(square));
+    } on Object {
+      if (!ref.mounted || run != _avatarRun) return;
+      state = state.copyWith(avatar: previous is AvatarUploading ? const NoAvatar() : previous);
+    }
+  }
+
+  /// Uploads the cropped photo and follows it to the server's verdict. 06 does not call it
+  /// until the backend takes avatar uploads: [takeAvatar] keeps the photo in memory instead.
   Future<void> uploadAvatar(Uint8List jpeg) async {
     final run = ++_avatarRun;
     final previous = state.avatar;

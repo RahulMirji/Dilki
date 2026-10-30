@@ -16,8 +16,8 @@ import 'package:frndu_mobile/features/auth/data/auth_models.dart';
 import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_controller.dart';
-import 'package:frndu_mobile/features/auth/phone/countries.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_controller.dart';
+import 'package:frndu_mobile/features/auth/phone/sign_in_country.dart';
 import 'package:frndu_mobile/features/startup/startup.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart';
 import 'package:mocktail/mocktail.dart';
@@ -124,26 +124,6 @@ void main() {
         throwsA(isA<ContractFailure>()),
       );
     });
-    test('config phone settings are optional', () {
-      final base = {
-        'min_supported_version': '1.0.0',
-        'maintenance': {'active': false, 'message': null, 'eta': null},
-        'features': {'live_photo': true},
-        'otp': {'length': 6},
-      };
-      final plain = RemoteConfig.fromJson(base);
-      expect(plain.defaultCountry, isNull);
-      expect(plain.priorityCountries, isEmpty);
-      final withPhone = RemoteConfig.fromJson({
-        ...base,
-        'phone': {
-          'default_country': 'IN',
-          'priority_countries': ['IN', 'AE'],
-        },
-      });
-      expect(withPhone.defaultCountry, 'IN');
-      expect(withPhone.priorityCountries, ['IN', 'AE']);
-    });
   });
 
   group('startup', () {
@@ -215,11 +195,9 @@ void main() {
   });
 
   group('phone (02)', () {
-    final india = CountryCatalog.byIso('IN')!;
-
     PhoneController ctrl(ProviderContainer c) {
       c.listen(phoneControllerProvider, (_, _) {});
-      return c.read(phoneControllerProvider.notifier)..selectCountry(india);
+      return c.read(phoneControllerProvider.notifier);
     }
 
     test('valid Indian mobile numbers give E.164 and the display form', () {
@@ -231,6 +209,15 @@ void main() {
       expect(s.display, '+91 98765 43210');
       ctrl(c).edit('987654321');
       expect(c.read(phoneControllerProvider).isValid, isFalse);
+    });
+
+    test('the country is always India: a number from elsewhere is not valid', () {
+      final c = _container(_FakeApi());
+      // A valid US mobile number (+1 201 555 0123), read as Indian digits.
+      ctrl(c).edit('2015550123');
+      expect(c.read(phoneControllerProvider).isValid, isFalse);
+      expect(c.read(phoneControllerProvider).e164, isNull);
+      expect([SignInCountry.iso, SignInCountry.dialCode], ['IN', '91']);
     });
 
     test('an invalid number shows its error only after the field is left', () {

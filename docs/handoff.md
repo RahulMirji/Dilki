@@ -15,15 +15,18 @@ Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.
 
 ## 1. Where things stand
 
-- **All 58 screens and 512 frames of the design set are built.** Phases 1 to 3 are merged into `dev`.
+- **All 58 screens and 511 of the 512 frames of the design set are built.** 02 Country-Picker is not: sign-in
+  is India only (section 5). Phases 1 to 3 are merged into `dev`.
   Phase 4 is [PR #13](https://github.com/RahulMirji/Frndu/pull/13), open. Its review (29 Oct, changes
   requested) is answered by fix commits on the PR branch, one per area.
-- **There is no real backend yet.** The app talks to the local mock API (`tool/mock_api`), which serves sample
-  data for every endpoint the screens call, including a WebSocket for live chat. Every request and response
-  shape is a draft written by the UI side (section 5); the backend team has to confirm them.
-- Checks after the review fixes: `flutter analyze` clean, 1,240 tests pass with `PARITY_REQUIRED=1` (all 512
-  frames compared, none skipped; the worst Phase 4 frame is still 34.1 Requested at 0.90 %), mock smoke 387 of
-  387, content gate and token audit clean.
+- **There is no real backend yet.** The app talks to the local mock API (`tool/mock_api`), which answers every
+  API call in `lib/`, including a WebSocket for live chat. `node tool/mock_api/coverage.mjs` lists a call with
+  no route and `smoke.mjs` fails on one (109 routes, 94 calls, none missing). Every request and response shape
+  is a draft written by the UI side (section 5); the backend team has to confirm them.
+- Checks after the review fixes, the India-only 02, the camera-only 06 avatar and the Explore fix (section 8):
+  `flutter analyze` clean, 1,270 tests pass with `PARITY_REQUIRED=1` (all 511 built frames compared, none
+  skipped; the worst Phase 4 frame is still 34.1 Requested at 0.90 %), mock smoke 429 of 429, content gate and
+  token audit clean.
 - Android runs on the emulator against the mock. **iOS has never been built** (no Xcode on the build Mac).
 
 ## 2. Your next steps, in order
@@ -69,8 +72,9 @@ Phase 4 also deleted the `NotBuiltYet` debug stub: every design ID now has a scr
   `MaskFilter.blur`, no Material widgets with their own look. `node tool/design/audit_tokens.mjs --check` enforces the tokens.
 - **Mock API**: one module per area in `tool/mock_api/modules/` (`<area>.mjs` plus `<area>.md` with the draft
   contract and which frame each scenario shows). Switch scenarios at `http://localhost:8080/__mock`.
-  `tool/mock_api/ws.mjs` is the WebSocket (`ws://<host>/ws`). See `tool/mock_api/README.md`.
-- **Dio** base URL already ends in `/v1`, so app paths never repeat it.
+  `tool/mock_api/ws.mjs` is the WebSocket (`ws://<host>/ws`). See `tool/mock_api/README.md`. Every API call
+  in `lib/` needs a route there: add the endpoint to its module in the same change, or `smoke.mjs` fails.
+- **Dio** base URL already ends in `/v1`, so app paths never repeat it (`/hosts`, not `/v1/hosts`).
 
 ## 5. Open questions for backend, product and Legal
 
@@ -86,6 +90,16 @@ Every contract below is a draft in `tool/mock_api/modules/<area>.md`. The ones t
     and `GET /notices` (27).
   - Safety and system: `GET /safety` (59 helplines), `GET /reports/target` (39 needs the person's name),
     `GET /app-info` (63, could live in `GET /config`), `POST /help/articles/{id}/feedback` (65).
+  - Discovery, matching and host verification (Phase 2). The app called these before the mock served them;
+    the contracts were drafted on 30 Oct in `hosts.md`, `shell.md`, `match.md` and `verification.md`. Not in
+    §7.3: `GET /home` (13), `GET /hosts/presence`, `GET /hosts/filters`, `GET /hosts/search`,
+    `DELETE /hosts/recent-searches` (14), `GET /shell/summary` (00, 00.1), `GET /match/quote` (13.1).
+    Different from §7.3: favorite is `PUT` and `DELETE /hosts/{id}/favorite` (§7.3 has `POST`); a match is
+    `POST /match`, polled with `GET /match/{id}` and ended with `DELETE /match/{id}` (§7.3 has
+    `POST /match/start`, `POST /match/cancel` and the WebSocket event `match.found`); host verification is
+    `GET /verification/application`, `GET` and `PUT /verification/languages`, `GET /verification/video/challenge`,
+    `POST /verification/video/upload-url` and `POST /verification/video` (§7.3 has `POST /host/verification`
+    after `POST /uploads/sign`, and `POST /host/languages`).
 - **Contracts the review fixes changed:** 60 saves with `PATCH /notification-preferences`, a merge of the
   fields that changed, instead of the `PUT` of §7.3 (a full object from an older build would drop categories
   it doesn't know). 41 pages through `GET /blocks` with `next_cursor` (§7.1). 39's screenshots are
@@ -118,6 +132,17 @@ Every contract below is a draft in `tool/mock_api/modules/<area>.md`. The ones t
 - **Legal:** the 59 helpline numbers (112, 1930) are mock data; confirm them before launch. 59 now keeps the
   last good answer and skips rows it can't read, but with no answer ever the Emergency dialog still has no
   number. Decide whether a vetted 112 may be built in.
+- **Product (decided 30 Oct):** 06's avatar is a live camera photo only. Tapping it opens the app's own
+  camera (`AvatarCameraScreen`, 06A's camera step): the sensor is the only source, so an old photo can't be
+  chosen. There is no gallery, no system camera app, no Remove, no crop screen and no review or confirm
+  button; the shutter closes the camera with the photo. The shot is cut to its centered square and kept in
+  memory (`AvatarTaken`), never uploaded, so it is lost when 06 is left or the app closes. When the backend
+  takes avatar uploads, call `uploadAvatar` instead of `takeAvatar` in `basic_profile_screen.dart` (both are
+  in the controller; the Uploading and Rejected frames exist). 40.1 Edit Profile still offers the gallery.
+  06A asks for a selfie right after, with the same camera screen.
+- **Product (decided 30 Oct):** sign-in is India only. 02 shows +91 with no chevron and no country list, and
+  `GET /config` no longer has a `phone` object. The mock still accepts any E.164 number; decide whether the API
+  refuses numbers that aren't +91.
 - **Product:** 33 shows PayPal and Local wallet as drawn, but the API takes only UPI and bank (they show
   "not available yet"); three 51 rejection reasons have no frame and their copy needs sign-off. The review
   fixes added copy without a frame too: 28 "Chat not available" (`chatConvMissing*`), the 27 toast
@@ -152,7 +177,8 @@ flutter test                         # unit, widget and parity; mock_contract_te
 PARITY_REQUIRED=1 flutter test       # the same, but a frame without its reference PNG fails instead of skipping
 dart run tool/content_gate.dart
 node tool/design/audit_tokens.mjs --check
-node tool/mock_api/smoke.mjs
+node tool/mock_api/smoke.mjs         # includes coverage.mjs: every API call in lib/ has a mock route
+node tool/mock_api/coverage.mjs      # the same check alone; lists the calls without a route
 dart format --line-length 120 lib test
 
 # parity references are rendered from the SVGs into build/ (git-ignored); render them first on a new machine
@@ -173,6 +199,9 @@ On a clean checkout `flutter test` skips all 512 parity tests (`~512` in the cou
 "All tests passed!"; render the references and use `PARITY_REQUIRED=1` before a merge.
 Set a scenario: `curl -X PUT http://127.0.0.1:8080/__mock/state -d '{"payout_kyc":"rejected_document"}'`;
 reset: `curl -X POST http://127.0.0.1:8080/__mock/reset`. Each module's `.md` says which scenario shows which frame.
+To skip onboarding set `{"user_kind":"returning_user"}` (or `returning_host` with `"session":"host"`) before signing in.
+Explore's hosts are `HST-1` to `HST-12` (photos from `test/fixtures/home`); Quick Match and the host's Call button
+ring 17 and reach the call screens, but the calls mock always names the other person "Priya".
 
 ## 8. Lessons from the build
 
@@ -185,3 +214,9 @@ reset: `curl -X POST http://127.0.0.1:8080/__mock/reset`. Each module's `.md` sa
 - `dart format` on the whole tree rewrites `lib/features/verification/video/video_view.dart`; format only the
   files you touched.
 - A mock module imports `../server.mjs` lazily inside its handlers; a static import deadlocks the server.
+- An earlier version of this handoff said the mock served every endpoint. It did not: Phase 2 had no mock
+  modules, so Explore (13) never loaded, and Home drew only its skeleton on a failed load, so a failure looked
+  like endless loading. Now `coverage.mjs` checks the claim on every smoke run, and a failed 13 shows the
+  error banner, spins while it retries, and reloads on pull-down. The audit also found `hosts_repository.dart`
+  calling `/v1/hosts` on a base URL that already ends in `/v1`. Run the emulator against the mock before
+  calling a phase done; the golden tests never touch the network.

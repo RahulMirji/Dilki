@@ -82,8 +82,8 @@ export const scenarios = {
     endpoint: 'POST /v1/users/profile',
     default: 'auto',
     values: {
-      auto: 'Validates; under 18 -> session UNDERAGE_BLOCKED, else role USER at onboarding_step LIVE_PHOTO',
-      host: 'Like auto, but the session is a HOST at onboarding_step HOST_VERIFICATION (07)',
+      auto: 'Validates; under 18 -> session UNDERAGE_BLOCKED; else the role 05 saved: HOST at onboarding_step HOST_VERIFICATION (07), USER at LIVE_PHOTO (06A)',
+      host: 'Like auto, but always a HOST at onboarding_step HOST_VERIFICATION (07), whatever 05 saved',
       nickname_rejected: '400 PROFILE_NICKNAME_REJECTED',
       referral_invalid: '400 PROFILE_REFERRAL_INVALID when a referral_code is sent, else like auto',
       slow: 'Waits 3 s, then answers like auto',
@@ -145,6 +145,20 @@ async function postNicknameCheck(ctx) {
   return lib.noContent();
 }
 
+/**
+ * The role 05 saved (`POST /v1/users/role` in onboarding.mjs calls [rememberRole]), per server
+ * instance: 06 then sends a HOST on to 07 and a USER to 06A. Cleared by POST /__mock/reset.
+ */
+let savedRole = new WeakMap();
+
+export function rememberRole(app, role) {
+  savedRole.set(app, role);
+}
+
+export function reset() {
+  savedRole = new WeakMap();
+}
+
 /** POST /v1/users/profile */
 async function postProfile(ctx) {
   await ready();
@@ -181,7 +195,8 @@ async function postProfile(ctx) {
   if (ageOn(body.date_of_birth) < LIMITS.date_of_birth.min_age) {
     return lib.json(200, { session: lib.sessionWith({ status: 'UNDERAGE_BLOCKED' }) });
   }
-  const session = scenario === 'host'
+  const host = scenario === 'host' || savedRole.get(ctx.app) === 'HOST';
+  const session = host
     ? lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' })
     : lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' });
   return lib.json(200, { session });
@@ -261,6 +276,7 @@ export async function smoke(t) {
     });
   });
   await t.check('POST /v1/users/profile -> 200 with the next session (06A for a user, 07 for a host)', async () => {
+    await t.resetMock();
     const res = await save(profile);
     t.assert.equal(res.status, 200, res.text);
     t.assert.deepEqual(res.json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
@@ -268,6 +284,18 @@ export async function smoke(t) {
       const host = await save({ ...profile, referral_code: 'FRN123' });
       t.assert.deepEqual(host.json, { session: lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' }) });
     });
+  });
+  await t.check('05 HOST then 06 -> HOST_VERIFICATION (07); 05 USER then 06 -> LIVE_PHOTO; reset forgets the role', async () => {
+    await t.resetMock();
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    t.assert.deepEqual((await save(profile)).json, {
+      session: lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' }),
+    });
+    await t.call('POST', '/v1/users/role', { body: { role: 'USER' }, token: TOKEN });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    await t.resetMock();
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
   });
   await t.check('POST /v1/users/profile: under 18 -> session UNDERAGE_BLOCKED (06.1)', async () => {
     const now = new Date();

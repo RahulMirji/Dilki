@@ -200,23 +200,17 @@ abstract class AppLocalizations {
   /// **'98765 43210'**
   String get phoneHint;
 
+  /// 02: what screen readers read for the fixed country segment (India only, it opens nothing)
+  ///
+  /// In en, this message translates to:
+  /// **'Country code {dialCode}'**
+  String phoneCountryCode(String dialCode);
+
   /// No description provided for @phoneFieldLabel.
   ///
   /// In en, this message translates to:
   /// **'Phone number'**
   String get phoneFieldLabel;
-
-  /// No description provided for @phoneCountryButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Country code {dialCode}. Change country'**
-  String phoneCountryButton(String dialCode);
-
-  /// No description provided for @phoneCountryButtonEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your country'**
-  String get phoneCountryButtonEmpty;
 
   /// No description provided for @phonePrivacy.
   ///
@@ -253,18 +247,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This number can\'t be used. Please contact support.'**
   String get phoneBlocked;
-
-  /// No description provided for @countrySheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your country'**
-  String get countrySheetTitle;
-
-  /// No description provided for @countrySearchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search countries'**
-  String get countrySearchHint;
 
   /// No description provided for @otpTitle.
   ///
@@ -2093,7 +2075,7 @@ abstract class AppLocalizations {
   /// 07 video method card description
   ///
   /// In en, this message translates to:
-  /// **'A 15-second recording with a few simple gestures. Review in 1 to 2 hours.'**
+  /// **'A 15-second video of you reading a short script aloud. Review in 1 to 2 hours.'**
   String get verifyMethodVideoDescription;
 
   /// 07 privacy card title
@@ -2117,38 +2099,104 @@ abstract class AppLocalizations {
   /// 08 title
   ///
   /// In en, this message translates to:
-  /// **'Follow the prompts'**
+  /// **'Read the script aloud'**
   String get verifyVideoTitle;
 
   /// 08 subtitle
   ///
   /// In en, this message translates to:
-  /// **'Keep your face in the circle.'**
+  /// **'Keep your face in the circle and read clearly.'**
   String get verifyVideoSubtitle;
 
-  /// 08 gesture prompt LOOK_STRAIGHT
+  /// 08 language sheet title
   ///
   /// In en, this message translates to:
-  /// **'Look straight'**
-  String get verifyVideoPromptLookStraight;
+  /// **'Choose your script language'**
+  String get verifyScriptLanguageTitle;
 
-  /// 08 gesture prompt TURN_RIGHT
+  /// 08 language sheet hint
   ///
   /// In en, this message translates to:
-  /// **'Turn your head right'**
-  String get verifyVideoPromptTurnRight;
+  /// **'You\'ll read a short script aloud on camera.'**
+  String get verifyScriptLanguageBody;
 
-  /// 08 gesture prompt TURN_LEFT
+  /// 08 language sheet button
   ///
   /// In en, this message translates to:
-  /// **'Turn your head left'**
-  String get verifyVideoPromptTurnLeft;
+  /// **'Continue'**
+  String get verifyScriptLanguageContinue;
 
-  /// 08 gesture prompt SMILE
+  /// 08 language chip (screen reader)
   ///
   /// In en, this message translates to:
-  /// **'Smile'**
-  String get verifyVideoPromptSmile;
+  /// **'Change script language, now {language}'**
+  String verifyScriptLanguageChange(String language);
+
+  /// 08 instruction 1
+  ///
+  /// In en, this message translates to:
+  /// **'Good light'**
+  String get verifyScriptStepLight;
+
+  /// 08 step 1 (screen reader)
+  ///
+  /// In en, this message translates to:
+  /// **'Sit facing a light and keep your face in the circle.'**
+  String get verifyScriptStepLightHint;
+
+  /// 08 instruction 2
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get verifyScriptStepRead;
+
+  /// 08 step 2 (screen reader)
+  ///
+  /// In en, this message translates to:
+  /// **'Read every line of the script aloud, clearly.'**
+  String get verifyScriptStepReadHint;
+
+  /// 08 instruction 3
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} seconds'**
+  String verifyScriptStepTime(int seconds);
+
+  /// 08 step 3 (screen reader)
+  ///
+  /// In en, this message translates to:
+  /// **'The recording stops by itself.'**
+  String get verifyScriptStepTimeHint;
+
+  /// 08 script card title
+  ///
+  /// In en, this message translates to:
+  /// **'Your script'**
+  String get verifyScriptCardTitle;
+
+  /// 08 recording hint above the script
+  ///
+  /// In en, this message translates to:
+  /// **'Read this line now'**
+  String get verifyScriptNow;
+
+  /// 08 countdown (screen reader)
+  ///
+  /// In en, this message translates to:
+  /// **'Recording starts in {seconds}'**
+  String verifyScriptCountdown(int seconds);
+
+  /// 08 Permission-Denied dialog title (mic)
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone is off'**
+  String get verifyMicOffTitle;
+
+  /// 08 Permission-Denied dialog body (mic)
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the microphone in Settings so our team can hear you read the script.'**
+  String get verifyMicOffBody;
 
   /// 08 Review prompt bar
   ///

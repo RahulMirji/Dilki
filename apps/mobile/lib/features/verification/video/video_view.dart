@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
+import 'package:frndu_mobile/features/verification/video/script_widgets.dart';
 import 'package:frndu_mobile/features/verification/video/video_viewfinder.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
@@ -54,7 +56,35 @@ class VideoPrompt {
   final int count;
 }
 
-/// 08 Video Verification, drawn from its inputs (`s08_body()` in `_gen/screens_c.py`).
+/// The script of 08: its lines and the one to read now (null before recording).
+class VideoScript {
+  const VideoScript({required this.sentences, this.current});
+  final List<String> sentences;
+  final int? current;
+}
+
+/// The open language sheet of 08.
+class VideoLanguageSheet {
+  const VideoLanguageSheet({
+    required this.languages,
+    required this.selected,
+    required this.onSelect,
+    required this.onContinue,
+    required this.onDismiss,
+  });
+  final List<ScriptLanguage> languages;
+  final String selected;
+  final ValueChanged<String> onSelect;
+  final VoidCallback? onContinue;
+
+  /// Tap on the scrim; null keeps the sheet up (there is no script behind it yet).
+  final VoidCallback? onDismiss;
+}
+
+/// 08 Video Verification, drawn from its inputs (`s08_body()` in `_gen/screens_c.py`), with the
+/// script-reading states (`s08_script()`): the language chip, the steps strip, the script card
+/// (a teleprompter while recording), the 3-2-1 countdown and the language sheet. [script] picks
+/// the script layout; without it (Review, Uploading, the error states) 08 keeps the classic one.
 class VideoView extends StatelessWidget {
   const VideoView({
     super.key,
@@ -74,7 +104,25 @@ class VideoView extends StatelessWidget {
     required this.onSubmit,
     required this.onRetake,
     required this.onTryAgain,
+    this.script,
+    this.stepsSeconds,
+    this.language,
+    this.onChangeLanguage,
+    this.countdown,
+    this.sheet,
   });
+
+  final VideoScript? script;
+
+  /// The clip length for the steps card; null hides the card.
+  final int? stepsSeconds;
+  final ScriptLanguage? language;
+  final VoidCallback? onChangeLanguage;
+  final int? countdown;
+  final VideoLanguageSheet? sheet;
+
+  /// The viewfinder while the script shows (`VF_SMALL`).
+  static const double scriptViewfinder = 192;
 
   final Widget? camera;
   final double ring;
@@ -108,7 +156,29 @@ class VideoView extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     final timerStyle = AppText.label;
     final left = remaining;
-    return FrnduBackground(
+    final lang = language;
+    final script = this.script;
+    // With the script on screen (Ready, the pre-checks, the countdown, recording) the frames drop
+    // the subtitle and draw the viewfinder at 192 px so the whole script fits above the button.
+    final withScript = script != null;
+    final finderSize = withScript ? scriptViewfinder : VideoViewfinder.size;
+    final finder = SizedBox.square(
+      dimension: finderSize,
+      child: FittedBox(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            VideoViewfinder(camera: camera, ring: ring, playButton: playButton, playLabel: l.verifyVideoPlay),
+            if (countdown != null)
+              Transform.scale(
+                scale: VideoViewfinder.size / finderSize,
+                child: CountdownBadge(left: countdown!),
+              ),
+          ],
+        ),
+      ),
+    );
+    final page = FrnduBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -124,17 +194,14 @@ class VideoView extends StatelessWidget {
                 children: [
                   const SizedBox(height: 8),
                   FText(l.verifyVideoTitle, style: AppText.h3, align: TextAlign.center),
-                  const SizedBox(height: 8),
-                  FText(l.verifyVideoSubtitle, style: AppText.body, align: TextAlign.center),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: VideoViewfinder(
-                      camera: camera,
-                      ring: ring,
-                      playButton: playButton,
-                      playLabel: l.verifyVideoPlay,
-                    ),
-                  ),
+                  if (withScript)
+                    const SizedBox(height: 12)
+                  else ...[
+                    const SizedBox(height: 8),
+                    FText(l.verifyVideoSubtitle, style: AppText.body, align: TextAlign.center),
+                    const SizedBox(height: 16),
+                  ],
+                  Center(child: finder),
                   // Timer: 14/600 on the baseline 25 px under the viewfinder box.
                   SizedBox(
                     height: 20 + 11,
@@ -165,22 +232,37 @@ class VideoView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 23),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 66),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: banner != null
-                            ? _Banner(banner!)
-                            : prompt != null
-                            ? _PromptBar(prompt!)
-                            : const SizedBox.shrink(),
+                  if (withScript) ...[
+                    const SizedBox(height: 12),
+                    if (banner != null)
+                      Padding(padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12), child: _Banner(banner!))
+                    else if (stepsSeconds != null)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
+                        child: ScriptSteps(seconds: stepsSeconds!),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: ScriptCard(sentences: script.sentences, current: script.current),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 23),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 66),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: banner != null
+                              ? _Banner(banner!)
+                              : prompt != null
+                              ? _PromptBar(prompt!)
+                              : const SizedBox.shrink(),
+                        ),
                       ),
                     ),
-                  ),
-                  if (checks != null) ...[const SizedBox(height: 16), _Checks(failing: checks!.failing)],
+                    if (checks != null) ...[const SizedBox(height: 16), _Checks(failing: checks!.failing)],
+                  ],
                   const SizedBox(height: 24),
                 ],
               ),
@@ -189,6 +271,38 @@ class VideoView extends StatelessWidget {
           ActionArea(children: _actions(l)),
         ],
       ),
+    );
+    final chip = lang == null
+        ? null
+        : Positioned(
+            left: 0,
+            right: 0,
+            top: top + 57.5 - 47,
+            child: Center(
+              child: ScriptLanguageChip(language: lang, onTap: onChangeLanguage),
+            ),
+          );
+    final screen = chip == null ? page : Stack(fit: StackFit.expand, children: [page, chip]);
+    final open = sheet;
+    if (open == null) return screen;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ExcludeSemantics(child: screen),
+        GestureDetector(
+          onTap: open.onDismiss,
+          child: ColoredBox(color: AppColors.scrim),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: ScriptLanguageSheet(
+            languages: open.languages,
+            selected: open.selected,
+            onSelect: open.onSelect,
+            onContinue: open.onContinue,
+          ),
+        ),
+      ],
     );
   }
 
@@ -327,7 +441,11 @@ class _CheckChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          BaselineBox(baseline: 21, style: _style, child: FText(label, style: _style)),
+          BaselineBox(
+            baseline: 21,
+            style: _style,
+            child: FText(label, style: _style),
+          ),
         ],
       ),
     );

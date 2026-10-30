@@ -73,6 +73,7 @@ class HomeView extends StatelessWidget {
     required this.onRefresh,
     required this.onNearEnd,
     this.scrollController,
+    this.retrying = false,
   });
 
   final String? initial;
@@ -96,6 +97,9 @@ class HomeView extends StatelessWidget {
   final VoidCallback onNearEnd;
   final ScrollController? scrollController;
 
+  /// The first load failed ([notice] is [HomeNotice.error]) and a pull down is trying again.
+  final bool retrying;
+
   /// Content top (under the header) and the space kept free under it for the tab bar.
   static const contentTop = 103.0;
   static const contentBottomInset = 122.0;
@@ -113,9 +117,11 @@ class HomeView extends StatelessWidget {
             top: contentTop,
             bottom: contentBottomInset,
             child: ClipRect(
-              child: feed == null
-                  ? const _LoadingBody()
-                  : _FeedBody(view: this, feed: feed, controller: scrollController),
+              child: feed != null
+                  ? _FeedBody(view: this, feed: feed, controller: scrollController)
+                  : notice == HomeNotice.error
+                  ? _FailedBody(retrying: retrying, onRefresh: onRefresh, controller: scrollController)
+                  : const _LoadingBody(),
             ),
           ),
           Positioned(
@@ -545,6 +551,56 @@ class _EmptyHint extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 13 when the first load failed and nothing is saved: the error banner over the placeholders,
+/// and a pull down tries again, as the banner says. Without this a failed load drew only the
+/// skeleton, which read as a load that never ends.
+class _FailedBody extends StatelessWidget {
+  const _FailedBody({required this.retrying, required this.onRefresh, required this.controller});
+
+  final bool retrying;
+  final Future<void> Function() onRefresh;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return PullToRefreshListener(
+      onRefresh: onRefresh,
+      child: SingleChildScrollView(
+        controller: controller,
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: PersistentBanner(message: l.homeLoadError, variant: BannerVariant.error),
+            ),
+            const SizedBox(height: 12),
+            if (retrying)
+              const SizedBox(
+                height: 32,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 8 - 11.2,
+                      child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 560, child: _LoadingBody()),
+          ],
+        ),
+      ),
     );
   }
 }

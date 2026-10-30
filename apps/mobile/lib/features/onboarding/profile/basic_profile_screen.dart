@@ -11,14 +11,12 @@ import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
+import 'package:frndu_mobile/features/onboarding/profile/camera/avatar_camera_screen.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
-import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
 import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
 import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 import 'package:go_router/go_router.dart';
 
@@ -102,60 +100,17 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
 
   void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
 
+  /// The avatar opens the live camera at once: a photo taken now, never one from the gallery. The
+  /// shot is the profile photo as soon as the shutter is pressed, with no review and no confirm
+  /// button (see [BasicProfileController.takeAvatar]).
   Future<void> _photo(AvatarRules rules) async {
     if (_photoBusy) return;
     _unfocus();
-    final l = AppLocalizations.of(context);
-    final choice = await showPhotoSourceSheet(
-      context,
-      title: l.profilePhotoSheetTitle,
-      cameraLabel: l.profileTakePhoto,
-      galleryLabel: l.profileChooseFromGallery,
-      removeLabel: l.profileRemovePhoto,
-    );
-    if (choice == null || !mounted) return;
-    if (choice == PhotoSourceChoice.remove) {
-      _ctrl.removeAvatar();
-      return;
-    }
     _photoBusy = true;
     try {
-      var source = choice == PhotoSourceChoice.camera ? PhotoSource.camera : PhotoSource.gallery;
-      while (mounted) {
-        // Twice the output size, so zooming in on the crop keeps full resolution.
-        final bytes = await ref.read(photoPickerProvider).pick(source, maxDimension: rules.maxDimension * 2);
-        if (bytes == null || !mounted) return;
-        final image = await decodePhoto(bytes);
-        if (!mounted) {
-          image.dispose();
-          return;
-        }
-        final outcome = await pushCropScreen(
-          context,
-          image: image,
-          maxDimension: rules.maxDimension,
-          maxBytes: rules.maxBytes,
-          labels: CropLabels(
-            close: l.profileClose,
-            hint: l.profileCropHint,
-            usePhoto: l.profileUsePhoto,
-            chooseAnother: l.profileChooseAnother,
-            area: l.profileCropArea,
-          ),
-        );
-        switch (outcome) {
-          case CropUsed(:final jpeg):
-            unawaited(_ctrl.uploadAvatar(jpeg));
-            return;
-          case CropChooseAnother():
-            source = PhotoSource.gallery;
-          case CropFailed() || null:
-            return;
-        }
-      }
-    } on Object {
-      // A photo the platform could not give or decode; no frame for it, 06 stays as it was.
-      return;
+      final shot = await pushAvatarCamera(context);
+      if (shot == null || !mounted) return;
+      await _ctrl.takeAvatar(shot, rules);
     } finally {
       _photoBusy = false;
     }
@@ -227,7 +182,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
 
   ImageProvider? _previewOf(AvatarState avatar) {
     final bytes = switch (avatar) {
-      AvatarUploading(:final preview) || AvatarReady(:final preview) => preview,
+      AvatarUploading(:final preview) || AvatarReady(:final preview) || AvatarTaken(:final preview) => preview,
       NoAvatar() || AvatarRejected() => null,
     };
     if (!identical(bytes, _previewBytes)) {
@@ -291,7 +246,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
               initial: nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
               uploading: avatar is AvatarUploading,
               rejected: avatar is AvatarRejected,
-              accepted: avatar is AvatarReady,
+              accepted: avatar is AvatarReady || avatar is AvatarTaken,
             ),
             onPhoto: avatarRules == null ? null : () => unawaited(_photo(avatarRules)),
             nicknameController: _nickname,

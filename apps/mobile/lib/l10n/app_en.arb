@@ -58,16 +58,17 @@
   "@phoneHint": {
     "description": "Hint text drawn inside the empty phone field (02). UI copy, not data."
   },
-  "phoneFieldLabel": "Phone number",
-  "phoneCountryButton": "Country code {dialCode}. Change country",
-  "@phoneCountryButton": {
+  "phoneCountryCode": "Country code {dialCode}",
+  "@phoneCountryCode": {
+    "description": "02: what screen readers read for the fixed country segment (India only, it opens nothing)",
     "placeholders": {
       "dialCode": {
-        "type": "String"
+        "type": "String",
+        "example": "+91"
       }
     }
   },
-  "phoneCountryButtonEmpty": "Choose your country",
+  "phoneFieldLabel": "Phone number",
   "phonePrivacy": "We only use your number to sign you in.",
   "sendCode": "Send Verification Code",
   "phoneInvalid": "That number doesn't look right. Check it and try again.",
@@ -85,8 +86,6 @@
   "@phoneBlocked": {
     "description": "PLACEHOLDER copy from the design (PRD D8, tasks.md T-11). Not final."
   },
-  "countrySheetTitle": "Choose your country",
-  "countrySearchHint": "Search countries",
   "otpTitle": "Enter the OTP",
   "otpSentTo": "Code sent to {phone}",
   "@otpSentTo": {
@@ -1498,7 +1497,7 @@
   "@verifyMethodVideoTitle": {
     "description": "07 video method card title"
   },
-  "verifyMethodVideoDescription": "A 15-second recording with a few simple gestures. Review in 1 to 2 hours.",
+  "verifyMethodVideoDescription": "A 15-second video of you reading a short script aloud. Review in 1 to 2 hours.",
   "@verifyMethodVideoDescription": {
     "description": "07 video method card description"
   },
@@ -1514,29 +1513,88 @@
   "@verifyMethodProceed": {
     "description": "07 primary button"
   },
-  "verifyVideoTitle": "Follow the prompts",
+  "verifyVideoTitle": "Read the script aloud",
   "@verifyVideoTitle": {
     "description": "08 title"
   },
-  "verifyVideoSubtitle": "Keep your face in the circle.",
+  "verifyVideoSubtitle": "Keep your face in the circle and read clearly.",
   "@verifyVideoSubtitle": {
     "description": "08 subtitle"
   },
-  "verifyVideoPromptLookStraight": "Look straight",
-  "@verifyVideoPromptLookStraight": {
-    "description": "08 gesture prompt LOOK_STRAIGHT"
+  "verifyScriptLanguageTitle": "Choose your script language",
+  "@verifyScriptLanguageTitle": {
+    "description": "08 language sheet title"
   },
-  "verifyVideoPromptTurnRight": "Turn your head right",
-  "@verifyVideoPromptTurnRight": {
-    "description": "08 gesture prompt TURN_RIGHT"
+  "verifyScriptLanguageBody": "You'll read a short script aloud on camera.",
+  "@verifyScriptLanguageBody": {
+    "description": "08 language sheet hint"
   },
-  "verifyVideoPromptTurnLeft": "Turn your head left",
-  "@verifyVideoPromptTurnLeft": {
-    "description": "08 gesture prompt TURN_LEFT"
+  "verifyScriptLanguageContinue": "Continue",
+  "@verifyScriptLanguageContinue": {
+    "description": "08 language sheet button"
   },
-  "verifyVideoPromptSmile": "Smile",
-  "@verifyVideoPromptSmile": {
-    "description": "08 gesture prompt SMILE"
+  "verifyScriptLanguageChange": "Change script language, now {language}",
+  "@verifyScriptLanguageChange": {
+    "description": "08 language chip (screen reader)",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyScriptStepLight": "Good light",
+  "@verifyScriptStepLight": {
+    "description": "08 instruction 1"
+  },
+  "verifyScriptStepLightHint": "Sit facing a light and keep your face in the circle.",
+  "@verifyScriptStepLightHint": {
+    "description": "08 step 1 (screen reader)"
+  },
+  "verifyScriptStepRead": "Read aloud",
+  "@verifyScriptStepRead": {
+    "description": "08 instruction 2"
+  },
+  "verifyScriptStepReadHint": "Read every line of the script aloud, clearly.",
+  "@verifyScriptStepReadHint": {
+    "description": "08 step 2 (screen reader)"
+  },
+  "verifyScriptStepTime": "{seconds} seconds",
+  "@verifyScriptStepTime": {
+    "description": "08 instruction 3",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyScriptStepTimeHint": "The recording stops by itself.",
+  "@verifyScriptStepTimeHint": {
+    "description": "08 step 3 (screen reader)"
+  },
+  "verifyScriptCardTitle": "Your script",
+  "@verifyScriptCardTitle": {
+    "description": "08 script card title"
+  },
+  "verifyScriptNow": "Read this line now",
+  "@verifyScriptNow": {
+    "description": "08 recording hint above the script"
+  },
+  "verifyScriptCountdown": "Recording starts in {seconds}",
+  "@verifyScriptCountdown": {
+    "description": "08 countdown (screen reader)",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyMicOffTitle": "Microphone is off",
+  "@verifyMicOffTitle": {
+    "description": "08 Permission-Denied dialog title (mic)"
+  },
+  "verifyMicOffBody": "Turn on the microphone in Settings so our team can hear you read the script.",
+  "@verifyMicOffBody": {
+    "description": "08 Permission-Denied dialog body (mic)"
   },
   "verifyVideoPromptDone": "All done. Check your video.",
   "@verifyVideoPromptDone": {

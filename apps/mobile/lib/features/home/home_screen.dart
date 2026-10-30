@@ -80,6 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           filterCount: filters.activeCount,
           image: _image,
           scrollController: _scroll,
+          retrying: s is HomeFailed && s.refreshing,
           onAvatar: () => AppShell.openDrawer(context),
           onBalance: () => context.pushScreen<void>('30'),
           onSearch: () => context.pushScreen<void>('14'),

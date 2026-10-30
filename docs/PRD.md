@@ -104,19 +104,19 @@ Format: ID · Phase · Screen · Purpose · Key components · Primary actions. *
 | ID | Phase | Screen | Purpose | Key components | Primary actions |
 |---|---|---|---|---|---|
 | 01 | Launch | Splash & Welcome | Resolve auth state, language, legal | Logo, tagline, Lottie bg (≤1 MB), language icon, ToS/Privacy links | Get Started; change language |
-| 02 | Launch | Phone Input | Capture phone | Phone field, country picker (auto-detect), privacy text | Send Verification Code |
+| 02 | Launch | Phone Input | Capture phone | Phone field fixed to India (+91, no country picker; decision 30 Oct 2026), privacy text | Send Verification Code |
 | 03 | Launch | SMS OTP | Verify phone | 6 boxes, Change Number link, Resend (60 s) | Verify; Resend |
 | 03A | Launch | Account Restore | Cancel deletion in grace | Header, X days left, deletion date, summary card (balance, host status, pending withdrawals), forfeiture warning | Restore My Account; Continue with Deletion; Contact Support |
 | 04 | Launch | Gender | Set immutable gender | Male/Female cards, permanent badge, confirm dialog | Select; Confirm |
 | 05 | Launch | Female Role Select | Choose role | Explore as User / Become a Host & Earn cards | Choose |
-| 06 | Launch | Basic Profile | Create profile | Avatar + 1:1 crop, nickname, DOB picker, language chips, collapsible referral field; Under-18 blocked state | Complete Setup |
+| 06 | Launch | Basic Profile | Create profile | Avatar from a live camera photo only (no gallery, no crop screen; decision 30 Oct 2026), nickname, DOB picker, language chips, collapsible referral field; Under-18 blocked state | Complete Setup |
 
 ### B. Host Verification
 
 | ID | Phase | Screen | Purpose | Key components | Primary actions |
 |---|---|---|---|---|---|
 | 07 | Launch | Verification Method | Pick track | Video (Fast Track) and Voice cards | Proceed |
-| 08 | Launch | Video Verification | 15 s liveness recording | Circular viewfinder, 15 s ring, prompt bar | Start; Retake; Submit |
+| 08 | Launch | Video Verification | Choose a script language, read a 15 s script aloud on camera | Language sheet, viewfinder, 15 s ring, script card | Continue; Start; Retake; Submit |
 | 09 | Retain | Voice Verification | Script recording | Randomized 3-sentence script card, waveform, playback | Record; Retake; Submit |
 | 09A | Launch | Host Languages | Capture host languages | Searchable multi-select chips | Continue |
 | 10 | Launch | Verification Pending | Await review | Clock art, ETA, persistent banner | Explore as Guest User |
@@ -416,15 +416,17 @@ Build only screens assigned to the current phase (tag after each screen name; se
 ### 7.4 Host Verification (07–11B)
 
 **07 Method** [Launch]
-- Header "Verify Your Identity to Start Hosting"; two selectable cards. Video (Fast Track): SLA 1–2 h; 15 s front-camera recording with live facial gestures. Voice: SLA up to 24 h; 15 s script reading.
+- Header "Verify Your Identity to Start Hosting"; two selectable cards. Video (Fast Track): SLA 1–2 h; 15 s front-camera video of the host reading a short script aloud. Voice: SLA up to 24 h; 15 s script reading.
 - CTA "Proceed with Selected Method" disabled until chosen. Video → 08; Voice → 09. Store `verification_method`.
 - Entry from 05, 36, 37 (approved male hosts first-time verification [OPEN #10]). If pending/approved verification exists, bypass to 10 or 24.
 
 **08 Video verification** [Launch]
-- Randomized prompt sequence per attempt (anti-replay), e.g. Look straight → Turn head right → Blink naturally → Smile, timed within 15 s.
-- Capture 720p/30 fps, front camera only; liveness metadata (face detection frames, gesture timestamps, device sensors).
+- Script language first: a sheet lists the script languages (`GET /verification/script-languages`), the app language preselected when a script exists in it, else the server default. One language skips the sheet. A chip in the header reopens it while Ready; keeping the language keeps the script.
+- Randomized script per attempt (anti-replay): 3 sentences in the chosen language (`GET /verification/challenge?language=`), shown whole on Ready with three steps (good light, read aloud, 15 seconds).
+- Start → 3-2-1 countdown over the viewfinder → recording. The line to read now is highlighted and moves on in proportion to sentence length. Retake keeps the same script.
+- Capture 720p/30 fps with audio, front camera only; liveness metadata (face detection frames, device sensors).
 - Auto-stop at 15.00 s; encrypted upload (TLS + AES-256 at rest) to verification queue; thumbnails never public.
-- Pre-checks: single face, centered, adequate light (luminance threshold), camera/mic permission.
+- Pre-checks: single face, centered, adequate light (luminance threshold), camera and microphone permission (each has its own Permission-Denied dialog).
 - Errors: face lost > 2 s (restart prompt), low light warning, upload failure (resume retry), permission denied (Settings deep link).
 - Limits: max 5 attempts/day; max 3 rejected applications in 30 days before manual cool-off.
 - Submit → 09A → 10.

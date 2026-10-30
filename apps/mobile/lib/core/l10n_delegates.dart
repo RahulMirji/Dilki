@@ -1,4 +1,3 @@
-import 'package:country_picker/country_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
@@ -10,5 +9,4 @@ const appLocalizationsDelegates = <LocalizationsDelegate<Object>>[
   GlobalMaterialLocalizations.delegate,
   GlobalWidgetsLocalizations.delegate,
   GlobalCupertinoLocalizations.delegate,
-  CountryLocalizations.delegate,
 ];

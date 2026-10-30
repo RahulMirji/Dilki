@@ -40,7 +40,8 @@ class ProfileAvatarUi {
   /// Moderation refused the photo: the default avatar and the message.
   final bool rejected;
 
-  /// The server accepted the photo: the link reads "Change photo".
+  /// The profile has a photo (the server accepted it, or it is kept on this phone): the link
+  /// reads "Change photo".
   final bool accepted;
 }
 
@@ -94,7 +95,8 @@ class BasicProfileView extends StatelessWidget {
   final ProfileBanner? banner;
   final ProfileAvatarUi avatar;
 
-  /// Opens the photo sheet; null hides the photo controls (no photo limits from the server).
+  /// Takes a photo (opens the camera); null hides the photo controls (no photo limits from the
+  /// server).
   final VoidCallback? onPhoto;
 
   final TextEditingController nicknameController;

@@ -35,7 +35,6 @@ class PhoneView extends StatelessWidget {
     required this.offline,
     required this.button,
     required this.onBack,
-    required this.onCountryTap,
     required this.onChanged,
     required this.onSend,
     required this.onTerms,
@@ -44,8 +43,9 @@ class PhoneView extends StatelessWidget {
     this.inputFormatters = const [],
   });
 
-  final String? isoCode;
-  final String? dialCode;
+  /// The fixed country (India): its ISO code for the flag and its dial code without the plus.
+  final String isoCode;
+  final String dialCode;
   final TextEditingController controller;
   final FocusNode focusNode;
   final GlobalKey fieldKey;
@@ -56,7 +56,6 @@ class PhoneView extends StatelessWidget {
   final bool offline;
   final ButtonUi button;
   final VoidCallback onBack;
-  final VoidCallback onCountryTap;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
   final VoidCallback onTerms;
@@ -112,8 +111,7 @@ class PhoneView extends StatelessWidget {
             controller: controller,
             focusNode: focusNode,
             hint: l.phoneHint,
-            onCountryTap: onCountryTap,
-            countrySemanticLabel: dialCode == null ? l.phoneCountryButtonEmpty : l.phoneCountryButton('+$dialCode'),
+            countrySemanticLabel: l.phoneCountryCode('+$dialCode'),
             fieldSemanticLabel: l.phoneFieldLabel,
             state: fieldError ? InputVisualState.error : InputVisualState.normal,
             onChanged: onChanged,

@@ -67,15 +67,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneHint => '98765 43210';
 
   @override
-  String get phoneFieldLabel => 'Phone number';
-
-  @override
-  String phoneCountryButton(String dialCode) {
-    return 'Country code $dialCode. Change country';
+  String phoneCountryCode(String dialCode) {
+    return 'Country code $dialCode';
   }
 
   @override
-  String get phoneCountryButtonEmpty => 'Choose your country';
+  String get phoneFieldLabel => 'Phone number';
 
   @override
   String get phonePrivacy => 'We only use your number to sign you in.';
@@ -96,12 +93,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneBlocked => 'This number can\'t be used. Please contact support.';
-
-  @override
-  String get countrySheetTitle => 'Choose your country';
-
-  @override
-  String get countrySearchHint => 'Search countries';
 
   @override
   String get otpTitle => 'Enter the OTP';
@@ -1137,7 +1128,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get verifyMethodVideoDescription =>
-      'A 15-second recording with a few simple gestures. Review in 1 to 2 hours.';
+      'A 15-second video of you reading a short script aloud. Review in 1 to 2 hours.';
 
   @override
   String get verifyMethodPrivacyTitle => 'Your privacy matters';
@@ -1149,22 +1140,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyMethodProceed => 'Proceed with Selected Method';
 
   @override
-  String get verifyVideoTitle => 'Follow the prompts';
+  String get verifyVideoTitle => 'Read the script aloud';
 
   @override
-  String get verifyVideoSubtitle => 'Keep your face in the circle.';
+  String get verifyVideoSubtitle => 'Keep your face in the circle and read clearly.';
 
   @override
-  String get verifyVideoPromptLookStraight => 'Look straight';
+  String get verifyScriptLanguageTitle => 'Choose your script language';
 
   @override
-  String get verifyVideoPromptTurnRight => 'Turn your head right';
+  String get verifyScriptLanguageBody => 'You\'ll read a short script aloud on camera.';
 
   @override
-  String get verifyVideoPromptTurnLeft => 'Turn your head left';
+  String get verifyScriptLanguageContinue => 'Continue';
 
   @override
-  String get verifyVideoPromptSmile => 'Smile';
+  String verifyScriptLanguageChange(String language) {
+    return 'Change script language, now $language';
+  }
+
+  @override
+  String get verifyScriptStepLight => 'Good light';
+
+  @override
+  String get verifyScriptStepLightHint => 'Sit facing a light and keep your face in the circle.';
+
+  @override
+  String get verifyScriptStepRead => 'Read aloud';
+
+  @override
+  String get verifyScriptStepReadHint => 'Read every line of the script aloud, clearly.';
+
+  @override
+  String verifyScriptStepTime(int seconds) {
+    return '$seconds seconds';
+  }
+
+  @override
+  String get verifyScriptStepTimeHint => 'The recording stops by itself.';
+
+  @override
+  String get verifyScriptCardTitle => 'Your script';
+
+  @override
+  String get verifyScriptNow => 'Read this line now';
+
+  @override
+  String verifyScriptCountdown(int seconds) {
+    return 'Recording starts in $seconds';
+  }
+
+  @override
+  String get verifyMicOffTitle => 'Microphone is off';
+
+  @override
+  String get verifyMicOffBody => 'Turn on the microphone in Settings so our team can hear you read the script.';
 
   @override
   String get verifyVideoPromptDone => 'All done. Check your video.';

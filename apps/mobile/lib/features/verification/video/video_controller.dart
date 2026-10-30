@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
 import 'package:frndu_mobile/features/verification/video/video_camera.dart';
 
@@ -12,19 +14,36 @@ import 'package:frndu_mobile/features/verification/video/video_camera.dart';
 /// cancelled take is reached today; the others are drawn and have goldens.
 enum Precheck { ok, lowLight, offCentre, faceLost }
 
-/// 08 Video Verification.
+/// Which permission 08 is missing (the Permission-Denied dialog names it).
+enum VideoPermission { camera, microphone }
+
+/// 08 Video Verification: choose the script language, read the script aloud on camera, review,
+/// submit.
 sealed class VideoState {
   const VideoState();
 }
 
-/// Asking for the camera, loading the challenge, opening the camera.
+/// Loading the script languages, asking for the camera and the mic, loading the script,
+/// opening the camera.
 final class VideoStarting extends VideoState {
   const VideoStarting();
 }
 
-/// The camera permission is denied (Permission-Denied dialog).
+/// More than one script language: the host picks one (the language sheet over 08).
+final class VideoChoosingLanguage extends VideoState {
+  const VideoChoosingLanguage({required this.languages, required this.selected, this.previous});
+  final ScriptLanguages languages;
+  final String selected;
+
+  /// The script on screen when the sheet was reopened from Ready (null on entry): closing the
+  /// sheet, or keeping its language, returns to it.
+  final VideoChallenge? previous;
+}
+
+/// A permission is denied (Permission-Denied dialog).
 final class VideoPermissionDenied extends VideoState {
-  const VideoPermissionDenied();
+  const VideoPermissionDenied(this.permission);
+  final VideoPermission permission;
 }
 
 /// No tries left today (Daily-Limit).
@@ -32,33 +51,60 @@ final class VideoDailyLimit extends VideoState {
   const VideoDailyLimit();
 }
 
-/// The challenge or the camera could not be loaded: Start stays off, the error banner shows.
+/// The languages, the script or the camera could not be loaded: Start stays off, the error
+/// banner shows.
 final class VideoLoadFailed extends VideoState {
   const VideoLoadFailed();
 }
 
+/// Camera on, the instructions and the whole script shown: Start records.
 final class VideoReady extends VideoState {
-  const VideoReady({required this.challenge, this.precheck = Precheck.ok});
+  const VideoReady({required this.challenge, required this.languages, this.precheck = Precheck.ok});
   final VideoChallenge challenge;
+
+  /// The script languages (the header chip reopens the sheet when there is more than one).
+  final ScriptLanguages languages;
   final Precheck precheck;
 }
 
-final class VideoRecording extends VideoState {
-  const VideoRecording({required this.challenge, required this.elapsed});
+/// 3, 2, 1 over the viewfinder before the take starts.
+final class VideoCountdown extends VideoState {
+  const VideoCountdown({required this.challenge, required this.languages, required this.left});
   final VideoChallenge challenge;
+  final ScriptLanguages languages;
+  final int left;
+}
+
+final class VideoRecording extends VideoState {
+  const VideoRecording({required this.challenge, required this.languages, required this.elapsed});
+  final VideoChallenge challenge;
+  final ScriptLanguages languages;
   final Duration elapsed;
 
-  /// The prompt shown now: the challenge's prompts share the clip length evenly.
-  int get promptIndex {
-    final n = challenge.prompts.length;
-    final i = elapsed.inMilliseconds * n ~/ challenge.duration.inMilliseconds;
-    return i.clamp(0, n - 1);
+  /// The sentence to read now. The sentences share the clip by their length (a longer
+  /// sentence gets more time), so the highlight keeps pace with someone reading evenly.
+  int get sentenceIndex => sentenceAt(challenge.sentences, elapsed, challenge.duration);
+}
+
+/// The sentence of [sentences] that [elapsed] of [total] falls in, each sentence getting a share
+/// of [total] proportional to its length in characters.
+@visibleForTesting
+int sentenceAt(List<String> sentences, Duration elapsed, Duration total) {
+  final lengths = [for (final s in sentences) s.runes.length.clamp(1, 1 << 20)];
+  final sum = lengths.fold<int>(0, (a, b) => a + b);
+  final at = elapsed.inMilliseconds / total.inMilliseconds * sum;
+  var acc = 0;
+  for (var i = 0; i < lengths.length; i++) {
+    acc += lengths[i];
+    if (at < acc) return i;
   }
+  return sentences.length - 1;
 }
 
 final class VideoReview extends VideoState {
-  const VideoReview({required this.challenge, required this.clip});
+  const VideoReview({required this.challenge, required this.languages, required this.clip});
   final VideoChallenge challenge;
+  final ScriptLanguages languages;
   final Uint8List clip;
 }
 
@@ -70,8 +116,9 @@ final class VideoUploading extends VideoState {
 }
 
 final class VideoUploadFailed extends VideoState {
-  const VideoUploadFailed({required this.challenge, required this.clip});
+  const VideoUploadFailed({required this.challenge, required this.languages, required this.clip});
   final VideoChallenge challenge;
+  final ScriptLanguages languages;
   final Uint8List clip;
 }
 
@@ -82,8 +129,10 @@ final class VideoSubmitted extends VideoState {
 
 class VideoController extends Notifier<VideoState> {
   Timer? _timer;
+  ScriptLanguages? _languages;
 
   static const _tick = Duration(seconds: 1);
+  static const countdownFrom = 3;
   static const dailyLimitCode = 'VERIFICATION_DAILY_LIMIT';
 
   @override
@@ -94,28 +143,104 @@ class VideoController extends Notifier<VideoState> {
   }
 
   VideoCamera get _camera => ref.read(videoCameraProvider);
+  VerificationRepository get _repo => ref.read(verificationRepositoryProvider);
 
-  /// Permission, challenge and camera (on entry, and again after Settings).
+  /// The language to preselect: the app language when a script exists in it, else the
+  /// server's default.
+  String _preselect(ScriptLanguages languages) {
+    final app = ref.read(localeControllerProvider).languageCode;
+    return languages.options.any((o) => o.code == app) ? app : languages.defaultCode;
+  }
+
+  /// On entry (and after Settings): the script languages, then the language sheet when there
+  /// is a choice, else straight to the script.
   Future<void> start() async {
     _timer?.cancel();
     state = const VideoStarting();
-    final permission = ref.read(cameraPermissionProvider);
     try {
-      var access = await permission.status();
-      if (access == CameraAccess.denied) access = await permission.request();
+      final languages = _languages ??= await _repo.scriptLanguages();
+      if (!ref.mounted) return;
+      if (languages.options.length > 1) {
+        state = VideoChoosingLanguage(languages: languages, selected: _preselect(languages));
+      } else {
+        await _prepare(languages.options.single.code);
+      }
+    } on AppFailure {
+      if (ref.mounted) state = const VideoLoadFailed();
+    }
+  }
+
+  /// A row of the language sheet.
+  void pickLanguage(String code) {
+    if (state case VideoChoosingLanguage(:final languages, :final previous)) {
+      state = VideoChoosingLanguage(languages: languages, selected: code, previous: previous);
+    }
+  }
+
+  /// Continue on the language sheet: a new script in the chosen language (the one on screen
+  /// when the language did not change).
+  Future<void> confirmLanguage() async {
+    if (state case VideoChoosingLanguage(:final languages, :final selected, :final previous)) {
+      if (previous != null && previous.language == selected) {
+        state = VideoReady(challenge: previous, languages: languages);
+      } else {
+        await _prepare(selected);
+      }
+    }
+  }
+
+  /// The scrim or Back on a sheet reopened from Ready: back to that script. Returns false on
+  /// entry (nothing to go back to: the screen closes).
+  bool dismissLanguage() {
+    if (state case VideoChoosingLanguage(:final languages, :final previous?)) {
+      state = VideoReady(challenge: previous, languages: languages);
+      return true;
+    }
+    return false;
+  }
+
+  /// The language chip of Ready: back to the sheet (the camera stays open).
+  void changeLanguage() {
+    final s = state;
+    final (challenge, languages) = switch (s) {
+      VideoReady(:final challenge, :final languages) => (challenge, languages),
+      _ => (null, null),
+    };
+    if (challenge == null || languages == null || languages.options.length < 2) return;
+    state = VideoChoosingLanguage(languages: languages, selected: challenge.language, previous: challenge);
+  }
+
+  /// Camera and mic permission, the script in [language], the camera.
+  Future<void> _prepare(String language) async {
+    final languages = _languages;
+    if (languages == null) return;
+    state = const VideoStarting();
+    try {
+      final camera = ref.read(cameraPermissionProvider);
+      var access = await camera.status();
+      if (access == CameraAccess.denied) access = await camera.request();
       if (!ref.mounted) return;
       if (access != CameraAccess.granted) {
-        state = const VideoPermissionDenied();
+        state = const VideoPermissionDenied(VideoPermission.camera);
         return;
       }
-      final challenge = await ref.read(verificationRepositoryProvider).challenge();
+      // The reviewer listens to the script, so the clip needs sound.
+      final mic = ref.read(devicePermissionsProvider);
+      var heard = await mic.status(AppPermission.microphone);
+      if (heard == PermissionAnswer.denied) heard = await mic.request(AppPermission.microphone);
+      if (!ref.mounted) return;
+      if (heard != PermissionAnswer.granted) {
+        state = const VideoPermissionDenied(VideoPermission.microphone);
+        return;
+      }
+      final challenge = await _repo.challenge(language);
       if (!ref.mounted) return;
       if (challenge.attemptsLeft <= 0) {
         state = const VideoDailyLimit();
         return;
       }
       await _camera.open();
-      if (ref.mounted) state = VideoReady(challenge: challenge);
+      if (ref.mounted) state = VideoReady(challenge: challenge, languages: languages);
     } on AppFailure {
       if (ref.mounted) state = const VideoLoadFailed();
     } on Object {
@@ -124,46 +249,65 @@ class VideoController extends Notifier<VideoState> {
     }
   }
 
+  /// Start: the 3-2-1 countdown, then the take.
   Future<void> record() async {
     final s = state;
     if (s is! VideoReady || (s.precheck != Precheck.ok && s.precheck != Precheck.faceLost)) return;
-    try {
-      await _camera.startRecording();
-    } on Object {
-      if (ref.mounted) state = const VideoLoadFailed();
-      return;
-    }
-    if (!ref.mounted) return;
-    state = VideoRecording(challenge: s.challenge, elapsed: Duration.zero);
+    state = VideoCountdown(challenge: s.challenge, languages: s.languages, left: countdownFrom);
+    _timer?.cancel();
     _timer = Timer.periodic(_tick, (_) => unawaited(tick()));
   }
 
-  /// One second of recording; stops at the challenge length.
+  /// One second of the countdown or of the take; the take stops at the challenge length.
   @visibleForTesting
   Future<void> tick() async {
     final s = state;
+    if (s is VideoCountdown) {
+      if (s.left > 1) {
+        state = VideoCountdown(challenge: s.challenge, languages: s.languages, left: s.left - 1);
+        return;
+      }
+      _timer?.cancel();
+      try {
+        await _camera.startRecording();
+      } on Object {
+        if (ref.mounted) state = const VideoLoadFailed();
+        return;
+      }
+      if (!ref.mounted || state is! VideoCountdown) return;
+      state = VideoRecording(challenge: s.challenge, languages: s.languages, elapsed: Duration.zero);
+      _timer = Timer.periodic(_tick, (_) => unawaited(tick()));
+      return;
+    }
     if (s is! VideoRecording) return;
     final elapsed = s.elapsed + _tick;
     if (elapsed < s.challenge.duration) {
-      state = VideoRecording(challenge: s.challenge, elapsed: elapsed);
+      state = VideoRecording(challenge: s.challenge, languages: s.languages, elapsed: elapsed);
       return;
     }
     _timer?.cancel();
-    state = VideoRecording(challenge: s.challenge, elapsed: s.challenge.duration);
+    state = VideoRecording(challenge: s.challenge, languages: s.languages, elapsed: s.challenge.duration);
     try {
       final clip = await _camera.stopRecording();
-      if (ref.mounted) state = VideoReview(challenge: s.challenge, clip: Uint8List.fromList(clip));
+      if (ref.mounted) {
+        state = VideoReview(challenge: s.challenge, languages: s.languages, clip: Uint8List.fromList(clip));
+      }
     } on Object {
-      if (ref.mounted) state = VideoReady(challenge: s.challenge, precheck: Precheck.faceLost);
+      if (ref.mounted) state = VideoReady(challenge: s.challenge, languages: s.languages, precheck: Precheck.faceLost);
     }
   }
 
-  /// Cancel while recording: back to Ready.
+  /// Cancel during the countdown or the take: back to Ready.
   Future<void> cancel() async {
     final s = state;
+    if (s is VideoCountdown) {
+      _timer?.cancel();
+      state = VideoReady(challenge: s.challenge, languages: s.languages);
+      return;
+    }
     if (s is! VideoRecording) return;
     _timer?.cancel();
-    state = VideoReady(challenge: s.challenge);
+    state = VideoReady(challenge: s.challenge, languages: s.languages);
     try {
       await _camera.discardRecording();
     } on Object {
@@ -176,40 +320,43 @@ class VideoController extends Notifier<VideoState> {
     final s = state;
     if (s is! VideoRecording) return;
     await cancel();
-    if (ref.mounted) state = VideoReady(challenge: s.challenge, precheck: Precheck.faceLost);
+    if (ref.mounted) state = VideoReady(challenge: s.challenge, languages: s.languages, precheck: Precheck.faceLost);
   }
 
+  /// Retake keeps the same script (the challenge is only used once it is submitted).
   void retake() {
-    if (state case VideoReview(:final challenge)) state = VideoReady(challenge: challenge);
+    if (state case VideoReview(:final challenge, :final languages)) {
+      state = VideoReady(challenge: challenge, languages: languages);
+    }
   }
 
   Future<void> submit() async {
-    final (challenge, clip) = switch (state) {
-      VideoReview(:final challenge, :final clip) ||
-      VideoUploadFailed(:final challenge, :final clip) => (challenge, clip),
-      _ => (null, null),
+    final (challenge, languages, clip) = switch (state) {
+      VideoReview(:final challenge, :final languages, :final clip) ||
+      VideoUploadFailed(:final challenge, :final languages, :final clip) => (challenge, languages, clip),
+      _ => (null, null, null),
     };
-    if (challenge == null || clip == null) return;
+    if (challenge == null || languages == null || clip == null) return;
     state = VideoUploading(challenge: challenge, clip: clip, fraction: 0);
     try {
-      await ref
-          .read(verificationRepositoryProvider)
-          .submitVideo(
-            challengeId: challenge.challengeId,
-            bytes: clip,
-            contentType: VideoMediaType.mp4,
-            onProgress: (f) {
-              if (ref.mounted && state is VideoUploading) {
-                state = VideoUploading(challenge: challenge, clip: clip, fraction: f);
-              }
-            },
-          );
+      await _repo.submitVideo(
+        challengeId: challenge.challengeId,
+        bytes: clip,
+        contentType: VideoMediaType.mp4,
+        onProgress: (f) {
+          if (ref.mounted && state is VideoUploading) {
+            state = VideoUploading(challenge: challenge, clip: clip, fraction: f);
+          }
+        },
+      );
       if (ref.mounted) state = const VideoSubmitted();
     } on ApiFailure catch (e) {
       if (!ref.mounted) return;
-      state = e.code == dailyLimitCode ? const VideoDailyLimit() : VideoUploadFailed(challenge: challenge, clip: clip);
+      state = e.code == dailyLimitCode
+          ? const VideoDailyLimit()
+          : VideoUploadFailed(challenge: challenge, languages: languages, clip: clip);
     } on AppFailure {
-      if (ref.mounted) state = VideoUploadFailed(challenge: challenge, clip: clip);
+      if (ref.mounted) state = VideoUploadFailed(challenge: challenge, languages: languages, clip: clip);
     }
   }
 }

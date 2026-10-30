@@ -14,7 +14,7 @@ val releaseKeyProperties = Properties().apply {
 
 android {
     namespace = "app.frndu.mobile"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
