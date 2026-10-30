@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart'
+    show ChatResync, MessageArrived, chatEventsProvider;
 import 'package:frndu_mobile/features/chat/data/chat_models.dart';
 import 'package:frndu_mobile/features/chat/data/chat_repository.dart';
 import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
@@ -135,11 +137,27 @@ class ChatListController extends Notifier<ChatListState> {
   int _noticesGeneration = 0;
   Timer? _search;
 
+  /// Waits a moment after a socket event, so a burst of messages reads the list once.
+  static const liveRefreshDelay = Duration(seconds: 1);
+  Timer? _live;
+
   ChatRepository get _repo => ref.read(chatRepositoryProvider);
 
   @override
   ChatListState build() {
-    ref.onDispose(() => _search?.cancel());
+    // New messages and a socket resync change previews, unread counts and the order.
+    final events = ref.read(chatEventsProvider).events.listen((e) {
+      if (e is! ChatResync && e is! MessageArrived) return;
+      _live?.cancel();
+      _live = Timer(liveRefreshDelay, () {
+        if (ref.mounted && state.tab == ChatListTab.chats && state.query.trim().isEmpty) unawaited(refresh());
+      });
+    });
+    ref.onDispose(() {
+      _search?.cancel();
+      _live?.cancel();
+      unawaited(events.cancel());
+    });
     unawaited(
       Future.microtask(() async {
         await Future.wait([loadChats(), if (host) loadRequests(), if (host) _loadChatChannel()]);

@@ -13,6 +13,8 @@ import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart'
+    show ChatEventBus, ChatEvents, ChatResync, NoChatEvents, chatEventsProvider;
 import 'package:frndu_mobile/features/chat/data/chat_models.dart';
 import 'package:frndu_mobile/features/chat/data/chat_repository.dart';
 import 'package:frndu_mobile/features/chat/list/chat_list_controller.dart';
@@ -209,10 +211,11 @@ class _ShellRepo implements ShellRepository {
   );
 }
 
-ProviderContainer _container(_FakeRepo repo, {bool host = false, _FakeHostOps? hostOps}) {
+ProviderContainer _container(_FakeRepo repo, {bool host = false, _FakeHostOps? hostOps, ChatEvents? events}) {
   final c = ProviderContainer(
     overrides: [
       chatRepositoryProvider.overrideWithValue(repo),
+      chatEventsProvider.overrideWithValue(events ?? const NoChatEvents()),
       hostOpsRepositoryProvider.overrideWithValue(hostOps ?? _FakeHostOps(chat: true)),
     ],
   );
@@ -364,6 +367,22 @@ void main() {
       expect(ids(c), ['a', 'b']);
       await ctrl(c).loadMore();
       expect(repo.queries.length, 2);
+    });
+
+    test('a socket resync or a new message reads the list again, once per burst', () async {
+      final bus = ChatEventBus();
+      addTearDown(bus.close);
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a')], nextCursor: null);
+      final c = _container(repo, events: bus);
+      await pumpEventQueue();
+      expect(repo.queries.length, 1);
+      repo.pages[null] = ChatPage(items: [_chat('b'), _chat('a')], nextCursor: null);
+      bus
+        ..add(const ChatResync())
+        ..add(const ChatResync());
+      await Future<void>.delayed(ChatListController.liveRefreshDelay + const Duration(milliseconds: 100));
+      expect(repo.queries.length, 2);
+      expect(ids(c), ['b', 'a']);
     });
 
     test('offline: the saved copy shows and does not page; without one the error state', () async {
@@ -531,6 +550,7 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           chatRepositoryProvider.overrideWithValue(repo),
+          chatEventsProvider.overrideWithValue(const NoChatEvents()),
           hostOpsRepositoryProvider.overrideWithValue(_FakeHostOps(chat: true)),
           shellRepositoryProvider.overrideWithValue(_ShellRepo()),
           onlineProvider.overrideWith((ref) => Stream.value(online)),
@@ -604,6 +624,20 @@ void main() {
       await t.tap(find.text('Priya'));
       await t.pumpAndSettle();
       expect(find.text('screen 28 {chat: a}'), findsOneWidget);
+    });
+
+    testWidgets('back from 28 the list is read again', (t) async {
+      await loadAppFonts();
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a', name: 'Priya')], nextCursor: null);
+      await pumpScreen(t, repo);
+      final before = repo.queries.length;
+      await t.tap(find.text('Priya'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 28 {chat: a}'), findsOneWidget);
+      final router = GoRouter.of(t.element(find.text('screen 28 {chat: a}')));
+      router.pop();
+      await t.pumpAndSettle();
+      expect(repo.queries.length, before + 1);
     });
 
     testWidgets('an empty list offers Explore hosts, which opens 13', (t) async {

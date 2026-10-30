@@ -72,7 +72,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     if (!mounted) return true;
     final chat = body is PagedLoaded<ChatSummary> ? body.items.where((c) => c.peer.id == peer).firstOrNull : null;
     if (chat != null) {
-      unawaited(context.pushScreen<void>('28', params: {'chat': chat.id}));
+      unawaited(_openChat(chat.id));
     } else {
       _toast(AppLocalizations.of(context).chatListNoConversation);
     }
@@ -88,6 +88,12 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   }
 
   static ImageProvider? _image(String? url) => url == null ? null : NetworkImage(url);
+
+  /// 28 on top; back on 27 the list is read again (unread count, preview, a mute or block in 28).
+  Future<void> _openChat(String chatId) async {
+    await context.pushScreen<void>('28', params: {'chat': chatId});
+    if (mounted) unawaited(_ctrl.refresh());
+  }
 
   void _toast(String message) {
     ScaffoldMessenger.of(context)
@@ -143,7 +149,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     if (chatId == null) {
       _toast(l.chatListActionFailed);
     } else {
-      unawaited(context.pushScreen<void>('28', params: {'chat': chatId}));
+      unawaited(_openChat(chatId));
     }
   }
 
@@ -178,7 +184,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             scrollController: _scroll,
             onQuery: _ctrl.setQuery,
             onTab: (tab) => unawaited(_ctrl.setTab(tab)),
-            onChat: (chat) => unawaited(context.pushScreen<void>('28', params: {'chat': chat.id})),
+            onChat: (chat) => unawaited(_openChat(chat.id)),
             onSwipe: _ctrl.openSwipe,
             onMute: (chat) => unawaited(_mute(chat)),
             onDelete: (chat) => unawaited(_delete(chat)),
