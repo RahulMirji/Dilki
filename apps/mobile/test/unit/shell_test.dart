@@ -153,9 +153,7 @@ void main() {
 
     test('the guard clears them when the session ends, not when it starts', () async {
       var clears = 0;
-      final c = ProviderContainer(
-        overrides: [accountCachesCleanerProvider.overrideWithValue(() async => clears++)],
-      );
+      final c = ProviderContainer(overrides: [accountCachesCleanerProvider.overrideWithValue(() async => clears++)]);
       addTearDown(c.dispose);
       c.listen(accountCachesGuardProvider, (_, _) {});
       c.read(sessionProvider.notifier).set(_session);

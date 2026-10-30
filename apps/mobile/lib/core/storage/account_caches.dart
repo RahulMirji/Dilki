@@ -25,7 +25,8 @@ Future<void> clearAccountCaches(Future<SharedPreferences> Function() prefs) asyn
 
 /// [clearAccountCaches] on the device's SharedPreferences; tests override it.
 final accountCachesCleanerProvider = Provider<Future<void> Function()>(
-  (ref) => () => clearAccountCaches(SharedPreferences.getInstance),
+  (ref) =>
+      () => clearAccountCaches(SharedPreferences.getInstance),
 );
 
 /// Clears the per-account copies whenever the session ends: Log Out, account deletion (42 signs

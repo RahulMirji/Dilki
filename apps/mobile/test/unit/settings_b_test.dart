@@ -447,7 +447,10 @@ void main() {
       repo.gate = null;
       slow.complete();
       expect([await offers, await chat], [true, true]);
-      expect(repo.saves.map((x) => (x as CategoryChange).key), [NotifCategoryKey.offers, NotifCategoryKey.chatMessages]);
+      expect(repo.saves.map((x) => (x as CategoryChange).key), [
+        NotifCategoryKey.offers,
+        NotifCategoryKey.chatMessages,
+      ]);
       s = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
       expect(s.prefs.category(NotifCategoryKey.offers)!.enabled, isTrue);
       expect(s.prefs.category(NotifCategoryKey.chatMessages)!.enabled, isFalse);

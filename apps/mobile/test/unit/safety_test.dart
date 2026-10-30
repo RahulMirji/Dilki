@@ -516,7 +516,14 @@ void main() {
       final online = SafetyRemote(_dio(_Server(200, _indiaJson)), cache);
       expect(await online.saved(), isNull);
       await online.resources();
-      final offline = SafetyRemote(_dio(_Server(500, {'error': {'code': 'SERVER_ERROR'}})), cache);
+      final offline = SafetyRemote(
+        _dio(
+          _Server(500, {
+            'error': {'code': 'SERVER_ERROR'},
+          }),
+        ),
+        cache,
+      );
       expect((await offline.saved())!.emergency!.number, '112');
     });
 

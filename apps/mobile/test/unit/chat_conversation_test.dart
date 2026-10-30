@@ -413,7 +413,14 @@ void main() {
       final c = _container(repo, events: bus);
       await _loaded(c);
       // The reply reached the server while the socket was down; REST has it.
-      repo.page = MessagePage(meta: _meta(), items: [_msg('M-1'), _msg('M-2', text: 'Missed me?')], nextCursor: null);
+      repo.page = MessagePage(
+        meta: _meta(),
+        items: [
+          _msg('M-1'),
+          _msg('M-2', text: 'Missed me?'),
+        ],
+        nextCursor: null,
+      );
       bus.add(const ChatResync());
       await _settle();
       final s = c.read(conversationControllerProvider('C-1')) as ConvReady;

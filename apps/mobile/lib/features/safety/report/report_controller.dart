@@ -107,11 +107,12 @@ class ReportState {
 /// PNG back as PNG (every iOS screenshot), which a server that checks magic bytes refuses
 /// (`architecture.md` §9.2, §14). Tests replace it.
 final reportEvidenceEncoderProvider = Provider<Future<Uint8List> Function(Uint8List bytes)>(
-  (ref) => (bytes) => reencodeJpeg(
-    bytes,
-    maxDimension: ReportController.screenshotMaxDimension,
-    maxBytes: ReportController.evidenceMaxBytes,
-  ),
+  (ref) =>
+      (bytes) => reencodeJpeg(
+        bytes,
+        maxDimension: ReportController.screenshotMaxDimension,
+        maxBytes: ReportController.evidenceMaxBytes,
+      ),
 );
 
 /// 39 Report Sheet: loads the person of `GET /reports/target`, uploads the optional screenshot

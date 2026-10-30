@@ -303,9 +303,7 @@ class _HeroCard extends StatelessWidget {
                     baseline: 25 - (_amount.lineHeight - 25),
                     style: _estimate,
                     child: FText(
-                      l.hostWalletEstimate(
-                        formatPayoutMoney(fiat, locale),
-                      ),
+                      l.hostWalletEstimate(formatPayoutMoney(fiat, locale)),
                       style: _estimate,
                       color: AppColors.white,
                     ),

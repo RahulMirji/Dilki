@@ -221,14 +221,15 @@ class ChatListController extends Notifier<ChatListState> {
   /// Pull to refresh on the current tab; keeps what is shown on a failure. One per tab at a time.
   Future<void> refresh() {
     final tab = state.tab;
-    return _refreshing[tab] ??= switch (tab) {
-      ChatListTab.chats => loadChats(keepList: true),
-      ChatListTab.requests => loadRequests(keepList: true),
-      ChatListTab.notices => loadNotices(keepList: true),
-    }.whenComplete(
-      // Not `remove`: it returns this very future, which whenComplete would then wait for.
-      () => _refreshing.removeWhere((t, _) => t == tab),
-    );
+    return _refreshing[tab] ??=
+        switch (tab) {
+          ChatListTab.chats => loadChats(keepList: true),
+          ChatListTab.requests => loadRequests(keepList: true),
+          ChatListTab.notices => loadNotices(keepList: true),
+        }.whenComplete(
+          // Not `remove`: it returns this very future, which whenComplete would then wait for.
+          () => _refreshing.removeWhere((t, _) => t == tab),
+        );
   }
 
   /// Retry of the current tab after its error state.

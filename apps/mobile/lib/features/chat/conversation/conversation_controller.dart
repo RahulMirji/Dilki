@@ -348,7 +348,10 @@ class ConversationController extends Notifier<ConvState> {
               for (final m in now.messages)
                 if (m.id != null && m.createdAt.isBefore(oldest) && !page.items.any(m.sameAs)) m,
             ];
-      final local = [for (final m in now.messages) if (m.id == null) m];
+      final local = [
+        for (final m in now.messages)
+          if (m.id == null) m,
+      ];
       state = ConvReady(
         meta: page.meta,
         messages: [...older, ...page.items, ...local],
