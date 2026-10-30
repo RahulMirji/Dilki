@@ -24,13 +24,15 @@ class ReportSubject {
   final ReportContextKind kind;
   final String id;
 
-  /// From the route parameters `host`, `user`, `call` or `chat` (first one given), or null.
+  /// From the route parameters, or null. The most specific context wins: `call`, then `chat`,
+  /// then the profile (`host` / `user`), so a report from 28 (`{host, chat}`) carries the chat
+  /// the moderators need to read.
   static ReportSubject? fromParams(Map<String, String> params) {
     for (final (key, kind) in const [
-      ('host', ReportContextKind.profile),
-      ('user', ReportContextKind.profile),
       ('call', ReportContextKind.call),
       ('chat', ReportContextKind.chat),
+      ('host', ReportContextKind.profile),
+      ('user', ReportContextKind.profile),
     ]) {
       final id = params[key]?.trim();
       if (id != null && id.isNotEmpty) return ReportSubject(kind, id);

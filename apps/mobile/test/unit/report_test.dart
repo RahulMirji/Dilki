@@ -122,6 +122,17 @@ ProviderContainer _container(_FakeRepo repo, {_FakePicker? picker, _FakeUploader
 
 void main() {
   group('report data', () {
+    test('the most specific context wins: 28 passes host and chat, the report is about the chat', () {
+      expect(
+        ReportSubject.fromParams({'host': 'H-1', 'chat': 'C-1'}),
+        const ReportSubject(ReportContextKind.chat, 'C-1'),
+      );
+      expect(
+        ReportSubject.fromParams({'chat': 'C-1', 'call': 'call_1'}),
+        const ReportSubject(ReportContextKind.call, 'call_1'),
+      );
+    });
+
     test('ReportSubject.fromParams takes host, user, call or chat; blank or none is null', () {
       expect(ReportSubject.fromParams({'host': 'h1'}), const ReportSubject(ReportContextKind.profile, 'h1'));
       expect(
@@ -409,6 +420,30 @@ void main() {
       await t.tap(find.bySemanticsLabel(en.reportClose));
       await t.pumpAndSettle();
       expect(find.text('screen 16'), findsOneWidget);
+    });
+
+    Future<void> file(WidgetTester t) async {
+      await t.tap(find.text(en.reportReasonHarassment));
+      await t.pump();
+      await t.tap(find.text(en.reportSubmit));
+      await t.pumpAndSettle();
+      expect(find.text(en.reportDone), findsOneWidget);
+    }
+
+    testWidgets('a call report hands back to the call: Done pops instead of going home', (t) async {
+      await pump(t, location: '/screen/39?call=call_42');
+      await file(t);
+      await t.tap(find.text(en.reportDone));
+      await t.pumpAndSettle();
+      expect(find.text('screen 16'), findsOneWidget, reason: 'the stand-in for 19, which ends the call');
+    });
+
+    testWidgets('once filed, the scrim does what Done does (it used to pop back to the blocked person)', (t) async {
+      await pump(t);
+      await file(t);
+      await t.tapAt(const Offset(195, 40));
+      await t.pumpAndSettle();
+      expect(find.text('screen 13'), findsOneWidget);
     });
 
     testWidgets('offline: the banner shows and Submit stays disabled', (t) async {

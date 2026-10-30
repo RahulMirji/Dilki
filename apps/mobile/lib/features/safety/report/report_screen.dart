@@ -6,6 +6,7 @@ import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
+import 'package:frndu_mobile/features/safety/report/report_controller.dart';
 import 'package:frndu_mobile/features/safety/report/report_sheet.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
@@ -14,18 +15,31 @@ import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
 import 'package:go_router/go_router.dart';
 
-/// Route '39': the Report Sheet over a scrim. Params `host`, `user`, `call` or `chat` name what
+/// Route '39': the Report Sheet over a scrim. Params `call`, `chat`, `host` or `user` name what
 /// is reported; `action=block` (16's Block) opens the same sheet, since every report blocks.
-/// Close goes back; Done leaves for the home tab, because the screen behind shows a person who is
-/// now blocked.
+///
+/// Close (the X, the scrim, system back) goes back with no result. Once the report is filed,
+/// all of them do what Done does: a call report pops with `true`, so 19/20 end the call first;
+/// any other report leaves for the home tab, because the screen behind shows a person who is now
+/// blocked.
 class ReportScreen extends ConsumerWidget {
   const ReportScreen({super.key, required this.params});
 
   final Map<String, String> params;
 
-  void _back(BuildContext context, WidgetRef ref) {
-    if (context.canPop()) {
+  void _back(BuildContext context, WidgetRef ref, ReportSubject? subject) {
+    if (subject != null && ref.read(reportControllerProvider(subject)).phase == ReportPhase.done) {
+      _done(context, ref, subject);
+    } else if (context.canPop()) {
       context.pop();
+    } else {
+      _home(context, ref);
+    }
+  }
+
+  void _done(BuildContext context, WidgetRef ref, ReportSubject subject) {
+    if (subject.kind == ReportContextKind.call && context.canPop()) {
+      context.pop(true);
     } else {
       _home(context, ref);
     }
@@ -38,39 +52,48 @@ class ReportScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final subject = ReportSubject.fromParams(params);
     final l = AppLocalizations.of(context);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: AppColors.cream,
-        resizeToAvoidBottomInset: false,
-        body: subject == null
-            ? FrnduBackground(
-                child: CenterState(
-                  glyph: LucideGlyph.alertCircle,
-                  title: l.reportMissingTitle,
-                  body: l.reportMissingBody,
-                  actions: [FrnduButton(label: l.reportGoBack, onPressed: () => _back(context, ref))],
-                ),
-              )
-            : Stack(
-                fit: StackFit.expand,
-                children: [
-                  const FrnduBackground(),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _back(context, ref),
-                    child: ColoredBox(color: AppColors.scrim),
+    final filed =
+        subject != null && ref.watch(reportControllerProvider(subject).select((s) => s.phase == ReportPhase.done));
+    return PopScope(
+      // After the report is filed, system back is Done too.
+      canPop: !filed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && subject != null) _done(context, ref, subject);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: AppColors.cream,
+          resizeToAvoidBottomInset: false,
+          body: subject == null
+              ? FrnduBackground(
+                  child: CenterState(
+                    glyph: LucideGlyph.alertCircle,
+                    title: l.reportMissingTitle,
+                    body: l.reportMissingBody,
+                    actions: [FrnduButton(label: l.reportGoBack, onPressed: () => _back(context, ref, null))],
                   ),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: ReportSheet(
-                      subject: subject,
-                      onClose: () => _back(context, ref),
-                      onDone: () => _home(context, ref),
+                )
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const FrnduBackground(),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _back(context, ref, subject),
+                      child: ColoredBox(color: AppColors.scrim),
                     ),
-                  ),
-                ],
-              ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ReportSheet(
+                        subject: subject,
+                        onClose: () => _back(context, ref, subject),
+                        onDone: () => _done(context, ref, subject),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

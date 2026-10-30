@@ -333,4 +333,93 @@ void main() {
     expect(calls.ended, ['CALL-1']);
     expect(find.text('screen 23 {call: CALL-1}'), findsOneWidget);
   });
+
+  group('reporting from a video call (39 above 19)', () {
+    Future<(_Calls, CallEventBus)> pump(WidgetTester t) async {
+      await loadAppFonts();
+      t.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final calls = _Calls(_call());
+      final bus = CallEventBus();
+      addTearDown(bus.close);
+      final router = GoRouter(
+        initialLocation: '/screen/19?call=CALL-1',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (context, state) => switch (state.pathParameters['id']) {
+              '19' || '20' => InCallScreen(params: state.uri.queryParameters),
+              // 39 stands in: Done of a filed call report pops true, Close pops nothing.
+              '39' => Scaffold(
+                body: Column(
+                  children: [
+                    Text('screen 39 ${state.uri.queryParameters}'),
+                    TextButton(onPressed: () => context.pop(true), child: const Text('done')),
+                    TextButton(onPressed: () => context.pop(), child: const Text('close')),
+                  ],
+                ),
+              ),
+              final id => Text('screen $id ${state.uri.queryParameters}'),
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final media = NoCallMedia();
+      addTearDown(media.close);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            callsRepositoryProvider.overrideWithValue(calls),
+            callEventsProvider.overrideWithValue(bus),
+            callMediaProvider.overrideWithValue(media),
+            clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Safety'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('Report or block'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 39 {call: CALL-1}'), findsOneWidget);
+      return (calls, bus);
+    }
+
+    testWidgets('a filed report ends the call and goes home', (t) async {
+      final (calls, _) = await pump(t);
+      await t.tap(find.text('done'));
+      await t.pumpAndSettle();
+      expect(calls.ended, ['CALL-1'], reason: 'POST /calls/{id}/end, or billing goes on');
+      expect(find.text('screen 13 {}'), findsOneWidget);
+    });
+
+    testWidgets('the other side hanging up waits for 39, then 23 opens', (t) async {
+      final (calls, bus) = await pump(t);
+      bus.add(const CallEnded('CALL-1', CallEndReason.hungUp));
+      await t.pumpAndSettle();
+      expect(find.text('screen 39 {call: CALL-1}'), findsOneWidget, reason: 'the report is not thrown away');
+      await t.tap(find.text('close'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 23 {call: CALL-1}'), findsOneWidget);
+      expect(calls.ended, isEmpty);
+    });
+
+    testWidgets('closed without a report, the call goes on', (t) async {
+      final (calls, _) = await pump(t);
+      await t.tap(find.text('close'));
+      await t.pumpAndSettle();
+      expect(find.text('Priya'), findsOneWidget);
+      expect(calls.ended, isEmpty);
+    });
+  });
 }

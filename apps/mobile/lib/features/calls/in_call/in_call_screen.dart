@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
 import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
@@ -45,6 +47,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   final _messages = <InCallMessage>[];
   bool _sheetOpen = false;
   bool _leaving = false;
+
+  /// 39 is open above the call: an end of the call waits for it, so the report is not lost.
+  bool _reporting = false;
+  bool _endedWhileReporting = false;
 
   @override
   void initState() {
@@ -147,12 +153,31 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       );
   }
 
+  /// 39 above the call. A filed report blocks the person, so the call ends (`POST /calls/{id}/end`)
+  /// and the app goes home, as 39's Done does elsewhere. Closed without a report: the call goes
+  /// on, or, if it ended meanwhile, 23 opens now.
+  Future<void> _report() async {
+    if (_reporting) return;
+    _reporting = true;
+    final filed = await context.pushScreen<bool>('39', params: {'call': _callId!});
+    _reporting = false;
+    if (!mounted) return;
+    if (filed == true) {
+      _leaving = true;
+      final s = ref.read(inCallControllerProvider(_callId));
+      if (s is InCallLive && !s.ended) await _ctrl.end();
+      if (mounted) context.goScreen(ref.read(sessionProvider)?.role == UserRole.host ? '24' : '13');
+    } else if (_endedWhileReporting) {
+      _toEnded();
+    }
+  }
+
   Future<void> _openSafety() => showFrnduSheet<void>(
     context,
     builder: (sheetContext) => SafetySheet(
       onReport: () {
         Navigator.of(sheetContext).pop();
-        unawaited(context.pushScreen('39', params: {'call': _callId!}));
+        unawaited(_report());
       },
       onTips: () {
         Navigator.of(sheetContext).pop();
@@ -187,7 +212,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final provider = inCallControllerProvider(id);
     final state = ref.watch(provider);
     ref.listen(provider, (prev, next) {
-      if (next is InCallLive && next.ended && next.moderation != ModerationLevel.terminated) _toEnded();
+      if (next is InCallLive && next.ended && next.moderation != ModerationLevel.terminated) {
+        if (_reporting) {
+          _endedWhileReporting = true;
+        } else {
+          _toEnded();
+        }
+      }
     });
 
     final Widget body = switch (state) {
