@@ -11,6 +11,7 @@ import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/config/remote_config.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/time.dart';
@@ -20,6 +21,7 @@ import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/payouts/reauth/data/step_up_repository.dart';
 import 'package:frndu_mobile/features/settings/data/deletion_repository.dart';
 import 'package:frndu_mobile/features/settings/data/my_profile.dart';
 import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
@@ -135,22 +137,39 @@ class _AccountApi implements AccountApi {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
-class _DeletionRepo implements DeletionRepository {
+/// The shared step-up (purpose ACCOUNT_DELETION) and `POST /account/delete` of 42.
+class _DeletionRepo implements DeletionRepository, StepUpApi {
   AppFailure? sendFailure;
+  AppFailure? verifyFailure;
   AppFailure? deleteFailure;
   int sends = 0;
   final codes = <String>[];
+  final tokens = <String>[];
 
   @override
-  Future<DeletionCode> sendCode() async {
+  Future<StepUpChallenge> send() async {
     sends++;
     if (sendFailure != null) throw sendFailure!;
-    return DeletionCode.fromJson({'phone_display': '+91 98765 43210', 'resend_after': 42, 'length': 6});
+    return StepUpChallenge.fromJson(
+      Json.of({
+        'challenge_id': 'SU-$sends',
+        'masked_destination': '+91 98765 43210',
+        'code_length': 6,
+        'resend_after_seconds': 42,
+      }),
+    );
   }
 
   @override
-  Future<DeletionScheduled> delete(String code) async {
+  Future<String> verify(String challengeId, String code) async {
     codes.add(code);
+    if (verifyFailure != null) throw verifyFailure!;
+    return 'tok-$code';
+  }
+
+  @override
+  Future<DeletionScheduled> delete({required String stepUpToken}) async {
+    tokens.add(stepUpToken);
     if (deleteFailure != null) throw deleteFailure!;
     return DeletionScheduled.fromJson({'delete_at': '2026-11-04T12:00:00.000Z'});
   }
@@ -746,22 +765,7 @@ void main() {
   });
 
   group('Deletion contract', () {
-    test('the step-up code and the scheduled date map; bad fields are ContractFailures', () {
-      final c = DeletionCode.fromJson({'phone_display': '+91 98765 43210', 'resend_after': 42, 'length': 6});
-      expect(c.resendAfter, const Duration(seconds: 42));
-      expect(c.length, 6);
-      expect(
-        () => DeletionCode.fromJson({'phone_display': '', 'resend_after': 42, 'length': 6}),
-        throwsA(isA<ContractFailure>()),
-      );
-      expect(
-        () => DeletionCode.fromJson({'phone_display': 'x', 'resend_after': -1, 'length': 6}),
-        throwsA(isA<ContractFailure>()),
-      );
-      expect(
-        () => DeletionCode.fromJson({'phone_display': 'x', 'resend_after': 1, 'length': 12}),
-        throwsA(isA<ContractFailure>()),
-      );
+    test('the scheduled date maps; a missing one is a ContractFailure', () {
       expect(DeletionScheduled.fromJson({'delete_at': '2026-11-04T12:00:00.000Z'}).deleteAt.isUtc, isTrue);
       expect(() => DeletionScheduled.fromJson(<String, Object?>{}), throwsA(isA<ContractFailure>()));
     });
@@ -776,6 +780,7 @@ void main() {
         overrides: [
           accountApiProvider.overrideWithValue(api),
           deletionRepositoryProvider.overrideWithValue(repo),
+          stepUpApiProvider(StepUpPurpose.accountDeletion).overrideWithValue(repo),
           clockProvider.overrideWithValue(() => now),
         ],
       );
@@ -818,11 +823,12 @@ void main() {
       ctrl(c).setChecked(true);
       expect(await ctrl(c).requestCode(), isNull);
       final otp = ready(c).otp!;
-      expect(otp.code.length, 6);
+      expect(otp.challenge.codeLength, 6);
       expect(otp.resendAt, now.add(const Duration(seconds: 42)));
       expect(await ctrl(c).confirm('123'), isFalse, reason: 'too short');
       expect(await ctrl(c).confirm('482913'), isTrue);
       expect(repo.codes, ['482913']);
+      expect(repo.tokens, ['tok-482913'], reason: 'the delete carries the step-up token, not the code');
       expect((c.read(deletionControllerProvider) as DeletionDone).deleteAt, DateTime.utc(2026, 11, 4, 12));
     });
 
@@ -843,17 +849,17 @@ void main() {
       ctrl(c).setChecked(true);
       await ctrl(c).requestCode();
 
-      repo.deleteFailure = const ApiFailure(status: 422, code: 'AUTH_OTP_INVALID', attemptsLeft: 4);
+      repo.verifyFailure = const ApiFailure(status: 422, code: 'AUTH_OTP_INVALID', attemptsLeft: 4);
       expect(await ctrl(c).confirm('111111'), isFalse);
       expect(ready(c).otp!.problem, isA<DeletionOtpWrong>());
       ctrl(c).editCode();
       expect(ready(c).otp!.problem, isNull);
 
-      repo.deleteFailure = const ApiFailure(status: 410, code: 'AUTH_OTP_EXPIRED');
+      repo.verifyFailure = const ApiFailure(status: 410, code: 'AUTH_OTP_EXPIRED');
       await ctrl(c).confirm('222222');
       expect(ready(c).otp!.problem, isA<DeletionOtpExpired>());
 
-      repo.deleteFailure = const ApiFailure(status: 429, code: 'AUTH_OTP_LOCKED', retryAfter: Duration(seconds: 899));
+      repo.verifyFailure = const ApiFailure(status: 429, code: 'AUTH_OTP_LOCKED', retryAfter: Duration(seconds: 899));
       await ctrl(c).confirm('333333');
       expect(ready(c).otp!.lockedAt(now), isTrue);
       ctrl(c).editCode();
@@ -874,6 +880,34 @@ void main() {
       expect(await ctrl(c).confirm('482913'), isFalse);
       expect(ready(c).otp, isNull);
       expect(ready(c).payoutPending, isTrue);
+    });
+
+    test('a code that passed is not asked again when only the delete call failed', () async {
+      final repo = _DeletionRepo()..deleteFailure = const NetworkFailure();
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      await ctrl(c).requestCode();
+      expect(await ctrl(c).confirm('482913'), isFalse);
+      expect(ready(c).otp!.problem, isA<DeletionOtpFailed>());
+      repo.deleteFailure = null;
+      expect(await ctrl(c).confirm('482913'), isTrue);
+      expect(repo.codes, ['482913'], reason: 'the code is used once');
+      expect(repo.tokens, ['tok-482913', 'tok-482913']);
+    });
+
+    test('a token refused by the delete (STEP_UP_INVALID) needs a new code', () async {
+      final repo = _DeletionRepo()
+        ..deleteFailure = const ApiFailure(status: 403, code: DeletionRepository.stepUpInvalid);
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      await ctrl(c).requestCode();
+      expect(await ctrl(c).confirm('482913'), isFalse);
+      expect(ready(c).otp!.problem, isA<DeletionOtpExpired>());
+      repo.deleteFailure = null;
+      expect(await ctrl(c).confirm('482913'), isTrue);
+      expect(repo.codes, hasLength(2), reason: 'verified again for a fresh token');
     });
 
     test('resend waits for the countdown, then sends a new code', () async {
@@ -900,6 +934,7 @@ void main() {
     }) => [
       accountApiProvider.overrideWithValue(api),
       deletionRepositoryProvider.overrideWithValue(repo),
+      stepUpApiProvider(StepUpPurpose.accountDeletion).overrideWithValue(repo),
       onlineProvider.overrideWith((ref) => Stream.value(online)),
       if (signOut != null) signOutProvider.overrideWithValue(signOut),
     ];
@@ -948,7 +983,7 @@ void main() {
 
     testWidgets('a wrong code shows the message and clears the boxes', (t) async {
       final repo = _DeletionRepo()
-        ..deleteFailure = const ApiFailure(status: 422, code: 'AUTH_OTP_INVALID', attemptsLeft: 4);
+        ..verifyFailure = const ApiFailure(status: 422, code: 'AUTH_OTP_INVALID', attemptsLeft: 4);
       await pump(t, overrides(_AccountApi(), repo));
       await t.tap(find.textContaining('I understand'));
       await t.pump();

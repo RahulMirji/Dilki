@@ -1,4 +1,4 @@
-# Withdrawals (34 Withdrawal Confirm, 34.1 step-up, 35 Withdrawal History)
+# Withdrawals (34 Withdrawal Confirm, 35 Withdrawal History)
 
 > Development only. `withdrawals.mjs` serves sample data by design and must never be imported by the app.
 
@@ -13,10 +13,8 @@ All need `Authorization: Bearer <any token>` (`401 AUTH_UNAUTHENTICATED` without
 | `GET /v1/host/kyc` | none | The 51 KYC contract in `payouts.md`; 34 reads only `status` (`NOT_STARTED` \| `IN_REVIEW` \| `MANUAL_REVIEW` \| `REJECTED` \| `VERIFIED`) |
 | `GET /v1/host/withdrawals/options` | none | `200` `{"available_diamonds": int, "minimum_diamonds": int, "destination": destination}` |
 | `GET /v1/host/withdrawals/quote` | query `amount_diamonds` (integer > 0) | `200` `{"quote": {"amount_diamonds", "fiat_amount", "fee", "net"}}` (money objects); `400 BAD_REQUEST` |
-| `POST /v1/host/withdrawals` | headers `X-Step-Up-Token`, `Idempotency-Key`; body `{"amount_diamonds": int}` | `201` `{"withdrawal": {"id", "net", "destination"}}` |
+| `POST /v1/host/withdrawals` | headers `X-Step-Up-Token` (a `WITHDRAWAL` step-up, `step_up.md`), `Idempotency-Key`; body `{"amount_diamonds": int}` | `201` `{"withdrawal": {"id", "net", "destination"}}` |
 | `GET /v1/host/withdrawals` | query `cursor` (optional) | `200` `{"items": [withdrawal], "next_cursor": string or null}`; `400 BAD_REQUEST` for an unknown cursor |
-| `POST /v1/auth/step-up/send` | body `{"purpose": "WITHDRAWAL" \| "ACCOUNT_DELETION"}` | `200` `{"challenge": {"challenge_id", "masked_destination", "code_length", "resend_after_seconds"}}` |
-| `POST /v1/auth/step-up/verify` | body `{"purpose", "challenge_id", "code"}` | `200` `{"step_up_token": string}` |
 
 Only `VERIFIED` opens 34; the app checks it on every entry, including deep links, and the create call answers
 `403 KYC_NOT_VERIFIED` as the server-side guard.
@@ -34,10 +32,7 @@ Only `VERIFIED` opens 34; the app checks it on every entry, including deep links
 The same `Idempotency-Key` is answered with the withdrawal it first created, so a retry after a lost answer is not
 paid twice. `STEP_UP_INVALID` is a 403, not a 401, so it never looks like an expired session.
 
-### Step-up errors
-
-`400 AUTH_OTP_INVALID` with `attempts_left`, `410 AUTH_OTP_EXPIRED`, `429 AUTH_OTP_LOCKED` with `retry_after`
-(seconds), the same codes as the sign-in OTP. The mock accepts the code `482915`.
+The step-up of 34.1 (`POST /v1/auth/step-up/send` and `/verify`, purpose `WITHDRAWAL`) is in `step_up.md`.
 
 ### Destination object
 
@@ -75,12 +70,6 @@ paid twice. `STEP_UP_INVALID` is a 403, not a 401, so it never looks like an exp
 | `wd_create` | `ok` (default) | 201 WD-30215 |
 | | `kyc_not_verified`, `insufficient`, `below_minimum`, `step_up_invalid` | the error of the table above |
 | | `drop`, `server_error` | transport scenarios |
-| `wd_step_up` | `ok` (default) | a 6-digit challenge to +91 98765 43210, resend after 42 s; `482915` passes |
-| | `wrong` | verify 400 with `attempts_left` 2 |
-| | `expired` | verify 410 |
-| | `locked` | send and verify 429 |
-| | `send_error` | send 500 |
-| | `slow`, `drop` | transport scenarios |
 | `wd_history` | `list` (default) | six withdrawals in pages of four (Pending, Processing, Completed, Failed; two more Completed) |
 | | `empty` | no withdrawals |
 | | `contract_error` | a row of an unknown status |

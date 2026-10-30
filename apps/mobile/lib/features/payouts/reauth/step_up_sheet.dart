@@ -36,8 +36,9 @@ enum StepUpProblem { wrong, expired, locked, network, failed }
 
 enum _Phase { biometric, sending, sendFailed, code }
 
-/// The step-up flow of 34.1 (also used by 42): biometric first when offered, else a code sent
-/// by the server, checked with [StepUpApi.verify]. Reports the token with [onVerified].
+/// The step-up flow of 34.1: biometric first when offered, else a code sent by the server,
+/// checked with [StepUpApi.verify]. Reports the token with [onVerified]. 42 uses the same
+/// [StepUpApi] (purpose `ACCOUNT_DELETION`) with its own sheet, as the designs draw it.
 class StepUpSheet extends StatefulWidget {
   const StepUpSheet({super.key, required this.api, this.biometric, required this.onVerified, required this.onClose});
 

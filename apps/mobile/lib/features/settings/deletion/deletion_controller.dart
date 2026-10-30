@@ -5,6 +5,7 @@ import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/account/restore/data/account_api.dart';
 import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
+import 'package:frndu_mobile/features/payouts/reauth/data/step_up_repository.dart';
 import 'package:frndu_mobile/features/settings/data/deletion_repository.dart';
 
 /// Why the code in the OTP sheet was not taken.
@@ -35,14 +36,15 @@ class DeletionOtpFailed extends DeletionOtpProblem {
 /// The step-up sheet: the code that was sent and how its entry went.
 class DeletionOtp {
   const DeletionOtp({
-    required this.code,
+    required this.challenge,
     required this.resendAt,
     this.problem,
     this.deleting = false,
     this.resending = false,
   });
 
-  final DeletionCode code;
+  /// The shared step-up's challenge (`POST /auth/step-up/send`, purpose `ACCOUNT_DELETION`).
+  final StepUpChallenge challenge;
 
   /// When "Resend code" is offered again.
   final DateTime resendAt;
@@ -57,13 +59,13 @@ class DeletionOtp {
   };
 
   DeletionOtp copyWith({
-    DeletionCode? code,
+    StepUpChallenge? challenge,
     DateTime? resendAt,
     DeletionOtpProblem? Function()? problem,
     bool? deleting,
     bool? resending,
   }) => DeletionOtp(
-    code: code ?? this.code,
+    challenge: challenge ?? this.challenge,
     resendAt: resendAt ?? this.resendAt,
     problem: problem == null ? this.problem : problem(),
     deleting: deleting ?? this.deleting,
@@ -129,13 +131,20 @@ class DeletionDone extends DeletionState {
   final DateTime deleteAt;
 }
 
-/// 42 Account Deletion: the details (`GET /account/deletion`), the confirmation, the step-up
-/// code (`POST /account/delete/otp`) and `POST /account/delete`.
+/// 42 Account Deletion: the details (`GET /account/deletion`), the confirmation, the shared
+/// step-up of 34.1 (`POST /auth/step-up/send` and `/verify`, purpose `ACCOUNT_DELETION`) and
+/// `POST /account/delete` with its token.
 class DeletionController extends Notifier<DeletionState> {
   static const _otpInvalid = 'AUTH_OTP_INVALID';
   static const _otpExpired = 'AUTH_OTP_EXPIRED';
   static const _otpLocked = 'AUTH_OTP_LOCKED';
   static const _otpRateLimited = 'AUTH_OTP_RATE_LIMITED';
+
+  /// The token of a code that passed while the delete call itself failed (network): Delete
+  /// again sends it without asking for another code. Dropped with the challenge.
+  String? _stepUpToken;
+
+  StepUpApi get _stepUp => ref.read(stepUpApiProvider(StepUpPurpose.accountDeletion));
 
   @override
   DeletionState build() {
@@ -175,12 +184,13 @@ class DeletionController extends Notifier<DeletionState> {
     if (r == null || !r.canDelete || r.otp != null) return null;
     state = r.copyWith(sendingCode: true);
     try {
-      final code = await ref.read(deletionRepositoryProvider).sendCode();
+      final challenge = await _stepUp.send();
       final now = _ready;
       if (!ref.mounted || now == null) return null;
+      _stepUpToken = null;
       state = now.copyWith(
         sendingCode: false,
-        otp: () => DeletionOtp(code: code, resendAt: _now.add(code.resendAfter)),
+        otp: () => DeletionOtp(challenge: challenge, resendAt: _now.add(challenge.resendAfter)),
       );
       return null;
     } on AppFailure catch (f) {
@@ -196,10 +206,11 @@ class DeletionController extends Notifier<DeletionState> {
     if (otp == null || otp.resending || otp.deleting || _now.isBefore(otp.resendAt)) return;
     _setOtp(otp.copyWith(resending: true));
     try {
-      final code = await ref.read(deletionRepositoryProvider).sendCode();
+      final challenge = await _stepUp.send();
       final now = _ready?.otp;
       if (!ref.mounted || now == null) return;
-      _setOtp(DeletionOtp(code: code, resendAt: _now.add(code.resendAfter)));
+      _stepUpToken = null;
+      _setOtp(DeletionOtp(challenge: challenge, resendAt: _now.add(challenge.resendAfter)));
     } on AppFailure catch (f) {
       final now = _ready?.otp;
       if (!ref.mounted || now == null) return;
@@ -217,6 +228,7 @@ class DeletionController extends Notifier<DeletionState> {
   void closeOtp() {
     final r = _ready;
     if (r == null || r.otp == null || r.otp!.deleting) return;
+    _stepUpToken = null;
     state = r.copyWith(otp: () => null);
   }
 
@@ -224,10 +236,14 @@ class DeletionController extends Notifier<DeletionState> {
   Future<bool> confirm(String code) async {
     final r = _ready;
     final otp = r?.otp;
-    if (r == null || otp == null || otp.deleting || otp.lockedAt(_now) || code.length != otp.code.length) return false;
+    if (r == null || otp == null || otp.deleting || otp.lockedAt(_now) || code.length != otp.challenge.codeLength) {
+      return false;
+    }
     _setOtp(otp.copyWith(deleting: true, problem: () => null));
     try {
-      final scheduled = await ref.read(deletionRepositoryProvider).delete(code);
+      final token = _stepUpToken ??= await _stepUp.verify(otp.challenge.id, code);
+      final scheduled = await ref.read(deletionRepositoryProvider).delete(stepUpToken: token);
+      _stepUpToken = null;
       if (!ref.mounted) return true;
       state = DeletionDone(scheduled.deleteAt);
       return true;
@@ -236,7 +252,14 @@ class DeletionController extends Notifier<DeletionState> {
       if (!ref.mounted || now == null || now.otp == null) return false;
       if (f is ApiFailure && f.code == DeletionRepository.payoutPending) {
         // The sheet closes onto the page, which now shows why it cannot go on.
+        _stepUpToken = null;
         state = now.copyWith(payoutRefused: true, otp: () => null);
+        return false;
+      }
+      if (f is ApiFailure && f.code == DeletionRepository.stepUpInvalid) {
+        // The token ran out between the code and the delete: a new code is needed.
+        _stepUpToken = null;
+        _setOtp(now.otp!.copyWith(deleting: false, problem: () => const DeletionOtpExpired()));
         return false;
       }
       _setOtp(now.otp!.copyWith(deleting: false, problem: () => _problemOf(f) ?? const DeletionOtpFailed()));
@@ -255,7 +278,7 @@ class DeletionController extends Notifier<DeletionState> {
     ApiFailure(code: _otpExpired) => const DeletionOtpExpired(),
     ApiFailure(code: _otpLocked || _otpRateLimited, :final retryAfter) => DeletionOtpLocked(
       // Without a retry time the lock lasts the resend wait the server gave.
-      _now.add(retryAfter ?? _ready?.otp?.code.resendAfter ?? Duration.zero),
+      _now.add(retryAfter ?? _ready?.otp?.challenge.resendAfter ?? Duration.zero),
     ),
     _ => null,
   };

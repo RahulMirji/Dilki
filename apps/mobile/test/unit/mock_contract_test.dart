@@ -189,9 +189,11 @@ void main() {
     final profile = MyProfileRemote(dio);
     await profile.load();
     expect((await profile.update(const ProfileChange(nickname: 'Aarav K'))).nickname, 'Aarav K');
-    final deletion = DeletionRemote(dio);
-    await deletion.sendCode();
-    await deletion.delete('482913');
+    // 42 uses the shared step-up of 34.1; the delete carries its token.
+    final stepUp = StepUpRemote(dio, StepUpPurpose.accountDeletion);
+    final challenge = await stepUp.send();
+    final token = await stepUp.verify(challenge.id, '482915');
+    await DeletionRemote(dio).delete(stepUpToken: token);
   });
 
   test('60, 63, 65: notification prefs, app info, help articles and feedback', () async {

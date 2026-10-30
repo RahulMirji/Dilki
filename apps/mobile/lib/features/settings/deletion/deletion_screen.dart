@@ -61,7 +61,9 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
     if (!mounted) return;
     if (failure != null) {
       _showToast(switch (failure) {
-        ApiFailure(code: 'AUTH_OTP_RATE_LIMITED', :final retryAfter?) => l.otpLocked(formatCountdown(retryAfter)),
+        ApiFailure(code: 'AUTH_OTP_RATE_LIMITED' || 'AUTH_OTP_LOCKED', :final retryAfter?) => l.otpLocked(
+          formatCountdown(retryAfter),
+        ),
         _ => l.deletionSendFailed,
       });
       return;
@@ -234,8 +236,8 @@ class _OtpSheetHostState extends ConsumerState<_OtpSheetHost> {
         ? (message == null ? DeletionResendIn(resendLeft) : const DeletionResendHidden())
         : const DeletionResendReady();
     return DeletionOtpSheet(
-      phone: otp.code.phoneDisplay,
-      length: otp.code.length,
+      phone: otp.challenge.maskedDestination,
+      length: otp.challenge.codeLength,
       controller: _code,
       focusNode: _focus,
       resend: resend,

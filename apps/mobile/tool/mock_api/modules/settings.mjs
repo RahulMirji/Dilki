@@ -1,7 +1,7 @@
 /**
  * Settings (40 Profile & Settings, 40.1 Edit Profile, 42 Account Deletion): the account's profile
- * as `GET /v1/users/me` returns it, `PATCH /v1/users/me`, and the deletion step-up
- * (`POST /v1/account/delete/otp`, `POST /v1/account/delete`).
+ * as `GET /v1/users/me` returns it, `PATCH /v1/users/me`, and `POST /v1/account/delete`, which takes the
+ * `ACCOUNT_DELETION` step-up token of step_up.mjs.
  * DEVELOPMENT ONLY: sample data by design, never shipped. Contract and scenarios in settings.md.
  *
  * `GET /v1/users/me` is routed by onboarding.mjs (04 reads `gender` from it); its handler merges
@@ -9,6 +9,7 @@
  */
 import { genderOf } from './onboarding.mjs';
 import { buildOptions } from './profile.mjs';
+import { isStepUpToken, stepUpTokenFor } from './step_up.mjs';
 import { findUpload } from './uploads.mjs';
 
 // The helpers of server.mjs, loaded by `ready()` at the start of every handler (a static import
@@ -43,21 +44,11 @@ export const scenarios = {
       ...transport,
     },
   },
-  settings_delete_otp: {
-    endpoint: 'POST /v1/account/delete/otp',
-    default: 'ok',
-    values: {
-      ok: '200 {"phone_display","resend_after":42,"length":6} (42 OTP-Reauth)',
-      rate_limited: '429 AUTH_OTP_RATE_LIMITED with retry_after 299',
-      failed: '503 AUTH_OTP_SEND_FAILED',
-      ...transport,
-    },
-  },
   settings_delete: {
     endpoint: 'POST /v1/account/delete',
     default: 'ok',
     values: {
-      ok: '200 {"delete_at"} 14 days ahead; codes 111111 / 222222 / 333333 give the OTP errors (42 Deleted)',
+      ok: '200 {"delete_at"} 14 days ahead with an ACCOUNT_DELETION step-up token, else 403 STEP_UP_INVALID (42 Deleted)',
       payout_pending: '409 ACCOUNT_PAYOUT_PENDING (42 Pending-Payout)',
       ...transport,
     },
@@ -162,32 +153,15 @@ async function patchMe(ctx) {
   return lib.json(200, { ...profileFor(ctx), gender: genderOf(ctx) });
 }
 
-/** POST /v1/account/delete/otp: sends a step-up code to the account's phone. */
-async function postDeleteOtp(ctx) {
-  await ready();
-  const scenario = ctx.app.store.get().settings_delete_otp;
-  await lib.applyTransportScenario(ctx, scenario);
-  requireBearer(ctx);
-  if (scenario === 'rate_limited') {
-    throw new lib.ApiError(429, 'AUTH_OTP_RATE_LIMITED', 'Too many code requests. Please wait before trying again.', { retry_after: 299 });
-  }
-  if (scenario === 'failed') throw new lib.ApiError(503, 'AUTH_OTP_SEND_FAILED', 'We could not send the code. Please try again.');
-  return lib.json(200, { phone_display: '+91 98765 43210', resend_after: 42, length: 6 });
-}
-
-/** POST /v1/account/delete {"code": "123456"}: schedules the deletion (status DELETING). */
+/** POST /v1/account/delete (header X-Step-Up-Token, purpose ACCOUNT_DELETION): schedules the deletion (DELETING). */
 async function postDelete(ctx) {
   await ready();
   const scenario = ctx.app.store.get().settings_delete;
   await lib.applyTransportScenario(ctx, scenario);
   requireBearer(ctx);
-  const { code } = lib.bodyObject(ctx.body);
-  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) {
-    throw new lib.ApiError(400, 'AUTH_OTP_INVALID', 'Enter the 6-digit code.', { attempts_left: 4 });
+  if (!isStepUpToken(ctx.req, 'ACCOUNT_DELETION')) {
+    throw new lib.ApiError(403, 'STEP_UP_INVALID', 'Confirm it is you again.');
   }
-  if (code === '111111') throw new lib.ApiError(400, 'AUTH_OTP_INVALID', "That code isn't right.", { attempts_left: 4 });
-  if (code === '222222') throw new lib.ApiError(410, 'AUTH_OTP_EXPIRED', 'This code has expired. Request a new one.');
-  if (code === '333333') throw new lib.ApiError(429, 'AUTH_OTP_LOCKED', 'Too many wrong codes. Try again later.', { retry_after: 899 });
   if (scenario === 'payout_pending') {
     throw new lib.ApiError(409, 'ACCOUNT_PAYOUT_PENDING', 'Wait for your pending withdrawal to finish before deleting.');
   }
@@ -198,7 +172,6 @@ async function postDelete(ctx) {
 
 export const routes = [
   { method: 'PATCH', path: '/v1/users/me', keys: ['settings_profile_update'], handler: patchMe },
-  { method: 'POST', path: '/v1/account/delete/otp', keys: ['settings_delete_otp'], handler: postDeleteOtp },
   { method: 'POST', path: '/v1/account/delete', keys: ['settings_delete'], handler: postDelete },
 ];
 
@@ -209,8 +182,8 @@ export async function smoke(t) {
   await ready();
   const me = () => t.call('GET', '/v1/users/me', { token: TOKEN });
   const patch = (body, token = TOKEN) => t.call('PATCH', '/v1/users/me', { body, token });
-  const sendCode = (token = TOKEN) => t.call('POST', '/v1/account/delete/otp', { token });
-  const del = (code, token = TOKEN) => t.call('POST', '/v1/account/delete', { body: { code }, token });
+  const stepUp = { 'X-Step-Up-Token': stepUpTokenFor('ACCOUNT_DELETION') };
+  const del = (headers = stepUp, token = TOKEN) => t.call('POST', '/v1/account/delete', { headers, token });
   const withState = async (patchState, run) => {
     await t.setState(patchState);
     try {
@@ -268,44 +241,27 @@ export async function smoke(t) {
       t.assertError(await patch({ nickname: 'Aarav_K' }), 400, 'PROFILE_NICKNAME_REJECTED');
     });
   });
-  await t.check('POST /v1/account/delete/otp -> 200 with the phone, resend_after and length', async () => {
-    const res = await sendCode();
-    t.assert.equal(res.status, 200, res.text);
-    t.assert.deepEqual(res.json, { phone_display: '+91 98765 43210', resend_after: 42, length: 6 });
-  });
-  await t.check('settings_delete_otp=rate_limited / failed -> 429 / 503', async () => {
-    await withState({ settings_delete_otp: 'rate_limited' }, async () => {
-      t.assertError(await sendCode(), 429, 'AUTH_OTP_RATE_LIMITED', { retry_after: 299 });
-    });
-    await withState({ settings_delete_otp: 'failed' }, async () => {
-      t.assertError(await sendCode(), 503, 'AUTH_OTP_SEND_FAILED');
-    });
-  });
   await t.check('POST /v1/account/delete -> 200 with delete_at 14 days ahead', async () => {
-    const res = await del('482913');
+    const res = await del();
     t.assert.equal(res.status, 200, res.text);
     t.assert.deepEqual(Object.keys(res.json), ['delete_at']);
     const days = (Date.parse(res.json.delete_at) - Date.now()) / DAY;
     t.assert.ok(days > 13 && days <= 14.5, `delete_at is ${days} days ahead`);
   });
-  await t.check('POST /v1/account/delete: magic codes give the OTP errors; payout_pending -> 409', async () => {
-    t.assertError(await del('12'), 400, 'AUTH_OTP_INVALID', { attempts_left: 4 });
-    t.assertError(await del('111111'), 400, 'AUTH_OTP_INVALID', { attempts_left: 4 });
-    t.assertError(await del('222222'), 410, 'AUTH_OTP_EXPIRED');
-    t.assertError(await del('333333'), 429, 'AUTH_OTP_LOCKED', { retry_after: 899 });
+  await t.check('POST /v1/account/delete needs the ACCOUNT_DELETION step-up token; payout_pending -> 409', async () => {
+    t.assertError(await del({}), 403, 'STEP_UP_INVALID');
+    t.assertError(await del({ 'X-Step-Up-Token': stepUpTokenFor('WITHDRAWAL') }), 403, 'STEP_UP_INVALID');
     await withState({ settings_delete: 'payout_pending' }, async () => {
-      t.assertError(await del('482913'), 409, 'ACCOUNT_PAYOUT_PENDING');
+      t.assertError(await del(), 409, 'ACCOUNT_PAYOUT_PENDING');
     });
   });
   await t.check('PATCH /v1/users/me and the deletion routes need the bearer token', async () => {
     t.assertError(await patch({ nickname: 'Aarav' }, null), 401, 'AUTH_UNAUTHENTICATED');
-    t.assertError(await sendCode(null), 401, 'AUTH_UNAUTHENTICATED');
-    t.assertError(await del('482913', null), 401, 'AUTH_UNAUTHENTICATED');
+    t.assertError(await del(stepUp, null), 401, 'AUTH_UNAUTHENTICATED');
   });
   const calls = [
     ['settings_profile_update', () => patch({ state: 'KA' }), ['PATCH', '/v1/users/me', { body: { state: 'KA' }, token: TOKEN }]],
-    ['settings_delete_otp', () => sendCode(), ['POST', '/v1/account/delete/otp', { token: TOKEN }]],
-    ['settings_delete', () => del('482913'), ['POST', '/v1/account/delete', { body: { code: '482913' }, token: TOKEN }]],
+    ['settings_delete', () => del(), ['POST', '/v1/account/delete', { headers: stepUp, token: TOKEN }]],
   ];
   await t.check('server_error -> 500 and drop -> no response, on every settings route', async () => {
     for (const [key, run, request] of calls) {

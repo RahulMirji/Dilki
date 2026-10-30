@@ -3,10 +3,9 @@
 > Development only. `settings.mjs` serves sample data by design and must never be imported by the app.
 
 Draft contract. `GET /users/me`, `PATCH /users/me` and `POST /account/delete` ("OTP re-auth, sets
-DELETING") are in the REST map (`docs/architecture.md` §7.3). `POST /account/delete/otp` (the step-up code)
-is a proposal for `docs/ui_implementation_phases.md` Appendix B item 10: it could instead be
-`POST /auth/otp/send` with a `purpose`. The 42 deletion details (balance, pending payout) come from
-`GET /v1/account/deletion` of `account.md`.
+DELETING") are in the REST map (`docs/architecture.md` §7.3). The OTP re-auth is the shared step-up of
+`step_up.md` (purpose `ACCOUNT_DELETION`), the same contract as 34.1's withdrawal. The 42 deletion details
+(balance, pending payout) come from `GET /v1/account/deletion` of `account.md`.
 
 `GET /v1/users/me` is routed by `onboarding.mjs` (04 reads `gender`); its answer merges the profile fields
 below, so the scenario `settings_profile` and `users_me` (gender) both act on it.
@@ -17,8 +16,7 @@ below, so the scenario `settings_profile` and `users_me` (gender) both act on it
 |---|---|---|---|
 | `GET /v1/users/me` | Bearer | none | `200` with the profile object below |
 | `PATCH /v1/users/me` | Bearer | Any of `nickname`, `state`, `languages`, `avatar_upload_id` (string or `null` to remove the photo) | `200` with the profile object as saved |
-| `POST /v1/account/delete/otp` | Bearer | none | `200 {"phone_display":"+91 98765 43210","resend_after":42,"length":6}` |
-| `POST /v1/account/delete` | Bearer | `{"code":"482913"}` | `200 {"delete_at":"2026-11-12T12:00:00.000Z"}`: the account is `DELETING`; the app signs out |
+| `POST /v1/account/delete` | Bearer, and `X-Step-Up-Token` of a passed `ACCOUNT_DELETION` step-up | none | `200 {"delete_at":"2026-11-12T12:00:00.000Z"}`: the account is `DELETING`; the app signs out |
 
 ### Profile object
 
@@ -58,8 +56,7 @@ below, so the scenario `settings_profile` and `users_me` (gender) both act on it
 | 400 | `AUTH_OTP_INVALID` | Code not 6 digits, or `111111` (with `attempts_left`) |
 | 410 | `AUTH_OTP_EXPIRED` | Code `222222` |
 | 429 | `AUTH_OTP_LOCKED` | Code `333333` (`retry_after` 899) |
-| 429 | `AUTH_OTP_RATE_LIMITED` | `settings_delete_otp=rate_limited` (`retry_after` 299) |
-| 503 | `AUTH_OTP_SEND_FAILED` | `settings_delete_otp=failed` |
+| 403 | `STEP_UP_INVALID` | `POST /v1/account/delete` without an `ACCOUNT_DELETION` step-up token (missing, expired, another purpose) |
 | 409 | `ACCOUNT_PAYOUT_PENDING` | `settings_delete=payout_pending` |
 | 500 | `SERVER_ERROR` | `server_error` scenarios |
 
@@ -85,22 +82,13 @@ Transport (`slow`, `drop`, `server_error`) for this endpoint is the `users_me` s
 | `drop` | No response | Error toast, edits kept |
 | `server_error` | 500 | The same |
 
-### `settings_delete_otp` (`POST /v1/account/delete/otp`)
-
-| Value | Result | 42 shows |
-|---|---|---|
-| `ok` | 200 with the phone | OTP-Reauth sheet |
-| `rate_limited` | 429 `AUTH_OTP_RATE_LIMITED` | Error toast, stays on 42 |
-| `failed` | 503 `AUTH_OTP_SEND_FAILED` | The same |
-| `slow` | 3 s, then `ok` | Button loading |
-| `drop` | No response | Error toast |
-| `server_error` | 500 | Error toast |
+The code itself (send, wrong, expired, locked) follows the `step_up` scenario of `step_up.md`.
 
 ### `settings_delete` (`POST /v1/account/delete`)
 
 | Value | Result | 42 shows |
 |---|---|---|
-| `ok` | 200 `delete_at` 14 days ahead; the magic codes `111111`, `222222`, `333333` still give their OTP errors | Deleting, then Deleted |
+| `ok` | 200 `delete_at` 14 days ahead with the step-up token, else 403 `STEP_UP_INVALID` | Deleting, then Deleted |
 | `payout_pending` | 409 `ACCOUNT_PAYOUT_PENDING` | Pending-Payout banner, delete off |
 | `slow` | 3 s, then `ok` | Deleting |
 | `drop` | No response | Error under the code |
@@ -109,14 +97,12 @@ Transport (`slow`, `drop`, `server_error`) for this endpoint is the `users_me` s
 ## Walkthrough
 
 1. 40: tap Edit profile (40.1); change the nickname and Save. Back on 40 the card shows the new name.
-2. 40: Delete account (42). Tick the box, Permanently Delete Account, enter any 6 digits but the magic codes.
+2. 40: Delete account (42). Tick the box, Permanently Delete Account, enter `482915` (other codes: `step_up`).
    42 Deleted shows the date; OK signs out and opens 01.
 3. A pending payout: `account_deletion=host` shows the banner from the details; `settings_delete=payout_pending`
    answers 409 if the details did not say so.
 
 ## Open questions
 
-1. Step-up OTP: a separate `POST /account/delete/otp`, or `POST /auth/otp/send` with `purpose: "ACCOUNT_DELETE"`
-   (Appendix B item 10)? The app only needs the masked phone, `resend_after` and the code length back.
-2. Is `public_id` a field of `GET /users/me`, or only of the shell summary?
-3. Does `POST /account/delete` revoke the session itself, or does the app call `POST /auth/logout`?
+1. Is `public_id` a field of `GET /users/me`, or only of the shell summary?
+2. Does `POST /account/delete` revoke the session itself, or does the app call `POST /auth/logout`?

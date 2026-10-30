@@ -1,7 +1,9 @@
 /**
- * Withdrawals (34 Withdrawal Confirm, 34.1 step-up, 35 Withdrawal History). DEVELOPMENT ONLY: this module serves sample
+ * Withdrawals (34 Withdrawal Confirm, 35 Withdrawal History). DEVELOPMENT ONLY: this module serves sample
  * data by design and must never be imported by the app. Contract and scenarios: withdrawals.md.
  */
+
+import { isStepUpToken, stepUpTokenFor } from './step_up.mjs';
 
 // The helpers of server.mjs, loaded by `ready()` at the start of every handler (a static import
 // deadlocks `node server.mjs`, see strikes.mjs).
@@ -37,19 +39,6 @@ export const scenarios = {
       step_up_invalid: '403 STEP_UP_INVALID (34 request failed)',
       drop: 'Closes the connection without a response (34 request failed; the retry reuses the Idempotency-Key)',
       server_error: '500 SERVER_ERROR (34 request failed)',
-    },
-  },
-  wd_step_up: {
-    endpoint: 'POST /v1/auth/step-up/send, POST /v1/auth/step-up/verify',
-    default: 'ok',
-    values: {
-      ok: 'send 200 with a 6-digit challenge to +91 98765 43210 (resend after 42 s); verify accepts 482915 (34.1 OTP)',
-      wrong: 'verify 400 AUTH_OTP_INVALID with attempts_left 2 (34.1 OTP-Wrong)',
-      expired: 'verify 410 AUTH_OTP_EXPIRED',
-      locked: 'send and verify 429 AUTH_OTP_LOCKED with retry_after 900',
-      send_error: 'send 500 SERVER_ERROR (34.1 send failed)',
-      slow: 'Waits 3 s on both, then answers like ok (34.1 sending, Confirming)',
-      drop: 'Closes the connection without a response (34.1 network message)',
     },
   },
   wd_history: {
@@ -124,8 +113,8 @@ async function createWithdrawal(ctx) {
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
   const key = ctx.req.headers['idempotency-key'];
   if (typeof key !== 'string' || key.trim() === '') throw lib.errors.badRequest('Idempotency-Key is required.');
-  const stepUp = ctx.req.headers['x-step-up-token'];
-  if (typeof stepUp !== 'string' || stepUp.trim() === '' || scenario === 'step_up_invalid') {
+  // A token of a passed step-up for WITHDRAWAL (step_up.mjs); another purpose's token is refused.
+  if (!isStepUpToken(ctx.req, 'WITHDRAWAL') || scenario === 'step_up_invalid') {
     throw new lib.ApiError(403, 'STEP_UP_INVALID', 'Confirm it is you again.');
   }
   const amount = lib.bodyObject(ctx.body).amount_diamonds;
@@ -141,44 +130,6 @@ async function createWithdrawal(ctx) {
     created.set(key, { id: 'WD-30215', net: USD(Math.round(amount * 0.7) - FEE_CENTS), destination: UPI });
   }
   return lib.json(201, { withdrawal: created.get(key) });
-}
-
-// ------------------------------------------------------------------ step-up
-
-const CODE = '482915';
-const CHALLENGE = 'SU-1';
-const PURPOSES = ['WITHDRAWAL', 'ACCOUNT_DELETION'];
-
-async function stepUpScenario(ctx) {
-  await ready();
-  const scenario = ctx.app.store.get().wd_step_up;
-  await lib.applyTransportScenario(ctx, scenario);
-  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  const { purpose } = lib.bodyObject(ctx.body);
-  if (!PURPOSES.includes(purpose)) throw lib.errors.badRequest('purpose must be WITHDRAWAL or ACCOUNT_DELETION.');
-  return scenario;
-}
-
-/** POST /v1/auth/step-up/send (Bearer auth) {purpose}. */
-async function sendStepUp(ctx) {
-  const scenario = await stepUpScenario(ctx);
-  if (scenario === 'send_error') throw lib.errors.serverError();
-  if (scenario === 'locked') throw lib.errors.otpLocked(900);
-  return lib.json(200, {
-    challenge: { challenge_id: CHALLENGE, masked_destination: '+91 98765 43210', code_length: 6, resend_after_seconds: 42 },
-  });
-}
-
-/** POST /v1/auth/step-up/verify (Bearer auth) {purpose, challenge_id, code}. */
-async function verifyStepUp(ctx) {
-  const scenario = await stepUpScenario(ctx);
-  const { challenge_id: challenge, code } = lib.bodyObject(ctx.body);
-  if (challenge !== CHALLENGE) throw new lib.ApiError(404, 'NOT_FOUND', 'No such challenge.');
-  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw lib.errors.otpFormat();
-  if (scenario === 'locked') throw lib.errors.otpLocked(900);
-  if (scenario === 'expired') throw lib.errors.otpExpired();
-  if (scenario === 'wrong' || code !== CODE) throw lib.errors.otpWrong(2);
-  return lib.json(200, { step_up_token: 'mock-step-up-withdrawal' });
 }
 
 // ------------------------------------------------------------------ history
@@ -214,8 +165,6 @@ export const routes = [
   { method: 'GET', path: '/v1/host/withdrawals/quote', keys: ['wd_options'], handler: getQuote },
   { method: 'POST', path: '/v1/host/withdrawals', keys: ['wd_create'], handler: createWithdrawal },
   { method: 'GET', path: '/v1/host/withdrawals', keys: ['wd_history'], handler: listWithdrawals },
-  { method: 'POST', path: '/v1/auth/step-up/send', keys: ['wd_step_up'], handler: sendStepUp },
-  { method: 'POST', path: '/v1/auth/step-up/verify', keys: ['wd_step_up'], handler: verifyStepUp },
 ];
 
 export async function smoke(t) {
@@ -224,9 +173,8 @@ export async function smoke(t) {
   const createWith = (key, amount = 10000) => ({
     ...auth,
     body: { amount_diamonds: amount },
-    headers: { 'Idempotency-Key': key, 'X-Step-Up-Token': 'mock-step-up-withdrawal' },
+    headers: { 'Idempotency-Key': key, 'X-Step-Up-Token': stepUpTokenFor('WITHDRAWAL') },
   });
-  const verify = (code) => ({ ...auth, body: { purpose: 'WITHDRAWAL', challenge_id: CHALLENGE, code } });
 
   await t.check('withdrawals without a token -> 401 on every endpoint', async () => {
     await t.resetMock();
@@ -277,6 +225,8 @@ export async function smoke(t) {
     t.assertError(await t.call('POST', '/v1/host/withdrawals', noKey), 400, 'BAD_REQUEST');
     const noStepUp = { ...auth, body: { amount_diamonds: 10000 }, headers: { 'Idempotency-Key': 'k' } };
     t.assertError(await t.call('POST', '/v1/host/withdrawals', noStepUp), 403, 'STEP_UP_INVALID');
+    const deletionToken = { ...auth, body: { amount_diamonds: 10000 }, headers: { 'Idempotency-Key': 'k5', 'X-Step-Up-Token': stepUpTokenFor('ACCOUNT_DELETION') } };
+    t.assertError(await t.call('POST', '/v1/host/withdrawals', deletionToken), 403, 'STEP_UP_INVALID');
     t.assertError(await t.call('POST', '/v1/host/withdrawals', createWith('k2', 0)), 400, 'BAD_REQUEST');
     t.assertError(await t.call('POST', '/v1/host/withdrawals', createWith('k3', 2000)), 422, 'WITHDRAWAL_BELOW_MINIMUM');
     t.assertError(await t.call('POST', '/v1/host/withdrawals', createWith('k4', 15000)), 409, 'INSUFFICIENT_BALANCE');
@@ -295,44 +245,6 @@ export async function smoke(t) {
     }
     await t.setState({ wd_create: 'drop' });
     await t.assertDropped('POST', '/v1/host/withdrawals', createWith('k-drop'));
-  });
-  await t.check('wd_step_up=ok -> a 6-digit challenge; 482915 passes, another code is wrong, a bad purpose 400', async () => {
-    await t.resetMock();
-    const sent = await t.call('POST', '/v1/auth/step-up/send', { ...auth, body: { purpose: 'WITHDRAWAL' } });
-    assert.equal(sent.status, 200, sent.text);
-    assert.deepEqual(sent.json.challenge, {
-      challenge_id: CHALLENGE,
-      masked_destination: '+91 98765 43210',
-      code_length: 6,
-      resend_after_seconds: 42,
-    });
-    const ok = await t.call('POST', '/v1/auth/step-up/verify', verify(CODE));
-    assert.equal(ok.json.step_up_token, 'mock-step-up-withdrawal');
-    t.assertError(await t.call('POST', '/v1/auth/step-up/verify', verify('000000')), 400, 'AUTH_OTP_INVALID', {
-      attempts_left: 2,
-    });
-    t.assertError(await t.call('POST', '/v1/auth/step-up/send', { ...auth, body: { purpose: 'X' } }), 400, 'BAD_REQUEST');
-    const deletion = await t.call('POST', '/v1/auth/step-up/send', { ...auth, body: { purpose: 'ACCOUNT_DELETION' } });
-    assert.equal(deletion.status, 200);
-  });
-  await t.check('wd_step_up: wrong, expired, locked, send_error, drop', async () => {
-    await t.setState({ wd_step_up: 'wrong' });
-    t.assertError(await t.call('POST', '/v1/auth/step-up/verify', verify(CODE)), 400, 'AUTH_OTP_INVALID', {
-      attempts_left: 2,
-    });
-    await t.setState({ wd_step_up: 'expired' });
-    t.assertError(await t.call('POST', '/v1/auth/step-up/verify', verify(CODE)), 410, 'AUTH_OTP_EXPIRED');
-    await t.setState({ wd_step_up: 'locked' });
-    t.assertError(await t.call('POST', '/v1/auth/step-up/send', { ...auth, body: { purpose: 'WITHDRAWAL' } }), 429, 'AUTH_OTP_LOCKED', {
-      retry_after: 900,
-    });
-    t.assertError(await t.call('POST', '/v1/auth/step-up/verify', verify(CODE)), 429, 'AUTH_OTP_LOCKED', {
-      retry_after: 900,
-    });
-    await t.setState({ wd_step_up: 'send_error' });
-    t.assertError(await t.call('POST', '/v1/auth/step-up/send', { ...auth, body: { purpose: 'WITHDRAWAL' } }), 500, 'SERVER_ERROR');
-    await t.setState({ wd_step_up: 'drop' });
-    await t.assertDropped('POST', '/v1/auth/step-up/verify', verify(CODE));
   });
   await t.check('wd_history=list -> four rows and a cursor, then the last two', async () => {
     await t.resetMock();
