@@ -292,7 +292,7 @@ ProviderContainer _helpContainer(_FakeHelp repo, [HelpCache? cache]) {
 void main() {
   // ================================================================ 60
   group('NotificationPrefsRemote', () {
-    test('maps groups, locks, frequency and quiet hours; PUT sends one change', () async {
+    test('maps groups, locks, frequency and quiet hours; PATCH sends one change', () async {
       final server = _Server(200, _prefsJson());
       final repo = NotificationPrefsRemote(_dio(server));
       final p = await repo.load();
@@ -304,7 +304,8 @@ void main() {
       expect(p.quietHours, const QuietHours(from: '22:00', to: '08:00'));
 
       await repo.save(const CategoryChange(NotifCategoryKey.offers, true));
-      expect(server.last!.method, 'PUT');
+      // A merge: categories this build does not know are not in the body, and stay as they are.
+      expect(server.last!.method, 'PATCH');
       expect(server.last!.data, {
         'categories': {'offers': true},
       });
@@ -430,25 +431,41 @@ void main() {
       expect(after.busy, isFalse);
     });
 
-    test('a slower save keeps its optimistic value when another save answers first', () async {
+    test('saves go one at a time, so an older answer never lands after a newer one', () async {
       final slow = Completer<void>();
       final repo = _FakePrefs()..gate = slow;
       final c = _prefsContainer(repo);
       await pumpEventQueue();
       final ctrl = c.read(notifPrefsControllerProvider.notifier);
       final offers = ctrl.setCategory(NotifCategoryKey.offers, true);
-      // The second save does not wait; its answer still lacks the first change.
-      repo.gate = null;
-      final serverBefore = repo.current;
-      await ctrl.setFrequency(PresenceFrequency.maxOnePerDay);
+      final chat = ctrl.setCategory(NotifCategoryKey.chatMessages, false);
+      await pumpEventQueue();
+      expect(repo.saves, hasLength(1), reason: 'the second waits for the first answer');
       var s = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
-      expect(serverBefore.category(NotifCategoryKey.offers)!.enabled, isFalse);
-      expect(s.prefs.category(NotifCategoryKey.offers)!.enabled, isTrue, reason: 'pending change re-applied');
-      expect(s.prefs.presenceFrequency, PresenceFrequency.maxOnePerDay);
+      expect(s.prefs.category(NotifCategoryKey.offers)!.enabled, isTrue, reason: 'both switches move at once');
+      expect(s.prefs.category(NotifCategoryKey.chatMessages)!.enabled, isFalse);
+      repo.gate = null;
       slow.complete();
-      await offers;
+      expect([await offers, await chat], [true, true]);
+      expect(repo.saves.map((x) => (x as CategoryChange).key), [NotifCategoryKey.offers, NotifCategoryKey.chatMessages]);
       s = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
       expect(s.prefs.category(NotifCategoryKey.offers)!.enabled, isTrue);
+      expect(s.prefs.category(NotifCategoryKey.chatMessages)!.enabled, isFalse);
+    });
+
+    test('a failed save does not hold up the next one', () async {
+      final repo = _FakePrefs()..saveFailure = const NetworkFailure();
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final offers = ctrl.setCategory(NotifCategoryKey.offers, true);
+      await pumpEventQueue();
+      repo.saveFailure = null;
+      final frequency = ctrl.setFrequency(PresenceFrequency.maxOnePerDay);
+      expect([await offers, await frequency], [false, true]);
+      final s = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(s.prefs.category(NotifCategoryKey.offers)!.enabled, isFalse, reason: 'that one value goes back');
+      expect(s.prefs.presenceFrequency, PresenceFrequency.maxOnePerDay);
     });
 
     test('locked, unknown and unchanged toggles send nothing', () async {

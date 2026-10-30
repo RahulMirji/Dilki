@@ -190,7 +190,8 @@ class NotificationPrefs {
       NotificationPrefs(groups: groups, presenceFrequency: presenceFrequency, quietHours: value);
 }
 
-/// One change sent with `PUT /v1/notification-preferences`.
+/// One change sent with `PATCH /v1/notification-preferences` (merged into what is saved: fields
+/// not sent, such as categories this build does not know, stay as they are).
 sealed class NotifChange {
   const NotifChange();
 
@@ -230,7 +231,7 @@ class QuietHoursChange extends NotifChange {
 abstract interface class NotificationPrefsRepository {
   Future<NotificationPrefs> load();
 
-  /// Saves one change and answers with all preferences as the server now has them.
+  /// Saves one change (`PATCH`) and answers with all preferences as the server now has them.
   Future<NotificationPrefs> save(NotifChange change);
 }
 
@@ -252,7 +253,7 @@ class NotificationPrefsRemote implements NotificationPrefsRepository {
   @override
   Future<NotificationPrefs> save(NotifChange change) async {
     try {
-      final res = await _dio.put<Object?>('/notification-preferences', data: change.toJson());
+      final res = await _dio.patch<Object?>('/notification-preferences', data: change.toJson());
       return NotificationPrefs.fromJson(Json.of(res.data));
     } on Object catch (e) {
       throw AppFailure.from(e);

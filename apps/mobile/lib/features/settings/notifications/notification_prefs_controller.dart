@@ -31,12 +31,36 @@ class NotifPrefsLoaded extends NotifPrefsState {
   bool get busy => saving.isNotEmpty || savingFrequency;
 }
 
-/// Loads 60's preferences and saves each change at once: the switch moves first, the change goes
-/// to the server, and a failed save puts that one value back.
+/// Loads 60's preferences and saves each change: the switch moves at once, the change goes to the
+/// server, and a failed save puts that one value back. Saves go one at a time, in the order they
+/// were made: every answer is the whole object, so a late answer to an older save must not land
+/// after a newer one (it would turn back a switch the server already has the other way).
 class NotifPrefsController extends Notifier<NotifPrefsState> {
   /// Optimistic values not confirmed yet, re-applied over every server answer that arrives first.
   final Map<NotifCategoryKey, bool> _pending = {};
   PresenceFrequency? _pendingFrequency;
+
+  /// The end of the last save asked for; the next one starts after it.
+  Future<void> _queue = Future.value();
+
+  /// Saves are numbered in the order they go out; only an answer newer than the one shown is
+  /// applied (the code after an older save's answer can still run after a newer one's).
+  int _sent = 0;
+  int _shown = 0;
+
+  Future<(int, NotificationPrefs)> _save(NotifChange change) {
+    final seq = ++_sent;
+    final run = _queue.then((_) => _repo.save(change));
+    _queue = run.then<void>((_) {}, onError: (Object _) {});
+    return run.then((prefs) => (seq, prefs));
+  }
+
+  /// The server's answer [seq] over [shown], unless a newer answer is shown already.
+  NotificationPrefs _answer(int seq, NotificationPrefs server, NotificationPrefs shown) {
+    if (seq <= _shown) return shown;
+    _shown = seq;
+    return _withPending(server);
+  }
 
   @override
   NotifPrefsState build() {
@@ -81,9 +105,9 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
       savingFrequency: s.savingFrequency,
     );
     var ok = false;
-    NotificationPrefs? server;
+    (int, NotificationPrefs)? answer;
     try {
-      server = await _repo.save(CategoryChange(key, enabled));
+      answer = await _save(CategoryChange(key, enabled));
       ok = true;
     } on Object catch (_) {
       ok = false;
@@ -92,7 +116,10 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
       final now = state;
       if (ref.mounted && now is NotifPrefsLoaded) {
         state = NotifPrefsLoaded(
-          prefs: server != null ? _withPending(server) : now.prefs.withCategory(key, current.enabled),
+          prefs: switch (answer) {
+            (final seq, final server) => _answer(seq, server, now.prefs),
+            null => now.prefs.withCategory(key, current.enabled),
+          },
           saving: {...now.saving}..remove(key),
           savingFrequency: now.savingFrequency,
         );
@@ -110,9 +137,9 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
     _pendingFrequency = frequency;
     state = NotifPrefsLoaded(prefs: s.prefs.withFrequency(frequency), saving: s.saving, savingFrequency: true);
     var ok = false;
-    NotificationPrefs? server;
+    (int, NotificationPrefs)? answer;
     try {
-      server = await _repo.save(FrequencyChange(frequency));
+      answer = await _save(FrequencyChange(frequency));
       ok = true;
     } on Object catch (_) {
       ok = false;
@@ -121,7 +148,10 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
       final now = state;
       if (ref.mounted && now is NotifPrefsLoaded) {
         state = NotifPrefsLoaded(
-          prefs: server != null ? _withPending(server) : now.prefs.withFrequency(previous),
+          prefs: switch (answer) {
+            (final seq, final server) => _answer(seq, server, now.prefs),
+            null => now.prefs.withFrequency(previous),
+          },
           saving: now.saving,
         );
       }
@@ -133,10 +163,14 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
   Future<bool> setQuietHours(QuietHours hours) async {
     if (state is! NotifPrefsLoaded) return false;
     try {
-      final server = await _repo.save(QuietHoursChange(hours));
+      final (seq, server) = await _save(QuietHoursChange(hours));
       final now = state;
       if (ref.mounted && now is NotifPrefsLoaded) {
-        state = NotifPrefsLoaded(prefs: _withPending(server), saving: now.saving, savingFrequency: now.savingFrequency);
+        state = NotifPrefsLoaded(
+          prefs: _answer(seq, server, now.prefs.withQuietHours(hours)),
+          saving: now.saving,
+          savingFrequency: now.savingFrequency,
+        );
       }
       return true;
     } on Object catch (_) {

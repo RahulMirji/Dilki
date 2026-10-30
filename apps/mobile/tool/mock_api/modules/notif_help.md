@@ -11,13 +11,15 @@ uses the shared error envelope `{"error":{"code","message"}}` of `../README.md`.
 | Method and path | Request body | Success response |
 |---|---|---|
 | `GET /v1/notification-preferences` | none | `200` preferences object (below) |
-| `PUT /v1/notification-preferences` | one change: `{"categories": {"offers": true}}`, `{"presence_frequency": "MAX_ONE_PER_DAY"}` or `{"quiet_hours": {"from": "22:00", "to": "08:00"}}` (or `null` to turn them off) | `200` preferences object after the change |
+| `PATCH /v1/notification-preferences` | the fields to change, merged into what is saved: `{"categories": {"offers": true}}`, `{"presence_frequency": "MAX_ONE_PER_DAY"}` or `{"quiet_hours": {"from": "22:00", "to": "08:00"}}` (or `null` to turn them off) | `200` preferences object after the change |
 | `GET /v1/app-info` | none | `200` app info object (below) |
 | `GET /v1/help/articles` | none; `?q=` searches, `?category=<id>` lists one category; neither: the top questions | `200 {"categories": [...], "articles": [...]}` |
 | `POST /v1/help/articles/:id/feedback` | `{"helpful": true}` | `204` |
 
-The mock keeps no history: a `PUT` applies its change to the preferences of the current `nh_prefs`
-value and answers with the result.
+A `PATCH`, not a `PUT` (`architecture.md` §7.3 lists `PUT`): a build sends only what changed and
+leaves alone the categories it does not know yet, which a `PUT` of the whole object would drop. The app
+sends one change at a time and waits for each answer, so answers never arrive out of order. The mock
+keeps the changes of the run (a `GET` shows them) until `POST /__mock/reset`.
 
 ### Preferences object
 
@@ -86,7 +88,7 @@ feedback for an unknown article 404 `HELP_ARTICLE_NOT_FOUND`.
 `slow` waits 3 s and then answers like the default; `drop` destroys the socket without a response;
 `server_error` answers 500 `SERVER_ERROR`.
 
-### `nh_prefs` (`GET /v1/notification-preferences`, also the base of `PUT`)
+### `nh_prefs` (`GET /v1/notification-preferences`, also the base of `PATCH`)
 
 | Value | Result | 60 state |
 |---|---|---|
@@ -98,7 +100,7 @@ feedback for an unknown article 404 `HELP_ARTICLE_NOT_FOUND`.
 | `drop` | no response | Error state (offline variant) |
 | `server_error` | 500 | Error state |
 
-### `nh_prefs_save` (`PUT /v1/notification-preferences`)
+### `nh_prefs_save` (`PATCH /v1/notification-preferences`)
 
 | Value | Result | 60 state |
 |---|---|---|
@@ -138,3 +140,10 @@ feedback for an unknown article 404 `HELP_ARTICLE_NOT_FOUND`.
 | `slow` | 3 s, then `ok` | the chip stays selected while it is sent |
 | `drop` | no response | the chip goes back, no toast |
 | `server_error` | 500 | the chip goes back, no toast |
+
+## Open questions for the backend
+
+1. `architecture.md` §7.3 lists `PUT /notification-preferences`; the app proposes `PATCH` with merge
+   semantics (see Endpoints), so a build never drops a category it does not know.
+2. Quiet hours are "local" times (PRD §10.2), but no time zone is sent. Should `quiet_hours` carry an IANA
+   zone (`"time_zone": "Asia/Kolkata"`), or should `POST /devices` send it once per device?

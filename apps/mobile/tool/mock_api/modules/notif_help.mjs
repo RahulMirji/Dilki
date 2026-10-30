@@ -29,7 +29,7 @@ export const scenarios = {
     },
   },
   nh_prefs_save: {
-    endpoint: 'PUT /v1/notification-preferences',
+    endpoint: 'PATCH /v1/notification-preferences',
     default: 'ok',
     values: {
       ok: '200 with the preferences after the change',
@@ -111,7 +111,7 @@ function basePrefs(kind) {
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const FREQUENCIES = ['ALL', 'MAX_ONE_PER_DAY'];
 
-/** Applies a PUT body to `prefs` in place; answers an ApiError for an invalid or locked change. */
+/** Applies a PATCH body to `prefs` in place; answers an ApiError for an invalid or locked change. */
 function applyChange(prefs, body) {
   const keys = Object.keys(body);
   if (keys.length === 0) return lib.errors.badRequest('Send categories, presence_frequency or quiet_hours.');
@@ -151,19 +151,36 @@ async function getPrefs(ctx) {
     const { groups: _missing, ...broken } = basePrefs('user');
     return lib.json(200, broken);
   }
-  return lib.json(200, basePrefs(scenario));
+  return lib.json(200, SAMPLE_KINDS.includes(scenario) ? currentPrefs(scenario) : basePrefs(scenario));
 }
 
-/** PUT: the change is applied to the preferences of the current `nh_prefs` value (the mock keeps no history). */
-async function putPrefs(ctx) {
+// The preferences as changed during this mock run, for the `nh_prefs` value they started from.
+let saved = null;
+
+/** Called by POST /__mock/reset. */
+export function reset() {
+  saved = null;
+}
+
+const SAMPLE_KINDS = ['user', 'user_presence_off', 'host'];
+
+/** The current preferences of `kind`: its sample with the changes of this run. */
+function currentPrefs(kind) {
+  return saved?.kind === kind ? structuredClone(saved.prefs) : basePrefs(kind);
+}
+
+/** PATCH: merges the fields sent into the current preferences (fields not sent stay as they are). */
+async function patchPrefs(ctx) {
   await ready();
   const state = ctx.app.store.get();
   await lib.applyTransportScenario(ctx, state.nh_prefs_save);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
   if (state.nh_prefs_save === 'locked') throw new lib.ApiError(409, 'NOTIFICATION_LOCKED', 'This notification cannot be turned off.');
-  const prefs = basePrefs(['user', 'user_presence_off', 'host'].includes(state.nh_prefs) ? state.nh_prefs : 'user');
+  const kind = SAMPLE_KINDS.includes(state.nh_prefs) ? state.nh_prefs : 'user';
+  const prefs = currentPrefs(kind);
   const error = applyChange(prefs, lib.bodyObject(ctx.body));
   if (error) throw error;
+  saved = { kind, prefs: structuredClone(prefs) };
   return lib.json(200, prefs);
 }
 
@@ -273,7 +290,7 @@ async function postFeedback(ctx) {
 
 export const routes = [
   { method: 'GET', path: '/v1/notification-preferences', keys: ['nh_prefs'], handler: getPrefs },
-  { method: 'PUT', path: '/v1/notification-preferences', keys: ['nh_prefs', 'nh_prefs_save'], handler: putPrefs },
+  { method: 'PATCH', path: '/v1/notification-preferences', keys: ['nh_prefs', 'nh_prefs_save'], handler: patchPrefs },
   { method: 'GET', path: '/v1/app-info', keys: ['nh_app_info'], handler: getAppInfo },
   { method: 'GET', path: '/v1/help/articles', keys: ['nh_help'], handler: getArticles },
   { method: 'POST', path: '/v1/help/articles/:id/feedback', keys: ['nh_help_feedback'], handler: postFeedback },
@@ -287,7 +304,7 @@ export async function smoke(t) {
   await t.check('notif_help endpoints without a bearer token -> 401 AUTH_UNAUTHENTICATED', async () => {
     await t.resetMock();
     t.assertError(await t.call('GET', '/v1/notification-preferences'), 401, 'AUTH_UNAUTHENTICATED');
-    t.assertError(await t.call('PUT', '/v1/notification-preferences', { body: { presence_frequency: 'ALL' } }), 401, 'AUTH_UNAUTHENTICATED');
+    t.assertError(await t.call('PATCH', '/v1/notification-preferences', { body: { presence_frequency: 'ALL' } }), 401, 'AUTH_UNAUTHENTICATED');
     t.assertError(await t.call('GET', '/v1/app-info'), 401, 'AUTH_UNAUTHENTICATED');
     t.assertError(await t.call('GET', '/v1/help/articles'), 401, 'AUTH_UNAUTHENTICATED');
     t.assertError(await t.call('POST', '/v1/help/articles/HA-101/feedback', { body: { helpful: true } }), 401, 'AUTH_UNAUTHENTICATED');
@@ -321,36 +338,39 @@ export async function smoke(t) {
     await t.setState({ nh_prefs: 'drop' });
     await t.assertDropped('GET', '/v1/notification-preferences', auth);
   });
-  await t.check('PUT categories / presence_frequency / quiet_hours -> 200 with the change applied', async () => {
+  await t.check('PATCH categories / presence_frequency / quiet_hours -> 200, merged into what was saved before', async () => {
     await t.resetMock();
-    let res = await t.call('PUT', '/v1/notification-preferences', { ...auth, body: { categories: { offers: true } } });
+    let res = await t.call('PATCH', '/v1/notification-preferences', { ...auth, body: { categories: { offers: true } } });
     assert.equal(res.status, 200, res.text);
     assert.equal(res.json.groups[1].categories[1].enabled, true);
-    res = await t.call('PUT', '/v1/notification-preferences', { ...auth, body: { presence_frequency: 'MAX_ONE_PER_DAY' } });
+    res = await t.call('PATCH', '/v1/notification-preferences', { ...auth, body: { presence_frequency: 'MAX_ONE_PER_DAY' } });
     assert.equal(res.json.presence_frequency, 'MAX_ONE_PER_DAY');
-    res = await t.call('PUT', '/v1/notification-preferences', { ...auth, body: { quiet_hours: { from: '23:00', to: '07:30' } } });
+    res = await t.call('PATCH', '/v1/notification-preferences', { ...auth, body: { quiet_hours: { from: '23:00', to: '07:30' } } });
     assert.deepEqual(res.json.quiet_hours, { from: '23:00', to: '07:30' });
-    res = await t.call('PUT', '/v1/notification-preferences', { ...auth, body: { quiet_hours: null } });
+    res = await t.call('PATCH', '/v1/notification-preferences', { ...auth, body: { quiet_hours: null } });
     assert.equal(res.json.quiet_hours, null);
+    // A merge: the earlier changes are still there, and a GET shows them.
+    assert.equal(res.json.groups[1].categories[1].enabled, true);
+    assert.equal((await t.call('GET', '/v1/notification-preferences', auth)).json.presence_frequency, 'MAX_ONE_PER_DAY');
   });
-  await t.check('PUT a locked category -> 409 NOTIFICATION_LOCKED; bad bodies -> 400', async () => {
+  await t.check('PATCH a locked category -> 409 NOTIFICATION_LOCKED; bad bodies -> 400', async () => {
     t.assertError(
-      await t.call('PUT', '/v1/notification-preferences', { ...auth, body: { categories: { account_safety: false } } }),
+      await t.call('PATCH', '/v1/notification-preferences', { ...auth, body: { categories: { account_safety: false } } }),
       409,
       'NOTIFICATION_LOCKED',
     );
     for (const body of [{}, { categories: { offers: 'yes' } }, { categories: { nope: true } }, { presence_frequency: 'HOURLY' }, { quiet_hours: { from: '25:00', to: '08:00' } }, { other: 1 }]) {
-      t.assertError(await t.call('PUT', '/v1/notification-preferences', { ...auth, body }), 400, 'BAD_REQUEST');
+      t.assertError(await t.call('PATCH', '/v1/notification-preferences', { ...auth, body }), 400, 'BAD_REQUEST');
     }
   });
   await t.check('nh_prefs_save=locked -> 409; server_error -> 500; drop -> no response', async () => {
     const body = { categories: { offers: true } };
     await t.setState({ nh_prefs_save: 'locked' });
-    t.assertError(await t.call('PUT', '/v1/notification-preferences', { ...auth, body }), 409, 'NOTIFICATION_LOCKED');
+    t.assertError(await t.call('PATCH', '/v1/notification-preferences', { ...auth, body }), 409, 'NOTIFICATION_LOCKED');
     await t.setState({ nh_prefs_save: 'server_error' });
-    t.assertError(await t.call('PUT', '/v1/notification-preferences', { ...auth, body }), 500, 'SERVER_ERROR');
+    t.assertError(await t.call('PATCH', '/v1/notification-preferences', { ...auth, body }), 500, 'SERVER_ERROR');
     await t.setState({ nh_prefs_save: 'drop' });
-    await t.assertDropped('PUT', '/v1/notification-preferences', { ...auth, body });
+    await t.assertDropped('PATCH', '/v1/notification-preferences', { ...auth, body });
   });
 
   // 63
@@ -419,7 +439,7 @@ export async function smoke(t) {
     await t.setState({ nh_prefs: 'slow', nh_prefs_save: 'slow', nh_app_info: 'slow', nh_help: 'slow', nh_help_feedback: 'slow' });
     const [prefs, save, info, help, feedback] = await Promise.all([
       t.call('GET', '/v1/notification-preferences', auth),
-      t.call('PUT', '/v1/notification-preferences', { ...auth, body: { categories: { offers: true } } }),
+      t.call('PATCH', '/v1/notification-preferences', { ...auth, body: { categories: { offers: true } } }),
       t.call('GET', '/v1/app-info', auth),
       t.call('GET', '/v1/help/articles', auth),
       t.call('POST', '/v1/help/articles/HA-101/feedback', { ...auth, body: { helpful: false } }),
