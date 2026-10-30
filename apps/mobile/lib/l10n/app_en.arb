@@ -6478,5 +6478,21 @@
   "reportGoBack": "Go back",
   "@reportGoBack": {
     "description": "39 button of the broken-link state."
+  },
+  "chatConvMissingTitle": "Chat not available",
+  "@chatConvMissingTitle": {
+    "description": "28 opened without a thread or a host (a stale or malformed link)."
+  },
+  "chatConvMissingBody": "This link doesn't open a chat. Open it from Messages or the person's profile.",
+  "@chatConvMissingBody": {
+    "description": "28 body of the not-available state."
+  },
+  "chatConvGoBack": "Go back",
+  "@chatConvGoBack": {
+    "description": "28 button of the not-available state."
+  },
+  "chatListNoConversation": "You don't have a chat with this person yet.",
+  "@chatListNoConversation": {
+    "description": "27 toast when 18's Message names a person the host has no conversation with."
   }
 }

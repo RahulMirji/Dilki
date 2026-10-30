@@ -8299,6 +8299,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go back'**
   String get reportGoBack;
+
+  /// 28 opened without a thread or a host (a stale or malformed link).
+  ///
+  /// In en, this message translates to:
+  /// **'Chat not available'**
+  String get chatConvMissingTitle;
+
+  /// 28 body of the not-available state.
+  ///
+  /// In en, this message translates to:
+  /// **'This link doesn\'t open a chat. Open it from Messages or the person\'s profile.'**
+  String get chatConvMissingBody;
+
+  /// 28 button of the not-available state.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get chatConvGoBack;
+
+  /// 27 toast when 18's Message names a person the host has no conversation with.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have a chat with this person yet.'**
+  String get chatListNoConversation;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

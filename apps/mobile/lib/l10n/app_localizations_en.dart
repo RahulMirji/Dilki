@@ -4566,4 +4566,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportGoBack => 'Go back';
+
+  @override
+  String get chatConvMissingTitle => 'Chat not available';
+
+  @override
+  String get chatConvMissingBody => 'This link doesn\'t open a chat. Open it from Messages or the person\'s profile.';
+
+  @override
+  String get chatConvGoBack => 'Go back';
+
+  @override
+  String get chatListNoConversation => 'You don\'t have a chat with this person yet.';
 }

@@ -29,6 +29,17 @@ class _HostWalletScreenState extends ConsumerState<HostWalletScreen> {
     if (mounted) unawaited(_ctrl.refresh());
   }
 
+  /// 33 comes back with `true` once a method is saved; the KYC step (51) is next.
+  Future<void> _openMethod() async {
+    final saved = await context.pushScreen<bool>('33');
+    if (!mounted) return;
+    if (saved == true) {
+      await _open('51');
+    } else {
+      unawaited(_ctrl.refresh());
+    }
+  }
+
   void _commission() {
     final s = ref.read(hostWalletControllerProvider);
     if (s is! HostWalletLoaded) return;
@@ -55,7 +66,7 @@ class _HostWalletScreenState extends ConsumerState<HostWalletScreen> {
           deviceOnline: online,
           onCommission: _commission,
           onHistory: () => unawaited(_open('35')),
-          onMethod: () => unawaited(_open('33')),
+          onMethod: () => unawaited(_openMethod()),
           onKyc: () => unawaited(_open('51')),
           onCashOut: () => unawaited(_open('34')),
           onRetry: () => unawaited(_ctrl.load()),

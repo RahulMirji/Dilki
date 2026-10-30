@@ -72,9 +72,11 @@ class _FakeWithdraw implements WithdrawRepository {
   final quotes = <int>[];
   final creates = <(int, String, String)>[];
   var optionReads = 0;
+  var kycReads = 0;
 
   @override
   Future<KycStatus> kycStatus() async {
+    kycReads++;
     if (kycFailure != null) throw kycFailure!;
     return kyc;
   }
@@ -640,6 +642,14 @@ void main() {
       await t.tap(find.text('Go to KYC status'));
       await t.pumpAndSettle();
       expect(find.text('screen 51'), findsOneWidget);
+      // 51 is pushed above 34 (it used to replace the stack, so 51's back had nothing to pop).
+      expect(router.canPop(), isTrue);
+      final reads = repo.kycReads;
+      repo.kyc = KycStatus.verified;
+      router.pop();
+      await t.pumpAndSettle();
+      expect(repo.kycReads, reads + 1, reason: 'back on 34 checks KYC again');
+      expect(find.text('Confirm Withdrawal'), findsOneWidget);
     });
 
     testWidgets('type, confirm, pass the step-up and see Requested; View withdrawal opens 35', (t) async {

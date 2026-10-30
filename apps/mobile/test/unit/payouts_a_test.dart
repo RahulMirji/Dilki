@@ -401,6 +401,22 @@ void main() {
       }
     });
 
+    testWidgets('a method saved on 33 opens 51 next; back from 51 reads the wallet again', (t) async {
+      final repo = _FakeWallet();
+      final router = await pump(t, repo);
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('Payout method, UPI ••• 1234'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 33'), findsOneWidget);
+      final before = repo.calls;
+      router.pop(true);
+      await t.pumpAndSettle();
+      expect(find.text('screen 51'), findsOneWidget);
+      router.pop();
+      await t.pumpAndSettle();
+      expect(repo.calls, before + 1);
+    });
+
     testWidgets('locked: KYC pending disables Cash Out with the note', (t) async {
       await pump(t, _FakeWallet(wallet: _wallet(kyc: WalletKycStatus.pending)));
       await t.pumpAndSettle();
@@ -668,7 +684,7 @@ void main() {
       await t.pump();
     }
 
-    testWidgets('UPI: fill, submit, and 51 replaces the form', (t) async {
+    testWidgets('UPI: fill and submit; as the only page, 33 goes on to 51', (t) async {
       final repo = _FakeMethod();
       await pump(t, repo);
       await t.pumpAndSettle();
@@ -858,6 +874,15 @@ void main() {
       builder: (id, params) =>
           id == '51' ? const KycScreen() : Scaffold(body: Text('screen $id ${params['from'] ?? ''}'.trim())),
     );
+
+    testWidgets('51 as the only page: back goes to the wallet (a bare pop threw GoError)', (t) async {
+      await pump(t, _FakeKyc(_kycInfo(KycStatus.inReview)));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('Back'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('screen 32'), findsOneWidget);
+    });
 
     testWidgets('Re-upload details resubmits, opens 33 from 51, and reads again on return', (t) async {
       final repo = _FakeKyc(_kycInfo(KycStatus.rejected, reason: KycReason.nameMismatch));

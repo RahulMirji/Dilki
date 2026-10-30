@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/routes.dart';
+import 'package:frndu_mobile/core/routing/navigation.dart';
 import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
 import 'package:frndu_mobile/features/payouts/setup/payout_setup_controller.dart';
 import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
@@ -14,8 +14,9 @@ import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:go_router/go_router.dart';
 
 /// 33 Withdrawal Method Setup. Opened from 32 (rows and "Add payout method") and from 51
-/// (`?from=51`, after starting or resubmitting KYC). A saved method continues to 51: from 32 it
-/// replaces this screen with 51, from 51 it goes back there with `true`.
+/// (`?from=51`, after starting or resubmitting KYC). A saved method goes back with `true`: 32
+/// then opens 51, 51 reads its status again. (Replacing this page with 51 would leave 32's
+/// `await` on the push open for good: go_router completes a push only when its page pops.)
 class PayoutSetupScreen extends ConsumerStatefulWidget {
   const PayoutSetupScreen({super.key, this.params = const {}});
 
@@ -87,7 +88,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
       return;
     }
     if (ref.read(payoutSetupControllerProvider).submitting) return;
-    context.pop();
+    context.canPop() ? context.pop() : context.goScreen('32');
   }
 
   void _continue() {
@@ -101,10 +102,10 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
     if (!mounted) return;
     switch (result) {
       case PayoutSaved():
-        if (widget.params['from'] == '51') {
+        if (context.canPop()) {
           context.pop(true);
         } else {
-          context.pushReplacement(AppRoutes.screen('51'));
+          context.goScreen('51');
         }
       case PayoutFieldRejected(:final field):
         _focus[field]!.requestFocus();

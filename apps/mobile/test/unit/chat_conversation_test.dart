@@ -441,7 +441,12 @@ void main() {
   });
 
   group('screen', () {
-    Future<(_FakeRepo, GoRouter)> pump(WidgetTester t, {bool online = true, ChatMeta? meta}) async {
+    Future<(_FakeRepo, GoRouter)> pump(
+      WidgetTester t, {
+      bool online = true,
+      ChatMeta? meta,
+      String location = '/screen/28?host=H-1',
+    }) async {
       await loadAppFonts();
       t.view.physicalSize = const Size(390, 844) * 3;
       t.view.devicePixelRatio = 3;
@@ -491,10 +496,23 @@ void main() {
           ),
         ),
       );
-      unawaited(router.push('/screen/28?host=H-1'));
+      // 16 must be on the stack first, so 28 has a page to go back to.
+      await t.pumpAndSettle();
+      unawaited(router.push(location));
       await t.pumpAndSettle();
       return (repo, router);
     }
+
+    testWidgets('without a thread or a host (18 -> Message used to pass peer) it says so, no crash', (t) async {
+      final (repo, router) = await pump(t, location: '/screen/28?peer=U-7');
+      expect(t.takeException(), isNull);
+      expect(find.text('Chat not available'), findsOneWidget);
+      expect(repo.loads, 0);
+      expect(router.canPop(), isTrue);
+      await t.tap(find.text('Go back'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 16 {}'), findsOneWidget);
+    });
 
     testWidgets('phone size: the thread, a send, the overflow Report opens 39', (t) async {
       final (repo, _) = await pump(t);

@@ -73,7 +73,8 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         body: KycView(
           state: ref.watch(kycControllerProvider),
           deviceOnline: online,
-          onBack: () => context.pop(),
+          // 51 can be the only page (a link, or a stack replaced elsewhere): the wallet is the way back.
+          onBack: () => context.canPop() ? context.pop() : context.goScreen('32'),
           onAct: () => unawaited(_act()),
           onCashOut: () => unawaited(_open('34')),
           onSupport: support == null ? null : () => unawaited(openExternalLink(support)),

@@ -21,7 +21,8 @@ import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 /// 27 Chat List, the Messages tab root of both bars. The host bar (with Requests) shows while
 /// the account is a host; param `tab=requests` or `tab=notices` opens that tab. Param `peer`
-/// (from 18 Incoming Call's Message) opens that person's conversation in 28 on top.
+/// (from 18 Incoming Call's Message) names a person, not a thread: once the list is in, their
+/// conversation opens in 28 on top, or a toast says there is none (a host cannot start one).
 class ChatListScreen extends ConsumerStatefulWidget {
   const ChatListScreen({super.key, required this.params});
 
@@ -47,12 +48,35 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       'notices' => ChatListTab.notices,
       _ => null,
     };
-    final peer = widget.params['peer'];
+    final peer = widget.params['peer']?.trim();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (tab != null) unawaited(_ctrl.setTab(tab));
-      if (peer != null && peer.isNotEmpty) unawaited(context.pushScreen<void>('28', params: {'peer': peer}));
+      if (peer != null && peer.isNotEmpty) _openPeer(peer);
     });
+  }
+
+  /// Opens the conversation with [peer] once the first page of conversations has answered.
+  void _openPeer(String peer) {
+    if (_tryOpenPeer(peer, ref.read(chatListControllerProvider(_host)))) return;
+    late final ProviderSubscription<ChatListState> sub;
+    sub = ref.listenManual(chatListControllerProvider(_host), (_, next) {
+      if (_tryOpenPeer(peer, next)) sub.close();
+    });
+  }
+
+  /// False while the conversations are still loading.
+  bool _tryOpenPeer(String peer, ChatListState s) {
+    final body = s.chats;
+    if (body is PagedLoading<ChatSummary>) return false;
+    if (!mounted) return true;
+    final chat = body is PagedLoaded<ChatSummary> ? body.items.where((c) => c.peer.id == peer).firstOrNull : null;
+    if (chat != null) {
+      unawaited(context.pushScreen<void>('28', params: {'chat': chat.id}));
+    } else {
+      _toast(AppLocalizations.of(context).chatListNoConversation);
+    }
+    return true;
   }
 
   @override

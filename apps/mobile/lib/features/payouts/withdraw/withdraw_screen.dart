@@ -68,6 +68,12 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
 
   void _back() => context.canPop() ? context.pop() : context.goScreen('32');
 
+  /// 51 opens above 34 (the way back stays 34, then 32); KYC is checked again on return.
+  Future<void> _openKyc() async {
+    await context.pushScreen<void>('51');
+    if (mounted) unawaited(_ctrl.retry());
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(withdrawControllerProvider);
@@ -84,7 +90,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
       onRetry: () => unawaited(_ctrl.retry()),
       onBack: _back,
       onBackToWallet: () => context.goScreen('32'),
-      onGoToKyc: () => context.goScreen('51'),
+      onGoToKyc: () => unawaited(_openKyc()),
       onViewWithdrawal: () => context.goScreen('35'),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(

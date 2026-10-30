@@ -625,10 +625,26 @@ void main() {
       expect(find.text('Priya'), findsOneWidget);
     });
 
-    testWidgets('peer= opens that conversation on top', (t) async {
+    testWidgets('peer= opens the conversation with that person on top, by its thread id', (t) async {
       await loadAppFonts();
-      await pumpScreen(t, _FakeRepo(), location: '/screen/27?peer=host_7');
-      expect(find.text('screen 28 {peer: host_7}'), findsOneWidget);
+      final withPeer = ChatSummary.fromJson(
+        Json.of({
+          ..._chatJson,
+          'id': 'chat_9',
+          'peer': {..._chatJson['peer']! as Map, 'id': 'user_7', 'name': 'Rohan_K'},
+        }),
+      );
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a'), withPeer], nextCursor: null);
+      await pumpScreen(t, repo, location: '/screen/27?peer=user_7');
+      expect(find.text('screen 28 {chat: chat_9}'), findsOneWidget);
+    });
+
+    testWidgets('peer= without a conversation stays on 27 and says so', (t) async {
+      await loadAppFonts();
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a')], nextCursor: null);
+      await pumpScreen(t, repo, location: '/screen/27?peer=user_7');
+      expect(find.textContaining('screen 28'), findsNothing);
+      expect(find.text(en.chatListNoConversation), findsOneWidget);
     });
   });
 }

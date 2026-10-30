@@ -12,16 +12,19 @@ import 'package:frndu_mobile/features/chat/conversation/conversation_view.dart';
 import 'package:frndu_mobile/features/chat/conversation/conversation_widgets.dart';
 import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
 import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 28 Chat Conversation. Route params: `chat` (a thread, from 27) or `host` (from 16: the
-/// host's thread, created by the first message). Header: 16 (profile), 17 (voice and video
-/// call); overflow: mute, 39 (report), block, clear; low balance: 30.
+/// host's thread, created by the first message). Without either (a stale or malformed link)
+/// it shows that the chat is not available. Header: 16 (profile), 17 (voice and video call);
+/// overflow: mute, 39 (report), block, clear; low balance: 30.
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({super.key, required this.params});
 
@@ -32,16 +35,18 @@ class ConversationScreen extends ConsumerStatefulWidget {
 }
 
 class _ConversationScreenState extends ConsumerState<ConversationScreen> {
-  late final String _chatId = _nonEmpty(widget.params['chat']) ?? widget.params['host']!;
+  /// Null when the route names no thread and no host.
+  late final String? _chatId = _nonEmpty(widget.params['chat']) ?? _nonEmpty(widget.params['host']);
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _busy = false;
 
-  static String? _nonEmpty(String? v) => v == null || v.isEmpty ? null : v;
+  static String? _nonEmpty(String? v) => v == null || v.trim().isEmpty ? null : v;
 
-  ConversationController get _ctrl => ref.read(conversationControllerProvider(_chatId).notifier);
+  // Only used while a thread is on screen, so [_chatId] is set.
+  ConversationController get _ctrl => ref.read(conversationControllerProvider(_chatId!).notifier);
 
-  ConvReady? get _ready => switch (ref.read(conversationControllerProvider(_chatId))) {
+  ConvReady? get _ready => switch (ref.read(conversationControllerProvider(_chatId!))) {
     final ConvReady r => r,
     _ => null,
   };
@@ -159,7 +164,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(conversationControllerProvider(_chatId));
+    final chatId = _chatId;
+    if (chatId == null) {
+      final l = AppLocalizations.of(context);
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          body: FrnduBackground(
+            child: CenterState(
+              glyph: LucideGlyph.messageCircle,
+              title: l.chatConvMissingTitle,
+              body: l.chatConvMissingBody,
+              actions: [FrnduButton(label: l.chatConvGoBack, onPressed: _back)],
+            ),
+          ),
+        ),
+      );
+    }
+    final state = ref.watch(conversationControllerProvider(chatId));
     final photoUrl = state is ConvReady ? state.meta.peer.photoUrl : null;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
