@@ -182,22 +182,37 @@ class WithdrawController extends Notifier<WithdrawState> {
 
   /// Creates the withdrawal after a passed step-up. A KYC answer of the server sends the screen
   /// to the blocked state; a changed balance or limit reloads them.
+  ///
+  /// The `Idempotency-Key` stays the same until the server has answered for it: after a lost
+  /// answer (network, 5xx) it is kept, also in [pendingWithdrawKeysProvider] for the app run, so
+  /// asking again for the same amount, even after leaving 34, replays the first request instead
+  /// of creating a second withdrawal. A 4xx refused the request, so the next one gets a new key.
   Future<void> submit(String stepUpToken) async {
     final s = state;
     if (s is! WithdrawReady || !s.canConfirm) return;
     final amount = s.amount!;
+    final pending = ref.read(pendingWithdrawKeysProvider);
     if (_keyAmount != amount) {
-      _key = _newKey();
+      _key = pending.keyFor(amount) ?? _newKey();
       _keyAmount = amount;
     }
+    final key = _key!;
     state = s.copyWith(submitting: true, submitFailed: false);
     WithdrawState next;
     try {
-      final created = await _repo.create(amount, stepUpToken: stepUpToken, idempotencyKey: _key!);
+      final created = await _repo.create(amount, stepUpToken: stepUpToken, idempotencyKey: key);
+      pending.settle(amount);
       _key = null;
       _keyAmount = null;
       next = WithdrawRequested(created);
     } on ApiFailure catch (f) {
+      if ((f.status ?? 500) >= 500) {
+        pending.remember(amount, key);
+      } else {
+        pending.settle(amount);
+        _key = null;
+        _keyAmount = null;
+      }
       if (!ref.mounted) return;
       switch (f.code) {
         case 'KYC_NOT_VERIFIED':
@@ -209,6 +224,8 @@ class WithdrawController extends Notifier<WithdrawState> {
           next = s.copyWith(submitting: false, submitFailed: true);
       }
     } on AppFailure {
+      // No answer (or one that could not be read): the withdrawal may exist. Keep the key.
+      pending.remember(amount, key);
       next = s.copyWith(submitting: false, submitFailed: true);
     }
     if (!ref.mounted) return;
@@ -231,3 +248,18 @@ class WithdrawController extends Notifier<WithdrawState> {
 final withdrawControllerProvider = NotifierProvider.autoDispose<WithdrawController, WithdrawState>(
   WithdrawController.new,
 );
+
+/// `Idempotency-Key`s of withdrawals whose answer was lost, by amount, for the app run
+/// (`architecture.md` §7.2: the server replays the stored answer for the same key for 24 h).
+class PendingWithdrawKeys {
+  final _byAmount = <int, String>{};
+
+  String? keyFor(int amount) => _byAmount[amount];
+
+  void remember(int amount, String key) => _byAmount[amount] = key;
+
+  /// The server answered for the amount's key: the next request is a new one.
+  void settle(int amount) => _byAmount.remove(amount);
+}
+
+final pendingWithdrawKeysProvider = Provider<PendingWithdrawKeys>((ref) => PendingWithdrawKeys());

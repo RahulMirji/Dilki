@@ -550,6 +550,42 @@ void main() {
       expect(repo.creates.last.$2, 'tok2');
     });
 
+    test('a lost answer keeps the key for the amount even after 34 is left; a 4xx refusal does not', () async {
+      final repo = _FakeWithdraw()..createFailure = const NetworkFailure();
+      var n = 0;
+      final c = _container([
+        withdrawRepositoryProvider.overrideWithValue(repo),
+        // The real key generator: every new 34 would make a new key.
+        withdrawControllerProvider.overrideWith(() => WithdrawController(quoteDelay: Duration.zero)),
+      ]);
+      Future<void> openAndSubmit() async {
+        // A new 34 (autoDispose) each time, with its own fresh key on offer.
+        c.invalidate(withdrawControllerProvider);
+        final sub = c.listen(withdrawControllerProvider, (_, _) {});
+        n++;
+        await _settle();
+        c.read(withdrawControllerProvider.notifier).setAmount(10000);
+        await _settle();
+        await _settle();
+        await c.read(withdrawControllerProvider.notifier).submit('tok-$n');
+        sub.close();
+      }
+
+      final keys = c.read(pendingWithdrawKeysProvider);
+      expect(keys.keyFor(10000), isNull);
+      await openAndSubmit();
+      final kept = keys.keyFor(10000);
+      expect(kept, isNotNull, reason: 'the withdrawal may exist');
+      repo.createFailure = null;
+      await openAndSubmit();
+      expect(repo.creates.map((e) => e.$3), [kept, kept], reason: 'replayed, not paid twice');
+      expect(keys.keyFor(10000), isNull);
+
+      repo.createFailure = const ApiFailure(status: 403, code: 'STEP_UP_INVALID');
+      await openAndSubmit();
+      expect(keys.keyFor(10000), isNull, reason: 'refused: nothing was created');
+    });
+
     test('a server KYC refusal blocks; a balance change reloads the limits', () async {
       final repo = _FakeWithdraw()..createFailure = const ApiFailure(status: 403, code: 'KYC_NOT_VERIFIED');
       final c = await ready(repo);
