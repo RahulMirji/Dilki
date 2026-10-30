@@ -21,8 +21,9 @@ Outputs, all under `build/parity/` (git-ignored):
 | `report.jsonl` | One line per run and frame: `differing_pct`, `mean_delta`, `p99_delta`, `compared` |
 
 A frame without a reference PNG is skipped, not passed. Run the renderer first. On a clean
-checkout every parity test skips and `flutter test` still ends "All tests passed!"; run with
-`PARITY_REQUIRED=1` (a merge check, CI) to make a missing reference fail instead.
+checkout every parity test skips (`~512` in the counter) and `flutter test` still ends
+"All tests passed!"; run with `PARITY_REQUIRED=1` (a merge check, CI) to make a missing reference
+fail instead.
 
 ## The frozen threshold
 

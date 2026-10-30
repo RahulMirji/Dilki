@@ -16,18 +16,21 @@ Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.
 ## 1. Where things stand
 
 - **All 58 screens and 512 frames of the design set are built.** Phases 1 to 3 are merged into `dev`.
-  Phase 4 is [PR #13](https://github.com/RahulMirji/Frndu/pull/13), open, waiting for your review.
+  Phase 4 is [PR #13](https://github.com/RahulMirji/Frndu/pull/13), open. Its review (29 Oct, changes
+  requested) is answered by fix commits on the PR branch, one per area.
 - **There is no real backend yet.** The app talks to the local mock API (`tool/mock_api`), which serves sample
   data for every endpoint the screens call, including a WebSocket for live chat. Every request and response
   shape is a draft written by the UI side (section 5); the backend team has to confirm them.
-- Checks on the PR #13 head (`5687ffd`): `flutter analyze` clean, 1,191 tests pass (every frame's pixel check
-  included), mock smoke 386 of 386, content gate and token audit clean.
+- Checks after the review fixes: `flutter analyze` clean, 1,240 tests pass with `PARITY_REQUIRED=1` (all 512
+  frames compared, none skipped; the worst Phase 4 frame is still 34.1 Requested at 0.90 %), mock smoke 387 of
+  387, content gate and token audit clean.
 - Android runs on the emulator against the mock. **iOS has never been built** (no Xcode on the build Mac).
 
 ## 2. Your next steps, in order
 
-1. **Review and merge PR #13.** Its description lists the five areas to read closely and the open questions.
-   The ownrabbit[bot] reviews every PR too; fix its findings in a new commit on the PR branch, then merge.
+1. **Re-review and merge PR #13.** The review's must-fix items (B1 to B8) and most other findings are fixed;
+   what the fixes leave for a decision is in section 5. The ownrabbit[bot] reviews every PR too; fix its
+   findings in a new commit on the PR branch, then merge.
 2. After the merge, clean up the Phase 4 worktrees on the build Mac if you use it:
    `git worktree list`, then `git worktree remove ../frndu-p4-<name>` for each of the seven, and delete the
    `p4/*` branches.
@@ -73,16 +76,53 @@ Phase 4 also deleted the `NotBuiltYet` debug stub: every design ID now has a scr
 
 Every contract below is a draft in `tool/mock_api/modules/<area>.md`. The ones that matter most:
 
-- **Endpoints `architecture.md` does not name** (proposed by the UI): `GET /safety` (59 helplines),
-  `GET /reports/target` (39 needs the person's name), `GET /app-info` (63, could live in `GET /config`),
-  `POST /host/kyc`, `POST /host/kyc/documents`, `POST /account/delete/otp`, and where
-  `/host/withdrawals/options` and `/quote` belong.
+- **Endpoints the app calls that `architecture.md` §7.3 does not list** (proposed by the UI):
+  - Step-up: `POST /auth/step-up/send` and `POST /auth/step-up/verify` (`step_up.md`). 34.1 (purpose
+    `WITHDRAWAL`) and 42 (`ACCOUNT_DELETION`) share them, and the token goes in `X-Step-Up-Token`. 42 no
+    longer has its own `POST /account/delete/otp`.
+  - Payouts: `GET /host/wallet` (32), `GET /host/payout-method` (33; §7.3 has only `POST`),
+    `GET /host/withdrawals/options` and `GET /host/withdrawals/quote` (34), `POST /host/kyc/documents` (51).
+  - Chat: `DELETE /chats/{id}`, `PATCH /chats/{id}` with `{"clear": true}` (§7.3 has `PATCH` for mute only),
+    and `GET /notices` (27).
+  - Safety and system: `GET /safety` (59 helplines), `GET /reports/target` (39 needs the person's name),
+    `GET /app-info` (63, could live in `GET /config`), `POST /help/articles/{id}/feedback` (65).
+- **Contracts the review fixes changed:** 60 saves with `PATCH /notification-preferences`, a merge of the
+  fields that changed, instead of the `PUT` of §7.3 (a full object from an older build would drop categories
+  it doesn't know). 41 pages through `GET /blocks` with `next_cursor` (§7.1). 39's screenshots are
+  re-encoded to JPEG and use the upload purpose `REPORT_EVIDENCE` (§11.2 `report_evidence`, was
+  `REPORT_SCREENSHOT`); the mock now checks magic bytes.
 - **Contract choices made while merging Phase 4** (commit `a6dc595`): blocks are lifted by user id
   (`DELETE /blocks/{user_id}`), KYC status is the `status` field of `GET /host/kyc`, and chat mute is
   `{"mute": "1h" | "8h" | "1w" | "always" | "off"}`.
-- **Legal:** the 59 helpline numbers (112, 1930) are mock data; confirm them before launch.
+- **Left open by the PR #13 review fixes.** Each needs a decision before the backend builds it:
+  - P-1: changing the payout method needs only the bearer token (no step-up, no Idempotency-Key), so a
+    stolen session can redirect the next payout. §9.12 asks for re-auth only on withdrawal.
+  - P-2: the 7-day hold after a payout-method change shows nowhere on 32 or 34, and the withdrawal errors
+    don't name it.
+  - P-3: the bank form has no "re-enter account number" field. The frames don't have one, and Launch has no
+    penny-drop.
+  - P-7: every fiat amount in the mocks is USD; the PRD says INR first (OPEN #4 and #6). Amounts also group
+    by the UI language, so English shows 150,000, not the `en_IN` 1,50,000.
+  - The masked payout method has two shapes (`{type, last4}` and `{method_type, masked_account}`), and
+    `kyc_status` has two vocabularies (`VERIFIED/PENDING/ACTION_NEEDED` on `GET /host/wallet`, `IN_REVIEW`
+    on `POST /host/payout-method`).
+  - 16's Block opens 39, and every report blocks, so blocking from 16 always files a report. The PRD lists
+    Block and Report as separate actions.
+  - Chat: `BLOCKED` doesn't say who blocked whom (28 always says "You blocked this person" and offers
+    Unblock), and mute answers `muted: bool`, so 28 can't show when a 1h, 8h or 1w mute ends
+    (`muted_until` would).
+  - `POST /host/kyc/documents {upload_id}` doesn't say which document the photo is.
+  - 60's quiet hours are sent without a time zone.
+  - The router has no allow-list of host-only screen IDs (24 to 26, 32 to 35, 51); the API's role guard is
+    the only check.
+- **Legal:** the 59 helpline numbers (112, 1930) are mock data; confirm them before launch. 59 now keeps the
+  last good answer and skips rows it can't read, but with no answer ever the Emergency dialog still has no
+  number. Decide whether a vetted 112 may be built in.
 - **Product:** 33 shows PayPal and Local wallet as drawn, but the API takes only UPI and bank (they show
-  "not available yet"); three 51 rejection reasons have no frame and their copy needs sign-off.
+  "not available yet"); three 51 rejection reasons have no frame and their copy needs sign-off. The review
+  fixes added copy without a frame too: 28 "Chat not available" (`chatConvMissing*`), the 27 toast
+  `chatListNoConversation`, 28 Unmute (`chatConvUnmuted`), and the 51 toasts `kycDocumentRetake` and
+  `kycDocumentUnavailable`.
 - Earlier phases: `GET /config` optional fields, the `restriction` object of `GET /auth/session`, strike
   levels, onboarding role field, uploads purposes, call summary and rating, store and orders. Each is in its module's `.md`.
 
@@ -95,7 +135,11 @@ Every contract below is a draft in `tool/mock_api/modules/<area>.md`. The ones t
   flavors and Podfile permission flags are needed once Xcode is available.
 - **Hindi**: most strings fall back to English; Phase 4 added none because its designs are English only.
 - **CI**: the repo has no workflow. The checks of section 7 are run by hand.
-- Log Out only clears local tokens; `POST /auth/logout` is not called yet.
+- **Chat socket**: it stays open while the app is in the background (`architecture.md` §5.3 says to close it
+  about 30 s after), and the app never sends `chat.typing`. 28's queue of messages sent offline lives in
+  memory, so leaving 28 before the network is back loses them.
+- Log Out signs the device out first, then sends `POST /auth/logout` with the old access token without
+  waiting for it (`signOutProvider`); a failed revoke leaves a session the server expires on its own.
 
 ## 7. How to run and test
 
@@ -105,6 +149,7 @@ cd apps/mobile
 # checks (all must pass before a commit)
 flutter analyze
 flutter test                         # unit, widget and parity; mock_contract_test needs node (or FRNDU_NODE)
+PARITY_REQUIRED=1 flutter test       # the same, but a frame without its reference PNG fails instead of skipping
 dart run tool/content_gate.dart
 node tool/design/audit_tokens.mjs --check
 node tool/mock_api/smoke.mjs
@@ -123,6 +168,9 @@ adb shell am start -n app.frndu.mobile.dev/app.frndu.mobile.MainActivity
 ```
 
 Sign-in OTP codes on the mock: `111111` wrong, `222222` expired, `333333` locked; any other six digits sign in.
+The step-up code (34.1, 42) is `482915`; the `step_up` scenario switches to wrong, expired, locked or a failed send.
+On a clean checkout `flutter test` skips all 512 parity tests (`~512` in the counter) and still ends
+"All tests passed!"; render the references and use `PARITY_REQUIRED=1` before a merge.
 Set a scenario: `curl -X PUT http://127.0.0.1:8080/__mock/state -d '{"payout_kyc":"rejected_document"}'`;
 reset: `curl -X POST http://127.0.0.1:8080/__mock/reset`. Each module's `.md` says which scenario shows which frame.
 
