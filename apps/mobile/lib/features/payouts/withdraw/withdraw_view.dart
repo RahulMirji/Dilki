@@ -65,8 +65,9 @@ class WithdrawView extends StatelessWidget {
 
   static const _contentTop = 103.0;
 
-  /// The cream action area starts here (844 - 714), so content is clipped 8 px into it (722).
-  static const _actionAreaHeight = 122.0;
+  /// The Confirm button and the area's 16 px under it, above the home indicator: the content
+  /// runs on behind them to the bottom edge, and its end scrolls 24 px above the button.
+  static const _actionHeight = 56.0 + ActionArea.bottomGap;
 
   @override
   Widget build(BuildContext context) {
@@ -120,11 +121,15 @@ class WithdrawView extends StatelessWidget {
         children: [
           Positioned.fill(
             top: _contentTop,
-            bottom: showAction ? _actionAreaHeight : 0,
             child: ClipRect(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  12,
+                  24,
+                  24 + MediaQuery.paddingOf(context).bottom + (showAction ? _actionHeight : 0),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -175,7 +180,6 @@ class WithdrawView extends StatelessWidget {
               right: 0,
               bottom: 0,
               child: ActionArea(
-                cover: AppColors.cream,
                 children: [
                   FrnduButton(
                     label: l.withdrawConfirm,

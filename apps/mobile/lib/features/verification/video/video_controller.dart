@@ -130,6 +130,7 @@ final class VideoSubmitted extends VideoState {
 class VideoController extends Notifier<VideoState> {
   Timer? _timer;
   ScriptLanguages? _languages;
+  late VideoCamera _camera;
 
   static const _tick = Duration(seconds: 1);
   static const countdownFrom = 3;
@@ -138,11 +139,13 @@ class VideoController extends Notifier<VideoState> {
   @override
   VideoState build() {
     ref.onDispose(() => _timer?.cancel());
+    // Watched, not read: a read does not keep the autoDispose camera alive, so the opened
+    // camera would be disposed and the next read would get a new one that was never opened.
+    _camera = ref.watch(videoCameraProvider);
     unawaited(Future.microtask(start));
     return const VideoStarting();
   }
 
-  VideoCamera get _camera => ref.read(videoCameraProvider);
   VerificationRepository get _repo => ref.read(verificationRepositoryProvider);
 
   /// The language to preselect: the app language when a script exists in it, else the

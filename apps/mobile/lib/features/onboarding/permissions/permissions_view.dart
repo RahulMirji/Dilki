@@ -34,6 +34,9 @@ class PermissionsView extends StatelessWidget {
   final VoidCallback onGrant;
   final VoidCallback onNotNow;
 
+  /// Grant Permissions and Not now, 56 high each.
+  static const double _actionsHeight = 56 + ActionArea.gap + 56;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -86,44 +89,49 @@ class PermissionsView extends StatelessWidget {
             top: mq.padding.top + 12,
             bottom: 0,
             child: FrnduSheet(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 24),
-                          const HeroArt(ArtAssets.heroPermissions, height: 132),
-                          FText(l.permissionsTitle, style: AppText.h2, align: TextAlign.center),
-                          const SizedBox(height: 8),
-                          Center(
-                            child: ConstrainedBox(
-                              // The frame wraps this 300 px block before "and"; with the real
-                              // glyphs that first line is 297 px, so the box is 296.
-                              constraints: const BoxConstraints(maxWidth: 296),
-                              child: FText(l.permissionsDescription, style: AppText.body, align: TextAlign.center),
-                            ),
+                  // The content runs to the bottom of the sheet behind the actions and ends
+                  // 24 px above them.
+                  SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      0,
+                      24,
+                      24 + _actionsHeight + ActionArea.bottomGap + mq.padding.bottom,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 24),
+                        const HeroArt(ArtAssets.heroPermissions, height: 132),
+                        FText(l.permissionsTitle, style: AppText.h2, align: TextAlign.center),
+                        const SizedBox(height: 8),
+                        Center(
+                          child: ConstrainedBox(
+                            // The frame wraps this 300 px block before "and"; with the real
+                            // glyphs that first line is 297 px, so the box is 296.
+                            constraints: const BoxConstraints(maxWidth: 296),
+                            child: FText(l.permissionsDescription, style: AppText.body, align: TextAlign.center),
                           ),
-                          const SizedBox(height: 20),
-                          for (final (i, (glyph, background, color, title, description)) in rows.indexed) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            _PermissionRow(
-                              glyph: glyph,
-                              background: background,
-                              color: color,
-                              title: title,
-                              description: description,
-                            ),
-                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        for (final (i, (glyph, background, color, title, description)) in rows.indexed) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          _PermissionRow(
+                            glyph: glyph,
+                            background: background,
+                            color: color,
+                            title: title,
+                            description: description,
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                  actions,
+                  Positioned(left: 0, right: 0, bottom: 0, child: actions),
                 ],
               ),
             ),
@@ -133,7 +141,7 @@ class PermissionsView extends StatelessWidget {
               left: 24,
               right: 24,
               // Above the two buttons, as the 03 toast sits above its button.
-              bottom: mq.padding.bottom + ActionArea.bottomGap + 56 + ActionArea.gap + 56 + 24,
+              bottom: mq.padding.bottom + ActionArea.bottomGap + _actionsHeight + 24,
               child: FrnduToast(message: message!, glyph: LucideGlyph.alertCircle),
             ),
         ],
@@ -144,9 +152,9 @@ class PermissionsView extends StatelessWidget {
 
 /// One permission of 12: a White card 72 high (radius 16, 1.5 px Card Border), a 48 px tint
 /// circle with the 24 px icon at x 16, the 15/700 title on the baseline 30 and the Notice
-/// description from y 36, both from x 80. The frame's description box is 244 wide; it is 246
-/// here because the first camera line the frame draws ("…see each other") is 244.75 px with
-/// the real glyphs.
+/// description from y 36, both from x 80. The frame's description box is 244 wide; it ends
+/// 16 px from the right edge here (246 on the 342 card) because the first camera line the frame
+/// draws ("…see each other") is 244.75 px with the real glyphs.
 class _PermissionRow extends StatelessWidget {
   const _PermissionRow({
     required this.glyph,
@@ -191,7 +199,7 @@ class _PermissionRow extends StatelessWidget {
                 top: 30 - _titleStyle.baselineInLine,
                 child: FText(title, style: _titleStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              Positioned(left: 80, width: 246, top: 36, child: FText(description, style: AppText.notice)),
+              Positioned(left: 80, right: 16, top: 36, child: FText(description, style: AppText.notice)),
             ],
           ),
         ),

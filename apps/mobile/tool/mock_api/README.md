@@ -135,7 +135,7 @@ socket without any response, so the client sees a connection failure like a real
 
 | Value | Result |
 |---|---|
-| `user` | ACTIVE, USER, onboarding `DONE` |
+| `user` | The session the last sign-in or onboarding save returned in this server run; before any, ACTIVE, USER, onboarding `DONE` |
 | `host` | role `HOST` |
 | `onboarding_gender` | `onboarding_step` `GENDER` |
 | `onboarding_profile` | `onboarding_step` `PROFILE` |

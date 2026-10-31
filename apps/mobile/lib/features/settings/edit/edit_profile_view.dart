@@ -17,6 +17,7 @@ import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
 import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
 import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
@@ -112,7 +113,8 @@ class EditProfileView extends StatelessWidget {
   final ValueChanged<String>? onLanguage;
   final VoidCallback? onSave;
 
-  /// The page clips 16 px above the Save button (`page(bottom=top - 16)`).
+  /// The form runs on behind the Save button to the bottom edge; scrolled to its end it stops
+  /// 16 px above the button (`page(bottom=top - 16)` of the frames).
   static const double formGap = 16;
 
   @override
@@ -124,6 +126,17 @@ class EditProfileView extends StatelessWidget {
       title: l.editProfileTitle,
       leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
     );
+    final actions = form == null
+        ? const SizedBox.shrink()
+        : ActionArea(
+            children: [
+              FrnduButton(
+                label: l.editProfileSave,
+                loading: form.saving,
+                onPressed: form.canSave && online ? onSave : null,
+              ),
+            ],
+          );
     final Widget content = switch (body) {
       EditProfileBody.loading => Center(
         child: Semantics(
@@ -146,11 +159,15 @@ class EditProfileView extends StatelessWidget {
         ),
       ),
       EditProfileBody.form => ClipRect(
-        child: SingleChildScrollView(
-          controller: scrollController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-          child: _Form(form: form!, online: online, host: this),
+        child: UnderActionArea(
+          gap: formGap,
+          actions: actions,
+          builder: (context, endPadding) => SingleChildScrollView(
+            controller: scrollController,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(24, 20, 24, endPadding),
+            child: _Form(form: form!, online: online, host: this),
+          ),
         ),
       ),
     };
@@ -164,19 +181,6 @@ class EditProfileView extends StatelessWidget {
               SizedBox(height: mq.padding.top),
               topBar,
               Expanded(child: content),
-              if (body == EditProfileBody.form) ...[
-                const SizedBox(height: formGap),
-                ActionArea(
-                  cover: AppColors.cream,
-                  children: [
-                    FrnduButton(
-                      label: l.editProfileSave,
-                      loading: form!.saving,
-                      onPressed: form.canSave && online ? onSave : null,
-                    ),
-                  ],
-                ),
-              ],
             ],
           ),
           if (toast != null)

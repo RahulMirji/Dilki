@@ -57,9 +57,10 @@ class DashboardView extends StatelessWidget {
   final VoidCallback onProfile;
   final ScrollController? scrollController;
 
-  /// Content top (under the header) and the space kept free under it for the host bar.
+  /// Content top (under the header). The content runs under the floating host bar to the
+  /// bottom edge; the scroll padding lets the last card clear the bar.
   static const contentTop = 103.0;
-  static const contentBottomInset = 122.0;
+  static const contentBottomInset = 0.0;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +138,7 @@ class _LoadedBody extends StatelessWidget {
     return SingleChildScrollView(
       controller: view.scrollController,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32 + 122),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -154,19 +155,28 @@ class _LoadedBody extends StatelessWidget {
             child: Semantics(header: true, child: LineText(l.dashToday, style: AppText.label, baseline: 15)),
           ),
           const SizedBox(height: 12),
+          // Two stat cards per row share the width (165 each on the 390 frame).
           Row(
             children: [
-              _StatCard(value: number.format(s.stats.diamonds), label: l.dashDiamondsEarned, diamond: true),
+              Expanded(
+                child: _StatCard(value: number.format(s.stats.diamonds), label: l.dashDiamondsEarned, diamond: true),
+              ),
               const SizedBox(width: 12),
-              _StatCard(value: number.format(s.stats.callsCompleted), label: l.dashCallsCompleted),
+              Expanded(
+                child: _StatCard(value: number.format(s.stats.callsCompleted), label: l.dashCallsCompleted),
+              ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _StatCard(value: hostDuration(l, s.stats.talkSeconds), label: l.dashTalkTime),
+              Expanded(
+                child: _StatCard(value: hostDuration(l, s.stats.talkSeconds), label: l.dashTalkTime),
+              ),
               const SizedBox(width: 12),
-              _StatCard(value: number.format(s.stats.missedCalls), label: l.dashMissedCalls),
+              Expanded(
+                child: _StatCard(value: number.format(s.stats.missedCalls), label: l.dashMissedCalls),
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -190,13 +200,20 @@ class _LoadedBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
+          // The three quick links share the width (106 each on the 390 frame).
           Row(
             children: [
-              _QuickLink(glyph: LucideGlyph.phone, label: l.dashLinkCallHistory, onTap: view.onHistory),
+              Expanded(
+                child: _QuickLink(glyph: LucideGlyph.phone, label: l.dashLinkCallHistory, onTap: view.onHistory),
+              ),
               const SizedBox(width: 12),
-              _QuickLink(glyph: LucideGlyph.wallet, label: l.dashLinkEarnings, onTap: view.onEarnings),
+              Expanded(
+                child: _QuickLink(glyph: LucideGlyph.wallet, label: l.dashLinkEarnings, onTap: view.onEarnings),
+              ),
               const SizedBox(width: 12),
-              _QuickLink(glyph: LucideGlyph.user, label: l.dashLinkProfile, onTap: view.onProfile),
+              Expanded(
+                child: _QuickLink(glyph: LucideGlyph.user, label: l.dashLinkProfile, onTap: view.onProfile),
+              ),
             ],
           ),
         ],
@@ -331,7 +348,6 @@ class _StatCard extends StatelessWidget {
       child: Glass(
         radius: 20,
         child: SizedBox(
-          width: 165,
           height: 88,
           child: Stack(
             children: [
@@ -377,41 +393,53 @@ class _HealthCard extends StatelessWidget {
               top: 0,
               child: Semantics(header: true, child: LineText(l.dashHealthTitle, style: AppText.label, baseline: 31)),
             ),
-            for (final (i, (glyph, label, ok, good, bad)) in items.indexed)
-              Positioned(
-                left: 16.0 + i * 106,
-                top: 0,
-                width: 100,
-                height: 132,
-                child: MergeSemantics(
-                  child: Stack(
-                    children: [
-                      Positioned(left: 0, top: 32, child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        child: LineText(label, style: AppText.caption, baseline: 89),
-                      ),
-                      Positioned(
-                        left: 0,
-                        top: 84,
-                        child: LucideIcon(
-                          ok ? LucideGlyph.checkCircle : LucideGlyph.alertCircle,
-                          size: 16,
-                          color: ok ? AppColors.success : AppColors.warning,
+            // The items share the card's width: a 106 px column each on the 390 frame (the item
+            // 100 px of it), from 16 px in.
+            Positioned(
+              left: 16,
+              right: 16 - 6,
+              top: 0,
+              height: 132,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (glyph, label, ok, good, bad) in items)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: MergeSemantics(
+                          child: Stack(
+                            children: [
+                              Positioned(left: 0, top: 32, child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: 0,
+                                child: LineText(label, style: AppText.caption, baseline: 89),
+                              ),
+                              Positioned(
+                                left: 0,
+                                top: 84,
+                                child: LucideIcon(
+                                  ok ? LucideGlyph.checkCircle : LucideGlyph.alertCircle,
+                                  size: 16,
+                                  color: ok ? AppColors.success : AppColors.warning,
+                                ),
+                              ),
+                              Positioned(
+                                left: 22,
+                                right: 0,
+                                top: 0,
+                                child: LineText(ok ? good : bad, style: AppText.label, baseline: 113),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      Positioned(
-                        left: 22,
-                        right: 0,
-                        top: 0,
-                        child: LineText(ok ? good : bad, style: AppText.label, baseline: 113),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -446,11 +474,16 @@ class _QuickLink extends StatelessWidget {
       child: Glass(
         radius: 20,
         child: SizedBox(
-          width: 106,
           height: 88,
           child: Stack(
             children: [
-              Positioned(left: 41, top: 18, child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
+              // The icon is centred over the label (x 41 of the 106 px link on the frame).
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 18,
+                child: Center(child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
+              ),
               Positioned(
                 left: 4,
                 right: 4,
@@ -470,16 +503,17 @@ class _LoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget statCard() => const Glass(
-      radius: 20,
-      child: SizedBox(
-        width: 165,
-        height: 88,
-        child: Stack(
-          children: [
-            Positioned(left: 16, top: 18, child: Skeleton(width: 70, height: 24)),
-            Positioned(left: 16, top: 56, child: Skeleton(width: 100, height: 12)),
-          ],
+    Widget statCard() => const Expanded(
+      child: Glass(
+        radius: 20,
+        child: SizedBox(
+          height: 88,
+          child: Stack(
+            children: [
+              Positioned(left: 16, top: 18, child: Skeleton(width: 70, height: 24)),
+              Positioned(left: 16, top: 56, child: Skeleton(width: 100, height: 12)),
+            ],
+          ),
         ),
       ),
     );
@@ -497,7 +531,7 @@ class _LoadingBody extends StatelessWidget {
                 children: [
                   Positioned(left: 16, top: 20, child: Skeleton(width: 150, height: 22)),
                   Positioned(left: 16, top: 54, child: Skeleton(width: 190, height: 14)),
-                  Positioned(left: 262, top: 26, child: Skeleton(width: 64, height: 36, radius: 18)),
+                  Positioned(right: 16, top: 26, child: Skeleton(width: 64, height: 36, radius: 18)),
                 ],
               ),
             ),
@@ -512,7 +546,7 @@ class _LoadingBody extends StatelessWidget {
                   for (var i = 0; i < 3; i++) ...[
                     Positioned(left: 16, top: 16.0 + i * 56, child: const Skeleton(width: 24, height: 24)),
                     Positioned(left: 52, top: 21.0 + i * 56, child: const Skeleton(width: 120, height: 14)),
-                    Positioned(left: 274, top: 12.0 + i * 56, child: const Skeleton(width: 52, height: 32, radius: 16)),
+                    Positioned(right: 16, top: 12.0 + i * 56, child: const Skeleton(width: 52, height: 32, radius: 16)),
                   ],
                 ],
               ),

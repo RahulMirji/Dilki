@@ -297,6 +297,18 @@ export async function smoke(t) {
     await t.resetMock();
     t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
   });
+  await t.check('a new account signing in forgets the last one: a host, then a new user, 06 -> LIVE_PHOTO (not 07)', async () => {
+    await t.resetMock();
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    await t.setState({ user_kind: 'new' });
+    const signIn = await t.call('POST', '/v1/auth/otp/verify', { body: { phone: '+919876543210', code: '123456' } });
+    t.assert.equal(signIn.status, 200, signIn.text);
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    await t.call('POST', '/v1/users/gender', { body: { gender: 'MALE' }, token: TOKEN });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    await t.resetMock();
+  });
   await t.check('POST /v1/users/profile: under 18 -> session UNDERAGE_BLOCKED (06.1)', async () => {
     const now = new Date();
     const dob = `${now.getUTCFullYear() - 16}-03-12`;

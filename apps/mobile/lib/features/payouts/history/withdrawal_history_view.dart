@@ -74,9 +74,11 @@ class WithdrawalHistoryView extends StatelessWidget {
                 ),
                 WdHistoryLoading() => Semantics(label: l.wdHistoryLoading, child: const _LoadingRows()),
                 WdHistoryLoaded() => _state(
+                  context,
                   EmptyState(glyph: LucideGlyph.receipt, title: l.wdHistoryEmptyTitle, body: l.wdHistoryEmptyBody),
                 ),
                 WdHistoryFailed() when !deviceOnline => _state(
+                  context,
                   EmptyState(
                     glyph: LucideGlyph.wifiOff,
                     title: l.wdHistoryOfflineTitle,
@@ -85,6 +87,7 @@ class WithdrawalHistoryView extends StatelessWidget {
                   ),
                 ),
                 WdHistoryFailed() => _state(
+                  context,
                   EmptyState(
                     glyph: LucideGlyph.cloudOff,
                     title: l.wdHistoryErrorTitle,
@@ -116,8 +119,12 @@ class WithdrawalHistoryView extends StatelessWidget {
     ),
   );
 
-  Widget _state(Widget child) =>
-      SingleChildScrollView(padding: const EdgeInsets.fromLTRB(24, _stateTop, 24, 24), child: child);
+  /// The full-screen states sit mid-screen: a taller or shorter screen than the 844 frame moves
+  /// them by half the difference.
+  Widget _state(BuildContext context, Widget child) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(24, _stateTop + (MediaQuery.sizeOf(context).height - 844) / 2, 24, 24),
+    child: child,
+  );
 }
 
 class _List extends StatelessWidget {
@@ -279,7 +286,7 @@ class _LoadingRows extends StatelessWidget {
                 Positioned(left: 24, top: 8, child: Skeleton(width: 48, height: 48, radius: 24)),
                 Positioned(left: 84, top: 18, child: Skeleton(width: 150, height: 12)),
                 Positioned(left: 84, top: 36, child: Skeleton(width: 100, height: 10)),
-                Positioned(left: 306, top: 24, child: Skeleton(width: 60, height: 14)),
+                Positioned(right: 24, top: 24, child: Skeleton(width: 60, height: 14)),
               ],
             ),
           ),

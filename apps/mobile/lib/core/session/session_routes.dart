@@ -46,13 +46,23 @@ const publicScreens = {'64', '68'};
 /// to 04 or 05), and nowhere past them.
 const onboardingScreens = {'04', '05', '06', '06A', '12', '07', '08', '09A', '10', '11', '11A'};
 
+/// The host app (dashboard, call history, host profile, earnings and payouts). Only an approved
+/// host opens it: a user, or a host whose video is still under review, goes to its home.
+const hostScreens = {'24', '25', '26', '32', '33', '34', '34.1', '35', '51'};
+
+/// True when [s] is a host whose verification is approved (onboarding done as a host).
+bool isApprovedHost(SessionInfo s) => s.role == UserRole.host && s.onboardingStep == OnboardingStep.done;
+
+/// [isApprovedHost], false while signed out.
+bool isApprovedHostOrNull(SessionInfo? s) => s != null && isApprovedHost(s);
+
 /// The route guard of `GoRouter.redirect` (review M-10). Returns the location [location] must
 /// be replaced with for [session] (null: the account is signed out), or null to stay.
 ///
 /// - Signed out: the welcome, sign-in and [publicScreens] only; anything else goes to 01.
 /// - Signed in: never the welcome or sign-in; a gate allows only itself and [publicScreens];
 ///   open onboarding allows the onboarding steps (a host waiting for verification may also
-///   explore as a guest, 10 "Explore App as Guest User").
+///   explore as a guest, 10 "Explore App as Guest User"); [hostScreens] need [isApprovedHost].
 String? sessionRedirect(SessionInfo? session, Uri location) {
   final path = location.path;
   final screen = AppRoutes.screenIdOf(location);
@@ -70,6 +80,7 @@ String? sessionRedirect(SessionInfo? session, Uri location) {
   if (gateScreens.contains(home)) {
     return screen == home || publicScreens.contains(screen) ? null : AppRoutes.screen(home);
   }
+  if (hostScreens.contains(screen) && !isApprovedHost(session)) return AppRoutes.screen(home);
   switch (session.onboardingStep) {
     case OnboardingStep.done:
     case OnboardingStep.hostVerification:

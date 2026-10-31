@@ -73,7 +73,7 @@ class FilterSearchView extends StatelessWidget {
           children: [
             Positioned(left: 24, top: 24, child: FText(l.hostsSearchTitle, style: AppText.h3)),
             Positioned(
-              left: 330,
+              right: 390 - 330 - 48,
               top: 10,
               child: Tap(
                 label: l.hostsClose,
@@ -111,10 +111,22 @@ class FilterSearchView extends StatelessWidget {
         ],
       );
     } else {
+      // As tall as its content; on a short screen it stops 84 px from the top, as the results
+      // sheet does, and the filters scroll under the header.
       sheet = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [...header, ..._body(l), const SizedBox(height: 50)],
+        children: [
+          ...header,
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [..._body(l), const SizedBox(height: 50)],
+              ),
+            ),
+          ),
+        ],
       );
     }
     return Stack(
@@ -133,9 +145,15 @@ class FilterSearchView extends StatelessWidget {
             child: FrnduSheet(child: sheet),
           )
         else
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: FrnduSheet(child: sheet),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: _resultsTop,
+            bottom: 0,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FrnduSheet(child: sheet),
+            ),
           ),
       ],
     );
@@ -371,7 +389,7 @@ class _SkeletonRow extends StatelessWidget {
         ),
         const Positioned(left: 84, top: 22, child: Skeleton(width: 150, height: 12)),
         const Positioned(left: 84, top: 40, child: Skeleton(width: 100, height: 10)),
-        const Positioned(left: 306, top: 28, child: Skeleton(width: 60, height: 14)),
+        const Positioned(right: 390 - 306 - 60, top: 28, child: Skeleton(width: 60, height: 14)),
       ],
     ),
   );

@@ -83,8 +83,8 @@ class ChatListView extends StatelessWidget {
 
   static const contentTop = 103.0;
 
-  /// The frames clip the content 24 px below the tab bar's top edge (`clip=(103, TAB_BOTTOM + 24)`).
-  static const contentBottomInset = 98.0;
+  /// The list runs under the floating tab bar to the bottom edge (`clip=(103, 844)`).
+  static const contentBottomInset = 0.0;
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +306,9 @@ class ChatListView extends StatelessWidget {
   }
 }
 
-/// A block that does not scroll (empty and error states), [top] below the list top.
+/// A block that does not scroll (empty and error states), [top] below the list top on the 844
+/// frame. The states sit mid-screen, so a taller or shorter screen moves them by half the
+/// difference and they stay centred.
 class _Still extends StatelessWidget {
   const _Still({required this.top, required this.child});
 
@@ -316,7 +318,7 @@ class _Still extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     physics: const NeverScrollableScrollPhysics(),
-    padding: EdgeInsets.fromLTRB(24, top, 24, 0),
+    padding: EdgeInsets.fromLTRB(24, top + (MediaQuery.sizeOf(context).height - 844) / 2, 24, 0),
     child: child,
   );
 }
@@ -366,7 +368,8 @@ class _Scroll extends StatelessWidget {
       onNearEnd: view.onNearEnd,
       child: ListView(
         controller: view.scrollController,
-        padding: EdgeInsets.zero,
+        // Room to scroll the last row clear of the floating bar.
+        padding: const EdgeInsets.only(bottom: 98),
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         children: [
           ...children,
@@ -592,8 +595,9 @@ class _ChatRowState extends State<_ChatRow> {
             Positioned(
               left: 84,
               top: 0,
-              // `chat_row()` keeps previews narrower than 220 px and cuts longer ones.
-              width: 220,
+              // `chat_row()` keeps previews narrower than 220 px on the 390 frame (they end 86 px
+              // before the row's right edge, clear of the unread count) and cuts longer ones.
+              right: 86,
               child: _Preview(text: preview, unread: unread, typing: chat.typing),
             ),
           if (unread)
@@ -660,10 +664,7 @@ class _ChatRowState extends State<_ChatRow> {
                 tween: Tween(end: widget.open ? -_ChatRow.actionsWidth : 0),
                 duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
                 curve: Curves.easeOut,
-                builder: (context, dx, child) => Transform.translate(
-                  offset: Offset(dx, 0),
-                  child: dx == 0 ? child : ColoredBox(color: AppColors.cream, child: child),
-                ),
+                builder: (context, dx, child) => Transform.translate(offset: Offset(dx, 0), child: child),
                 child: Tap(label: semanticsLabel, onTap: widget.onTap, child: row),
               ),
             ],
@@ -854,26 +855,34 @@ class _RequestCard extends StatelessWidget {
                 top: 0,
                 child: LineText(request.preview, style: AppText.notice, baseline: 88),
               ),
+              // Accept and Decline share the card's width: 16 px in, 14 px apart (148 each in the
+              // 342 px card of the frame).
               Positioned(
                 left: 16,
+                right: 16,
                 top: 92,
-                child: _SmallButton(
-                  label: l.chatListAccept,
-                  semanticsLabel: l.chatListAcceptLabel(user.name),
-                  primary: true,
-                  busy: busy,
-                  onTap: busy ? null : onAccept,
-                ),
-              ),
-              Positioned(
-                left: 178,
-                top: 92,
-                child: _SmallButton(
-                  label: l.chatListDecline,
-                  semanticsLabel: l.chatListDeclineLabel(user.name),
-                  primary: false,
-                  busy: false,
-                  onTap: busy ? null : onDecline,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _SmallButton(
+                        label: l.chatListAccept,
+                        semanticsLabel: l.chatListAcceptLabel(user.name),
+                        primary: true,
+                        busy: busy,
+                        onTap: busy ? null : onAccept,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _SmallButton(
+                        label: l.chatListDecline,
+                        semanticsLabel: l.chatListDeclineLabel(user.name),
+                        primary: false,
+                        busy: false,
+                        onTap: busy ? null : onDecline,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -932,7 +941,8 @@ class _RequestPill extends StatelessWidget {
 
 const _smallButton = FStyle(size: 13, weight: FontWeight.w600, lineHeight: 19);
 
-/// Accept / Decline: 148 x 28, radius 14, 13/600 label; the tap area is 44 high (8 above).
+/// Accept / Decline: 28 high (148 wide on the frame, half the card here), radius 14, 13/600
+/// label; the tap area is 44 high (8 above).
 class _SmallButton extends StatelessWidget {
   const _SmallButton({
     required this.label,
@@ -953,7 +963,6 @@ class _SmallButton extends StatelessWidget {
     label: semanticsLabel,
     onTap: onTap,
     child: SizedBox(
-      width: 148,
       height: 44,
       child: Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 8),
@@ -998,7 +1007,7 @@ class _SkeletonRows extends StatelessWidget {
                 Positioned(left: 24, top: 12, child: Skeleton(width: 48, height: 48, radius: 24)),
                 Positioned(left: 84, top: 22, child: Skeleton(width: 150, height: 12)),
                 Positioned(left: 84, top: 40, child: Skeleton(width: 100, height: 10)),
-                Positioned(left: 306, top: 28, child: Skeleton(width: 60, height: 14)),
+                Positioned(right: 24, top: 28, child: Skeleton(width: 60, height: 14)),
               ],
             ),
           ),

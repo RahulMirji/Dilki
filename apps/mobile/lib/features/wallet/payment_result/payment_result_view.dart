@@ -9,6 +9,7 @@ import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
@@ -178,23 +179,27 @@ class PaymentResultView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: MediaQuery.paddingOf(context).top),
+          // The content runs on behind the actions to the bottom edge, ending 24 px above them.
           Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 127, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: IconHero(glyph: glyph, color: color, background: bg),
-                  ),
-                  const SizedBox(height: 32),
-                  ...content,
-                ],
+            child: UnderActionArea(
+              gap: 0,
+              actions: ActionArea(children: actionItems),
+              builder: (context, endPadding) => SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 127, 24, 24 + endPadding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: IconHero(glyph: glyph, color: color, background: bg),
+                    ),
+                    const SizedBox(height: 32),
+                    ...content,
+                  ],
+                ),
               ),
             ),
           ),
-          ActionArea(children: actionItems),
         ],
       ),
     );

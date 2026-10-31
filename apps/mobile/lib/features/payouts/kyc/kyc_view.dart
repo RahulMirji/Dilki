@@ -69,68 +69,81 @@ class KycView extends StatelessWidget {
         LinkRow(label: l.kycContactSupport, onTap: onSupport),
     ].nonNulls.toList();
 
+    final pad = MediaQuery.paddingOf(context);
+    // The content runs on behind the actions to the bottom edge; its end scrolls 24 px above
+    // them (buttons 56 high, link rows 44, 12 px apart, the area's 16 px above the home indicator).
+    var endRoom = pad.bottom;
+    for (final (i, a) in actions.indexed) {
+      endRoom += (a is LinkRow ? 44 : 56) + (i == 0 ? ActionArea.bottomGap : ActionArea.gap);
+    }
     return FrnduBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          SizedBox(height: MediaQuery.paddingOf(context).top),
-          FrnduTopBar(
-            leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-            title: l.kycTitle,
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!deviceOnline) ...[
-                    PersistentBanner(message: l.kycOffline, variant: BannerVariant.offline),
-                    const SizedBox(height: 16),
-                  ],
-                  switch (s) {
-                    KycLoading() => Semantics(
-                      label: l.kycLoading,
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Skeleton(height: 60, radius: 14),
-                          SizedBox(height: 20),
-                          Skeleton(height: 128, radius: 20),
-                          SizedBox(height: 52),
-                          Skeleton(height: 128, radius: 20),
-                        ],
+          Positioned.fill(
+            top: pad.top + FrnduTopBar.height,
+            child: ClipRect(
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + endRoom),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!deviceOnline) ...[
+                      PersistentBanner(message: l.kycOffline, variant: BannerVariant.offline),
+                      const SizedBox(height: 16),
+                    ],
+                    switch (s) {
+                      KycLoading() => Semantics(
+                        label: l.kycLoading,
+                        child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Skeleton(height: 60, radius: 14),
+                            SizedBox(height: 20),
+                            Skeleton(height: 128, radius: 20),
+                            SizedBox(height: 52),
+                            Skeleton(height: 128, radius: 20),
+                          ],
+                        ),
                       ),
-                    ),
-                    KycFailed() => Padding(
-                      padding: const EdgeInsets.only(top: 100),
-                      child: EmptyState(
-                        glyph: LucideGlyph.cloudOff,
-                        title: l.kycFailedTitle,
-                        body: l.kycFailedBody,
-                        actionGap: 14,
-                        actions: [
-                          Center(
-                            child: SizedBox(
-                              width: 196,
-                              child: FrnduButton(
-                                label: l.kycRetry,
-                                kind: FrnduButtonKind.secondary,
-                                onPressed: onRetry,
+                      KycFailed() => Padding(
+                        padding: const EdgeInsets.only(top: 100),
+                        child: EmptyState(
+                          glyph: LucideGlyph.cloudOff,
+                          title: l.kycFailedTitle,
+                          body: l.kycFailedBody,
+                          actionGap: 14,
+                          actions: [
+                            Center(
+                              child: SizedBox(
+                                width: 196,
+                                child: FrnduButton(
+                                  label: l.kycRetry,
+                                  kind: FrnduButtonKind.secondary,
+                                  onPressed: onRetry,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    KycLoaded(:final info) => _Loaded(info: info),
-                  },
-                ],
+                      KycLoaded(:final info) => _Loaded(info: info),
+                    },
+                  ],
+                ),
               ),
             ),
           ),
-          if (actions.isNotEmpty) ActionArea(cover: AppColors.cream, children: actions),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: pad.top,
+            child: FrnduTopBar(
+              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+              title: l.kycTitle,
+            ),
+          ),
+          if (actions.isNotEmpty) Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: actions)),
         ],
       ),
     );

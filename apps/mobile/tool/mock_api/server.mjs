@@ -71,7 +71,7 @@ export const SCENARIOS = {
     endpoint: 'GET /v1/auth/session',
     default: 'user',
     values: {
-      user: '200 ACTIVE user, onboarding done',
+      user: '200 with the session last returned by sign-in or an onboarding save in this server run (an ACTIVE user, onboarding done, before any)',
       host: '200 ACTIVE host, onboarding done',
       onboarding_gender: '200 with onboarding_step GENDER',
       onboarding_profile: '200 with onboarding_step PROFILE',
@@ -412,6 +412,10 @@ async function getSession(ctx) {
   await applyTransportScenario(ctx, scenario);
   if (!bearerToken(ctx.req)) throw errors.unauthenticated();
   if (scenario === 'expired') throw errors.tokenExpired();
+  // `user` (the default) answers with the session the mock last handed out (sign-in and the
+  // onboarding saves), so an app restart resumes where the user stopped. The other scenarios
+  // force their shape.
+  if (scenario === 'user' && ctx.app.lastSession) return json(200, ctx.app.lastSession);
   return json(200, { ...ACTIVE_USER_SESSION, ...SESSION_OVERRIDES[scenario] });
 }
 
@@ -468,6 +472,9 @@ async function verifyOtp(ctx) {
     default: {
       attempts.delete(phone); // a successful sign-in clears the counter
       const kind = USER_KINDS[userKind];
+      // A new account starts clean: what an earlier account did in this run (its role, its
+      // verification video, its chats) must not carry over to it.
+      if (kind.is_new_user) resetAccountState(ctx.app);
       return json(200, {
         access_token: newToken('access'),
         refresh_token: newToken('refresh'),
@@ -514,8 +521,14 @@ async function resetMock(ctx) {
   ctx.app.store.reset();
   ctx.app.wrongAttempts.clear();
   closeAllSockets();
-  for (const mod of loadedModules ?? []) mod.reset?.();
+  resetAccountState(ctx.app);
   return json(200, stateView(ctx.app));
+}
+
+/** Forgets the signed-in account's data: the last session and every module's saved state. */
+function resetAccountState(app) {
+  app.lastSession = null;
+  for (const mod of loadedModules ?? []) mod.reset?.(app);
 }
 
 async function getControlPage() {
@@ -847,6 +860,7 @@ async function dispatch(app, req, res) {
     // `raw: true` routes (file uploads) read the request stream themselves.
     const body = BODY_METHODS.has(method) && !route.raw ? await readJsonBody(req) : undefined;
     const result = await route.handler({ app, req, res, method, pathname, query, params, body });
+    if (result?.status === 200 && isPlainObject(result.json?.session)) app.lastSession = result.json.session;
     send(res, result);
   } catch (err) {
     if (err instanceof DropConnection) {
@@ -877,6 +891,7 @@ export function createMockServer({
     routes: routes.map(compileRoute),
     store: createStateStore(stateFile, warn),
     wrongAttempts: new Map(), // phone -> wrong OTP codes so far (cleared by /__mock/reset)
+    lastSession: null, // the last `session` a 200 returned; GET /v1/auth/session (user) answers with it
     log,
     warn,
   };

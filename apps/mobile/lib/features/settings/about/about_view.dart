@@ -72,8 +72,7 @@ class AboutView extends StatelessWidget {
         children: [
           Positioned.fill(
             top: _contentTop,
-            // `compose()` clips the content to 103..820.
-            bottom: 844 - 820,
+            // The content runs to the bottom edge (`page(bottom=844)`); only the top bar clips it.
             child: ClipRect(
               child: SingleChildScrollView(
                 controller: scrollController,

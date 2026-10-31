@@ -50,7 +50,8 @@ class HostWalletView extends StatelessWidget {
   /// The bottom action sits 16 px above the floating bar.
   static const _actionGap = 16.0;
 
-  /// The Cream band behind the action starts 40 px above the button (10 above a note).
+  /// The action area starts 40 px above the button (10 above a note). The content runs on
+  /// behind it and the bar to the bottom edge; its end scrolls clear of the action area.
   static const _coverAbove = 40.0;
 
   @override
@@ -60,18 +61,17 @@ class HostWalletView extends StatelessWidget {
     final inset = MediaQuery.paddingOf(context).bottom;
     final barTop = FrnduBottomNav.occupiedHeight(inset);
     final wallet = s is HostWalletLoaded ? s.wallet : null;
-    // The scroll area ends 4 px above the Cream band of the action, or 24 px above the bar.
-    final scrollBottom = wallet == null ? barTop + 4 : barTop + _actionGap + 56 + _coverAbove + 4;
+    // Room at the content's end: up to 4 px above the action area, or 4 px above the bar.
+    final endRoom = wallet == null ? barTop + 4 : barTop + _actionGap + 56 + _coverAbove + 4;
     return FrnduBackground(
       child: Stack(
         children: [
           Positioned.fill(
             top: _contentTop,
-            bottom: scrollBottom,
             child: ClipRect(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                padding: EdgeInsets.fromLTRB(24, 12, 24, 16 + endRoom),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -258,8 +258,9 @@ class _HeroCard extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.blue, borderRadius: BorderRadius.circular(20)),
       child: Stack(
         children: [
+          // The circle keeps its distance from the card's right edge (centre x 316 of 342).
           Positioned(
-            left: 316 - 80,
+            right: 342 - 316 - 80,
             top: 10 - 80,
             child: Container(
               width: 160,
@@ -397,7 +398,7 @@ class _MenuRow extends StatelessWidget {
   }
 }
 
-/// The bottom action on its Cream band: the lock note when there is one, then the button.
+/// The bottom action on the app background: the lock note when there is one, then the button.
 class _Action extends StatelessWidget {
   const _Action({required this.wallet, required this.enabled, required this.onCashOut, required this.onAddMethod});
 
@@ -423,24 +424,21 @@ class _Action extends StatelessWidget {
             label: l.hostWalletCashOut,
             onPressed: enabled && action == WalletAction.cashOut ? onCashOut : null,
           );
-    return ColoredBox(
-      color: AppColors.cream,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(24, note == null ? HostWalletView._coverAbove : 10, 24, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (note != null) ...[
-              Semantics(
-                liveRegion: true,
-                child: FText(note, style: AppText.notice, align: TextAlign.center),
-              ),
-              const SizedBox(height: 11),
-            ],
-            button,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, note == null ? HostWalletView._coverAbove : 10, 24, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (note != null) ...[
+            Semantics(
+              liveRegion: true,
+              child: FText(note, style: AppText.notice, align: TextAlign.center),
+            ),
+            const SizedBox(height: 11),
           ],
-        ),
+          button,
+        ],
       ),
     );
   }

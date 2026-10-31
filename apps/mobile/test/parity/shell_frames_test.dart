@@ -44,8 +44,17 @@ void _noop() {}
 
 const _behind = FrnduBackground(child: SizedBox.expand());
 
-/// Content of the tab root above the floating bar (another screen's), masked.
-const _tabContent = Rect.fromLTWH(0, 0, 390, 750);
+/// Content of the tab root around the floating bar (another screen's), masked: above it, at
+/// its sides, below it and in the corners its rounded ends leave open. The bar is an island
+/// straight on the screen, with no band behind it.
+const _around = [
+  Rect.fromLTWH(0, 0, 390, 750),
+  Rect.fromLTWH(0, 750, 16, 94),
+  Rect.fromLTWH(374, 750, 16, 94),
+  Rect.fromLTWH(16, 818, 358, 26),
+  Rect.fromLTWH(16, 750, 34, 68),
+  Rect.fromLTWH(340, 750, 34, 68),
+];
 
 Widget _bar(ShellTab tab, {int unread = 3, ShellTab? pressed}) => Scaffold(
   resizeToAvoidBottomInset: false,
@@ -91,9 +100,16 @@ Widget _drawer({
 /// The screen behind the scrim (13 or 24, another screen's content), right of the panel.
 Rect _behindScrim(double progress) => Rect.fromLTRB(292 * progress, 0, 390, 844);
 
-Future<void> _expect(WidgetTester t, String frame, Widget w, List<Rect> masks, {double keyboard = 0}) async {
+Future<void> _expect(
+  WidgetTester t,
+  String frame,
+  Widget w,
+  List<Rect> masks, {
+  double keyboard = 0,
+  double maxDifferingPct = parityMaxDifferingPct,
+}) async {
   await pumpFrame(t, w, keyboard: keyboard);
-  await expectParity(t, frame, masks: masks);
+  await expectParity(t, frame, masks: masks, maxDifferingPct: maxDifferingPct);
 }
 
 void main() {
@@ -109,14 +125,25 @@ void main() {
       (ShellTab.hostEarnings, 'Host-Tab-Earnings'),
       (ShellTab.hostProfile, 'Host-Tab-Profile'),
     ]) {
-      testWidgets(name, (t) => _expect(t, '00_App-Shell_$name', _bar(tab), [_tabContent]));
+      testWidgets(name, (t) => _expect(t, '00_App-Shell_$name', _bar(tab), _around));
     }
     for (final (n, name) in [(0, 'Badge-0'), (7, 'Badge-1-Digit'), (24, 'Badge-2-Digits'), (140, 'Badge-99-Plus')]) {
-      testWidgets(name, (t) => _expect(t, '00_App-Shell_$name', _bar(ShellTab.explore, unread: n), [_tabContent]));
+      // A badge of 2+ characters is sized by the generator's width table (`tw()`): see the
+      // 00 Badge exception in test/parity/README.md.
+      testWidgets(
+        name,
+        (t) => _expect(
+          t,
+          '00_App-Shell_$name',
+          _bar(ShellTab.explore, unread: n),
+          _around,
+          maxDifferingPct: n > 9 ? 1.25 : parityMaxDifferingPct,
+        ),
+      );
     }
     testWidgets(
       'Tab-Pressed',
-      (t) => _expect(t, '00_App-Shell_Tab-Pressed', _bar(ShellTab.explore, pressed: ShellTab.messages), [_tabContent]),
+      (t) => _expect(t, '00_App-Shell_Tab-Pressed', _bar(ShellTab.explore, pressed: ShellTab.messages), _around),
     );
     // The bar is hidden while the keyboard is open. The header and input above the keyboard
     // are 27's content and the drawn keyboard is the OS's: both masked (the bar's absence is

@@ -13,6 +13,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
@@ -23,8 +24,8 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 ///
 /// Under the top bar the 3 px reading progress, then the scrolling document: banners, the
 /// header (title, version line, language tabs, text size buttons) and the body. At the bottom
-/// "Open in browser" over a Cream cover, or in the blocking variant the White panel with the
-/// "I have read and agree" box and Accept & Continue.
+/// "Open in browser", or in the blocking variant the "I have read and agree" box and Accept &
+/// Continue, straight on the app background (the document scrolls on behind them).
 class LegalView extends StatelessWidget {
   const LegalView({
     super.key,
@@ -95,39 +96,45 @@ class LegalView extends StatelessWidget {
               title: title,
             ),
             _ProgressLine(progress: progress),
+            // The document runs on behind the bottom actions to the screen's bottom edge.
             Expanded(
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: LayoutBuilder(
-                      builder: (context, c) => SingleChildScrollView(
-                        controller: scrollController,
-                        physics: const ClampingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 9),
-                            ..._document(l),
-                            // One viewport of space after the document, so its end can be read
-                            // at the top of the screen (Scrolled shows the reader past the end).
-                            SizedBox(height: c.maxHeight),
-                          ],
+              child: UnderActionArea(
+                gap: 0,
+                actions: _bottom(l),
+                builder: (context, endPadding) => Stack(
+                  children: [
+                    Positioned.fill(
+                      child: LayoutBuilder(
+                        builder: (context, c) => SingleChildScrollView(
+                          controller: scrollController,
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: 9),
+                              ..._document(l),
+                              // One viewport of space after the document, so its end can be read
+                              // at the top of the screen (Scrolled shows the reader past the end);
+                              // it also takes the document's end out from under the actions.
+                              SizedBox(height: c.maxHeight),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (toast != null)
-                    Positioned(
-                      left: 24,
-                      right: 24,
-                      bottom: 12,
-                      child: FrnduToast(message: toast, glyph: LucideGlyph.alertCircle),
-                    ),
-                ],
+                    if (toast != null)
+                      Positioned(
+                        left: 24,
+                        right: 24,
+                        // 12 px above the actions.
+                        bottom: endPadding + 12,
+                        child: FrnduToast(message: toast, glyph: LucideGlyph.alertCircle),
+                      ),
+                  ],
+                ),
               ),
             ),
-            _bottom(l),
           ],
         ),
       ),
@@ -187,7 +194,6 @@ class LegalView extends StatelessWidget {
     final open = onOpenInBrowser;
     if (content is LegalFailed) {
       return ActionArea(
-        cover: blocking ? AppColors.white : AppColors.cream,
         children: [
           FrnduButton(label: l.legalTryAgain, onPressed: onRetry),
           if (!blocking && open != null) LinkRow(label: l.legalOpenInBrowser, onTap: open),
@@ -197,7 +203,6 @@ class LegalView extends StatelessWidget {
     if (blocking) return _AcceptPanel(agreed: agreed, accepting: accepting, onAgree: onAgree, onAccept: onAccept);
     if (open == null) return const SizedBox.shrink();
     return ActionArea(
-      cover: AppColors.cream,
       children: [LinkRow(label: l.legalOpenInBrowser, onTap: open)],
     );
   }
@@ -614,7 +619,7 @@ class _Bullets extends StatelessWidget {
   }
 }
 
-/// The blocking variant's bottom panel (White from 88 px above the button): the 24 px
+/// The blocking variant's bottom panel (from 88 px above the button, on the app background): the 24 px
 /// checkbox at x 28 with its 48 px target, the Navy Body label from x 64 (290 wide, 10 px under
 /// the target's top), then Accept & Continue 22 px under the label.
 class _AcceptPanel extends StatelessWidget {
@@ -629,41 +634,38 @@ class _AcceptPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final onAgree = this.onAgree;
-    return ColoredBox(
-      color: AppColors.white,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + ActionArea.bottomGap),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 12),
-            MergeSemantics(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onAgree == null ? null : () => onAgree(!agreed),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(width: 16),
-                    FrnduCheckbox(checked: agreed, onChanged: onAgree),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 10, right: 36),
-                        child: FText(l.legalAgreeUpdated, style: AppText.body, color: AppColors.navy),
-                      ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + ActionArea.bottomGap),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 12),
+          MergeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onAgree == null ? null : () => onAgree(!agreed),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(width: 16),
+                  FrnduCheckbox(checked: agreed, onChanged: onAgree),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10, right: 36),
+                      child: FText(l.legalAgreeUpdated, style: AppText.body, color: AppColors.navy),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 22),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: FrnduButton(label: l.legalAcceptContinue, onPressed: onAccept, loading: accepting),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: FrnduButton(label: l.legalAcceptContinue, onPressed: onAccept, loading: accepting),
+          ),
+        ],
       ),
     );
   }

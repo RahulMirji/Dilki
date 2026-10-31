@@ -11,7 +11,7 @@ host back to 11A when the Host Terms version changes.
 | Method and path | Auth | Request body | Success response |
 |---|---|---|---|
 | `GET /v1/host/tutorial` | `Authorization: Bearer <any token>` | none | `200` with the tutorial object below. Not named in `architecture.md` §7.3 yet (backend question) |
-| `POST /v1/host/terms/accept` | `Authorization: Bearer <any token>` | `{"version": "2.1"}` | `204`: acceptance recorded; the app opens 24 |
+| `POST /v1/host/terms/accept` | `Authorization: Bearer <any token>` | `{"version": "2.1"}` | `204`: acceptance recorded; the session becomes a HOST at `DONE` (what `GET /v1/auth/session` returns next), the app opens 24 |
 
 ### Tutorial object
 

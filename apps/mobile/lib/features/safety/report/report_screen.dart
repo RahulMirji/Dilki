@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/session/session_routes.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
 import 'package:frndu_mobile/features/safety/report/report_controller.dart';
@@ -46,7 +46,7 @@ class ReportScreen extends ConsumerWidget {
   }
 
   void _home(BuildContext context, WidgetRef ref) =>
-      context.goScreen(ref.read(sessionProvider)?.role == UserRole.host ? '24' : '13');
+      context.goScreen(isApprovedHostOrNull(ref.read(sessionProvider)) ? '24' : '13');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

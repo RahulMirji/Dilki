@@ -13,6 +13,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
+import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
@@ -33,8 +34,8 @@ enum HostBannerLook { none, offline, error }
 typedef HostRateRange = ({int min, int max});
 
 /// 26 Host Profile & Rates (`s26_body()` in the design generator), drawn from one state. The
-/// content scrolls between the tab title (y 103) and the host bar, or the Save button above it.
-/// The screen puts it in the app shell, which draws the host bar.
+/// content scrolls from the tab title (y 103) to the screen's bottom edge, behind the host bar
+/// and the Save button above it. The screen puts it in the app shell, which draws the host bar.
 class HostProfileView extends StatelessWidget {
   const HostProfileView({
     super.key,
@@ -126,16 +127,20 @@ class HostProfileView extends StatelessWidget {
   /// The offline and save-error banners are two lines (62 px) in the frames.
   static const _bannerHeight = 62.0;
 
-  /// The bar's top on the 844 frame (`BAR_TOP`); content stops 24 px above it, or above the Save
-  /// button (16 above the bar, 56 high).
-  static const _barTop = 746.0;
   static const greetingMax = 120;
+
+  /// The frames' `BAR_TOP` (746 of 844) above the screen's bottom edge: 4 px above the floating
+  /// host bar. The Save button and the toast end 16 px above it.
+  static double _barTop(BuildContext context) =>
+      FrnduBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 4;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final saveShown = save != HostSaveLook.hidden;
-    final contentBottom = saveShown ? _barTop - 16 - 56 - 24 : _barTop - 24;
+    // The content runs on behind the bar and Save to the bottom edge; its end scrolls clear of
+    // them, to 24 px above the bar (or above Save).
+    final endRoom = _barTop(context) + 24 + (saveShown ? 16 + 56 : 0);
     final banner = switch (this.banner) {
       HostBannerLook.none => null,
       HostBannerLook.offline => PersistentBanner(message: l.storeOffline, variant: BannerVariant.offline),
@@ -150,15 +155,15 @@ class HostProfileView extends StatelessWidget {
             left: 0,
             right: 0,
             top: contentTop,
-            height: contentBottom - contentTop,
+            bottom: 0,
             child: _ClipBelow(
               top: banner == null ? 0 : _bannerHeight + 8,
               child: SingleChildScrollView(
                 controller: scrollController,
                 physics: const ClampingScrollPhysics(),
                 // The frames scroll the content 540 px (View-Scrolled), so the end has room to scroll
-                // past the last card.
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 140),
+                // 140 px past the last card above the bar.
+                padding: EdgeInsets.fromLTRB(24, 16, 24, 140 + endRoom),
                 child: _content(l),
               ),
             ),
@@ -174,7 +179,7 @@ class HostProfileView extends StatelessWidget {
             Positioned(
               left: 24,
               right: 24,
-              top: _barTop - 16 - 56,
+              bottom: _barTop(context) + 16,
               child: FrnduButton(label: l.hostProfileSave, loading: save == HostSaveLook.loading, onPressed: onSave),
             ),
         ],
@@ -194,8 +199,8 @@ class HostProfileView extends StatelessWidget {
           Positioned(
             left: 24,
             right: 24,
-            // `toast(BAR_TOP - 16 - 48)` with the frame's bar top 746: y 682.
-            top: 682,
+            // `toast(BAR_TOP - 16 - 48)`: its bottom 16 px above the frame's bar top.
+            bottom: _barTop(context) + 16,
             child: Semantics(liveRegion: true, child: FrnduToast(message: l.hostProfileSaved)),
           ),
         if (unsavedDialog) ...[
@@ -414,7 +419,12 @@ class _Cover extends StatelessWidget {
         color: AppColors.blueTint,
         child: Stack(
           children: [
-            const Positioned(left: 159, top: 70, child: LucideIcon(LucideGlyph.camera, color: AppColors.blue)),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 70,
+              child: Center(child: LucideIcon(LucideGlyph.camera, color: AppColors.blue)),
+            ),
             centred(l.hostProfileAddCover, _add, 120),
           ],
         ),
@@ -442,7 +452,12 @@ class _Cover extends StatelessWidget {
           ],
           if (look == HostCoverLook.rejected) ...[
             ColoredBox(color: AppColors.navy.withValues(alpha: 0.55)),
-            const Positioned(left: 159, top: 60, child: LucideIcon(LucideGlyph.alertCircle, color: AppColors.white)),
+            const Positioned(
+              left: 0,
+              right: 0,
+              top: 60,
+              child: Center(child: LucideIcon(LucideGlyph.alertCircle, color: AppColors.white)),
+            ),
             centred(l.hostProfileCoverRejected, _white14, 112),
             centred(l.hostProfileCoverRejectedHint, _white13, 132),
           ],
@@ -673,13 +688,15 @@ class _AudioCard extends StatelessWidget {
                   child: _IntroWave(played: played, color: AppColors.blue),
                 ),
                 Positioned(left: 88, right: 100, top: 48, child: line(time, _meta, 50)),
+                // Re-record and Delete keep their distance from the card's right edge (icons at
+                // x 266 and 302 of the 342 px card).
                 Positioned(
-                  left: 266 - 12,
+                  right: 342 - 266 - 20 - 12,
                   top: 48 + 38 - 12,
                   child: _IconTap(glyph: LucideGlyph.rotateCcw, label: l.hostProfileRecordHello, onTap: onRecord),
                 ),
                 Positioned(
-                  left: 302 - 12,
+                  right: 342 - 302 - 20 - 12,
                   top: 48 + 38 - 12,
                   child: _IconTap(glyph: LucideGlyph.trash, label: l.hostProfileDiscard, onTap: onDelete),
                 ),

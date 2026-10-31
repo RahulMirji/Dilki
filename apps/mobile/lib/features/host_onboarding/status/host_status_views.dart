@@ -27,6 +27,29 @@ Widget _centered(Widget child, {double width = 342}) => Center(
   ),
 );
 
+/// A screen whose scroll content runs to the bottom of the screen behind the [actions] (which
+/// paint nothing behind themselves), ending 24 px above them: [actionsHeight] is the height of
+/// the action area's children.
+Widget _behindActions(
+  BuildContext context, {
+  required Widget content,
+  required ActionArea actions,
+  double actionsHeight = 56,
+}) {
+  final room = 24 + actionsHeight + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom;
+  return Stack(
+    fit: StackFit.expand,
+    children: [
+      SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(24, 0, 24, room),
+        child: content,
+      ),
+      Positioned(left: 0, right: 0, bottom: 0, child: actions),
+    ],
+  );
+}
+
 /// 10 Verification Pending (`s10_body()`): clock, heading, the expected time, the
 /// notification card and Explore App as Guest User. No back.
 class PendingView extends StatelessWidget {
@@ -41,52 +64,42 @@ class PendingView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final top = MediaQuery.paddingOf(context).top;
     return FrnduBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (offline) ...[
-                    SizedBox(height: top + 16),
-                    PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
-                    const SizedBox(height: 24),
-                  ] else
-                    SizedBox(height: top + 40),
-                  const HeroArt(ArtAssets.heroClock, height: 160),
-                  const SizedBox(height: 24),
-                  _centered(
-                    Semantics(
-                      header: true,
-                      child: FText(l.pendingTitle, style: AppText.h1, align: TextAlign.center),
-                    ),
-                    width: _headingWidth,
-                  ),
-                  const SizedBox(height: 8),
-                  Semantics(
-                    liveRegion: true,
-                    child: FText(
-                      takingLonger ? l.pendingTakingLonger : l.pendingUsually,
-                      style: AppText.bodyLarge,
-                      align: TextAlign.center,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _NotifyCard(text: l.pendingNotify),
-                ],
+      child: _behindActions(
+        context,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (offline) ...[
+              SizedBox(height: top + 16),
+              PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
+              const SizedBox(height: 24),
+            ] else
+              SizedBox(height: top + 40),
+            const HeroArt(ArtAssets.heroClock, height: 160),
+            const SizedBox(height: 24),
+            _centered(
+              Semantics(
+                header: true,
+                child: FText(l.pendingTitle, style: AppText.h1, align: TextAlign.center),
+              ),
+              width: _headingWidth,
+            ),
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
+              child: FText(
+                takingLonger ? l.pendingTakingLonger : l.pendingUsually,
+                style: AppText.bodyLarge,
+                align: TextAlign.center,
               ),
             ),
-          ),
-          ActionArea(
-            children: [
-              FrnduButton(label: l.pendingExploreGuest, kind: FrnduButtonKind.secondary, onPressed: onExplore),
-            ],
-          ),
-        ],
+            const SizedBox(height: 24),
+            _NotifyCard(text: l.pendingNotify),
+          ],
+        ),
+        actions: ActionArea(
+          children: [FrnduButton(label: l.pendingExploreGuest, kind: FrnduButtonKind.secondary, onPressed: onExplore)],
+        ),
       ),
     );
   }
@@ -131,7 +144,8 @@ class PendingBanner extends StatelessWidget {
 }
 
 /// 11 A-Approved (`s11_approved()`): girl and badge with confetti, Host Mode pill, heading,
-/// welcome and the Coral Launch Host Dashboard.
+/// welcome and the Coral Launch Host Dashboard. The art and confetti are centered on the
+/// screen as on the 390 frame (x 195).
 class ApprovedView extends StatelessWidget {
   const ApprovedView({super.key, required this.onLaunch});
 
@@ -149,7 +163,12 @@ class ApprovedView extends StatelessWidget {
             top: dy,
             child: const IgnorePointer(child: CustomPaint(painter: _Confetti())),
           ),
-          Positioned(left: 195 + art.dx, top: 150 + dy + art.dy, child: ArtImage(art)),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 150 + dy,
+            child: HeroArt(art, height: art.dy + art.height),
+          ),
           Positioned(
             left: 0,
             right: 0,
@@ -213,10 +232,12 @@ class _Confetti extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The pieces are placed around the frame's center line (x 195).
+    final dx = (size.width - 390) / 2;
     for (final (x, y, c, rot) in _pieces) {
       canvas
         ..save()
-        ..translate(x + 4, y + 7)
+        ..translate(dx + x + 4, y + 7)
         ..rotate(rot * math.pi / 180)
         ..drawRRect(
           RRect.fromRectAndRadius(const Rect.fromLTWH(-4, -7, 8, 14), const Radius.circular(3)),
@@ -255,46 +276,39 @@ class RejectedView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final r = reason;
     return FrnduBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: MediaQuery.paddingOf(context).top + 40),
-                  const HeroArt(ArtAssets.heroRejected, height: 160),
-                  const SizedBox(height: 24),
-                  _centered(
-                    Semantics(
-                      header: true,
-                      child: FText(l.resultRejectedTitle, style: AppText.h1, align: TextAlign.center),
-                    ),
-                    width: _headingWidth,
-                  ),
-                  if (r != null) ...[
-                    const SizedBox(height: 24),
-                    PersistentBanner(message: reasonText(l, r), variant: BannerVariant.reason),
-                  ] else ...[
-                    const SizedBox(height: 12),
-                    FText(l.resultPermanentBody, style: AppText.body, align: TextAlign.center),
-                  ],
-                ],
+      child: _behindActions(
+        context,
+        actionsHeight: r != null ? 56 : 44,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top + 40),
+            const HeroArt(ArtAssets.heroRejected, height: 160),
+            const SizedBox(height: 24),
+            _centered(
+              Semantics(
+                header: true,
+                child: FText(l.resultRejectedTitle, style: AppText.h1, align: TextAlign.center),
               ),
+              width: _headingWidth,
             ),
-          ),
-          ActionArea(
-            children: [
-              if (r != null)
-                FrnduButton(label: l.resultReapply, onPressed: onReapply)
-              else if (onContactSupport != null)
-                LinkRow(label: l.resultContactSupport, onTap: onContactSupport),
+            if (r != null) ...[
+              const SizedBox(height: 24),
+              PersistentBanner(message: reasonText(l, r), variant: BannerVariant.reason),
+            ] else ...[
+              const SizedBox(height: 12),
+              FText(l.resultPermanentBody, style: AppText.body, align: TextAlign.center),
             ],
-          ),
-        ],
+          ],
+        ),
+        actions: ActionArea(
+          children: [
+            if (r != null)
+              FrnduButton(label: l.resultReapply, onPressed: onReapply)
+            else if (onContactSupport != null)
+              LinkRow(label: l.resultContactSupport, onTap: onContactSupport),
+          ],
+        ),
       ),
     );
   }

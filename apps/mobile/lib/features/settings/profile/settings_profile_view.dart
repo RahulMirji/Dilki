@@ -77,11 +77,6 @@ class SettingsProfileView extends StatelessWidget {
 
   static const _contentTop = 103.0;
 
-  /// The tab-root content scrolls under nothing but stops at the bar (64 high above the home
-  /// inset); the pushed host page ends 24 px above the bottom edge.
-  static double contentBottomInset(BuildContext context, {required bool host}) =>
-      host ? 24 : MediaQuery.paddingOf(context).bottom + 64;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -90,12 +85,18 @@ class SettingsProfileView extends StatelessWidget {
         children: [
           Positioned.fill(
             top: _contentTop,
-            bottom: contentBottomInset(context, host: host),
+            // The content runs to the bottom edge, under the floating bar on the tab root (the
+            // scroll padding clears the bar), with nothing under it on the pushed host page.
             child: ClipRect(
               child: SingleChildScrollView(
                 controller: scrollController,
                 physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  12,
+                  24,
+                  host ? 48 + 24 : 48 + MediaQuery.paddingOf(context).bottom + 64,
+                ),
                 child: _content(l),
               ),
             ),

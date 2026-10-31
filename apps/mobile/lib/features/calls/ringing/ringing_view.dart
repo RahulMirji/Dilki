@@ -5,6 +5,7 @@ import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/calls/data/calls_models.dart';
 import 'package:frndu_mobile/features/calls/ringing/ringing_controller.dart';
 import 'package:frndu_mobile/features/calls/widgets/call_button.dart';
+import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
 import 'package:frndu_mobile/features/calls/widgets/call_halo.dart';
 import 'package:frndu_mobile/features/calls/widgets/waveform.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
@@ -15,6 +16,10 @@ import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 17 Outbound Ringing, drawn from its inputs (`ringing()` in `_gen/screens_f.py`).
+///
+/// The pill and the title follow the top of the screen, the photo, name, facts and waveform stay
+/// centred in the height, and Mute / Cancel Call / Speaker keep their distance from the bottom
+/// ([CallFrame]); every group is centred on the screen's width.
 class RingingView extends StatelessWidget {
   const RingingView({
     super.key,
@@ -48,9 +53,15 @@ class RingingView extends StatelessWidget {
   final VoidCallback onBackToProfile;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      FrnduBackground(child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))));
+
+  Widget _build(BuildContext context, CallFrame f) {
     final l = AppLocalizations.of(context);
-    final dy = MediaQuery.paddingOf(context).top - 47;
+    final dy = f.top;
+    final my = f.middle;
+    final by = f.bottom;
+    final cx = f.cx;
     final peer = call?.peer;
     final name = peer?.name;
 
@@ -76,11 +87,12 @@ class RingingView extends StatelessWidget {
     if (endTexts != null) {
       final (title, body) = endTexts;
       children.addAll([
-        _halo(l, 300 + dy, peer, rings: false, dots: false, dim: true, online: false),
+        _halo(l, cx, 300 + my, peer, rings: false, dots: false, dim: true, online: false),
         Positioned(
+          // 320 wide, centred.
           left: 35,
-          width: 320,
-          top: 420 + dy,
+          right: 35,
+          top: 420 + my,
           child: Semantics(
             liveRegion: true,
             child: Column(
@@ -104,7 +116,7 @@ class RingingView extends StatelessWidget {
           ),
         ),
       ]);
-      return FrnduBackground(child: Stack(children: children));
+      return Stack(children: children);
     }
 
     final busy = phase == RingingPhase.busy;
@@ -118,8 +130,9 @@ class RingingView extends StatelessWidget {
 
     children.addAll([
       Positioned(
+        // 320 wide, centred.
         left: 35,
-        width: 320,
+        right: 35,
         top: 111 + dy,
         child: Semantics(
           liveRegion: true,
@@ -150,13 +163,13 @@ class RingingView extends StatelessWidget {
         ),
       ),
       if (peer != null) ...[
-        _halo(l, 352 + dy, peer, rings: !busy, dots: true, dim: busy, online: !busy),
+        _halo(l, cx, 352 + my, peer, rings: !busy, dots: true, dim: busy, online: !busy),
         Positioned(
           // The frame centres the name at x 184 with the badge 4.5 px after it: the pair is
           // centred on 198.25.
           left: 0,
           right: -6.5,
-          top: 486 + dy,
+          top: 486 + my,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,19 +186,20 @@ class RingingView extends StatelessWidget {
           // The frame's rating and language line spans x 104 to 330: centred on 217.
           left: 44,
           right: 0,
-          top: 520 + dy,
+          top: 520 + my,
           child: _PeerFacts(peer: peer),
         ),
       ],
       Positioned(
-        left: 45,
+        left: cx - 150,
         width: 300,
-        top: 600 - Waveform.height / 2 + dy,
+        top: 600 - Waveform.height / 2 + my,
         child: Waveform(live: phase == RingingPhase.ringing),
       ),
+      // The controls are centred at x 96, 195 and 294: 99 px either side of the centre.
       Positioned(
-        left: 96 - 50,
-        top: 730 - 32 + dy,
+        left: cx - 99 - 50,
+        top: 730 - 32 + by,
         child: CallButton(
           glyph: LucideGlyph.micOff,
           label: l.callMute,
@@ -194,8 +208,8 @@ class RingingView extends StatelessWidget {
         ),
       ),
       Positioned(
-        left: 195 - 50,
-        top: 730 - 38 + dy,
+        left: cx - 50,
+        top: 730 - 38 + by,
         child: CallButton(
           glyph: LucideGlyph.phoneOff,
           label: l.callCancel,
@@ -207,8 +221,8 @@ class RingingView extends StatelessWidget {
         ),
       ),
       Positioned(
-        left: 294 - 50,
-        top: 730 - 32 + dy,
+        left: cx + 99 - 50,
+        top: 730 - 32 + by,
         child: CallButton(
           glyph: LucideGlyph.volume2,
           label: l.callSpeaker,
@@ -217,11 +231,12 @@ class RingingView extends StatelessWidget {
         ),
       ),
     ]);
-    return FrnduBackground(child: Stack(children: children));
+    return Stack(children: children);
   }
 
   Widget _halo(
     AppLocalizations l,
+    double cx,
     double cy,
     CallPeer? peer, {
     required bool rings,
@@ -230,7 +245,7 @@ class RingingView extends StatelessWidget {
     required bool online,
   }) {
     return Positioned(
-      left: 195 - CallHalo.extent / 2,
+      left: cx - CallHalo.extent / 2,
       top: cy - CallHalo.extent / 2,
       child: CallHalo(
         photo: photo,

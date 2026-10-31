@@ -32,7 +32,7 @@ export const scenarios = {
     endpoint: 'POST /v1/host/terms/accept',
     default: 'ok',
     values: {
-      ok: '204: acceptance recorded, the app opens 24',
+      ok: '204: acceptance recorded; the session becomes a HOST at DONE (GET /v1/auth/session), the app opens 24',
       slow: 'Waits 3 s, then answers like ok (11A Saving)',
       drop: 'Closes the connection without a response (11A Error)',
       server_error: '500 SERVER_ERROR (11A Error)',
@@ -76,6 +76,9 @@ async function accept(ctx) {
   if (version !== VERSION) {
     throw new lib.ApiError(409, 'TERMS_VERSION_OUTDATED', 'The Host Terms have changed. Read the new version.');
   }
+  // Approved and the terms accepted: host onboarding is over, so GET /v1/auth/session (`user`)
+  // now answers with a host at DONE and the app opens the host app (24).
+  ctx.app.lastSession = lib.sessionWith({ role: 'HOST', onboarding_step: 'DONE' });
   return lib.noContent();
 }
 

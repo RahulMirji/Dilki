@@ -327,7 +327,8 @@ class _LoadingRows extends StatelessWidget {
                 Positioned(left: 24, top: 12, child: Skeleton(width: 48, height: 48, radius: 24)),
                 Positioned(left: 84, top: 22, child: Skeleton(width: 150, height: 12)),
                 Positioned(left: 84, top: 40, child: Skeleton(width: 100, height: 10)),
-                Positioned(left: 306, top: 28, child: Skeleton(width: 60, height: 14)),
+                // The value bar ends 24 px from the right edge (x 306..366 of the frame).
+                Positioned(right: 24, top: 28, child: Skeleton(width: 60, height: 14)),
               ],
             ),
           ),

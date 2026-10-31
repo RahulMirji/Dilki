@@ -209,8 +209,10 @@ class _BalanceCard extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.blue, borderRadius: BorderRadius.circular(20)),
       child: Stack(
         children: [
+          // The circle (centre x 340 of the frame, 26 px in from the card's right edge) and the
+          // History pill (x 232..350, 16 px in) keep to the right edge on any width.
           Positioned(
-            left: 342 - 24 - 70 - 2,
+            right: 24 + 2 - 70,
             top: 10 - 70,
             child: Container(
               width: 140,
@@ -251,7 +253,7 @@ class _BalanceCard extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 208,
+            right: 342 - 208 - 118,
             top: 64,
             child: Semantics(
               button: true,

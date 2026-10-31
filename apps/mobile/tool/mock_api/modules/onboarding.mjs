@@ -24,9 +24,13 @@ const PERMISSIONS = ['camera', 'microphone', 'notifications'];
 
 /**
  * The gender saved with POST /v1/users/gender, per server instance. The mock has one user, so a
- * later POST replaces it; it is cleared by a server restart (POST /__mock/reset does not reach it).
+ * later POST replaces it; [reset] (POST /__mock/reset, a new account signing in) clears it.
  */
-const savedGender = new WeakMap();
+let savedGender = new WeakMap();
+
+export function reset() {
+  savedGender = new WeakMap();
+}
 
 const transport = {
   slow: 'Waits 3 s, then answers like ok',
@@ -74,6 +78,8 @@ async function postGender(ctx) {
   const { gender } = lib.bodyObject(ctx.body);
   if (!GENDERS.includes(gender)) throw lib.errors.badRequest('gender must be FEMALE or MALE.');
   savedGender.set(ctx.app, gender);
+  // Only women can host (05 is skipped for men), so a man is always a user.
+  if (gender === 'MALE') rememberRole(ctx.app, 'USER');
   const next = gender === 'FEMALE' ? 'ROLE' : 'PROFILE';
   return lib.json(200, { session: lib.sessionWith({ onboarding_step: next }) });
 }

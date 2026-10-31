@@ -53,6 +53,7 @@ with a comment at the call site that points here. The PR of the phase lists them
 | 02 Blocked-Number | The message wraps after "contact" | The copy is 1.8 px wider than its 314 px box with real glyphs; the frame draws one line. The copy is a placeholder (PRD D8, `tasks.md` T-11) | Within the limit; recheck with the final copy |
 | 03 Resend-Sending | "Sending a new code…" row is centered | The frame puts it at a fixed x (140 / 156), off center | Within the limit |
 | 02 Keyboard-Open | Caret after the typed digits is a fraction of a px off | The frame places it with `tw()`; the app 2 px after the real glyphs | Within the limit |
+| 00 Badge-2-Digits, Badge-99-Plus | The badge is 2 to 3 px wider and its text 1 px to the right | The generator sizes the badge with `tw()`; the app with the real glyphs. The bar is translucent, so the tab content behind it (13 in the frame, the plain background in the test) shows through too | Limit 1.25 % |
 
 Deviations the goldens do not show (behavior, not pixels):
 

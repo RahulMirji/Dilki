@@ -16,6 +16,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
@@ -64,21 +65,25 @@ class StrikeNoticeView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: MediaQuery.paddingOf(context).top),
+          // The content runs on behind the actions to the bottom edge, ending 24 px above them.
           Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 77, 24, 24),
-              child: s is StrikeShown ? _Notice(state: s, thumbnail: thumbnail) : const _Error(),
+            child: UnderActionArea(
+              gap: 0,
+              actions: ActionArea(
+                children: s is StrikeShown
+                    ? [
+                        FrnduButton(label: l.strikeAcknowledge, onPressed: onAcknowledge, loading: s.acknowledging),
+                        LinkRow(label: l.strikeGuidelines, onTap: onGuidelines),
+                        if (onAppeal != null) LinkRow(label: l.strikeAppeal, onTap: onAppeal),
+                      ]
+                    : [FrnduButton(label: l.strikeRetry, onPressed: onRetry)],
+              ),
+              builder: (context, endPadding) => SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 77, 24, 24 + endPadding),
+                child: s is StrikeShown ? _Notice(state: s, thumbnail: thumbnail) : const _Error(),
+              ),
             ),
-          ),
-          ActionArea(
-            children: s is StrikeShown
-                ? [
-                    FrnduButton(label: l.strikeAcknowledge, onPressed: onAcknowledge, loading: s.acknowledging),
-                    LinkRow(label: l.strikeGuidelines, onTap: onGuidelines),
-                    if (onAppeal != null) LinkRow(label: l.strikeAppeal, onTap: onAppeal),
-                  ]
-                : [FrnduButton(label: l.strikeRetry, onPressed: onRetry)],
           ),
         ],
       ),

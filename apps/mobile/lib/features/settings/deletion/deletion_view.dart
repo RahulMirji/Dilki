@@ -15,6 +15,7 @@ import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
 import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
 import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
@@ -71,7 +72,8 @@ class DeletionView extends StatelessWidget {
   final ValueChanged<bool>? onChecked;
   final VoidCallback? onDelete;
 
-  /// The page clips 16 px above the action area (`page(bottom=top - 16)`).
+  /// The form runs on behind the action area to the bottom edge; scrolled to its end it stops
+  /// 16 px above the first button (`page(bottom=top - 16)` of the frames).
   static const double _actionGap = 16;
 
   @override
@@ -79,6 +81,19 @@ class DeletionView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final mq = MediaQuery.of(context);
     final form = this.form;
+    final actions = form == null
+        ? const SizedBox.shrink()
+        : ActionArea(
+            children: [
+              FrnduButton(
+                label: l.deletionDelete,
+                kind: FrnduButtonKind.destructive,
+                loading: form.sendingCode,
+                onPressed: form.canDelete && online ? onDelete : null,
+              ),
+              FrnduButton(label: l.deletionKeep, kind: FrnduButtonKind.ghost, onPressed: onBack),
+            ],
+          );
     final Widget content = switch (body) {
       DeletionBody.loading => Center(
         child: Semantics(
@@ -101,11 +116,15 @@ class DeletionView extends StatelessWidget {
         ),
       ),
       DeletionBody.form => ClipRect(
-        child: SingleChildScrollView(
-          controller: scrollController,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-          child: _Form(form: form!, online: online, onChecked: onChecked),
+        child: UnderActionArea(
+          gap: _actionGap,
+          actions: actions,
+          builder: (context, endPadding) => SingleChildScrollView(
+            controller: scrollController,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(24, 12, 24, endPadding),
+            child: _Form(form: form!, online: online, onChecked: onChecked),
+          ),
         ),
       ),
     };
@@ -122,21 +141,6 @@ class DeletionView extends StatelessWidget {
                 leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
               ),
               Expanded(child: content),
-              if (body == DeletionBody.form) ...[
-                const SizedBox(height: _actionGap),
-                ActionArea(
-                  cover: AppColors.cream,
-                  children: [
-                    FrnduButton(
-                      label: l.deletionDelete,
-                      kind: FrnduButtonKind.destructive,
-                      loading: form!.sendingCode,
-                      onPressed: form.canDelete && online ? onDelete : null,
-                    ),
-                    FrnduButton(label: l.deletionKeep, kind: FrnduButtonKind.ghost, onPressed: onBack),
-                  ],
-                ),
-              ],
             ],
           ),
           if (toast != null)

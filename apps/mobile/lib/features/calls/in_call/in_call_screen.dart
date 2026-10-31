@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/session/session_routes.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
 import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
@@ -166,7 +166,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       _leaving = true;
       final s = ref.read(inCallControllerProvider(_callId));
       if (s is InCallLive && !s.ended) await _ctrl.end();
-      if (mounted) context.goScreen(ref.read(sessionProvider)?.role == UserRole.host ? '24' : '13');
+      if (mounted) context.goScreen(isApprovedHostOrNull(ref.read(sessionProvider)) ? '24' : '13');
     } else if (_endedWhileReporting) {
       _toEnded();
     }

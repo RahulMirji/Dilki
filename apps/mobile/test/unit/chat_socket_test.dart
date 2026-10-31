@@ -161,7 +161,9 @@ void main() {
     await sub.cancel();
     expect(tokens.first, 'expired');
     expect(tokens[1], 'fresh-1', reason: 'the token is refreshed before the next try');
-    expect(refreshes, tokens.length - 1);
+    // One refresh before each retry; the last close can land as the window ends, before its
+    // refresh runs, so the count may trail by one.
+    expect(refreshes, inInclusiveRange(tokens.length - 2, tokens.length - 1));
     // 40, 80, 160, 160 ... ms (at least half of each): about 7 tries in 0.9 s, not one per frame.
     expect(tokens.length, lessThanOrEqualTo(9));
   });

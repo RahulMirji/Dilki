@@ -8,20 +8,19 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 /// [children] (buttons 56 high, link rows 44, notes, an [UploadProgress]) stacked with 12 px
 /// gaps, 24 px side margins, the last one ending 16 px above the home indicator.
 ///
-/// [cover] paints a solid band from 24 px above the first child to the bottom of the
-/// screen, for screens whose content scrolls under the actions.
+/// Nothing is painted behind the actions: they sit on the app background like every other
+/// component, and a screen keeps its scroll content above them.
 class ActionArea extends StatelessWidget {
-  const ActionArea({super.key, required this.children, this.cover});
+  const ActionArea({super.key, required this.children});
 
   final List<Widget> children;
-  final Color? cover;
 
   static const double gap = 12;
   static const double bottomGap = 16;
 
   @override
   Widget build(BuildContext context) {
-    final column = Padding(
+    return Padding(
       padding: EdgeInsets.fromLTRB(24, 0, 24, MediaQuery.paddingOf(context).bottom + bottomGap),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -30,14 +29,6 @@ class ActionArea extends StatelessWidget {
           for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(height: gap), children[i]],
         ],
       ),
-    );
-    if (cover == null) return column;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(left: 0, right: 0, top: -24, bottom: 0, child: ColoredBox(color: cover!)),
-        column,
-      ],
     );
   }
 }

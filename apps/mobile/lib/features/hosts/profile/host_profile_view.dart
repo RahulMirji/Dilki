@@ -22,7 +22,8 @@ import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 16 Host Profile, drawn from its inputs: the gallery, the profile panel (stats, bio,
-/// languages, rates, reviews) scrolling under the frosted call bar, and the media buttons.
+/// languages, rates, reviews) scrolling to the bottom edge under the call bar, and the media
+/// buttons. Right-side buttons and the toast are placed from the right and bottom edges.
 class HostProfileView extends StatelessWidget {
   const HostProfileView({
     super.key,
@@ -59,6 +60,9 @@ class HostProfileView extends StatelessWidget {
 
   static const barTop = 722.0;
 
+  /// The toast's top in the frame (y 666), kept as its distance to the bottom edge.
+  static const _toastBottom = 844.0 - 666 - 48;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -74,15 +78,17 @@ class HostProfileView extends StatelessWidget {
             left: 0,
             right: 0,
             top: 0,
-            bottom: 844 - barTop,
+            // Both run to the bottom edge, behind the transparent call bar (`hp_body`).
+            bottom: 0,
             child: profile == null
                 ? const _LoadingContent()
                 : SingleChildScrollView(
                     controller: scrollController,
                     // The frames scroll the profile up to 640 px even when it ends early
                     // (`clip_group` over a Cream sheet that runs to y 2000); the trailing room
-                    // keeps those scroll positions reachable and the last section clear of the bar.
-                    padding: const EdgeInsets.only(bottom: 360),
+                    // keeps those scroll positions reachable and the last section clear of the bar
+                    // (360 below the bar's top, plus the 122 of the bar it scrolls behind).
+                    padding: const EdgeInsets.only(bottom: 360 + 844 - barTop),
                     child: _Content(
                       profile: profile,
                       bioExpanded: state.bioExpanded,
@@ -108,7 +114,7 @@ class HostProfileView extends StatelessWidget {
             child: _MediaButton(glyph: LucideGlyph.arrowLeft, label: l.hostsBack, onTap: onBack),
           ),
           Positioned(
-            left: 282,
+            right: 390 - 282 - 48,
             top: 51,
             child: _MediaButton(
               glyph: LucideGlyph.heart,
@@ -118,7 +124,7 @@ class HostProfileView extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 330,
+            right: 390 - 330 - 48,
             top: 51,
             child: _MediaButton(
               glyph: LucideGlyph.moreVertical,
@@ -144,7 +150,7 @@ class HostProfileView extends StatelessWidget {
             Positioned(
               left: 24,
               right: 24,
-              top: 666,
+              bottom: _toastBottom,
               child: FrnduToast(
                 message: switch (toast) {
                   ProfileToast.chatOff => l.hostsChatOff,
@@ -495,19 +501,27 @@ class _Content extends StatelessWidget {
   }
 
   Widget _stats(AppLocalizations l) {
+    // Icon and value start 30 and 8 px left of the column's center (x 109 / 280 in the frame).
     Widget column(Widget icon, String value, String caption) => Expanded(
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(left: 55, top: 16, child: icon),
-          Positioned(left: 77, right: 0, top: 0, child: LineText(value, style: _value, baseline: 32)),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: LineText(caption, style: AppText.caption, baseline: 56, align: TextAlign.center),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, c) => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(left: c.maxWidth / 2 - 30.25, top: 16, child: icon),
+            Positioned(
+              left: c.maxWidth / 2 - 8.25,
+              right: 0,
+              top: 0,
+              child: LineText(value, style: _value, baseline: 32),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: LineText(caption, style: AppText.caption, baseline: 56, align: TextAlign.center),
+            ),
+          ],
+        ),
       ),
     );
     return SizedBox(
@@ -553,8 +567,8 @@ class _Content extends StatelessWidget {
                   LineText('${5 - i}', style: _barLabel, baseline: 11),
                   Positioned(
                     left: 16,
+                    right: 40,
                     top: 3,
-                    width: 170,
                     height: 8,
                     child: _RatingBar(share: total == 0 ? 0 : count / total),
                   ),
@@ -655,12 +669,12 @@ class _Bio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (expanded) return FText(text, style: AppText.body);
-    // 322 instead of the frame's 342: the generator breaks lines with estimated glyph widths,
-    // real glyphs need the narrower box to break on the same words.
-    return Align(
-      alignment: Alignment.topLeft,
+    // 14 px narrower than the column (328 of the frame's 342): the generator breaks lines with
+    // estimated glyph widths, real glyphs need the narrower box to break on the same words.
+    return Padding(
+      padding: const EdgeInsets.only(right: 14),
       child: SizedBox(
-        width: 328,
+        width: double.infinity,
         child: LayoutBuilder(
           builder: (context, c) {
             final tp = TextPainter(
@@ -850,12 +864,9 @@ class _Bar extends StatelessWidget {
     final p = profile;
     final unavailable = p != null && p.status != HostStatus.online;
     final retryLabel = this.retryLabel;
+    // The buttons sit on the page, no band behind them; the profile scrolls on under them.
     final bar = Container(
       height: 122,
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(AppColors.white.withValues(alpha: 0.55), AppColors.cream.withValues(alpha: 0.7)),
-        border: const Border(top: BorderSide(color: AppColors.white)),
-      ),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       alignment: Alignment.topCenter,
       child: _withRetry(
@@ -891,14 +902,26 @@ class _Bar extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          height: 28,
-          color: AppColors.cream.withValues(alpha: 0.9),
-          alignment: Alignment.topCenter,
-          child: LineText(
-            p.status == HostStatus.busy ? l.hostsBusyNow(p.name) : l.hostsOfflineNow,
-            style: AppText.caption,
-            baseline: 18,
+        // The note sits on a small frosted pill: the profile scrolls on under the bar, so bare
+        // text would land on the reviews.
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Center(
+            child: SizedBox(
+              height: 24,
+              child: Glass(
+                radius: 12,
+                shadow: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: LineText(
+                    p.status == HostStatus.busy ? l.hostsBusyNow(p.name) : l.hostsOfflineNow,
+                    style: AppText.caption,
+                    baseline: 14,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
         bar,

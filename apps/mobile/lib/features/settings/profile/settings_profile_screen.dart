@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/session/session_routes.dart';
 import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/legal/data/legal_models.dart';
 import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
@@ -36,7 +36,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
   bool _idCopied = false;
   final _loggingOut = ValueNotifier<bool>(false);
 
-  bool get _host => ref.read(sessionProvider)?.role == UserRole.host;
+  bool get _host => isApprovedHostOrNull(ref.read(sessionProvider));
 
   @override
   void dispose() {
@@ -131,7 +131,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final host = ref.watch(sessionProvider)?.role == UserRole.host;
+    final host = isApprovedHostOrNull(ref.watch(sessionProvider));
     final features = ref.watch(remoteConfigProvider).value?.features;
     final state = ref.watch(settingsProfileControllerProvider);
     final avatarUrl = switch (state) {

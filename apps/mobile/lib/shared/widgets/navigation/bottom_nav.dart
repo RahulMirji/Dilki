@@ -22,9 +22,9 @@ class BottomNavItem {
 
 /// The floating frosted tab bar of the frames (`_bar()` in the design generator).
 ///
-/// Laid out at the bottom of its parent: a 56 px Cream fade above the bar, then the pill
-/// (16 px side margins, 68 high, radius 34: Cream 60% under White 80% glass with `sh-card`)
-/// whose bottom sits 8 px inside the bottom safe area. Each tab: the active tab's Blue Tint
+/// An island over the app background: the pill (16 px side margins, 68 high, radius 34:
+/// Cream 60% under White 80% glass with `sh-card`) whose bottom sits 8 px inside the bottom
+/// safe area. Nothing is painted around it, so the screen's content scrolls under it. Each tab: the active tab's Blue Tint
 /// pill (`min(cell - 8, 72)` x 56, radius 22), the 24 px icon 12 px from the top and the
 /// 12/600 label (11/600 with five tabs) on the baseline 53, Blue when active, else Tertiary.
 class FrnduBottomNav extends StatefulWidget {
@@ -38,7 +38,6 @@ class FrnduBottomNav extends StatefulWidget {
   final int? pressed;
 
   static const barHeight = 68.0;
-  static const fadeHeight = 56.0;
 
   /// The bar's bottom edge above the screen's bottom for a bottom safe area [inset].
   static double bottomGap(double inset) => math.max(inset - 8, 12);
@@ -58,41 +57,30 @@ class _FrnduBottomNavState extends State<FrnduBottomNav> {
     final gap = FrnduBottomNav.bottomGap(MediaQuery.paddingOf(context).bottom);
     final n = widget.items.length;
     final labelStyle = FStyle(size: n > 4 ? 11 : 12, weight: FontWeight.w600, lineHeight: 16);
-    return SizedBox(
-      height: FrnduBottomNav.fadeHeight + FrnduBottomNav.barHeight + gap,
-      child: Stack(
-        children: [
-          // Cream fade under the floating bar (g-fade), from 56 px above the bar to the bottom.
-          const Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: _FadePainter())),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: gap,
-            height: FrnduBottomNav.barHeight,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: const _BarPainter(),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < n; i++)
-                      Expanded(
-                        child: _Tab(
-                          item: widget.items[i],
-                          active: i == widget.active,
-                          pressed: widget.pressed == i || _down == i,
-                          labelStyle: labelStyle,
-                          onDown: (down) => setState(() => _down = down ? i : null),
-                          onTap: () => widget.onTap(i),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, gap),
+      child: SizedBox(
+        height: FrnduBottomNav.barHeight,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: const _BarPainter(),
+            child: Row(
+              children: [
+                for (var i = 0; i < n; i++)
+                  Expanded(
+                    child: _Tab(
+                      item: widget.items[i],
+                      active: i == widget.active,
+                      pressed: widget.pressed == i || _down == i,
+                      labelStyle: labelStyle,
+                      onDown: (down) => setState(() => _down = down ? i : null),
+                      onTap: () => widget.onTap(i),
+                    ),
+                  ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -209,19 +197,6 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
-}
-
-class _FadePainter extends CustomPainter {
-  const _FadePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..shader = AppGradients.fade.shader(rect));
-  }
-
-  @override
-  bool shouldRepaint(_FadePainter oldDelegate) => false;
 }
 
 class _BarPainter extends CustomPainter {

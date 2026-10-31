@@ -85,59 +85,68 @@ class PayoutSetupView extends StatelessWidget {
       ),
       _ => null,
     };
+    // The content runs on behind the action to the bottom edge; its end scrolls 24 px above it
+    // (the 56 px button and the area's 16 px under it, above the home indicator).
+    final endRoom = action == null ? mq.padding.bottom : 56 + ActionArea.bottomGap + mq.padding.bottom;
     return FrnduBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          SizedBox(height: mq.padding.top),
-          FrnduTopBar(
-            leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-            title: l.payoutSetupTitle,
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!deviceOnline) ...[
-                    PersistentBanner(message: l.payoutSetupOffline, variant: BannerVariant.offline),
-                    const SizedBox(height: 16),
-                  ],
-                  ...switch (body) {
-                    PayoutSetupBody.loading => [_Loading(label: l.payoutSetupLoading)],
-                    PayoutSetupBody.failed => [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 120),
-                        child: EmptyState(
-                          glyph: LucideGlyph.cloudOff,
-                          title: l.payoutSetupFailedTitle,
-                          body: l.payoutSetupFailedBody,
-                          actionGap: 14,
-                          actions: [
-                            Center(
-                              child: SizedBox(
-                                width: 196,
-                                child: FrnduButton(
-                                  label: l.payoutSetupRetry,
-                                  kind: FrnduButtonKind.secondary,
-                                  onPressed: onRetry,
+          Positioned.fill(
+            top: mq.padding.top + FrnduTopBar.height,
+            child: ClipRect(
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + endRoom),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!deviceOnline) ...[
+                      PersistentBanner(message: l.payoutSetupOffline, variant: BannerVariant.offline),
+                      const SizedBox(height: 16),
+                    ],
+                    ...switch (body) {
+                      PayoutSetupBody.loading => [_Loading(label: l.payoutSetupLoading)],
+                      PayoutSetupBody.failed => [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 120),
+                          child: EmptyState(
+                            glyph: LucideGlyph.cloudOff,
+                            title: l.payoutSetupFailedTitle,
+                            body: l.payoutSetupFailedBody,
+                            actionGap: 14,
+                            actions: [
+                              Center(
+                                child: SizedBox(
+                                  width: 196,
+                                  child: FrnduButton(
+                                    label: l.payoutSetupRetry,
+                                    kind: FrnduButtonKind.secondary,
+                                    onPressed: onRetry,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                    PayoutSetupBody.list => _list(context, l),
-                    PayoutSetupBody.form => _form(l),
-                  },
-                ],
+                      ],
+                      PayoutSetupBody.list => _list(context, l),
+                      PayoutSetupBody.form => _form(l),
+                    },
+                  ],
+                ),
               ),
             ),
           ),
-          if (action != null) ActionArea(cover: AppColors.cream, children: [action]),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: mq.padding.top,
+            child: FrnduTopBar(
+              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+              title: l.payoutSetupTitle,
+            ),
+          ),
+          if (action != null) Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: [action])),
         ],
       ),
     );

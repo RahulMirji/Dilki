@@ -178,97 +178,115 @@ class VideoView extends StatelessWidget {
         ),
       ),
     );
+    final actionArea = ActionArea(children: _actions(l));
     final page = FrnduBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          SizedBox(height: top),
-          FrnduTopBar(
-            leading: showBack ? TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back) : null,
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 8),
-                  FText(l.verifyVideoTitle, style: AppText.h3, align: TextAlign.center),
-                  if (withScript)
-                    const SizedBox(height: 12)
-                  else ...[
-                    const SizedBox(height: 8),
-                    FText(l.verifyVideoSubtitle, style: AppText.body, align: TextAlign.center),
-                    const SizedBox(height: 16),
-                  ],
-                  Center(child: finder),
-                  // Timer: 14/600 on the baseline 25 px under the viewfinder box.
-                  SizedBox(
-                    height: 20 + 11,
-                    child: Stack(
-                      clipBehavior: Clip.none,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: top),
+              FrnduTopBar(
+                leading: showBack
+                    ? TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back)
+                    : null,
+              ),
+              // The content runs to the bottom of the screen behind the actions and ends 24 px
+              // above them.
+              Expanded(
+                child: ClipRect(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: EdgeInsets.only(
+                      bottom: _actionsHeight + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (recording)
-                          const Positioned(
-                            left: 0,
-                            right: 30 * 2,
-                            top: 15,
-                            child: Center(
-                              child: SizedBox.square(
-                                dimension: 10,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
+                        const SizedBox(height: 8),
+                        FText(l.verifyVideoTitle, style: AppText.h3, align: TextAlign.center),
+                        if (withScript)
+                          const SizedBox(height: 12)
+                        else ...[
+                          const SizedBox(height: 8),
+                          FText(l.verifyVideoSubtitle, style: AppText.body, align: TextAlign.center),
+                          const SizedBox(height: 16),
+                        ],
+                        Center(child: finder),
+                        // Timer: 14/600 on the baseline 25 px under the viewfinder box.
+                        SizedBox(
+                          height: 20 + 11,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              if (recording)
+                                const Positioned(
+                                  left: 0,
+                                  right: 30 * 2,
+                                  top: 15,
+                                  child: Center(
+                                    child: SizedBox.square(
+                                      dimension: 10,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
+                                      ),
+                                    ),
+                                  ),
                                 ),
+                              if (left != null)
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  top: 25 - timerStyle.baselineInLine,
+                                  child: FText(_clock(left), style: timerStyle, align: TextAlign.center),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (withScript) ...[
+                          const SizedBox(height: 12),
+                          if (banner != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
+                              child: _Banner(banner!),
+                            )
+                          else if (stepsSeconds != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
+                              child: ScriptSteps(seconds: stepsSeconds!),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: ScriptCard(sentences: script.sentences, current: script.current),
+                          ),
+                        ] else ...[
+                          const SizedBox(height: 23),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 66),
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: banner != null
+                                    ? _Banner(banner!)
+                                    : prompt != null
+                                    ? _PromptBar(prompt!)
+                                    : const SizedBox.shrink(),
                               ),
                             ),
                           ),
-                        if (left != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: 25 - timerStyle.baselineInLine,
-                            child: FText(_clock(left), style: timerStyle, align: TextAlign.center),
-                          ),
+                          if (checks != null) ...[const SizedBox(height: 16), _Checks(failing: checks!.failing)],
+                        ],
+                        const SizedBox(height: 24),
                       ],
                     ),
                   ),
-                  if (withScript) ...[
-                    const SizedBox(height: 12),
-                    if (banner != null)
-                      Padding(padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12), child: _Banner(banner!))
-                    else if (stepsSeconds != null)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
-                        child: ScriptSteps(seconds: stepsSeconds!),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: ScriptCard(sentences: script.sentences, current: script.current),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 23),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 66),
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: banner != null
-                              ? _Banner(banner!)
-                              : prompt != null
-                              ? _PromptBar(prompt!)
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                    if (checks != null) ...[const SizedBox(height: 16), _Checks(failing: checks!.failing)],
-                  ],
-                  const SizedBox(height: 24),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-          ActionArea(children: _actions(l)),
+          Positioned(left: 0, right: 0, bottom: 0, child: actionArea),
         ],
       ),
     );
@@ -305,6 +323,13 @@ class VideoView extends StatelessWidget {
       ],
     );
   }
+
+  /// Height of the action area's children (`_actions`): buttons 56, progress 36, gaps 12.
+  double get _actionsHeight => switch (actions) {
+    VideoActionsReview() => 56 + ActionArea.gap + 56,
+    VideoActionsProgress() => 20 + 8 + 8,
+    VideoActionsStart() || VideoActionsCancel() || VideoActionsTryAgain() => 56,
+  };
 
   List<Widget> _actions(AppLocalizations l) => switch (actions) {
     VideoActionsStart(:final enabled) => [FrnduButton(label: l.verifyVideoStart, onPressed: enabled ? onStart : null)],

@@ -89,9 +89,17 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final s = ref.watch(videoControllerProvider);
+    final state = ref.watch(videoControllerProvider);
+    // A sheet reopened from Ready keeps that page (camera, script) behind it.
+    final s = switch (state) {
+      VideoChoosingLanguage(:final languages, :final previous?) => VideoReady(
+        challenge: previous,
+        languages: languages,
+      ),
+      _ => state,
+    };
     final online = isOnline(ref);
-    final camera = ref.read(videoCameraProvider);
+    final camera = ref.watch(videoCameraProvider);
 
     final Widget? preview = switch (s) {
       VideoReady() || VideoCountdown() || VideoRecording() => camera.buildPreview(),
@@ -156,7 +164,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       VideoRecording(:final challenge, :final languages) => (_languageOf(languages, challenge.language), false),
       _ => (null, false),
     };
-    final VideoLanguageSheet? sheet = switch (s) {
+    final VideoLanguageSheet? sheet = switch (state) {
       VideoChoosingLanguage(:final languages, :final selected, :final previous) => VideoLanguageSheet(
         languages: languages.options,
         selected: selected,
@@ -167,7 +175,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       _ => null,
     };
 
-    final reopened = s is VideoChoosingLanguage && s.previous != null;
+    final reopened = state is VideoChoosingLanguage && state.previous != null;
     return PopScope(
       canPop: !reopened,
       onPopInvokedWithResult: (didPop, _) {

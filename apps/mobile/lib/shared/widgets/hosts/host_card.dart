@@ -16,6 +16,10 @@ enum HostCardMode { video, voice }
 /// inset 6 with radius 20 and a soft White halo, [StatusBadge] and flag on the photo, name,
 /// languages, then rating | mode + rate and a round chevron.
 ///
+/// [width] is the frame's 165 in a carousel; a grid passes its column width. Wider, the photo,
+/// the name and the chevron follow the right edge; narrower, the 165 px card is scaled down
+/// so the rate row never runs into the chevron.
+///
 /// Every value comes from the API; [photo] null draws the missing-photo plate.
 class HostCard extends StatelessWidget {
   const HostCard({
@@ -29,6 +33,7 @@ class HostCard extends StatelessWidget {
     required this.mode,
     required this.rate,
     required this.onTap,
+    this.width = HostCard.designWidth,
   });
 
   final String name;
@@ -42,8 +47,9 @@ class HostCard extends StatelessWidget {
   final HostCardMode mode;
   final int rate;
   final VoidCallback? onTap;
+  final double width;
 
-  static const width = 165.0;
+  static const designWidth = 165.0;
   static const height = 240.0;
 
   static const _caption = FStyle(size: 12, weight: FontWeight.w500, lineHeight: 18);
@@ -64,126 +70,124 @@ class HostCard extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: CustomPaint(
-            painter: const GlassPainter(radius: 24),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Positioned(left: 6, top: 6, width: 153, height: 150, child: CustomPaint(painter: _HaloPainter())),
-                Positioned(
-                  left: 6,
-                  top: 6,
-                  width: 153,
-                  height: 150,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: photo == null
-                        ? const ColoredBox(
-                            color: AppColors.blueTint,
-                            child: Center(child: LucideIcon(LucideGlyph.user, size: 40, color: AppColors.blue)),
-                          )
-                        : ColoredBox(
-                            color: AppColors.blueTint,
-                            child: Image(
-                              image: photo!,
-                              fit: BoxFit.cover,
-                              alignment: Alignment.topCenter,
-                              gaplessPlayback: true,
-                              errorBuilder: (_, _, _) =>
-                                  const Center(child: LucideIcon(LucideGlyph.user, size: 40, color: AppColors.blue)),
-                            ),
-                          ),
-                  ),
-                ),
-                Positioned(left: 14, top: 14, child: StatusBadge(presence: presence)),
-                if (countryCode != null) Positioned(right: 14, top: 18, child: CountryFlagBox(isoCode: countryCode)),
-                Positioned(
-                  left: 12,
-                  top: 156,
-                  width: 141,
-                  child: BaselineBox(
-                    baseline: 24,
-                    style: _name,
-                    child: FText(
-                      name,
-                      style: _name,
-                      color: AppColors.navy,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  top: 156,
-                  width: 141,
-                  child: BaselineBox(
-                    baseline: 42,
-                    style: _caption,
-                    child: FText(
-                      langs,
-                      style: _caption,
-                      color: AppColors.slate,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-                const Positioned(left: 12, top: 210, child: _FilledStar()),
-                Positioned(
-                  left: 32,
-                  top: 210,
-                  child: BaselineBox(
-                    baseline: 13,
-                    style: _captionStrong,
-                    child: FText(rating, style: _captionStrong, color: AppColors.navy, maxLines: 1),
-                  ),
-                ),
-                const Positioned(left: 58, top: 212, width: 1, height: 12, child: ColoredBox(color: AppColors.border)),
-                Positioned(
-                  left: 66,
-                  top: 210,
-                  child: LucideIcon(
-                    mode == HostCardMode.video ? LucideGlyph.video : LucideGlyph.phone,
-                    size: 16,
-                    color: AppColors.slate,
-                  ),
-                ),
-                const Positioned(
-                  left: 86,
-                  top: 210,
-                  child: LucideIcon(LucideGlyph.gem, size: 14, color: AppColors.blue),
-                ),
-                Positioned(
-                  left: 103,
-                  top: 210,
-                  child: BaselineBox(
-                    baseline: 13,
-                    style: _captionStrong,
-                    child: FText('$rate', style: _captionStrong, color: AppColors.navy, maxLines: 1),
-                  ),
-                ),
-                const Positioned(
-                  left: width - 42,
-                  top: 202,
-                  child: SizedBox.square(
-                    dimension: 32,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
-                      child: Center(child: LucideIcon(LucideGlyph.chevronRight, size: 18, color: AppColors.blue)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        child: width < designWidth
+            ? SizedBox(
+                width: width,
+                height: height * width / designWidth,
+                child: FittedBox(child: _card(designWidth, langs)),
+              )
+            : _card(width, langs),
       ),
     );
   }
+
+  Widget _card(double width, String langs) => SizedBox(
+    width: width,
+    height: height,
+    child: CustomPaint(
+      painter: const GlassPainter(radius: 24),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Positioned(left: 6, right: 6, top: 6, height: 150, child: CustomPaint(painter: _HaloPainter())),
+          Positioned(
+            left: 6,
+            right: 6,
+            top: 6,
+            height: 150,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: photo == null
+                  ? const ColoredBox(
+                      color: AppColors.blueTint,
+                      child: Center(child: LucideIcon(LucideGlyph.user, size: 40, color: AppColors.blue)),
+                    )
+                  : ColoredBox(
+                      color: AppColors.blueTint,
+                      child: Image(
+                        image: photo!,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) =>
+                            const Center(child: LucideIcon(LucideGlyph.user, size: 40, color: AppColors.blue)),
+                      ),
+                    ),
+            ),
+          ),
+          Positioned(left: 14, top: 14, child: StatusBadge(presence: presence)),
+          if (countryCode != null) Positioned(right: 14, top: 18, child: CountryFlagBox(isoCode: countryCode)),
+          Positioned(
+            left: 12,
+            right: 12,
+            top: 156,
+            child: BaselineBox(
+              baseline: 24,
+              style: _name,
+              child: FText(name, style: _name, color: AppColors.navy, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            top: 156,
+            child: BaselineBox(
+              baseline: 42,
+              style: _caption,
+              child: FText(
+                langs,
+                style: _caption,
+                color: AppColors.slate,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          const Positioned(left: 12, top: 210, child: _FilledStar()),
+          Positioned(
+            left: 32,
+            top: 210,
+            child: BaselineBox(
+              baseline: 13,
+              style: _captionStrong,
+              child: FText(rating, style: _captionStrong, color: AppColors.navy, maxLines: 1),
+            ),
+          ),
+          const Positioned(left: 58, top: 212, width: 1, height: 12, child: ColoredBox(color: AppColors.border)),
+          Positioned(
+            left: 66,
+            top: 210,
+            child: LucideIcon(
+              mode == HostCardMode.video ? LucideGlyph.video : LucideGlyph.phone,
+              size: 16,
+              color: AppColors.slate,
+            ),
+          ),
+          const Positioned(left: 86, top: 210, child: LucideIcon(LucideGlyph.gem, size: 14, color: AppColors.blue)),
+          Positioned(
+            left: 103,
+            top: 210,
+            child: BaselineBox(
+              baseline: 13,
+              style: _captionStrong,
+              child: FText('$rate', style: _captionStrong, color: AppColors.navy, maxLines: 1),
+            ),
+          ),
+          const Positioned(
+            right: 10,
+            top: 202,
+            child: SizedBox.square(
+              dimension: 32,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
+                child: Center(child: LucideIcon(LucideGlyph.chevronRight, size: 18, color: AppColors.blue)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The soft White halo behind the photo (White 60%, `blur-md`).

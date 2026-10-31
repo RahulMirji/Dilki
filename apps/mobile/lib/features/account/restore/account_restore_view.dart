@@ -13,6 +13,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
@@ -85,23 +86,35 @@ class AccountRestoreView extends StatelessWidget {
                   ? PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline)
                   : PersistentBanner(message: l.genericError, variant: BannerVariant.error),
             ),
+          // The content runs on behind the actions to the bottom edge, ending 24 px above them.
           Expanded(
-            child: d == null
-                ? (loading ? const Center(child: FrnduSpinner(color: AppColors.blue)) : const SizedBox.shrink())
-                : SingleChildScrollView(
-                    controller: scrollController,
-                    physics: const ClampingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, endSpace),
-                    child: _Content(deletion: d, limitReached: limitReached),
+            child: UnderActionArea(
+              gap: 24,
+              actions: ActionArea(
+                children: [
+                  FrnduButton(label: l.restoreButton, onPressed: onRestore, loading: restoring),
+                  FrnduButton(
+                    label: l.restoreContinueDeletion,
+                    kind: FrnduButtonKind.ghost,
+                    onPressed: onContinueDeletion,
                   ),
-          ),
-          const SizedBox(height: 24),
-          ActionArea(
-            children: [
-              FrnduButton(label: l.restoreButton, onPressed: onRestore, loading: restoring),
-              FrnduButton(label: l.restoreContinueDeletion, kind: FrnduButtonKind.ghost, onPressed: onContinueDeletion),
-              if (onContactSupport != null) LinkRow(label: l.restoreContactSupport, onTap: onContactSupport),
-            ],
+                  if (onContactSupport != null) LinkRow(label: l.restoreContactSupport, onTap: onContactSupport),
+                ],
+              ),
+              builder: (context, endPadding) => d == null
+                  ? Padding(
+                      padding: EdgeInsets.only(bottom: endPadding),
+                      child: loading
+                          ? const Center(child: FrnduSpinner(color: AppColors.blue))
+                          : const SizedBox.shrink(),
+                    )
+                  : SingleChildScrollView(
+                      controller: scrollController,
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(24, 24, 24, endSpace + endPadding),
+                      child: _Content(deletion: d, limitReached: limitReached),
+                    ),
+            ),
           ),
         ],
       ),

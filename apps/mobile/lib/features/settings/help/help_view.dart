@@ -65,18 +65,23 @@ class HelpView extends StatelessWidget {
     final body = state.body;
     final toast = this.toast;
     final contact = onContact;
-    // The frames clip the content 16 px above the Contact Support button (`page(bottom=top - 16)`).
     final buttonTop = insets.bottom + ActionArea.bottomGap + 56;
     return FrnduBackground(
       child: Stack(
         children: [
           Positioned.fill(
             top: _contentTop,
-            bottom: contact == null ? 0 : buttonTop + 16,
+            // The content runs on behind Contact Support to the bottom edge; scrolled to its end
+            // it stops 24 px + 16 px above the button.
             child: ClipRect(
               child: SingleChildScrollView(
                 // The frames start the content at 115 (12 under the top bar).
-                padding: EdgeInsets.fromLTRB(24, 115 - _contentTop, 24, 24 + (contact == null ? insets.bottom : 0)),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  115 - _contentTop,
+                  24,
+                  24 + (contact == null ? insets.bottom : buttonTop + 16),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -107,7 +112,6 @@ class HelpView extends StatelessWidget {
               right: 0,
               bottom: 0,
               child: ActionArea(
-                cover: AppColors.cream,
                 children: [FrnduButton(label: l.helpContact, kind: FrnduButtonKind.secondary, onPressed: contact)],
               ),
             ),
@@ -347,8 +351,13 @@ class _Accordion extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(
                   children: [
-                    SizedBox(width: 290, child: FText(article.question, style: AppText.bodyMedium)),
-                    const Spacer(),
+                    // The question wraps 52 px short of the row's end (290 of 342 in the frame).
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 32),
+                        child: FText(article.question, style: AppText.bodyMedium),
+                      ),
+                    ),
                     LucideIcon(
                       open ? LucideGlyph.chevronUp : LucideGlyph.chevronDown,
                       size: 20,

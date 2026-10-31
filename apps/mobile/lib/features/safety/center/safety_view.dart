@@ -13,6 +13,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
@@ -57,9 +58,11 @@ class SafetyView extends StatelessWidget {
       (LucideGlyph.eyeOff, l.safetyProtectContactTitle, l.safetyProtectContactBody),
       (LucideGlyph.shield, l.safetyProtectModeratedTitle, l.safetyProtectModeratedBody),
     ];
-    final content = SingleChildScrollView(
+    // The content runs on behind the action area to the bottom edge; scrolled to its end it
+    // stops 24 px (its end padding) + 16 px above the button.
+    Widget content(double endPadding) => SingleChildScrollView(
       controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+      padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + endPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -104,14 +107,21 @@ class SafetyView extends StatelessWidget {
             title: l.safetyTitle,
             leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
           ),
-          Expanded(child: ClipRect(child: content)),
-          // The content ends 16 px above the action area.
-          const SizedBox(height: 16),
-          ActionArea(
-            cover: AppColors.cream,
-            children: [
-              FrnduButton(label: l.safetyReportEmergency, kind: FrnduButtonKind.destructive, onPressed: onEmergency),
-            ],
+          Expanded(
+            child: ClipRect(
+              child: UnderActionArea(
+                actions: ActionArea(
+                  children: [
+                    FrnduButton(
+                      label: l.safetyReportEmergency,
+                      kind: FrnduButtonKind.destructive,
+                      onPressed: onEmergency,
+                    ),
+                  ],
+                ),
+                builder: (context, endPadding) => content(endPadding),
+              ),
+            ),
           ),
         ],
       ),

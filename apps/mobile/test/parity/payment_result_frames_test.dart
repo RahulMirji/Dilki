@@ -228,7 +228,7 @@ void main() {
         children: [
           const Positioned.fill(child: ColoredBox(color: AppColors.navy)),
           Positioned.fill(child: ColoredBox(color: AppColors.scrim)),
-          Positioned(left: 0, top: 544, width: 390, height: 300, child: compactWidget),
+          Positioned(left: 0, right: 0, bottom: 0, height: 300, child: compactWidget),
         ],
       );
     }

@@ -109,8 +109,9 @@ class ChatHeader extends StatelessWidget {
               ),
             ),
             if (calls) ...[
+              // The call buttons keep their distance from the right edge (x 234 and 282 of 390).
               Positioned(
-                left: 234,
+                right: 108,
                 top: 4,
                 child: TopBarButton(
                   glyph: LucideGlyph.phone,
@@ -121,7 +122,7 @@ class ChatHeader extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: 282,
+                right: 60,
                 top: 4,
                 child: TopBarButton(
                   glyph: LucideGlyph.video,
@@ -419,9 +420,9 @@ class LowBalanceCard extends StatelessWidget {
 /// How the composer looks.
 enum ComposerMode { enabled, disabled, pending, blocked }
 
-/// `composer()`: Cream 75% under White 55% with a White line on top, from 16 px above the
-/// input to the bottom of the screen. The input (48 high, radius 24) and the send circle, or
-/// a note instead of them (a pending request; a block with its Unblock link).
+/// `composer()`: the input (48 high, radius 24) and the send circle 16 px under the area's
+/// top, or a note instead of them (a pending request; a block with its Unblock link), on the
+/// app background.
 class Composer extends StatelessWidget {
   const Composer({
     super.key,
@@ -444,11 +445,26 @@ class Composer extends StatelessWidget {
 
   static const _input = 48.0;
 
+  /// The note variants keep the area as tall as the input variant (16 + 48 + 8).
+  static const _noteHeight = 72.0;
+
+  /// The space under the input: 16 px above the keyboard, else 8 px into the bottom safe area.
+  static double _bottom(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return keyboard > 0 ? keyboard + 16 : MediaQuery.paddingOf(context).bottom + 8;
+  }
+
+  /// The height the composer takes at the bottom of the screen in [mode] (with the keyboard
+  /// when it is open): the thread behind it keeps this much room at its end.
+  static double heightOf(BuildContext context, ComposerMode mode) => switch (mode) {
+    ComposerMode.pending || ComposerMode.blocked => _noteHeight + MediaQuery.paddingOf(context).bottom,
+    _ => 16 + _input + _bottom(context),
+  };
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final bottom = keyboard > 0 ? keyboard + 16 : MediaQuery.paddingOf(context).bottom + 8;
+    final bottom = _bottom(context);
     final Widget content = switch (mode) {
       ComposerMode.pending => Padding(
         padding: const EdgeInsets.fromLTRB(35, 30, 35, 0),
@@ -521,35 +537,21 @@ class Composer extends StatelessWidget {
       ),
     };
     final inset = MediaQuery.paddingOf(context).bottom;
-    return CustomPaint(
-      painter: const _BandPainter(),
-      child: Padding(
-        padding: switch (mode) {
-          ComposerMode.pending || ComposerMode.blocked => EdgeInsets.only(bottom: inset),
-          _ => EdgeInsets.only(top: 16, bottom: bottom),
-        },
-        // The note variants keep the band as tall as the input variant (16 + 48 + 8).
-        child: mode == ComposerMode.pending || mode == ComposerMode.blocked
-            ? ConstrainedBox(constraints: const BoxConstraints(minHeight: 72), child: content)
-            : content,
-      ),
+    // The composer sits on the app background with nothing painted behind it; the thread runs
+    // on behind it to the bottom edge.
+    return Padding(
+      padding: switch (mode) {
+        ComposerMode.pending || ComposerMode.blocked => EdgeInsets.only(bottom: inset),
+        _ => EdgeInsets.only(top: 16, bottom: bottom),
+      },
+      child: mode == ComposerMode.pending || mode == ComposerMode.blocked
+          ? ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _noteHeight),
+              child: content,
+            )
+          : content,
     );
   }
-}
-
-class _BandPainter extends CustomPainter {
-  const _BandPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(0, 0, size.width, size.height + 200);
-    canvas.drawRect(rect, Paint()..color = AppColors.cream.withValues(alpha: 0.75));
-    canvas.drawRect(rect, Paint()..color = AppColors.white.withValues(alpha: 0.55));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 1), Paint()..color = AppColors.white);
-  }
-
-  @override
-  bool shouldRepaint(_BandPainter oldDelegate) => false;
 }
 
 /// `input_box(h=48)`: frosted with the `sh-card` shadow while empty and idle, a 2 px Blue rim

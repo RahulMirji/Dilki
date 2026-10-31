@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/core/session/session_routes.dart';
 import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/chat/data/chat_models.dart';
 import 'package:frndu_mobile/features/chat/list/chat_list_controller.dart';
@@ -36,7 +36,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   final _scroll = ScrollController();
-  late final bool _host = ref.read(sessionProvider)?.role == UserRole.host;
+  late final bool _host = isApprovedHostOrNull(ref.read(sessionProvider));
 
   ChatListController get _ctrl => ref.read(chatListControllerProvider(_host).notifier);
 

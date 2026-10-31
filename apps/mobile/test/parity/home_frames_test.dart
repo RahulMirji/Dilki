@@ -6,7 +6,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
 import 'package:frndu_mobile/features/home/data/feed_repository.dart';
 import 'package:frndu_mobile/features/home/home_view.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
@@ -108,29 +107,6 @@ Widget _home({HomeFeedUi? feed, String balance = '1,250', HomeNotice? notice, in
       scrollController: ScrollController(initialScrollOffset: scroll),
     );
 
-/// The app shell (00, worker p2a) draws the tab bar and its Cream fade over 13. The fade is
-/// drawn here so the Quick Match area composes as in the frames; the bar itself is masked
-/// ([_barMask]) because its goldens live with the shell.
-Widget _inShell(Widget screen) => Stack(
-  fit: StackFit.expand,
-  children: [
-    screen,
-    const Positioned(left: 0, right: 0, top: 694, height: 150, child: CustomPaint(painter: _ShellFade())),
-  ],
-);
-
-class _ShellFade extends CustomPainter {
-  const _ShellFade();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    canvas.drawRect(r, Paint()..shader = AppGradients.fade.shader(r));
-  }
-
-  @override
-  bool shouldRepaint(_ShellFade old) => false;
-}
-
 /// The bottom navigation bar of 00 (tested in the shell's goldens).
 const _barMask = Rect.fromLTWH(0, 744, 390, 100);
 
@@ -141,7 +117,7 @@ Future<void> _expect(WidgetTester t, String frame, Widget screen, {List<Rect> ma
 
 void main() {
   group('13 Home Feed', () {
-    Future<void> home(WidgetTester t, String state, Widget w) => _expect(t, '13_Home-Feed_$state', _inShell(w));
+    Future<void> home(WidgetTester t, String state, Widget w) => _expect(t, '13_Home-Feed_$state', w);
 
     testWidgets('Loading', (t) => home(t, 'Loading', _home()));
     testWidgets('Default', (t) => home(t, 'Default', _home(feed: _feed())));

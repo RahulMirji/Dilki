@@ -100,9 +100,10 @@ class HomeView extends StatelessWidget {
   /// The first load failed ([notice] is [HomeNotice.error]) and a pull down is trying again.
   final bool retrying;
 
-  /// Content top (under the header) and the space kept free under it for the tab bar.
+  /// Content top (under the header). The content runs to the bottom edge, under the floating
+  /// bar; the feed ends with room to scroll its last row above the bar and Quick Match.
   static const contentTop = 103.0;
-  static const contentBottomInset = 122.0;
+  static const contentBottomInset = 0.0;
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +179,8 @@ class _FeedBody extends StatelessWidget {
     FeedCategory.nearby => l.homeCategoryNearby,
   };
 
-  Widget _card(FeedHost h) => HostCard(
+  Widget _card(FeedHost h, {double width = HostCard.designWidth}) => HostCard(
+    width: width,
     name: h.name,
     photo: view.image(h.photoUrl),
     presence: h.presence,
@@ -292,15 +294,21 @@ class _FeedBody extends StatelessWidget {
               ),
             ),
           ),
+          // The two columns share the width (165 each at 390, as in the frame).
           for (var r = 0; r * 2 < feed.hosts.length; r++)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Row(
-                children: [
-                  _card(feed.hosts[r * 2]),
-                  const SizedBox(width: 12),
-                  if (r * 2 + 1 < feed.hosts.length) _card(feed.hosts[r * 2 + 1]),
-                ],
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final w = (c.maxWidth - 12) / 2;
+                  return Row(
+                    children: [
+                      _card(feed.hosts[r * 2], width: w),
+                      const SizedBox(width: 12),
+                      if (r * 2 + 1 < feed.hosts.length) _card(feed.hosts[r * 2 + 1], width: w),
+                    ],
+                  );
+                },
               ),
             ),
         ],
@@ -319,7 +327,7 @@ class _FeedBody extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: 88),
+        const SizedBox(height: 88 + 122),
       ],
     ];
     return _PullToRefresh(
@@ -533,10 +541,17 @@ class _EmptyHint extends StatelessWidget {
             ),
           ),
         ),
+        // 43 px right of the center (x 238 in the 390 frame).
         const Positioned(
-          left: 238,
+          left: 0,
+          right: 0,
           top: _cy - 52,
-          child: Sparks(color: AppColors.coral),
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.only(left: 2 * 43),
+              child: Sparks(color: AppColors.coral),
+            ),
+          ),
         ),
         Positioned(
           left: 45,
@@ -642,8 +657,8 @@ class _LoadingBody extends StatelessWidget {
   }
 }
 
-/// Quick Match (`quick_match_btn()`): the Cream fade, then the floating coral pill centered,
-/// with the three-dash marks on both sides. Laid out from the top of the fade (y - 40).
+/// Quick Match (`quick_match_btn()`): the floating coral pill centered, with the three-dash
+/// marks on both sides, straight on the app background. Laid out from y - 40.
 class _QuickMatch extends StatelessWidget {
   const _QuickMatch({required this.label, required this.onTap});
 
@@ -659,9 +674,6 @@ class _QuickMatch extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: _FadePainter())),
-          ),
           Positioned(
             left: 0,
             right: 0,
@@ -708,19 +720,6 @@ class _QuickMatch extends StatelessWidget {
       ),
     );
   }
-}
-
-class _FadePainter extends CustomPainter {
-  const _FadePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    canvas.drawRect(r, Paint()..shader = AppGradients.fade.shader(r));
-  }
-
-  @override
-  bool shouldRepaint(_FadePainter old) => false;
 }
 
 class _QuickMatchPainter extends CustomPainter {

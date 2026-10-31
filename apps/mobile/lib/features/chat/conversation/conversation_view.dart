@@ -72,7 +72,8 @@ class ConversationView extends StatelessWidget {
     final Widget body = switch (s) {
       ConvLoading() => Semantics(label: l.chatConvLoading, child: const _LoadingThread()),
       ConvFailed() => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 150, 24, 24),
+        // Mid-screen: a taller or shorter screen than the 844 frame moves it by half the difference.
+        padding: EdgeInsets.fromLTRB(24, 150 + (MediaQuery.sizeOf(context).height - 844) / 2, 24, 24),
         child: EmptyState(
           glyph: LucideGlyph.cloudOff,
           title: l.chatConvErrorTitle,
@@ -95,27 +96,27 @@ class ConversationView extends StatelessWidget {
         onRetry: onRetry,
         onNearTop: onNearTop,
         controller: scrollController,
+        endPadding: Composer.heightOf(context, _mode(r)),
       ),
     };
+    final composerHeight = ready == null ? 0.0 : Composer.heightOf(context, _mode(ready));
     return FrnduBackground(
       child: Stack(
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: top + ChatHeader.height),
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: ClipRect(child: body)),
-                    if (ready != null && ready.meta.state == ChatThreadState.open && ready.meta.balanceTooLow)
-                      Positioned(left: 24, right: 24, bottom: 16, child: LowBalanceCard(onRecharge: onRecharge)),
-                  ],
-                ),
-              ),
-              if (ready != null) _composer(l, ready),
-            ],
+          // The thread runs on behind the composer to the bottom edge (it is clipped only under
+          // the header); its end padding scrolls the newest message clear of the composer.
+          Positioned.fill(
+            top: top + ChatHeader.height,
+            child: ClipRect(child: body),
           ),
+          if (ready != null && ready.meta.state == ChatThreadState.open && ready.meta.balanceTooLow)
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: composerHeight + 16,
+              child: LowBalanceCard(onRecharge: onRecharge),
+            ),
+          if (ready != null) Positioned(left: 0, right: 0, bottom: 0, child: _composer(l, ready)),
           Positioned(
             left: 0,
             right: 0,
@@ -136,13 +137,19 @@ class ConversationView extends StatelessWidget {
     );
   }
 
+  static ComposerMode _mode(ConvReady r) => switch (r.meta.state) {
+    ChatThreadState.requestPending => ComposerMode.pending,
+    ChatThreadState.blocked => ComposerMode.blocked,
+    ChatThreadState.hostNotAccepting => ComposerMode.disabled,
+    ChatThreadState.open => r.canSend ? ComposerMode.enabled : ComposerMode.disabled,
+  };
+
   Widget _composer(AppLocalizations l, ConvReady r) {
-    final name = r.meta.peer.name;
-    final (mode, note) = switch (r.meta.state) {
-      ChatThreadState.requestPending => (ComposerMode.pending, l.chatConvPendingComposer(name)),
-      ChatThreadState.blocked => (ComposerMode.blocked, l.chatConvBlockedNote),
-      ChatThreadState.hostNotAccepting => (ComposerMode.disabled, null),
-      ChatThreadState.open => (r.canSend ? ComposerMode.enabled : ComposerMode.disabled, null),
+    final mode = _mode(r);
+    final note = switch (mode) {
+      ComposerMode.pending => l.chatConvPendingComposer(r.meta.peer.name),
+      ComposerMode.blocked => l.chatConvBlockedNote,
+      _ => null,
     };
     return Composer(
       mode: mode,
@@ -156,7 +163,7 @@ class ConversationView extends StatelessWidget {
 }
 
 /// The banners and the thread. The banners stay put; the thread scrolls under them, anchored
-/// to its newest message once it is longer than the screen.
+/// to its newest message once it is longer than the screen, and runs on behind the composer.
 class _Thread extends StatelessWidget {
   const _Thread({
     required this.state,
@@ -165,6 +172,7 @@ class _Thread extends StatelessWidget {
     required this.onRetry,
     required this.onNearTop,
     required this.controller,
+    required this.endPadding,
   });
 
   final ConvReady state;
@@ -173,6 +181,9 @@ class _Thread extends StatelessWidget {
   final ValueChanged<ChatMessage> onRetry;
   final VoidCallback onNearTop;
   final ScrollController? controller;
+
+  /// The composer's height: the thread's end stays 8 px above it.
+  final double endPadding;
 
   static const _pendingStyle = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 19, color: AppColors.slate);
 
@@ -238,7 +249,7 @@ class _Thread extends StatelessWidget {
                 controller: controller,
                 reverse: true,
                 shrinkWrap: true,
-                padding: EdgeInsets.only(top: listTop, bottom: 8),
+                padding: EdgeInsets.only(top: listTop, bottom: 8 + endPadding),
                 children: items.reversed.toList(),
               ),
             ),
@@ -271,7 +282,9 @@ class _Thread extends StatelessWidget {
         ..add(DayPill(label: l.chatConvToday))
         ..add(
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 189, 24, 0),
+            // Mid-screen on the frame (disc centre y 420 of 844): a taller or shorter screen moves
+            // it by half the difference.
+            padding: EdgeInsets.fromLTRB(24, 189 + (MediaQuery.sizeOf(context).height - 844) / 2, 24, 0),
             child: EmptyState(
               glyph: LucideGlyph.messageCircle,
               title: l.chatConvEmptyTitle(state.meta.peer.name),

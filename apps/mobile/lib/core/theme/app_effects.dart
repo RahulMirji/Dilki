@@ -96,13 +96,6 @@ abstract final class AppGradients {
 
   /// `g-coral`: coral buttons, Coral 84% to 100% diagonally.
   static final coral = SvgGradient(0, 0, 1, 1, [(0, AppColors.coral.withValues(alpha: 0.84)), (1, AppColors.coral)]);
-
-  /// `g-fade`: Cream fade under the floating tab bar.
-  static final fade = SvgGradient(0, 0, 0, 1, [
-    (0, AppColors.cream.withValues(alpha: 0)),
-    (0.55, AppColors.cream.withValues(alpha: 0.85)),
-    (1, AppColors.cream.withValues(alpha: 0.95)),
-  ]);
 }
 
 /// A rounded rect with SVG `rx`/`ry` semantics: each radius is clamped to half its side.

@@ -100,8 +100,8 @@ class InCallChatDrawer extends StatelessWidget {
   final ValueChanged<String> onSend;
   final VoidCallback onClose;
 
-  /// The drawer covers the lower half: the sheet top is 422 on the 844 frame.
-  static const double height = 844 - 422;
+  /// The drawer covers the lower half of the screen: the sheet top is 422 on the 844 frame.
+  static double heightOf(BuildContext context) => MediaQuery.sizeOf(context).height / 2;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +111,7 @@ class InCallChatDrawer extends StatelessWidget {
     final inset = bottom == 0 ? 34.0 : bottom;
     final composerBottom = inset + 8;
     return SizedBox(
-      height: height - 34 + inset,
+      height: heightOf(context) - 34 + inset,
       child: FrnduSheet(
         child: Stack(
           children: [

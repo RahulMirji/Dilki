@@ -629,6 +629,17 @@ try {
     await setState(main, { session: 'drop' });
     await assertDropped(main, 'GET', '/v1/auth/session', { token: 't' });
   });
+  await check('session=user after a sign-in -> the session it returned (a restart resumes onboarding); reset forgets it', async () => {
+    await resetMock(main);
+    await setState(main, { user_kind: 'new' });
+    const signIn = await call(main, 'POST', '/v1/auth/otp/verify', { body: { phone: PHONE, code: '123456' } });
+    assert.equal(signIn.status, 200, signIn.text);
+    const resumed = await call(main, 'GET', '/v1/auth/session', { token: 't' });
+    assert.deepEqual(resumed.json, signIn.json.session);
+    assert.equal(resumed.json.onboarding_step, 'GENDER');
+    await resetMock(main);
+    assert.deepEqual((await call(main, 'GET', '/v1/auth/session', { token: 't' })).json, session());
+  });
   await resetMock(main);
 
   // --------------------------------------------------------------- otp send
