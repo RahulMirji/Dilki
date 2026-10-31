@@ -53,8 +53,7 @@ class VideoCallView extends StatelessWidget {
     required this.onChat,
     required this.onFlip,
     required this.onAddDiamonds,
-    required this.onSwitchAudio,
-    required this.onKeepVideo,
+    required this.onDismissWeak,
     this.ending = false,
   });
 
@@ -91,8 +90,9 @@ class VideoCallView extends StatelessWidget {
   final VoidCallback onChat;
   final VoidCallback onFlip;
   final VoidCallback onAddDiamonds;
-  final VoidCallback onSwitchAudio;
-  final VoidCallback onKeepVideo;
+
+  /// Closes the weak-connection card; the call stays on video.
+  final VoidCallback onDismissWeak;
 
   static const _name = FStyle(size: 20, weight: FontWeight.w700, lineHeight: 26);
   static const _meta = FStyle(size: 13, weight: FontWeight.w600, lineHeight: 18);
@@ -195,7 +195,7 @@ class VideoCallView extends StatelessWidget {
             left: 24,
             right: 24,
             top: 330 + my,
-            child: _WeakCard(onSwitchAudio: onSwitchAudio, onKeepVideo: onKeepVideo),
+            child: _WeakCard(onDismiss: onDismissWeak),
           ),
         Positioned(
           left: 16,
@@ -474,13 +474,12 @@ class _FaceNotice extends StatelessWidget {
   }
 }
 
-/// The weak-connection card: frosted, radius 24, the H4 question and two buttons 14 px apart that
-/// share the card's width (140 px each on the 342 px frame card).
+/// The weak-connection card: frosted, radius 24, the H4 notice and one OK button. A video call
+/// stays on video: there is no switch to audio.
 class _WeakCard extends StatelessWidget {
-  const _WeakCard({required this.onSwitchAudio, required this.onKeepVideo});
+  const _WeakCard({required this.onDismiss});
 
-  final VoidCallback onSwitchAudio;
-  final VoidCallback onKeepVideo;
+  final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -496,17 +495,7 @@ class _WeakCard extends StatelessWidget {
             children: [
               Semantics(liveRegion: true, child: FText(l.inCallWeakTitle, style: AppText.h4)),
               const Spacer(),
-              Row(
-                children: [
-                  Expanded(
-                    child: FrnduButton(label: l.inCallSwitchAudio, onPressed: onSwitchAudio),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: FrnduButton(label: l.inCallKeepVideo, kind: FrnduButtonKind.ghost, onPressed: onKeepVideo),
-                  ),
-                ],
-              ),
+              FrnduButton(label: l.inCallWeakOk, kind: FrnduButtonKind.secondary, onPressed: onDismiss),
               const SizedBox(height: 16),
             ],
           ),

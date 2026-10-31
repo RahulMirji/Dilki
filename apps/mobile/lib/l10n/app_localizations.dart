@@ -1568,11 +1568,11 @@ abstract class AppLocalizations {
   /// **'Dashboard'**
   String get navDashboard;
 
-  /// 00 host bottom bar tab label (opens 25).
+  /// 00 host bottom bar tab label (opens 69).
   ///
   /// In en, this message translates to:
-  /// **'Calls'**
-  String get navCalls;
+  /// **'Leaderboard'**
+  String get navLeaderboard;
 
   /// 00 host bottom bar tab label (opens 32).
   ///
@@ -3038,12 +3038,6 @@ abstract class AppLocalizations {
   /// **'Accept'**
   String get callAccept;
 
-  /// 18 Incoming Call: picks up a video call with audio only.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio Only'**
-  String get callAudioOnly;
-
   /// 38 Moderation Overlay: title of the warning card over the call.
   ///
   /// In en, this message translates to:
@@ -3200,6 +3194,30 @@ abstract class AppLocalizations {
   /// **'Connection health'**
   String get dashHealthTitle;
 
+  /// 24 Host Dashboard: Connection health subtitle when every check passes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your devices are ready to go'**
+  String get dashHealthSubtitle;
+
+  /// 24 Host Dashboard: Connection health subtitle when a check fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix the items below to take calls'**
+  String get dashHealthSubtitleIssue;
+
+  /// 24 Host Dashboard: Connection health summary pill when every check passes.
+  ///
+  /// In en, this message translates to:
+  /// **'All systems ready'**
+  String get dashHealthAllReady;
+
+  /// 24 Host Dashboard: Connection health summary pill when a check fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get dashHealthAttention;
+
   /// 24 Host Dashboard: connection health item for the network.
   ///
   /// In en, this message translates to:
@@ -3254,10 +3272,10 @@ abstract class AppLocalizations {
   /// **'Earnings'**
   String get dashLinkEarnings;
 
-  /// 24 Host Dashboard: quick link to 26 Host Profile & Rates.
+  /// 24 Host Dashboard: quick link to 26 Host Profile.
   ///
   /// In en, this message translates to:
-  /// **'Profile & rates'**
+  /// **'Profile'**
   String get dashLinkProfile;
 
   /// 24 Host Dashboard: banner shown on the next open after the server set the host to Offline because of missed calls.
@@ -4739,20 +4757,14 @@ abstract class AppLocalizations {
   /// 19: weak connection card
   ///
   /// In en, this message translates to:
-  /// **'Your connection is weak. Switch to audio only?'**
+  /// **'Your connection is weak. Video may freeze for a moment.'**
   String get inCallWeakTitle;
 
-  /// 19: weak connection card
+  /// 19: closes the weak connection card (the call stays on video).
   ///
   /// In en, this message translates to:
-  /// **'Switch to audio'**
-  String get inCallSwitchAudio;
-
-  /// 19: weak connection card
-  ///
-  /// In en, this message translates to:
-  /// **'Keep video'**
-  String get inCallKeepVideo;
+  /// **'OK'**
+  String get inCallWeakOk;
 
   /// 19: screen recording banner
   ///
@@ -4939,60 +4951,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try another one.'**
   String get hostProfileCoverRejectedHint;
-
-  /// 26 Host Profile: title of the intro audio card.
-  ///
-  /// In en, this message translates to:
-  /// **'Intro audio'**
-  String get hostProfileIntroAudio;
-
-  /// 26 Host Profile: intro audio empty state title.
-  ///
-  /// In en, this message translates to:
-  /// **'Record a short hello'**
-  String get hostProfileRecordHello;
-
-  /// 26 Host Profile: intro audio empty state hint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to start recording'**
-  String get hostProfileRecordTap;
-
-  /// 26 Host Profile: elapsed time while the intro audio is recorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Recording… {time}'**
-  String hostProfileRecording(String time);
-
-  /// 26 Host Profile: voice call rate label.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice'**
-  String get hostProfileVoice;
-
-  /// 26 Host Profile: video call rate label.
-  ///
-  /// In en, this message translates to:
-  /// **'Video'**
-  String get hostProfileVideo;
-
-  /// 26 Host Profile: rate in diamonds per minute next to the rate label.
-  ///
-  /// In en, this message translates to:
-  /// **'{value}/min'**
-  String hostProfilePerMinute(String value);
-
-  /// 26 Host Profile: explains when a rate change takes effect.
-  ///
-  /// In en, this message translates to:
-  /// **'New rates apply to new calls. You can change them once an hour.'**
-  String get hostProfileRateNotice;
-
-  /// 26 Host Profile: rates are locked after a change.
-  ///
-  /// In en, this message translates to:
-  /// **'You can change your rate again in {minutes} min.'**
-  String hostProfileRateLocked(int minutes);
 
   /// 26 Host Profile: menu row that opens account settings.
   ///
@@ -8767,6 +8725,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Later'**
   String get spinCongratsLater;
+
+  /// 69 Host Leaderboard: tab root title.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboardTitle;
+
+  /// 69 Host Leaderboard: line under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Top earners today. Stay online to climb.'**
+  String get leaderboardSubtitle;
+
+  /// 69 Host Leaderboard: the first place of the podium, in the screen reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'1st place'**
+  String get leaderboardPlace1;
+
+  /// 69 Host Leaderboard: the second place of the podium, in the screen reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'2nd place'**
+  String get leaderboardPlace2;
+
+  /// 69 Host Leaderboard: the third place of the podium, in the screen reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'3rd place'**
+  String get leaderboardPlace3;
+
+  /// 69 Host Leaderboard: screen reader label of a podium place.
+  ///
+  /// In en, this message translates to:
+  /// **'{place}, {name}, {diamonds} diamonds'**
+  String leaderboardPodiumSemantics(String place, String name, String diamonds);
+
+  /// 69 Host Leaderboard: screen reader label of a row for ranks 4 to 10.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank {rank}, {name}, {diamonds} diamonds'**
+  String leaderboardRowSemantics(int rank, String name, String diamonds);
+
+  /// 69 Host Leaderboard: the host's own rank in the You row.
+  ///
+  /// In en, this message translates to:
+  /// **'#{rank}'**
+  String leaderboardRank(int rank);
+
+  /// 69 Host Leaderboard: name of the pinned row of the signed-in host.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get leaderboardYou;
+
+  /// 69 Host Leaderboard: You row, when the host is outside the top 10.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn {diamonds} more to reach #{rank}'**
+  String leaderboardNudge(String diamonds, int rank);
+
+  /// 69 Host Leaderboard: You row, before the host earns anything today.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn diamonds today to join the board.'**
+  String get leaderboardUnranked;
+
+  /// 69 Host Leaderboard: screen reader label of the You row.
+  ///
+  /// In en, this message translates to:
+  /// **'You, rank {rank}, {diamonds} diamonds today'**
+  String leaderboardYouSemantics(int rank, String diamonds);
+
+  /// 69 Host Leaderboard: screen reader label of the You row without a rank.
+  ///
+  /// In en, this message translates to:
+  /// **'You, not ranked yet, {diamonds} diamonds today'**
+  String leaderboardYouUnrankedSemantics(String diamonds);
+
+  /// 69 Host Leaderboard: screen reader label of the skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the leaderboard'**
+  String get leaderboardLoading;
+
+  /// 69 Host Leaderboard: empty state title (nobody has earned today).
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings yet today'**
+  String get leaderboardEmptyTitle;
+
+  /// 69 Host Leaderboard: empty state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Go online and be the first on the board.'**
+  String get leaderboardEmptyBody;
+
+  /// 69 Host Leaderboard: load error title.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the leaderboard'**
+  String get leaderboardErrorTitle;
+
+  /// 69 Host Leaderboard: load error body.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get leaderboardErrorBody;
+
+  /// 69 Host Leaderboard: load error button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get leaderboardRetry;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

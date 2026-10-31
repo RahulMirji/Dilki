@@ -80,7 +80,7 @@ class _Calls implements CallsRepository {
   Future<CallSession> start({required String hostId, required CallKind kind}) => throw UnimplementedError();
 
   @override
-  Future<CallSession> accept(String id, {CallKind? kind}) => throw UnimplementedError();
+  Future<CallSession> accept(String id) => throw UnimplementedError();
 
   @override
   Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) => throw UnimplementedError();

@@ -9,7 +9,7 @@ enum ShellTab {
   profile('40', LucideGlyph.user),
   hostDashboard('24', LucideGlyph.layoutDashboard),
   hostMessages('27', LucideGlyph.messageCircle),
-  hostCalls('25', LucideGlyph.phone),
+  hostLeaderboard('69', LucideGlyph.crown),
   hostEarnings('32', LucideGlyph.wallet),
   hostProfile('26', LucideGlyph.user);
 
@@ -19,7 +19,7 @@ enum ShellTab {
   final LucideGlyph glyph;
 
   static const userTabs = [explore, messages, wallet, profile];
-  static const hostTabs = [hostDashboard, hostMessages, hostCalls, hostEarnings, hostProfile];
+  static const hostTabs = [hostDashboard, hostMessages, hostLeaderboard, hostEarnings, hostProfile];
 
   bool get isHost => hostTabs.contains(this);
 

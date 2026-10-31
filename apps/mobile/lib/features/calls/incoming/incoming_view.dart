@@ -34,7 +34,6 @@ class IncomingView extends StatelessWidget {
     required this.onMessage,
     required this.onDecline,
     required this.onAccept,
-    required this.onAudioOnly,
     required this.onBackToDashboard,
   });
 
@@ -58,7 +57,6 @@ class IncomingView extends StatelessWidget {
   final VoidCallback onMessage;
   final VoidCallback onDecline;
   final VoidCallback onAccept;
-  final VoidCallback onAudioOnly;
   final VoidCallback onBackToDashboard;
 
   static const _brand = FStyle(size: 18, weight: FontWeight.w700, lineHeight: 26, color: AppColors.white);
@@ -166,10 +164,10 @@ class IncomingView extends StatelessWidget {
       return Stack(children: children);
     }
 
-    // The frame's control centres (x 62, 154, 246, 334 for video; 92, 195, 298 for voice), from
-    // the screen's centre.
+    // The frame's control centres (x 92, 195, 298), from the screen's centre. A video call is
+    // answered as video: there is no audio-only answer.
     final xs = [
-      for (final x in video ? const [62.0, 154.0, 246.0, 334.0] : const [92.0, 195.0, 298.0]) cx + x - 195,
+      for (final x in const [92.0, 195.0, 298.0]) cx + x - 195,
     ];
     final cy = 732.0 + by;
     children.addAll([
@@ -214,20 +212,6 @@ class IncomingView extends StatelessWidget {
           onPressed: onAccept,
         ),
       ),
-      if (video)
-        Positioned(
-          left: xs[3] - 50,
-          top: cy - 24,
-          child: CallButton(
-            glyph: LucideGlyph.mic,
-            label: l.callAudioOnly,
-            kind: CallButtonKind.dark,
-            diameter: 48,
-            labelStyle: CallButton.darkLabel,
-            labelColor: AppColors.white,
-            onPressed: accepting ? null : onAudioOnly,
-          ),
-        ),
       if (failed)
         Positioned(
           left: 24,

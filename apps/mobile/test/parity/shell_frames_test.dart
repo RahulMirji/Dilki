@@ -121,7 +121,7 @@ void main() {
       (ShellTab.profile, 'User-Tab-Profile'),
       (ShellTab.hostDashboard, 'Host-Tab-Dashboard'),
       (ShellTab.hostMessages, 'Host-Tab-Messages'),
-      (ShellTab.hostCalls, 'Host-Tab-Calls'),
+      (ShellTab.hostLeaderboard, 'Host-Tab-Leaderboard'),
       (ShellTab.hostEarnings, 'Host-Tab-Earnings'),
       (ShellTab.hostProfile, 'Host-Tab-Profile'),
     ]) {

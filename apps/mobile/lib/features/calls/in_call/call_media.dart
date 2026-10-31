@@ -78,9 +78,6 @@ abstract interface class CallMedia {
   /// Turns the loudspeaker on or off (Bluetooth stays when connected).
   Future<void> setSpeaker(String callId, {required bool on});
 
-  /// Drops the video tracks and continues audio only (19 weak connection).
-  Future<void> audioOnly(String callId);
-
   /// The remote video, or null while there is none (the screen shows the peer's photo).
   Widget? remoteVideo(String callId);
 
@@ -117,9 +114,6 @@ class NoCallMedia implements CallMedia {
   @override
   Future<void> setSpeaker(String callId, {required bool on}) async =>
       _set(_state.copyWith(route: on ? AudioRoute.speaker : AudioRoute.earpiece));
-
-  @override
-  Future<void> audioOnly(String callId) async => _set(_state.copyWith(cameraOn: false, quality: CallLinkQuality.good));
 
   @override
   Widget? remoteVideo(String callId) => null;

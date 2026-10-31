@@ -844,7 +844,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navDashboard => 'Dashboard';
 
   @override
-  String get navCalls => 'Calls';
+  String get navLeaderboard => 'Leaderboard';
 
   @override
   String get navEarnings => 'Earnings';
@@ -1662,9 +1662,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callAccept => 'Accept';
 
   @override
-  String get callAudioOnly => 'Audio Only';
-
-  @override
   String get moderationTitle => 'Potential policy violation detected';
 
   @override
@@ -1746,6 +1743,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashHealthTitle => 'Connection health';
 
   @override
+  String get dashHealthSubtitle => 'Your devices are ready to go';
+
+  @override
+  String get dashHealthSubtitleIssue => 'Fix the items below to take calls';
+
+  @override
+  String get dashHealthAllReady => 'All systems ready';
+
+  @override
+  String get dashHealthAttention => 'Needs attention';
+
+  @override
   String get dashNetwork => 'Network';
 
   @override
@@ -1773,7 +1782,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashLinkEarnings => 'Earnings';
 
   @override
-  String get dashLinkProfile => 'Profile & rates';
+  String get dashLinkProfile => 'Profile';
 
   @override
   String dashAutoOffline(int count) {
@@ -2604,13 +2613,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get inCallWeakTitle => 'Your connection is weak. Switch to audio only?';
+  String get inCallWeakTitle => 'Your connection is weak. Video may freeze for a moment.';
 
   @override
-  String get inCallSwitchAudio => 'Switch to audio';
-
-  @override
-  String get inCallKeepVideo => 'Keep video';
+  String get inCallWeakOk => 'OK';
 
   @override
   String inCallRecording(String name) {
@@ -2720,39 +2726,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostProfileCoverRejectedHint => 'Try another one.';
-
-  @override
-  String get hostProfileIntroAudio => 'Intro audio';
-
-  @override
-  String get hostProfileRecordHello => 'Record a short hello';
-
-  @override
-  String get hostProfileRecordTap => 'Tap to start recording';
-
-  @override
-  String hostProfileRecording(String time) {
-    return 'Recording… $time';
-  }
-
-  @override
-  String get hostProfileVoice => 'Voice';
-
-  @override
-  String get hostProfileVideo => 'Video';
-
-  @override
-  String hostProfilePerMinute(String value) {
-    return '$value/min';
-  }
-
-  @override
-  String get hostProfileRateNotice => 'New rates apply to new calls. You can change them once an hour.';
-
-  @override
-  String hostProfileRateLocked(int minutes) {
-    return 'You can change your rate again in $minutes min.';
-  }
 
   @override
   String get hostProfileAccountSettings => 'Account settings';
@@ -4867,4 +4840,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spinCongratsLater => 'Later';
+
+  @override
+  String get leaderboardTitle => 'Leaderboard';
+
+  @override
+  String get leaderboardSubtitle => 'Top earners today. Stay online to climb.';
+
+  @override
+  String get leaderboardPlace1 => '1st place';
+
+  @override
+  String get leaderboardPlace2 => '2nd place';
+
+  @override
+  String get leaderboardPlace3 => '3rd place';
+
+  @override
+  String leaderboardPodiumSemantics(String place, String name, String diamonds) {
+    return '$place, $name, $diamonds diamonds';
+  }
+
+  @override
+  String leaderboardRowSemantics(int rank, String name, String diamonds) {
+    return 'Rank $rank, $name, $diamonds diamonds';
+  }
+
+  @override
+  String leaderboardRank(int rank) {
+    return '#$rank';
+  }
+
+  @override
+  String get leaderboardYou => 'You';
+
+  @override
+  String leaderboardNudge(String diamonds, int rank) {
+    return 'Earn $diamonds more to reach #$rank';
+  }
+
+  @override
+  String get leaderboardUnranked => 'Earn diamonds today to join the board.';
+
+  @override
+  String leaderboardYouSemantics(int rank, String diamonds) {
+    return 'You, rank $rank, $diamonds diamonds today';
+  }
+
+  @override
+  String leaderboardYouUnrankedSemantics(String diamonds) {
+    return 'You, not ranked yet, $diamonds diamonds today';
+  }
+
+  @override
+  String get leaderboardLoading => 'Loading the leaderboard';
+
+  @override
+  String get leaderboardEmptyTitle => 'No earnings yet today';
+
+  @override
+  String get leaderboardEmptyBody => 'Go online and be the first on the board.';
+
+  @override
+  String get leaderboardErrorTitle => 'We couldn\'t load the leaderboard';
+
+  @override
+  String get leaderboardErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get leaderboardRetry => 'Try again';
 }

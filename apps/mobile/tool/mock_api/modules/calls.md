@@ -12,7 +12,7 @@ Draft contract for the call lifecycle (`architecture.md` §7). The realtime even
 |---|---|---|---|
 | `POST /v1/calls` | Bearer | `{"host_id": "...", "mode": "video"\|"voice"}`, header `Idempotency-Key` | `200 {"call": {...}}` in `RINGING` (or `ENDED` at once for busy/unavailable) |
 | `GET /v1/calls/:id` | Bearer | none | `200 {"call": {...}}` as it is now |
-| `POST /v1/calls/:id/accept` | Bearer | `{"mode": "voice"}` optional: answer a video call audio only | `200 {"call": {...}}` in `CONNECTING` |
+| `POST /v1/calls/:id/accept` | Bearer | none: the call is answered in its own mode | `200 {"call": {...}}` in `CONNECTING`; a `mode` other than the call's is `409 CALL_NO_DOWNGRADE` |
 | `POST /v1/calls/:id/decline` | Bearer | `{"reason": "DECLINED"\|"NO_ANSWER"}` | `204` |
 | `POST /v1/calls/:id/end` | Bearer | `{"reason": "CANCELLED"\|"HUNG_UP"}` | `200 {"call": {...}}` in `ENDED` |
 | `GET /__mock/calls/photo/:name` | none | none | `200` JPEG peer photo (`priya`, `rohan`). Mock only |
@@ -231,3 +231,8 @@ Start it with `call_incoming=voice`, then accept 18. The timer starts at the fir
 | `none` | The caller never asks. Default | 20 |
 | `request` | The caller asks 4 s into the call; unanswered for 15 s it times out | 18.1 |
 | `request_cancel` | The caller asks, then cancels 5 s later | 18.1, then closes with a toast |
+
+## One way only: voice to video
+
+A voice call can switch to video (`POST /v1/calls/:id/upgrade-video`, then the host accepts).
+A video call never switches to voice: there is no audio-only answer and no downgrade endpoint.

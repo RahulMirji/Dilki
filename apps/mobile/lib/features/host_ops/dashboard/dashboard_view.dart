@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
@@ -378,66 +380,99 @@ class _HealthCard extends StatelessWidget {
   /// Glyph, label, ok, text when ok, text when not.
   final List<(LucideGlyph, String, bool, String, String)> items;
 
+  static const height = 128.0;
+
+  static const _title = FStyle(size: 16, weight: FontWeight.w700, lineHeight: 22);
+  static const _small = FStyle(size: 12, weight: FontWeight.w600, lineHeight: 16);
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final allOk = items.every((i) => i.$3);
     return Glass(
       radius: 20,
       child: SizedBox(
-        height: 132,
+        height: height,
         child: Stack(
           children: [
             Positioned(
               left: 16,
-              right: 16,
+              right: 150,
               top: 0,
-              child: Semantics(header: true, child: LineText(l.dashHealthTitle, style: AppText.label, baseline: 31)),
+              child: Semantics(header: true, child: LineText(l.dashHealthTitle, style: _title, baseline: 34)),
             ),
-            // The items share the card's width: a 106 px column each on the 390 frame (the item
-            // 100 px of it), from 16 px in.
             Positioned(
               left: 16,
-              right: 16 - 6,
+              right: 16,
               top: 0,
-              height: 132,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (glyph, label, ok, good, bad) in items)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: MergeSemantics(
-                          child: Stack(
-                            children: [
-                              Positioned(left: 0, top: 32, child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                top: 0,
-                                child: LineText(label, style: AppText.caption, baseline: 89),
-                              ),
-                              Positioned(
-                                left: 0,
-                                top: 84,
-                                child: LucideIcon(
-                                  ok ? LucideGlyph.checkCircle : LucideGlyph.alertCircle,
-                                  size: 16,
-                                  color: ok ? AppColors.success : AppColors.warning,
-                                ),
-                              ),
-                              Positioned(
-                                left: 22,
-                                right: 0,
-                                top: 0,
-                                child: LineText(ok ? good : bad, style: AppText.label, baseline: 113),
-                              ),
-                            ],
-                          ),
-                        ),
+              child: LineText(
+                allOk ? l.dashHealthSubtitle : l.dashHealthSubtitleIssue,
+                style: AppText.caption,
+                baseline: 54,
+              ),
+            ),
+            // The summary pill, top right: a status dot and the summary.
+            Positioned(
+              right: 16,
+              top: 16,
+              height: 28,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: allOk ? AppColors.successTint : AppColors.warningTint,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Dot(ok: allOk, size: 8),
+                      const SizedBox(width: 6),
+                      FText(
+                        allOk ? l.dashHealthAllReady : l.dashHealthAttention,
+                        style: _small,
+                        color: allOk ? AppColors.success : AppColors.warning,
+                        maxLines: 1,
                       ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // The three items keep their own width and share the rest equally around two
+            // hairlines; when a translation is too long for that, each gets a third.
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 76,
+              height: _HealthItem.tile,
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final natural = [
+                    for (final (_, label, ok, good, bad) in items) _HealthItem.widthFor(label, ok ? good : bad),
+                  ];
+                  final fits = natural.fold(0.0, (a, w) => a + w) + 2 <= c.maxWidth;
+                  final cap = (c.maxWidth - 2) / 3;
+                  return Row(
+                    children: [
+                      for (final (i, (glyph, label, ok, good, bad)) in items.indexed) ...[
+                        if (i > 0) ...[
+                          const Spacer(),
+                          const SizedBox(
+                            width: 1,
+                            height: _HealthItem.tile + 8,
+                            child: ColoredBox(color: AppColors.border),
+                          ),
+                          const Spacer(),
+                        ],
+                        SizedBox(
+                          width: fits ? natural[i] : cap,
+                          child: _HealthItem(glyph: glyph, label: label, ok: ok, status: ok ? good : bad),
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
             ),
           ],
@@ -445,6 +480,90 @@ class _HealthCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One check: a soft 30 px tile with the Slate glyph, the name, and a status dot with the status.
+class _HealthItem extends StatelessWidget {
+  const _HealthItem({required this.glyph, required this.label, required this.ok, required this.status});
+
+  final LucideGlyph glyph;
+  final String label;
+  final bool ok;
+  final String status;
+
+  static const tile = 30.0;
+
+  /// The tile, its 6 px gap, and the wider of the name and the dot with the status.
+  static double widthFor(String label, String status) {
+    double measure(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: _HealthCard._small.textStyle()),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return (tile + 6 + math.max(measure(label), 11 + measure(status))).ceilToDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(
+          dimension: tile,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.navy.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(child: LucideIcon(glyph, size: 16, color: AppColors.slate)),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: SizedBox(
+            height: tile,
+            child: Stack(
+              children: [
+                LineText(label, style: _HealthCard._small, baseline: 12),
+                Padding(
+                  padding: const EdgeInsets.only(left: 11),
+                  child: LineText(
+                    status,
+                    style: _HealthCard._small,
+                    baseline: 27,
+                    color: ok ? AppColors.success : AppColors.warning,
+                  ),
+                ),
+                Positioned(left: 0, top: 20, child: _Dot(ok: ok, size: 6)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A Success dot, or a Warning one when the check fails.
+class _Dot extends StatelessWidget {
+  const _Dot({required this.ok, required this.size});
+
+  final bool ok;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: ok ? AppColors.success : AppColors.warning, shape: BoxShape.circle),
+    ),
+  );
 }
 
 class _QuickLink extends StatelessWidget {

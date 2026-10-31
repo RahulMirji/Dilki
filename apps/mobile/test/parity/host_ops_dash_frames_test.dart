@@ -131,7 +131,7 @@ HistoryState _history({HostCallStatus? status, HistoryBody? body, bool cached = 
 Widget _historyView(HistoryState s, {ScrollController? scroll}) => Scaffold(
   resizeToAvoidBottomInset: false,
   body: AppShellView(
-    tab: ShellTab.hostCalls,
+    tab: ShellTab.hostDashboard,
     unreadChats: 0,
     onTab: (_) {},
     child: HistoryView(

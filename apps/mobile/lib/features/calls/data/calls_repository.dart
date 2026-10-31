@@ -22,8 +22,8 @@ abstract class CallsRepository {
   Future<CallSession> get(String id);
 
   /// `POST /calls/{id}/accept`: the callee picks up (18). Answers with the call in `CONNECTING`
-  /// or `ACTIVE`. [kind] [CallKind.voice] answers a video call with audio only (18 Audio Only).
-  Future<CallSession> accept(String id, {CallKind? kind});
+  /// or `ACTIVE`, in the call's own kind (a video call is never answered as voice).
+  Future<CallSession> accept(String id);
 
   /// `POST /calls/{id}/decline`: the callee declines (18). [reason] is `DECLINED` by default,
   /// `NO_ANSWER` when 18's countdown ran out.
@@ -128,8 +128,8 @@ class CallsRemote implements CallsRepository {
   });
 
   @override
-  Future<CallSession> accept(String id, {CallKind? kind}) => _call(() async {
-    final res = await _dio.post<Object?>(_path(id, 'accept'), data: {if (kind != null) 'mode': kind.wire});
+  Future<CallSession> accept(String id) => _call(() async {
+    final res = await _dio.post<Object?>(_path(id, 'accept'));
     return _session(res.data);
   });
 

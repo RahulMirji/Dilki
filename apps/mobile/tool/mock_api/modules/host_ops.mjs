@@ -42,11 +42,10 @@ export const scenarios = {
     endpoint: 'GET and PATCH /v1/host/profile',
     default: 'view',
     values: {
-      view: '200, saved profile with a photo, intro audio, the greeting, Hindi, English and Kannada, voice 40/min (30-80) and video 90/min (60-150), no rate lock (26 View)',
-      empty: '200 with no cover, no intro audio and no greeting (26 Cover-Empty, Audio-Empty)',
-      under_review: '200 with the cover and intro audio UNDER_REVIEW (26 Cover-Under-Review, Audio-Under-Review)',
-      rate_locked: '200 with rates.locked_until in 42 min; a PATCH of a rate answers 409 RATE_LOCKED (26 Rate-Locked)',
-      contract_error: '200 without rates.voice (26 Error)',
+      view: '200, saved profile with a photo, the greeting, Hindi, English and Kannada (26 View)',
+      empty: '200 with no cover and no greeting (26 Cover-Empty)',
+      under_review: '200 with the cover UNDER_REVIEW (26 Cover-Under-Review)',
+      contract_error: '200 without cover (26 Error)',
       slow: 'Waits 3 s, then answers like view (26 Loading)',
       drop: 'Closes the connection without a response (26 Error)',
       server_error: '500 SERVER_ERROR (26 Error; a PATCH shows the save error banner)',
@@ -270,14 +269,8 @@ async function getCalls(ctx) {
 
 const PROFILE_SEED = {
   cover: { url: 'https://frndu-prototype.vercel.app/img/priya_full.jpg', status: 'APPROVED' },
-  intro_audio: { url: 'https://frndu-prototype.vercel.app/img/intro.m4a', duration_seconds: 12, status: 'APPROVED' },
   greeting: 'Hi! I love talking about music, movies and life. Say hello anytime.',
   languages: ['Hindi', 'English', 'Kannada'],
-  rates: {
-    voice: { per_minute: 40, min: 30, max: 80 },
-    video: { per_minute: 90, min: 60, max: 150 },
-    locked_until: null,
-  },
 };
 
 // What a PATCH changed. Seeded again when the scenario value changes, like the availability state.
@@ -289,15 +282,10 @@ const currentProfile = (scenario) => {
     profileFor = scenario;
     if (scenario === 'empty') {
       profile.cover = { url: null, status: 'NONE' };
-      profile.intro_audio = { url: null, duration_seconds: null, status: 'NONE' };
       profile.greeting = null;
     }
     if (scenario === 'under_review') {
       profile.cover.status = 'UNDER_REVIEW';
-      profile.intro_audio.status = 'UNDER_REVIEW';
-    }
-    if (scenario === 'rate_locked') {
-      profile.rates.locked_until = new Date(Date.now() + 42 * 60 * 1000).toISOString();
     }
   }
   return profile;
@@ -305,7 +293,7 @@ const currentProfile = (scenario) => {
 
 function profileBody(scenario) {
   const body = structuredClone(currentProfile(scenario));
-  if (scenario === 'contract_error') delete body.rates.voice;
+  if (scenario === 'contract_error') delete body.cover;
   return body;
 }
 
@@ -319,7 +307,7 @@ async function getProfile(ctx) {
   return lib.json(200, profileBody(scenario));
 }
 
-/** PATCH /v1/host/profile {"greeting"?: string (max 120), "rates"?: {"voice"?: int, "video"?: int}} (Bearer auth). */
+/** PATCH /v1/host/profile {"greeting": string (max 120)} (Bearer auth). */
 async function patchProfile(ctx) {
   await ready();
   const scenario = ctx.app.store.get().hostops_profile;
@@ -328,37 +316,10 @@ async function patchProfile(ctx) {
   if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Something went wrong.');
   const body = lib.bodyObject(ctx.body);
   const state = currentProfile(scenario);
-  if (body.greeting !== undefined && (typeof body.greeting !== 'string' || body.greeting.length > 120)) {
+  if (typeof body.greeting !== 'string' || body.greeting.length > 120) {
     throw lib.errors.badRequest('greeting must be text of at most 120 characters.');
   }
-  const rates = body.rates ?? {};
-  if (typeof rates !== 'object' || rates === null || Array.isArray(rates)) {
-    throw lib.errors.badRequest('rates must be an object.');
-  }
-  for (const [name, value] of Object.entries(rates)) {
-    if (!['voice', 'video'].includes(name) || !Number.isInteger(value)) {
-      throw lib.errors.badRequest(`rates.${name} must be voice or video set to a whole number.`);
-    }
-  }
-  if (body.greeting === undefined && Object.keys(rates).length === 0) {
-    throw lib.errors.badRequest('Send greeting or rates.');
-  }
-  if (Object.keys(rates).length > 0 && state.rates.locked_until !== null && Date.parse(state.rates.locked_until) > Date.now()) {
-    throw new lib.ApiError(409, 'RATE_LOCKED', 'You can change your rate later.');
-  }
-  for (const [name, value] of Object.entries(rates)) {
-    const range = state.rates[name];
-    if (value < range.min || value > range.max) {
-      throw lib.errors.badRequest(`rates.${name} must be between ${range.min} and ${range.max}.`);
-    }
-  }
-  if (body.greeting !== undefined) state.greeting = body.greeting;
-  for (const [name, value] of Object.entries(rates)) {
-    state.rates[name].per_minute = value;
-  }
-  if (Object.keys(rates).length > 0) {
-    state.rates.locked_until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-  }
+  state.greeting = body.greeting;
   return lib.json(200, profileBody(scenario));
 }
 
@@ -375,13 +336,14 @@ export async function smoke(t) {
   const { assert } = t;
   const auth = { token: 'mock-access-smoke' };
 
-  await t.check('hostops_profile=view -> 200 with cover, audio, greeting and rates', async () => {
+  await t.check('hostops_profile=view -> 200 with cover and greeting, no rates or intro audio', async () => {
     await t.resetMock();
     const res = await t.call('GET', '/v1/host/profile', auth);
     assert.equal(res.status, 200, res.text);
     assert.equal(res.json.cover.status, 'APPROVED');
-    assert.equal(res.json.rates.voice.per_minute, 40);
-    assert.equal(res.json.rates.locked_until, null);
+    assert.equal(res.json.greeting, 'Hi! I love talking about music, movies and life. Say hello anytime.');
+    assert.equal(res.json.rates, undefined);
+    assert.equal(res.json.intro_audio, undefined);
   });
   await t.check('PATCH /v1/host/profile greeting -> 200 and kept; too long -> 400', async () => {
     await t.resetMock();
@@ -390,9 +352,13 @@ export async function smoke(t) {
     assert.equal(res.json.greeting, 'Hello!');
     t.assertError(await t.call('PATCH', '/v1/host/profile', { ...auth, body: { greeting: 'x'.repeat(121) } }), 400, 'BAD_REQUEST');
   });
-  await t.check('hostops_profile=rate_locked -> a rate PATCH is 409 RATE_LOCKED', async () => {
-    await t.setState({ hostops_profile: 'rate_locked' });
-    t.assertError(await t.call('PATCH', '/v1/host/profile', { ...auth, body: { rates: { voice: 50 } } }), 409, 'RATE_LOCKED');
+  await t.check('PATCH /v1/host/profile without greeting -> 400; hostops_profile=contract_error -> no cover', async () => {
+    await t.resetMock();
+    t.assertError(await t.call('PATCH', '/v1/host/profile', { ...auth, body: {} }), 400, 'BAD_REQUEST');
+    await t.setState({ hostops_profile: 'contract_error' });
+    const res = await t.call('GET', '/v1/host/profile', auth);
+    assert.equal(res.status, 200, res.text);
+    assert.equal(res.json.cover, undefined);
   });
   await t.check('hostops_profile=server_error -> 500; no token -> 401', async () => {
     await t.setState({ hostops_profile: 'server_error' });

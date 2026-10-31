@@ -369,8 +369,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
             onChat: () => unawaited(_openChat(peer.name)),
             onFlip: () => unawaited(_ctrl.flipCamera()),
             onAddDiamonds: () => unawaited(_openTopUp()),
-            onSwitchAudio: () => unawaited(_ctrl.audioOnly()),
-            onKeepVideo: _ctrl.keepVideo,
+            onDismissWeak: _ctrl.keepVideo,
           );
     final offer = s.videoOffer;
     if (moderation == null && offer == null) return view;

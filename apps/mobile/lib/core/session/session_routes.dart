@@ -46,9 +46,9 @@ const publicScreens = {'64', '68'};
 /// to 04 or 05), and nowhere past them.
 const onboardingScreens = {'04', '05', '06', '06A', '12', '07', '08', '09A', '10', '11', '11A'};
 
-/// The host app (dashboard, call history, host profile, earnings and payouts). Only an approved
+/// The host app (dashboard, call history, leaderboard, host profile, earnings and payouts). Only an approved
 /// host opens it: a user, or a host whose video is still under review, goes to its home.
-const hostScreens = {'24', '25', '26', '32', '33', '34', '34.1', '35', '51'};
+const hostScreens = {'24', '25', '26', '69', '32', '33', '34', '34.1', '35', '51'};
 
 /// True when [s] is a host whose verification is approved (onboarding done as a host).
 bool isApprovedHost(SessionInfo s) => s.role == UserRole.host && s.onboardingStep == OnboardingStep.done;

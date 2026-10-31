@@ -333,12 +333,16 @@ async function action(ctx) {
   return { id, body: lib.bodyObject(ctx.body) };
 }
 
-/** POST /v1/calls/:id/accept {mode?}: the callee picks up; voice answers a video call audio only. */
+/** POST /v1/calls/:id/accept: the callee picks up in the call's own mode. A video call never
+ * becomes voice: a `mode` other than the call's is `409 CALL_NO_DOWNGRADE`. */
 async function acceptCall(ctx) {
   const { id, body } = await action(ctx);
   if (id !== INCOMING_ID) throw new lib.ApiError(409, 'CALL_NOT_INCOMING', 'Only the callee can accept a call.');
+  const mode = incomingJson(ctx).mode;
+  if (body.mode !== undefined && body.mode !== mode) {
+    throw new lib.ApiError(409, 'CALL_NO_DOWNGRADE', 'A call is answered in its own mode; video never switches to voice.');
+  }
   incoming = { upgrade: null, video: false }; // a new call: no video request yet
-  const mode = body.mode === 'voice' ? 'voice' : incomingJson(ctx).mode;
   return lib.json(200, { call: incomingJson(ctx, { mode, status: 'CONNECTING' }) });
 }
 
@@ -632,14 +636,17 @@ export async function smoke(t) {
       assert.equal(res.json.call.peer.recharged_badge, 5000);
     });
   }
-  await t.check('accept -> CONNECTING; accept {mode: voice} answers audio only', async () => {
+  await t.check('accept -> CONNECTING in the call\'s mode; a video call with {mode: voice} -> 409 CALL_NO_DOWNGRADE', async () => {
     await t.resetMock();
+    t.assertError(
+      await t.call('POST', `/v1/calls/${INCOMING_ID}/accept`, { body: { mode: 'voice' }, token }),
+      409,
+      'CALL_NO_DOWNGRADE',
+    );
     const res = await t.call('POST', `/v1/calls/${INCOMING_ID}/accept`, { token });
     assert.equal(res.status, 200, res.text);
     assert.equal(res.json.call.status, 'CONNECTING');
     assert.equal(res.json.call.mode, 'video');
-    const voice = await t.call('POST', `/v1/calls/${INCOMING_ID}/accept`, { body: { mode: 'voice' }, token });
-    assert.equal(voice.json.call.mode, 'voice');
   });
   await t.check('decline -> 204; call_action=already_ended -> 409', async () => {
     const res = await t.call('POST', `/v1/calls/${INCOMING_ID}/decline`, { body: { reason: 'NO_ANSWER' }, token });

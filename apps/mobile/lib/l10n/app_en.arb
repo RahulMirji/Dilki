@@ -1088,9 +1088,9 @@
   "@navDashboard": {
     "description": "00 host bottom bar tab label (opens 24)."
   },
-  "navCalls": "Calls",
-  "@navCalls": {
-    "description": "00 host bottom bar tab label (opens 25)."
+  "navLeaderboard": "Leaderboard",
+  "@navLeaderboard": {
+    "description": "00 host bottom bar tab label (opens 69)."
   },
   "navEarnings": "Earnings",
   "@navEarnings": {
@@ -2292,10 +2292,6 @@
   "@callAccept": {
     "description": "18 Incoming Call: Blue button that picks up the call."
   },
-  "callAudioOnly": "Audio Only",
-  "@callAudioOnly": {
-    "description": "18 Incoming Call: picks up a video call with audio only."
-  },
   "moderationTitle": "Potential policy violation detected",
   "@moderationTitle": {
     "description": "38 Moderation Overlay: title of the warning card over the call."
@@ -2406,6 +2402,22 @@
   "@dashHealthTitle": {
     "description": "24 Host Dashboard: title of the card that checks network, microphone and camera."
   },
+  "dashHealthSubtitle": "Your devices are ready to go",
+  "@dashHealthSubtitle": {
+    "description": "24 Host Dashboard: Connection health subtitle when every check passes."
+  },
+  "dashHealthSubtitleIssue": "Fix the items below to take calls",
+  "@dashHealthSubtitleIssue": {
+    "description": "24 Host Dashboard: Connection health subtitle when a check fails."
+  },
+  "dashHealthAllReady": "All systems ready",
+  "@dashHealthAllReady": {
+    "description": "24 Host Dashboard: Connection health summary pill when every check passes."
+  },
+  "dashHealthAttention": "Needs attention",
+  "@dashHealthAttention": {
+    "description": "24 Host Dashboard: Connection health summary pill when a check fails."
+  },
   "dashNetwork": "Network",
   "@dashNetwork": {
     "description": "24 Host Dashboard: connection health item for the network."
@@ -2442,9 +2454,9 @@
   "@dashLinkEarnings": {
     "description": "24 Host Dashboard: quick link to 32 Earnings."
   },
-  "dashLinkProfile": "Profile & rates",
+  "dashLinkProfile": "Profile",
   "@dashLinkProfile": {
-    "description": "24 Host Dashboard: quick link to 26 Host Profile & Rates."
+    "description": "24 Host Dashboard: quick link to 26 Host Profile."
   },
   "dashAutoOffline": "{count, plural, one{You were set to Offline after {count} missed call.} other{You were set to Offline after {count} missed calls.}}",
   "@dashAutoOffline": {
@@ -3666,17 +3678,13 @@
       }
     }
   },
-  "inCallWeakTitle": "Your connection is weak. Switch to audio only?",
+  "inCallWeakTitle": "Your connection is weak. Video may freeze for a moment.",
   "@inCallWeakTitle": {
     "description": "19: weak connection card"
   },
-  "inCallSwitchAudio": "Switch to audio",
-  "@inCallSwitchAudio": {
-    "description": "19: weak connection card"
-  },
-  "inCallKeepVideo": "Keep video",
-  "@inCallKeepVideo": {
-    "description": "19: weak connection card"
+  "inCallWeakOk": "OK",
+  "@inCallWeakOk": {
+    "description": "19: closes the weak connection card (the call stays on video)."
   },
   "inCallRecording": "Screen recording is on. Please respect {name}'s privacy.",
   "@inCallRecording": {
@@ -3841,57 +3849,6 @@
   "hostProfileCoverRejectedHint": "Try another one.",
   "@hostProfileCoverRejectedHint": {
     "description": "26 Host Profile: follow-up line under the rejected cover message."
-  },
-  "hostProfileIntroAudio": "Intro audio",
-  "@hostProfileIntroAudio": {
-    "description": "26 Host Profile: title of the intro audio card."
-  },
-  "hostProfileRecordHello": "Record a short hello",
-  "@hostProfileRecordHello": {
-    "description": "26 Host Profile: intro audio empty state title."
-  },
-  "hostProfileRecordTap": "Tap to start recording",
-  "@hostProfileRecordTap": {
-    "description": "26 Host Profile: intro audio empty state hint."
-  },
-  "hostProfileRecording": "Recording… {time}",
-  "@hostProfileRecording": {
-    "description": "26 Host Profile: elapsed time while the intro audio is recorded.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "hostProfileVoice": "Voice",
-  "@hostProfileVoice": {
-    "description": "26 Host Profile: voice call rate label."
-  },
-  "hostProfileVideo": "Video",
-  "@hostProfileVideo": {
-    "description": "26 Host Profile: video call rate label."
-  },
-  "hostProfilePerMinute": "{value}/min",
-  "@hostProfilePerMinute": {
-    "description": "26 Host Profile: rate in diamonds per minute next to the rate label.",
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "hostProfileRateNotice": "New rates apply to new calls. You can change them once an hour.",
-  "@hostProfileRateNotice": {
-    "description": "26 Host Profile: explains when a rate change takes effect."
-  },
-  "hostProfileRateLocked": "You can change your rate again in {minutes} min.",
-  "@hostProfileRateLocked": {
-    "description": "26 Host Profile: rates are locked after a change.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
   },
   "hostProfileAccountSettings": "Account settings",
   "@hostProfileAccountSettings": {
@@ -6987,5 +6944,137 @@
   "spinCongratsLater": "Later",
   "@spinCongratsLater": {
     "description": "Spin result popup: closes it"
+  },
+  "leaderboardTitle": "Leaderboard",
+  "@leaderboardTitle": {
+    "description": "69 Host Leaderboard: tab root title."
+  },
+  "leaderboardSubtitle": "Top earners today. Stay online to climb.",
+  "@leaderboardSubtitle": {
+    "description": "69 Host Leaderboard: line under the title."
+  },
+  "leaderboardPlace1": "1st place",
+  "@leaderboardPlace1": {
+    "description": "69 Host Leaderboard: the first place of the podium, in the screen reader label."
+  },
+  "leaderboardPlace2": "2nd place",
+  "@leaderboardPlace2": {
+    "description": "69 Host Leaderboard: the second place of the podium, in the screen reader label."
+  },
+  "leaderboardPlace3": "3rd place",
+  "@leaderboardPlace3": {
+    "description": "69 Host Leaderboard: the third place of the podium, in the screen reader label."
+  },
+  "leaderboardPodiumSemantics": "{place}, {name}, {diamonds} diamonds",
+  "@leaderboardPodiumSemantics": {
+    "description": "69 Host Leaderboard: screen reader label of a podium place.",
+    "placeholders": {
+      "place": {
+        "type": "String",
+        "example": "1st place"
+      },
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      },
+      "diamonds": {
+        "type": "String",
+        "example": "2,340"
+      }
+    }
+  },
+  "leaderboardRowSemantics": "Rank {rank}, {name}, {diamonds} diamonds",
+  "@leaderboardRowSemantics": {
+    "description": "69 Host Leaderboard: screen reader label of a row for ranks 4 to 10.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String",
+        "example": "Meera"
+      },
+      "diamonds": {
+        "type": "String",
+        "example": "1,410"
+      }
+    }
+  },
+  "leaderboardRank": "#{rank}",
+  "@leaderboardRank": {
+    "description": "69 Host Leaderboard: the host's own rank in the You row.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "leaderboardYou": "You",
+  "@leaderboardYou": {
+    "description": "69 Host Leaderboard: name of the pinned row of the signed-in host."
+  },
+  "leaderboardNudge": "Earn {diamonds} more to reach #{rank}",
+  "@leaderboardNudge": {
+    "description": "69 Host Leaderboard: You row, when the host is outside the top 10.",
+    "placeholders": {
+      "diamonds": {
+        "type": "String",
+        "example": "120"
+      },
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "leaderboardUnranked": "Earn diamonds today to join the board.",
+  "@leaderboardUnranked": {
+    "description": "69 Host Leaderboard: You row, before the host earns anything today."
+  },
+  "leaderboardYouSemantics": "You, rank {rank}, {diamonds} diamonds today",
+  "@leaderboardYouSemantics": {
+    "description": "69 Host Leaderboard: screen reader label of the You row.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "diamonds": {
+        "type": "String",
+        "example": "380"
+      }
+    }
+  },
+  "leaderboardYouUnrankedSemantics": "You, not ranked yet, {diamonds} diamonds today",
+  "@leaderboardYouUnrankedSemantics": {
+    "description": "69 Host Leaderboard: screen reader label of the You row without a rank.",
+    "placeholders": {
+      "diamonds": {
+        "type": "String",
+        "example": "0"
+      }
+    }
+  },
+  "leaderboardLoading": "Loading the leaderboard",
+  "@leaderboardLoading": {
+    "description": "69 Host Leaderboard: screen reader label of the skeleton."
+  },
+  "leaderboardEmptyTitle": "No earnings yet today",
+  "@leaderboardEmptyTitle": {
+    "description": "69 Host Leaderboard: empty state title (nobody has earned today)."
+  },
+  "leaderboardEmptyBody": "Go online and be the first on the board.",
+  "@leaderboardEmptyBody": {
+    "description": "69 Host Leaderboard: empty state body."
+  },
+  "leaderboardErrorTitle": "We couldn't load the leaderboard",
+  "@leaderboardErrorTitle": {
+    "description": "69 Host Leaderboard: load error title."
+  },
+  "leaderboardErrorBody": "Check your connection and try again.",
+  "@leaderboardErrorBody": {
+    "description": "69 Host Leaderboard: load error body."
+  },
+  "leaderboardRetry": "Try again",
+  "@leaderboardRetry": {
+    "description": "69 Host Leaderboard: load error button."
   }
 }

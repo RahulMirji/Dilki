@@ -599,8 +599,6 @@ class InCallController extends Notifier<InCallState> {
   Future<void> toggleSpeaker() =>
       _withLive((s) => _mediaSession.setSpeaker(callId, on: s.media.route != AudioRoute.speaker));
 
-  Future<void> audioOnly() => _withLive((_) => _mediaSession.audioOnly(callId));
-
   Future<void> _withLive(Future<void> Function(InCallLive s) run) async {
     final s = state;
     if (s is! InCallLive || s.ended || s.ending) return;

@@ -176,7 +176,7 @@ void main() {
     });
     test('tab targets', () {
       expect(ShellTab.userTabs.map((t) => t.screenId), ['13', '27', '30', '40']);
-      expect(ShellTab.hostTabs.map((t) => t.screenId), ['24', '27', '25', '32', '26']);
+      expect(ShellTab.hostTabs.map((t) => t.screenId), ['24', '27', '69', '32', '26']);
     });
     test('menu groups', () {
       final user = DrawerEntry.groups(host: false, canSwitchToHost: false).expand((g) => g).map((e) => e.screenId);

@@ -12,6 +12,7 @@ import 'package:frndu_mobile/features/chat/conversation/data/conversation_reposi
 import 'package:frndu_mobile/features/chat/data/chat_repository.dart';
 import 'package:frndu_mobile/features/home/data/feed_repository.dart';
 import 'package:frndu_mobile/features/host_onboarding/data/host_status_repository.dart';
+import 'package:frndu_mobile/features/host_ops/leaderboard/data/leaderboard_repository.dart';
 import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
 import 'package:frndu_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:frndu_mobile/features/match/data/match_repository.dart';
@@ -177,6 +178,12 @@ void main() {
     expect(offer!.kind, OfferKind.firstRecharge);
     expect(offer.discountPercent, 40);
     expect(offer.expiresAt, isNotNull);
+  });
+
+  test('69 leaderboard: the top 10 and the host outside it', () async {
+    final board = await LeaderboardRemote(dio).today();
+    expect(board.entries.map((e) => e.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect([board.me.rank, board.me.toNext], [14, 120]);
   });
 
   test('59 safety resources', () async {
