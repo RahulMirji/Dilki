@@ -69,6 +69,15 @@ export const scenarios = {
 // ------------------------------------------------------------------ availability
 
 const READY = { languages: ['Hindi', 'English', 'Kannada'], terms_accepted: true };
+
+// The language names the app shows as they are, in the app language of the request. Kept in English
+// in the state; translated when a body is sent.
+const LANGUAGE_NAMES = {
+  Hindi: { en: 'Hindi', hi: 'हिंदी', kn: 'ಹಿಂದಿ', ta: 'இந்தி', te: 'హిందీ' },
+  English: { en: 'English', hi: 'अंग्रेज़ी', kn: 'ಇಂಗ್ಲಿಷ್', ta: 'ஆங்கிலம்', te: 'ఇంగ్లీష్' },
+  Kannada: { en: 'Kannada', hi: 'कन्नड़', kn: 'ಕನ್ನಡ', ta: 'கன்னடம்', te: 'కన్నడ' },
+};
+const languageNames = (req, names) => names.map((n) => (LANGUAGE_NAMES[n] ? lib.localized(req, LANGUAGE_NAMES[n]) : n));
 const NOT_READY = { languages: [], terms_accepted: false };
 
 const seed = (scenario) => ({
@@ -90,9 +99,10 @@ const current = (scenario) => {
   return live;
 };
 
-function availabilityBody(scenario) {
+function availabilityBody(req, scenario) {
   const body = structuredClone(current(scenario));
   if (scenario === 'contract_error') delete body.requirements;
+  else body.requirements.languages = languageNames(req, body.requirements.languages);
   // The server tells the host once.
   if (live.auto_offline !== null) live.auto_offline = null;
   return body;
@@ -104,7 +114,7 @@ async function getAvailability(ctx) {
   const scenario = ctx.app.store.get().hostops_availability;
   await lib.applyTransportScenario(ctx, scenario);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  return lib.json(200, availabilityBody(scenario));
+  return lib.json(200, availabilityBody(ctx.req, scenario));
 }
 
 /** POST /v1/host/availability {"online"?, "channels"?: {"voice"?, "video"?, "chat"?}} (Bearer auth). */
@@ -144,7 +154,7 @@ async function setAvailability(ctx) {
     state.online = body.online;
     state.auto_offline = null;
   }
-  return lib.json(200, availabilityBody(scenario));
+  return lib.json(200, availabilityBody(ctx.req, scenario));
 }
 
 // ------------------------------------------------------------------ stats
@@ -291,8 +301,9 @@ const currentProfile = (scenario) => {
   return profile;
 };
 
-function profileBody(scenario) {
+function profileBody(req, scenario) {
   const body = structuredClone(currentProfile(scenario));
+  body.languages = languageNames(req, body.languages);
   if (scenario === 'contract_error') delete body.cover;
   return body;
 }
@@ -304,7 +315,7 @@ async function getProfile(ctx) {
   await lib.applyTransportScenario(ctx, scenario);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
   if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Something went wrong.');
-  return lib.json(200, profileBody(scenario));
+  return lib.json(200, profileBody(ctx.req, scenario));
 }
 
 /** PATCH /v1/host/profile {"greeting": string (max 120)} (Bearer auth). */
@@ -320,7 +331,7 @@ async function patchProfile(ctx) {
     throw lib.errors.badRequest('greeting must be text of at most 120 characters.');
   }
   state.greeting = body.greeting;
-  return lib.json(200, profileBody(scenario));
+  return lib.json(200, profileBody(ctx.req, scenario));
 }
 
 export const routes = [
@@ -344,6 +355,14 @@ export async function smoke(t) {
     assert.equal(res.json.greeting, 'Hi! I love talking about music, movies and life. Say hello anytime.');
     assert.equal(res.json.rates, undefined);
     assert.equal(res.json.intro_audio, undefined);
+  });
+  await t.check('Accept-Language: kn -> host profile and availability language names in Kannada', async () => {
+    await t.resetMock();
+    const kn = { ...auth, headers: { 'Accept-Language': 'kn' } };
+    const profile = await t.call('GET', '/v1/host/profile', kn);
+    assert.deepEqual(profile.json.languages, ['ಹಿಂದಿ', 'ಇಂಗ್ಲಿಷ್', 'ಕನ್ನಡ']);
+    const availability = await t.call('GET', '/v1/host/availability', kn);
+    assert.deepEqual(availability.json.requirements.languages, ['ಹಿಂದಿ', 'ಇಂಗ್ಲಿಷ್', 'ಕನ್ನಡ']);
   });
   await t.check('PATCH /v1/host/profile greeting -> 200 and kept; too long -> 400', async () => {
     await t.resetMock();

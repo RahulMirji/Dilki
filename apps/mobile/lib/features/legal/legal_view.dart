@@ -303,7 +303,8 @@ class _DocumentHeader extends StatelessWidget {
 
 /// `seg_tabs(..., w=160, h=40)`: a White 50% frosted track (radius 20, no shadow); the active
 /// segment is White with the `sh-sm` shadow, 4 px inside the track, with a Blue 14/600 label
-/// (Slate when inactive) on the baseline 25. Each language is named in itself.
+/// (Slate when inactive) on the baseline 25. Each language is named in itself. The tabs are
+/// English and the app language (Hindi while the app is in English), two as the frames draw.
 class _LanguageTabs extends StatelessWidget {
   const _LanguageTabs({required this.selected, required this.onSelect});
 
@@ -314,7 +315,8 @@ class _LanguageTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const locales = AppLocalizations.supportedLocales;
+    final app = Localizations.localeOf(context).languageCode;
+    final locales = [const Locale('en'), Locale(app == 'en' ? 'hi' : app)];
     final segment = (_width - 8) / locales.length;
     return SizedBox(
       width: _width,

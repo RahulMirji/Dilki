@@ -33,7 +33,9 @@ All three need `Authorization: Bearer <token>` (no header: 401 `AUTH_UNAUTHENTIC
 ```
 
 (The mock sends 12 languages and the 36 states and union territories, ISO 3166-2:IN codes. The real
-API localizes `name` with `Accept-Language`.)
+API localizes `name` with `Accept-Language`; so does the mock for `hi`, `kn`, `ta` and `te`, each name
+written in that language, e.g. `kn`: `{"code": "KA", "name": "ಕರ್ನಾಟಕ"}`. Codes never change. Error
+messages stay English: the app shows its own text for each error code.)
 
 | Field | App use | Missing |
 |---|---|---|

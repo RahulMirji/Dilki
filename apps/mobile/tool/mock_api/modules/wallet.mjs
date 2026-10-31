@@ -259,12 +259,20 @@ async function listTransactions(ctx) {
   return lib.json(200, { items, next_cursor: matching.length > start + TX_PAGE ? TX_CURSOR : null });
 }
 
+// The app shows payment_method as is; store names (Google Play, App Store, UPI) stay as they are.
+const PAYMENT_METHOD = {
+  Card: { en: 'Card', hi: 'कार्ड', kn: 'ಕಾರ್ಡ್', ta: 'கார்டு', te: 'కార్డ్' },
+};
+
 /** GET /v1/wallet/transactions/:id (Bearer auth). */
 async function getTransaction(ctx) {
   await txScenario(ctx);
   const tx = TX.find((t) => t.id === ctx.params.id);
   if (!tx || !DETAILS[tx.id] && tx.kind !== 'CHAT') throw new lib.ApiError(404, 'NOT_FOUND', 'No such transaction.');
-  return lib.json(200, { transaction: { ...tx, ...(DETAILS[tx.id] ?? {}) } });
+  const transaction = { ...tx, ...(DETAILS[tx.id] ?? {}) };
+  const method = PAYMENT_METHOD[transaction.payment_method];
+  if (method) transaction.payment_method = lib.localized(ctx.req, method);
+  return lib.json(200, { transaction });
 }
 
 /** POST /v1/wallet/receipts/export (Bearer auth): emails the receipts. */
@@ -387,6 +395,13 @@ export async function smoke(t) {
     const call = await t.call('GET', '/v1/wallet/transactions/TX-2', auth);
     assert.equal(call.json.transaction.rate_per_minute, 80);
     t.assertError(await t.call('GET', '/v1/wallet/transactions/TX-99', auth), 404, 'NOT_FOUND');
+  });
+  await t.check('wallet_transactions detail with Accept-Language: kn -> the card method in Kannada', async () => {
+    await t.resetMock();
+    const headers = { 'Accept-Language': 'kn' };
+    assert.equal((await t.call('GET', '/v1/wallet/transactions/TX-6', { ...auth, headers })).json.transaction.payment_method, 'ಕಾರ್ಡ್');
+    assert.equal((await t.call('GET', '/v1/wallet/transactions/TX-6', auth)).json.transaction.payment_method, 'Card');
+    assert.equal((await t.call('GET', '/v1/wallet/transactions/TX-1', { ...auth, headers })).json.transaction.payment_method, 'Google Play');
   });
   await t.check('wallet_transactions export -> 202; empty -> no rows; contract_error -> unknown kind', async () => {
     await t.resetMock();

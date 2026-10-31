@@ -771,7 +771,7 @@ void main() {
           retry: (count, error) => null,
           child: const MaterialApp(
             locale: Locale('en'),
-            supportedLocales: [Locale('en'), Locale('hi')],
+            supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: appLocalizationsDelegates,
             home: BasicProfileScreen(),
           ),

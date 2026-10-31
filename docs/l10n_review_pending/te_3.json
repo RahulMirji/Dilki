@@ -1,0 +1,11 @@
+{
+  "withdrawSentTo": "పంపే ఖాతా",
+  "chatConvBlockBodyHost": "అతను మీకు మెసేజ్ లేదా కాల్ చేయలేడు.",
+  "txCharged": "ఛార్జ్ చేసినది",
+  "videoCallWeakTitle": "మీ కనెక్షన్ బలహీనంగా ఉంది. కేవలం ఆడియోకి మారాలా?",
+  "hostsToday": "ఈరోజు",
+  "verifyVideoPromptDone": "అంతా పూర్తయింది. మీ వీడియో చూడండి.",
+  "blockedEmptyBody": "మీరు బ్లాక్ చేసినవారు ఇక్కడ కనిపిస్తారు.",
+  "chatConvPendingNote": "మెసేజ్ పంపబడింది. {name} స్పందన కోసం వేచి ఉన్నాం.",
+  "kycEventBankCheck": "బ్యాంక్ ధృవీకరణ"
+}

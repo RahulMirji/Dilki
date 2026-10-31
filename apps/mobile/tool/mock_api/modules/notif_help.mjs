@@ -69,6 +69,18 @@ export const scenarios = {
 
 // ------------------------------------------------------------------ 60
 
+/** The text of `lang` from `{ en, hi, kn, ta, te }`, falling back to English. */
+const pick = (texts, lang) => texts[lang] ?? texts.en;
+
+const LOCKED = {
+  en: 'This notification cannot be turned off.',
+  hi: 'यह नोटिफ़िकेशन बंद नहीं किया जा सकता।',
+  kn: 'ಈ ನೋಟಿಫಿಕೇಶನ್ ಅನ್ನು ಆಫ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.',
+  ta: 'இந்த அறிவிப்பை அணைக்க முடியாது.',
+  te: 'ఈ నోటిఫికేషన్‌ను ఆఫ్ చేయడం సాధ్యం కాదు.',
+};
+const lockedError = (req) => new lib.ApiError(409, 'NOTIFICATION_LOCKED', lib.localized(req, LOCKED));
+
 const cat = (key, enabled, lock = null) => ({ key, enabled, lock });
 
 function basePrefs(kind) {
@@ -112,7 +124,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const FREQUENCIES = ['ALL', 'MAX_ONE_PER_DAY'];
 
 /** Applies a PATCH body to `prefs` in place; answers an ApiError for an invalid or locked change. */
-function applyChange(prefs, body) {
+function applyChange(prefs, body, req) {
   const keys = Object.keys(body);
   if (keys.length === 0) return lib.errors.badRequest('Send categories, presence_frequency or quiet_hours.');
   for (const key of keys) {
@@ -122,7 +134,7 @@ function applyChange(prefs, body) {
         if (typeof enabled !== 'boolean') return lib.errors.badRequest(`categories.${name} must be a boolean.`);
         const found = prefs.groups.flatMap((g) => g.categories).find((c) => c.key === name);
         if (!found) return lib.errors.badRequest(`Unknown category ${name}.`);
-        if (found.lock) return new lib.ApiError(409, 'NOTIFICATION_LOCKED', 'This notification cannot be turned off.');
+        if (found.lock) return lockedError(req);
         found.enabled = enabled;
       }
     } else if (key === 'presence_frequency') {
@@ -175,10 +187,10 @@ async function patchPrefs(ctx) {
   const state = ctx.app.store.get();
   await lib.applyTransportScenario(ctx, state.nh_prefs_save);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  if (state.nh_prefs_save === 'locked') throw new lib.ApiError(409, 'NOTIFICATION_LOCKED', 'This notification cannot be turned off.');
+  if (state.nh_prefs_save === 'locked') throw lockedError(ctx.req);
   const kind = SAMPLE_KINDS.includes(state.nh_prefs) ? state.nh_prefs : 'user';
   const prefs = currentPrefs(kind);
-  const error = applyChange(prefs, lib.bodyObject(ctx.body));
+  const error = applyChange(prefs, lib.bodyObject(ctx.body), ctx.req);
   if (error) throw error;
   saved = { kind, prefs: structuredClone(prefs) };
   return lib.json(200, prefs);
@@ -186,18 +198,27 @@ async function patchPrefs(ctx) {
 
 // ------------------------------------------------------------------ 63
 
-function appInfo(scenario) {
+const LEGAL_TITLES = {
+  terms: { en: 'Terms of Service', hi: 'सेवा की शर्तें', kn: 'ಸೇವಾ ನಿಯಮಗಳು', ta: 'சேவை விதிமுறைகள்', te: 'సేవా నిబంధనలు' },
+  privacy: { en: 'Privacy Policy', hi: 'गोपनीयता नीति', kn: 'ಗೌಪ್ಯತಾ ನೀತಿ', ta: 'தனியுரிமைக் கொள்கை', te: 'గోప్యతా విధానం' },
+  community_guidelines: {
+    en: 'Community Guidelines',
+    hi: 'कम्युनिटी दिशानिर्देश',
+    kn: 'ಸಮುದಾಯ ಮಾರ್ಗಸೂಚಿಗಳು',
+    ta: 'சமூக வழிகாட்டுதல்கள்',
+    te: 'కమ్యూనిటీ మార్గదర్శకాలు',
+  },
+  refund: { en: 'Refund Policy', hi: 'रिफ़ंड नीति', kn: 'ರೀಫಂಡ್ ನೀತಿ', ta: 'பணத்திரும்பல் கொள்கை', te: 'రీఫండ్ విధానం' },
+};
+
+/** The app info with the legal titles in `lang` (English by default). */
+function appInfo(scenario, lang = 'en') {
   const info = {
     latest_version: scenario === 'update_available' ? '1.1.0' : '1.0.0',
     company: { name: 'Frndu Technologies Pvt Ltd' },
     grievance_officer: { email: 'grievance@frndu.app' },
     support: { email: 'support@frndu.app' },
-    legal: [
-      { type: 'terms', title: 'Terms of Service' },
-      { type: 'privacy', title: 'Privacy Policy' },
-      { type: 'community_guidelines', title: 'Community Guidelines' },
-      { type: 'refund', title: 'Refund Policy' },
-    ],
+    legal: Object.entries(LEGAL_TITLES).map(([type, title]) => ({ type, title: pick(title, lang) })),
     licences_url: 'https://frndu.app/legal/open-source',
   };
   if (scenario === 'contract_error') delete info.company;
@@ -209,57 +230,127 @@ async function getAppInfo(ctx) {
   const scenario = ctx.app.store.get().nh_app_info;
   await lib.applyTransportScenario(ctx, scenario);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  return lib.json(200, appInfo(scenario));
+  return lib.json(200, appInfo(scenario, lib.appLanguage(ctx.req)));
 }
 
 // ------------------------------------------------------------------ 65
 
 const CATEGORIES = [
-  { id: 'account', title: 'Account & Login', icon: 'user' },
-  { id: 'calls', title: 'Calls & Billing', icon: 'phone' },
-  { id: 'wallet', title: 'Wallet & Payments', icon: 'wallet' },
-  { id: 'host', title: 'Host Verification & Payouts', icon: 'badge-check' },
-  { id: 'safety', title: 'Safety & Reporting', icon: 'shield-check' },
-  { id: 'chat', title: 'Chat', icon: 'message-circle' },
+  { id: 'account', title: { en: 'Account & Login', hi: 'अकाउंट और लॉगिन', kn: 'ಖಾತೆ ಮತ್ತು ಲಾಗಿನ್', ta: 'கணக்கு & உள்நுழைவு', te: 'అకౌంట్ & లాగిన్' }, icon: 'user' },
+  { id: 'calls', title: { en: 'Calls & Billing', hi: 'कॉल और बिलिंग', kn: 'ಕಾಲ್‌ಗಳು ಮತ್ತು ಬಿಲ್ಲಿಂಗ್', ta: 'அழைப்புகள் & கட்டணம்', te: 'కాల్స్ & బిల్లింగ్' }, icon: 'phone' },
+  { id: 'wallet', title: { en: 'Wallet & Payments', hi: 'वॉलेट और पेमेंट', kn: 'ವಾಲೆಟ್ ಮತ್ತು ಪಾವತಿಗಳು', ta: 'வாலெட் & பணம் செலுத்துதல்', te: 'వాలెట్ & పేమెంట్స్' }, icon: 'wallet' },
+  { id: 'host', title: { en: 'Host Verification & Payouts', hi: 'होस्ट वेरिफ़िकेशन और पेआउट', kn: 'ಹೋಸ್ಟ್ ಪರಿಶೀಲನೆ ಮತ್ತು ಪೇಔಟ್‌ಗಳು', ta: 'ஹோஸ்ட் சரிபார்ப்பு & பேஅவுட்கள்', te: 'హోస్ట్ వెరిఫికేషన్ & పేఅవుట్స్' }, icon: 'badge-check' },
+  { id: 'safety', title: { en: 'Safety & Reporting', hi: 'सुरक्षा और रिपोर्ट', kn: 'ಸುರಕ್ಷತೆ ಮತ್ತು ರಿಪೋರ್ಟ್', ta: 'பாதுகாப்பு & புகாரளித்தல்', te: 'భద్రత & రిపోర్టింగ్' }, icon: 'shield-check' },
+  { id: 'chat', title: { en: 'Chat', hi: 'चैट', kn: 'ಚಾಟ್', ta: 'சாட்', te: 'చాట్' }, icon: 'message-circle' },
 ];
 
 const ARTICLES = [
   {
     id: 'HA-101',
     category: 'calls',
-    question: 'How am I charged for a call?',
-    answer:
-      'The first minute is charged when the call connects. After that, each new minute is charged at the start of the minute. If the call never connects, the first minute is refunded automatically.',
+    question: {
+      en: 'How am I charged for a call?',
+      hi: 'कॉल के लिए पैसे कैसे कटते हैं?',
+      kn: 'ಕಾಲ್‌ಗೆ ನನಗೆ ಹೇಗೆ ಶುಲ್ಕ ವಿಧಿಸಲಾಗುತ್ತದೆ?',
+      ta: 'அழைப்புக்கு எனக்கு எப்படி கட்டணம் வசூலிக்கப்படுகிறது?',
+      te: 'కాల్‌కు నాకు ఛార్జ్ ఎలా పడుతుంది?',
+    },
+    answer: {
+      en: 'The first minute is charged when the call connects. After that, each new minute is charged at the start of the minute. If the call never connects, the first minute is refunded automatically.',
+      hi: 'कॉल कनेक्ट होते ही पहले मिनट के पैसे कटते हैं। उसके बाद हर नया मिनट शुरू होते ही उसके पैसे कटते हैं। अगर कॉल कनेक्ट ही नहीं होती, तो पहले मिनट के पैसे अपने-आप वापस आ जाते हैं।',
+      kn: 'ಕಾಲ್ ಕನೆಕ್ಟ್ ಆದಾಗ ಮೊದಲ ನಿಮಿಷಕ್ಕೆ ಶುಲ್ಕ ಕಡಿತವಾಗುತ್ತದೆ. ನಂತರ ಪ್ರತಿ ಹೊಸ ನಿಮಿಷ ಶುರುವಾದಾಗ ಅದಕ್ಕೆ ಶುಲ್ಕ ಕಡಿತವಾಗುತ್ತದೆ. ಕಾಲ್ ಕನೆಕ್ಟ್ ಆಗದಿದ್ದರೆ, ಮೊದಲ ನಿಮಿಷದ ಶುಲ್ಕ ತಾನಾಗಿಯೇ ರೀಫಂಡ್ ಆಗುತ್ತದೆ.',
+      ta: 'அழைப்பு இணைந்ததும் முதல் நிமிடத்துக்கான கட்டணம் எடுக்கப்படும். அதன் பிறகு ஒவ்வொரு புதிய நிமிடமும் தொடங்கும்போது அதற்கான கட்டணம் எடுக்கப்படும். அழைப்பு இணையவே இல்லை என்றால், முதல் நிமிடக் கட்டணம் தானாகவே திருப்பி அளிக்கப்படும்.',
+      te: 'కాల్ కనెక్ట్ అయినప్పుడు మొదటి నిమిషానికి ఛార్జ్ పడుతుంది. ఆ తర్వాత ప్రతి కొత్త నిమిషం మొదలైనప్పుడు దానికి ఛార్జ్ పడుతుంది. కాల్ అసలు కనెక్ట్ కాకపోతే, మొదటి నిమిషం ఛార్జ్ ఆటోమేటిక్‌గా రీఫండ్ అవుతుంది.',
+    },
     top: true,
   },
   {
     id: 'HA-102',
     category: 'calls',
-    question: 'What happens if my balance runs out?',
-    answer: 'You get a warning when you have about 2 minutes left. If your balance reaches zero, you have 15 seconds to add diamonds before the call ends.',
+    question: {
+      en: 'What happens if my balance runs out?',
+      hi: 'अगर मेरा बैलेंस खत्म हो जाए तो क्या होगा?',
+      kn: 'ನನ್ನ ಬ್ಯಾಲೆನ್ಸ್ ಮುಗಿದರೆ ಏನಾಗುತ್ತದೆ?',
+      ta: 'என் பேலன்ஸ் தீர்ந்துவிட்டால் என்ன ஆகும்?',
+      te: 'నా బ్యాలెన్స్ అయిపోతే ఏమవుతుంది?',
+    },
+    answer: {
+      en: 'You get a warning when you have about 2 minutes left. If your balance reaches zero, you have 15 seconds to add diamonds before the call ends.',
+      hi: 'जब लगभग 2 मिनट बचते हैं, तो आपको चेतावनी मिलती है। अगर बैलेंस ज़ीरो हो जाए, तो कॉल खत्म होने से पहले डायमंड जोड़ने के लिए आपके पास 15 सेकंड होते हैं।',
+      kn: 'ಸುಮಾರು 2 ನಿಮಿಷ ಉಳಿದಿರುವಾಗ ನಿಮಗೆ ಎಚ್ಚರಿಕೆ ಬರುತ್ತದೆ. ಬ್ಯಾಲೆನ್ಸ್ ಸೊನ್ನೆಯಾದರೆ, ಕಾಲ್ ಮುಗಿಯುವ ಮೊದಲು ಡೈಮಂಡ್ ಸೇರಿಸಲು ನಿಮಗೆ 15 ಸೆಕೆಂಡ್ ಸಿಗುತ್ತದೆ.',
+      ta: 'சுமார் 2 நிமிடங்கள் மீதமிருக்கும்போது உங்களுக்கு எச்சரிக்கை வரும். பேலன்ஸ் பூஜ்ஜியமானால், அழைப்பு முடிவதற்குள் டைமண்ட் சேர்க்க உங்களுக்கு 15 விநாடிகள் இருக்கும்.',
+      te: 'సుమారు 2 నిమిషాలు మిగిలి ఉన్నప్పుడు మీకు హెచ్చరిక వస్తుంది. బ్యాలెన్స్ సున్నా అయితే, కాల్ ముగిసేలోపు డైమండ్ జోడించడానికి మీకు 15 సెకన్లు ఉంటాయి.',
+    },
     top: true,
   },
   {
     id: 'HA-103',
     category: 'calls',
-    question: 'Why did my call drop?',
-    answer: 'Calls end if the connection is lost for more than 10 seconds. You are only charged for minutes that started.',
+    question: {
+      en: 'Why did my call drop?',
+      hi: 'मेरी कॉल क्यों कट गई?',
+      kn: 'ನನ್ನ ಕಾಲ್ ಯಾಕೆ ಕಟ್ ಆಯಿತು?',
+      ta: 'என் அழைப்பு ஏன் துண்டிக்கப்பட்டது?',
+      te: 'నా కాల్ ఎందుకు కట్ అయింది?',
+    },
+    answer: {
+      en: 'Calls end if the connection is lost for more than 10 seconds. You are only charged for minutes that started.',
+      hi: 'अगर कनेक्शन 10 सेकंड से ज़्यादा टूटा रहे, तो कॉल खत्म हो जाती है। आपसे सिर्फ़ उन्हीं मिनटों के पैसे कटते हैं जो शुरू हो चुके थे।',
+      kn: 'ಕನೆಕ್ಷನ್ 10 ಸೆಕೆಂಡ್‌ಗಿಂತ ಹೆಚ್ಚು ಸಮಯ ಕಡಿತಗೊಂಡರೆ ಕಾಲ್ ಮುಗಿಯುತ್ತದೆ. ಶುರುವಾದ ನಿಮಿಷಗಳಿಗೆ ಮಾತ್ರ ನಿಮಗೆ ಶುಲ್ಕ ವಿಧಿಸಲಾಗುತ್ತದೆ.',
+      ta: 'இணைப்பு 10 விநாடிகளுக்கு மேல் துண்டிக்கப்பட்டால் அழைப்பு முடிந்துவிடும். தொடங்கிய நிமிடங்களுக்கு மட்டுமே உங்களிடம் கட்டணம் வசூலிக்கப்படும்.',
+      te: 'కనెక్షన్ 10 సెకన్ల కంటే ఎక్కువ సేపు పోతే కాల్ ముగుస్తుంది. మొదలైన నిమిషాలకు మాత్రమే మీకు ఛార్జ్ పడుతుంది.',
+    },
     top: true,
   },
   {
     id: 'HA-104',
     category: 'calls',
-    question: 'Can I get a refund?',
-    answer: 'See the Refund Policy. Payments that fail are returned automatically in 5 to 7 business days.',
+    question: {
+      en: 'Can I get a refund?',
+      hi: 'क्या मुझे रिफ़ंड मिल सकता है?',
+      kn: 'ನನಗೆ ರೀಫಂಡ್ ಸಿಗುತ್ತದೆಯೇ?',
+      ta: 'எனக்கு பணம் திரும்பக் கிடைக்குமா?',
+      te: 'నాకు రీఫండ్ వస్తుందా?',
+    },
+    answer: {
+      en: 'See the Refund Policy. Payments that fail are returned automatically in 5 to 7 business days.',
+      hi: 'रिफ़ंड नीति देखें। फ़ेल हुए पेमेंट 5 से 7 कामकाजी दिनों में अपने-आप वापस आ जाते हैं।',
+      kn: 'ರೀಫಂಡ್ ನೀತಿ ನೋಡಿ. ವಿಫಲವಾದ ಪಾವತಿಗಳು 5 ರಿಂದ 7 ಕೆಲಸದ ದಿನಗಳಲ್ಲಿ ತಾನಾಗಿಯೇ ವಾಪಸ್ ಬರುತ್ತವೆ.',
+      ta: 'பணத்திரும்பல் கொள்கையைப் பார்க்கவும். தோல்வியடைந்த பேமெண்ட்கள் 5 முதல் 7 வேலை நாட்களில் தானாகவே திருப்பி அளிக்கப்படும்.',
+      te: 'రీఫండ్ విధానం చూడండి. ఫెయిల్ అయిన పేమెంట్లు 5 నుండి 7 పని దినాల్లో ఆటోమేటిక్‌గా తిరిగి వస్తాయి.',
+    },
     top: false,
   },
 ];
 
-/** Search order of 65 Search-Results: question matches first, then answer matches. */
-function search(q) {
+const NO_CATEGORY = {
+  en: 'There is no such category.',
+  hi: 'ऐसी कोई कैटेगरी नहीं है।',
+  kn: 'ಅಂತಹ ಯಾವುದೇ ವರ್ಗ ಇಲ್ಲ.',
+  ta: 'அப்படி ஒரு பிரிவு இல்லை.',
+  te: 'అలాంటి కేటగిరీ ఏదీ లేదు.',
+};
+
+const NO_ARTICLE = {
+  en: 'There is no such article.',
+  hi: 'ऐसा कोई लेख नहीं है।',
+  kn: 'ಅಂತಹ ಯಾವುದೇ ಲೇಖನ ಇಲ್ಲ.',
+  ta: 'அப்படி ஒரு கட்டுரை இல்லை.',
+  te: 'అలాంటి ఆర్టికల్ ఏదీ లేదు.',
+};
+
+/** The categories with their titles in `lang`. */
+const categoriesIn = (lang) => CATEGORIES.map((c) => ({ ...c, title: pick(c.title, lang) }));
+
+/** The articles with their question and answer in `lang`. */
+const articlesIn = (lang) => ARTICLES.map((a) => ({ ...a, question: pick(a.question, lang), answer: pick(a.answer, lang) }));
+
+/** Search order of 65 Search-Results: question matches first, then answer matches (in the text of `lang`). */
+function search(q, lang) {
   const needle = q.toLowerCase();
-  const inQuestion = ARTICLES.filter((a) => a.question.toLowerCase().includes(needle));
-  const inAnswer = ARTICLES.filter((a) => !inQuestion.includes(a) && a.answer.toLowerCase().includes(needle));
+  const all = articlesIn(lang);
+  const inQuestion = all.filter((a) => a.question.toLowerCase().includes(needle));
+  const inAnswer = all.filter((a) => !inQuestion.includes(a) && a.answer.toLowerCase().includes(needle));
   return [...inQuestion, ...inAnswer];
 }
 
@@ -268,21 +359,22 @@ async function getArticles(ctx) {
   const scenario = ctx.app.store.get().nh_help;
   await lib.applyTransportScenario(ctx, scenario);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  const lang = lib.appLanguage(ctx.req);
   const q = (ctx.query.get('q') ?? '').trim();
   const category = ctx.query.get('category');
-  if (category && !CATEGORIES.some((c) => c.id === category)) throw new lib.ApiError(404, 'HELP_CATEGORY_NOT_FOUND', 'There is no such category.');
-  let articles = q ? search(q) : category ? ARTICLES.filter((a) => a.category === category) : ARTICLES.filter((a) => a.top);
+  if (category && !CATEGORIES.some((c) => c.id === category)) throw new lib.ApiError(404, 'HELP_CATEGORY_NOT_FOUND', lib.localized(ctx.req, NO_CATEGORY));
+  let articles = q ? search(q, lang) : category ? articlesIn(lang).filter((a) => a.category === category) : articlesIn(lang).filter((a) => a.top);
   if (scenario === 'empty') articles = [];
   articles = articles.map(({ top: _top, ...a }) => a);
   if (scenario === 'contract_error') articles = articles.map(({ answer: _missing, ...a }) => a);
-  return lib.json(200, { categories: CATEGORIES, articles });
+  return lib.json(200, { categories: categoriesIn(lang), articles });
 }
 
 async function postFeedback(ctx) {
   await ready();
   await lib.applyTransportScenario(ctx, ctx.app.store.get().nh_help_feedback);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  if (!ARTICLES.some((a) => a.id === ctx.params.id)) throw new lib.ApiError(404, 'HELP_ARTICLE_NOT_FOUND', 'There is no such article.');
+  if (!ARTICLES.some((a) => a.id === ctx.params.id)) throw new lib.ApiError(404, 'HELP_ARTICLE_NOT_FOUND', lib.localized(ctx.req, NO_ARTICLE));
   const { helpful } = lib.bodyObject(ctx.body);
   if (typeof helpful !== 'boolean') throw lib.errors.badRequest('helpful must be a boolean.');
   return lib.noContent();
@@ -408,6 +500,20 @@ export async function smoke(t) {
     res = await t.call('GET', '/v1/help/articles?q=xyz', auth);
     assert.deepEqual(res.json.articles, []);
     t.assertError(await t.call('GET', '/v1/help/articles?category=nope', auth), 404, 'HELP_CATEGORY_NOT_FOUND');
+  });
+  await t.check('Accept-Language kn -> help, legal titles and errors in Kannada; ?q searches the Kannada text', async () => {
+    await t.resetMock();
+    const kn = { ...auth, headers: { 'Accept-Language': 'kn-IN,kn;q=0.9' } };
+    let res = await t.call('GET', '/v1/help/articles', kn);
+    assert.equal(res.json.categories[1].title, 'ಕಾಲ್‌ಗಳು ಮತ್ತು ಬಿಲ್ಲಿಂಗ್');
+    assert.equal(res.json.articles[1].question, 'ನನ್ನ ಬ್ಯಾಲೆನ್ಸ್ ಮುಗಿದರೆ ಏನಾಗುತ್ತದೆ?');
+    res = await t.call('GET', '/v1/help/articles?q=ರೀಫಂಡ್', kn);
+    assert.deepEqual(res.json.articles.map((a) => a.id), ['HA-104', 'HA-101']);
+    res = await t.call('GET', '/v1/app-info', kn);
+    assert.equal(res.json.legal[0].title, 'ಸೇವಾ ನಿಯಮಗಳು');
+    res = await t.call('PATCH', '/v1/notification-preferences', { ...kn, body: { categories: { account_safety: false } } });
+    t.assertError(res, 409, 'NOTIFICATION_LOCKED');
+    assert.equal(res.json.error.message, 'ಈ ನೋಟಿಫಿಕೇಶನ್ ಅನ್ನು ಆಫ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.');
   });
   await t.check('nh_help=empty -> no articles; contract_error -> articles without answer', async () => {
     await t.setState({ nh_help: 'empty' });

@@ -55,6 +55,34 @@ const LANGUAGE_OPTIONS = [
   ['bn', 'Bengali'], ['gu', 'Gujarati'], ['pa', 'Punjabi'], ['ml', 'Malayalam'], ['or', 'Odia'], ['ur', 'Urdu'],
 ].map(([code, name]) => ({ code, name }));
 const LANGUAGE_CODES = new Set(LANGUAGE_OPTIONS.map((l) => l.code));
+// The language names in the app language (Accept-Language), by language code; English is LANGUAGE_OPTIONS.
+const LANGUAGE_NAMES = {
+  hi: {
+    hi: 'हिंदी', en: 'अंग्रेज़ी', kn: 'कन्नड़', ta: 'तमिल', te: 'तेलुगु', mr: 'मराठी',
+    bn: 'बंगाली', gu: 'गुजराती', pa: 'पंजाबी', ml: 'मलयालम', or: 'ओड़िया', ur: 'उर्दू',
+  },
+  kn: {
+    hi: 'ಹಿಂದಿ', en: 'ಇಂಗ್ಲಿಷ್', kn: 'ಕನ್ನಡ', ta: 'ತಮಿಳು', te: 'ತೆಲುಗು', mr: 'ಮರಾಠಿ',
+    bn: 'ಬಂಗಾಳಿ', gu: 'ಗುಜರಾತಿ', pa: 'ಪಂಜಾಬಿ', ml: 'ಮಲಯಾಳಂ', or: 'ಒಡಿಯಾ', ur: 'ಉರ್ದು',
+  },
+  ta: {
+    hi: 'இந்தி', en: 'ஆங்கிலம்', kn: 'கன்னடம்', ta: 'தமிழ்', te: 'தெலுங்கு', mr: 'மராத்தி',
+    bn: 'வங்காளம்', gu: 'குஜராத்தி', pa: 'பஞ்சாபி', ml: 'மலையாளம்', or: 'ஒடியா', ur: 'உருது',
+  },
+  te: {
+    hi: 'హిందీ', en: 'ఇంగ్లీష్', kn: 'కన్నడ', ta: 'తమిళం', te: 'తెలుగు', mr: 'మరాఠీ',
+    bn: 'బెంగాలీ', gu: 'గుజరాతీ', pa: 'పంజాబీ', ml: 'మలయాళం', or: 'ఒడియా', ur: 'ఉర్దూ',
+  },
+};
+/** [item] ({code, name, ...}) with `name` in the language of [req]; native_name stays as is. */
+const named = (req, item) => ({ ...item, name: LANGUAGE_NAMES[lib.appLanguage(req)]?.[item.code] ?? item.name });
+const DAILY_LIMIT_MESSAGE = {
+  en: 'You have used all of today\'s tries. Try again tomorrow.',
+  hi: 'आज की सारी कोशिशें हो चुकी हैं। कल फिर कोशिश करें।',
+  kn: 'ಇಂದಿನ ಎಲ್ಲಾ ಪ್ರಯತ್ನಗಳನ್ನು ಬಳಸಿದ್ದೀರಿ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  ta: 'இன்றைய எல்லா முயற்சிகளையும் பயன்படுத்திவிட்டீர்கள். நாளை மீண்டும் முயலவும்.',
+  te: 'ఈ రోజు ప్రయత్నాలన్నీ అయిపోయాయి. రేపు మళ్ళీ ప్రయత్నించండి.',
+};
 
 const transport = {
   slow: 'Waits 3 s, then answers like ok',
@@ -192,7 +220,7 @@ async function getLanguages(ctx) {
   await lib.applyTransportScenario(ctx, scenario);
   auth(ctx);
   const body = {
-    options: LANGUAGE_OPTIONS,
+    options: LANGUAGE_OPTIONS.map((l) => named(ctx.req, l)),
     max_selected: MAX_LANGUAGES,
     selected: scenario === 'none_selected' ? [] : (selectedLanguages ?? ['hi', 'en']),
   };
@@ -231,8 +259,8 @@ async function getScriptLanguages(ctx) {
   await lib.applyTransportScenario(ctx, scenario);
   auth(ctx);
   if (scenario === 'contract_error') return lib.json(200, { options: [], default: 'hi' });
-  if (scenario === 'single') return lib.json(200, { options: [SCRIPT_LANGUAGES[1]], default: 'en' });
-  return lib.json(200, { options: SCRIPT_LANGUAGES, default: 'hi' });
+  if (scenario === 'single') return lib.json(200, { options: [named(ctx.req, SCRIPT_LANGUAGES[1])], default: 'en' });
+  return lib.json(200, { options: SCRIPT_LANGUAGES.map((l) => named(ctx.req, l)), default: 'hi' });
 }
 
 /**
@@ -319,7 +347,7 @@ async function submitClip(ctx) {
   if (!clip) throw new lib.ApiError(404, 'UPLOAD_NOT_FOUND', 'There is no upload with this ID.');
   if (!clip.received) throw new lib.ApiError(409, 'UPLOAD_NOT_READY', 'The clip has not been uploaded yet.');
   if (scenario === 'daily_limit' || attemptsLeft() === 0) {
-    throw new lib.ApiError(409, 'VERIFICATION_DAILY_LIMIT', 'You have used all of today\'s tries. Try again tomorrow.');
+    throw new lib.ApiError(409, 'VERIFICATION_DAILY_LIMIT', lib.localized(ctx.req, DAILY_LIMIT_MESSAGE));
   }
   challenges.delete(body.challenge_id);
   clips.delete(body.upload_id);
@@ -552,6 +580,24 @@ export async function smoke(t) {
     t.assertError(await t.call('GET', '/v1/host/verification/status', auth), 500, 'SERVER_ERROR');
     await t.setState({ verif_status: 'drop' });
     await t.assertDropped('GET', '/v1/host/verification/status', auth);
+  });
+
+  await t.check('Accept-Language kn -> language names and the daily-limit message in Kannada; native_name stays', async () => {
+    await t.resetMock();
+    const kn = { ...auth, headers: { 'Accept-Language': 'kn-IN,kn;q=0.9' } };
+    assert.deepEqual((await t.call('GET', '/v1/verification/languages', kn)).json.options[0], { code: 'hi', name: 'ಹಿಂದಿ' });
+    assert.deepEqual((await t.call('GET', '/v1/verification/script-languages', kn)).json.options[1], {
+      code: 'en',
+      name: 'ಇಂಗ್ಲಿಷ್',
+      native_name: 'English',
+    });
+    await t.setState({ verif_submit: 'daily_limit' });
+    const challenge = (await t.call('GET', CHALLENGE, auth)).json;
+    const signed = (await t.call('POST', '/v1/verification/video/upload-url', { ...auth, body: { content_type: 'video/mp4', size: CLIP.length } })).json;
+    await t.call('PUT', pathOf(signed.url), { rawBody: CLIP, headers: { 'Content-Type': 'video/mp4' } });
+    const res = await t.call('POST', '/v1/verification/video', { ...kn, body: { challenge_id: challenge.challenge_id, upload_id: signed.upload_id } });
+    t.assertError(res, 409, 'VERIFICATION_DAILY_LIMIT');
+    assert.equal(res.json.error.message, DAILY_LIMIT_MESSAGE.kn);
   });
 
   await t.check('verif_status=approves_soon starts PENDING', async () => {

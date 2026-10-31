@@ -46,6 +46,32 @@ const LANGUAGES = {
 };
 const COUNTRIES = { IN: 'India' }; // Frndu launches in India only
 
+// The names above in the other app languages, shown in the request's language (Accept-Language).
+const LANGUAGE_NAMES = {
+  hi: { hi: 'हिंदी', kn: 'ಹಿಂದಿ', ta: 'இந்தி', te: 'హిందీ' },
+  en: { hi: 'अंग्रेज़ी', kn: 'ಇಂಗ್ಲಿಷ್', ta: 'ஆங்கிலம்', te: 'ఇంగ్లీష్' },
+  kn: { hi: 'कन्नड़', kn: 'ಕನ್ನಡ', ta: 'கன்னடம்', te: 'కన్నడ' },
+  ta: { hi: 'तमिल', kn: 'ತಮಿಳು', ta: 'தமிழ்', te: 'తమిళం' },
+  te: { hi: 'तेलुगु', kn: 'ತೆಲುಗು', ta: 'தெலுங்கு', te: 'తెలుగు' },
+  mr: { hi: 'मराठी', kn: 'ಮರಾಠಿ', ta: 'மராத்தி', te: 'మరాఠీ' },
+  bn: { hi: 'बंगाली', kn: 'ಬಂಗಾಳಿ', ta: 'வங்காளம்', te: 'బెంగాలీ' },
+};
+const COUNTRY_NAMES = { IN: { hi: 'भारत', kn: 'ಭಾರತ', ta: 'இந்தியா', te: 'భారతదేశం' } };
+const STATE_NAMES = {
+  Karnataka: { hi: 'कर्नाटक', kn: 'ಕರ್ನಾಟಕ', ta: 'கர்நாடகா', te: 'కర్ణాటక' },
+  Maharashtra: { hi: 'महाराष्ट्र', kn: 'ಮಹಾರಾಷ್ಟ್ರ', ta: 'மகாராஷ்டிரா', te: 'మహారాష్ట్ర' },
+  Telangana: { hi: 'तेलंगाना', kn: 'ತೆಲಂಗಾಣ', ta: 'தெலங்கானா', te: 'తెలంగాణ' },
+  'Tamil Nadu': { hi: 'तमिलनाडु', kn: 'ತಮಿಳುನಾಡು', ta: 'தமிழ்நாடு', te: 'తమిళనాడు' },
+  'West Bengal': { hi: 'पश्चिम बंगाल', kn: 'ಪಶ್ಚಿಮ ಬಂಗಾಳ', ta: 'மேற்கு வங்கம்', te: 'పశ్చిమ బెంగాల్' },
+  'Andhra Pradesh': { hi: 'आंध्र प्रदेश', kn: 'ಆಂಧ್ರಪ್ರದೇಶ', ta: 'ஆந்திரப் பிரதேசம்', te: 'ఆంధ్రప్రదేశ్' },
+  Delhi: { hi: 'दिल्ली', kn: 'ದೆಹಲಿ', ta: 'டெல்லி', te: 'ఢిల్లీ' },
+  'Uttar Pradesh': { hi: 'उत्तर प्रदेश', kn: 'ಉತ್ತರ ಪ್ರದೇಶ', ta: 'உத்தரப் பிரதேசம்', te: 'ఉత్తరప్రదేశ్' },
+  Kerala: { hi: 'केरल', kn: 'ಕೇರಳ', ta: 'கேரளா', te: 'కేరళ' },
+};
+const languageName = (ctx, code) => lib.localized(ctx.req, { en: LANGUAGES[code], ...LANGUAGE_NAMES[code] });
+const countryName = (ctx, code) => lib.localized(ctx.req, { en: COUNTRIES[code], ...COUNTRY_NAMES[code] });
+const stateName = (ctx, state) => lib.localized(ctx.req, { en: state, ...STATE_NAMES[state] });
+
 const LONG_NAME = 'Lakshmi Priyadarshini Venkataraman';
 
 function makeHost(n, publicId, name, age, country, langs, photos, rest) {
@@ -280,8 +306,8 @@ function feedHost(ctx, h, { longName = false } = {}) {
     photo_url: longName ? null : firstPhoto(ctx, h),
     presence: presenceOf(ctx, h),
     country: h.country,
-    state: h.state,
-    languages: h.langs.map((l) => LANGUAGES[l]),
+    state: stateName(ctx, h.state),
+    languages: h.langs.map((l) => languageName(ctx, l)),
     rating: h.rating,
     voice_rate: h.voice,
     video_rate: h.video,
@@ -293,9 +319,27 @@ function banners(ctx) {
   return [
     {
       id: 'BNR-1',
-      title: 'Get 50 bonus diamonds',
-      body: 'On your first recharge. Limited time.',
-      cta: 'Recharge now',
+      title: lib.localized(ctx.req, {
+        en: 'Get 50 bonus diamonds',
+        hi: '50 बोनस डायमंड पाएं',
+        kn: '50 ಬೋನಸ್ ಡೈಮಂಡ್ ಪಡೆಯಿರಿ',
+        ta: '50 போனஸ் டைமண்ட் பெறுங்கள்',
+        te: '50 బోనస్ డైమండ్‌లు పొందండి',
+      }),
+      body: lib.localized(ctx.req, {
+        en: 'On your first recharge. Limited time.',
+        hi: 'पहले रिचार्ज पर। सीमित समय के लिए।',
+        kn: 'ನಿಮ್ಮ ಮೊದಲ ರೀಚಾರ್ಜ್‌ನಲ್ಲಿ. ಸೀಮಿತ ಅವಧಿಗೆ ಮಾತ್ರ.',
+        ta: 'உங்கள் முதல் ரீசார்ஜில். குறுகிய காலம் மட்டும்.',
+        te: 'మీ మొదటి రీఛార్జ్‌పై. పరిమిత సమయం మాత్రమే.',
+      }),
+      cta: lib.localized(ctx.req, {
+        en: 'Recharge now',
+        hi: 'अभी रिचार्ज करें',
+        kn: 'ಈಗ ರೀಚಾರ್ಜ್ ಮಾಡಿ',
+        ta: 'இப்போது ரீசார்ஜ் செய்யுங்கள்',
+        te: 'ఇప్పుడే రీఛార్జ్ చేయండి',
+      }),
       image_url: null,
       target: '30',
       host_id: null,
@@ -303,9 +347,27 @@ function banners(ctx) {
     },
     {
       id: 'BNR-2',
-      title: 'Spin & win',
-      body: 'Up to 90% off your next recharge.',
-      cta: 'Spin now',
+      title: lib.localized(ctx.req, {
+        en: 'Spin & win',
+        hi: 'स्पिन करें और जीतें',
+        kn: 'ಸ್ಪಿನ್ ಮಾಡಿ, ಗೆಲ್ಲಿರಿ',
+        ta: 'ஸ்பின் செய்து வெல்லுங்கள்',
+        te: 'స్పిన్ చేసి గెలవండి',
+      }),
+      body: lib.localized(ctx.req, {
+        en: 'Up to 90% off your next recharge.',
+        hi: 'अगले रिचार्ज पर 90% तक की छूट।',
+        kn: 'ಮುಂದಿನ ರೀಚಾರ್ಜ್‌ನಲ್ಲಿ 90% ವರೆಗೆ ರಿಯಾಯಿತಿ.',
+        ta: 'அடுத்த ரீசார்ஜில் 90% வரை தள்ளுபடி.',
+        te: 'తదుపరి రీఛార్జ్‌పై 90% వరకు తగ్గింపు.',
+      }),
+      cta: lib.localized(ctx.req, {
+        en: 'Spin now',
+        hi: 'अभी स्पिन करें',
+        kn: 'ಈಗ ಸ್ಪಿನ್ ಮಾಡಿ',
+        ta: 'இப்போது ஸ்பின் செய்யுங்கள்',
+        te: 'ఇప్పుడే స్పిన్ చేయండి',
+      }),
       image_url: null,
       target: 'SPIN',
       host_id: null,
@@ -399,7 +461,7 @@ async function getFilters(ctx) {
   auth(ctx);
   const body = {
     recent_searches: scenario === 'no_recent' ? [] : recent,
-    languages: Object.entries(LANGUAGES).map(([code, label]) => ({ code, label })),
+    languages: Object.keys(LANGUAGES).map((code) => ({ code, label: languageName(ctx, code) })),
     age_groups: scenario === 'with_age_groups' ? AGE_GROUPS : null,
   };
   if (scenario === 'contract_error') delete body.age_groups;
@@ -468,8 +530,8 @@ function profileOf(ctx, h, scenario) {
     public_id: h.public_id,
     status,
     age: h.age,
-    country: { code: h.country, name: COUNTRIES[h.country] },
-    languages: h.langs.map((l) => LANGUAGES[l]),
+    country: { code: h.country, name: countryName(ctx, h.country) },
+    languages: h.langs.map((l) => languageName(ctx, l)),
     photos: scenario === 'no_photos' ? [] : h.photos.map((p) => photoUrl(ctx, p)),
     intro_url: null, // the app has no video player yet, so the mock offers no intro clip
     bio,
@@ -489,7 +551,18 @@ function profileOf(ctx, h, scenario) {
   return body;
 }
 
-const hostNotFound = () => new lib.ApiError(404, 'HOST_NOT_FOUND', 'This host is not available.');
+const hostNotFound = (ctx) =>
+  new lib.ApiError(
+    404,
+    'HOST_NOT_FOUND',
+    lib.localized(ctx.req, {
+      en: 'This host is not available.',
+      hi: 'यह होस्ट अभी उपलब्ध नहीं है।',
+      kn: 'ಈ ಹೋಸ್ಟ್ ಲಭ್ಯವಿಲ್ಲ.',
+      ta: 'இந்த ஹோஸ்ட் தற்போது கிடைக்கவில்லை.',
+      te: 'ఈ హోస్ట్ అందుబాటులో లేరు.',
+    }),
+  );
 
 /** GET /v1/hosts/:id (Bearer auth). */
 async function getProfile(ctx) {
@@ -498,7 +571,7 @@ async function getProfile(ctx) {
   await lib.applyTransportScenario(ctx, scenario);
   auth(ctx);
   const h = hostById(ctx.params.id);
-  if (!h || scenario === 'not_found') throw hostNotFound();
+  if (!h || scenario === 'not_found') throw hostNotFound(ctx);
   return lib.json(200, profileOf(ctx, h, scenario));
 }
 
@@ -508,7 +581,7 @@ async function setFavorite(ctx) {
   await lib.applyTransportScenario(ctx, ctx.app.store.get().disc_favorite);
   auth(ctx);
   const h = hostById(ctx.params.id);
-  if (!h) throw hostNotFound();
+  if (!h) throw hostNotFound(ctx);
   if (ctx.method === 'PUT') favorites.add(h.id);
   else favorites.delete(h.id);
   return lib.noContent();
@@ -754,6 +827,23 @@ export async function smoke(t) {
     assert.ok(p.reviews.every((r) => isoUtc(r.created_at)));
     assert.equal(p.reviews_cursor, 'page2');
     assert.equal(p.intro_url, null);
+  });
+
+  await t.check('Accept-Language kn -> banners, states, languages, country and errors in Kannada', async () => {
+    await t.resetMock();
+    const kn = { ...auth, headers: { 'Accept-Language': 'kn-IN,kn;q=0.9' } };
+    assert.equal((await t.call('GET', '/v1/home', kn)).json.banners[0].cta, 'ಈಗ ರೀಚಾರ್ಜ್ ಮಾಡಿ');
+    const p = (await t.call('GET', '/v1/hosts/HST-2', kn)).json;
+    assert.deepEqual(p.languages, ['ಕನ್ನಡ', 'ಇಂಗ್ಲಿಷ್']);
+    assert.deepEqual(p.country, { code: 'IN', name: 'ಭಾರತ' });
+    assert.equal(p.name, 'Ananya');
+    const feed = (await t.call('GET', '/v1/hosts?category=NEARBY', kn)).json;
+    assert.equal([...feed.featured, ...feed.items].find((h) => h.id === 'HST-2').state, 'ಕರ್ನಾಟಕ');
+    const filters = (await t.call('GET', '/v1/hosts/filters', kn)).json;
+    assert.deepEqual(filters.languages[0], { code: 'hi', label: 'ಹಿಂದಿ' });
+    const missing = await t.call('GET', '/v1/hosts/HST-999', kn);
+    t.assertError(missing, 404, 'HOST_NOT_FOUND');
+    assert.equal(missing.json.error.message, 'ಈ ಹೋಸ್ಟ್ ಲಭ್ಯವಿಲ್ಲ.');
   });
 
   await t.check('disc_profile variants map to the 16 frames', async () => {

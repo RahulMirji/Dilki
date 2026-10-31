@@ -1,0 +1,14 @@
+{
+  "helpNoResultsBody": "ಬೇರೆ ಪದಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.",
+  "editProfileTitle": "ಪ್ರೊಫೈಲ್ ತಿದ್ದಿ",
+  "resultVerified": "ನಿಮ್ಮ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ!",
+  "paymentCompactDeclinedBody": "ನಿಮ್ಮ ಕಾರ್ಡ್ ಅನ್ನು ತಿರಸ್ಕರಿಸಲಾಗಿದೆ.",
+  "hostsTalkHours": "{hours} ಗಂ",
+  "withdrawOffline": "ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಕ್ಯಾಶ್ ಔಟ್ ವಿನಂತಿಸಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.",
+  "reauthLocked": "ಹಲವು ಬಾರಿ ಪ್ರಯತ್ನಿಸಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "chatConvClearTitle": "ಈ ಚಾಟ್ ತೆರವುಗೊಳಿಸುವುದೇ?",
+  "deletionRecordsTitle": "ಕೆಲವು ದಾಖಲೆಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ",
+  "videoRequestWait": "{seconds} ಸೆ. ನಂತರ ವೀಡಿಯೊ",
+  "videoOfferDecline": "ತಿರಸ್ಕರಿಸಿ",
+  "leaderboardRowSemantics": "ಸ್ಥಾನ {rank}, {name}, {diamonds} ಡೈಮಂಡ್‌ಗಳು"
+}

@@ -194,7 +194,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('en'),
-          supportedLocales: const [Locale('en'), Locale('hi')],
+          supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(
             body: HomeView(
@@ -274,7 +274,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('en'),
-          supportedLocales: const [Locale('en'), Locale('hi')],
+          supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(
             body: HomeView(

@@ -1,0 +1,22 @@
+{
+  "hi": {
+    "hostsTalkHours": "{hours} घं",
+    "callHistoryDurationMs": "{minutes} मि {seconds} से",
+    "callHistoryDurationHm": "{hours} घं {minutes} मि"
+  },
+  "kn": {
+    "hostsTalkHours": "{hours} ಗಂ",
+    "callHistoryDurationMs": "{minutes} ನಿ {seconds} ಸೆ",
+    "callHistoryDurationHm": "{hours} ಗಂ {minutes} ನಿ"
+  },
+  "ta": {
+    "hostsTalkHours": "{hours} மணி",
+    "callHistoryDurationMs": "{minutes} நிமி {seconds} வி",
+    "callHistoryDurationHm": "{hours} மணி {minutes} நிமி"
+  },
+  "te": {
+    "hostsTalkHours": "{hours} గం",
+    "callHistoryDurationMs": "{minutes} ని {seconds} సె",
+    "callHistoryDurationHm": "{hours} గం {minutes} ని"
+  }
+}

@@ -12,6 +12,10 @@ of the golden tests, served at `/__mock/hosts/photo/:name` (`priya`, `priya_alt`
 `ananya_alt`). Every host is in India (`country: "IN"`) and names its state. One host has no photo, one has voice only and one has video only. The viewer is Aarav; the
 balance follows the Store scenario (`wallet_store`: 1250, 0 or 12480).
 
+Display texts (banner title/body/cta, state, language and country names, the `HOST_NOT_FOUND` message) come in
+the language of `Accept-Language` (`en`, `hi`, `kn`, `ta`, `te`; English otherwise). Host names, bios and reviews
+stay as written.
+
 ## Endpoints
 | Method and path | Auth | Request | Success response |
 |---|---|---|---|

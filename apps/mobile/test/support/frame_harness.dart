@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/theme/app_theme.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:image/image.dart' as img;
 
 /// Test harness for pixel parity against the design frames.
@@ -52,12 +53,11 @@ Future<void> loadAppFonts() async {
     'PlusJakartaSans-SemiBold.ttf',
     'PlusJakartaSans-Bold.ttf',
   ]);
-  await load('NotoSansDevanagari', [
-    'NotoSansDevanagari-Regular.ttf',
-    'NotoSansDevanagari-Medium.ttf',
-    'NotoSansDevanagari-SemiBold.ttf',
-    'NotoSansDevanagari-Bold.ttf',
-  ]);
+  for (final script in ['Devanagari', 'Kannada', 'Tamil', 'Telugu']) {
+    await load('NotoSans$script', [
+      for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'NotoSans$script-$weight.ttf',
+    ]);
+  }
   _fontsLoaded = true;
 }
 
@@ -103,7 +103,7 @@ Future<void> pumpFrame(
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         locale: locale,
-        supportedLocales: const [Locale('en'), Locale('hi')],
+        supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: appLocalizationsDelegates,
         home: RepaintBoundary(key: _frameKey, child: child),
       ),

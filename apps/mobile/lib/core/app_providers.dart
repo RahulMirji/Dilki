@@ -37,8 +37,10 @@ final remoteConfigProvider = FutureProvider<RemoteConfig>((ref) => ref.watch(con
 
 // ------------------------------------------------------------------ language
 
-/// The UI languages, in the order the language sheet (01.1) lists them.
-const kLanguageOrder = [Locale('hi'), Locale('en')];
+/// The UI languages, in the order the language sheet (01.1) lists them. Each has an ARB file
+/// in lib/l10n (so the list matches `AppLocalizations.supportedLocales`, which a test checks),
+/// and the whole app reads the chosen one from [localeControllerProvider].
+const kLanguageOrder = [Locale('hi'), Locale('en'), Locale('kn'), Locale('ta'), Locale('te')];
 
 /// The language code the language sheet (01.1) saved, read once in `main()` before the first
 /// frame (review M-13: no async work in a provider's `build`). Null when nothing is saved.

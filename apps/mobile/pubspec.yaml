@@ -39,6 +39,7 @@ dev_dependencies:
   flutter_lints: 6.0.0
   image: 4.12.0
   mocktail: 1.0.5
+  shared_preferences_platform_interface: 2.4.2
 
 flutter:
   uses-material-design: true
@@ -48,7 +49,7 @@ flutter:
   assets:
     - assets/art/
 
-  # Plus Jakarta Sans and Noto Sans Devanagari (SIL Open Font License, see assets/fonts/OFL-*.txt).
+  # Plus Jakarta Sans and Noto Sans Devanagari, Kannada, Tamil and Telugu (SIL Open Font License, see assets/fonts/OFL-*.txt).
   fonts:
     - family: PlusJakartaSans
       fonts:
@@ -69,4 +70,34 @@ flutter:
         - asset: assets/fonts/NotoSansDevanagari-SemiBold.ttf
           weight: 600
         - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
+          weight: 700
+    - family: NotoSansKannada
+      fonts:
+        - asset: assets/fonts/NotoSansKannada-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansKannada-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansKannada-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansKannada-Bold.ttf
+          weight: 700
+    - family: NotoSansTamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansTamil-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansTamil-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansTamil-Bold.ttf
+          weight: 700
+    - family: NotoSansTelugu
+      fonts:
+        - asset: assets/fonts/NotoSansTelugu-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansTelugu-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansTelugu-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansTelugu-Bold.ttf
           weight: 700

@@ -123,11 +123,49 @@ function requests() {
   ];
 }
 
-function notices() {
+/** The notice texts in the request's language (lib.localized falls back to English). */
+function notices(req) {
+  const l = (texts) => lib.localized(req, texts);
   return [
-    { id: 'ntc_1', kind: 'RECHARGE', title: 'Recharge successful', body: '+550 diamonds were added to your wallet, including a 50 bonus.', created_at: iso(HOUR) },
-    { id: 'ntc_2', kind: 'SAFETY', title: 'Safety reminder', body: 'Never share your phone number, OTPs or money with anyone on Frndu.', created_at: iso(2 * DAY) },
-    { id: 'ntc_3', kind: 'ANNOUNCEMENT', title: 'Video calls are here', body: 'You can now video call verified hosts.', created_at: iso(12 * DAY) },
+    {
+      id: 'ntc_1',
+      kind: 'RECHARGE',
+      title: l({ en: 'Recharge successful', hi: 'रिचार्ज सफल रहा', kn: 'ರೀಚಾರ್ಜ್ ಯಶಸ್ವಿಯಾಗಿದೆ', ta: 'ரீசார்ஜ் வெற்றிகரமாக முடிந்தது', te: 'రీఛార్జ్ విజయవంతమైంది' }),
+      body: l({
+        en: '+550 diamonds were added to your wallet, including a 50 bonus.',
+        hi: 'आपके वॉलेट में +550 डायमंड जोड़े गए, जिनमें 50 बोनस शामिल हैं।',
+        kn: 'ನಿಮ್ಮ ವಾಲೆಟ್‌ಗೆ 50 ಬೋನಸ್ ಸೇರಿ +550 ಡೈಮಂಡ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ.',
+        ta: 'உங்கள் வாலெட்டில் 50 போனஸ் உட்பட +550 டைமண்ட்கள் சேர்க்கப்பட்டன.',
+        te: 'మీ వాలెట్‌కు 50 బోనస్‌తో కలిపి +550 డైమండ్‌లు జోడించబడ్డాయి.',
+      }),
+      created_at: iso(HOUR),
+    },
+    {
+      id: 'ntc_2',
+      kind: 'SAFETY',
+      title: l({ en: 'Safety reminder', hi: 'सुरक्षा रिमाइंडर', kn: 'ಸುರಕ್ಷತಾ ಜ್ಞಾಪನೆ', ta: 'பாதுகாப்பு நினைவூட்டல்', te: 'భద్రతా రిమైండర్' }),
+      body: l({
+        en: 'Never share your phone number, OTPs or money with anyone on Frndu.',
+        hi: 'Frndu पर किसी के साथ भी अपना फ़ोन नंबर, OTP या पैसे कभी शेयर न करें।',
+        kn: 'Frndu ನಲ್ಲಿ ಯಾರೊಂದಿಗೂ ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್, OTP ಅಥವಾ ಹಣವನ್ನು ಎಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.',
+        ta: 'Frndu-வில் யாருடனும் உங்கள் போன் நம்பர், OTP அல்லது பணத்தை ஒருபோதும் பகிர வேண்டாம்.',
+        te: 'Frndu లో ఎవరితోనూ మీ ఫోన్ నంబర్, OTPలు లేదా డబ్బును ఎప్పుడూ షేర్ చేయకండి.',
+      }),
+      created_at: iso(2 * DAY),
+    },
+    {
+      id: 'ntc_3',
+      kind: 'ANNOUNCEMENT',
+      title: l({ en: 'Video calls are here', hi: 'वीडियो कॉल आ गई हैं', kn: 'ವೀಡಿಯೊ ಕಾಲ್‌ಗಳು ಬಂದಿವೆ', ta: 'வீடியோ கால்கள் வந்துவிட்டன', te: 'వీడియో కాల్స్ వచ్చేశాయి' }),
+      body: l({
+        en: 'You can now video call verified hosts.',
+        hi: 'अब आप वेरिफ़ाइड होस्ट को वीडियो कॉल कर सकते हैं।',
+        kn: 'ಈಗ ನೀವು ವೆರಿಫೈಡ್ ಹೋಸ್ಟ್‌ಗಳಿಗೆ ವೀಡಿಯೊ ಕಾಲ್ ಮಾಡಬಹುದು.',
+        ta: 'இப்போது நீங்கள் சரிபார்க்கப்பட்ட ஹோஸ்ட்களுக்கு வீடியோ கால் செய்யலாம்.',
+        te: 'ఇప్పుడు మీరు వెరిఫైడ్ హోస్ట్‌లకు వీడియో కాల్ చేయవచ్చు.',
+      }),
+      created_at: iso(12 * DAY),
+    },
   ];
 }
 
@@ -165,7 +203,13 @@ async function listChats(ctx) {
 /** DELETE /v1/chats/:id (Bearer auth): removes the conversation from this account's list. */
 async function deleteChat(ctx) {
   await guard(ctx, 'chat_update');
-  if (!knownChats().has(ctx.params.id)) throw new lib.ApiError(404, 'CHAT_NOT_FOUND', 'There is no conversation with this ID.');
+  if (!knownChats().has(ctx.params.id)) throw new lib.ApiError(404, 'CHAT_NOT_FOUND', lib.localized(ctx.req, {
+      en: 'There is no conversation with this ID.',
+      hi: 'इस ID वाली कोई बातचीत नहीं है।',
+      kn: 'ಈ ID ಯೊಂದಿಗೆ ಯಾವುದೇ ಸಂಭಾಷಣೆ ಇಲ್ಲ.',
+      ta: 'இந்த ID-யில் எந்த உரையாடலும் இல்லை.',
+      te: 'ఈ ID తో ఎలాంటి సంభాషణ లేదు.',
+    }));
   return lib.noContent();
 }
 
@@ -180,7 +224,13 @@ async function listRequests(ctx) {
 async function requestAction(ctx) {
   const scenario = await guard(ctx, 'chat_request_action');
   if (scenario === 'gone' || !KNOWN_REQUESTS.has(ctx.params.id)) {
-    throw new lib.ApiError(404, 'CHAT_REQUEST_NOT_FOUND', 'This request has expired or was withdrawn.');
+    throw new lib.ApiError(404, 'CHAT_REQUEST_NOT_FOUND', lib.localized(ctx.req, {
+      en: 'This request has expired or was withdrawn.',
+      hi: 'यह रिक्वेस्ट एक्सपायर हो गई है या वापस ले ली गई है।',
+      kn: 'ಈ ರಿಕ್ವೆಸ್ಟ್ ಅವಧಿ ಮುಗಿದಿದೆ ಅಥವಾ ಹಿಂಪಡೆಯಲಾಗಿದೆ.',
+      ta: 'இந்த ரிக்வெஸ்ட் காலாவதியாகிவிட்டது அல்லது திரும்பப் பெறப்பட்டது.',
+      te: 'ఈ రిక్వెస్ట్ గడువు ముగిసింది లేదా వెనక్కి తీసుకోబడింది.',
+    }));
   }
 }
 
@@ -202,8 +252,8 @@ async function listNotices(ctx) {
   const cursor = ctx.query.get('cursor');
   if (cursor !== null && cursor !== NOTICE_CURSOR) throw lib.errors.badRequest('Unknown cursor.');
   if (scenario === 'empty') return lib.json(200, { items: [], next_cursor: null });
-  if (scenario === 'contract_error') return lib.json(200, { items: [{ ...notices()[0], kind: 'PROMO' }], next_cursor: null });
-  const all = notices();
+  if (scenario === 'contract_error') return lib.json(200, { items: [{ ...notices(ctx.req)[0], kind: 'PROMO' }], next_cursor: null });
+  const all = notices(ctx.req);
   return cursor === null
     ? lib.json(200, { items: all.slice(0, 2), next_cursor: NOTICE_CURSOR })
     : lib.json(200, { items: all.slice(2), next_cursor: null });
@@ -322,6 +372,15 @@ export async function smoke(t) {
     assert.deepEqual((await t.call('GET', '/v1/notices', auth)).json, { items: [], next_cursor: null });
     await t.setState({ chat_notices: 'contract_error' });
     assert.equal((await t.call('GET', '/v1/notices', auth)).json.items[0].kind, 'PROMO');
+  });
+  await t.check('Accept-Language: kn -> Kannada notice texts and error message', async () => {
+    await t.resetMock();
+    const kn = { ...auth, headers: { 'Accept-Language': 'kn-IN' } };
+    const res = await t.call('GET', '/v1/notices', kn);
+    assert.equal(res.json.items[1].title, 'ಸುರಕ್ಷತಾ ಜ್ಞಾಪನೆ');
+    const gone = await t.call('DELETE', '/v1/chats/nope', kn);
+    t.assertError(gone, 404, 'CHAT_NOT_FOUND');
+    assert.equal(gone.json.error.message, 'ಈ ID ಯೊಂದಿಗೆ ಯಾವುದೇ ಸಂಭಾಷಣೆ ಇಲ್ಲ.');
   });
   await t.check('chats scenarios server_error -> 500 SERVER_ERROR', async () => {
     await t.setState({ chat_list: 'server_error', chat_update: 'server_error', chat_requests: 'server_error', chat_request_action: 'server_error', chat_notices: 'server_error' });

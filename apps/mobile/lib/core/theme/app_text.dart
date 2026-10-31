@@ -14,7 +14,7 @@ import 'package:frndu_mobile/core/theme/app_fonts.dart';
 ///   l / 2 + h * ascent / (ascent + descent) = (lineHeight / size - 1) / 2 + 0.78
 ///   => h = 0.28 / (ascent / (ascent + descent) - 0.5) = 0.8647 for Plus Jakarta Sans.
 ///
-/// The strut always uses Plus Jakarta Sans metrics, so Devanagari runs sit on the same
+/// The strut always uses Plus Jakarta Sans metrics, so Indian-script runs sit on the same
 /// baseline as the frames draw them.
 class FStyle {
   const FStyle({
@@ -64,12 +64,15 @@ class FStyle {
     forceStrutHeight: true,
   );
 
-  TextStyle textStyle({Color? color, FontWeight? weight, bool devanagari = false, TextDecoration? decoration}) {
+  /// The style for [text]: set in the family of its Indian script when it has one (see
+  /// [fontFamilyFor]), with the other bundled families as fallbacks.
+  TextStyle textStyle({Color? color, FontWeight? weight, String text = '', TextDecoration? decoration}) {
     final c = color ?? this.color;
+    final family = fontFamilyFor(text);
     return TextStyle(
       inherit: false,
-      fontFamily: devanagari ? AppFonts.devanagari : AppFonts.jakarta,
-      fontFamilyFallback: devanagari ? const [AppFonts.jakarta] : const [AppFonts.devanagari],
+      fontFamily: family,
+      fontFamilyFallback: _fallbacks[family],
       fontSize: size,
       fontWeight: weight ?? this.weight,
       letterSpacing: letterSpacing,
@@ -79,6 +82,10 @@ class FStyle {
       textBaseline: TextBaseline.alphabetic,
     );
   }
+
+  static final _fallbacks = {
+    for (final f in [AppFonts.jakarta, ...AppFonts.indic]) f: [AppFonts.jakarta, ...AppFonts.indic]..remove(f),
+  };
 
   FStyle copyWith({double? size, FontWeight? weight, double? lineHeight, double? letterSpacing, Color? color}) {
     return FStyle(

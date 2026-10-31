@@ -221,7 +221,7 @@ function hostPeer(ctx, hostId) {
     verified: true,
     rating: 4.8,
     review_count: 120,
-    languages: ['Hindi', 'English'],
+    languages: languageNames(ctx, ['Hindi', 'English']),
   };
 }
 
@@ -287,7 +287,116 @@ function auth(ctx) {
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
 }
 
-const notFound = () => new lib.ApiError(404, 'CALL_NOT_FOUND', 'There is no call with this ID.');
+// The texts the app shows as they are, in the app language of the request (Accept-Language).
+const LANGUAGE_NAMES = {
+  Hindi: { en: 'Hindi', hi: 'हिंदी', kn: 'ಹಿಂದಿ', ta: 'இந்தி', te: 'హిందీ' },
+  English: { en: 'English', hi: 'अंग्रेज़ी', kn: 'ಇಂಗ್ಲಿಷ್', ta: 'ஆங்கிலம்', te: 'ఇంగ్లీష్' },
+};
+const languageNames = (ctx, names) => names.map((n) => (LANGUAGE_NAMES[n] ? lib.localized(ctx.req, LANGUAGE_NAMES[n]) : n));
+
+const MESSAGES = {
+  CALL_NOT_FOUND: {
+    en: 'There is no call with this ID.',
+    hi: 'इस ID वाली कोई कॉल नहीं है।',
+    kn: 'ಈ ID ಯೊಂದಿಗೆ ಯಾವುದೇ ಕರೆ ಇಲ್ಲ.',
+    ta: 'இந்த ID-யில் எந்த அழைப்பும் இல்லை.',
+    te: 'ఈ ID తో ఎలాంటి కాల్ లేదు.',
+  },
+  CALL_INSUFFICIENT_BALANCE: {
+    en: 'Not enough Diamonds for this call.',
+    hi: 'इस कॉल के लिए डायमंड कम हैं।',
+    kn: 'ಈ ಕರೆಗೆ ಸಾಕಷ್ಟು ಡೈಮಂಡ್‌ಗಳಿಲ್ಲ.',
+    ta: 'இந்த அழைப்புக்கு போதுமான டைமண்ட் இல்லை.',
+    te: 'ఈ కాల్‌కు సరిపడా డైమండ్‌లు లేవు.',
+  },
+  CALL_ALREADY_ENDED: {
+    en: 'This call has already ended.',
+    hi: 'यह कॉल पहले ही खत्म हो चुकी है।',
+    kn: 'ಈ ಕರೆ ಈಗಾಗಲೇ ಮುಗಿದಿದೆ.',
+    ta: 'இந்த அழைப்பு ஏற்கனவே முடிந்துவிட்டது.',
+    te: 'ఈ కాల్ ఇప్పటికే ముగిసింది.',
+  },
+  CALL_NOT_INCOMING: {
+    en: 'Only the callee can accept a call.',
+    hi: 'कॉल सिर्फ़ वही उठा सकता है जिसे कॉल आई है।',
+    kn: 'ಕರೆ ಬಂದವರು ಮಾತ್ರ ಅದನ್ನು ಸ್ವೀಕರಿಸಬಹುದು.',
+    ta: 'அழைப்பு வந்தவர் மட்டுமே அதை ஏற்க முடியும்.',
+    te: 'కాల్ వచ్చిన వారు మాత్రమే దాన్ని స్వీకరించగలరు.',
+  },
+  CALL_NO_DOWNGRADE: {
+    en: 'A call is answered in its own mode; video never switches to voice.',
+    hi: 'कॉल उसी मोड में उठाई जाती है; वीडियो कॉल कभी वॉइस में नहीं बदलती।',
+    kn: 'ಕರೆಯನ್ನು ಅದರದೇ ಮೋಡ್‌ನಲ್ಲಿ ಸ್ವೀಕರಿಸಲಾಗುತ್ತದೆ; ವೀಡಿಯೊ ಕರೆ ಎಂದಿಗೂ ವಾಯ್ಸ್‌ಗೆ ಬದಲಾಗುವುದಿಲ್ಲ.',
+    ta: 'அழைப்பு அதன் சொந்த முறையிலேயே ஏற்கப்படும்; வீடியோ அழைப்பு ஒருபோதும் வாய்ஸாக மாறாது.',
+    te: 'కాల్‌ను దాని సొంత మోడ్‌లోనే స్వీకరిస్తారు; వీడియో కాల్ ఎప్పుడూ వాయిస్‌గా మారదు.',
+  },
+  CALL_NOT_CALLER: {
+    en: 'Only the caller can ask for video.',
+    hi: 'वीडियो की रिक्वेस्ट सिर्फ़ कॉल करने वाला भेज सकता है।',
+    kn: 'ಕರೆ ಮಾಡಿದವರು ಮಾತ್ರ ವೀಡಿಯೊ ಕೇಳಬಹುದು.',
+    ta: 'அழைத்தவர் மட்டுமே வீடியோவைக் கேட்க முடியும்.',
+    te: 'కాల్ చేసిన వారు మాత్రమే వీడియో అడగగలరు.',
+  },
+  CALL_NOT_VOICE: {
+    en: 'This call is already a video call.',
+    hi: 'यह पहले से ही वीडियो कॉल है।',
+    kn: 'ಇದು ಈಗಾಗಲೇ ವೀಡಿಯೊ ಕರೆ.',
+    ta: 'இது ஏற்கனவே வீடியோ அழைப்பு.',
+    te: 'ఇది ఇప్పటికే వీడియో కాల్.',
+  },
+  CALL_UPGRADE_NO_BALANCE: {
+    en: 'Add Diamonds to switch to video.',
+    hi: 'वीडियो पर जाने के लिए डायमंड जोड़ें।',
+    kn: 'ವೀಡಿಯೊಗೆ ಬದಲಾಯಿಸಲು ಡೈಮಂಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ.',
+    ta: 'வீடியோவுக்கு மாற டைமண்ட் சேர்க்கவும்.',
+    te: 'వీడియోకు మారడానికి డైమండ్‌లు జోడించండి.',
+  },
+  CALL_UPGRADE_COOLDOWN: {
+    en: 'Wait a minute before asking again.',
+    hi: 'दोबारा पूछने से पहले एक मिनट रुकें।',
+    kn: 'ಮತ್ತೆ ಕೇಳುವ ಮೊದಲು ಒಂದು ನಿಮಿಷ ಕಾಯಿರಿ.',
+    ta: 'மீண்டும் கேட்கும் முன் ஒரு நிமிடம் காத்திருக்கவும்.',
+    te: 'మళ్లీ అడగడానికి ముందు ఒక నిమిషం ఆగండి.',
+  },
+  CALL_UPGRADE_LIMIT: {
+    en: 'You can ask for video 3 times per call.',
+    hi: 'एक कॉल में आप 3 बार वीडियो के लिए पूछ सकते हैं।',
+    kn: 'ಒಂದು ಕರೆಯಲ್ಲಿ ನೀವು 3 ಬಾರಿ ವೀಡಿಯೊ ಕೇಳಬಹುದು.',
+    ta: 'ஒரு அழைப்பில் 3 முறை வீடியோ கேட்கலாம்.',
+    te: 'ఒక కాల్‌లో మీరు 3 సార్లు వీడియో అడగవచ్చు.',
+  },
+  CALL_HOST_ONLY: {
+    en: 'Only the host answers a video request.',
+    hi: 'वीडियो रिक्वेस्ट का जवाब सिर्फ़ होस्ट देता है।',
+    kn: 'ವೀಡಿಯೊ ವಿನಂತಿಗೆ ಹೋಸ್ಟ್ ಮಾತ್ರ ಉತ್ತರಿಸುತ್ತಾರೆ.',
+    ta: 'வீடியோ கோரிக்கைக்கு ஹோஸ்ட் மட்டுமே பதிலளிப்பார்.',
+    te: 'వీడియో అభ్యర్థనకు హోస్ట్ మాత్రమే సమాధానం ఇస్తారు.',
+  },
+  CALL_UPGRADE_GONE: {
+    en: 'The request was cancelled or has expired.',
+    hi: 'रिक्वेस्ट रद्द हो गई या उसका समय खत्म हो गया।',
+    kn: 'ವಿನಂತಿಯನ್ನು ರದ್ದುಮಾಡಲಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
+    ta: 'கோரிக்கை ரத்து செய்யப்பட்டது அல்லது காலாவதியானது.',
+    te: 'అభ్యర్థన రద్దయింది లేదా గడువు ముగిసింది.',
+  },
+  SUMMARY_FAILED: {
+    en: 'Failed to retrieve summary.',
+    hi: 'कॉल का सारांश नहीं मिल सका।',
+    kn: 'ಸಾರಾಂಶವನ್ನು ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+    ta: 'சுருக்கத்தைப் பெற முடியவில்லை.',
+    te: 'సారాంశాన్ని పొందడం విఫలమైంది.',
+  },
+  RATING_FAILED: {
+    en: 'Failed to save rating.',
+    hi: 'रेटिंग सेव नहीं हो सकी।',
+    kn: 'ರೇಟಿಂಗ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+    ta: 'மதிப்பீட்டைச் சேமிக்க முடியவில்லை.',
+    te: 'రేటింగ్ సేవ్ చేయడం విఫలమైంది.',
+  },
+};
+const msg = (ctx, key) => lib.localized(ctx.req, MESSAGES[key]);
+
+const notFound = (ctx) => new lib.ApiError(404, 'CALL_NOT_FOUND', msg(ctx, 'CALL_NOT_FOUND'));
 
 /** POST /v1/calls {host_id, mode}: rings the host. */
 async function startCall(ctx) {
@@ -303,7 +412,7 @@ async function startCall(ctx) {
     throw new lib.ApiError(400, 'VALIDATION_FAILED', 'mode must be "video" or "voice".');
   }
   if (state.call_start === 'insufficient_balance') {
-    throw new lib.ApiError(402, 'CALL_INSUFFICIENT_BALANCE', 'Not enough Diamonds for this call.');
+    throw new lib.ApiError(402, 'CALL_INSUFFICIENT_BALANCE', msg(ctx, 'CALL_INSUFFICIENT_BALANCE'));
   }
   const call = { id: `CALL-${nextId++}`, mode: body.mode, hostId: body.host_id, outcome: state.call_outcome, createdAt: Date.now(), upgrades: [] };
   calls.set(call.id, call);
@@ -318,7 +427,7 @@ async function getCall(ctx) {
   auth(ctx);
   if (ctx.params.id === INCOMING_ID) return lib.json(200, { call: incomingJson(ctx) });
   const call = calls.get(ctx.params.id);
-  if (!call) throw notFound();
+  if (!call) throw notFound(ctx);
   return lib.json(200, { call: outboundJson(ctx, call) });
 }
 
@@ -328,8 +437,8 @@ async function action(ctx) {
   await lib.applyTransportScenario(ctx, scenario);
   auth(ctx);
   const id = ctx.params.id;
-  if (id !== INCOMING_ID && !calls.has(id)) throw notFound();
-  if (scenario === 'already_ended') throw new lib.ApiError(409, 'CALL_ALREADY_ENDED', 'This call has already ended.');
+  if (id !== INCOMING_ID && !calls.has(id)) throw notFound(ctx);
+  if (scenario === 'already_ended') throw new lib.ApiError(409, 'CALL_ALREADY_ENDED', msg(ctx, 'CALL_ALREADY_ENDED'));
   return { id, body: lib.bodyObject(ctx.body) };
 }
 
@@ -337,10 +446,10 @@ async function action(ctx) {
  * becomes voice: a `mode` other than the call's is `409 CALL_NO_DOWNGRADE`. */
 async function acceptCall(ctx) {
   const { id, body } = await action(ctx);
-  if (id !== INCOMING_ID) throw new lib.ApiError(409, 'CALL_NOT_INCOMING', 'Only the callee can accept a call.');
+  if (id !== INCOMING_ID) throw new lib.ApiError(409, 'CALL_NOT_INCOMING', msg(ctx, 'CALL_NOT_INCOMING'));
   const mode = incomingJson(ctx).mode;
   if (body.mode !== undefined && body.mode !== mode) {
-    throw new lib.ApiError(409, 'CALL_NO_DOWNGRADE', 'A call is answered in its own mode; video never switches to voice.');
+    throw new lib.ApiError(409, 'CALL_NO_DOWNGRADE', msg(ctx, 'CALL_NO_DOWNGRADE'));
   }
   incoming = { upgrade: null, video: false }; // a new call: no video request yet
   return lib.json(200, { call: incomingJson(ctx, { mode, status: 'CONNECTING' }) });
@@ -362,9 +471,9 @@ async function endCall(ctx) {
   return lib.json(200, { call: outboundJson(ctx, call) });
 }
 
-const callOf = (id) => {
+const callOf = (ctx, id) => {
   const call = calls.get(id);
-  if (!call) throw notFound();
+  if (!call) throw notFound(ctx);
   return call;
 };
 
@@ -375,23 +484,23 @@ async function requestVideo(ctx) {
   await lib.applyTransportScenario(ctx, scenario);
   auth(ctx);
   const id = ctx.params.id;
-  if (id === INCOMING_ID) throw new lib.ApiError(409, 'CALL_NOT_CALLER', 'Only the caller can ask for video.');
-  const call = callOf(id);
+  if (id === INCOMING_ID) throw new lib.ApiError(409, 'CALL_NOT_CALLER', msg(ctx, 'CALL_NOT_CALLER'));
+  const call = callOf(ctx, id);
   const now = Date.now();
-  if (outboundStatus(call, now).status === 'ENDED') throw new lib.ApiError(409, 'CALL_ALREADY_ENDED', 'This call has already ended.');
+  if (outboundStatus(call, now).status === 'ENDED') throw new lib.ApiError(409, 'CALL_ALREADY_ENDED', msg(ctx, 'CALL_ALREADY_ENDED'));
   const last = settleUpgrade(call, now);
-  if (call.mode !== 'voice') throw new lib.ApiError(409, 'CALL_NOT_VOICE', 'This call is already a video call.');
+  if (call.mode !== 'voice') throw new lib.ApiError(409, 'CALL_NOT_VOICE', msg(ctx, 'CALL_NOT_VOICE'));
   if (last?.status === 'PENDING') return lib.json(200, { upgrade: upgradeJson(last, now) }); // asked already
   if (scenario === 'insufficient_balance') {
-    throw new lib.ApiError(402, 'CALL_INSUFFICIENT_BALANCE', 'Add Diamonds to switch to video.');
+    throw new lib.ApiError(402, 'CALL_INSUFFICIENT_BALANCE', msg(ctx, 'CALL_UPGRADE_NO_BALANCE'));
   }
   const cooldownEnds = ['DECLINED', 'TIMEOUT'].includes(last?.status) ? last.decidedAt + UPGRADE_COOLDOWN_S * 1000 : 0;
   if (scenario === 'cooldown' || cooldownEnds > now) {
     const retry = scenario === 'cooldown' ? UPGRADE_COOLDOWN_S : Math.ceil((cooldownEnds - now) / 1000);
-    throw new lib.ApiError(429, 'CALL_UPGRADE_COOLDOWN', 'Wait a minute before asking again.', { retry_after: retry });
+    throw new lib.ApiError(429, 'CALL_UPGRADE_COOLDOWN', msg(ctx, 'CALL_UPGRADE_COOLDOWN'), { retry_after: retry });
   }
   if (scenario === 'limit' || call.upgrades.length >= UPGRADE_MAX) {
-    throw new lib.ApiError(409, 'CALL_UPGRADE_LIMIT', 'You can ask for video 3 times per call.');
+    throw new lib.ApiError(409, 'CALL_UPGRADE_LIMIT', msg(ctx, 'CALL_UPGRADE_LIMIT'));
   }
   const outcome = Object.hasOwn(UPGRADE_FINAL, scenario) ? scenario : 'accept';
   const u = { id: `UPG-${nextUpgradeId++}`, status: 'PENDING', outcome, createdAt: now };
@@ -413,7 +522,7 @@ async function requestVideo(ctx) {
 async function cancelVideo(ctx) {
   await ready();
   auth(ctx);
-  const call = callOf(ctx.params.id);
+  const call = callOf(ctx, ctx.params.id);
   const u = settleUpgrade(call, Date.now());
   if (u?.status === 'PENDING') {
     u.status = 'CANCELLED';
@@ -424,7 +533,7 @@ async function cancelVideo(ctx) {
 }
 
 function pendingIncoming(ctx) {
-  if (ctx.params.id !== INCOMING_ID) throw new lib.ApiError(409, 'CALL_NOT_INCOMING', 'Only the host answers a video request.');
+  if (ctx.params.id !== INCOMING_ID) throw new lib.ApiError(409, 'CALL_NOT_INCOMING', msg(ctx, 'CALL_HOST_ONLY'));
   const u = incomingUpgrade(ctx.app.store.get().call_upgrade_incoming, Date.now());
   return u?.status === 'PENDING' ? u : null;
 }
@@ -433,7 +542,7 @@ function pendingIncoming(ctx) {
 async function acceptVideo(ctx) {
   await action(ctx);
   const u = pendingIncoming(ctx);
-  if (!u) throw new lib.ApiError(409, 'CALL_UPGRADE_GONE', 'The request was cancelled or has expired.');
+  if (!u) throw new lib.ApiError(409, 'CALL_UPGRADE_GONE', msg(ctx, 'CALL_UPGRADE_GONE'));
   u.status = 'ACCEPTED';
   incoming.video = true;
   return lib.json(200, { call: incomingJson(ctx, { status: 'ACTIVE' }) });
@@ -452,7 +561,7 @@ async function getSummary(ctx) {
   await ready();
   auth(ctx);
   const scenario = ctx.app.store.get().call_ended_summary;
-  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Failed to retrieve summary.');
+  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', msg(ctx, 'SUMMARY_FAILED'));
 
   const id = ctx.params.id;
   if (scenario === 'host') {
@@ -490,7 +599,7 @@ async function rateCall(ctx) {
   auth(ctx);
   const scenario = ctx.app.store.get().call_rating;
   await lib.applyTransportScenario(ctx, scenario);
-  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Failed to save rating.');
+  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', msg(ctx, 'RATING_FAILED'));
   const body = lib.bodyObject(ctx.body);
   if (typeof body.stars !== 'number' || body.stars < 1 || body.stars > 5) {
     throw new lib.ApiError(400, 'VALIDATION_FAILED', 'stars must be between 1 and 5.');
@@ -510,7 +619,7 @@ async function advanceCall(ctx) {
     if (incoming.upgrade) incoming.upgrade.createdAt -= ms;
     return lib.noContent();
   }
-  const call = callOf(ctx.params.id);
+  const call = callOf(ctx, ctx.params.id);
   call.createdAt -= ms;
   for (const u of call.upgrades) {
     u.createdAt -= ms;
@@ -566,6 +675,16 @@ export async function smoke(t) {
     await t.resetMock();
     t.assertError(await t.call('POST', '/v1/calls', { body: { host_id: 'HST-1', mode: 'video' } }), 401, 'AUTH_UNAUTHENTICATED');
     t.assertError(await t.call('GET', `/v1/calls/${INCOMING_ID}`), 401, 'AUTH_UNAUTHENTICATED');
+  });
+  await t.check('Accept-Language: kn -> peer languages and error messages in Kannada', async () => {
+    await t.resetMock();
+    const headers = { 'Accept-Language': 'kn' };
+    const res = await t.call('POST', '/v1/calls', { body: { host_id: 'HST-1', mode: 'voice' }, token, headers });
+    assert.equal(res.status, 200, res.text);
+    assert.deepEqual(res.json.call.peer.languages, ['ಹಿಂದಿ', 'ಇಂಗ್ಲಿಷ್']);
+    const missing = await t.call('GET', '/v1/calls/CALL-NOPE', { token, headers });
+    t.assertError(missing, 404, 'CALL_NOT_FOUND');
+    assert.equal(missing.json.error.message, 'ಈ ID ಯೊಂದಿಗೆ ಯಾವುದೇ ಕರೆ ಇಲ್ಲ.');
   });
   await t.check('POST /v1/calls with a bad mode -> 400 VALIDATION_FAILED', async () => {
     t.assertError(await t.call('POST', '/v1/calls', { body: { host_id: 'HST-1', mode: 'x' }, token }), 400, 'VALIDATION_FAILED');

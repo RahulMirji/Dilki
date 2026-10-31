@@ -1,0 +1,16 @@
+{
+  "otpResendIn": "{time} இல் குறியீட்டை மீண்டும் அனுப்பலாம்",
+  "permissionsNotificationsDescription": "வரும் அழைப்புகளையும் செய்திகளையும் தவறவிடாமல் இருக்க.",
+  "permissionsNotificationsOffBody": "அழைப்புகளைத் தவறவிடாமல் இருக்க அமைப்புகளில் இவற்றை இயக்கவும்.",
+  "strikeConsequenceSearch": "{days, plural, =1{1 நாளுக்குத் தேடலில் உங்கள் சுயவிவரம் குறைவாகக் காட்டப்படும்.} other{{days} நாட்களுக்குத் தேடலில் உங்கள் சுயவிவரம் குறைவாகக் காட்டப்படும்.}}",
+  "strikeThumbnailLabel": "புகாரளிக்கப்பட்ட உள்ளடக்கத்தின் மங்கலான முன்னோட்டம்",
+  "homeEmptyBody": "குயிக் மேட்சை முயன்று பாருங்கள்.",
+  "incomingAccepting": "ஏற்கப்படுகிறது…",
+  "inCallUnmute": "மைக்கை இயக்கு",
+  "inCallReconnecting": "மீண்டும் இணைக்கப்படுகிறது…",
+  "videoAskTitle": "வீடியோவுக்கு மாற {name} இடம் கேட்கிறோம்…",
+  "notifPrefsSaving": "சேமிக்கப்படுகிறது",
+  "aboutSectionLegal": "சட்டத் தகவல்",
+  "hostWalletHistory": "திரும்பப் பெறுதல் வரலாறு",
+  "kycContactSupport": "ஆதரவைத் தொடர்புகொள்"
+}

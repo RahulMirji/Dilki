@@ -100,10 +100,42 @@ async function deleteBlock(ctx) {
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
   const list = current(ctx.app.store.get().blocks_list);
   const at = list.findIndex((b) => b.user_id === ctx.params.id);
-  if (at < 0) throw new lib.ApiError(404, 'BLOCK_NOT_FOUND', 'This person is not blocked.');
+  if (at < 0) throw new lib.ApiError(404, 'BLOCK_NOT_FOUND', lib.localized(ctx.req, NOT_BLOCKED));
   list.splice(at, 1);
   return lib.noContent();
 }
+
+const NOT_BLOCKED = {
+  en: 'This person is not blocked.',
+  hi: 'यह व्यक्ति ब्लॉक नहीं है।',
+  kn: 'ಈ ವ್ಯಕ್ತಿಯನ್ನು ಬ್ಲಾಕ್ ಮಾಡಿಲ್ಲ.',
+  ta: 'இந்த நபர் பிளாக் செய்யப்படவில்லை.',
+  te: 'ఈ వ్యక్తి బ్లాక్ చేయబడలేదు.',
+};
+
+// The texts of INDIA in the other app languages (English stays in INDIA itself).
+const INDIA_TEXT = {
+  region: { hi: 'भारत', kn: 'ಭಾರತ', ta: 'இந்தியா', te: 'భారతదేశం' },
+  labels: [
+    { hi: 'आपातकालीन', kn: 'ತುರ್ತು ಸಹಾಯ', ta: 'அவசர உதவி', te: 'అత్యవసర సహాయం' },
+    { hi: 'साइबर क्राइम हेल्पलाइन', kn: 'ಸೈಬರ್ ಕ್ರೈಮ್ ಸಹಾಯವಾಣಿ', ta: 'சைபர் குற்ற உதவி எண்', te: 'సైబర్ క్రైమ్ హెల్ప్‌లైన్' },
+  ],
+  note: {
+    hi: 'लॉन्च से पहले लीगल टीम इन नंबरों की पुष्टि करेगी।',
+    kn: 'ಲಾಂಚ್‌ಗೆ ಮೊದಲು ಲೀಗಲ್ ತಂಡ ಈ ಸಂಖ್ಯೆಗಳನ್ನು ಖಚಿತಪಡಿಸಬೇಕು.',
+    ta: 'அறிமுகத்துக்கு முன் இந்த எண்களை சட்டக் குழு உறுதிசெய்ய வேண்டும்.',
+    te: 'లాంచ్‌కు ముందు లీగల్ టీమ్ ఈ నంబర్లను నిర్ధారించాలి.',
+  },
+};
+
+/** INDIA in the language of the request (Accept-Language), English otherwise. */
+const indiaFor = (req) => {
+  const body = structuredClone(INDIA);
+  body.region = lib.localized(req, { en: INDIA.region, ...INDIA_TEXT.region });
+  body.helplines.forEach((h, i) => (h.label = lib.localized(req, { en: h.label, ...INDIA_TEXT.labels[i] })));
+  body.note = lib.localized(req, { en: INDIA.note, ...INDIA_TEXT.note });
+  return body;
+};
 
 const INDIA = {
   region: 'India',
@@ -120,7 +152,7 @@ async function getSafety(ctx) {
   const scenario = ctx.app.store.get().safety_resources;
   await lib.applyTransportScenario(ctx, scenario);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  const body = structuredClone(INDIA);
+  const body = indiaFor(ctx.req);
   if (scenario === 'no_note') delete body.note;
   if (scenario === 'contract_error') delete body.helplines[1].number;
   return lib.json(200, body);
@@ -196,6 +228,13 @@ export async function smoke(t) {
     const res = await t.call('GET', '/v1/safety', auth);
     assert.equal(res.status, 200, res.text);
     assert.deepEqual(res.json, expectedIndia);
+  });
+  await t.check('safety_resources=india with Accept-Language: kn -> region, labels and note in Kannada', async () => {
+    const res = await t.call('GET', '/v1/safety', { ...auth, headers: { 'Accept-Language': 'kn-IN,kn;q=0.9' } });
+    assert.equal(res.status, 200, res.text);
+    assert.equal(res.json.region, 'ಭಾರತ');
+    assert.deepEqual(res.json.helplines.map((h) => h.label), ['ತುರ್ತು ಸಹಾಯ', 'ಸೈಬರ್ ಕ್ರೈಮ್ ಸಹಾಯವಾಣಿ']);
+    assert.deepEqual(res.json.helplines.map((h) => h.number), ['112', '1930']);
   });
   await t.check('safety_resources=no_note -> 200 without note', async () => {
     await t.setState({ safety_resources: 'no_note' });

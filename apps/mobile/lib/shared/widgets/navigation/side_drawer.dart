@@ -164,7 +164,7 @@ class _DrawerRowState extends State<DrawerRow> {
     final painter = TextPainter(
       text: TextSpan(
         text: widget.item.label,
-        style: style.textStyle(devanagari: containsDevanagari(widget.item.label)),
+        style: style.textStyle(text: widget.item.label),
       ),
       strutStyle: style.strut,
       textDirection: Directionality.of(context),
@@ -207,9 +207,9 @@ class _DrawerRowState extends State<DrawerRow> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  // Devanagari labels sit in a two-line slot at the top (h - 44) / 2, as the
+                  // Indian-script labels sit in a two-line slot at the top (h - 44) / 2, as the
                   // frames draw translated labels (Hindi-Labels), wrapped or not.
-                  child: wraps || containsDevanagari(item.label)
+                  child: wraps || containsIndic(item.label)
                       ? Padding(padding: EdgeInsets.fromLTRB(0, wraps ? 10 : 6, 24, wraps ? 10 : 6), child: label)
                       : Padding(
                           padding: const EdgeInsets.only(right: 24),

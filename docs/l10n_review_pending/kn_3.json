@@ -1,0 +1,13 @@
+{
+  "radarSearching": "ಲಭ್ಯವಿರುವ ಹೋಸ್ಟ್ ಜೊತೆ ಮ್ಯಾಚ್ ಮಾಡಲಾಗುತ್ತಿದೆ…",
+  "withdrawSentTo": "ಇಲ್ಲಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ",
+  "resultContactSupport": "ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ",
+  "paymentContactSupport": "ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ",
+  "systemMaintenanceRetryEvery": "{seconds, plural, =1{ಪ್ರತಿ ಸೆಕೆಂಡಿಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ} other{ಪ್ರತಿ {seconds} ಸೆಕೆಂಡಿಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ}}",
+  "restrictedSuspendedTitle": "{date} ರವರೆಗೆ ಖಾತೆ ಅಮಾನತುಗೊಂಡಿದೆ",
+  "paymentFailedTitle": "ಆ ಪಾವತಿ ಯಶಸ್ವಿಯಾಗಲಿಲ್ಲ.",
+  "lowBalanceFailed": "ಆ ಪಾವತಿ ಯಶಸ್ವಿಯಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "incomingAutoDeclined": "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
+  "offerExpiresSemantics": "{time} ಒಳಗೆ ಮುಗಿಯುತ್ತದೆ",
+  "kycRejectedNameBody": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆಯಲ್ಲಿರುವ ಹೆಸರು ನಿಮ್ಮ PAN ನಲ್ಲಿರುವ ಹೆಸರಿಗೆ ಹೊಂದಿಕೆಯಾಗಬೇಕು."
+}

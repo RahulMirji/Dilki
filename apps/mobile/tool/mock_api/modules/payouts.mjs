@@ -63,6 +63,83 @@ export const scenarios = {
   },
 };
 
+// User-facing error messages, in the request's language (Accept-Language).
+const MESSAGES = {
+  cooldown: {
+    en: 'You changed your payout details recently.',
+    hi: 'आपने हाल ही में अपनी पेआउट डिटेल्स बदली हैं।',
+    kn: 'ನೀವು ಇತ್ತೀಚೆಗೆ ನಿಮ್ಮ ಪೇಔಟ್ ವಿವರಗಳನ್ನು ಬದಲಾಯಿಸಿದ್ದೀರಿ.',
+    ta: 'சமீபத்தில் உங்கள் பேஅவுட் விவரங்களை மாற்றியுள்ளீர்கள்.',
+    te: 'మీరు ఇటీవలే మీ పేఅవుట్ వివరాలను మార్చారు.',
+  },
+  name: {
+    en: 'Enter the name on the account.',
+    hi: 'अकाउंट पर लिखा नाम डालें।',
+    kn: 'ಖಾತೆಯಲ್ಲಿರುವ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.',
+    ta: 'கணக்கில் உள்ள பெயரை உள்ளிடவும்.',
+    te: 'ఖాతాలో ఉన్న పేరును నమోదు చేయండి.',
+  },
+  pan: {
+    en: 'Enter a valid 10-character PAN, like ABCDE1234F.',
+    hi: 'सही 10 अक्षरों का PAN डालें, जैसे ABCDE1234F।',
+    kn: 'ABCDE1234F ರೀತಿಯ ಸರಿಯಾದ 10 ಅಕ್ಷರಗಳ PAN ನಮೂದಿಸಿ.',
+    ta: 'ABCDE1234F போன்ற சரியான 10 எழுத்து PAN-ஐ உள்ளிடவும்.',
+    te: 'ABCDE1234F లాంటి సరైన 10 అక్షరాల PAN నమోదు చేయండి.',
+  },
+  upi: {
+    en: 'Enter a UPI ID like name@bank.',
+    hi: 'name@bank जैसी UPI ID डालें।',
+    kn: 'name@bank ರೀತಿಯ UPI ID ನಮೂದಿಸಿ.',
+    ta: 'name@bank போன்ற UPI ID-ஐ உள்ளிடவும்.',
+    te: 'name@bank లాంటి UPI ID నమోదు చేయండి.',
+  },
+  account: {
+    en: 'Enter a valid account number.',
+    hi: 'सही अकाउंट नंबर डालें।',
+    kn: 'ಸರಿಯಾದ ಖಾತೆ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.',
+    ta: 'சரியான கணக்கு எண்ணை உள்ளிடவும்.',
+    te: 'సరైన ఖాతా నంబర్ నమోదు చేయండి.',
+  },
+  ifsc: {
+    en: 'Enter a valid IFSC code.',
+    hi: 'सही IFSC कोड डालें।',
+    kn: 'ಸರಿಯಾದ IFSC ಕೋಡ್ ನಮೂದಿಸಿ.',
+    ta: 'சரியான IFSC குறியீட்டை உள்ளிடவும்.',
+    te: 'సరైన IFSC కోడ్ నమోదు చేయండి.',
+  },
+  nothingToFix: {
+    en: 'There is nothing to fix right now.',
+    hi: 'अभी ठीक करने के लिए कुछ नहीं है।',
+    kn: 'ಸದ್ಯಕ್ಕೆ ಸರಿಪಡಿಸಲು ಏನೂ ಇಲ್ಲ.',
+    ta: 'இப்போது சரிசெய்ய எதுவும் இல்லை.',
+    te: 'ప్రస్తుతం సరిచేయాల్సింది ఏమీ లేదు.',
+  },
+  noUpload: {
+    en: 'No such upload.',
+    hi: 'ऐसा कोई अपलोड नहीं मिला।',
+    kn: 'ಅಂತಹ ಯಾವುದೇ ಅಪ್‌ಲೋಡ್ ಇಲ್ಲ.',
+    ta: 'அப்படி ஒரு பதிவேற்றம் இல்லை.',
+    te: 'అలాంటి అప్‌లోడ్ ఏదీ లేదు.',
+  },
+  notReady: {
+    en: 'The document is still being checked.',
+    hi: 'डॉक्यूमेंट की जांच अभी चल रही है।',
+    kn: 'ದಾಖಲೆಯನ್ನು ಇನ್ನೂ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ.',
+    ta: 'ஆவணம் இன்னும் சரிபார்க்கப்படுகிறது.',
+    te: 'డాక్యుమెంట్‌ను ఇంకా తనిఖీ చేస్తున్నాం.',
+  },
+  alreadyStarted: {
+    en: 'Your KYC is already submitted.',
+    hi: 'आपका KYC पहले ही जमा हो चुका है।',
+    kn: 'ನಿಮ್ಮ KYC ಈಗಾಗಲೇ ಸಲ್ಲಿಸಲಾಗಿದೆ.',
+    ta: 'உங்கள் KYC ஏற்கனவே சமர்ப்பிக்கப்பட்டுள்ளது.',
+    te: 'మీ KYC ఇప్పటికే సమర్పించబడింది.',
+  },
+};
+
+/** The message [key] of MESSAGES in the language of the request. */
+const message = (ctx, key) => lib.localized(ctx.req, MESSAGES[key]);
+
 // ------------------------------------------------------------------ wallet
 
 const UPI = { type: 'UPI', last4: '1234' };
@@ -126,23 +203,23 @@ async function saveMethod(ctx) {
   const scenario = await methodScenario(ctx);
   const body = lib.bodyObject(ctx.body);
   if (scenario === 'cooldown') {
-    throw new lib.ApiError(409, 'PAYOUT_EDIT_COOLDOWN', 'You changed your payout details recently.', COOLDOWN);
+    throw new lib.ApiError(409, 'PAYOUT_EDIT_COOLDOWN', message(ctx, 'cooldown'), COOLDOWN);
   }
   const text = (key) => (typeof body[key] === 'string' ? body[key].trim() : '');
   if (body.type !== 'UPI' && body.type !== 'BANK') throw lib.errors.badRequest('type must be UPI or BANK.');
-  if (text('holder_name').length < 2) throw new lib.ApiError(422, 'PAYOUT_NAME_INVALID', 'Enter the name on the account.');
+  if (text('holder_name').length < 2) throw new lib.ApiError(422, 'PAYOUT_NAME_INVALID', message(ctx, 'name'));
   if (scenario === 'pan_invalid' || !PAN.test(text('pan'))) {
-    throw new lib.ApiError(422, 'PAYOUT_PAN_INVALID', 'Enter a valid 10-character PAN, like ABCDE1234F.');
+    throw new lib.ApiError(422, 'PAYOUT_PAN_INVALID', message(ctx, 'pan'));
   }
   let last4;
   if (body.type === 'UPI') {
-    if (!UPI_ID.test(text('upi_id'))) throw new lib.ApiError(422, 'PAYOUT_UPI_INVALID', 'Enter a UPI ID like name@bank.');
+    if (!UPI_ID.test(text('upi_id'))) throw new lib.ApiError(422, 'PAYOUT_UPI_INVALID', message(ctx, 'upi'));
     last4 = text('upi_id').split('@')[0].slice(-4);
   } else {
     if (scenario === 'account_invalid' || !ACCOUNT.test(text('account_number'))) {
-      throw new lib.ApiError(422, 'PAYOUT_ACCOUNT_INVALID', 'Enter a valid account number.');
+      throw new lib.ApiError(422, 'PAYOUT_ACCOUNT_INVALID', message(ctx, 'account'));
     }
-    if (!IFSC.test(text('ifsc'))) throw new lib.ApiError(422, 'PAYOUT_IFSC_INVALID', 'Enter a valid IFSC code.');
+    if (!IFSC.test(text('ifsc'))) throw new lib.ApiError(422, 'PAYOUT_IFSC_INVALID', message(ctx, 'ifsc'));
     last4 = text('account_number').slice(-4);
   }
   return lib.json(200, { method: { type: body.type, last4 }, kyc_status: 'IN_REVIEW' });
@@ -224,11 +301,11 @@ async function postKycDocument(ctx) {
   const uploadId = lib.bodyObject(ctx.body).upload_id;
   if (typeof uploadId !== 'string' || uploadId.length === 0) throw lib.errors.badRequest('upload_id is required.');
   if (KYC[scenario]?.reason !== 'DOCUMENT_UNCLEAR' || documentSent) {
-    throw new lib.ApiError(409, 'KYC_NOT_REJECTED', 'There is nothing to fix right now.');
+    throw new lib.ApiError(409, 'KYC_NOT_REJECTED', message(ctx, 'nothingToFix'));
   }
   const upload = findUpload(uploadId);
-  if (!upload || upload.purpose !== 'KYC_DOCUMENT') throw new lib.ApiError(404, 'UPLOAD_NOT_FOUND', 'No such upload.');
-  if (upload.status !== 'READY') throw new lib.ApiError(409, 'UPLOAD_NOT_READY', 'The document is still being checked.');
+  if (!upload || upload.purpose !== 'KYC_DOCUMENT') throw new lib.ApiError(404, 'UPLOAD_NOT_FOUND', message(ctx, 'noUpload'));
+  if (upload.status !== 'READY') throw new lib.ApiError(409, 'UPLOAD_NOT_READY', message(ctx, 'notReady'));
   documentSent = true;
   return lib.json(200, kycBody('in_review'));
 }
@@ -240,10 +317,10 @@ async function postKyc(ctx) {
   if (body.action !== 'START' && body.action !== 'RESUBMIT') throw lib.errors.badRequest('action must be START or RESUBMIT.');
   const status = KYC[scenario]?.status;
   if (body.action === 'START' && status !== 'NOT_STARTED') {
-    throw new lib.ApiError(409, 'KYC_ALREADY_STARTED', 'Your KYC is already submitted.');
+    throw new lib.ApiError(409, 'KYC_ALREADY_STARTED', message(ctx, 'alreadyStarted'));
   }
   if (body.action === 'RESUBMIT' && status !== 'REJECTED') {
-    throw new lib.ApiError(409, 'KYC_NOT_REJECTED', 'There is nothing to fix right now.');
+    throw new lib.ApiError(409, 'KYC_NOT_REJECTED', message(ctx, 'nothingToFix'));
   }
   return lib.json(200, { next: 'PAYOUT_METHOD' });
 }
@@ -363,6 +440,13 @@ export async function smoke(t) {
     t.assertError(await post('START'), 409, 'KYC_ALREADY_STARTED');
     await t.setState({ payout_kyc: 'server_error' });
     t.assertError(await t.call('GET', '/v1/host/kyc', auth), 500, 'SERVER_ERROR');
+  });
+  await t.check('payout_method POST with Accept-Language: kn -> the 422 message in Kannada', async () => {
+    await t.resetMock();
+    const headers = { 'Accept-Language': 'kn' };
+    const res = await t.call('POST', '/v1/host/payout-method', { ...auth, headers, body: { ...upi, pan: 'ABCD1234' } });
+    t.assertError(res, 422, 'PAYOUT_PAN_INVALID');
+    assert.equal(res.json.error.message, MESSAGES.pan.kn);
   });
   await t.check('payout_kyc=rejected_document: a ready KYC_DOCUMENT upload moves 51 to IN_REVIEW', async () => {
     await t.resetMock();

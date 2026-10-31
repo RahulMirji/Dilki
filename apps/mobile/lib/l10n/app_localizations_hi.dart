@@ -18,358 +18,358 @@ class AppLocalizationsHi extends AppLocalizations {
   String get brandName => 'Frndu';
 
   @override
-  String get splashHeadline => 'Talk to someone who gets you.';
+  String get splashHeadline => 'किसी ऐसे से बात करें जो आपको समझे।';
 
   @override
-  String get splashDescription => 'Real conversations with real people, anytime you need a friend.';
+  String get splashDescription => 'असली लोगों से असली बातें, जब भी आपको एक दोस्त की ज़रूरत हो।';
 
   @override
-  String get getStarted => 'Get Started';
+  String get getStarted => 'शुरू करें';
 
   @override
-  String get changeLanguage => 'Change language';
+  String get changeLanguage => 'भाषा बदलें';
 
   @override
   String legalAgreement(String terms, String privacy) {
-    return 'By continuing, you agree to our $terms and $privacy';
+    return 'आगे बढ़कर, आप हमारी $terms और $privacy से सहमत होते हैं';
   }
 
   @override
-  String get termsLink => 'Terms';
+  String get termsLink => 'शर्तों';
 
   @override
-  String get privacyLink => 'Privacy Policy';
+  String get privacyLink => 'गोपनीयता नीति';
 
   @override
-  String get languageSheetTitle => 'Choose your language';
+  String get languageSheetTitle => 'अपनी भाषा चुनें';
 
   @override
-  String get back => 'Back';
+  String get back => 'वापस';
 
   @override
   String stepOf(int step, int total) {
-    return 'Step $step of $total';
+    return 'चरण $step / $total';
   }
 
   @override
-  String get offlineBanner => 'You\'re offline. Check your connection and try again.';
+  String get offlineBanner => 'आप ऑफ़लाइन हैं। अपना कनेक्शन देखें और फिर कोशिश करें।';
 
   @override
-  String get genericError => 'We couldn\'t connect right now. Try again in a moment.';
+  String get genericError => 'अभी कनेक्ट नहीं हो पाया। थोड़ी देर में फिर कोशिश करें।';
 
   @override
-  String get phoneTitle => 'How should we reach you?';
+  String get phoneTitle => 'हम आप तक कैसे पहुँचें?';
 
   @override
-  String get phoneDescription => 'We\'ll text you a code to confirm it\'s you.';
+  String get phoneDescription => 'पुष्टि के लिए हम आपको एक कोड भेजेंगे।';
 
   @override
   String get phoneHint => '98765 43210';
 
   @override
   String phoneCountryCode(String dialCode) {
-    return 'Country code $dialCode';
+    return 'देश कोड $dialCode';
   }
 
   @override
-  String get phoneFieldLabel => 'Phone number';
+  String get phoneFieldLabel => 'फ़ोन नंबर';
 
   @override
-  String get phonePrivacy => 'We only use your number to sign you in.';
+  String get phonePrivacy => 'हम आपका नंबर सिर्फ़ साइन इन के लिए इस्तेमाल करते हैं।';
 
   @override
-  String get sendCode => 'Send Verification Code';
+  String get sendCode => 'वेरिफ़िकेशन कोड भेजें';
 
   @override
-  String get phoneInvalid => 'That number doesn\'t look right. Check it and try again.';
+  String get phoneInvalid => 'यह नंबर सही नहीं लग रहा। जाँचें और फिर कोशिश करें।';
 
   @override
   String phoneRateLimited(String time) {
-    return 'Too many tries. Try again in $time';
+    return 'बहुत ज़्यादा कोशिशें। $time में फिर कोशिश करें';
   }
 
   @override
-  String get phoneSendFailed => 'We couldn\'t send the code right now. Try again in a moment.';
+  String get phoneSendFailed => 'अभी कोड नहीं भेज पाए। थोड़ी देर में फिर कोशिश करें।';
 
   @override
-  String get phoneBlocked => 'This number can\'t be used. Please contact support.';
+  String get phoneBlocked => 'यह नंबर इस्तेमाल नहीं किया जा सकता। कृपया सपोर्ट से संपर्क करें।';
 
   @override
-  String get otpTitle => 'Enter the OTP';
+  String get otpTitle => 'OTP डालें';
 
   @override
   String otpSentTo(String phone) {
-    return 'Code sent to $phone';
+    return 'कोड $phone पर भेजा गया';
   }
 
   @override
-  String get changeNumber => 'Change number';
+  String get changeNumber => 'नंबर बदलें';
 
   @override
-  String get otpFieldLabel => 'Verification code';
+  String get otpFieldLabel => 'वेरिफ़िकेशन कोड';
 
   @override
   String otpResendIn(String time) {
-    return 'Resend code in $time';
+    return '$time में कोड फिर भेजें';
   }
 
   @override
-  String get otpResend => 'Resend code';
+  String get otpResend => 'कोड फिर भेजें';
 
   @override
-  String get otpResending => 'Sending a new code…';
+  String get otpResending => 'नया कोड भेज रहे हैं…';
 
   @override
-  String get otpCodeSent => 'Code sent again';
+  String get otpCodeSent => 'कोड फिर भेजा गया';
 
   @override
-  String get verify => 'Verify';
+  String get verify => 'पुष्टि करें';
 
   @override
-  String get otpWrong => 'That code isn\'t right. Try again.';
+  String get otpWrong => 'यह कोड सही नहीं है। फिर कोशिश करें।';
 
   @override
   String otpLocked(String time) {
-    return 'Too many tries. Try again in $time';
+    return 'बहुत ज़्यादा कोशिशें। $time में फिर कोशिश करें';
   }
 
   @override
-  String get otpExpired => 'This code has expired. Request a new one.';
+  String get otpExpired => 'इस कोड की समय-सीमा खत्म हो गई। नया कोड माँगें।';
 
   @override
-  String get genderTitle => 'Choose your gender';
+  String get genderTitle => 'अपना लिंग चुनें';
 
   @override
-  String get genderDescription => 'This can\'t be changed later, so choose carefully.';
+  String get genderDescription => 'इसे बाद में बदला नहीं जा सकता, इसलिए ध्यान से चुनें।';
 
   @override
-  String get genderFemale => 'Female';
+  String get genderFemale => 'महिला';
 
   @override
-  String get genderFemaleDescription => 'I\'m a woman';
+  String get genderFemaleDescription => 'मैं एक महिला हूँ';
 
   @override
-  String get genderMale => 'Male';
+  String get genderMale => 'पुरुष';
 
   @override
-  String get genderMaleDescription => 'I\'m a man';
+  String get genderMaleDescription => 'मैं एक पुरुष हूँ';
 
   @override
-  String get genderPermanence => 'Gender cannot be altered once confirmed. Choose carefully.';
+  String get genderPermanence => 'पुष्टि के बाद लिंग बदला नहीं जा सकता। ध्यान से चुनें।';
 
   @override
-  String get genderLocked => 'Your gender is locked.';
+  String get genderLocked => 'आपका लिंग लॉक है।';
 
   @override
-  String get genderContinue => 'Continue';
+  String get genderContinue => 'आगे बढ़ें';
 
   @override
-  String get genderConfirmFemale => 'Confirm Female?';
+  String get genderConfirmFemale => 'महिला की पुष्टि करें?';
 
   @override
-  String get genderConfirmMale => 'Confirm Male?';
+  String get genderConfirmMale => 'पुरुष की पुष्टि करें?';
 
   @override
-  String get genderConfirmBody => 'This is permanent.';
+  String get genderConfirmBody => 'यह स्थायी है।';
 
   @override
-  String get genderConfirm => 'Confirm';
+  String get genderConfirm => 'पुष्टि करें';
 
   @override
-  String get genderGoBack => 'Go back';
+  String get genderGoBack => 'वापस जाएँ';
 
   @override
-  String get roleTitle => 'How would you like to use Frndu?';
+  String get roleTitle => 'आप Frndu का इस्तेमाल कैसे करना चाहेंगे?';
 
   @override
-  String get roleDescription => 'You can change this later.';
+  String get roleDescription => 'आप इसे बाद में बदल सकते हैं।';
 
   @override
-  String get roleUser => 'Explore as User';
+  String get roleUser => 'यूज़र के रूप में देखें';
 
   @override
-  String get roleUserDescription => 'Talk to hosts and enjoy conversations.';
+  String get roleUserDescription => 'होस्ट से बात करें और बातचीत का आनंद लें।';
 
   @override
-  String get roleHost => 'Become a Host & Earn';
+  String get roleHost => 'होस्ट बनें और कमाएँ';
 
   @override
-  String get roleHostDescription => 'Get verified and earn from your conversations.';
+  String get roleHostDescription => 'वेरिफ़ाई हों और अपनी बातचीत से कमाएँ।';
 
   @override
-  String get roleContinue => 'Continue';
+  String get roleContinue => 'आगे बढ़ें';
 
   @override
-  String get permissionsTitle => 'Let\'s get you set up';
+  String get permissionsTitle => 'चलिए आपको तैयार करते हैं';
 
   @override
-  String get permissionsDescription => 'We\'ll ask for three permissions so calls and updates work.';
+  String get permissionsDescription => 'कॉल और अपडेट के लिए हम तीन अनुमतियाँ माँगेंगे।';
 
   @override
-  String get permissionsCamera => 'Camera';
+  String get permissionsCamera => 'कैमरा';
 
   @override
-  String get permissionsCameraDescription => 'So you and your host can see each other on video calls.';
+  String get permissionsCameraDescription => 'ताकि वीडियो कॉल पर आप और होस्ट एक-दूसरे को देख सकें।';
 
   @override
-  String get permissionsMicrophone => 'Microphone';
+  String get permissionsMicrophone => 'माइक्रोफ़ोन';
 
   @override
-  String get permissionsMicrophoneDescription => 'So you can talk on voice and video calls.';
+  String get permissionsMicrophoneDescription => 'ताकि आप वॉइस और वीडियो कॉल पर बात कर सकें।';
 
   @override
-  String get permissionsNotifications => 'Notifications';
+  String get permissionsNotifications => 'नोटिफ़िकेशन';
 
   @override
-  String get permissionsNotificationsDescription => 'So you don\'t miss incoming calls and messages.';
+  String get permissionsNotificationsDescription => 'ताकि आने वाली कॉल और मैसेज छूटें नहीं।';
 
   @override
-  String get permissionsGrant => 'Grant Permissions';
+  String get permissionsGrant => 'अनुमति दें';
 
   @override
-  String get permissionsNotNow => 'Not now';
+  String get permissionsNotNow => 'अभी नहीं';
 
   @override
-  String get permissionsCameraOffTitle => 'Camera access is off';
+  String get permissionsCameraOffTitle => 'कैमरा की अनुमति बंद है';
 
   @override
-  String get permissionsCameraOffBody => 'Turn it on in Settings to use video.';
+  String get permissionsCameraOffBody => 'वीडियो के लिए इसे सेटिंग्स में चालू करें।';
 
   @override
-  String get permissionsMicrophoneOffTitle => 'Microphone access is off';
+  String get permissionsMicrophoneOffTitle => 'माइक्रोफ़ोन की अनुमति बंद है';
 
   @override
-  String get permissionsMicrophoneOffBody => 'Turn it on in Settings to talk on calls.';
+  String get permissionsMicrophoneOffBody => 'कॉल पर बात करने के लिए इसे सेटिंग्स में चालू करें।';
 
   @override
-  String get permissionsNotificationsOffTitle => 'Notifications are off';
+  String get permissionsNotificationsOffTitle => 'नोटिफ़िकेशन बंद हैं';
 
   @override
-  String get permissionsNotificationsOffBody => 'Turn them on in Settings so you don\'t miss calls.';
+  String get permissionsNotificationsOffBody => 'कॉल न छूटें, इसलिए इन्हें सेटिंग्स में चालू करें।';
 
   @override
-  String get permissionsOpenSettings => 'Open Settings';
+  String get permissionsOpenSettings => 'सेटिंग्स खोलें';
 
   @override
-  String get restoreTitle => 'Your account is scheduled for deletion';
+  String get restoreTitle => 'आपका अकाउंट डिलीट होने वाला है';
 
   @override
   String restoreDaysLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days left', one: 'Last day');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count दिन बाकी', one: 'आखिरी दिन');
     return '$_temp0';
   }
 
   @override
   String restoreDeletionDate(String date) {
-    return 'Your account will be permanently deleted on $date.';
+    return 'आपका अकाउंट $date को हमेशा के लिए डिलीट हो जाएगा।';
   }
 
   @override
-  String get restoreDiamondBalance => 'Diamond balance';
+  String get restoreDiamondBalance => 'डायमंड बैलेंस';
 
   @override
-  String get restoreHostStatus => 'Host status';
+  String get restoreHostStatus => 'होस्ट स्थिति';
 
   @override
-  String get restoreApprovedHost => 'Approved host';
+  String get restoreApprovedHost => 'स्वीकृत होस्ट';
 
   @override
-  String get restoreNotHost => 'Not a host';
+  String get restoreNotHost => 'होस्ट नहीं';
 
   @override
-  String get restorePendingWithdrawals => 'Pending withdrawals';
+  String get restorePendingWithdrawals => 'बाकी निकासी';
 
   @override
-  String get restoreNoPendingWithdrawals => 'None';
+  String get restoreNoPendingWithdrawals => 'कोई नहीं';
 
   @override
-  String get restoreWarning => 'Diamonds and earnings are lost when your account is deleted.';
+  String get restoreWarning => 'अकाउंट डिलीट होने पर डायमंड और कमाई खत्म हो जाती है।';
 
   @override
-  String get restoreButton => 'Restore My Account';
+  String get restoreButton => 'मेरा अकाउंट वापस लाएँ';
 
   @override
-  String get restoreContinueDeletion => 'Continue with Deletion';
+  String get restoreContinueDeletion => 'डिलीट करना जारी रखें';
 
   @override
-  String get restoreContactSupport => 'Contact Support';
+  String get restoreContactSupport => 'सपोर्ट से संपर्क करें';
 
   @override
-  String get restoreLimitReached => 'You\'ve reached the restore limit. Contact support.';
+  String get restoreLimitReached => 'आप रिस्टोर की सीमा तक पहुँच गए हैं। सपोर्ट से संपर्क करें।';
 
   @override
-  String get livePhotoIntroTitle => 'Add a live photo';
+  String get livePhotoIntroTitle => 'लाइव फ़ोटो जोड़ें';
 
   @override
-  String get livePhotoIntroBody => 'Take a quick selfie so hosts know they are talking to a real person.';
+  String get livePhotoIntroBody => 'एक छोटी सेल्फ़ी लें ताकि होस्ट जानें कि वे असली इंसान से बात कर रहे हैं।';
 
   @override
-  String get livePhotoTipLight => 'Face the camera in good light';
+  String get livePhotoTipLight => 'अच्छी रोशनी में कैमरे की ओर देखें';
 
   @override
-  String get livePhotoTipNoFilters => 'No sunglasses, masks or filters';
+  String get livePhotoTipNoFilters => 'धूप का चश्मा, मास्क या फ़िल्टर नहीं';
 
   @override
-  String get livePhotoTake => 'Take live photo';
+  String get livePhotoTake => 'लाइव फ़ोटो लें';
 
   @override
-  String get livePhotoSkip => 'Skip for now';
+  String get livePhotoSkip => 'अभी छोड़ें';
 
   @override
-  String get livePhotoCameraTitle => 'Look at the camera';
+  String get livePhotoCameraTitle => 'कैमरे की ओर देखें';
 
   @override
-  String get livePhotoCameraBody => 'Keep your face inside the circle.';
+  String get livePhotoCameraBody => 'अपना चेहरा गोले के अंदर रखें।';
 
   @override
-  String get livePhotoFaceFound => 'Face found';
+  String get livePhotoFaceFound => 'चेहरा मिल गया';
 
   @override
-  String get livePhotoNoFace => 'We can\'t see your face. Move into the circle.';
+  String get livePhotoNoFace => 'आपका चेहरा नहीं दिख रहा। गोले के अंदर आएँ।';
 
   @override
-  String get livePhotoShutter => 'Take photo';
+  String get livePhotoShutter => 'फ़ोटो लें';
 
   @override
-  String get livePhotoReviewTitle => 'Looking good!';
+  String get livePhotoReviewTitle => 'बढ़िया लग रहा है!';
 
   @override
-  String get livePhotoReviewBody => 'Use this photo or take another one.';
+  String get livePhotoReviewBody => 'यह फ़ोटो इस्तेमाल करें या दूसरी लें।';
 
   @override
-  String get livePhotoUse => 'Use photo';
+  String get livePhotoUse => 'फ़ोटो इस्तेमाल करें';
 
   @override
-  String get livePhotoRetake => 'Retake';
+  String get livePhotoRetake => 'फिर से लें';
 
   @override
-  String get livePhotoSavingTitle => 'Saving your photo…';
+  String get livePhotoSavingTitle => 'आपकी फ़ोटो सेव हो रही है…';
 
   @override
-  String get livePhotoSavingBody => 'This only takes a moment.';
+  String get livePhotoSavingBody => 'बस एक पल लगेगा।';
 
   @override
   String livePhotoSavingProgress(int percent) {
-    return 'Saving… $percent%';
+    return 'सेव हो रहा है… $percent%';
   }
 
   @override
-  String get livePhotoUploadFailed => 'We couldn\'t save your photo. Try again.';
+  String get livePhotoUploadFailed => 'आपकी फ़ोटो सेव नहीं हो पाई। फिर कोशिश करें।';
 
   @override
-  String get livePhotoTryAgain => 'Try again';
+  String get livePhotoTryAgain => 'फिर कोशिश करें';
 
   @override
-  String get livePhotoCameraOffTitle => 'Camera access is off';
+  String get livePhotoCameraOffTitle => 'कैमरा की अनुमति बंद है';
 
   @override
-  String get livePhotoCameraOffBody => 'Turn it on in Settings to use video.';
+  String get livePhotoCameraOffBody => 'वीडियो के लिए इसे सेटिंग्स में चालू करें।';
 
   @override
-  String get livePhotoOpenSettings => 'Open Settings';
+  String get livePhotoOpenSettings => 'सेटिंग्स खोलें';
 
   @override
-  String get livePhotoNotNow => 'Not now';
+  String get livePhotoNotNow => 'अभी नहीं';
 
   @override
   String get underageTitle => 'इस ऐप का उपयोग करने के लिए आपकी उम्र 18 वर्ष या उससे अधिक होनी चाहिए';
@@ -389,125 +389,121 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String restrictedSuspendedTitle(String date) {
-    return 'Account suspended until $date';
+    return 'अकाउंट $date तक निलंबित';
   }
 
   @override
-  String get restrictedBannedTitle => 'Account permanently banned';
+  String get restrictedBannedTitle => 'अकाउंट पर स्थायी प्रतिबंध';
 
   @override
   String restrictedTimeLeftDays(int days, int hours) {
-    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days days', one: '1 day');
-    String _temp1 = intl.Intl.pluralLogic(hours, locale: localeName, other: ' $hours hours', one: ' 1 hour', zero: '');
-    return '$_temp0$_temp1 left';
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days दिन', one: '1 दिन');
+    String _temp1 = intl.Intl.pluralLogic(hours, locale: localeName, other: ' $hours घंटे', one: ' 1 घंटा', zero: '');
+    return '$_temp0$_temp1 बाकी';
   }
 
   @override
   String restrictedTimeLeftHours(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(hours, locale: localeName, other: '$hours hours left', one: '1 hour left');
+    String _temp0 = intl.Intl.pluralLogic(hours, locale: localeName, other: '$hours घंटे बाकी', one: '1 घंटा बाकी');
     return '$_temp0';
   }
 
   @override
   String restrictedTimeLeftMinutes(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes minutes left',
-      one: '1 minute left',
-    );
+    String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: '$minutes मिनट बाकी', one: '1 मिनट बाकी');
     return '$_temp0';
   }
 
   @override
-  String get restrictedReasonLabel => 'Reason';
+  String get restrictedReasonLabel => 'कारण';
 
   @override
-  String get restrictedReferenceLabel => 'Reference ID';
+  String get restrictedReferenceLabel => 'रेफ़रेंस ID';
 
   @override
-  String get restrictedDateLabel => 'Date';
+  String get restrictedDateLabel => 'तारीख';
 
   @override
-  String get restrictedReasonInappropriateContent => 'Inappropriate content';
+  String get restrictedReasonInappropriateContent => 'अनुचित सामग्री';
 
   @override
-  String get restrictedReasonHarassment => 'Harassment or abuse';
+  String get restrictedReasonHarassment => 'उत्पीड़न या दुर्व्यवहार';
 
   @override
-  String get restrictedReasonFraud => 'Fraud or scam';
+  String get restrictedReasonFraud => 'धोखाधड़ी या ठगी';
 
   @override
-  String get restrictedReasonImpersonation => 'Impersonation';
+  String get restrictedReasonImpersonation => 'किसी और का रूप धरना';
 
   @override
   String get restrictedSuspendedInfo =>
-      'You can’t make or take calls or send messages until then. Your diamonds stay in your wallet.';
+      'तब तक आप कॉल नहीं कर सकते, कॉल नहीं ले सकते और मैसेज नहीं भेज सकते। आपके डायमंड वॉलेट में रहेंगे।';
 
   @override
   String get restrictedSuspendedHostInfo =>
-      'You can’t go online until then. Your pending earnings are on hold while we review.';
+      'तब तक आप ऑनलाइन नहीं जा सकते। जाँच पूरी होने तक आपकी बाकी कमाई रोकी गई है।';
 
   @override
-  String get restrictedBannedInfo => 'You can no longer use Frndu. Contact support if you think this is a mistake.';
+  String get restrictedBannedInfo =>
+      'अब आप Frndu का इस्तेमाल नहीं कर सकते। अगर आपको लगता है कि यह गलती है, तो सपोर्ट से संपर्क करें।';
 
   @override
-  String get restrictedContactSupport => 'Contact Support';
+  String get restrictedContactSupport => 'सपोर्ट से संपर्क करें';
 
   @override
-  String get restrictedGuidelines => 'Community Guidelines';
+  String get restrictedGuidelines => 'कम्युनिटी दिशानिर्देश';
 
   @override
-  String get restrictedLogOut => 'Log Out';
+  String get restrictedLogOut => 'लॉग आउट';
 
   @override
-  String get restrictedRetry => 'Try again';
+  String get restrictedRetry => 'फिर कोशिश करें';
 
   @override
-  String get strikeTagWarning => 'Warning';
+  String get strikeTagWarning => 'चेतावनी';
 
   @override
   String strikeTagStrike(int number, int limit) {
-    return 'Strike $number of $limit';
+    return 'स्ट्राइक $number / $limit';
   }
 
   @override
-  String get strikeTagFinal => 'Final warning';
+  String get strikeTagFinal => 'आखिरी चेतावनी';
 
   @override
-  String get strikeTitle => 'We found a problem with a recent call';
+  String get strikeTitle => 'हाल की एक कॉल में हमें एक समस्या मिली';
 
   @override
-  String get strikeViolationLabel => 'Violation';
+  String get strikeViolationLabel => 'उल्लंघन';
 
   @override
-  String get strikeCallLabel => 'Call on';
+  String get strikeCallLabel => 'कॉल का समय';
 
   @override
-  String get strikeExpiresLabel => 'Expires';
+  String get strikeExpiresLabel => 'खत्म होगी';
 
   @override
-  String get strikeViolationInappropriateContent => 'Inappropriate content';
+  String get strikeViolationInappropriateContent => 'अनुचित सामग्री';
 
   @override
-  String get strikeViolationHarassment => 'Harassment or abuse';
+  String get strikeViolationHarassment => 'उत्पीड़न या दुर्व्यवहार';
 
   @override
-  String get strikeViolationFraud => 'Fraud or scam';
+  String get strikeViolationFraud => 'धोखाधड़ी या ठगी';
 
   @override
-  String get strikeViolationImpersonation => 'Impersonation';
+  String get strikeViolationImpersonation => 'किसी और का रूप धरना';
 
   @override
-  String get strikeConsequenceNone => 'This is a warning. No action has been taken on your account.';
+  String get strikeConsequenceNone => 'यह एक चेतावनी है। आपके अकाउंट पर कोई कार्रवाई नहीं की गई है।';
 
   @override
   String strikeConsequenceSearch(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'Your profile is shown less in search for $days days.',
-      one: 'Your profile is shown less in search for 1 day.',
+      other: '$days दिन तक सर्च में आपकी प्रोफ़ाइल कम दिखेगी।',
+      one: '1 दिन तक सर्च में आपकी प्रोफ़ाइल कम दिखेगी।',
     );
     return '$_temp0';
   }
@@ -517,32 +513,32 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'Your profile is shown less for $days days.',
-      one: 'Your profile is shown less for 1 day.',
+      other: '$days दिन तक आपकी प्रोफ़ाइल कम दिखेगी।',
+      one: '1 दिन तक आपकी प्रोफ़ाइल कम दिखेगी।',
     );
     return '$_temp0';
   }
 
   @override
-  String get strikeConsequenceSuspension => 'One more strike suspends your account.';
+  String get strikeConsequenceSuspension => 'एक और स्ट्राइक पर आपका अकाउंट निलंबित हो जाएगा।';
 
   @override
-  String get strikeAcknowledge => 'I Understand';
+  String get strikeAcknowledge => 'मैं समझ गया/गई';
 
   @override
-  String get strikeGuidelines => 'Community guidelines';
+  String get strikeGuidelines => 'कम्युनिटी दिशानिर्देश';
 
   @override
-  String get strikeAppeal => 'Disagree? Appeal';
+  String get strikeAppeal => 'असहमत हैं? अपील करें';
 
   @override
-  String get strikeRetry => 'Try again';
+  String get strikeRetry => 'फिर कोशिश करें';
 
   @override
-  String get strikeLoading => 'Loading';
+  String get strikeLoading => 'लोड हो रहा है';
 
   @override
-  String get strikeThumbnailLabel => 'Blurred preview of the flagged content';
+  String get strikeThumbnailLabel => 'फ़्लैग की गई सामग्री का धुंधला प्रीव्यू';
 
   @override
   String get underageHeading => 'इस ऐप का उपयोग करने\nके लिए आपकी उम्र 18\nवर्ष या उससे अधिक\nहोनी चाहिए';
@@ -552,156 +548,158 @@ class AppLocalizationsHi extends AppLocalizations {
       'Frndu केवल वयस्कों के लिए है। अगर आपको लगता है\nकि यह गलती है, तो सपोर्ट से संपर्क करें, हम इसे\nदेखेंगे।';
 
   @override
-  String get systemNoInternetTitle => 'No internet connection';
+  String get systemNoInternetTitle => 'इंटरनेट कनेक्शन नहीं है';
 
   @override
-  String get systemNoInternetBody => 'Check your Wi-Fi or mobile data and try again.';
+  String get systemNoInternetBody => 'अपना वाई-फ़ाई या मोबाइल डेटा देखें और फिर कोशिश करें।';
 
   @override
-  String get systemRetry => 'Retry';
+  String get systemRetry => 'फिर कोशिश करें';
 
   @override
-  String get systemOpenSettings => 'Open Settings';
+  String get systemOpenSettings => 'सेटिंग्स खोलें';
 
   @override
-  String get systemServerErrorTitle => 'Something went wrong';
+  String get systemServerErrorTitle => 'कुछ गड़बड़ हो गई';
 
   @override
-  String get systemServerErrorBody => 'Please try again in a moment.';
+  String get systemServerErrorBody => 'कृपया थोड़ी देर में फिर कोशिश करें।';
 
   @override
   String systemErrorCode(String code) {
-    return 'Error code: $code';
+    return 'एरर कोड: $code';
   }
 
   @override
-  String get systemCopyErrorCode => 'Copy error code';
+  String get systemCopyErrorCode => 'एरर कोड कॉपी करें';
 
   @override
   String systemMaintenanceBackBy(DateTime time) {
     final intl.DateFormat timeDateFormat = intl.DateFormat('h:mm a', localeName);
     final String timeString = timeDateFormat.format(time);
 
-    return 'Back by $timeString.';
+    return '$timeString तक वापस।';
   }
 
   @override
-  String get systemMaintenanceAutoRetry => 'We will retry automatically.';
+  String get systemMaintenanceAutoRetry => 'हम अपने आप फिर कोशिश करेंगे।';
 
   @override
   String systemMaintenanceRetryEvery(int seconds) {
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
       locale: localeName,
-      other: 'Retrying every $seconds seconds',
-      one: 'Retrying every second',
+      other: 'हर $seconds सेकंड में फिर कोशिश हो रही है',
+      one: 'हर सेकंड फिर कोशिश हो रही है',
     );
     return '$_temp0';
   }
 
   @override
-  String get systemForceUpdateTitle => 'Update required';
+  String get systemForceUpdateTitle => 'अपडेट ज़रूरी है';
 
   @override
-  String get systemForceUpdateBody => 'This version of Frndu is no longer supported. Update to keep using the app.';
+  String get systemForceUpdateBody =>
+      'Frndu का यह वर्ज़न अब सपोर्टेड नहीं है। ऐप इस्तेमाल करते रहने के लिए अपडेट करें।';
 
   @override
-  String get systemUpdateNow => 'Update Now';
+  String get systemUpdateNow => 'अभी अपडेट करें';
 
   @override
-  String get systemRegionTitle => 'Frndu isn\'t available in your country';
+  String get systemRegionTitle => 'Frndu आपके देश में उपलब्ध नहीं है';
 
   @override
-  String get systemRegionBody => 'We hope to be there soon.';
+  String get systemRegionBody => 'उम्मीद है हम जल्द वहाँ होंगे।';
 
   @override
-  String get systemContactSupport => 'Contact Support';
+  String get systemContactSupport => 'सपोर्ट से संपर्क करें';
 
   @override
-  String get systemSoftUpdateTitle => 'A new version is ready';
+  String get systemSoftUpdateTitle => 'नया वर्ज़न तैयार है';
 
   @override
-  String get systemSoftUpdateBody => 'Update for the latest fixes and features.';
+  String get systemSoftUpdateBody => 'नए सुधार और फ़ीचर के लिए अपडेट करें।';
 
   @override
-  String get systemSoftUpdateUpdate => 'Update';
+  String get systemSoftUpdateUpdate => 'अपडेट करें';
 
   @override
-  String get systemSoftUpdateNotNow => 'Not now';
+  String get systemSoftUpdateNotNow => 'अभी नहीं';
 
   @override
-  String get legalTitleTerms => 'Terms of Service';
+  String get legalTitleTerms => 'सेवा की शर्तें';
 
   @override
-  String get legalTitlePrivacy => 'Privacy Policy';
+  String get legalTitlePrivacy => 'गोपनीयता नीति';
 
   @override
-  String get legalTitleCommunityGuidelines => 'Community Guidelines';
+  String get legalTitleCommunityGuidelines => 'कम्युनिटी दिशानिर्देश';
 
   @override
-  String get legalUpdatedTitle => 'Updated Terms';
+  String get legalUpdatedTitle => 'अपडेट की गई शर्तें';
 
   @override
-  String get legalUpdatedBanner => 'We\'ve updated our Terms. Please read and accept to keep using Frndu.';
+  String get legalUpdatedBanner =>
+      'हमने अपनी शर्तें अपडेट की हैं। Frndu इस्तेमाल करते रहने के लिए कृपया पढ़ें और स्वीकार करें।';
 
   @override
-  String get legalAgreeUpdated => 'I have read and agree to the updated Terms of Service.';
+  String get legalAgreeUpdated => 'मैंने अपडेट की गई सेवा की शर्तें पढ़ ली हैं और उनसे सहमत हूँ।';
 
   @override
-  String get legalAcceptContinue => 'Accept & Continue';
+  String get legalAcceptContinue => 'स्वीकार करें और आगे बढ़ें';
 
   @override
   String legalVersionLine(String version, DateTime date) {
     final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM y', localeName);
     final String dateString = dateDateFormat.format(date);
 
-    return 'Version $version · Effective $dateString';
+    return 'वर्ज़न $version · $dateString से लागू';
   }
 
   @override
-  String get legalOpenInBrowser => 'Open in browser';
+  String get legalOpenInBrowser => 'ब्राउज़र में खोलें';
 
   @override
-  String get legalOfflineCached => 'You\'re offline. Showing the saved copy.';
+  String get legalOfflineCached => 'आप ऑफ़लाइन हैं। सेव की गई कॉपी दिखा रहे हैं।';
 
   @override
-  String get legalLoadFailed => 'We couldn\'t load this. Try again.';
+  String get legalLoadFailed => 'यह लोड नहीं हो पाया। फिर कोशिश करें।';
 
   @override
-  String get legalTryAgain => 'Try again';
+  String get legalTryAgain => 'फिर कोशिश करें';
 
   @override
   String get legalTextSizeSymbol => 'A';
 
   @override
-  String get legalTextSmaller => 'Smaller text';
+  String get legalTextSmaller => 'छोटा टेक्स्ट';
 
   @override
-  String get legalTextLarger => 'Larger text';
+  String get legalTextLarger => 'बड़ा टेक्स्ट';
 
   @override
-  String get profileTitle => 'Set up your profile';
+  String get profileTitle => 'अपनी प्रोफ़ाइल बनाएँ';
 
   @override
-  String get profileSubtitle => 'This is how people will see you.';
+  String get profileSubtitle => 'लोग आपको ऐसे ही देखेंगे।';
 
   @override
-  String get profileSubtitleHost => 'This is how callers will see you.';
+  String get profileSubtitleHost => 'कॉल करने वाले आपको ऐसे ही देखेंगे।';
 
   @override
-  String get profileAddPhoto => 'Add photo';
+  String get profileAddPhoto => 'फ़ोटो जोड़ें';
 
   @override
-  String get profileChangePhoto => 'Change photo';
+  String get profileChangePhoto => 'फ़ोटो बदलें';
 
   @override
-  String get profilePhotoUploading => 'Uploading your photo';
+  String get profilePhotoUploading => 'आपकी फ़ोटो अपलोड हो रही है';
 
   @override
-  String get profilePhotoRejected => 'This photo can\'t be used. Try another one.';
+  String get profilePhotoRejected => 'यह फ़ोटो इस्तेमाल नहीं की जा सकती। कोई दूसरी आज़माएँ।';
 
   @override
-  String get profileNicknameLabel => 'Nickname';
+  String get profileNicknameLabel => 'निकनेम';
 
   @override
   String profileNicknameCount(int count, int max) {
@@ -709,16 +707,16 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get profileNicknameHint => 'Your nickname';
+  String get profileNicknameHint => 'आपका निकनेम';
 
   @override
-  String get profileNicknameHelper => 'Letters, numbers, spaces and underscore.';
+  String get profileNicknameHelper => 'अक्षर, अंक, स्पेस और अंडरस्कोर।';
 
   @override
-  String get profileNicknameRejected => 'Please keep phone numbers and bad words out of your nickname.';
+  String get profileNicknameRejected => 'कृपया अपने निकनेम में फ़ोन नंबर और गलत शब्द न डालें।';
 
   @override
-  String get profileDobLabel => 'Date of birth';
+  String get profileDobLabel => 'जन्म तिथि';
 
   @override
   String get profileDobHint => 'DD / MM / YYYY';
@@ -733,128 +731,128 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String profileAge(int age) {
-    return 'Age $age';
+    return 'उम्र $age';
   }
 
   @override
   String profileDobHelper(int age) {
-    return 'You must be $age or older. You can\'t change this later.';
+    return 'आपकी उम्र $age या उससे ज़्यादा होनी चाहिए। इसे बाद में बदला नहीं जा सकता।';
   }
 
   @override
-  String get profileStateLabel => 'State';
+  String get profileStateLabel => 'राज्य';
 
   @override
-  String get profileStateHint => 'Select your state';
+  String get profileStateHint => 'अपना राज्य चुनें';
 
   @override
-  String get profileStateHelper => 'You can change this later.';
+  String get profileStateHelper => 'आप इसे बाद में बदल सकते हैं।';
 
   @override
-  String get profileLanguagesLabel => 'Languages you speak';
+  String get profileLanguagesLabel => 'आप कौन सी भाषाएँ बोलते हैं';
 
   @override
   String profileLanguagesCount(int count, int max) {
-    return '$count of $max';
+    return '$count / $max';
   }
 
   @override
   String profileLanguagesHelper(int min, int max) {
-    return 'Choose $min to $max';
+    return '$min से $max चुनें';
   }
 
   @override
   String profileLanguagesLimit(int max) {
-    return 'You can pick up to $max';
+    return 'आप ज़्यादा से ज़्यादा $max चुन सकते हैं';
   }
 
   @override
-  String get profileReferralToggle => 'Have a referral code?';
+  String get profileReferralToggle => 'रेफ़रल कोड है?';
 
   @override
-  String get profileReferralHint => 'Enter code';
+  String get profileReferralHint => 'कोड डालें';
 
   @override
-  String get profileReferralInvalid => 'That code doesn\'t look right. You can still continue.';
+  String get profileReferralInvalid => 'यह कोड सही नहीं लग रहा। फिर भी आप आगे बढ़ सकते हैं।';
 
   @override
-  String get profileCompleteSetup => 'Complete Setup';
+  String get profileCompleteSetup => 'सेटअप पूरा करें';
 
   @override
-  String get profileContinue => 'Continue';
+  String get profileContinue => 'आगे बढ़ें';
 
   @override
-  String get profilePhotoSheetTitle => 'Profile photo';
+  String get profilePhotoSheetTitle => 'प्रोफ़ाइल फ़ोटो';
 
   @override
-  String get profileTakePhoto => 'Take photo';
+  String get profileTakePhoto => 'फ़ोटो लें';
 
   @override
-  String get profileChooseFromGallery => 'Choose from gallery';
+  String get profileChooseFromGallery => 'गैलरी से चुनें';
 
   @override
-  String get profileRemovePhoto => 'Remove photo';
+  String get profileRemovePhoto => 'फ़ोटो हटाएँ';
 
   @override
-  String get profileDatePickerDone => 'Done';
+  String get profileDatePickerDone => 'हो गया';
 
   @override
-  String get profileDatePickerDay => 'Day';
+  String get profileDatePickerDay => 'दिन';
 
   @override
-  String get profileDatePickerMonth => 'Month';
+  String get profileDatePickerMonth => 'महीना';
 
   @override
-  String get profileDatePickerYear => 'Year';
+  String get profileDatePickerYear => 'साल';
 
   @override
-  String get profileStateSheetTitle => 'Choose your state';
+  String get profileStateSheetTitle => 'अपना राज्य चुनें';
 
   @override
-  String get profileStateSearchHint => 'Search states';
+  String get profileStateSearchHint => 'राज्य खोजें';
 
   @override
-  String get profileClose => 'Close';
+  String get profileClose => 'बंद करें';
 
   @override
-  String get profileCropHint => 'Pinch and drag to adjust';
+  String get profileCropHint => 'एडजस्ट करने के लिए पिंच करें और खींचें';
 
   @override
-  String get profileCropArea => 'Photo to crop';
+  String get profileCropArea => 'क्रॉप करने के लिए फ़ोटो';
 
   @override
-  String get profileUsePhoto => 'Use photo';
+  String get profileUsePhoto => 'फ़ोटो इस्तेमाल करें';
 
   @override
-  String get profileChooseAnother => 'Choose another';
+  String get profileChooseAnother => 'दूसरी चुनें';
 
   @override
-  String get navExplore => 'Explore';
+  String get navExplore => 'खोजें';
 
   @override
-  String get navMessages => 'Messages';
+  String get navMessages => 'मैसेज';
 
   @override
-  String get navWallet => 'Wallet';
+  String get navWallet => 'वॉलेट';
 
   @override
-  String get navProfile => 'Profile';
+  String get navProfile => 'प्रोफ़ाइल';
 
   @override
-  String get navDashboard => 'Dashboard';
+  String get navDashboard => 'डैशबोर्ड';
 
   @override
   String get navLeaderboard => 'लीडरबोर्ड';
 
   @override
-  String get navEarnings => 'Earnings';
+  String get navEarnings => 'कमाई';
 
   @override
   String get navBadgeOverflow => '99+';
 
   @override
   String navUnreadSemantics(String label, int count) {
-    return '$label, $count unread';
+    return '$label, $count अपठित';
   }
 
   @override
@@ -863,60 +861,60 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get drawerCopyId => 'Copy ID';
+  String get drawerCopyId => 'ID कॉपी करें';
 
   @override
-  String get drawerIdCopied => 'ID copied';
+  String get drawerIdCopied => 'ID कॉपी हो गई';
 
   @override
-  String get drawerEditProfile => 'Edit profile';
+  String get drawerEditProfile => 'प्रोफ़ाइल बदलें';
 
   @override
   String drawerAvailable(String amount) {
-    return 'Available $amount';
+    return 'उपलब्ध $amount';
   }
 
   @override
-  String get drawerProfileSettings => 'Profile & Settings';
+  String get drawerProfileSettings => 'प्रोफ़ाइल और सेटिंग्स';
 
   @override
-  String get drawerRecharge => 'Recharge Diamonds';
+  String get drawerRecharge => 'डायमंड रिचार्ज करें';
 
   @override
-  String get drawerTransactions => 'Transaction History';
+  String get drawerTransactions => 'लेन-देन का इतिहास';
 
   @override
-  String get drawerBlocked => 'Blocked Users';
+  String get drawerBlocked => 'ब्लॉक किए गए यूज़र';
 
   @override
-  String get drawerNotifications => 'Notifications';
+  String get drawerNotifications => 'नोटिफ़िकेशन';
 
   @override
-  String get drawerLanguage => 'Language';
+  String get drawerLanguage => 'भाषा';
 
   @override
-  String get drawerSafety => 'Safety Center';
+  String get drawerSafety => 'सुरक्षा केंद्र';
 
   @override
-  String get drawerHelp => 'Help Center';
+  String get drawerHelp => 'सहायता केंद्र';
 
   @override
-  String get drawerAbout => 'About Frndu';
+  String get drawerAbout => 'Frndu के बारे में';
 
   @override
-  String get drawerSwitchToHost => 'Switch to Host mode';
+  String get drawerSwitchToHost => 'होस्ट मोड पर जाएँ';
 
   @override
-  String get drawerSwitchToUser => 'Switch to User view';
+  String get drawerSwitchToUser => 'यूज़र व्यू पर जाएँ';
 
   @override
-  String get drawerEarnings => 'Earnings';
+  String get drawerEarnings => 'कमाई';
 
   @override
-  String get drawerCallHistory => 'Call History';
+  String get drawerCallHistory => 'कॉल इतिहास';
 
   @override
-  String get drawerLogOut => 'Log Out';
+  String get drawerLogOut => 'लॉग आउट';
 
   @override
   String drawerVersion(String version) {
@@ -924,103 +922,103 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get drawerLogOutTitle => 'Log out of Frndu?';
+  String get drawerLogOutTitle => 'Frndu से लॉग आउट करें?';
 
   @override
-  String get drawerLogOutBody => 'You can log in again with your phone number.';
+  String get drawerLogOutBody => 'आप अपने फ़ोन नंबर से फिर लॉग इन कर सकते हैं।';
 
   @override
-  String get drawerCancel => 'Cancel';
+  String get drawerCancel => 'रद्द करें';
 
   @override
-  String get drawerCloseMenu => 'Close menu';
+  String get drawerCloseMenu => 'मेन्यू बंद करें';
 
   @override
-  String get drawerLoadError => 'Couldn\'t load your profile. Tap to try again.';
+  String get drawerLoadError => 'आपकी प्रोफ़ाइल लोड नहीं हो पाई। फिर कोशिश के लिए टैप करें।';
 
   @override
-  String get hostsSearchTitle => 'Search & filters';
+  String get hostsSearchTitle => 'खोज और फ़िल्टर';
 
   @override
-  String get hostsSearchHint => 'Search by name or Host ID';
+  String get hostsSearchHint => 'नाम या होस्ट ID से खोजें';
 
   @override
-  String get hostsClose => 'Close';
+  String get hostsClose => 'बंद करें';
 
   @override
-  String get hostsRecentSearches => 'Recent searches';
+  String get hostsRecentSearches => 'हाल की खोजें';
 
   @override
-  String get hostsClearAll => 'Clear all';
+  String get hostsClearAll => 'सब हटाएँ';
 
   @override
-  String get hostsCallMode => 'Call mode';
+  String get hostsCallMode => 'कॉल मोड';
 
   @override
-  String get hostsModeAll => 'All';
+  String get hostsModeAll => 'सभी';
 
   @override
-  String get hostsModeVideo => 'Video Only';
+  String get hostsModeVideo => 'सिर्फ़ वीडियो';
 
   @override
-  String get hostsModeVoice => 'Voice Only';
+  String get hostsModeVoice => 'सिर्फ़ वॉइस';
 
   @override
-  String get hostsLanguage => 'Language';
+  String get hostsLanguage => 'भाषा';
 
   @override
-  String get hostsShowAll => 'Show all';
+  String get hostsShowAll => 'सभी दिखाएँ';
 
   @override
-  String get hostsAgeGroup => 'Age group';
+  String get hostsAgeGroup => 'आयु वर्ग';
 
   @override
   String get hostsAgeGroupBadge => 'Q2';
 
   @override
-  String get hostsApplyFilters => 'Apply Filters';
+  String get hostsApplyFilters => 'फ़िल्टर लगाएँ';
 
   @override
-  String get hostsResetFilters => 'Reset Filters';
+  String get hostsResetFilters => 'फ़िल्टर हटाएँ';
 
   @override
-  String get hostsNoResultsTitle => 'No hosts found.';
+  String get hostsNoResultsTitle => 'कोई होस्ट नहीं मिला।';
 
   @override
-  String get hostsNoResultsBody => 'Try another name or Host ID.';
+  String get hostsNoResultsBody => 'कोई दूसरा नाम या होस्ट ID आज़माएँ।';
 
   @override
-  String get hostsFiltersError => 'We couldn\'t load filters. Try again in a moment.';
+  String get hostsFiltersError => 'फ़िल्टर लोड नहीं हो पाए। थोड़ी देर में फिर कोशिश करें।';
 
   @override
-  String get hostsTryAgain => 'Try again';
+  String get hostsTryAgain => 'फिर कोशिश करें';
 
   @override
-  String get hostsStatusOnline => 'Online';
+  String get hostsStatusOnline => 'ऑनलाइन';
 
   @override
-  String get hostsStatusBusy => 'Busy';
+  String get hostsStatusBusy => 'व्यस्त';
 
   @override
-  String get hostsStatusOffline => 'Offline';
+  String get hostsStatusOffline => 'ऑफ़लाइन';
 
   @override
-  String get hostsPlayIntro => 'Play intro';
+  String get hostsPlayIntro => 'इंट्रो चलाएँ';
 
   @override
   String hostsHostId(String id) {
-    return 'Host ID: $id';
+    return 'होस्ट ID: $id';
   }
 
   @override
   String hostsLanguagesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count languages', one: '1 language');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count भाषाएँ', one: '1 भाषा');
     return '$_temp0';
   }
 
   @override
   String hostsReviewsInBrackets(int count) {
-    return '($count reviews)';
+    return '($count रिव्यू)';
   }
 
   @override
@@ -1029,276 +1027,277 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get hostsTalkTime => 'talk time';
+  String get hostsTalkTime => 'बातचीत का समय';
 
   @override
-  String get hostsReadMore => 'Read more';
+  String get hostsReadMore => 'और पढ़ें';
 
   @override
-  String get hostsVoice => 'Voice';
+  String get hostsVoice => 'वॉइस';
 
   @override
-  String get hostsVideo => 'Video';
+  String get hostsVideo => 'वीडियो';
 
   @override
-  String get hostsModeNotAvailable => 'Not available right now';
+  String get hostsModeNotAvailable => 'अभी उपलब्ध नहीं';
 
   @override
   String hostsRatePerMin(int rate) {
-    return '$rate/min';
+    return '$rate/मिनट';
   }
 
   @override
-  String get hostsReviews => 'Reviews';
+  String get hostsReviews => 'रिव्यू';
 
   @override
   String hostsReviewsTotal(int count) {
-    return '$count reviews';
+    return '$count रिव्यू';
   }
 
   @override
-  String get hostsNoReviewsTitle => 'No reviews yet';
+  String get hostsNoReviewsTitle => 'अभी कोई रिव्यू नहीं';
 
   @override
   String hostsNoReviewsBody(String name) {
-    return 'Be the first to talk to $name.';
+    return '$name से बात करने वाले पहले व्यक्ति बनें।';
   }
 
   @override
-  String get hostsShowMore => 'Show more';
+  String get hostsShowMore => 'और दिखाएँ';
 
   @override
   String hostsDaysAgo(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days ago', one: '1 day ago');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count दिन पहले', one: '1 दिन पहले');
     return '$_temp0';
   }
 
   @override
   String hostsWeeksAgo(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count weeks ago', one: '1 week ago');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count हफ़्ते पहले', one: '1 हफ़्ता पहले');
     return '$_temp0';
   }
 
   @override
-  String get hostsToday => 'Today';
+  String get hostsToday => 'आज';
 
   @override
-  String get hostsOfflineNow => 'Host is offline right now';
+  String get hostsOfflineNow => 'होस्ट अभी ऑफ़लाइन हैं';
 
   @override
   String hostsBusyNow(String name) {
-    return '$name is on another call';
+    return '$name दूसरी कॉल पर हैं';
   }
 
   @override
-  String get hostsChatOff => 'This host isn\'t accepting messages';
+  String get hostsChatOff => 'यह होस्ट मैसेज नहीं ले रहे हैं';
 
   @override
-  String get hostsRechargeToCall => 'Recharge to call';
+  String get hostsRechargeToCall => 'कॉल के लिए रिचार्ज करें';
 
   @override
-  String get hostsReport => 'Report';
+  String get hostsReport => 'रिपोर्ट करें';
 
   @override
-  String get hostsBlock => 'Block';
+  String get hostsBlock => 'ब्लॉक करें';
 
   @override
-  String get hostsProfileError => 'We couldn\'t load this profile. Try again in a moment.';
+  String get hostsProfileError => 'यह प्रोफ़ाइल लोड नहीं हो पाई। थोड़ी देर में फिर कोशिश करें।';
 
   @override
-  String get hostsBack => 'Back';
+  String get hostsBack => 'वापस';
 
   @override
-  String get hostsFavorite => 'Favorite';
+  String get hostsFavorite => 'पसंदीदा';
 
   @override
-  String get hostsMore => 'More options';
+  String get hostsMore => 'और विकल्प';
 
   @override
-  String get hostsMessage => 'Message';
+  String get hostsMessage => 'मैसेज';
 
   @override
-  String get verifyMethodTitle => 'Verify Your Identity to Start Hosting';
+  String get verifyMethodTitle => 'होस्टिंग शुरू करने के लिए अपनी पहचान वेरिफ़ाई करें';
 
   @override
-  String get verifyMethodDescription => 'A quick video helps us make sure every host is real.';
+  String get verifyMethodDescription => 'एक छोटा वीडियो हमें यह पक्का करने में मदद करता है कि हर होस्ट असली है।';
 
   @override
-  String get verifyMethodVideoTitle => 'Video (Fast Track)';
+  String get verifyMethodVideoTitle => 'वीडियो (फ़ास्ट ट्रैक)';
 
   @override
   String get verifyMethodVideoDescription =>
-      'A 15-second video of you reading a short script aloud. Review in 1 to 2 hours.';
+      'एक छोटी स्क्रिप्ट ज़ोर से पढ़ते हुए आपका 15 सेकंड का वीडियो। 1 से 2 घंटे में रिव्यू।';
 
   @override
-  String get verifyMethodPrivacyTitle => 'Your privacy matters';
+  String get verifyMethodPrivacyTitle => 'आपकी गोपनीयता ज़रूरी है';
 
   @override
-  String get verifyMethodPrivacyBody => 'Only our review team sees your video. It is never shown publicly.';
+  String get verifyMethodPrivacyBody =>
+      'आपका वीडियो सिर्फ़ हमारी रिव्यू टीम देखती है। इसे कभी सार्वजनिक नहीं दिखाया जाता।';
 
   @override
-  String get verifyMethodProceed => 'Proceed with Selected Method';
+  String get verifyMethodProceed => 'चुने गए तरीके से आगे बढ़ें';
 
   @override
-  String get verifyVideoTitle => 'Read the script aloud';
+  String get verifyVideoTitle => 'स्क्रिप्ट ज़ोर से पढ़ें';
 
   @override
-  String get verifyVideoSubtitle => 'Keep your face in the circle and read clearly.';
+  String get verifyVideoSubtitle => 'अपना चेहरा गोले में रखें और साफ़ पढ़ें।';
 
   @override
-  String get verifyScriptLanguageTitle => 'Choose your script language';
+  String get verifyScriptLanguageTitle => 'अपनी स्क्रिप्ट की भाषा चुनें';
 
   @override
-  String get verifyScriptLanguageBody => 'You\'ll read a short script aloud on camera.';
+  String get verifyScriptLanguageBody => 'आप कैमरे पर एक छोटी स्क्रिप्ट ज़ोर से पढ़ेंगे।';
 
   @override
-  String get verifyScriptLanguageContinue => 'Continue';
+  String get verifyScriptLanguageContinue => 'आगे बढ़ें';
 
   @override
   String verifyScriptLanguageChange(String language) {
-    return 'Change script language, now $language';
+    return 'स्क्रिप्ट की भाषा बदलें, अभी $language';
   }
 
   @override
-  String get verifyScriptStepLight => 'Good light';
+  String get verifyScriptStepLight => 'अच्छी रोशनी';
 
   @override
-  String get verifyScriptStepLightHint => 'Sit facing a light and keep your face in the circle.';
+  String get verifyScriptStepLightHint => 'रोशनी की ओर मुँह करके बैठें और चेहरा गोले में रखें।';
 
   @override
-  String get verifyScriptStepRead => 'Read aloud';
+  String get verifyScriptStepRead => 'ज़ोर से पढ़ें';
 
   @override
-  String get verifyScriptStepReadHint => 'Read every line of the script aloud, clearly.';
+  String get verifyScriptStepReadHint => 'स्क्रिप्ट की हर लाइन ज़ोर से और साफ़ पढ़ें।';
 
   @override
   String verifyScriptStepTime(int seconds) {
-    return '$seconds seconds';
+    return '$seconds सेकंड';
   }
 
   @override
-  String get verifyScriptStepTimeHint => 'The recording stops by itself.';
+  String get verifyScriptStepTimeHint => 'रिकॉर्डिंग अपने आप रुक जाएगी।';
 
   @override
-  String get verifyScriptCardTitle => 'Your script';
+  String get verifyScriptCardTitle => 'आपकी स्क्रिप्ट';
 
   @override
-  String get verifyScriptNow => 'Read this line now';
+  String get verifyScriptNow => 'यह लाइन अभी पढ़ें';
 
   @override
   String verifyScriptCountdown(int seconds) {
-    return 'Recording starts in $seconds';
+    return 'रिकॉर्डिंग $seconds में शुरू होगी';
   }
 
   @override
-  String get verifyMicOffTitle => 'Microphone is off';
+  String get verifyMicOffTitle => 'माइक्रोफ़ोन बंद है';
 
   @override
-  String get verifyMicOffBody => 'Turn on the microphone in Settings so our team can hear you read the script.';
+  String get verifyMicOffBody => 'सेटिंग्स में माइक्रोफ़ोन चालू करें ताकि हमारी टीम आपको स्क्रिप्ट पढ़ते हुए सुन सके।';
 
   @override
-  String get verifyVideoPromptDone => 'All done. Check your video.';
+  String get verifyVideoPromptDone => 'हो गया। अपना वीडियो देखें।';
 
   @override
-  String get verifyVideoPromptSending => 'Sending your video…';
+  String get verifyVideoPromptSending => 'आपका वीडियो भेजा जा रहा है…';
 
   @override
-  String get verifyVideoCheckFace => 'Face centred';
+  String get verifyVideoCheckFace => 'चेहरा बीच में';
 
   @override
-  String get verifyVideoCheckLight => 'Good light';
+  String get verifyVideoCheckLight => 'अच्छी रोशनी';
 
   @override
-  String get verifyVideoCheckMic => 'Mic on';
+  String get verifyVideoCheckMic => 'माइक चालू';
 
   @override
-  String get verifyVideoLowLight => 'We need better light.';
+  String get verifyVideoLowLight => 'हमें बेहतर रोशनी चाहिए।';
 
   @override
-  String get verifyVideoOffCentre => 'Centre your face in the circle.';
+  String get verifyVideoOffCentre => 'अपना चेहरा गोले के बीच में रखें।';
 
   @override
-  String get verifyVideoFaceLost => 'We lost your face. Let\'s start again.';
+  String get verifyVideoFaceLost => 'आपका चेहरा नहीं दिखा। फिर से शुरू करते हैं।';
 
   @override
-  String get verifyVideoDailyLimit => 'You\'ve used all your tries for today. Come back tomorrow.';
+  String get verifyVideoDailyLimit => 'आज की सारी कोशिशें हो गईं। कल फिर आएँ।';
 
   @override
-  String get verifyVideoUploadPaused => 'Upload paused. Check your connection.';
+  String get verifyVideoUploadPaused => 'अपलोड रुका हुआ है। अपना कनेक्शन देखें।';
 
   @override
-  String get verifyVideoStart => 'Start';
+  String get verifyVideoStart => 'शुरू करें';
 
   @override
-  String get verifyVideoCancel => 'Cancel';
+  String get verifyVideoCancel => 'रद्द करें';
 
   @override
-  String get verifyVideoSubmit => 'Submit';
+  String get verifyVideoSubmit => 'जमा करें';
 
   @override
-  String get verifyVideoRetake => 'Retake';
+  String get verifyVideoRetake => 'फिर से लें';
 
   @override
-  String get verifyVideoTryAgain => 'Try again';
+  String get verifyVideoTryAgain => 'फिर कोशिश करें';
 
   @override
   String verifyVideoUploading(int percent) {
-    return 'Uploading… $percent%';
+    return 'अपलोड हो रहा है… $percent%';
   }
 
   @override
-  String get verifyVideoPlay => 'Play your video';
+  String get verifyVideoPlay => 'अपना वीडियो चलाएँ';
 
   @override
-  String get verifyCameraOffTitle => 'Camera is off';
+  String get verifyCameraOffTitle => 'कैमरा बंद है';
 
   @override
-  String get verifyCameraOffBody => 'Turn on the camera in Settings to record your video.';
+  String get verifyCameraOffBody => 'अपना वीडियो रिकॉर्ड करने के लिए सेटिंग्स में कैमरा चालू करें।';
 
   @override
-  String get verifyOpenSettings => 'Open Settings';
+  String get verifyOpenSettings => 'सेटिंग्स खोलें';
 
   @override
-  String get verifyNotNow => 'Not now';
+  String get verifyNotNow => 'अभी नहीं';
 
   @override
-  String get verifyLanguagesTitle => 'Which languages can you speak?';
+  String get verifyLanguagesTitle => 'आप कौन-सी भाषाएँ बोल सकते हैं?';
 
   @override
   String verifyLanguagesDescription(int max) {
-    return 'Pick up to $max. Callers use this to find you.';
+    return 'ज़्यादा से ज़्यादा $max चुनें। कॉल करने वाले इसी से आपको ढूँढते हैं।';
   }
 
   @override
-  String get verifyLanguagesSearch => 'Search languages';
+  String get verifyLanguagesSearch => 'भाषाएँ खोजें';
 
   @override
   String verifyLanguagesCount(int count, int max) {
-    return '$count of $max selected';
+    return '$max में से $count चुनी गईं';
   }
 
   @override
   String verifyLanguagesCountLimit(int count, int max) {
-    return '$count of $max selected · That\'s the maximum';
+    return '$max में से $count चुनी गईं · यही अधिकतम सीमा है';
   }
 
   @override
-  String get verifyLanguagesLoadFailed => 'We couldn\'t load languages. Check your connection and try again.';
+  String get verifyLanguagesLoadFailed => 'हम भाषाएँ लोड नहीं कर पाए। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get verifyLanguagesRetry => 'Try again';
+  String get verifyLanguagesRetry => 'फिर से कोशिश करें';
 
   @override
-  String get verifyLanguagesNoResultTitle => 'We couldn\'t find that language';
+  String get verifyLanguagesNoResultTitle => 'हमें वह भाषा नहीं मिली';
 
   @override
-  String get verifyLanguagesNoResultBody => 'Check the spelling or try another name.';
+  String get verifyLanguagesNoResultBody => 'वर्तनी जाँचें या कोई दूसरा नाम आज़माएँ।';
 
   @override
-  String get verifyLanguagesContinue => 'Continue';
+  String get verifyLanguagesContinue => 'आगे बढ़ें';
 
   @override
-  String get verifyLanguagesSave => 'Save';
+  String get verifyLanguagesSave => 'सेव करें';
 
   @override
   String hostCardLanguagesMore(String languages, int count) {
@@ -1307,169 +1306,169 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String hostCardSemantics(String name, String status, String languages, int rate) {
-    return '$name, $status, $languages, $rate diamonds per minute';
+    return '$name, $status, $languages, $rate डायमंड प्रति मिनट';
   }
 
   @override
   String diamondPillSemantics(String balance) {
-    return 'Diamond balance $balance. Recharge';
+    return 'डायमंड बैलेंस $balance। रिचार्ज करें';
   }
 
   @override
-  String get homeMenu => 'Open menu';
+  String get homeMenu => 'मेन्यू खोलें';
 
   @override
-  String get homeSearchHint => 'Search by name or Host ID';
+  String get homeSearchHint => 'नाम या होस्ट ID से खोजें';
 
   @override
-  String get homeFilters => 'Filters';
+  String get homeFilters => 'फ़िल्टर';
 
   @override
   String homeFiltersActive(int count) {
-    return 'Filters, $count active';
+    return 'फ़िल्टर, $count चालू';
   }
 
   @override
-  String get homeCategoryPopular => 'Popular';
+  String get homeCategoryPopular => 'लोकप्रिय';
 
   @override
-  String get homeCategoryNew => 'New';
+  String get homeCategoryNew => 'नए';
 
   @override
-  String get homeCategoryVideo => 'Video Hosts';
+  String get homeCategoryVideo => 'वीडियो होस्ट';
 
   @override
-  String get homeCategoryAudio => 'Audio Hosts';
+  String get homeCategoryAudio => 'ऑडियो होस्ट';
 
   @override
-  String get homeCategoryNearby => 'Nearby';
+  String get homeCategoryNearby => 'आस-पास';
 
   @override
-  String get homeAllHosts => 'All hosts';
+  String get homeAllHosts => 'सभी होस्ट';
 
   @override
-  String get homeQuickMatch => 'Quick Match';
+  String get homeQuickMatch => 'क्विक मैच';
 
   @override
-  String get homeEmptyTitle => 'No hosts available right now.';
+  String get homeEmptyTitle => 'अभी कोई होस्ट उपलब्ध नहीं है।';
 
   @override
-  String get homeEmptyBody => 'Try Quick Match.';
+  String get homeEmptyBody => 'क्विक मैच आज़माएँ।';
 
   @override
-  String get homeOfflineCached => 'You\'re offline. Showing saved hosts.';
+  String get homeOfflineCached => 'आप ऑफ़लाइन हैं। सेव किए गए होस्ट दिखाए जा रहे हैं।';
 
   @override
-  String get homeGuestPending => 'Host verification in progress';
+  String get homeGuestPending => 'होस्ट वेरिफ़िकेशन जारी है';
 
   @override
-  String get homeLoadError => 'We couldn\'t load hosts. Pull down to try again.';
+  String get homeLoadError => 'हम होस्ट लोड नहीं कर पाए। फिर से कोशिश करने के लिए नीचे खींचें।';
 
   @override
-  String get qmTitle => 'How do you want to talk?';
+  String get qmTitle => 'आप कैसे बात करना चाहते हैं?';
 
   @override
-  String get qmVoice => 'Voice';
+  String get qmVoice => 'वॉइस';
 
   @override
-  String get qmVideo => 'Video';
+  String get qmVideo => 'वीडियो';
 
   @override
   String qmFrom(int price) {
-    return 'from $price';
+    return '$price से शुरू';
   }
 
   @override
-  String get qmPerMinute => '/min';
+  String get qmPerMinute => '/मिनट';
 
   @override
-  String get qmFewHosts => 'Few hosts\nonline';
+  String get qmFewHosts => 'कम होस्ट\nऑनलाइन';
 
   @override
   String qmBalanceCovers(int minutes) {
-    return 'Your balance covers about $minutes min.';
+    return 'आपका बैलेंस लगभग $minutes मिनट चलेगा।';
   }
 
   @override
-  String get qmBalanceLow => 'You need at least 1 minute of balance.';
+  String get qmBalanceLow => 'आपको कम से कम 1 मिनट का बैलेंस चाहिए।';
 
   @override
-  String get qmMatchLanguages => 'Match my languages first';
+  String get qmMatchLanguages => 'पहले मेरी भाषाओं से मैच करें';
 
   @override
-  String get qmStart => 'Start Matching';
+  String get qmStart => 'मैचिंग शुरू करें';
 
   @override
-  String get qmRecharge => 'Recharge to continue';
+  String get qmRecharge => 'जारी रखने के लिए रिचार्ज करें';
 
   @override
-  String get radarVideoMatch => 'Video match';
+  String get radarVideoMatch => 'वीडियो मैच';
 
   @override
-  String get radarVoiceMatch => 'Voice match';
+  String get radarVoiceMatch => 'वॉइस मैच';
 
   @override
-  String get radarSearching => 'Matching with available host…';
+  String get radarSearching => 'उपलब्ध होस्ट से मैच किया जा रहा है…';
 
   @override
-  String get radarStillLooking => 'Still looking…';
+  String get radarStillLooking => 'अभी भी ढूँढ रहे हैं…';
 
   @override
-  String get radarCancelling => 'Cancelling…';
+  String get radarCancelling => 'रद्द किया जा रहा है…';
 
   @override
-  String get radarWaiting => 'Waiting for connection…';
+  String get radarWaiting => 'कनेक्शन का इंतज़ार है…';
 
   @override
-  String get radarUsually => 'This usually takes a few seconds.';
+  String get radarUsually => 'इसमें आमतौर पर कुछ सेकंड लगते हैं।';
 
   @override
-  String get radarStillBody => 'Hang on, we are checking more hosts.';
+  String get radarStillBody => 'रुकिए, हम और होस्ट देख रहे हैं।';
 
   @override
-  String get radarCancel => 'Cancel Match';
+  String get radarCancel => 'मैच रद्द करें';
 
   @override
-  String get radarNoHostsTitle => 'No hosts available right now';
+  String get radarNoHostsTitle => 'अभी कोई होस्ट उपलब्ध नहीं है';
 
   @override
-  String get radarNoHostsBody => 'Try again in a moment.';
+  String get radarNoHostsBody => 'थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get radarTryAgain => 'Try again';
+  String get radarTryAgain => 'फिर से कोशिश करें';
 
   @override
-  String get radarBackHome => 'Back to home';
+  String get radarBackHome => 'होम पर वापस जाएँ';
 
   @override
-  String get pendingTitle => 'Application Under Review';
+  String get pendingTitle => 'आवेदन की समीक्षा हो रही है';
 
   @override
-  String get pendingUsually => 'Usually 1 to 2 hours for video.';
+  String get pendingUsually => 'वीडियो के लिए आमतौर पर 1 से 2 घंटे लगते हैं।';
 
   @override
-  String get pendingTakingLonger => 'This is taking a little longer than usual. We\'re on it.';
+  String get pendingTakingLonger => 'इसमें सामान्य से थोड़ा ज़्यादा समय लग रहा है। हम इस पर काम कर रहे हैं।';
 
   @override
-  String get pendingNotify => 'We\'ll let you know as soon as there\'s a decision.';
+  String get pendingNotify => 'फ़ैसला होते ही हम आपको बता देंगे।';
 
   @override
-  String get pendingExploreGuest => 'Explore App as Guest User';
+  String get pendingExploreGuest => 'गेस्ट यूज़र के रूप में ऐप देखें';
 
   @override
-  String get pendingBanner => 'Host verification in progress';
+  String get pendingBanner => 'होस्ट वेरिफ़िकेशन जारी है';
 
   @override
-  String get resultHostMode => 'Host Mode';
+  String get resultHostMode => 'होस्ट मोड';
 
   @override
-  String get resultVerified => 'You\'re verified!';
+  String get resultVerified => 'आप वेरिफ़ाइड हैं!';
 
   @override
-  String get resultWelcome => 'Welcome to Frndu hosting.';
+  String get resultWelcome => 'Frndu होस्टिंग में आपका स्वागत है।';
 
   @override
-  String get resultLaunchDashboard => 'Launch Host Dashboard';
+  String get resultLaunchDashboard => 'होस्ट डैशबोर्ड खोलें';
 
   @override
   String get resultRejectedTitle => 'इस बार हम आपको सत्यापित नहीं कर सके';
@@ -1478,490 +1477,491 @@ class AppLocalizationsHi extends AppLocalizations {
   String get resultReapply => 'अभी फिर से आवेदन करें';
 
   @override
-  String get resultPermanentBody => 'We can\'t approve this application.';
+  String get resultPermanentBody => 'हम इस आवेदन को मंज़ूरी नहीं दे सकते।';
 
   @override
-  String get resultContactSupport => 'Contact Support';
+  String get resultContactSupport => 'सपोर्ट से संपर्क करें';
 
   @override
   String get resultReasonPoorLighting => 'रोशनी बहुत कम थी। किसी ज़्यादा रोशनी वाली जगह पर फिर से कोशिश करें।';
 
   @override
-  String get resultReasonScriptMismatch => 'We couldn\'t match what you said to the script. Try again.';
+  String get resultReasonScriptMismatch => 'आपने जो कहा, वह स्क्रिप्ट से मेल नहीं खाया। फिर से कोशिश करें।';
 
   @override
-  String get resultReasonLivenessFailed => 'We couldn\'t confirm the gestures. Follow the prompts and try again.';
+  String get resultReasonLivenessFailed =>
+      'हम इशारों की पुष्टि नहीं कर पाए। निर्देशों का पालन करें और फिर से कोशिश करें।';
 
   @override
-  String get resultReasonFaceNotVisible => 'We couldn\'t see your face clearly. Keep it centred in the circle.';
+  String get resultReasonFaceNotVisible => 'आपका चेहरा साफ़ नहीं दिखा। इसे गोले के बीच में रखें।';
 
   @override
-  String get resultReasonSuspectedMinor => 'We couldn\'t confirm that you meet our age requirement.';
+  String get resultReasonSuspectedMinor => 'हम पुष्टि नहीं कर पाए कि आप हमारी उम्र की शर्त पूरी करते हैं।';
 
   @override
-  String get resultReasonDuplicateAccount => 'This looks like an account that already exists.';
+  String get resultReasonDuplicateAccount => 'यह पहले से मौजूद किसी अकाउंट जैसा लगता है।';
 
   @override
-  String get tutorialTitle => 'Host guidelines';
+  String get tutorialTitle => 'होस्ट दिशानिर्देश';
 
   @override
-  String get tutorialHeading => 'Before you start';
+  String get tutorialHeading => 'शुरू करने से पहले';
 
   @override
-  String get tutorialTermsUpdated => 'Our Host Terms have been updated';
+  String get tutorialTermsUpdated => 'हमारी होस्ट शर्तें अपडेट हो गई हैं';
 
   @override
   String tutorialAccept(String terms) {
-    return 'I accept the $terms';
+    return 'मैं $terms स्वीकार करता/करती हूँ';
   }
 
   @override
-  String get tutorialTermsLink => 'Host Terms & Conditions';
+  String get tutorialTermsLink => 'होस्ट नियम और शर्तें';
 
   @override
-  String get tutorialLockedHint => 'Finish the guidelines to continue';
+  String get tutorialLockedHint => 'आगे बढ़ने के लिए दिशानिर्देश पूरे करें';
 
   @override
   String tutorialVideoHint(int percent) {
-    return 'Watch at least $percent% to continue';
+    return 'आगे बढ़ने के लिए कम से कम $percent% देखें';
   }
 
   @override
   String tutorialVideoDone(int percent) {
-    return 'Watched $percent%. You can continue now.';
+    return '$percent% देख लिया। अब आप आगे बढ़ सकते हैं।';
   }
 
   @override
-  String get tutorialPlayVideo => 'Play the tutorial video';
+  String get tutorialPlayVideo => 'ट्यूटोरियल वीडियो चलाएँ';
 
   @override
-  String get tutorialProceed => 'Proceed to Dashboard';
+  String get tutorialProceed => 'डैशबोर्ड पर जाएँ';
 
   @override
-  String get tutorialTryAgain => 'Try again';
+  String get tutorialTryAgain => 'फिर से कोशिश करें';
 
   @override
-  String get ringVideoCall => 'Video call';
+  String get ringVideoCall => 'वीडियो कॉल';
 
   @override
-  String get ringVoiceCall => 'Voice call';
+  String get ringVoiceCall => 'वॉइस कॉल';
 
   @override
   String ringCalling(String name) {
-    return 'Calling $name…';
+    return '$name को कॉल किया जा रहा है…';
   }
 
   @override
-  String get ringCallingNoName => 'Calling…';
+  String get ringCallingNoName => 'कॉल किया जा रहा है…';
 
   @override
-  String get ringConnecting => 'Connecting…';
+  String get ringConnecting => 'कनेक्ट हो रहा है…';
 
   @override
   String ringBusyTitle(String name) {
-    return '$name is on another call';
+    return '$name दूसरी कॉल पर हैं';
   }
 
   @override
-  String get ringBusyBody => 'Try again in a few minutes.';
+  String get ringBusyBody => 'कुछ मिनट में फिर से कोशिश करें।';
 
   @override
   String ringRate(int rate) {
-    return '$rate/min, charged from pickup.';
+    return '$rate/मिनट, कॉल उठने से चार्ज होगा।';
   }
 
   @override
-  String get ringUnavailableTitle => 'Host unavailable';
+  String get ringUnavailableTitle => 'होस्ट उपलब्ध नहीं है';
 
   @override
-  String get ringNotCharged => 'You weren\'t charged.';
+  String get ringNotCharged => 'आपसे कोई चार्ज नहीं लिया गया।';
 
   @override
-  String get ringDroppedTitle => 'Your connection dropped';
+  String get ringDroppedTitle => 'आपका कनेक्शन टूट गया';
 
   @override
-  String get ringDroppedBody => 'You weren\'t charged. Check your connection and try again.';
+  String get ringDroppedBody => 'आपसे कोई चार्ज नहीं लिया गया। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get ringOfflineTitle => 'You\'re offline';
+  String get ringOfflineTitle => 'आप ऑफ़लाइन हैं';
 
   @override
   String ringOfflineBody(String name) {
-    return 'Connect to the internet to call $name.';
+    return '$name को कॉल करने के लिए इंटरनेट से कनेक्ट करें।';
   }
 
   @override
-  String get ringOfflineBodyNoName => 'Connect to the internet to make this call.';
+  String get ringOfflineBodyNoName => 'यह कॉल करने के लिए इंटरनेट से कनेक्ट करें।';
 
   @override
-  String get ringBackToProfile => 'Back to profile';
+  String get ringBackToProfile => 'प्रोफ़ाइल पर वापस जाएँ';
 
   @override
-  String get callMute => 'Mute';
+  String get callMute => 'म्यूट';
 
   @override
-  String get callCancel => 'Cancel Call';
+  String get callCancel => 'कॉल रद्द करें';
 
   @override
-  String get callSpeaker => 'Speaker';
+  String get callSpeaker => 'स्पीकर';
 
   @override
-  String get callVerified => 'Verified';
+  String get callVerified => 'वेरिफ़ाइड';
 
   @override
   String callRatingLabel(String rating, int count) {
-    return 'Rated $rating from $count reviews';
+    return '$count रिव्यू से $rating रेटिंग';
   }
 
   @override
   String callPhotoOf(String name) {
-    return 'Photo of $name';
+    return '$name की फ़ोटो';
   }
 
   @override
-  String get incomingVideoCall => 'Incoming Video Call…';
+  String get incomingVideoCall => 'आने वाली वीडियो कॉल…';
 
   @override
-  String get incomingVoiceCall => 'Incoming Voice Call…';
+  String get incomingVoiceCall => 'आने वाली वॉइस कॉल…';
 
   @override
   String incomingRecharged(int amount) {
     final intl.NumberFormat amountNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String amountString = amountNumberFormat.format(amount);
 
-    return 'Recharged $amountString+';
+    return '$amountString+ रिचार्ज किया';
   }
 
   @override
   String incomingSecondsLeft(int seconds) {
-    return '$seconds s left to answer';
+    return 'जवाब देने के लिए $seconds सेकंड बाकी';
   }
 
   @override
-  String get incomingAutoDeclined => 'Auto-declined';
+  String get incomingAutoDeclined => 'अपने आप अस्वीकार हुई';
 
   @override
-  String get incomingMissedBody => 'You missed this call. We\'ll let you know if they call again.';
+  String get incomingMissedBody => 'आपसे यह कॉल छूट गई। अगर वे फिर से कॉल करेंगे, तो हम आपको बताएँगे।';
 
   @override
-  String get incomingBackToDashboard => 'Back to dashboard';
+  String get incomingBackToDashboard => 'डैशबोर्ड पर वापस जाएँ';
 
   @override
-  String get incomingAccepting => 'Accepting…';
+  String get incomingAccepting => 'स्वीकार किया जा रहा है…';
 
   @override
-  String get incomingActionFailed => 'Something went wrong. Please try again.';
+  String get incomingActionFailed => 'कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।';
 
   @override
-  String get callMessage => 'Message';
+  String get callMessage => 'मैसेज';
 
   @override
-  String get callDecline => 'Decline';
+  String get callDecline => 'अस्वीकार करें';
 
   @override
-  String get callAccept => 'Accept';
+  String get callAccept => 'स्वीकार करें';
 
   @override
-  String get moderationTitle => 'Potential policy violation detected';
+  String get moderationTitle => 'नीति के संभावित उल्लंघन का पता चला';
 
   @override
   String get moderationWarningBody =>
-      'Please keep calls respectful. If this continues, the call will end and your account may be restricted.';
+      'कृपया कॉल पर सम्मान से बात करें। अगर यह जारी रहा, तो कॉल खत्म हो जाएगी और आपके अकाउंट पर रोक लग सकती है।';
 
   @override
-  String get moderationOwnCameraBody => 'Your camera was flagged. Please check what is visible.';
+  String get moderationOwnCameraBody => 'आपके कैमरे को फ़्लैग किया गया है। कृपया देखें कि क्या दिख रहा है।';
 
   @override
-  String get moderationUnderstand => 'I understand';
+  String get moderationUnderstand => 'मैं समझ गया/गई';
 
   @override
-  String get moderationTerminatedTitle => 'This call was ended because of a policy violation.';
+  String get moderationTerminatedTitle => 'नीति के उल्लंघन के कारण यह कॉल खत्म कर दी गई।';
 
   @override
-  String get moderationTerminatedBody => 'If you think this is a mistake, contact support.';
+  String get moderationTerminatedBody => 'अगर आपको लगता है कि यह गलती है, तो सपोर्ट से संपर्क करें।';
 
   @override
-  String get moderationOk => 'OK';
+  String get moderationOk => 'ठीक है';
 
   @override
   String dashGreeting(String name) {
-    return 'Hi, $name';
+    return 'नमस्ते, $name';
   }
 
   @override
-  String get dashMenu => 'Open menu';
+  String get dashMenu => 'मेन्यू खोलें';
 
   @override
-  String get dashOfflineTitle => 'You\'re Offline';
+  String get dashOfflineTitle => 'आप ऑफ़लाइन हैं';
 
   @override
-  String get dashOnlineTitle => 'You\'re Online';
+  String get dashOnlineTitle => 'आप ऑनलाइन हैं';
 
   @override
-  String get dashOnCallTitle => 'On a call';
+  String get dashOnCallTitle => 'कॉल पर';
 
   @override
-  String get dashOfflineCaption => 'Go online to receive calls.';
+  String get dashOfflineCaption => 'कॉल पाने के लिए ऑनलाइन हो जाएँ।';
 
   @override
-  String get dashOnlineCaption => 'You can receive calls now.';
+  String get dashOnlineCaption => 'अब आप कॉल पा सकते हैं।';
 
   @override
-  String get dashOnCallCaption => 'You\'re in a call right now.';
+  String get dashOnCallCaption => 'आप अभी कॉल पर हैं।';
 
   @override
-  String get dashMasterSwitch => 'Online';
+  String get dashMasterSwitch => 'ऑनलाइन';
 
   @override
-  String get dashVoiceMode => 'Voice Mode';
+  String get dashVoiceMode => 'वॉइस मोड';
 
   @override
-  String get dashVideoMode => 'Video Mode';
+  String get dashVideoMode => 'वीडियो मोड';
 
   @override
-  String get dashChatMode => 'Chat Mode';
+  String get dashChatMode => 'चैट मोड';
 
   @override
-  String get dashChannelsHint => 'Turn on at least Voice or Video to go online.';
+  String get dashChannelsHint => 'ऑनलाइन होने के लिए कम से कम वॉइस या वीडियो चालू करें।';
 
   @override
-  String get dashToday => 'Today';
+  String get dashToday => 'आज';
 
   @override
-  String get dashDiamondsEarned => 'Diamonds earned';
+  String get dashDiamondsEarned => 'कमाए गए डायमंड';
 
   @override
-  String get dashCallsCompleted => 'Calls completed';
+  String get dashCallsCompleted => 'पूरी हुई कॉल';
 
   @override
-  String get dashTalkTime => 'Talk time';
+  String get dashTalkTime => 'बातचीत का समय';
 
   @override
-  String get dashMissedCalls => 'Missed calls';
+  String get dashMissedCalls => 'छूटी हुई कॉल';
 
   @override
-  String get dashHealthTitle => 'Connection health';
+  String get dashHealthTitle => 'कनेक्शन की स्थिति';
 
   @override
-  String get dashHealthSubtitle => 'Your devices are ready to go';
+  String get dashHealthSubtitle => 'आपके डिवाइस तैयार हैं';
 
   @override
-  String get dashHealthSubtitleIssue => 'Fix the items below to take calls';
+  String get dashHealthSubtitleIssue => 'कॉल लेने के लिए नीचे दी गई चीज़ें ठीक करें';
 
   @override
-  String get dashHealthAllReady => 'All systems ready';
+  String get dashHealthAllReady => 'सब कुछ तैयार है';
 
   @override
-  String get dashHealthAttention => 'Needs attention';
+  String get dashHealthAttention => 'ध्यान देने की ज़रूरत है';
 
   @override
-  String get dashNetwork => 'Network';
+  String get dashNetwork => 'नेटवर्क';
 
   @override
-  String get dashMicrophone => 'Microphone';
+  String get dashMicrophone => 'माइक्रोफ़ोन';
 
   @override
-  String get dashCamera => 'Camera';
+  String get dashCamera => 'कैमरा';
 
   @override
-  String get dashHealthGood => 'Good';
+  String get dashHealthGood => 'अच्छा';
 
   @override
-  String get dashHealthReady => 'Ready';
+  String get dashHealthReady => 'तैयार';
 
   @override
-  String get dashHealthNoConnection => 'No connection';
+  String get dashHealthNoConnection => 'कनेक्शन नहीं है';
 
   @override
-  String get dashHealthOff => 'Off';
+  String get dashHealthOff => 'बंद';
 
   @override
-  String get dashLinkCallHistory => 'Call history';
+  String get dashLinkCallHistory => 'कॉल हिस्ट्री';
 
   @override
-  String get dashLinkEarnings => 'Earnings';
+  String get dashLinkEarnings => 'कमाई';
 
   @override
-  String get dashLinkProfile => 'Profile';
+  String get dashLinkProfile => 'प्रोफ़ाइल';
 
   @override
   String dashAutoOffline(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You were set to Offline after $count missed calls.',
-      one: 'You were set to Offline after $count missed call.',
+      other: '$count कॉल छूटने के बाद आपको ऑफ़लाइन कर दिया गया।',
+      one: '$count कॉल छूटने के बाद आपको ऑफ़लाइन कर दिया गया।',
     );
     return '$_temp0';
   }
 
   @override
-  String get dashLoadError => 'We couldn\'t load your dashboard. Try again in a moment.';
+  String get dashLoadError => 'हम आपका डैशबोर्ड लोड नहीं कर पाए। थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get dashErrorTitle => 'Something didn\'t load';
+  String get dashErrorTitle => 'कुछ लोड नहीं हुआ';
 
   @override
-  String get dashErrorBody => 'Check your connection and try again.';
+  String get dashErrorBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get dashRetry => 'Try again';
+  String get dashRetry => 'फिर से कोशिश करें';
 
   @override
-  String get dashSaveError => 'We couldn\'t save that change. Try again.';
+  String get dashSaveError => 'हम वह बदलाव सेव नहीं कर पाए। फिर से कोशिश करें।';
 
   @override
-  String get dashBeforeTitle => 'Before you go online';
+  String get dashBeforeTitle => 'ऑनलाइन होने से पहले';
 
   @override
-  String get dashBeforeBody => 'Fix these to start receiving calls.';
+  String get dashBeforeBody => 'कॉल पाना शुरू करने के लिए इन्हें ठीक करें।';
 
   @override
-  String get dashPermissionsLabel => 'Permissions';
+  String get dashPermissionsLabel => 'अनुमतियाँ';
 
   @override
-  String get dashPermissionsDetail => 'Camera, microphone, notifications';
+  String get dashPermissionsDetail => 'कैमरा, माइक्रोफ़ोन, नोटिफ़िकेशन';
 
   @override
-  String get dashLanguagesLabel => 'Languages';
+  String get dashLanguagesLabel => 'भाषाएँ';
 
   @override
-  String get dashLanguagesDetailEmpty => 'Choose the languages you speak';
+  String get dashLanguagesDetailEmpty => 'वे भाषाएँ चुनें जो आप बोलते हैं';
 
   @override
-  String get dashTermsLabel => 'Terms accepted';
+  String get dashTermsLabel => 'शर्तें स्वीकार की गईं';
 
   @override
-  String get dashTermsDetail => 'Accept the latest Host Terms';
+  String get dashTermsDetail => 'नई होस्ट शर्तें स्वीकार करें';
 
   @override
-  String get dashDone => 'Done';
+  String get dashDone => 'हो गया';
 
   @override
-  String get dashFix => 'Fix';
+  String get dashFix => 'ठीक करें';
 
   @override
   String dashFixSemantics(String item) {
-    return 'Fix $item';
+    return '$item ठीक करें';
   }
 
   @override
-  String get dashClose => 'Close';
+  String get dashClose => 'बंद करें';
 
   @override
-  String get callHistoryTitle => 'Call history';
+  String get callHistoryTitle => 'कॉल हिस्ट्री';
 
   @override
-  String get callHistoryDates => 'Choose dates';
+  String get callHistoryDates => 'तारीखें चुनें';
 
   @override
-  String get callHistoryFilterAll => 'All';
+  String get callHistoryFilterAll => 'सभी';
 
   @override
-  String get callHistoryFilterAnswered => 'Answered';
+  String get callHistoryFilterAnswered => 'उठाई गई';
 
   @override
-  String get callHistoryFilterMissed => 'Missed';
+  String get callHistoryFilterMissed => 'छूटी हुई';
 
   @override
-  String get callHistoryFilterRejected => 'Rejected';
+  String get callHistoryFilterRejected => 'अस्वीकार की गई';
 
   @override
-  String get callHistoryToday => 'Today';
+  String get callHistoryToday => 'आज';
 
   @override
-  String get callHistoryYesterday => 'Yesterday';
+  String get callHistoryYesterday => 'कल';
 
   @override
-  String get callHistoryLoadingMore => 'Loading more calls…';
+  String get callHistoryLoadingMore => 'और कॉल लोड हो रही हैं…';
 
   @override
-  String get callHistoryOfflineCached => 'You\'re offline. Showing your last saved calls.';
+  String get callHistoryOfflineCached => 'आप ऑफ़लाइन हैं। आपकी आखिरी सेव की गई कॉल दिखाई जा रही हैं।';
 
   @override
-  String get callHistoryEmptyTitle => 'No calls yet.';
+  String get callHistoryEmptyTitle => 'अभी तक कोई कॉल नहीं।';
 
   @override
-  String get callHistoryEmptyBody => 'Go online to start receiving calls.';
+  String get callHistoryEmptyBody => 'कॉल पाना शुरू करने के लिए ऑनलाइन हो जाएँ।';
 
   @override
-  String get callHistoryEmptyLink => 'Go to dashboard';
+  String get callHistoryEmptyLink => 'डैशबोर्ड पर जाएँ';
 
   @override
-  String get callHistoryEmptyFilteredTitle => 'No calls match these filters.';
+  String get callHistoryEmptyFilteredTitle => 'इन फ़िल्टर से कोई कॉल मेल नहीं खाती।';
 
   @override
-  String get callHistoryResetFilters => 'Reset filters';
+  String get callHistoryResetFilters => 'फ़िल्टर रीसेट करें';
 
   @override
-  String get callHistoryErrorTitle => 'We couldn\'t load your calls';
+  String get callHistoryErrorTitle => 'हम आपकी कॉल लोड नहीं कर पाए';
 
   @override
-  String get callHistoryErrorBody => 'Check your connection and try again.';
+  String get callHistoryErrorBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get callHistoryRetry => 'Try again';
+  String get callHistoryRetry => 'फिर से कोशिश करें';
 
   @override
-  String get callHistoryQuick7 => '7 days';
+  String get callHistoryQuick7 => '7 दिन';
 
   @override
-  String get callHistoryQuick30 => '30 days';
+  String get callHistoryQuick30 => '30 दिन';
 
   @override
-  String get callHistoryFrom => 'From';
+  String get callHistoryFrom => 'से';
 
   @override
-  String get callHistoryTo => 'To';
+  String get callHistoryTo => 'तक';
 
   @override
-  String get callHistoryApply => 'Apply';
+  String get callHistoryApply => 'लागू करें';
 
   @override
-  String get callHistoryReset => 'Reset';
+  String get callHistoryReset => 'रीसेट करें';
 
   @override
-  String get callHistoryDay => 'Day';
+  String get callHistoryDay => 'दिन';
 
   @override
-  String get callHistoryMonth => 'Month';
+  String get callHistoryMonth => 'महीना';
 
   @override
-  String get callHistoryYear => 'Year';
+  String get callHistoryYear => 'साल';
 
   @override
-  String get callHistoryPickerDone => 'Done';
+  String get callHistoryPickerDone => 'हो गया';
 
   @override
-  String get callHistoryDetailDate => 'Date';
+  String get callHistoryDetailDate => 'तारीख';
 
   @override
-  String get callHistoryDetailDuration => 'Duration';
+  String get callHistoryDetailDuration => 'अवधि';
 
   @override
-  String get callHistoryDetailType => 'Call type';
+  String get callHistoryDetailType => 'कॉल का प्रकार';
 
   @override
-  String get callHistoryDetailStatus => 'Status';
+  String get callHistoryDetailStatus => 'स्थिति';
 
   @override
-  String get callHistoryTypeVideo => 'Video';
+  String get callHistoryTypeVideo => 'वीडियो';
 
   @override
-  String get callHistoryTypeVoice => 'Voice';
+  String get callHistoryTypeVoice => 'वॉइस';
 
   @override
-  String get callHistoryVideoCall => 'Video call';
+  String get callHistoryVideoCall => 'वीडियो कॉल';
 
   @override
-  String get callHistoryVoiceCall => 'Voice call';
+  String get callHistoryVoiceCall => 'वॉइस कॉल';
 
   @override
-  String get callHistoryGross => 'Gross';
+  String get callHistoryGross => 'कुल';
 
   @override
   String callHistoryCommission(int percent) {
-    return 'Commission ($percent%)';
+    return 'कमीशन ($percent%)';
   }
 
   @override
@@ -1970,7 +1970,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get callHistoryNet => 'Net';
+  String get callHistoryNet => 'शुद्ध';
 
   @override
   String callHistoryEarned(String amount) {
@@ -1993,141 +1993,141 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get inCallMute => 'Mute';
+  String get inCallMute => 'म्यूट';
 
   @override
-  String get inCallUnmute => 'Unmute';
+  String get inCallUnmute => 'अनम्यूट';
 
   @override
-  String get inCallMuted => 'Muted';
+  String get inCallMuted => 'म्यूट है';
 
   @override
-  String get inCallEndCall => 'End Call';
+  String get inCallEndCall => 'कॉल खत्म करें';
 
   @override
   String inCallRate(int rate) {
-    return '-$rate/min';
+    return '-$rate/मिनट';
   }
 
   @override
-  String get inCallReconnecting => 'Reconnecting…';
+  String get inCallReconnecting => 'फिर से कनेक्ट हो रहा है…';
 
   @override
-  String get inCallLoading => 'Opening the call';
+  String get inCallLoading => 'कॉल खोली जा रही है';
 
   @override
-  String get inCallLoadFailedTitle => 'Couldn\'t open the call';
+  String get inCallLoadFailedTitle => 'कॉल नहीं खुल पाई';
 
   @override
-  String get inCallLoadFailedBody => 'Check your connection and try again.';
+  String get inCallLoadFailedBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get inCallRetry => 'Try again';
+  String get inCallRetry => 'फिर से कोशिश करें';
 
   @override
-  String get inCallLeave => 'Leave';
+  String get inCallLeave => 'बाहर निकलें';
 
   @override
-  String get videoCallStopVideo => 'Stop Video';
+  String get videoCallStopVideo => 'वीडियो बंद करें';
 
   @override
-  String get videoCallStartVideo => 'Start Video';
+  String get videoCallStartVideo => 'वीडियो चालू करें';
 
   @override
-  String get videoCallChat => 'Chat';
+  String get videoCallChat => 'चैट';
 
   @override
-  String get videoCallFlip => 'Flip';
+  String get videoCallFlip => 'पलटें';
 
   @override
-  String get videoCallSafety => 'Safety';
+  String get videoCallSafety => 'सुरक्षा';
 
   @override
-  String get videoCallSelfPreview => 'Your camera';
+  String get videoCallSelfPreview => 'आपका कैमरा';
 
   @override
   String videoCallRemoteCameraOff(String name) {
-    return '$name turned off the camera';
+    return '$name ने कैमरा बंद कर दिया';
   }
 
   @override
-  String get videoCallWeakTitle => 'Your connection is weak. Switch to audio only?';
+  String get videoCallWeakTitle => 'आपका कनेक्शन कमज़ोर है। सिर्फ़ ऑडियो पर जाएँ?';
 
   @override
-  String get videoCallSwitchAudio => 'Switch to audio';
+  String get videoCallSwitchAudio => 'ऑडियो पर जाएँ';
 
   @override
-  String get videoCallKeepVideo => 'Keep video';
+  String get videoCallKeepVideo => 'वीडियो रखें';
 
   @override
   String videoCallFaceHiddenTitle(String name) {
-    return '$name\'s face isn\'t visible';
+    return '$name का चेहरा नहीं दिख रहा';
   }
 
   @override
   String videoCallFaceHiddenBody(String name) {
-    return 'The video is blurred until $name is back in view.';
+    return 'जब तक $name वापस नज़र नहीं आते, वीडियो धुंधला रहेगा।';
   }
 
   @override
   String videoCallOwnFaceHidden(String name) {
-    return 'We can\'t see your face. $name sees a blurred video until you\'re back in view.';
+    return 'हमें आपका चेहरा नहीं दिख रहा। जब तक आप वापस नज़र नहीं आते, $name को धुंधला वीडियो दिखेगा।';
   }
 
   @override
   String videoCallScreenRecording(String name) {
-    return 'Screen recording is on. Please respect $name’s privacy.';
+    return 'स्क्रीन रिकॉर्डिंग चालू है। कृपया $name की निजता का सम्मान करें।';
   }
 
   @override
-  String get videoCallShieldTitle => 'Stay safe';
+  String get videoCallShieldTitle => 'सुरक्षित रहें';
 
   @override
-  String get videoCallReportBlock => 'Report or block';
+  String get videoCallReportBlock => 'रिपोर्ट या ब्लॉक करें';
 
   @override
-  String get videoCallSafetyTips => 'Safety tips';
+  String get videoCallSafetyTips => 'सुरक्षा टिप्स';
 
   @override
   String videoCallChatTitle(String name) {
-    return 'Chat with $name';
+    return '$name से चैट';
   }
 
   @override
-  String get videoCallChatHint => 'Type a message';
+  String get videoCallChatHint => 'मैसेज लिखें';
 
   @override
-  String get videoCallChatSend => 'Send';
+  String get videoCallChatSend => 'भेजें';
 
   @override
-  String get videoCallChatClose => 'Close';
+  String get videoCallChatClose => 'बंद करें';
 
   @override
-  String get videoCallChatError => 'Couldn\'t load the chat.';
+  String get videoCallChatError => 'चैट लोड नहीं हो पाई।';
 
   @override
-  String get videoCallChatRetry => 'Try again';
+  String get videoCallChatRetry => 'फिर से कोशिश करें';
 
   @override
-  String get videoCallChatSendFailed => 'Message not sent. Try again.';
+  String get videoCallChatSendFailed => 'मैसेज नहीं भेजा गया। फिर से कोशिश करें।';
 
   @override
-  String get voiceCallBluetooth => 'Bluetooth headset';
+  String get voiceCallBluetooth => 'ब्लूटूथ हेडसेट';
 
   @override
   String voiceCallHostMuted(String name) {
-    return '$name muted her mic';
+    return '$name ने अपना माइक म्यूट किया';
   }
 
   @override
-  String get lowBalanceBannerRunningLow => 'Running low on diamonds.';
+  String get lowBalanceBannerRunningLow => 'डायमंड कम हो रहे हैं।';
 
   @override
-  String get lowBalanceBannerAdd => 'Add';
+  String get lowBalanceBannerAdd => 'जोड़ें';
 
   @override
   String lowBalanceBannerEndsIn(String time) {
-    return 'Your call will end in $time unless you add diamonds.';
+    return 'अगर आप डायमंड नहीं जोड़ते, तो आपकी कॉल $time में खत्म हो जाएगी।';
   }
 
   @override
@@ -2144,1114 +2144,1113 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callHistoryDateHint => 'DD / MM / YYYY';
 
   @override
-  String get paymentSuccessTitle => 'Payment successful';
+  String get paymentSuccessTitle => 'भुगतान सफल रहा';
 
   @override
   String paymentAmountAdded(String amount) {
-    return '+$amount added';
+    return '+$amount जोड़े गए';
   }
 
   @override
   String paymentBonusDiamonds(String bonus) {
-    return 'Includes $bonus bonus diamonds';
+    return 'इसमें $bonus बोनस डायमंड शामिल हैं';
   }
 
   @override
-  String get paymentNewBalanceLabel => 'New balance';
+  String get paymentNewBalanceLabel => 'नया बैलेंस';
 
   @override
-  String get paymentOrderIdLabel => 'Order ID';
+  String get paymentOrderIdLabel => 'ऑर्डर ID';
 
   @override
-  String get paymentContinue => 'Continue';
+  String get paymentContinue => 'आगे बढ़ें';
 
   @override
-  String get paymentViewReceipt => 'View receipt';
+  String get paymentViewReceipt => 'रसीद देखें';
 
   @override
-  String get paymentPendingTitle => 'Payment processing…';
+  String get paymentPendingTitle => 'भुगतान प्रोसेस हो रहा है…';
 
   @override
-  String get paymentPendingBody =>
-      'Your diamonds will arrive as soon as the bank confirms, usually in under 5 minutes.';
+  String get paymentPendingBody => 'बैंक की पुष्टि होते ही आपके डायमंड आ जाएँगे, आमतौर पर 5 मिनट से कम में।';
 
   @override
-  String get paymentCheckStatus => 'Check status';
+  String get paymentCheckStatus => 'स्थिति देखें';
 
   @override
-  String get paymentBackToApp => 'Back to app';
+  String get paymentBackToApp => 'ऐप पर वापस जाएँ';
 
   @override
-  String get paymentFailedTitle => 'That payment didn\'t go through.';
+  String get paymentFailedTitle => 'वह भुगतान नहीं हो पाया।';
 
   @override
-  String get paymentReasonDeclined => 'Your card or account declined the payment.';
+  String get paymentReasonDeclined => 'आपके कार्ड या अकाउंट ने भुगतान अस्वीकार कर दिया।';
 
   @override
-  String get paymentReasonFunds => 'There wasn\'t enough money in the account.';
+  String get paymentReasonFunds => 'अकाउंट में पर्याप्त पैसे नहीं थे।';
 
   @override
-  String get paymentReasonStore => 'The store had a problem. Try again in a moment.';
+  String get paymentReasonStore => 'स्टोर में कोई समस्या आई। थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get paymentReasonTimeout => 'The payment took too long to confirm.';
+  String get paymentReasonTimeout => 'भुगतान की पुष्टि में बहुत देर लगी।';
 
   @override
-  String get paymentFailureNote => 'If any money was taken, it comes back automatically in 5 to 7 business days.';
+  String get paymentFailureNote => 'अगर कोई पैसा कटा है, तो वह 5 से 7 कामकाजी दिनों में अपने आप वापस आ जाएगा।';
 
   @override
-  String get paymentTryAgain => 'Try again';
+  String get paymentTryAgain => 'फिर से कोशिश करें';
 
   @override
-  String get paymentChooseAnotherBundle => 'Choose another bundle';
+  String get paymentChooseAnotherBundle => 'कोई दूसरा बंडल चुनें';
 
   @override
-  String get paymentContactSupport => 'Contact support';
+  String get paymentContactSupport => 'सपोर्ट से संपर्क करें';
 
   @override
-  String get paymentCompactFailedTitle => 'Payment didn\'t go through';
+  String get paymentCompactFailedTitle => 'भुगतान नहीं हो पाया';
 
   @override
-  String get paymentCompactDeclinedBody => 'Your card was declined.';
+  String get paymentCompactDeclinedBody => 'आपका कार्ड अस्वीकार हो गया।';
 
   @override
   String paymentCompactSuccessBody(String balance) {
-    return 'New balance $balance. Keep talking!';
+    return 'नया बैलेंस $balance। बात जारी रखें!';
   }
 
   @override
-  String get paymentCompactPendingBody => 'Diamonds arrive in under 5 minutes.';
+  String get paymentCompactPendingBody => 'डायमंड 5 मिनट से कम में आ जाएँगे।';
 
   @override
-  String get paymentCompactContinueCall => 'Continue call';
+  String get paymentCompactContinueCall => 'कॉल जारी रखें';
 
   @override
-  String get paymentCompactBackToCall => 'Back to call';
+  String get paymentCompactBackToCall => 'कॉल पर वापस जाएँ';
 
   @override
-  String get paymentLoading => 'Checking your payment…';
+  String get paymentLoading => 'आपका भुगतान जाँचा जा रहा है…';
 
   @override
-  String get paymentLoadErrorTitle => 'We couldn\'t check this payment.';
+  String get paymentLoadErrorTitle => 'हम यह भुगतान जाँच नहीं पाए।';
 
   @override
-  String get paymentLoadErrorBody => 'Your diamonds are safe. Try again in a moment.';
+  String get paymentLoadErrorBody => 'आपके डायमंड सुरक्षित हैं। थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get endedCallEnded => 'Call ended';
+  String get endedCallEnded => 'कॉल खत्म हुई';
 
   @override
-  String get endedDuration => 'Duration';
+  String get endedDuration => 'अवधि';
 
   @override
-  String get endedSpent => 'Spent';
+  String get endedSpent => 'खर्च';
 
   @override
-  String get endedGrossEarned => 'Gross earned';
+  String get endedGrossEarned => 'कुल कमाई';
 
   @override
   String endedCommission(int percent) {
-    return 'Commission ($percent%)';
+    return 'कमीशन ($percent%)';
   }
 
   @override
-  String get endedNetCredited => 'Net credited';
+  String get endedNetCredited => 'शुद्ध जमा';
 
   @override
-  String get endedHowWasCall => 'How was your call?';
+  String get endedHowWasCall => 'आपकी कॉल कैसी रही?';
 
   @override
-  String get endedTagFriendly => 'Friendly';
+  String get endedTagFriendly => 'दोस्ताना';
 
   @override
-  String get endedTagGreatVoice => 'Great Voice';
+  String get endedTagGreatVoice => 'शानदार आवाज़';
 
   @override
-  String get endedTagPolite => 'Polite';
+  String get endedTagPolite => 'विनम्र';
 
   @override
-  String get endedCommentPlaceholder => 'Add a comment (optional)';
+  String get endedCommentPlaceholder => 'टिप्पणी जोड़ें (वैकल्पिक)';
 
   @override
-  String get endedAddFriend => 'Add Friend';
+  String get endedAddFriend => 'दोस्त बनाएँ';
 
   @override
-  String get endedAddedFriend => 'Added Friend';
+  String get endedAddedFriend => 'दोस्त बन गए';
 
   @override
-  String get endedAddToFavorites => 'Add to Favorites';
+  String get endedAddToFavorites => 'पसंदीदा में जोड़ें';
 
   @override
-  String get endedInFavorites => 'In Favorites';
+  String get endedInFavorites => 'पसंदीदा में है';
 
   @override
-  String get endedWantToReport => 'Want to report something?';
+  String get endedWantToReport => 'कुछ रिपोर्ट करना चाहते हैं?';
 
   @override
-  String get endedReport => 'Report';
+  String get endedReport => 'रिपोर्ट करें';
 
   @override
-  String get endedSubmit => 'Submit';
+  String get endedSubmit => 'सबमिट करें';
 
   @override
-  String get endedSkip => 'Skip';
+  String get endedSkip => 'छोड़ें';
 
   @override
-  String get endedDone => 'Done';
+  String get endedDone => 'हो गया';
 
   @override
-  String get endedOfflineBanner => 'You\'re offline. Check your connection and try again.';
+  String get endedOfflineBanner => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get endedErrorBanner => 'We couldn\'t send your rating. Try again.';
+  String get endedErrorBanner => 'हम आपकी रेटिंग नहीं भेज पाए। फिर से कोशिश करें।';
 
   @override
-  String get endedClose => 'Close';
+  String get endedClose => 'बंद करें';
 
   @override
-  String get endedRetry => 'Retry';
+  String get endedRetry => 'फिर से कोशिश करें';
 
   @override
-  String get endedLoading => 'Loading your call summary…';
+  String get endedLoading => 'आपकी कॉल का सारांश लोड हो रहा है…';
 
   @override
-  String get endedLoadErrorTitle => 'We couldn\'t load this call.';
+  String get endedLoadErrorTitle => 'हम यह कॉल लोड नहीं कर पाए।';
 
   @override
-  String get endedLoadErrorBody => 'Try again, or go back to the app.';
+  String get endedLoadErrorBody => 'फिर से कोशिश करें या ऐप पर वापस जाएँ।';
 
   @override
   String endedStarLabel(int stars) {
-    String _temp0 = intl.Intl.pluralLogic(stars, locale: localeName, other: '$stars stars', one: '1 star');
+    String _temp0 = intl.Intl.pluralLogic(stars, locale: localeName, other: '$stars स्टार', one: '1 स्टार');
     return '$_temp0';
   }
 
   @override
-  String get storeTabTitle => 'Wallet';
+  String get storeTabTitle => 'वॉलेट';
 
   @override
-  String get storePushedTitle => 'Recharge';
+  String get storePushedTitle => 'रिचार्ज';
 
   @override
-  String get storeBalanceLabel => 'Your balance';
+  String get storeBalanceLabel => 'आपका बैलेंस';
 
   @override
-  String get storeHistory => 'History';
+  String get storeHistory => 'हिस्ट्री';
 
   @override
-  String get storeChooseBundle => 'Choose a bundle';
+  String get storeChooseBundle => 'बंडल चुनें';
 
   @override
-  String get storeStarter => 'Starter';
+  String get storeStarter => 'स्टार्टर';
 
   @override
   String storeBonusPercent(int percent) {
-    return '+$percent% bonus';
+    return '+$percent% बोनस';
   }
 
   @override
   String get storeVip => 'VIP';
 
   @override
-  String get storeSecurityNotice => 'Payments are handled securely by the App Store or Google Play.';
+  String get storeSecurityNotice => 'भुगतान App Store या Google Play द्वारा सुरक्षित रूप से किए जाते हैं।';
 
   @override
-  String get storeNegativeBalance => 'Your balance is below zero because of a refund. Add diamonds to continue.';
+  String get storeNegativeBalance => 'रिफ़ंड की वजह से आपका बैलेंस शून्य से कम है। जारी रखने के लिए डायमंड जोड़ें।';
 
   @override
-  String get storeOffline => 'You\'re offline. Check your connection and try again.';
+  String get storeOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get storeFailedTitle => 'We couldn\'t load prices.';
+  String get storeFailedTitle => 'हम कीमतें लोड नहीं कर पाए';
 
   @override
-  String get storeFailedBody => 'Try again.';
+  String get storeFailedBody => 'फिर से कोशिश करें।';
 
   @override
-  String get storeRetry => 'Retry';
+  String get storeRetry => 'फिर से कोशिश करें';
 
   @override
-  String get storeProcessing => 'Processing…';
+  String get storeProcessing => 'प्रोसेस हो रहा है…';
 
   @override
-  String get storePurchaseFailed => 'That purchase didn\'t go through. Try again.';
+  String get storePurchaseFailed => 'वह खरीदारी नहीं हो पाई। फिर से कोशिश करें।';
 
   @override
   String storeBundleLabel(String diamonds, String price) {
-    return '$diamonds diamonds for $price';
+    return '$price में $diamonds डायमंड';
   }
 
   @override
-  String get storeLoading => 'Loading prices…';
+  String get storeLoading => 'कीमतें लोड हो रही हैं…';
 
   @override
-  String get txTitle => 'Transaction history';
+  String get txTitle => 'लेन-देन हिस्ट्री';
 
   @override
-  String get txExport => 'Email my receipts';
+  String get txExport => 'मेरी रसीदें ईमेल करें';
 
   @override
-  String get txExported => 'Receipts sent to your email';
+  String get txExported => 'रसीदें आपके ईमेल पर भेज दी गईं';
 
   @override
-  String get txExportFailed => 'We couldn\'t send your receipts. Try again.';
+  String get txExportFailed => 'हम आपकी रसीदें नहीं भेज पाए। फिर से कोशिश करें।';
 
   @override
-  String get txTabAll => 'All';
+  String get txTabAll => 'सभी';
 
   @override
-  String get txTabPurchases => 'Purchases';
+  String get txTabPurchases => 'खरीदारी';
 
   @override
-  String get txFilterAllTypes => 'All types';
+  String get txFilterAllTypes => 'सभी प्रकार';
 
   @override
-  String get txFilterRecharges => 'Recharges';
+  String get txFilterRecharges => 'रिचार्ज';
 
   @override
-  String get txFilterCalls => 'Calls';
+  String get txFilterCalls => 'कॉल';
 
   @override
-  String get txFilterChat => 'Chat';
+  String get txFilterChat => 'चैट';
 
   @override
-  String get txFilterAll => 'All';
+  String get txFilterAll => 'सभी';
 
   @override
-  String get txStatusSuccess => 'Success';
+  String get txStatusSuccess => 'सफल';
 
   @override
-  String get txStatusPending => 'Pending';
+  String get txStatusPending => 'बाकी';
 
   @override
-  String get txStatusFailed => 'Failed';
+  String get txStatusFailed => 'विफल';
 
   @override
-  String get txRecharge => 'Recharge';
+  String get txRecharge => 'रिचार्ज';
 
   @override
   String txCallWith(String name) {
-    return 'Call with $name';
+    return '$name के साथ कॉल';
   }
 
   @override
   String txChatWith(String name) {
-    return 'Chat with $name';
+    return '$name के साथ चैट';
   }
 
   @override
   String txMinutes(String duration) {
-    return '$duration min';
+    return '$duration मिनट';
   }
 
   @override
   String txMessages(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count messages', one: '1 message');
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count मैसेज', one: '1 मैसेज');
     return '$_temp0';
   }
 
   @override
-  String get txDiamonds => 'diamonds';
+  String get txDiamonds => 'डायमंड';
 
   @override
-  String get txEmptyTitle => 'No transactions yet.';
+  String get txEmptyTitle => 'अभी तक कोई लेन-देन नहीं।';
 
   @override
-  String get txEmptyBody => 'Recharges, calls and chats show up here.';
+  String get txEmptyBody => 'रिचार्ज, कॉल और चैट यहाँ दिखेंगे।';
 
   @override
-  String get txErrorTitle => 'We couldn\'t load your history.';
+  String get txErrorTitle => 'हम आपकी हिस्ट्री लोड नहीं कर पाए।';
 
   @override
-  String get txErrorBody => 'Try again in a moment.';
+  String get txErrorBody => 'थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get txRetry => 'Try again';
+  String get txRetry => 'फिर से कोशिश करें';
 
   @override
-  String get txLoading => 'Loading your transactions…';
+  String get txLoading => 'आपके लेन-देन लोड हो रहे हैं…';
 
   @override
-  String get txLoadingMore => 'Loading more…';
+  String get txLoadingMore => 'और लोड हो रहा है…';
 
   @override
-  String get txClose => 'Close';
+  String get txClose => 'बंद करें';
 
   @override
-  String get txReceipt => 'Receipt';
+  String get txReceipt => 'रसीद';
 
   @override
-  String get txPaymentPending => 'Payment pending';
+  String get txPaymentPending => 'भुगतान बाकी है';
 
   @override
-  String get txCallDetails => 'Call details';
+  String get txCallDetails => 'कॉल का विवरण';
 
   @override
-  String get txBundle => 'Bundle';
+  String get txBundle => 'बंडल';
 
   @override
   String txBundleBonus(String diamonds, String bonus) {
-    return '$diamonds + $bonus bonus';
+    return '$diamonds + $bonus बोनस';
   }
 
   @override
-  String get txAmountPaid => 'Amount paid';
+  String get txAmountPaid => 'भुगतान की गई राशि';
 
   @override
-  String get txPaymentMethod => 'Payment method';
+  String get txPaymentMethod => 'भुगतान का तरीका';
 
   @override
-  String get txStatus => 'Status';
+  String get txStatus => 'स्थिति';
 
   @override
-  String get txOrderId => 'Order ID';
+  String get txOrderId => 'ऑर्डर ID';
 
   @override
-  String get txInvoice => 'Invoice';
+  String get txInvoice => 'इनवॉइस';
 
   @override
-  String get txDownloadPdf => 'Download PDF';
+  String get txDownloadPdf => 'PDF डाउनलोड करें';
 
   @override
-  String get txPaymentIssue => 'Payment issue?';
+  String get txPaymentIssue => 'भुगतान में समस्या?';
 
   @override
-  String get txCheckStatus => 'Check status';
+  String get txCheckStatus => 'स्थिति देखें';
 
   @override
-  String get txHost => 'Host';
+  String get txHost => 'होस्ट';
 
   @override
-  String get txType => 'Type';
+  String get txType => 'प्रकार';
 
   @override
-  String get txVideoCall => 'Video call';
+  String get txVideoCall => 'वीडियो कॉल';
 
   @override
-  String get txVoiceCall => 'Voice call';
+  String get txVoiceCall => 'वॉइस कॉल';
 
   @override
-  String get txDuration => 'Duration';
+  String get txDuration => 'अवधि';
 
   @override
-  String get txRate => 'Rate';
+  String get txRate => 'दर';
 
   @override
   String txRateValue(String rate) {
-    return '$rate / min';
+    return '$rate / मिनट';
   }
 
   @override
-  String get txCharged => 'Charged';
+  String get txCharged => 'चार्ज किया गया';
 
   @override
-  String get txChargeNote => 'Report a charge arrives later.';
+  String get txChargeNote => 'चार्ज की रिपोर्ट बाद में आती है।';
 
   @override
   String txRowLabel(String title, String amount, String time) {
-    return '$title, $amount diamonds, $time';
+    return '$title, $amount डायमंड, $time';
   }
 
   @override
-  String get lowBalanceRunningLow => 'Running low on diamonds.';
+  String get lowBalanceRunningLow => 'डायमंड कम हो रहे हैं।';
 
   @override
-  String get lowBalanceAdd => 'Add';
+  String get lowBalanceAdd => 'जोड़ें';
 
   @override
   String lowBalanceGrace(String time) {
-    return 'Balance is 0. Your call ends in $time unless you add diamonds.';
+    return 'बैलेंस 0 है। अगर आप डायमंड नहीं जोड़ते, तो आपकी कॉल $time में खत्म हो जाएगी।';
   }
 
   @override
-  String get lowBalanceTitle => 'Add diamonds to keep talking';
+  String get lowBalanceTitle => 'बात जारी रखने के लिए डायमंड जोड़ें';
 
   @override
   String lowBalanceMinutesLeft(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'You have about $minutes minutes left.',
-      one: 'You have about 1 minute left.',
-      zero: 'You have less than a minute left.',
+      other: 'आपके पास लगभग $minutes मिनट बचे हैं।',
+      one: 'आपके पास लगभग 1 मिनट बचा है।',
+      zero: 'आपके पास एक मिनट से कम बचा है।',
     );
     return '$_temp0';
   }
 
   @override
-  String get lowBalanceFailed => 'That payment didn\'t go through. Try again.';
+  String get lowBalanceFailed => 'वह भुगतान नहीं हो पाया। फिर से कोशिश करें।';
 
   @override
-  String get lowBalanceSeeAll => 'See all bundles';
+  String get lowBalanceSeeAll => 'सभी बंडल देखें';
 
   @override
   String lowBalanceAdded(String diamonds) {
-    return '+$diamonds diamonds added';
+    return '+$diamonds डायमंड जोड़े गए';
   }
 
   @override
-  String get inCallSafety => 'Safety';
+  String get inCallSafety => 'सुरक्षा';
 
   @override
-  String get inCallStopVideo => 'Stop Video';
+  String get inCallStopVideo => 'वीडियो बंद करें';
 
   @override
-  String get inCallStartVideo => 'Start Video';
+  String get inCallStartVideo => 'वीडियो चालू करें';
 
   @override
-  String get inCallChat => 'Chat';
+  String get inCallChat => 'चैट';
 
   @override
-  String get inCallFlip => 'Flip';
+  String get inCallFlip => 'पलटें';
 
   @override
-  String get inCallSpeaker => 'Speaker';
+  String get inCallSpeaker => 'स्पीकर';
 
   @override
   String inCallRemoteCameraOff(String name) {
-    return '$name turned off the camera';
+    return '$name ने कैमरा बंद कर दिया';
   }
 
   @override
-  String get inCallWeakTitle => 'Your connection is weak. Video may freeze for a moment.';
+  String get inCallWeakTitle => 'आपका कनेक्शन कमज़ोर है। वीडियो कुछ पल के लिए रुक सकता है।';
 
   @override
-  String get inCallWeakOk => 'OK';
+  String get inCallWeakOk => 'ठीक है';
 
   @override
   String inCallRecording(String name) {
-    return 'Screen recording is on. Please respect $name\'s privacy.';
+    return 'स्क्रीन रिकॉर्डिंग चालू है। कृपया $name की निजता का सम्मान करें।';
   }
 
   @override
   String inCallOwnFaceHidden(String name) {
-    return 'We can\'t see your face. $name sees a blurred video until you\'re back in view.';
+    return 'हमें आपका चेहरा नहीं दिख रहा। जब तक आप वापस नज़र नहीं आते, $name को धुंधला वीडियो दिखेगा।';
   }
 
   @override
   String inCallFaceHiddenTitle(String name) {
-    return '$name\'s face isn\'t visible';
+    return '$name का चेहरा नहीं दिख रहा';
   }
 
   @override
   String inCallFaceHiddenBody(String name) {
-    return 'The video is blurred until $name is back in view.';
+    return 'जब तक $name वापस नज़र नहीं आते, वीडियो धुंधला रहेगा।';
   }
 
   @override
-  String get inCallStaySafe => 'Stay safe';
+  String get inCallStaySafe => 'सुरक्षित रहें';
 
   @override
-  String get inCallReportBlock => 'Report or block';
+  String get inCallReportBlock => 'रिपोर्ट या ब्लॉक करें';
 
   @override
-  String get inCallSafetyTips => 'Safety tips';
+  String get inCallSafetyTips => 'सुरक्षा टिप्स';
 
   @override
   String inCallChatWith(String name) {
-    return 'Chat with $name';
+    return '$name से चैट';
   }
 
   @override
-  String get inCallTypeMessage => 'Type a message';
+  String get inCallTypeMessage => 'मैसेज लिखें';
 
   @override
-  String get inCallSend => 'Send';
+  String get inCallSend => 'भेजें';
 
   @override
-  String get inCallClose => 'Close';
+  String get inCallClose => 'बंद करें';
 
   @override
   String inCallHostMuted(String name) {
-    return '$name muted her mic';
+    return '$name ने अपना माइक म्यूट किया';
   }
 
   @override
-  String get inCallBluetooth => 'Bluetooth headset';
+  String get inCallBluetooth => 'ब्लूटूथ हेडसेट';
 
   @override
   String get inCallBrand => 'Frndu';
 
   @override
-  String get inCallEnding => 'Ending the call…';
+  String get inCallEnding => 'कॉल खत्म की जा रही है…';
 
   @override
   String inCallGrace(String time) {
-    return 'Your call will end in $time unless you add diamonds.';
+    return 'अगर आप डायमंड नहीं जोड़ते, तो आपकी कॉल $time में खत्म हो जाएगी।';
   }
 
   @override
-  String get hostProfileTitle => 'My profile';
+  String get hostProfileTitle => 'मेरी प्रोफ़ाइल';
 
   @override
-  String get hostProfileSave => 'Save';
+  String get hostProfileSave => 'सेव करें';
 
   @override
-  String get hostProfileSaved => 'Saved';
+  String get hostProfileSaved => 'सेव हो गया';
 
   @override
-  String get hostProfileSaveError => 'We couldn\'t save your changes. Try again in a moment.';
+  String get hostProfileSaveError => 'हम आपके बदलाव सेव नहीं कर पाए। थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get hostProfileGreeting => 'Greeting';
+  String get hostProfileGreeting => 'अभिवादन';
 
   @override
-  String get hostProfileGreetingHint => 'Say hello to your callers';
+  String get hostProfileGreetingHint => 'कॉल करने वालों को नमस्ते कहें';
 
   @override
-  String get hostProfileLimit => 'That\'s the limit';
+  String get hostProfileLimit => 'यही सीमा है';
 
   @override
-  String get hostProfileLanguages => 'Languages';
+  String get hostProfileLanguages => 'भाषाएँ';
 
   @override
-  String get hostProfileEdit => 'Edit';
+  String get hostProfileEdit => 'बदलें';
 
   @override
-  String get hostProfileAddCover => 'Add cover photo';
+  String get hostProfileAddCover => 'कवर फ़ोटो जोड़ें';
 
   @override
-  String get hostProfileChange => 'Change';
+  String get hostProfileChange => 'बदलें';
 
   @override
   String hostProfileUploading(int percent) {
-    return 'Uploading… $percent%';
+    return 'अपलोड हो रहा है… $percent%';
   }
 
   @override
-  String get hostProfileUnderReview => 'Under review';
+  String get hostProfileUnderReview => 'समीक्षा में';
 
   @override
-  String get hostProfileCoverRejected => 'This photo can\'t be used.';
+  String get hostProfileCoverRejected => 'इस फ़ोटो का इस्तेमाल नहीं हो सकता।';
 
   @override
-  String get hostProfileCoverRejectedHint => 'Try another one.';
+  String get hostProfileCoverRejectedHint => 'कोई दूसरी आज़माएँ।';
 
   @override
-  String get hostProfileAccountSettings => 'Account settings';
+  String get hostProfileAccountSettings => 'अकाउंट सेटिंग्स';
 
   @override
-  String get hostProfileSwitchUser => 'Switch to User view';
+  String get hostProfileSwitchUser => 'यूज़र व्यू पर जाएँ';
 
   @override
-  String get hostProfileUnsavedTitle => 'Save your changes?';
+  String get hostProfileUnsavedTitle => 'अपने बदलाव सेव करें?';
 
   @override
-  String get hostProfileUnsavedBody => 'You\'ve edited your profile. Save before you leave?';
+  String get hostProfileUnsavedBody => 'आपने अपनी प्रोफ़ाइल बदली है। जाने से पहले सेव करें?';
 
   @override
-  String get hostProfileDiscard => 'Discard';
+  String get hostProfileDiscard => 'छोड़ दें';
 
   @override
-  String get hostProfileLoadError => 'We couldn\'t load your profile.';
+  String get hostProfileLoadError => 'हम आपकी प्रोफ़ाइल लोड नहीं कर पाए।';
 
   @override
-  String get hostProfileRetry => 'Try again';
+  String get hostProfileRetry => 'फिर से कोशिश करें';
 
   @override
-  String get blockedTitle => 'Blocked users';
+  String get blockedTitle => 'ब्लॉक किए गए यूज़र';
 
   @override
   String blockedSince(String date) {
-    return 'Blocked $date';
+    return '$date को ब्लॉक किया';
   }
 
   @override
-  String get blockedUnblock => 'Unblock';
+  String get blockedUnblock => 'अनब्लॉक करें';
 
   @override
   String blockedUnblockLabel(String name) {
-    return 'Unblock $name';
+    return '$name को अनब्लॉक करें';
   }
 
   @override
-  String get blockedNote => 'Blocked people can\'t call or message you, and you won\'t see them in the app.';
+  String get blockedNote => 'ब्लॉक किए गए लोग आपको कॉल या मैसेज नहीं कर सकते, और वे आपको ऐप में नहीं दिखेंगे।';
 
   @override
-  String get blockedEmptyTitle => 'You haven\'t blocked anyone.';
+  String get blockedEmptyTitle => 'आपने किसी को ब्लॉक नहीं किया है।';
 
   @override
-  String get blockedEmptyBody => 'People you block show up here.';
+  String get blockedEmptyBody => 'आप जिन्हें ब्लॉक करेंगे, वे यहाँ दिखेंगे।';
 
   @override
-  String get blockedErrorTitle => 'We couldn\'t load this list.';
+  String get blockedErrorTitle => 'हम यह सूची लोड नहीं कर पाए।';
 
   @override
-  String get blockedErrorBody => 'Try again in a moment.';
+  String get blockedErrorBody => 'थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get blockedOfflineTitle => 'You\'re offline.';
+  String get blockedOfflineTitle => 'आप ऑफ़लाइन हैं।';
 
   @override
-  String get blockedOfflineBody => 'Connect to the internet to see who you\'ve blocked.';
+  String get blockedOfflineBody => 'आपने किसे ब्लॉक किया है, यह देखने के लिए इंटरनेट से कनेक्ट करें।';
 
   @override
-  String get blockedRetry => 'Try again';
+  String get blockedRetry => 'फिर से कोशिश करें';
 
   @override
-  String get blockedLoading => 'Loading blocked users';
+  String get blockedLoading => 'ब्लॉक किए गए यूज़र लोड हो रहे हैं';
 
   @override
   String blockedConfirmTitle(String name) {
-    return 'Unblock $name?';
+    return '$name को अनब्लॉक करें?';
   }
 
   @override
-  String get blockedConfirmBody => 'They will be able to see your profile, call and message you again.';
+  String get blockedConfirmBody => 'वे फिर से आपकी प्रोफ़ाइल देख पाएँगे, आपको कॉल और मैसेज कर पाएँगे।';
 
   @override
-  String get blockedCancel => 'Cancel';
+  String get blockedCancel => 'रद्द करें';
 
   @override
   String blockedDone(String name) {
-    return '$name unblocked';
+    return '$name अनब्लॉक हो गए';
   }
 
   @override
   String blockedFailed(String name) {
-    return 'Couldn\'t unblock $name. Try again.';
+    return '$name को अनब्लॉक नहीं कर पाए। फिर से कोशिश करें।';
   }
 
   @override
   String blockedFailedOffline(String name) {
-    return 'You\'re offline. Connect to unblock $name.';
+    return 'आप ऑफ़लाइन हैं। $name को अनब्लॉक करने के लिए कनेक्ट करें।';
   }
 
   @override
-  String get safetyTitle => 'Safety Center';
+  String get safetyTitle => 'सुरक्षा केंद्र';
 
   @override
-  String get safetyHeroTitle => 'Your safety comes first';
+  String get safetyHeroTitle => 'आपकी सुरक्षा सबसे पहले';
 
   @override
-  String get safetyHeroBody => 'Tips, tools and help if something goes wrong.';
+  String get safetyHeroBody => 'टिप्स, टूल और कुछ गलत होने पर मदद।';
 
   @override
-  String get safetyTipsLabel => 'Safety tips';
+  String get safetyTipsLabel => 'सुरक्षा टिप्स';
 
   @override
-  String get safetyTipPrivateTitle => 'Keep personal details private';
+  String get safetyTipPrivateTitle => 'निजी जानकारी गुप्त रखें';
 
   @override
-  String get safetyTipPrivateBody => 'Never share your phone number, address, OTPs or bank details.';
+  String get safetyTipPrivateBody => 'अपना फ़ोन नंबर, पता, OTP या बैंक की जानकारी कभी शेयर न करें।';
 
   @override
-  String get safetyTipMoneyTitle => 'Never send money';
+  String get safetyTipMoneyTitle => 'कभी पैसे न भेजें';
 
   @override
-  String get safetyTipMoneyBody => 'Frndu staff and hosts will never ask you for money or gift cards.';
+  String get safetyTipMoneyBody => 'Frndu का स्टाफ़ और होस्ट आपसे कभी पैसे या गिफ़्ट कार्ड नहीं माँगेंगे।';
 
   @override
-  String get safetyTipStayTitle => 'Stay on Frndu';
+  String get safetyTipStayTitle => 'Frndu पर ही रहें';
 
   @override
-  String get safetyTipStayBody => 'Don\'t move to other apps. We can only protect you here.';
+  String get safetyTipStayBody => 'दूसरे ऐप पर न जाएँ। हम आपकी सुरक्षा सिर्फ़ यहीं कर सकते हैं।';
 
   @override
-  String get safetyTipScamsTitle => 'Spot scams';
+  String get safetyTipScamsTitle => 'धोखाधड़ी पहचानें';
 
   @override
-  String get safetyTipScamsBody => 'Be careful with links, urgent requests or offers that sound too good.';
+  String get safetyTipScamsBody => 'लिंक, जल्दबाज़ी वाले अनुरोधों या बहुत अच्छे लगने वाले ऑफ़र से सावधान रहें।';
 
   @override
-  String get safetyProtectLabel => 'How we protect you';
+  String get safetyProtectLabel => 'हम आपकी सुरक्षा कैसे करते हैं';
 
   @override
-  String get safetyProtectVerifiedTitle => 'Verified hosts';
+  String get safetyProtectVerifiedTitle => 'वेरिफ़ाइड होस्ट';
 
   @override
-  String get safetyProtectVerifiedBody => 'Every host passes a video check before taking calls.';
+  String get safetyProtectVerifiedBody => 'हर होस्ट कॉल लेने से पहले वीडियो जाँच पास करता है।';
 
   @override
-  String get safetyProtectContactTitle => 'Contact details hidden';
+  String get safetyProtectContactTitle => 'संपर्क जानकारी छिपी रहती है';
 
   @override
-  String get safetyProtectContactBody => 'Phone numbers and emails in chat are hidden automatically.';
+  String get safetyProtectContactBody => 'चैट में फ़ोन नंबर और ईमेल अपने आप छिप जाते हैं।';
 
   @override
-  String get safetyProtectModeratedTitle => 'Calls are moderated';
+  String get safetyProtectModeratedTitle => 'कॉल की निगरानी होती है';
 
   @override
-  String get safetyProtectModeratedBody => 'We blur and end calls that break our rules.';
+  String get safetyProtectModeratedBody => 'जो कॉल हमारे नियम तोड़ती हैं, उन्हें हम धुंधला करके खत्म कर देते हैं।';
 
   @override
-  String get safetyReportLabel => 'Report and block';
+  String get safetyReportLabel => 'रिपोर्ट और ब्लॉक';
 
   @override
-  String get safetyHowToReport => 'How to report someone';
+  String get safetyHowToReport => 'किसी को रिपोर्ट कैसे करें';
 
   @override
-  String get safetyBlockedUsers => 'Blocked users';
+  String get safetyBlockedUsers => 'ब्लॉक किए गए यूज़र';
 
   @override
-  String get safetyGuidelines => 'Community Guidelines';
+  String get safetyGuidelines => 'कम्युनिटी दिशानिर्देश';
 
   @override
   String safetyEmergencyLabel(String region) {
-    return 'Emergency help ($region)';
+    return 'आपातकालीन मदद ($region)';
   }
 
   @override
   String safetyCallHelpline(String label, String number) {
-    return 'Call $label, $number';
+    return '$label को कॉल करें, $number';
   }
 
   @override
-  String get safetyAdultsOnly => 'Frndu is for adults 18+ only.';
+  String get safetyAdultsOnly => 'Frndu सिर्फ़ 18+ वयस्कों के लिए है।';
 
   @override
-  String get safetyHelplinesLoading => 'Loading helplines';
+  String get safetyHelplinesLoading => 'हेल्पलाइन लोड हो रही हैं';
 
   @override
-  String get safetyHelplinesError => 'We couldn\'t load the helplines.';
+  String get safetyHelplinesError => 'हम हेल्पलाइन लोड नहीं कर पाए।';
 
   @override
-  String get safetyHelplinesOffline => 'You\'re offline. Connect to load the helplines.';
+  String get safetyHelplinesOffline => 'आप ऑफ़लाइन हैं। हेल्पलाइन लोड करने के लिए कनेक्ट करें।';
 
   @override
-  String get safetyRetry => 'Try again';
+  String get safetyRetry => 'फिर से कोशिश करें';
 
   @override
-  String get safetyReportEmergency => 'Report an emergency';
+  String get safetyReportEmergency => 'आपात स्थिति की रिपोर्ट करें';
 
   @override
-  String get safetyDangerTitle => 'Are you in danger right now?';
+  String get safetyDangerTitle => 'क्या आप अभी खतरे में हैं?';
 
   @override
   String safetyDangerBody(String number) {
-    return 'Call $number first. Then tell us what happened and our safety team will act right away.';
+    return 'पहले $number पर कॉल करें। फिर हमें बताएँ कि क्या हुआ, हमारी सुरक्षा टीम तुरंत कार्रवाई करेगी।';
   }
 
   @override
   String get safetyDangerBodyNoNumber =>
-      'Call your local emergency number first. Then tell us what happened and our safety team will act right away.';
+      'पहले अपने स्थानीय आपातकालीन नंबर पर कॉल करें। फिर हमें बताएँ कि क्या हुआ, हमारी सुरक्षा टीम तुरंत कार्रवाई करेगी।';
 
   @override
   String safetyCallNumber(String number) {
-    return 'Call $number';
+    return '$number पर कॉल करें';
   }
 
   @override
-  String get safetyReportToFrndu => 'Report to Frndu';
+  String get safetyReportToFrndu => 'Frndu को रिपोर्ट करें';
 
   @override
-  String get safetyCancel => 'Cancel';
+  String get safetyCancel => 'रद्द करें';
 
   @override
-  String get safetyEmergencyLabelPlain => 'Emergency help';
+  String get safetyEmergencyLabelPlain => 'आपातकालीन मदद';
 
   @override
   String safetyAdultsOnlyWithNote(String note) {
-    return 'Frndu is for adults 18+ only. $note';
+    return 'Frndu सिर्फ़ 18+ वयस्कों के लिए है। $note';
   }
 
   @override
-  String get notifPrefsTitle => 'Notifications';
+  String get notifPrefsTitle => 'नोटिफ़िकेशन';
 
   @override
-  String get notifPrefsOsOff => 'Notifications are off for Frndu on this phone.';
+  String get notifPrefsOsOff => 'इस फ़ोन पर Frndu के नोटिफ़िकेशन बंद हैं।';
 
   @override
-  String get notifPrefsOpenSettings => 'Open Settings';
+  String get notifPrefsOpenSettings => 'सेटिंग्स खोलें';
 
   @override
-  String get notifPrefsOffline => 'You\'re offline. Changes can\'t be saved right now.';
+  String get notifPrefsOffline => 'आप ऑफ़लाइन हैं। अभी बदलाव सेव नहीं हो सकते।';
 
   @override
-  String get notifPrefsGroupFavourites => 'Favourite hosts';
+  String get notifPrefsGroupFavourites => 'पसंदीदा होस्ट';
 
   @override
-  String get notifPrefsGroupHost => 'Host alerts';
+  String get notifPrefsGroupHost => 'होस्ट अलर्ट';
 
   @override
-  String get notifPrefsGroupOther => 'Other';
+  String get notifPrefsGroupOther => 'अन्य';
 
   @override
-  String get notifPrefsPresence => 'Presence alerts';
+  String get notifPrefsPresence => 'ऑनलाइन अलर्ट';
 
   @override
-  String get notifPrefsPresenceSub => 'When a favourite host comes online';
+  String get notifPrefsPresenceSub => 'जब कोई पसंदीदा होस्ट ऑनलाइन आए';
 
   @override
-  String get notifPrefsIncomingCalls => 'Incoming calls';
+  String get notifPrefsIncomingCalls => 'आने वाली कॉल';
 
   @override
-  String get notifPrefsChatMessages => 'Chat messages';
+  String get notifPrefsChatMessages => 'चैट मैसेज';
 
   @override
-  String get notifPrefsChatRequests => 'Chat requests';
+  String get notifPrefsChatRequests => 'चैट अनुरोध';
 
   @override
-  String get notifPrefsPayoutsKyc => 'Payouts & KYC';
+  String get notifPrefsPayoutsKyc => 'पेआउट और KYC';
 
   @override
-  String get notifPrefsOffers => 'Offers & promotions';
+  String get notifPrefsOffers => 'ऑफ़र और प्रमोशन';
 
   @override
-  String get notifPrefsPayments => 'Payments & wallet';
+  String get notifPrefsPayments => 'भुगतान और वॉलेट';
 
   @override
-  String get notifPrefsAccountSafety => 'Account & safety';
+  String get notifPrefsAccountSafety => 'अकाउंट और सुरक्षा';
 
   @override
-  String get notifPrefsLockOnline => 'Can\'t be turned off while you\'re online';
+  String get notifPrefsLockOnline => 'ऑनलाइन रहते हुए इसे बंद नहीं किया जा सकता';
 
   @override
-  String get notifPrefsLockSecurity => 'Always on for your security';
+  String get notifPrefsLockSecurity => 'आपकी सुरक्षा के लिए हमेशा चालू';
 
   @override
-  String get notifPrefsLocked => 'Locked';
+  String get notifPrefsLocked => 'लॉक है';
 
   @override
-  String get notifPrefsSaving => 'Saving';
+  String get notifPrefsSaving => 'सेव हो रहा है';
 
   @override
-  String get notifPrefsFreqAll => 'All alerts';
+  String get notifPrefsFreqAll => 'सभी अलर्ट';
 
   @override
-  String get notifPrefsFreqDaily => 'Max 1 per day';
+  String get notifPrefsFreqDaily => 'दिन में ज़्यादा से ज़्यादा 1';
 
   @override
-  String get notifPrefsQuietSection => 'Quiet hours';
+  String get notifPrefsQuietSection => 'शांत समय';
 
   @override
-  String get notifPrefsQuietRow => 'Quiet hours';
+  String get notifPrefsQuietRow => 'शांत समय';
 
   @override
   String notifPrefsQuietOn(String from, String to) {
-    return '$from – $to · presence and promotions';
+    return '$from – $to · ऑनलाइन अलर्ट और प्रमोशन';
   }
 
   @override
-  String get notifPrefsQuietOff => 'Off';
+  String get notifPrefsQuietOff => 'बंद';
 
   @override
-  String get notifPrefsQuietTitle => 'Quiet hours';
+  String get notifPrefsQuietTitle => 'शांत समय';
 
   @override
-  String get notifPrefsQuietBody => 'No presence or promotion alerts during these hours.';
+  String get notifPrefsQuietBody => 'इन घंटों में ऑनलाइन या प्रमोशन अलर्ट नहीं आएँगे।';
 
   @override
-  String get notifPrefsQuietFrom => 'From';
+  String get notifPrefsQuietFrom => 'से';
 
   @override
-  String get notifPrefsQuietTo => 'To';
+  String get notifPrefsQuietTo => 'तक';
 
   @override
-  String get notifPrefsQuietPick => 'Choose';
+  String get notifPrefsQuietPick => 'चुनें';
 
   @override
-  String get notifPrefsQuietSave => 'Save';
+  String get notifPrefsQuietSave => 'सेव करें';
 
   @override
-  String get notifPrefsQuietDone => 'Done';
+  String get notifPrefsQuietDone => 'हो गया';
 
   @override
-  String get notifPrefsQuietHour => 'Hour';
+  String get notifPrefsQuietHour => 'घंटा';
 
   @override
-  String get notifPrefsQuietMinute => 'Minute';
+  String get notifPrefsQuietMinute => 'मिनट';
 
   @override
-  String get notifPrefsSaveFailed => 'Couldn\'t save. Try again.';
+  String get notifPrefsSaveFailed => 'सेव नहीं हो पाया। फिर से कोशिश करें।';
 
   @override
-  String get notifPrefsLoading => 'Loading notification settings';
+  String get notifPrefsLoading => 'नोटिफ़िकेशन सेटिंग्स लोड हो रही हैं';
 
   @override
-  String get notifPrefsErrorTitle => 'We couldn\'t load your settings.';
+  String get notifPrefsErrorTitle => 'हम आपकी सेटिंग्स लोड नहीं कर पाए।';
 
   @override
-  String get notifPrefsErrorBody => 'Try again in a moment.';
+  String get notifPrefsErrorBody => 'थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get notifPrefsOfflineTitle => 'You\'re offline.';
+  String get notifPrefsOfflineTitle => 'आप ऑफ़लाइन हैं।';
 
   @override
-  String get notifPrefsOfflineBody => 'Check your connection and try again.';
+  String get notifPrefsOfflineBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get notifPrefsRetry => 'Try again';
+  String get notifPrefsRetry => 'फिर से कोशिश करें';
 
   @override
-  String get aboutTitle => 'About Frndu';
+  String get aboutTitle => 'Frndu के बारे में';
 
   @override
   String get aboutAppName => 'Frndu';
 
   @override
   String aboutVersion(String version) {
-    return 'Version $version';
+    return 'वर्ज़न $version';
   }
 
   @override
   String aboutVersionBuild(String version, String build) {
-    return 'Version $version (build $build)';
+    return 'वर्ज़न $version (बिल्ड $build)';
   }
 
   @override
-  String get aboutCheckUpdate => 'Check for update';
+  String get aboutCheckUpdate => 'अपडेट देखें';
 
   @override
-  String get aboutChecking => 'Checking for updates';
+  String get aboutChecking => 'अपडेट देखे जा रहे हैं';
 
   @override
   String aboutUpdateAvailable(String version) {
-    return 'Update available · $version';
+    return 'अपडेट उपलब्ध है · $version';
   }
 
   @override
-  String get aboutLatest => 'You\'re on the latest version';
+  String get aboutLatest => 'आप नए वर्ज़न पर हैं';
 
   @override
-  String get aboutCheckFailed => 'Couldn\'t check for updates. Try again.';
+  String get aboutCheckFailed => 'अपडेट नहीं देख पाए। फिर से कोशिश करें।';
 
   @override
-  String get aboutSectionLegal => 'Legal';
+  String get aboutSectionLegal => 'कानूनी';
 
   @override
-  String get aboutSectionMore => 'More';
+  String get aboutSectionMore => 'और';
 
   @override
-  String get aboutSectionCompany => 'Company';
+  String get aboutSectionCompany => 'कंपनी';
 
   @override
-  String get aboutLicences => 'Open-source licences';
+  String get aboutLicences => 'ओपन-सोर्स लाइसेंस';
 
   @override
-  String get aboutRate => 'Rate Frndu';
+  String get aboutRate => 'Frndu को रेटिंग दें';
 
   @override
-  String get aboutCopyDiagnostic => 'Copy diagnostic ID';
+  String get aboutCopyDiagnostic => 'डायग्नोस्टिक ID कॉपी करें';
 
   @override
-  String get aboutDiagnosticCopied => 'Diagnostic ID copied';
+  String get aboutDiagnosticCopied => 'डायग्नोस्टिक ID कॉपी हो गई';
 
   @override
-  String get aboutDiagnosticFailed => 'Couldn\'t copy the diagnostic ID.';
+  String get aboutDiagnosticFailed => 'डायग्नोस्टिक ID कॉपी नहीं हो पाई।';
 
   @override
-  String get aboutCompany => 'Company';
+  String get aboutCompany => 'कंपनी';
 
   @override
-  String get aboutGrievance => 'Grievance Officer';
+  String get aboutGrievance => 'शिकायत अधिकारी';
 
   @override
-  String get aboutSupport => 'Support';
+  String get aboutSupport => 'सपोर्ट';
 
   @override
-  String get aboutLoading => 'Loading app info';
+  String get aboutLoading => 'ऐप की जानकारी लोड हो रही है';
 
   @override
-  String get aboutErrorTitle => 'We couldn\'t load this page.';
+  String get aboutErrorTitle => 'हम यह पेज लोड नहीं कर पाए।';
 
   @override
-  String get aboutErrorBody => 'Try again in a moment.';
+  String get aboutErrorBody => 'थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get aboutOfflineTitle => 'You\'re offline.';
+  String get aboutOfflineTitle => 'आप ऑफ़लाइन हैं।';
 
   @override
-  String get aboutOfflineBody => 'Check your connection and try again.';
+  String get aboutOfflineBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get aboutRetry => 'Try again';
+  String get aboutRetry => 'फिर से कोशिश करें';
 
   @override
-  String get helpTitle => 'Help & Support';
+  String get helpTitle => 'मदद और सपोर्ट';
 
   @override
-  String get helpSearchHint => 'Search help articles';
+  String get helpSearchHint => 'मदद के लेख खोजें';
 
   @override
-  String get helpBrowse => 'Browse by topic';
+  String get helpBrowse => 'विषय के अनुसार देखें';
 
   @override
-  String get helpTopQuestions => 'Top questions';
+  String get helpTopQuestions => 'मुख्य सवाल';
 
   @override
   String helpResults(int count, String query) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count results for \"$query\"',
-      one: '1 result for \"$query\"',
+      other: '\"$query\" के लिए $count नतीजे',
+      one: '\"$query\" के लिए 1 नतीजा',
     );
     return '$_temp0';
   }
 
   @override
-  String get helpNoResultsTitle => 'No articles found.';
+  String get helpNoResultsTitle => 'कोई लेख नहीं मिला।';
 
   @override
-  String get helpNoResultsBody => 'Try other words, or contact support.';
+  String get helpNoResultsBody => 'दूसरे शब्द आज़माएँ, या सपोर्ट से संपर्क करें।';
 
   @override
-  String get helpWasHelpful => 'Was this helpful?';
+  String get helpWasHelpful => 'क्या इससे मदद मिली?';
 
   @override
-  String get helpYes => 'Yes';
+  String get helpYes => 'हाँ';
 
   @override
-  String get helpNo => 'No';
+  String get helpNo => 'नहीं';
 
   @override
-  String get helpThanks => 'Thanks for your feedback';
+  String get helpThanks => 'आपकी राय के लिए धन्यवाद';
 
   @override
-  String get helpContact => 'Contact Support';
+  String get helpContact => 'सपोर्ट से संपर्क करें';
 
   @override
-  String get helpOfflineCached => 'You\'re offline. Showing saved articles.';
+  String get helpOfflineCached => 'आप ऑफ़लाइन हैं। सेव किए गए लेख दिखाए जा रहे हैं।';
 
   @override
-  String get helpLoading => 'Loading help articles';
+  String get helpLoading => 'मदद के लेख लोड हो रहे हैं';
 
   @override
-  String get helpErrorTitle => 'We couldn\'t load help articles.';
+  String get helpErrorTitle => 'हम मदद के लेख लोड नहीं कर पाए।';
 
   @override
-  String get helpErrorBody => 'Try again in a moment.';
+  String get helpErrorBody => 'थोड़ी देर में फिर से कोशिश करें।';
 
   @override
-  String get helpOfflineTitle => 'You\'re offline.';
+  String get helpOfflineTitle => 'आप ऑफ़लाइन हैं।';
 
   @override
-  String get helpOfflineBody => 'Check your connection and try again.';
+  String get helpOfflineBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get helpRetry => 'Try again';
+  String get helpRetry => 'फिर से कोशिश करें';
 
   @override
-  String get hostWalletTitle => 'Earnings';
+  String get hostWalletTitle => 'कमाई';
 
   @override
-  String get hostWalletAvailable => 'Available to withdraw';
+  String get hostWalletAvailable => 'निकालने के लिए उपलब्ध';
 
   @override
   String hostWalletEstimate(String amount) {
-    return '≈ $amount estimated';
+    return '≈ $amount अनुमानित';
   }
 
   @override
   String hostWalletAvailableLabel(String amount) {
-    return 'Available to withdraw: $amount diamonds';
+    return 'निकालने के लिए उपलब्ध: $amount डायमंड';
   }
 
   @override
-  String get hostWalletKycVerified => 'KYC verified';
+  String get hostWalletKycVerified => 'KYC वेरिफ़ाइड';
 
   @override
-  String get hostWalletKycPending => 'KYC pending';
+  String get hostWalletKycPending => 'KYC बाकी';
 
   @override
-  String get hostWalletKycActionNeeded => 'KYC action needed';
+  String get hostWalletKycActionNeeded => 'KYC पर कार्रवाई ज़रूरी';
 
   @override
-  String get hostWalletLifetime => 'Lifetime earned';
+  String get hostWalletLifetime => 'अब तक की कमाई';
 
   @override
-  String get hostWalletCommission => 'Commission';
+  String get hostWalletCommission => 'कमीशन';
 
   @override
   String hostWalletPercent(int percent) {
@@ -3259,19 +3258,19 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get hostWalletCommissionInfo => 'How earnings work';
+  String get hostWalletCommissionInfo => 'कमाई कैसे होती है';
 
   @override
-  String get hostWalletPending => 'Pending payouts';
+  String get hostWalletPending => 'बाकी पेआउट';
 
   @override
-  String get hostWalletHistory => 'Withdrawal history';
+  String get hostWalletHistory => 'निकासी हिस्ट्री';
 
   @override
-  String get hostWalletMethod => 'Payout method';
+  String get hostWalletMethod => 'पेआउट का तरीका';
 
   @override
-  String get hostWalletMethodAdd => 'Add';
+  String get hostWalletMethodAdd => 'जोड़ें';
 
   @override
   String hostWalletMethodMasked(String type, String last4) {
@@ -3282,73 +3281,73 @@ class AppLocalizationsHi extends AppLocalizations {
   String get hostWalletTypeUpi => 'UPI';
 
   @override
-  String get hostWalletTypeBank => 'Bank';
+  String get hostWalletTypeBank => 'बैंक';
 
   @override
   String get hostWalletTypePaypal => 'PayPal';
 
   @override
-  String get hostWalletTypeLocalWallet => 'Wallet';
+  String get hostWalletTypeLocalWallet => 'वॉलेट';
 
   @override
-  String get hostWalletKycRow => 'KYC status';
+  String get hostWalletKycRow => 'KYC स्थिति';
 
   @override
-  String get hostWalletKycValueVerified => 'Verified';
+  String get hostWalletKycValueVerified => 'वेरिफ़ाइड';
 
   @override
-  String get hostWalletKycValuePending => 'Pending';
+  String get hostWalletKycValuePending => 'बाकी';
 
   @override
-  String get hostWalletKycValueActionNeeded => 'Action needed';
+  String get hostWalletKycValueActionNeeded => 'कार्रवाई ज़रूरी';
 
   @override
-  String get hostWalletCashOut => 'Request Cash Out';
+  String get hostWalletCashOut => 'कैश आउट का अनुरोध करें';
 
   @override
-  String get hostWalletAddMethod => 'Add payout method';
+  String get hostWalletAddMethod => 'पेआउट तरीका जोड़ें';
 
   @override
-  String get hostWalletKycNote => 'Complete KYC to withdraw.';
+  String get hostWalletKycNote => 'पैसे निकालने के लिए KYC पूरा करें।';
 
   @override
   String hostWalletMinimumNote(String amount) {
-    return 'Minimum withdrawal is $amount diamonds.';
+    return 'कम से कम $amount डायमंड निकाल सकते हैं।';
   }
 
   @override
-  String get hostWalletOffline => 'You\'re offline. Check your connection and try again.';
+  String get hostWalletOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get hostWalletLoading => 'Loading your earnings';
+  String get hostWalletLoading => 'आपकी कमाई लोड हो रही है';
 
   @override
-  String get hostWalletFailedTitle => 'We couldn\'t load your earnings.';
+  String get hostWalletFailedTitle => 'हम आपकी कमाई लोड नहीं कर सके।';
 
   @override
-  String get hostWalletFailedBody => 'Check your connection and try again.';
+  String get hostWalletFailedBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get hostWalletRetry => 'Try again';
+  String get hostWalletRetry => 'फिर से कोशिश करें';
 
   @override
-  String get hostWalletSheetTitle => 'How earnings work';
+  String get hostWalletSheetTitle => 'कमाई कैसे होती है';
 
   @override
   String hostWalletSheetBody(int keep, int fee) {
-    return 'You keep $keep% of what callers spend. Frndu keeps $fee% to run the app, payments and safety.';
+    return 'कॉलर जितना खर्च करते हैं, उसका $keep% आपको मिलता है। ऐप, पेमेंट और सुरक्षा चलाने के लिए Frndu $fee% रखता है।';
   }
 
   @override
-  String get hostWalletSheetSpends => 'Caller spends';
+  String get hostWalletSheetSpends => 'कॉलर का खर्च';
 
   @override
   String hostWalletSheetCommission(int percent) {
-    return 'Commission ($percent%)';
+    return 'कमीशन ($percent%)';
   }
 
   @override
-  String get hostWalletSheetEarn => 'You earn';
+  String get hostWalletSheetEarn => 'आपकी कमाई';
 
   @override
   String hostWalletSheetMinus(String amount) {
@@ -3356,57 +3355,57 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get payoutSetupTitle => 'Payout method';
+  String get payoutSetupTitle => 'पेआउट तरीका';
 
   @override
-  String get payoutSetupQuestion => 'Where should we send your money?';
+  String get payoutSetupQuestion => 'हम आपके पैसे कहां भेजें?';
 
   @override
   String get payoutSetupUpi => 'UPI';
 
   @override
-  String get payoutSetupUpiDescription => 'Instant to any UPI ID';
+  String get payoutSetupUpiDescription => 'किसी भी UPI ID पर तुरंत';
 
   @override
-  String get payoutSetupBank => 'Bank transfer';
+  String get payoutSetupBank => 'बैंक ट्रांसफ़र';
 
   @override
-  String get payoutSetupBankDescription => 'IFSC + account number';
+  String get payoutSetupBankDescription => 'IFSC + खाता नंबर';
 
   @override
   String get payoutSetupPaypal => 'PayPal';
 
   @override
-  String get payoutSetupPaypalDescription => 'For hosts outside India';
+  String get payoutSetupPaypalDescription => 'भारत से बाहर के होस्ट के लिए';
 
   @override
-  String get payoutSetupLocalWallet => 'Local wallet';
+  String get payoutSetupLocalWallet => 'लोकल वॉलेट';
 
   @override
-  String get payoutSetupLocalWalletDescription => 'Paytm, PhonePe and others';
+  String get payoutSetupLocalWalletDescription => 'Paytm, PhonePe और दूसरे';
 
   @override
-  String get payoutSetupContinue => 'Continue';
+  String get payoutSetupContinue => 'आगे बढ़ें';
 
   @override
-  String get payoutSetupUnavailable => 'This payout method isn\'t available yet.';
+  String get payoutSetupUnavailable => 'यह पेआउट तरीका अभी उपलब्ध नहीं है।';
 
   @override
   String payoutSetupCooldown(String changed, String after) {
-    return 'You changed your payout details on $changed. You can withdraw again from $after.';
+    return 'आपने $changed को पेआउट विवरण बदला था। आप $after से फिर पैसे निकाल सकते हैं।';
   }
 
   @override
-  String get payoutSetupCooldownToast => 'You changed your payout details recently. Try again later.';
+  String get payoutSetupCooldownToast => 'आपने हाल ही में पेआउट विवरण बदला है। बाद में फिर कोशिश करें।';
 
   @override
-  String get payoutSetupUpiTitle => 'UPI details';
+  String get payoutSetupUpiTitle => 'UPI विवरण';
 
   @override
-  String get payoutSetupBankTitle => 'Bank transfer details';
+  String get payoutSetupBankTitle => 'बैंक ट्रांसफ़र विवरण';
 
   @override
-  String get payoutSetupNameLabel => 'Account holder name';
+  String get payoutSetupNameLabel => 'खाताधारक का नाम';
 
   @override
   String get payoutSetupUpiLabel => 'UPI ID';
@@ -3415,257 +3414,257 @@ class AppLocalizationsHi extends AppLocalizations {
   String get payoutSetupUpiHint => 'name@bank';
 
   @override
-  String get payoutSetupAccountLabel => 'Account number';
+  String get payoutSetupAccountLabel => 'खाता नंबर';
 
   @override
   String payoutSetupAccountMasked(String last4) {
-    return 'Account number ending $last4';
+    return '$last4 पर खत्म होने वाला खाता नंबर';
   }
 
   @override
-  String get payoutSetupIfscLabel => 'IFSC code';
+  String get payoutSetupIfscLabel => 'IFSC कोड';
 
   @override
   String get payoutSetupPanLabel => 'PAN';
 
   @override
-  String get payoutSetupNameError => 'Enter the name on your account.';
+  String get payoutSetupNameError => 'अपने खाते पर लिखा नाम डालें।';
 
   @override
-  String get payoutSetupUpiError => 'Enter a UPI ID like name@bank.';
+  String get payoutSetupUpiError => 'name@bank जैसी UPI ID डालें।';
 
   @override
-  String get payoutSetupAccountError => 'Enter a valid account number, 9 to 18 digits.';
+  String get payoutSetupAccountError => 'सही खाता नंबर डालें, 9 से 18 अंक।';
 
   @override
-  String get payoutSetupIfscError => 'Enter a valid 11-character IFSC, like HDFC0001234.';
+  String get payoutSetupIfscError => '11 अक्षरों का सही IFSC डालें, जैसे HDFC0001234।';
 
   @override
-  String get payoutSetupPanError => 'Enter a valid 10-character PAN, like ABCDE1234F.';
+  String get payoutSetupPanError => '10 अक्षरों का सही PAN डालें, जैसे ABCDE1234F।';
 
   @override
-  String get payoutSetupNote => 'Your details are encrypted. We check the name matches your PAN.';
+  String get payoutSetupNote => 'आपका विवरण एन्क्रिप्ट किया जाता है। हम जांचते हैं कि नाम आपके PAN से मेल खाता है।';
 
   @override
-  String get payoutSetupSubmit => 'Submit';
+  String get payoutSetupSubmit => 'सबमिट करें';
 
   @override
-  String get payoutSetupSaveFailed => 'We couldn\'t save your payout method. Try again.';
+  String get payoutSetupSaveFailed => 'हम आपका पेआउट तरीका सेव नहीं कर सके। फिर से कोशिश करें।';
 
   @override
-  String get payoutSetupOffline => 'You\'re offline. Check your connection and try again.';
+  String get payoutSetupOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get payoutSetupLoading => 'Loading your payout method';
+  String get payoutSetupLoading => 'आपका पेआउट तरीका लोड हो रहा है';
 
   @override
-  String get payoutSetupFailedTitle => 'We couldn\'t load your payout method.';
+  String get payoutSetupFailedTitle => 'हम आपका पेआउट तरीका लोड नहीं कर सके।';
 
   @override
-  String get payoutSetupFailedBody => 'Check your connection and try again.';
+  String get payoutSetupFailedBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get payoutSetupRetry => 'Try again';
+  String get payoutSetupRetry => 'फिर से कोशिश करें';
 
   @override
-  String get kycTitle => 'KYC status';
+  String get kycTitle => 'KYC स्थिति';
 
   @override
-  String get kycStepIdentity => 'Identity';
+  String get kycStepIdentity => 'पहचान';
 
   @override
-  String get kycStepPayout => 'Bank / UPI';
+  String get kycStepPayout => 'बैंक / UPI';
 
   @override
-  String get kycStepReview => 'Review';
+  String get kycStepReview => 'समीक्षा';
 
   @override
   String kycStepState(String step, int number, String state) {
-    return '$step, step $number of 3, $state';
+    return '$step, 3 में से चरण $number, $state';
   }
 
   @override
-  String get kycStepTodo => 'not started';
+  String get kycStepTodo => 'शुरू नहीं हुआ';
 
   @override
-  String get kycStepCurrent => 'in progress';
+  String get kycStepCurrent => 'चल रहा है';
 
   @override
-  String get kycStepDone => 'done';
+  String get kycStepDone => 'पूरा';
 
   @override
-  String get kycStepFailed => 'failed';
+  String get kycStepFailed => 'विफल';
 
   @override
-  String get kycPillNotStarted => 'Not started';
+  String get kycPillNotStarted => 'शुरू नहीं हुआ';
 
   @override
-  String get kycPillInReview => 'In review';
+  String get kycPillInReview => 'समीक्षा में';
 
   @override
-  String get kycPillVerified => 'Verified';
+  String get kycPillVerified => 'वेरिफ़ाइड';
 
   @override
-  String get kycPillRejected => 'Rejected';
+  String get kycPillRejected => 'अस्वीकृत';
 
   @override
-  String get kycNotStartedTitle => 'Verify to get paid';
+  String get kycNotStartedTitle => 'पैसे पाने के लिए वेरिफ़ाई करें';
 
   @override
-  String get kycNotStartedBody => 'We need your PAN and payout details before your first withdrawal.';
+  String get kycNotStartedBody => 'पहली निकासी से पहले हमें आपका PAN और पेआउट विवरण चाहिए।';
 
   @override
-  String get kycInReviewTitle => 'We are checking your details';
+  String get kycInReviewTitle => 'हम आपका विवरण जांच रहे हैं';
 
   @override
-  String get kycInReviewBody => 'This usually takes under 24 hours. We will notify you.';
+  String get kycInReviewBody => 'इसमें आमतौर पर 24 घंटे से कम लगते हैं। हम आपको सूचित करेंगे।';
 
   @override
-  String get kycVerifiedTitle => 'You are verified';
+  String get kycVerifiedTitle => 'आप वेरिफ़ाइड हैं';
 
   @override
-  String get kycVerifiedBody => 'You can now withdraw your earnings.';
+  String get kycVerifiedBody => 'अब आप अपनी कमाई निकाल सकते हैं।';
 
   @override
-  String get kycManualTitle => 'Our team will review this';
+  String get kycManualTitle => 'हमारी टीम इसकी समीक्षा करेगी';
 
   @override
-  String get kycManualBody => 'Automatic checks failed 3 times. A person will review your details within 48 hours.';
+  String get kycManualBody => 'ऑटोमैटिक जांच 3 बार विफल रही। 48 घंटे के अंदर कोई व्यक्ति आपके विवरण की समीक्षा करेगा।';
 
   @override
-  String get kycRejectedNameTitle => 'The names don\'t match';
+  String get kycRejectedNameTitle => 'नाम मेल नहीं खाते';
 
   @override
-  String get kycRejectedNameBody => 'The name on your bank account must match the name on your PAN.';
+  String get kycRejectedNameBody => 'आपके बैंक खाते का नाम आपके PAN के नाम से मेल खाना चाहिए।';
 
   @override
-  String get kycRejectedPanTitle => 'We couldn\'t verify your PAN';
+  String get kycRejectedPanTitle => 'हम आपका PAN वेरिफ़ाई नहीं कर सके';
 
   @override
-  String get kycRejectedPanBody => 'The PAN is invalid or inactive. Check it and try again.';
+  String get kycRejectedPanBody => 'PAN अमान्य या निष्क्रिय है। इसे जांचें और फिर से कोशिश करें।';
 
   @override
-  String get kycRejectedBankTitle => 'We couldn\'t check your account';
+  String get kycRejectedBankTitle => 'हम आपका खाता जांच नहीं सके';
 
   @override
-  String get kycRejectedBankBody => 'A test deposit to your account failed. Check the account number and IFSC.';
+  String get kycRejectedBankBody => 'आपके खाते में टेस्ट जमा विफल रहा। खाता नंबर और IFSC जांचें।';
 
   @override
-  String get kycRejectedDocumentTitle => 'Your document wasn\'t clear';
+  String get kycRejectedDocumentTitle => 'आपका दस्तावेज़ साफ़ नहीं था';
 
   @override
-  String get kycRejectedDocumentBody => 'Upload a clear photo of your document where every detail can be read.';
+  String get kycRejectedDocumentBody => 'अपने दस्तावेज़ की साफ़ फ़ोटो अपलोड करें जिसमें हर विवरण पढ़ा जा सके।';
 
   @override
-  String get kycRejectedAgeTitle => 'You must be 18 or older';
+  String get kycRejectedAgeTitle => 'आपकी उम्र 18 या उससे ज़्यादा होनी चाहिए';
 
   @override
-  String get kycRejectedAgeBody => 'Hosts must be adults. Contact support if this is a mistake.';
+  String get kycRejectedAgeBody => 'होस्ट वयस्क होने चाहिए। अगर यह गलती है तो सपोर्ट से संपर्क करें।';
 
   @override
-  String get kycDetails => 'Your details';
+  String get kycDetails => 'आपका विवरण';
 
   @override
   String get kycDetailPan => 'PAN';
 
   @override
-  String get kycDetailName => 'Name';
+  String get kycDetailName => 'नाम';
 
   @override
-  String get kycDetailPayout => 'Payout';
+  String get kycDetailPayout => 'पेआउट';
 
   @override
-  String get kycTimeline => 'Timeline';
+  String get kycTimeline => 'टाइमलाइन';
 
   @override
-  String get kycEventSubmitted => 'Details submitted';
+  String get kycEventSubmitted => 'विवरण सबमिट किया गया';
 
   @override
-  String get kycEventPanVerified => 'PAN verified';
+  String get kycEventPanVerified => 'PAN वेरिफ़ाइड';
 
   @override
-  String get kycEventBankCheck => 'Bank check';
+  String get kycEventBankCheck => 'बैंक जांच';
 
   @override
-  String get kycEventApproved => 'Approved';
+  String get kycEventApproved => 'मंज़ूर';
 
   @override
-  String get kycEventInReview => 'In review';
+  String get kycEventInReview => 'समीक्षा में';
 
   @override
-  String get kycEventNow => 'Now';
+  String get kycEventNow => 'अभी';
 
   @override
-  String get kycComplete => 'Complete KYC';
+  String get kycComplete => 'KYC पूरा करें';
 
   @override
-  String get kycReupload => 'Re-upload details';
+  String get kycReupload => 'विवरण फिर से अपलोड करें';
 
   @override
-  String get kycCashOut => 'Request Cash Out';
+  String get kycCashOut => 'कैश आउट का अनुरोध करें';
 
   @override
-  String get kycContactSupport => 'Contact support';
+  String get kycContactSupport => 'सपोर्ट से संपर्क करें';
 
   @override
-  String get kycActionFailed => 'We couldn\'t continue. Try again.';
+  String get kycActionFailed => 'हम आगे नहीं बढ़ सके। फिर से कोशिश करें।';
 
   @override
-  String get kycDocumentUnavailable => 'We couldn\'t open the camera. Allow camera access in Settings, then try again.';
+  String get kycDocumentUnavailable => 'हम कैमरा नहीं खोल सके। सेटिंग्स में कैमरा की अनुमति दें, फिर कोशिश करें।';
 
   @override
-  String get kycOffline => 'You\'re offline. Check your connection and try again.';
+  String get kycOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get kycLoading => 'Loading your KYC status';
+  String get kycLoading => 'आपकी KYC स्थिति लोड हो रही है';
 
   @override
-  String get kycFailedTitle => 'We couldn\'t load your KYC status.';
+  String get kycFailedTitle => 'हम आपकी KYC स्थिति लोड नहीं कर सके।';
 
   @override
-  String get kycFailedBody => 'Check your connection and try again.';
+  String get kycFailedBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get kycRetry => 'Try again';
+  String get kycRetry => 'फिर से कोशिश करें';
 
   @override
-  String get withdrawTitle => 'Cash out';
+  String get withdrawTitle => 'कैश आउट';
 
   @override
-  String get withdrawAmountLabel => 'Amount to withdraw';
+  String get withdrawAmountLabel => 'निकालने की रकम';
 
   @override
   String withdrawAvailable(String amount) {
-    return 'Available $amount';
+    return 'उपलब्ध $amount';
   }
 
   @override
   String get withdrawAmountHint => '0';
 
   @override
-  String get withdrawAmountField => 'Amount in diamonds';
+  String get withdrawAmountField => 'डायमंड में रकम';
 
   @override
-  String get withdrawMax => 'Max';
+  String get withdrawMax => 'अधिकतम';
 
   @override
-  String get withdrawMaxLabel => 'Withdraw everything available';
+  String get withdrawMaxLabel => 'जितना उपलब्ध है सब निकालें';
 
   @override
   String withdrawBelowMinimum(String amount) {
-    return 'Minimum withdrawal is $amount diamonds.';
+    return 'कम से कम $amount डायमंड निकाल सकते हैं।';
   }
 
   @override
   String withdrawAboveAvailable(String amount) {
-    return 'You only have $amount diamonds available.';
+    return 'आपके पास सिर्फ़ $amount डायमंड उपलब्ध हैं।';
   }
 
   @override
-  String get withdrawPayoutEstimate => 'Payout (estimate)';
+  String get withdrawPayoutEstimate => 'पेआउट (अनुमान)';
 
   @override
-  String get withdrawFee => 'Platform fee';
+  String get withdrawFee => 'प्लेटफ़ॉर्म फ़ीस';
 
   @override
   String withdrawFeeValue(String amount) {
@@ -3673,10 +3672,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get withdrawYouReceive => 'You receive';
+  String get withdrawYouReceive => 'आपको मिलेगा';
 
   @override
-  String get withdrawSentTo => 'Sent to';
+  String get withdrawSentTo => 'यहां भेजा जाएगा';
 
   @override
   String withdrawDestUpi(String account) {
@@ -3685,145 +3684,150 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String withdrawDestBank(String account) {
-    return 'Bank $account';
+    return 'बैंक $account';
   }
 
   @override
-  String get withdrawArrival => 'Payouts usually arrive in 3 to 5 business days.';
+  String get withdrawArrival => 'पेआउट आमतौर पर 3 से 5 कामकाजी दिनों में पहुंचता है।';
 
   @override
-  String get withdrawConfirm => 'Confirm Withdrawal';
+  String get withdrawConfirm => 'निकासी कन्फ़र्म करें';
 
   @override
-  String get withdrawQuoteFailed => 'Couldn\'t get the estimate.';
+  String get withdrawQuoteFailed => 'अनुमान नहीं मिल सका।';
 
   @override
-  String get withdrawTryAgain => 'Try again';
+  String get withdrawTryAgain => 'फिर से कोशिश करें';
 
   @override
-  String get withdrawCheckingQuote => 'Getting the estimate';
+  String get withdrawCheckingQuote => 'अनुमान लिया जा रहा है';
 
   @override
-  String get withdrawBlockedTitle => 'Complete KYC to withdraw';
+  String get withdrawBlockedTitle => 'पैसे निकालने के लिए KYC पूरा करें';
 
   @override
-  String get withdrawBlockedBody => 'Withdrawals open once your identity and payout details are verified.';
+  String get withdrawBlockedBody => 'आपकी पहचान और पेआउट विवरण वेरिफ़ाई होने के बाद निकासी शुरू होती है।';
 
   @override
-  String get withdrawGoToKyc => 'Go to KYC status';
+  String get withdrawGoToKyc => 'KYC स्थिति पर जाएं';
 
   @override
-  String get withdrawBackToWallet => 'Back to wallet';
+  String get withdrawBackToWallet => 'वॉलेट पर वापस जाएं';
 
   @override
-  String get withdrawRequestedTitle => 'Withdrawal requested';
+  String get withdrawRequestedTitle => 'निकासी का अनुरोध भेजा गया';
 
   @override
   String withdrawRequestedBody(String amount, String destination) {
-    return 'We will send $amount to $destination. It usually arrives in 3 to 5 business days.';
+    return 'हम $amount $destination पर भेजेंगे। यह आमतौर पर 3 से 5 कामकाजी दिनों में पहुंचता है।';
   }
 
   @override
-  String get withdrawViewWithdrawal => 'View withdrawal';
+  String get withdrawViewWithdrawal => 'निकासी देखें';
 
   @override
-  String get withdrawLoading => 'Loading cash out';
+  String get withdrawLoading => 'कैश आउट लोड हो रहा है';
 
   @override
-  String get withdrawErrorTitle => 'Couldn\'t load cash out';
+  String get withdrawErrorTitle => 'कैश आउट लोड नहीं हो सका';
 
   @override
-  String get withdrawErrorBody => 'Check your connection and try again.';
+  String get withdrawErrorBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get withdrawOffline => 'You\'re offline. Connect to request a cash out.';
+  String get withdrawOffline => 'आप ऑफ़लाइन हैं। कैश आउट का अनुरोध करने के लिए कनेक्ट करें।';
 
   @override
-  String get withdrawSubmitFailed => 'We couldn\'t request the withdrawal. Try again.';
+  String get withdrawSubmitFailed => 'हम निकासी का अनुरोध नहीं कर सके। फिर से कोशिश करें।';
 
   @override
-  String get reauthTitle => 'Confirm it’s you';
+  String get reauthTitle => 'पुष्टि करें कि यह आप हैं';
 
   @override
   String reauthSentTo(int length, String destination) {
-    return 'Enter the $length-digit code we sent to $destination.';
+    return '$destination पर भेजा गया $length अंकों का कोड डालें।';
   }
 
   @override
-  String get reauthCodeField => 'Verification code';
+  String get reauthCodeField => 'वेरिफ़िकेशन कोड';
 
   @override
   String reauthResendIn(String time) {
-    return 'Resend code in $time';
+    return '$time में कोड फिर भेजें';
   }
 
   @override
-  String get reauthResend => 'Resend code';
+  String get reauthResend => 'कोड फिर भेजें';
 
   @override
-  String get reauthConfirm => 'Confirm';
+  String get reauthConfirm => 'कन्फ़र्म करें';
 
   @override
-  String get reauthClose => 'Close';
+  String get reauthClose => 'बंद करें';
 
   @override
   String reauthWrong(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count tries left.', one: '1 try left.');
-    return 'That code is wrong. $_temp0';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count कोशिशें बची हैं।',
+      one: '1 कोशिश बची है।',
+    );
+    return 'यह कोड गलत है। $_temp0';
   }
 
   @override
-  String get reauthWrongNoCount => 'That code is wrong. Try again.';
+  String get reauthWrongNoCount => 'यह कोड गलत है। फिर से कोशिश करें।';
 
   @override
-  String get reauthExpired => 'This code has expired. Request a new one.';
+  String get reauthExpired => 'इस कोड की समय-सीमा खत्म हो गई है। नया कोड मांगें।';
 
   @override
-  String get reauthLocked => 'Too many tries. Try again later.';
+  String get reauthLocked => 'बहुत ज़्यादा कोशिशें। बाद में फिर कोशिश करें।';
 
   @override
-  String get reauthNetwork => 'Couldn\'t reach Frndu. Check your connection and try again.';
+  String get reauthNetwork => 'Frndu से कनेक्ट नहीं हो सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get reauthFailed => 'Something went wrong. Try again.';
+  String get reauthFailed => 'कुछ गलत हो गया। फिर से कोशिश करें।';
 
   @override
-  String get reauthSending => 'Sending a code…';
+  String get reauthSending => 'कोड भेजा जा रहा है…';
 
   @override
-  String get reauthSendFailed => 'We couldn\'t send a code.';
+  String get reauthSendFailed => 'हम कोड नहीं भेज सके।';
 
   @override
-  String get reauthTryAgain => 'Try again';
+  String get reauthTryAgain => 'फिर से कोशिश करें';
 
   @override
-  String get reauthBiometricTitle => 'Confirm with fingerprint';
+  String get reauthBiometricTitle => 'फ़िंगरप्रिंट से कन्फ़र्म करें';
 
   @override
-  String get reauthBiometricLabel => 'Touch the fingerprint sensor';
+  String get reauthBiometricLabel => 'फ़िंगरप्रिंट सेंसर को छुएं';
 
   @override
-  String get reauthUseCode => 'Use code instead';
+  String get reauthUseCode => 'इसके बजाय कोड इस्तेमाल करें';
 
   @override
-  String get wdHistoryTitle => 'Withdrawals';
+  String get wdHistoryTitle => 'निकासी';
 
   @override
   String wdHistoryAmount(String amount) {
-    return '$amount diamonds';
+    return '$amount डायमंड';
   }
 
   @override
-  String get wdHistoryPending => 'Pending';
+  String get wdHistoryPending => 'बाकी';
 
   @override
-  String get wdHistoryProcessing => 'Processing';
+  String get wdHistoryProcessing => 'प्रोसेस हो रहा है';
 
   @override
-  String get wdHistoryCompleted => 'Completed';
+  String get wdHistoryCompleted => 'पूरा हुआ';
 
   @override
-  String get wdHistoryFailed => 'Failed';
+  String get wdHistoryFailed => 'विफल';
 
   @override
   String wdHistoryRowLabel(String amount, String date, String status) {
@@ -3831,84 +3835,84 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get wdHistoryEmptyTitle => 'No withdrawals yet.';
+  String get wdHistoryEmptyTitle => 'अभी तक कोई निकासी नहीं।';
 
   @override
-  String get wdHistoryEmptyBody => 'Cash outs you request show up here.';
+  String get wdHistoryEmptyBody => 'आपके कैश आउट अनुरोध यहां दिखेंगे।';
 
   @override
-  String get wdHistoryErrorTitle => 'Couldn\'t load withdrawals';
+  String get wdHistoryErrorTitle => 'निकासी लोड नहीं हो सकी';
 
   @override
-  String get wdHistoryErrorBody => 'Check your connection and try again.';
+  String get wdHistoryErrorBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
 
   @override
-  String get wdHistoryOfflineTitle => 'You\'re offline';
+  String get wdHistoryOfflineTitle => 'आप ऑफ़लाइन हैं';
 
   @override
-  String get wdHistoryOfflineBody => 'Connect to see your withdrawals.';
+  String get wdHistoryOfflineBody => 'अपनी निकासी देखने के लिए कनेक्ट करें।';
 
   @override
-  String get wdHistoryOffline => 'You\'re offline. This list may be out of date.';
+  String get wdHistoryOffline => 'आप ऑफ़लाइन हैं। यह सूची पुरानी हो सकती है।';
 
   @override
-  String get wdHistoryRetry => 'Try again';
+  String get wdHistoryRetry => 'फिर से कोशिश करें';
 
   @override
-  String get wdHistoryLoading => 'Loading withdrawals';
+  String get wdHistoryLoading => 'निकासी लोड हो रही है';
 
   @override
-  String get wdHistoryLoadingMore => 'Loading more withdrawals';
+  String get wdHistoryLoadingMore => 'और निकासी लोड हो रही है';
 
   @override
-  String get wdHistoryDetailsTitle => 'Withdrawal details';
+  String get wdHistoryDetailsTitle => 'निकासी की जानकारी';
 
   @override
-  String get wdHistoryAmountLabel => 'Amount';
+  String get wdHistoryAmountLabel => 'रकम';
 
   @override
-  String get wdHistoryReceived => 'You received';
+  String get wdHistoryReceived => 'आपको मिला';
 
   @override
-  String get wdHistoryPayout => 'Payout';
+  String get wdHistoryPayout => 'पेआउट';
 
   @override
-  String get wdHistorySentTo => 'Sent to';
+  String get wdHistorySentTo => 'यहां भेजा गया';
 
   @override
-  String get wdHistoryReference => 'Reference ID';
+  String get wdHistoryReference => 'रेफ़रेंस ID';
 
   @override
   String wdHistoryRefunded(String reason, String amount) {
-    return '$reason Your $amount diamonds are back in your wallet.';
+    return '$reason आपके $amount डायमंड आपके वॉलेट में वापस आ गए हैं।';
   }
 
   @override
-  String get wdHistoryDownloadReceipt => 'Download receipt';
+  String get wdHistoryDownloadReceipt => 'रसीद डाउनलोड करें';
 
   @override
-  String get wdHistoryClose => 'Close';
+  String get wdHistoryClose => 'बंद करें';
 
   @override
-  String get chatConvOnline => 'Online';
+  String get chatConvOnline => 'ऑनलाइन';
 
   @override
-  String get chatConvVoiceCall => 'Voice call';
+  String get chatConvVoiceCall => 'वॉइस कॉल';
 
   @override
-  String get chatConvVideoCall => 'Video call';
+  String get chatConvVideoCall => 'वीडियो कॉल';
 
   @override
-  String get chatConvMore => 'More options';
+  String get chatConvMore => 'और विकल्प';
 
   @override
   String chatConvOpenProfile(String name) {
-    return 'Open $name\'s profile';
+    return '$name की प्रोफ़ाइल खोलें';
   }
 
   @override
   String chatConvQuotaLeft(int left, int limit) {
-    return '$left of $limit free messages left today';
+    return 'आज $limit में से $left फ़्री मैसेज बाकी हैं';
   }
 
   @override
@@ -3916,173 +3920,173 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       price,
       locale: localeName,
-      other: 'Free messages used for today. Each message now costs $price diamonds.',
-      one: 'Free messages used for today. Each message now costs 1 diamond.',
+      other: 'आज के फ़्री मैसेज खत्म हो गए। अब हर मैसेज पर $price डायमंड लगेंगे।',
+      one: 'आज के फ़्री मैसेज खत्म हो गए। अब हर मैसेज पर 1 डायमंड लगेगा।',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatConvHostNotAccepting => 'This host isn\'t accepting messages';
+  String get chatConvHostNotAccepting => 'यह होस्ट अभी मैसेज नहीं ले रही हैं';
 
   @override
-  String get chatConvOffline => 'You\'re offline. Messages will send when you reconnect.';
+  String get chatConvOffline => 'आप ऑफ़लाइन हैं। दोबारा कनेक्ट होने पर मैसेज भेज दिए जाएँगे।';
 
   @override
-  String get chatConvToday => 'Today';
+  String get chatConvToday => 'आज';
 
   @override
-  String get chatConvYesterday => 'Yesterday';
+  String get chatConvYesterday => 'कल';
 
   @override
   String chatConvTyping(String name) {
-    return '$name is typing';
+    return '$name लिख रहे हैं';
   }
 
   @override
-  String get chatConvStatusSending => 'Sending';
+  String get chatConvStatusSending => 'भेजा जा रहा है';
 
   @override
-  String get chatConvStatusSent => 'Sent';
+  String get chatConvStatusSent => 'भेजा गया';
 
   @override
-  String get chatConvStatusDelivered => 'Delivered';
+  String get chatConvStatusDelivered => 'पहुँच गया';
 
   @override
-  String get chatConvStatusRead => 'Read';
+  String get chatConvStatusRead => 'पढ़ लिया';
 
   @override
-  String get chatConvStatusFailed => 'Failed · Tap to retry';
+  String get chatConvStatusFailed => 'नहीं भेजा गया · फिर से भेजने के लिए टैप करें';
 
   @override
   String chatConvRetryLabel(String text) {
-    return 'Message not sent: $text. Double tap to retry';
+    return 'मैसेज नहीं भेजा गया: $text। फिर से भेजने के लिए दो बार टैप करें';
   }
 
   @override
-  String get chatConvHint => 'Type a message';
+  String get chatConvHint => 'मैसेज लिखें';
 
   @override
-  String get chatConvMessageField => 'Message';
+  String get chatConvMessageField => 'मैसेज';
 
   @override
-  String get chatConvSend => 'Send';
+  String get chatConvSend => 'भेजें';
 
   @override
   String chatConvEmptyTitle(String name) {
-    return 'Say hi to $name';
+    return '$name को हाय कहें';
   }
 
   @override
-  String get chatConvEmptyBody => 'Start with something friendly.';
+  String get chatConvEmptyBody => 'किसी दोस्ताना बात से शुरू करें।';
 
   @override
   String chatConvPendingNote(String name) {
-    return 'Message sent. Waiting for $name.';
+    return 'मैसेज भेज दिया गया। $name के जवाब का इंतज़ार है।';
   }
 
   @override
   String chatConvPendingComposer(String name) {
-    return 'Waiting for $name to accept';
+    return '$name के स्वीकार करने का इंतज़ार है';
   }
 
   @override
-  String get chatConvBlockedNote => 'You blocked this person.';
+  String get chatConvBlockedNote => 'आपने इन्हें ब्लॉक किया है।';
 
   @override
-  String get chatConvUnblock => 'Unblock';
+  String get chatConvUnblock => 'अनब्लॉक करें';
 
   @override
-  String get chatConvLowBalance => 'Add diamonds to keep chatting';
+  String get chatConvLowBalance => 'चैट जारी रखने के लिए डायमंड जोड़ें';
 
   @override
-  String get chatConvRecharge => 'Recharge';
+  String get chatConvRecharge => 'रिचार्ज';
 
   @override
-  String get chatConvViewProfile => 'View profile';
+  String get chatConvViewProfile => 'प्रोफ़ाइल देखें';
 
   @override
-  String get chatConvMute => 'Mute';
+  String get chatConvMute => 'म्यूट करें';
 
   @override
-  String get chatConvUnmute => 'Unmute';
+  String get chatConvUnmute => 'अनम्यूट करें';
 
   @override
-  String get chatConvReport => 'Report';
+  String get chatConvReport => 'रिपोर्ट करें';
 
   @override
-  String get chatConvBlock => 'Block';
+  String get chatConvBlock => 'ब्लॉक करें';
 
   @override
-  String get chatConvClear => 'Clear chat';
+  String get chatConvClear => 'चैट साफ़ करें';
 
   @override
-  String get chatConvMuteTitle => 'Mute notifications';
+  String get chatConvMuteTitle => 'नोटिफ़िकेशन म्यूट करें';
 
   @override
-  String get chatConvMuteHour => '1 hour';
+  String get chatConvMuteHour => '1 घंटा';
 
   @override
-  String get chatConvMuteEightHours => '8 hours';
+  String get chatConvMuteEightHours => '8 घंटे';
 
   @override
-  String get chatConvMuteWeek => '1 week';
+  String get chatConvMuteWeek => '1 हफ़्ता';
 
   @override
-  String get chatConvMuteAlways => 'Always';
+  String get chatConvMuteAlways => 'हमेशा';
 
   @override
-  String get chatConvMuted => 'Notifications muted';
+  String get chatConvMuted => 'नोटिफ़िकेशन म्यूट हो गए';
 
   @override
   String chatConvBlockTitle(String name) {
-    return 'Block $name?';
+    return '$name को ब्लॉक करें?';
   }
 
   @override
-  String get chatConvBlockBody => 'She won\'t be able to message or call you.';
+  String get chatConvBlockBody => 'वह आपको मैसेज या कॉल नहीं कर पाएँगी।';
 
   @override
-  String get chatConvBlockBodyHost => 'He won\'t be able to message or call you.';
+  String get chatConvBlockBodyHost => 'वह आपको मैसेज या कॉल नहीं कर पाएँगे।';
 
   @override
-  String get chatConvCancel => 'Cancel';
+  String get chatConvCancel => 'रद्द करें';
 
   @override
-  String get chatConvClearTitle => 'Clear this chat?';
+  String get chatConvClearTitle => 'यह चैट साफ़ करें?';
 
   @override
-  String get chatConvClearBody => 'Messages are removed from this phone only.';
+  String get chatConvClearBody => 'मैसेज सिर्फ़ इस फ़ोन से हटाए जाएँगे।';
 
   @override
-  String get chatConvActionFailed => 'That didn\'t work. Try again.';
+  String get chatConvActionFailed => 'यह नहीं हो पाया। फिर से कोशिश करें।';
 
   @override
-  String get chatConvErrorTitle => 'We couldn\'t load this chat';
+  String get chatConvErrorTitle => 'हम यह चैट लोड नहीं कर पाए';
 
   @override
-  String get chatConvErrorBody => 'Check your connection and try again.';
+  String get chatConvErrorBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get chatConvRetry => 'Try again';
+  String get chatConvRetry => 'फिर से कोशिश करें';
 
   @override
-  String get chatConvLoading => 'Loading messages';
+  String get chatConvLoading => 'मैसेज लोड हो रहे हैं';
 
   @override
-  String get settingsTitle => 'Profile';
+  String get settingsTitle => 'प्रोफ़ाइल';
 
   @override
-  String get settingsHostTitle => 'Account settings';
+  String get settingsHostTitle => 'अकाउंट सेटिंग्स';
 
   @override
-  String get settingsLoading => 'Loading your profile';
+  String get settingsLoading => 'आपकी प्रोफ़ाइल लोड हो रही है';
 
   @override
-  String get settingsLoadError => 'Couldn\'t load your profile.';
+  String get settingsLoadError => 'आपकी प्रोफ़ाइल लोड नहीं हो पाई।';
 
   @override
-  String get settingsRetry => 'Try again';
+  String get settingsRetry => 'फिर से कोशिश करें';
 
   @override
   String settingsUserId(String id) {
@@ -4090,73 +4094,73 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get settingsCopyId => 'Copy ID';
+  String get settingsCopyId => 'ID कॉपी करें';
 
   @override
-  String get settingsIdCopied => 'ID copied';
+  String get settingsIdCopied => 'ID कॉपी हो गई';
 
   @override
-  String get settingsEdit => 'Edit';
+  String get settingsEdit => 'बदलें';
 
   @override
-  String get settingsSectionAccount => 'Account';
+  String get settingsSectionAccount => 'अकाउंट';
 
   @override
-  String get settingsSectionActivity => 'Activity';
+  String get settingsSectionActivity => 'गतिविधि';
 
   @override
-  String get settingsSectionHelp => 'Help';
+  String get settingsSectionHelp => 'मदद';
 
   @override
-  String get settingsSectionAbout => 'About';
+  String get settingsSectionAbout => 'जानकारी';
 
   @override
-  String get settingsEditProfile => 'Edit profile';
+  String get settingsEditProfile => 'प्रोफ़ाइल बदलें';
 
   @override
-  String get settingsNotifications => 'Notification preferences';
+  String get settingsNotifications => 'नोटिफ़िकेशन सेटिंग्स';
 
   @override
-  String get settingsLanguage => 'Language';
+  String get settingsLanguage => 'भाषा';
 
   @override
-  String get settingsTheme => 'Theme';
+  String get settingsTheme => 'थीम';
 
   @override
-  String get settingsThemeSystem => 'System';
+  String get settingsThemeSystem => 'सिस्टम';
 
   @override
-  String get settingsThemeLight => 'Light';
+  String get settingsThemeLight => 'लाइट';
 
   @override
-  String get settingsThemeDark => 'Dark';
+  String get settingsThemeDark => 'डार्क';
 
   @override
-  String get settingsPurchaseHistory => 'Purchase history';
+  String get settingsPurchaseHistory => 'खरीदारी की हिस्ट्री';
 
   @override
-  String get settingsBlocked => 'Blocked users';
+  String get settingsBlocked => 'ब्लॉक किए गए यूज़र';
 
   @override
-  String get settingsHelp => 'Help & Support';
+  String get settingsHelp => 'मदद और सपोर्ट';
 
   @override
-  String get settingsSafety => 'Safety Center';
+  String get settingsSafety => 'सुरक्षा केंद्र';
 
   @override
-  String get settingsAbout => 'About Frndu';
+  String get settingsAbout => 'Frndu के बारे में';
 
   @override
-  String get settingsTerms => 'Terms of Service';
+  String get settingsTerms => 'सेवा की शर्तें';
 
   @override
-  String get settingsPrivacy => 'Privacy Policy';
+  String get settingsPrivacy => 'गोपनीयता नीति';
 
   @override
-  String get settingsLogOut => 'Log Out';
+  String get settingsLogOut => 'लॉग आउट';
 
   @override
-  String get settingsDelete => 'Delete account';
+  String get settingsDelete => 'अकाउंट डिलीट करें';
 
   @override
   String settingsVersion(String version) {
@@ -4164,22 +4168,22 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get settingsLogOutTitle => 'Log out of Frndu?';
+  String get settingsLogOutTitle => 'Frndu से लॉग आउट करें?';
 
   @override
-  String get settingsLogOutBody => 'You can log back in with your phone number.';
+  String get settingsLogOutBody => 'आप अपने फ़ोन नंबर से फिर लॉग इन कर सकते हैं।';
 
   @override
-  String get settingsCancel => 'Cancel';
+  String get settingsCancel => 'रद्द करें';
 
   @override
-  String get editProfileTitle => 'Edit profile';
+  String get editProfileTitle => 'प्रोफ़ाइल बदलें';
 
   @override
-  String get editProfileChangePhoto => 'Change photo';
+  String get editProfileChangePhoto => 'फ़ोटो बदलें';
 
   @override
-  String get editProfileNicknameInvalid => 'Use 3 to 20 letters, numbers or underscores.';
+  String get editProfileNicknameInvalid => '3 से 20 अक्षर, अंक या अंडरस्कोर इस्तेमाल करें।';
 
   @override
   String editProfileDobValue(DateTime date) {
@@ -4190,276 +4194,278 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get editProfileGender => 'Gender';
+  String get editProfileGender => 'जेंडर';
 
   @override
-  String get editProfileLockedNote => 'Date of birth and gender can\'t be changed.';
+  String get editProfileLockedNote => 'जन्म तारीख और जेंडर बदले नहीं जा सकते।';
 
   @override
-  String get editProfileDobLocked => 'Date of birth can\'t be changed';
+  String get editProfileDobLocked => 'जन्म तारीख बदली नहीं जा सकती';
 
   @override
-  String get editProfileGenderLocked => 'Gender can\'t be changed';
+  String get editProfileGenderLocked => 'जेंडर बदला नहीं जा सकता';
 
   @override
-  String get editProfileSave => 'Save';
+  String get editProfileSave => 'सेव करें';
 
   @override
-  String get editProfileSaved => 'Profile updated';
+  String get editProfileSaved => 'प्रोफ़ाइल अपडेट हो गई';
 
   @override
-  String get editProfileSaveFailed => 'We couldn\'t save your changes. Try again.';
+  String get editProfileSaveFailed => 'हम आपके बदलाव सेव नहीं कर पाए। फिर से कोशिश करें।';
 
   @override
-  String get editProfilePhotoFailed => 'We couldn\'t upload that photo. Try again.';
+  String get editProfilePhotoFailed => 'हम वह फ़ोटो अपलोड नहीं कर पाए। फिर से कोशिश करें।';
 
   @override
-  String get editProfileLoadError => 'We couldn\'t load your profile.';
+  String get editProfileLoadError => 'हम आपकी प्रोफ़ाइल लोड नहीं कर पाए।';
 
   @override
-  String get editProfileRetry => 'Try again';
+  String get editProfileRetry => 'फिर से कोशिश करें';
 
   @override
-  String get editProfileGoBack => 'Go back';
+  String get editProfileGoBack => 'वापस जाएँ';
 
   @override
-  String get editProfileUnsavedTitle => 'Discard your changes?';
+  String get editProfileUnsavedTitle => 'अपने बदलाव छोड़ दें?';
 
   @override
-  String get editProfileUnsavedBody => 'You\'ve edited your profile. Save before you leave?';
+  String get editProfileUnsavedBody => 'आपने अपनी प्रोफ़ाइल बदली है। जाने से पहले सेव करें?';
 
   @override
-  String get editProfileDiscard => 'Discard';
+  String get editProfileDiscard => 'छोड़ दें';
 
   @override
-  String get editProfileKeepEditing => 'Keep editing';
+  String get editProfileKeepEditing => 'बदलाव जारी रखें';
 
   @override
-  String get deletionTitle => 'Delete account';
+  String get deletionTitle => 'अकाउंट डिलीट करें';
 
   @override
-  String get deletionHeading => 'Delete your account';
+  String get deletionHeading => 'अपना अकाउंट डिलीट करें';
 
   @override
   String get deletionIntro =>
-      'Your account is hidden right away. You have 14 days to change your mind by logging in again.';
+      'आपका अकाउंट तुरंत छिपा दिया जाता है। फिर से लॉग इन करके अपना फ़ैसला बदलने के लिए आपके पास 14 दिन हैं।';
 
   @override
   String deletionPayoutPending(String amount) {
-    return 'You have a pending withdrawal of $amount. Wait for it to finish before deleting.';
+    return 'आपकी $amount की निकासी अभी बाकी है। डिलीट करने से पहले इसके पूरा होने का इंतज़ार करें।';
   }
 
   @override
-  String get deletionPayoutPendingNoAmount => 'You have a pending withdrawal. Wait for it to finish before deleting.';
+  String get deletionPayoutPendingNoAmount =>
+      'आपकी एक निकासी अभी बाकी है। डिलीट करने से पहले इसके पूरा होने का इंतज़ार करें।';
 
   @override
-  String get deletionDiamondsTitle => 'Diamonds are lost';
+  String get deletionDiamondsTitle => 'डायमंड खत्म हो जाएँगे';
 
   @override
   String deletionDiamondsBody(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return 'Your balance of $countString diamonds will be forfeited. This cannot be refunded.';
+    return 'आपके $countString डायमंड का बैलेंस ज़ब्त हो जाएगा। इसका रिफ़ंड नहीं हो सकता।';
   }
 
   @override
-  String get deletionChatsTitle => 'Chats and history';
+  String get deletionChatsTitle => 'चैट और हिस्ट्री';
 
   @override
-  String get deletionChatsBody => 'Your chats, favourites and call history are deleted after 14 days.';
+  String get deletionChatsBody => 'आपकी चैट, पसंदीदा और कॉल हिस्ट्री 14 दिन बाद डिलीट हो जाती हैं।';
 
   @override
-  String get deletionRecordsTitle => 'Some records are kept';
+  String get deletionRecordsTitle => 'कुछ रिकॉर्ड रखे जाते हैं';
 
   @override
   String get deletionRecordsBody =>
-      'Payment and legal records are kept as the law requires, without your personal details.';
+      'पेमेंट और कानूनी रिकॉर्ड कानून के मुताबिक रखे जाते हैं, आपकी निजी जानकारी के बिना।';
 
   @override
-  String get deletionUnderstand => 'I understand my diamonds will be lost and this cannot be undone after 14 days.';
+  String get deletionUnderstand =>
+      'मैं समझता/समझती हूँ कि मेरे डायमंड खत्म हो जाएँगे और 14 दिन बाद इसे वापस नहीं किया जा सकता।';
 
   @override
-  String get deletionDelete => 'Permanently Delete Account';
+  String get deletionDelete => 'अकाउंट हमेशा के लिए डिलीट करें';
 
   @override
-  String get deletionKeep => 'Keep my account';
+  String get deletionKeep => 'मेरा अकाउंट रखें';
 
   @override
-  String get deletionOtpTitle => 'Confirm deletion';
+  String get deletionOtpTitle => 'डिलीट करने की पुष्टि करें';
 
   @override
   String deletionOtpBody(int length, String phone) {
-    return 'Enter the $length-digit code we sent to $phone.';
+    return '$phone पर भेजा गया $length अंकों का कोड डालें।';
   }
 
   @override
-  String get deletionOtpButton => 'Delete account';
+  String get deletionOtpButton => 'अकाउंट डिलीट करें';
 
   @override
-  String get deletionOtpFailed => 'We couldn\'t check the code. Try again.';
+  String get deletionOtpFailed => 'हम कोड जाँच नहीं पाए। फिर से कोशिश करें।';
 
   @override
-  String get deletionSendFailed => 'We couldn\'t send a code. Try again.';
+  String get deletionSendFailed => 'हम कोड नहीं भेज पाए। फिर से कोशिश करें।';
 
   @override
-  String get deletionDoneTitle => 'Your account is scheduled for deletion';
+  String get deletionDoneTitle => 'आपका अकाउंट डिलीट होने के लिए शेड्यूल हो गया है';
 
   @override
   String deletionDoneBody(DateTime date) {
     final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM yyyy', localeName);
     final String dateString = dateDateFormat.format(date);
 
-    return 'It will be deleted on $dateString. Log in before then to restore it.';
+    return 'यह $dateString को डिलीट हो जाएगा। इसे वापस पाने के लिए उससे पहले लॉग इन करें।';
   }
 
   @override
-  String get deletionOk => 'OK';
+  String get deletionOk => 'ठीक है';
 
   @override
-  String get deletionLoadError => 'We couldn\'t load your account details.';
+  String get deletionLoadError => 'हम आपके अकाउंट की जानकारी लोड नहीं कर पाए।';
 
   @override
-  String get deletionRetry => 'Try again';
+  String get deletionRetry => 'फिर से कोशिश करें';
 
   @override
-  String get deletionGoBack => 'Go back';
+  String get deletionGoBack => 'वापस जाएँ';
 
   @override
-  String get deletionClose => 'Close';
+  String get deletionClose => 'बंद करें';
 
   @override
-  String get chatListTitle => 'Messages';
+  String get chatListTitle => 'मैसेज';
 
   @override
-  String get chatListSearchHint => 'Search messages';
+  String get chatListSearchHint => 'मैसेज खोजें';
 
   @override
-  String get chatListTabChats => 'Chats';
+  String get chatListTabChats => 'चैट';
 
   @override
-  String get chatListTabRequests => 'Requests';
+  String get chatListTabRequests => 'अनुरोध';
 
   @override
-  String get chatListTabNotices => 'System Notices';
+  String get chatListTabNotices => 'सिस्टम सूचनाएँ';
 
   @override
-  String get chatListOffline => 'You\'re offline. Check your connection and try again.';
+  String get chatListOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get chatListChatOff => 'Chat is off. Turn it on from your dashboard to get messages.';
+  String get chatListChatOff => 'चैट बंद है। मैसेज पाने के लिए इसे अपने डैशबोर्ड से चालू करें।';
 
   @override
-  String get chatListTurnOn => 'Turn on';
+  String get chatListTurnOn => 'चालू करें';
 
   @override
-  String get chatListTurnOnFailed => 'We couldn\'t turn chat on. Try again.';
+  String get chatListTurnOnFailed => 'हम चैट चालू नहीं कर पाए। फिर से कोशिश करें।';
 
   @override
-  String get chatListTyping => 'Typing…';
+  String get chatListTyping => 'लिख रहे हैं…';
 
   @override
-  String get chatListYesterday => 'Yesterday';
+  String get chatListYesterday => 'कल';
 
   @override
   String chatListUnread(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unread messages',
-      one: '1 unread message',
+      other: '$count अनपढ़े मैसेज',
+      one: '1 अनपढ़ा मैसेज',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatListMute => 'Mute';
+  String get chatListMute => 'म्यूट करें';
 
   @override
-  String get chatListUnmute => 'Unmute';
+  String get chatListUnmute => 'अनम्यूट करें';
 
   @override
-  String get chatListDelete => 'Delete';
+  String get chatListDelete => 'डिलीट करें';
 
   @override
-  String get chatListDeleteTitle => 'Delete this chat?';
+  String get chatListDeleteTitle => 'यह चैट डिलीट करें?';
 
   @override
-  String get chatListDeleteBody => 'The conversation is removed from your list. This can\'t be undone.';
+  String get chatListDeleteBody => 'यह बातचीत आपकी सूची से हटा दी जाएगी। इसे वापस नहीं लाया जा सकता।';
 
   @override
-  String get chatListCancel => 'Cancel';
+  String get chatListCancel => 'रद्द करें';
 
   @override
-  String get chatListActionFailed => 'That didn\'t work. Try again.';
+  String get chatListActionFailed => 'यह नहीं हो पाया। फिर से कोशिश करें।';
 
   @override
-  String get chatListLoading => 'Loading conversations';
+  String get chatListLoading => 'बातचीत लोड हो रही हैं';
 
   @override
-  String get chatListLoadingMore => 'Loading more';
+  String get chatListLoadingMore => 'और लोड हो रहा है';
 
   @override
-  String get chatListEmptyTitle => 'No conversations yet.';
+  String get chatListEmptyTitle => 'अभी तक कोई बातचीत नहीं।';
 
   @override
-  String get chatListEmptyBody => 'Find someone to talk to.';
+  String get chatListEmptyBody => 'बात करने के लिए किसी को ढूँढें।';
 
   @override
-  String get chatListHostEmptyBody => 'Messages from people you talk to show up here.';
+  String get chatListHostEmptyBody => 'आप जिनसे बात करते हैं, उनके मैसेज यहाँ दिखेंगे।';
 
   @override
-  String get chatListExplore => 'Explore hosts';
+  String get chatListExplore => 'होस्ट देखें';
 
   @override
-  String get chatListNoResultsTitle => 'No results';
+  String get chatListNoResultsTitle => 'कोई नतीजा नहीं';
 
   @override
-  String get chatListNoResultsBody => 'Try a different name or word.';
+  String get chatListNoResultsBody => 'कोई दूसरा नाम या शब्द आज़माएँ।';
 
   @override
-  String get chatListNoticesEmptyTitle => 'Nothing new.';
+  String get chatListNoticesEmptyTitle => 'कुछ नया नहीं।';
 
   @override
-  String get chatListNoticesEmptyBody => 'Updates about your account and wallet show up here.';
+  String get chatListNoticesEmptyBody => 'आपके अकाउंट और वॉलेट से जुड़े अपडेट यहाँ दिखेंगे।';
 
   @override
-  String get chatListRequestsEmptyTitle => 'No new requests.';
+  String get chatListRequestsEmptyTitle => 'कोई नया अनुरोध नहीं।';
 
   @override
-  String get chatListRequestsEmptyBody => 'New messages from people you haven’t talked to show up here.';
+  String get chatListRequestsEmptyBody => 'जिन लोगों से आपने अभी तक बात नहीं की है, उनके नए मैसेज यहाँ दिखेंगे।';
 
   @override
-  String get chatListErrorTitle => 'Couldn\'t load your messages';
+  String get chatListErrorTitle => 'आपके मैसेज लोड नहीं हो पाए';
 
   @override
-  String get chatListErrorBody => 'Check your connection and try again.';
+  String get chatListErrorBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get chatListRetry => 'Try again';
+  String get chatListRetry => 'फिर से कोशिश करें';
 
   @override
   String chatListRecharged(String amount) {
-    return 'Recharged $amount+';
+    return '$amount+ रिचार्ज किया';
   }
 
   @override
-  String get chatListNewUser => 'New user';
+  String get chatListNewUser => 'नया यूज़र';
 
   @override
-  String get chatListAccept => 'Accept';
+  String get chatListAccept => 'स्वीकार करें';
 
   @override
-  String get chatListDecline => 'Decline';
+  String get chatListDecline => 'अस्वीकार करें';
 
   @override
   String chatListAcceptLabel(String name) {
-    return 'Accept request from $name';
+    return '$name का अनुरोध स्वीकार करें';
   }
 
   @override
   String chatListDeclineLabel(String name) {
-    return 'Decline request from $name';
+    return '$name का अनुरोध अस्वीकार करें';
   }
 
   @override
@@ -4467,120 +4473,121 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'Requests expire after $days days',
-      one: 'Requests expire after 1 day',
+      other: 'अनुरोध $days दिन बाद खत्म हो जाते हैं',
+      one: 'अनुरोध 1 दिन बाद खत्म हो जाते हैं',
     );
     return '$_temp0';
   }
 
   @override
   String reportTitle(String name) {
-    return 'Report $name';
+    return '$name को रिपोर्ट करें';
   }
 
   @override
-  String get reportClose => 'Close';
+  String get reportClose => 'बंद करें';
 
   @override
-  String get reportLoading => 'Loading';
+  String get reportLoading => 'लोड हो रहा है';
 
   @override
-  String get reportPrivacy => 'Your report is private. They won\'t know it was you.';
+  String get reportPrivacy => 'आपकी रिपोर्ट निजी है। उन्हें पता नहीं चलेगा कि यह आपने की है।';
 
   @override
-  String get reportReasonNudity => 'Nudity or inappropriate content';
+  String get reportReasonNudity => 'नग्नता या अनुचित कंटेंट';
 
   @override
-  String get reportReasonHarassment => 'Harassment or abuse';
+  String get reportReasonHarassment => 'उत्पीड़न या दुर्व्यवहार';
 
   @override
-  String get reportReasonUnderage => 'Underage suspect';
+  String get reportReasonUnderage => 'नाबालिग होने का शक';
 
   @override
-  String get reportReasonFraud => 'Fraud or scam';
+  String get reportReasonFraud => 'धोखाधड़ी या स्कैम';
 
   @override
-  String get reportReasonImpersonation => 'Impersonation';
+  String get reportReasonImpersonation => 'किसी और का रूप धरना';
 
   @override
-  String get reportScreenshot => 'Screenshot (optional)';
+  String get reportScreenshot => 'स्क्रीनशॉट (वैकल्पिक)';
 
   @override
-  String get reportAddScreenshot => 'Add a screenshot';
+  String get reportAddScreenshot => 'स्क्रीनशॉट जोड़ें';
 
   @override
-  String get reportRemoveScreenshot => 'Remove screenshot';
+  String get reportRemoveScreenshot => 'स्क्रीनशॉट हटाएँ';
 
   @override
-  String get reportScreenshotUploading => 'Uploading screenshot';
+  String get reportScreenshotUploading => 'स्क्रीनशॉट अपलोड हो रहा है';
 
   @override
-  String get reportScreenshotFailed => 'The screenshot didn\'t upload. Try again or remove it.';
+  String get reportScreenshotFailed => 'स्क्रीनशॉट अपलोड नहीं हुआ। फिर से कोशिश करें या इसे हटा दें।';
 
   @override
-  String get reportScreenshotRejected => 'This picture can\'t be attached. Try another one.';
+  String get reportScreenshotRejected => 'यह फ़ोटो जोड़ी नहीं जा सकती। कोई दूसरी आज़माएँ।';
 
   @override
-  String get reportCommentHint => 'Tell us what happened (optional)';
+  String get reportCommentHint => 'हमें बताएँ क्या हुआ (वैकल्पिक)';
 
   @override
-  String get reportAlsoBlocks => 'Reporting also blocks this person.';
+  String get reportAlsoBlocks => 'रिपोर्ट करने पर यह व्यक्ति ब्लॉक भी हो जाएगा।';
 
   @override
-  String get reportSubmit => 'Submit Report & Block';
+  String get reportSubmit => 'रिपोर्ट करें और ब्लॉक करें';
 
   @override
-  String get reportSendFailed => 'We couldn\'t send your report. Try again.';
+  String get reportSendFailed => 'हम आपकी रिपोर्ट नहीं भेज पाए। फिर से कोशिश करें।';
 
   @override
-  String get reportOffline => 'You\'re offline. Check your connection and try again.';
+  String get reportOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get reportTargetFailed => 'We couldn\'t load this report.';
+  String get reportTargetFailed => 'हम यह रिपोर्ट लोड नहीं कर पाए।';
 
   @override
-  String get reportRetry => 'Try again';
+  String get reportRetry => 'फिर से कोशिश करें';
 
   @override
-  String get reportDoneTitle => 'Thanks for letting us know';
+  String get reportDoneTitle => 'हमें बताने के लिए धन्यवाद';
 
   @override
   String reportDoneBody(String name) {
-    return '$name has been blocked. Our safety team will review your report.';
+    return '$name को ब्लॉक कर दिया गया है। हमारी सुरक्षा टीम आपकी रिपोर्ट की समीक्षा करेगी।';
   }
 
   @override
-  String get reportDoneBodyNoName => 'This person has been blocked. Our safety team will review your report.';
+  String get reportDoneBodyNoName =>
+      'इस व्यक्ति को ब्लॉक कर दिया गया है। हमारी सुरक्षा टीम आपकी रिपोर्ट की समीक्षा करेगी।';
 
   @override
   String reportCaseId(String id) {
-    return 'Case ID: $id';
+    return 'केस ID: $id';
   }
 
   @override
-  String get reportDone => 'Done';
+  String get reportDone => 'हो गया';
 
   @override
-  String get reportMissingTitle => 'Nothing to report';
+  String get reportMissingTitle => 'रिपोर्ट करने के लिए कुछ नहीं';
 
   @override
   String get reportMissingBody =>
-      'This link doesn\'t say who to report. Open the report from their profile, the call or the chat.';
+      'इस लिंक में यह नहीं बताया गया कि किसे रिपोर्ट करना है। उनकी प्रोफ़ाइल, कॉल या चैट से रिपोर्ट खोलें।';
 
   @override
-  String get reportGoBack => 'Go back';
+  String get reportGoBack => 'वापस जाएँ';
 
   @override
-  String get chatConvMissingTitle => 'Chat not available';
+  String get chatConvMissingTitle => 'चैट उपलब्ध नहीं है';
 
   @override
-  String get chatConvMissingBody => 'This link doesn\'t open a chat. Open it from Messages or the person\'s profile.';
+  String get chatConvMissingBody => 'इस लिंक से चैट नहीं खुलती। इसे मैसेज या उस व्यक्ति की प्रोफ़ाइल से खोलें।';
 
   @override
-  String get chatConvGoBack => 'Go back';
+  String get chatConvGoBack => 'वापस जाएँ';
 
   @override
-  String get chatListNoConversation => 'You don\'t have a chat with this person yet.';
+  String get chatListNoConversation => 'आपकी अभी तक इस व्यक्ति से कोई चैट नहीं है।';
 
   @override
   String withdrawDestOther(String type, String account) {
@@ -4588,11 +4595,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get chatConvUnmuted => 'Notifications on';
+  String get chatConvUnmuted => 'नोटिफ़िकेशन चालू';
 
   @override
-  String get kycDocumentRetake =>
-      'That photo didn\'t go through. Retake it in good light, with the whole card in view.';
+  String get kycDocumentRetake => 'वह फ़ोटो नहीं चल पाई। अच्छी रोशनी में, पूरा कार्ड दिखाते हुए फिर से फ़ोटो लें।';
 
   @override
   String get videoRequest => 'वीडियो का अनुरोध करें';

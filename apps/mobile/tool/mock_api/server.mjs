@@ -291,6 +291,18 @@ async function applyTransportScenario(ctx, value) {
   if (value === 'slow') await pause(ctx.res, SLOW_MS);
 }
 
+/** The app languages the mock has sample text for. */
+const APP_LANGUAGES = ['en', 'hi', 'kn', 'ta', 'te'];
+
+/** The app language of a request: the first language of Accept-Language when the mock has it, else English. */
+function appLanguage(req) {
+  const first = String(req.headers['accept-language'] ?? '').split(',')[0].trim().split(/[-_;]/)[0].toLowerCase();
+  return APP_LANGUAGES.includes(first) ? first : 'en';
+}
+
+/** Picks the text of [appLanguage] from `{ en, hi, kn, ta, te }`, falling back to English. */
+const localized = (req, texts) => texts[appLanguage(req)] ?? texts.en;
+
 /** Extracts the token from `Authorization: Bearer <token>`, or null. */
 function bearerToken(req) {
   const match = /^Bearer\s+(\S+)$/i.exec((req.headers.authorization ?? '').trim());
@@ -967,6 +979,9 @@ export async function loadModules(dir = MODULES_DIR) {
 export const sessionWith = (overrides = {}) => ({ ...ACTIVE_USER_SESSION, ...overrides });
 export {
   ACTIVE_USER_SESSION,
+  APP_LANGUAGES,
+  appLanguage,
+  localized,
   ApiError,
   DropConnection,
   SLOW_MS,

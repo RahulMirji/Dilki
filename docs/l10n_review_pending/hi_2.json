@@ -1,0 +1,13 @@
+{
+  "moderationUnderstand": "मैंने समझ लिया",
+  "payoutSetupLocalWalletDescription": "Paytm, PhonePe और अन्य",
+  "withdrawCheckingQuote": "अनुमान निकाला जा रहा है",
+  "leaderboardEmptyBody": "ऑनलाइन जाएँ और बोर्ड पर सबसे पहले आएँ।",
+  "hostWalletOffline": "आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "payoutSetupQuestion": "हम आपके पैसे कहाँ भेजें?",
+  "kycRejectedBankTitle": "हम आपका खाता जाँच नहीं सके",
+  "withdrawArrival": "पेआउट आमतौर पर 3 से 5 कामकाजी दिनों में पहुँचता है।",
+  "withdrawBackToWallet": "वॉलेट पर वापस जाएँ",
+  "reauthNetwork": "Frndu से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "wdHistoryEmptyBody": "आपके कैश आउट अनुरोध यहाँ दिखेंगे।"
+}

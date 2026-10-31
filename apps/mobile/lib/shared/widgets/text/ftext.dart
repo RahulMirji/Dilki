@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:frndu_mobile/core/theme/app_fonts.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
 
 /// Text laid out the way the frames lay it out (see [FStyle]): each line is
@@ -50,7 +49,7 @@ class FText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plain = text ?? span!.toPlainText();
-    final base = style.textStyle(color: color, weight: weight, devanagari: containsDevanagari(plain));
+    final base = style.textStyle(color: color, weight: weight, text: plain);
     // Paint-only shift (layout is unchanged), see [FStyle.paintShift].
     return Transform.translate(
       offset: Offset(0, style.paintShift),

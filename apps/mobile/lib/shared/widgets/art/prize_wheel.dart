@@ -96,7 +96,7 @@ class PrizeWheelPainter extends CustomPainter {
         text: text,
         style: TextStyle(
           fontFamily: AppFonts.jakarta,
-          fontFamilyFallback: const [AppFonts.devanagari],
+          fontFamilyFallback: AppFonts.indic,
           fontSize: labelSize ?? r * 0.105,
           fontWeight: FontWeight.w700,
           color: color,

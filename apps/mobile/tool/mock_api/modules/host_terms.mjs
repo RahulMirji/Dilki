@@ -40,16 +40,50 @@ export const scenarios = {
   },
 };
 
+// Placeholder body in every app language; `en` is the original text.
+const PLACEHOLDERS = {
+  en: PLACEHOLDER,
+  hi: 'प्लेसहोल्डर, कंटेंट क्लाइंट से आएगा। नए होस्ट के लिए इस विषय की छोटी-सी जानकारी, आसान और अपनेपन भरे अंदाज़ में।',
+  kn: 'ಪ್ಲೇಸ್‌ಹೋಲ್ಡರ್, ವಿಷಯ ಕ್ಲೈಂಟ್‌ನಿಂದ ಬರುತ್ತದೆ. ಹೊಸ ಹೋಸ್ಟ್‌ಗಳಿಗಾಗಿ ಈ ವಿಷಯದ ಕಿರು ವಿವರಣೆ, ಸರಳ ಮತ್ತು ಆತ್ಮೀಯ ರೀತಿಯಲ್ಲಿ.',
+  ta: 'இடம்பிடிப்பு உரை, உள்ளடக்கம் கிளையன்டிடமிருந்து வரும். புதிய ஹோஸ்ட்களுக்கு இந்தத் தலைப்பைப் பற்றிய சிறு விளக்கம், எளிமையாகவும் அன்பாகவும்.',
+  te: 'ప్లేస్‌హోల్డర్, కంటెంట్ క్లయింట్ నుండి వస్తుంది. కొత్త హోస్ట్‌ల కోసం ఈ అంశం గురించి చిన్న వివరణ, సరళంగా మరియు ఆత్మీయంగా.',
+};
+
 const SECTIONS = [
-  { id: 'host_guidelines', topic: 'HOST_GUIDELINES', title: 'Host guidelines', body: PLACEHOLDER },
-  { id: 'payout', topic: 'PAYOUT', title: 'Payout structure', body: PLACEHOLDER },
-  { id: 'conduct', topic: 'CONDUCT', title: 'Code of conduct', body: PLACEHOLDER },
-  { id: 'call_handling', topic: 'CALL_HANDLING', title: 'Call handling', body: PLACEHOLDER },
+  {
+    id: 'host_guidelines',
+    topic: 'HOST_GUIDELINES',
+    title: { en: 'Host guidelines', hi: 'होस्ट गाइडलाइंस', kn: 'ಹೋಸ್ಟ್ ಮಾರ್ಗಸೂಚಿಗಳು', ta: 'ஹோஸ்ட் வழிகாட்டுதல்கள்', te: 'హోస్ట్ మార్గదర్శకాలు' },
+  },
+  {
+    id: 'payout',
+    topic: 'PAYOUT',
+    title: { en: 'Payout structure', hi: 'पेआउट स्ट्रक्चर', kn: 'ಪೇಔಟ್ ವಿವರ', ta: 'பேஅவுட் அமைப்பு', te: 'పేఅవుట్ విధానం' },
+  },
+  {
+    id: 'conduct',
+    topic: 'CONDUCT',
+    title: { en: 'Code of conduct', hi: 'आचार संहिता', kn: 'ನಡವಳಿಕೆ ನಿಯಮಗಳು', ta: 'நடத்தை விதிமுறைகள்', te: 'ప్రవర్తనా నియమావళి' },
+  },
+  {
+    id: 'call_handling',
+    topic: 'CALL_HANDLING',
+    title: { en: 'Call handling', hi: 'कॉल हैंडलिंग', kn: 'ಕಾಲ್ ನಿರ್ವಹಣೆ', ta: 'அழைப்பு கையாளுதல்', te: 'కాల్ నిర్వహణ' },
+  },
 ];
 
-function tutorialBody(kind) {
+/** The sections with `title` and `body` in the request's language (Accept-Language). */
+const sectionsFor = (req) =>
+  SECTIONS.map(({ id, topic, title }) => ({
+    id,
+    topic,
+    title: lib.localized(req, title),
+    body: lib.localized(req, PLACEHOLDERS),
+  }));
+
+function tutorialBody(kind, req) {
   const body = {
-    sections: SECTIONS,
+    sections: sectionsFor(req),
     terms: { type: 'terms', version: VERSION, updated: kind === 'updated' },
     video: kind === 'video' ? { url: 'https://cdn.example.com/host-tutorial.mp4', unlock_at: 0.9 } : null,
   };
@@ -63,7 +97,7 @@ async function getTutorial(ctx) {
   const scenario = ctx.app.store.get().terms_tutorial;
   await lib.applyTransportScenario(ctx, scenario);
   if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
-  return lib.json(200, tutorialBody(scenario));
+  return lib.json(200, tutorialBody(scenario, ctx.req));
 }
 
 /** POST /v1/host/terms/accept {"version"} (Bearer auth). */
@@ -101,6 +135,14 @@ export async function smoke(t) {
       assert.equal(res.json.video === null, value !== 'video');
     });
   }
+  await t.check('terms_tutorial with Accept-Language: kn -> Kannada section titles', async () => {
+    await t.setState({ terms_tutorial: 'static' });
+    const res = await t.call('GET', '/v1/host/tutorial', { ...auth, headers: { 'Accept-Language': 'kn' } });
+    assert.equal(res.status, 200, res.text);
+    assert.equal(res.json.sections[0].title, 'ಹೋಸ್ಟ್ ಮಾರ್ಗಸೂಚಿಗಳು');
+    assert.equal(res.json.sections[0].body, PLACEHOLDERS.kn);
+    assert.equal(res.json.sections[0].topic, 'HOST_GUIDELINES');
+  });
   await t.check('terms_tutorial=contract_error -> 200 without terms.version', async () => {
     await t.setState({ terms_tutorial: 'contract_error' });
     const res = await t.call('GET', '/v1/host/tutorial', auth);

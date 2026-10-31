@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_fonts.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
 import 'package:frndu_mobile/features/shell/shell_controller.dart';
@@ -119,7 +118,7 @@ class SideDrawerView extends StatelessWidget {
     final p = TextPainter(
       text: TextSpan(
         text: name,
-        style: AppText.h3.textStyle(devanagari: containsDevanagari(name)),
+        style: AppText.h3.textStyle(text: name),
       ),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
