@@ -12,7 +12,9 @@ and 2 first, then review PR #13. The language work has its own detailed handoff 
 | Design set | `docs/design_tasks/frndu-design/design` (512 SVG frames, generator in `_gen/`, click-through map `_gen/flow.js`). A nested clone, never committed |
 | Architecture | `docs/architecture.md` (backend, API, WebSocket protocol §7.4) |
 
-Never commit `docs/design_tasks/`, `.DS_Store` or `apps/mobile/assets/logo/LOGO3.png`. No force pushes.
+Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.
+
+The app logo is `apps/mobile/assets/logo/LOGO3.png` (source art, not bundled). The design generator's `illus.logo_mark` draws it from `img/logo3.png`, and `tool/design/export_art.py logo_mark hero_permissions hero_calendar` exports it into `assets/art/`.
 
 ## 1. Where things stand
 

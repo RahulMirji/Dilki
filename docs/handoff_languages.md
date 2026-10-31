@@ -85,6 +85,5 @@ HOST=127.0.0.1 node tool/mock_api/server.mjs
 
 - `docs/design_tasks/`
 - `.DS_Store`
-- `apps/mobile/assets/logo/LOGO3.png`
 
 Don't force push.

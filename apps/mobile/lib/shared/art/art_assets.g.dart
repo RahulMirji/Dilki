@@ -5,8 +5,8 @@
 import 'art_spec.dart';
 
 abstract final class ArtAssets {
-  /// Logo mark with sparks, 168 wide (01 Splash). Anchor: the mark centre.
-  static const logoMark = ArtSpec('assets/art/logo_mark.png', dx: -84, dy: -70, width: 168, height: 129);
+  /// Logo mark (LOGO3), 168 wide (01 Splash). Anchor: the mark centre.
+  static const logoMark = ArtSpec('assets/art/logo_mark.png', dx: -85, dy: -50, width: 170, height: 88);
 
   /// Tilted phone with a call icon (02 Phone Input). Anchor: centre x, top of the 164 px hero box.
   static const heroPhoneCall = ArtSpec('assets/art/hero_phone_call.png', dx: -89, dy: 2, width: 182, height: 160);

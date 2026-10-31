@@ -215,9 +215,6 @@ class _Header extends StatelessWidget {
     final l = AppLocalizations.of(context);
     const logo = ArtAssets.logoMark;
     const scale = _logoWidth / 168;
-    // The 01 asset has the sparks above the bubbles; the bubbles start 29 px (source) below its
-    // top, so clipping that strip leaves the sparkless mark of `logo_mark(sparks_on=False)`.
-    const sparks = 29.0 * scale;
     final build = buildNumber;
     return SizedBox(
       height: 296 + 36 - _top,
@@ -227,23 +224,13 @@ class _Header extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: 175 + logo.dy * scale - _top + sparks,
-            height: logo.height * scale - sparks,
+            top: 175 + logo.dy * scale - _top,
+            height: logo.height * scale,
             child: Center(
-              child: ClipRect(
-                child: SizedBox(
-                  width: logo.width * scale,
-                  height: logo.height * scale - sparks,
-                  child: OverflowBox(
-                    alignment: Alignment.bottomCenter,
-                    maxHeight: logo.height * scale,
-                    child: SizedBox(
-                      width: logo.width * scale,
-                      height: logo.height * scale,
-                      child: const FittedBox(child: ArtImage(logo)),
-                    ),
-                  ),
-                ),
+              child: SizedBox(
+                width: logo.width * scale,
+                height: logo.height * scale,
+                child: const FittedBox(child: ArtImage(logo)),
               ),
             ),
           ),
