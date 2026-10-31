@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/home/data/feed_repository.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
@@ -95,6 +96,8 @@ class HomeController extends Notifier<HomeState> {
   @override
   HomeState build() {
     ref.listen(feedFiltersProvider, (_, _) => unawaited(refresh()));
+    // The server names languages, states and banners in the app language: reload on a switch.
+    ref.listen(localeControllerProvider, (_, _) => unawaited(refresh()));
     ref.onDispose(() => _presenceTimer?.cancel());
     // After build: the load sets the state.
     unawaited(Future.microtask(() => _load(FeedCategory.popular)));

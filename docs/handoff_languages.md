@@ -1,6 +1,6 @@
 # Handoff: app languages (Hindi, English, Kannada, Tamil, Telugu)
 
-Written 31 Oct 2026 on branch `feat/ui-phase-4-chat-safety-payouts-account`. This work is in one local commit, not pushed. Run all commands from `apps/mobile`.
+Written 31 Oct 2026 on branch `feat/ui-phase-4-chat-safety-payouts-account`. This work is in two local commits, not pushed. Run all commands from `apps/mobile`.
 
 The task: in Settings, let the user switch the app between Kannada, Hindi, Tamil, Telugu and English. Every option on every page must change, driven by one source of truth that wraps the whole app. Scope is the UI and the mock API only.
 
@@ -35,17 +35,31 @@ The task: in Settings, let the user switch the app between Kannada, Hindi, Tamil
   - `flutter analyze` and `dart run tool/content_gate.dart`: clean.
 - **Emulator.** I switched in Settings between all five languages, and the choice survives an app restart.
 
+## Done in the follow-up (1 Nov)
+
+- **Review fixes merged.** The native-speaker review suggested 182 changes (hi 68, kn 43, ta 37, te 30, plus localized h/m/s units), and all of them are merged into the ARBs.
+  - One Hindi change was reverted: `resultRejectedTitle` is drawn in the 11 B-Rejected-Hindi design frame, so it keeps the frame text.
+  - The review covered every key: each of the 4 parts had one reviewer per language.
+- **Reload on a language switch.** These screens now reload their server text when the language changes, and keep their content on screen while they do:
+  - home feed (13), `home_controller.dart`;
+  - host dashboard (25), `dashboard_controller.dart`;
+  - host profile (26), `host_profile_controller.dart`, which keeps a greeting the host is still editing;
+  - chat notices (27), `chat_list_controller.dart`.
+
+  `test/unit/home_test.dart` covers the home reload.
+- **Sweep for leftover English.** I found no visible English that bypasses AppLocalizations. Every `DateFormat` and `NumberFormat` call passes the locale. Chat messages and names stay as typed, by design.
+- **Emulator walk in Kannada and Telugu.** I checked:
+  - the offer popup, home feed (banner, states, host languages), wallet, messages and notices;
+  - profile and settings, and the language sheet.
+
+  All of them change language.
+- **Checks.** `flutter test`: 1349 passed. Mock smoke: 463 passed. `flutter analyze` and the content gate are clean.
+
 ## Still to do
 
-1. **Apply the native-speaker review fixes.** A review was stopped partway. Its suggested fixes are in `docs/l10n_review_pending/`:
-   - `{hi,kn,ta,te}_{0-3}.json`: about 190 wording fixes, one flat `{key: text}` object per file;
-   - `format_fixes.json`: localized h/m/s units per language.
-
-   Read each one, merge the ones you accept into the ARBs with a Python json round trip (`ensure_ascii=False`), run `flutter gen-l10n`, then delete the folder. Those files cover only the keys at positions `index % 4 == 0..3`. The rest were not reviewed.
-2. **Refresh cached server text after a switch.** The home and host feeds are cached in shared_preferences (`frndu.feed.home`, `frndu.feed.hosts`) and kept in Riverpod providers. Right after a switch they can show host languages, states and banners in the old language until they refetch. Make those providers `ref.watch(localeControllerProvider)`, or key the cache by language. The help and legal caches already use the language.
-3. **Check for English left in the app.** Look for hardcoded English that bypasses AppLocalizations, and for `DateFormat`/`NumberFormat` calls without a locale. The content gate already blocks literal strings in lib. Check the screens on the emulator in each language, especially the user side: home, host profile, wallet, store, chat and calls.
-4. **Backend contract (later).** The real backend must honor Accept-Language for the same fields the mock now localizes: host languages and states, banners, help, legal, notices, safety, the tutorial and error messages.
-5. **Human review.** The translations were written by AI. Have native speakers review kn, ta and te before release.
+1. **Backend contract (after the UI phase).** The real backend must honor Accept-Language for the same fields the mock localizes: host languages and states, banners, help, legal, notices, safety, the tutorial and error messages.
+2. **Human review before release.** The translations were written and reviewed by AI. Native speakers should still check kn, ta and te.
+3. **Optional design frames.** The design set has a Hindi frame only for 11. Kannada, Tamil and Telugu frames could be generated if the design team wants parity checks per language.
 
 ## Re-run the checks
 

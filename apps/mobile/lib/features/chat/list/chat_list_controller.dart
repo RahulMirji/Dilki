@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart'
     show ChatResync, MessageArrived, chatEventsProvider;
@@ -152,6 +153,10 @@ class ChatListController extends Notifier<ChatListState> {
       _live = Timer(liveRefreshDelay, () {
         if (ref.mounted && state.tab == ChatListTab.chats && state.query.trim().isEmpty) unawaited(refresh());
       });
+    });
+    // Notices come in the app language: load them again on a switch.
+    ref.listen(localeControllerProvider, (_, _) {
+      if (state.notices is PagedLoaded<SystemNotice>) unawaited(loadNotices(keepList: true));
     });
     ref.onDispose(() {
       _search?.cancel();

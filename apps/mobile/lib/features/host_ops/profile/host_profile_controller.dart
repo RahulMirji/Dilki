@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/host_ops/profile/data/host_media_uploads.dart';
 import 'package:frndu_mobile/features/host_ops/profile/data/host_profile_repository.dart';
@@ -70,8 +71,23 @@ class HostProfileLoaded extends HostProfileState {
 class HostProfileController extends Notifier<HostProfileState> {
   @override
   HostProfileState build() {
+    // The language names come in the app language: reload them on a switch.
+    ref.listen(localeControllerProvider, (_, _) => unawaited(_reloadLanguages()));
     unawaited(Future.microtask(load));
     return const HostProfileLoading();
+  }
+
+  /// Takes the server's profile again but keeps a greeting the host is still editing.
+  Future<void> _reloadLanguages() async {
+    if (state is! HostProfileLoaded) return load();
+    try {
+      final profile = await _repo.load();
+      final s = state;
+      if (!ref.mounted || s is! HostProfileLoaded) return;
+      state = s.dirty || s.saving ? s.copyWith(saved: profile.withGreeting(s.saved.greeting)) : _loaded(profile);
+    } on AppFailure {
+      // The names stay as they were; the next visit loads them again.
+    }
   }
 
   HostProfileRepository get _repo => ref.read(hostProfileRepositoryProvider);

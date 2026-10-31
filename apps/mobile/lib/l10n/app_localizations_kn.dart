@@ -191,7 +191,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get roleUserDescription => 'ಹೋಸ್ಟ್‌ಗಳೊಂದಿಗೆ ಮಾತನಾಡಿ ಮತ್ತು ಮಾತುಕತೆಯನ್ನು ಆನಂದಿಸಿ.';
 
   @override
-  String get roleHost => 'ಹೋಸ್ಟ್ ಆಗಿ ಮತ್ತು ಗಳಿಸಿ';
+  String get roleHost => 'ಹೋಸ್ಟ್ ಆಗಿ ಗಳಿಸಿ';
 
   @override
   String get roleHostDescription => 'ಪರಿಶೀಲನೆ ಪಡೆದು ನಿಮ್ಮ ಮಾತುಕತೆಯಿಂದ ಗಳಿಸಿ.';
@@ -261,7 +261,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String restoreDeletionDate(String date) {
-    return 'ನಿಮ್ಮ ಖಾತೆ $date ರಂದು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ.';
+    return 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು $date ರಂದು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ.';
   }
 
   @override
@@ -323,7 +323,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get livePhotoCameraBody => 'ನಿಮ್ಮ ಮುಖವನ್ನು ವೃತ್ತದ ಒಳಗೆ ಇಡಿ.';
 
   @override
-  String get livePhotoFaceFound => 'ಮುಖ ಸಿಕ್ಕಿದೆ';
+  String get livePhotoFaceFound => 'ಮುಖ ಪತ್ತೆಯಾಗಿದೆ';
 
   @override
   String get livePhotoNoFace => 'ನಿಮ್ಮ ಮುಖ ಕಾಣುತ್ತಿಲ್ಲ. ವೃತ್ತದ ಒಳಗೆ ಬನ್ನಿ.';
@@ -390,7 +390,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String restrictedSuspendedTitle(String date) {
-    return 'ಖಾತೆ $date ರವರೆಗೆ ಅಮಾನತು';
+    return '$date ರವರೆಗೆ ಖಾತೆ ಅಮಾನತುಗೊಂಡಿದೆ';
   }
 
   @override
@@ -490,7 +490,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get strikeCallLabel => 'ಕರೆಯ ಸಮಯ';
 
   @override
-  String get strikeExpiresLabel => 'ಅವಧಿ ಮುಗಿಯುವುದು';
+  String get strikeExpiresLabel => 'ಅವಧಿ ಮುಕ್ತಾಯ';
 
   @override
   String get strikeViolationInappropriateContent => 'ಅನುಚಿತ ವಿಷಯ';
@@ -592,15 +592,15 @@ class AppLocalizationsKn extends AppLocalizations {
   }
 
   @override
-  String get systemMaintenanceAutoRetry => 'ನಾವು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.';
+  String get systemMaintenanceAutoRetry => 'ನಾವು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇವೆ.';
 
   @override
   String systemMaintenanceRetryEvery(int seconds) {
     String _temp0 = intl.Intl.pluralLogic(
       seconds,
       locale: localeName,
-      other: 'ಪ್ರತಿ $seconds ಸೆಕೆಂಡ್‌ಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ',
-      one: 'ಪ್ರತಿ ಸೆಕೆಂಡ್ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ',
+      other: 'ಪ್ರತಿ $seconds ಸೆಕೆಂಡಿಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ',
+      one: 'ಪ್ರತಿ ಸೆಕೆಂಡಿಗೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ',
     );
     return '$_temp0';
   }
@@ -618,7 +618,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get systemRegionTitle => 'Frndu ನಿಮ್ಮ ದೇಶದಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ';
 
   @override
-  String get systemRegionBody => 'ಶೀಘ್ರದಲ್ಲೇ ಅಲ್ಲಿಗೆ ಬರುವ ಆಶೆಯಿದೆ.';
+  String get systemRegionBody => 'ಶೀಘ್ರದಲ್ಲೇ ಅಲ್ಲಿಗೂ ಬರುತ್ತೇವೆ ಎಂದು ಆಶಿಸುತ್ತೇವೆ.';
 
   @override
   String get systemContactSupport => 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ';
@@ -1032,7 +1032,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String hostsTalkHours(int hours) {
-    return '$hours h';
+    return '$hours ಗಂ';
   }
 
   @override
@@ -1195,7 +1195,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String verifyScriptCountdown(int seconds) {
-    return '$seconds ರಲ್ಲಿ ರೆಕಾರ್ಡಿಂಗ್ ಪ್ರಾರಂಭ';
+    return '$seconds ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ರೆಕಾರ್ಡಿಂಗ್ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ';
   }
 
   @override
@@ -1417,7 +1417,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get radarVoiceMatch => 'ವಾಯ್ಸ್ ಮ್ಯಾಚ್';
 
   @override
-  String get radarSearching => 'ಲಭ್ಯವಿರುವ ಹೋಸ್ಟ್‌ನೊಂದಿಗೆ ಹೊಂದಿಸಲಾಗುತ್ತಿದೆ…';
+  String get radarSearching => 'ಲಭ್ಯವಿರುವ ಹೋಸ್ಟ್ ಜೊತೆ ಮ್ಯಾಚ್ ಮಾಡಲಾಗುತ್ತಿದೆ…';
 
   @override
   String get radarStillLooking => 'ಇನ್ನೂ ಹುಡುಕುತ್ತಿದ್ದೇವೆ…';
@@ -1456,7 +1456,8 @@ class AppLocalizationsKn extends AppLocalizations {
   String get pendingUsually => 'ವೀಡಿಯೊಗೆ ಸಾಮಾನ್ಯವಾಗಿ 1 ರಿಂದ 2 ಗಂಟೆ ಬೇಕು.';
 
   @override
-  String get pendingTakingLonger => 'ಇದಕ್ಕೆ ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಸ್ವಲ್ಪ ಹೆಚ್ಚು ಸಮಯ ಬೇಕಾಗುತ್ತಿದೆ. ನಾವು ಇದರಲ್ಲಿ ತೊಡಗಿದ್ದೇವೆ.';
+  String get pendingTakingLonger =>
+      'ಇದಕ್ಕೆ ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಸ್ವಲ್ಪ ಹೆಚ್ಚು ಸಮಯ ಬೇಕಾಗುತ್ತಿದೆ. ನಾವು ಇದನ್ನು ನೋಡಿಕೊಳ್ಳುತ್ತಿದ್ದೇವೆ.';
 
   @override
   String get pendingNotify => 'ನಿರ್ಧಾರವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.';
@@ -1471,7 +1472,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get resultHostMode => 'ಹೋಸ್ಟ್ ಮೋಡ್';
 
   @override
-  String get resultVerified => 'ನೀವು ಪರಿಶೀಲಿಸಲ್ಪಟ್ಟಿದ್ದೀರಿ!';
+  String get resultVerified => 'ನಿಮ್ಮ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ!';
 
   @override
   String get resultWelcome => 'Frndu ಹೋಸ್ಟಿಂಗ್‌ಗೆ ಸ್ವಾಗತ.';
@@ -1489,7 +1490,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get resultPermanentBody => 'ಈ ಅರ್ಜಿಯನ್ನು ನಾವು ಅನುಮೋದಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.';
 
   @override
-  String get resultContactSupport => 'ಸಹಾಯವನ್ನು ಸಂಪರ್ಕಿಸಿ';
+  String get resultContactSupport => 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ';
 
   @override
   String get resultReasonPoorLighting => 'ಬೆಳಕು ತುಂಬಾ ಕಡಿಮೆ ಇತ್ತು. ಹೆಚ್ಚು ಬೆಳಕಿರುವ ಜಾಗದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
@@ -1646,7 +1647,7 @@ class AppLocalizationsKn extends AppLocalizations {
   }
 
   @override
-  String get incomingAutoDeclined => 'ಸ್ವಯಂ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ';
+  String get incomingAutoDeclined => 'ಸ್ವಯಂಚಾಲಿತವಾಗಿ ತಿರಸ್ಕರಿಸಲಾಗಿದೆ';
 
   @override
   String get incomingMissedBody => 'ನೀವು ಈ ಕರೆ ತಪ್ಪಿಸಿಕೊಂಡಿದ್ದೀರಿ. ಅವರು ಮತ್ತೆ ಕರೆ ಮಾಡಿದರೆ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.';
@@ -1993,12 +1994,12 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String callHistoryDurationMs(int minutes, String seconds) {
-    return '${minutes}m ${seconds}s';
+    return '$minutes ನಿ $seconds ಸೆ';
   }
 
   @override
   String callHistoryDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours ಗಂ $minutes ನಿ';
   }
 
   @override
@@ -2063,7 +2064,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get videoCallWeakTitle => 'ನಿಮ್ಮ ಸಂಪರ್ಕ ದುರ್ಬಲವಾಗಿದೆ. ಆಡಿಯೊ ಮಾತ್ರಕ್ಕೆ ಬದಲಿಸುವುದೇ?';
 
   @override
-  String get videoCallSwitchAudio => 'ಆಡಿಯೊಗೆ ಬದಲಿಸಿ';
+  String get videoCallSwitchAudio => 'ವಾಯ್ಸ್‌ಗೆ ಬದಲಿಸಿ';
 
   @override
   String get videoCallKeepVideo => 'ವೀಡಿಯೊ ಇರಲಿ';
@@ -2190,7 +2191,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get paymentBackToApp => 'ಆ್ಯಪ್‌ಗೆ ಹಿಂತಿರುಗಿ';
 
   @override
-  String get paymentFailedTitle => 'ಆ ಪಾವತಿ ಆಗಲಿಲ್ಲ.';
+  String get paymentFailedTitle => 'ಆ ಪಾವತಿ ಯಶಸ್ವಿಯಾಗಲಿಲ್ಲ.';
 
   @override
   String get paymentReasonDeclined => 'ನಿಮ್ಮ ಕಾರ್ಡ್ ಅಥವಾ ಖಾತೆ ಪಾವತಿಯನ್ನು ತಿರಸ್ಕರಿಸಿದೆ.';
@@ -2214,13 +2215,13 @@ class AppLocalizationsKn extends AppLocalizations {
   String get paymentChooseAnotherBundle => 'ಬೇರೆ ಬಂಡಲ್ ಆಯ್ಕೆಮಾಡಿ';
 
   @override
-  String get paymentContactSupport => 'ಸಹಾಯವನ್ನು ಸಂಪರ್ಕಿಸಿ';
+  String get paymentContactSupport => 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ';
 
   @override
   String get paymentCompactFailedTitle => 'ಪಾವತಿ ಆಗಲಿಲ್ಲ';
 
   @override
-  String get paymentCompactDeclinedBody => 'ನಿಮ್ಮ ಕಾರ್ಡ್ ತಿರಸ್ಕರಿಸಲ್ಪಟ್ಟಿದೆ.';
+  String get paymentCompactDeclinedBody => 'ನಿಮ್ಮ ಕಾರ್ಡ್ ಅನ್ನು ತಿರಸ್ಕರಿಸಲಾಗಿದೆ.';
 
   @override
   String paymentCompactSuccessBody(String balance) {
@@ -2588,7 +2589,7 @@ class AppLocalizationsKn extends AppLocalizations {
   }
 
   @override
-  String get lowBalanceFailed => 'ಆ ಪಾವತಿ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  String get lowBalanceFailed => 'ಆ ಪಾವತಿ ಯಶಸ್ವಿಯಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
   String get lowBalanceSeeAll => 'ಎಲ್ಲಾ ಬಂಡಲ್‌ಗಳನ್ನು ನೋಡಿ';
@@ -3070,7 +3071,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get notifPrefsLoading => 'ಅಧಿಸೂಚನೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ';
 
   @override
-  String get notifPrefsErrorTitle => 'ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.';
+  String get notifPrefsErrorTitle => 'ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್ಸ್ ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.';
 
   @override
   String get notifPrefsErrorBody => 'ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
@@ -3195,7 +3196,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get helpNoResultsTitle => 'ಯಾವುದೇ ಲೇಖನ ಸಿಗಲಿಲ್ಲ.';
 
   @override
-  String get helpNoResultsBody => 'ಬೇರೆ ಪದಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಸಹಾಯವನ್ನು ಸಂಪರ್ಕಿಸಿ.';
+  String get helpNoResultsBody => 'ಬೇರೆ ಪದಗಳನ್ನು ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.';
 
   @override
   String get helpWasHelpful => 'ಇದು ಸಹಾಯಕವಾಗಿತ್ತೇ?';
@@ -3210,7 +3211,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get helpThanks => 'ನಿಮ್ಮ ಪ್ರತಿಕ್ರಿಯೆಗೆ ಧನ್ಯವಾದಗಳು';
 
   @override
-  String get helpContact => 'ಸಹಾಯವನ್ನು ಸಂಪರ್ಕಿಸಿ';
+  String get helpContact => 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ';
 
   @override
   String get helpOfflineCached => 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಉಳಿಸಿದ ಲೇಖನಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.';
@@ -3534,7 +3535,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get kycInReviewBody => 'ಇದಕ್ಕೆ ಸಾಮಾನ್ಯವಾಗಿ 24 ಗಂಟೆಗಳಿಗಿಂತ ಕಡಿಮೆ ಸಮಯ ಬೇಕಾಗುತ್ತದೆ. ನಾವು ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.';
 
   @override
-  String get kycVerifiedTitle => 'ನೀವು ಪರಿಶೀಲಿಸಲ್ಪಟ್ಟಿದ್ದೀರಿ';
+  String get kycVerifiedTitle => 'ನಿಮ್ಮ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ';
 
   @override
   String get kycVerifiedBody => 'ಈಗ ನೀವು ನಿಮ್ಮ ಗಳಿಕೆಯನ್ನು ಹಿಂಪಡೆಯಬಹುದು.';
@@ -3550,7 +3551,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get kycRejectedNameTitle => 'ಹೆಸರುಗಳು ಹೊಂದುತ್ತಿಲ್ಲ';
 
   @override
-  String get kycRejectedNameBody => 'ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆಯಲ್ಲಿರುವ ಹೆಸರು ನಿಮ್ಮ PAN ನಲ್ಲಿರುವ ಹೆಸರಿಗೆ ಹೊಂದಿರಬೇಕು.';
+  String get kycRejectedNameBody => 'ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆಯಲ್ಲಿರುವ ಹೆಸರು ನಿಮ್ಮ PAN ನಲ್ಲಿರುವ ಹೆಸರಿಗೆ ಹೊಂದಿಕೆಯಾಗಬೇಕು.';
 
   @override
   String get kycRejectedPanTitle => 'ನಿಮ್ಮ PAN ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ';
@@ -3619,14 +3620,14 @@ class AppLocalizationsKn extends AppLocalizations {
   String get kycCashOut => 'ಕ್ಯಾಶ್ ಔಟ್ ವಿನಂತಿಸಿ';
 
   @override
-  String get kycContactSupport => 'ಸಹಾಯವನ್ನು ಸಂಪರ್ಕಿಸಿ';
+  String get kycContactSupport => 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ';
 
   @override
   String get kycActionFailed => 'ಮುಂದುವರಿಯಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
   String get kycDocumentUnavailable =>
-      'ಕ್ಯಾಮೆರಾ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+      'ಕ್ಯಾಮೆರಾ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
   String get kycOffline => 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
@@ -3691,7 +3692,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get withdrawYouReceive => 'ನಿಮಗೆ ಸಿಗುವುದು';
 
   @override
-  String get withdrawSentTo => 'ಕಳುಹಿಸುವುದು';
+  String get withdrawSentTo => 'ಇಲ್ಲಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ';
 
   @override
   String withdrawDestUpi(String account) {
@@ -3751,7 +3752,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get withdrawErrorBody => 'ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
-  String get withdrawOffline => 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಕ್ಯಾಶ್ ಔಟ್ ವಿನಂತಿಸಲು ಸಂಪರ್ಕಿಸಿ.';
+  String get withdrawOffline => 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಕ್ಯಾಶ್ ಔಟ್ ವಿನಂತಿಸಲು ಇಂಟರ್ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.';
 
   @override
   String get withdrawSubmitFailed => 'ಹಿಂಪಡೆಯುವಿಕೆಯನ್ನು ವಿನಂತಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
@@ -3799,7 +3800,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get reauthExpired => 'ಈ ಕೋಡ್‌ನ ಅವಧಿ ಮುಗಿದಿದೆ. ಹೊಸ ಕೋಡ್ ಕೇಳಿ.';
 
   @override
-  String get reauthLocked => 'ತುಂಬಾ ಪ್ರಯತ್ನಗಳು. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  String get reauthLocked => 'ಹಲವು ಬಾರಿ ಪ್ರಯತ್ನಿಸಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
   String get reauthNetwork => 'Frndu ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
@@ -4069,7 +4070,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get chatConvCancel => 'ರದ್ದುಮಾಡಿ';
 
   @override
-  String get chatConvClearTitle => 'ಈ ಚಾಟ್ ಅಳಿಸುವುದೇ?';
+  String get chatConvClearTitle => 'ಈ ಚಾಟ್ ತೆರವುಗೊಳಿಸುವುದೇ?';
 
   @override
   String get chatConvClearBody => 'ಸಂದೇಶಗಳನ್ನು ಈ ಫೋನ್‌ನಿಂದ ಮಾತ್ರ ಅಳಿಸಲಾಗುತ್ತದೆ.';
@@ -4193,7 +4194,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get settingsCancel => 'ರದ್ದುಮಾಡಿ';
 
   @override
-  String get editProfileTitle => 'ಪ್ರೊಫೈಲ್ ಬದಲಿಸಿ';
+  String get editProfileTitle => 'ಪ್ರೊಫೈಲ್ ತಿದ್ದಿ';
 
   @override
   String get editProfileChangePhoto => 'ಫೋಟೋ ಬದಲಿಸಿ';
@@ -4290,7 +4291,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get deletionChatsBody => 'ನಿಮ್ಮ ಚಾಟ್‌ಗಳು, ಮೆಚ್ಚಿನವುಗಳು ಮತ್ತು ಕರೆ ಇತಿಹಾಸವನ್ನು 14 ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.';
 
   @override
-  String get deletionRecordsTitle => 'ಕೆಲವು ದಾಖಲೆಗಳನ್ನು ಇರಿಸಲಾಗುತ್ತದೆ';
+  String get deletionRecordsTitle => 'ಕೆಲವು ದಾಖಲೆಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ';
 
   @override
   String get deletionRecordsBody =>
@@ -4331,7 +4332,7 @@ class AppLocalizationsKn extends AppLocalizations {
     final intl.DateFormat dateDateFormat = intl.DateFormat('d MMM yyyy', localeName);
     final String dateString = dateDateFormat.format(date);
 
-    return 'ಇದು $dateString ರಂದು ಅಳಿಸಲಾಗುತ್ತದೆ. ಅದನ್ನು ಮರಳಿ ಪಡೆಯಲು ಅದಕ್ಕೂ ಮೊದಲು ಲಾಗಿನ್ ಮಾಡಿ.';
+    return 'ಇದನ್ನು $dateString ರಂದು ಅಳಿಸಲಾಗುತ್ತದೆ. ಅದನ್ನು ಮರಳಿ ಪಡೆಯಲು ಅದಕ್ಕೂ ಮೊದಲು ಲಾಗಿನ್ ಮಾಡಿ.';
   }
 
   @override
@@ -4456,7 +4457,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String chatListRecharged(String amount) {
-    return '$amount+ ರೀಚಾರ್ಜ್ ಮಾಡಿದ್ದಾರೆ';
+    return '$amount+ ರೀಚಾರ್ಜ್';
   }
 
   @override
@@ -4615,7 +4616,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String videoRequestWait(int seconds) {
-    return '$seconds ಸೆ. ನಲ್ಲಿ ವೀಡಿಯೊ';
+    return '$seconds ಸೆ. ನಂತರ ವೀಡಿಯೊ';
   }
 
   @override
@@ -4650,7 +4651,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get videoOfferAccept => 'ಒಪ್ಪಿಕೊಳ್ಳಿ';
 
   @override
-  String get videoOfferDecline => 'ನಿರಾಕರಿಸಿ';
+  String get videoOfferDecline => 'ತಿರಸ್ಕರಿಸಿ';
 
   @override
   String get videoOfferCameraBody => 'ವೀಡಿಯೊಗೆ ಬದಲಿಸಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಕ್ಯಾಮೆರಾಗೆ ಅನುಮತಿ ನೀಡಿ.';
@@ -4747,7 +4748,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String offerExpiresSemantics(String time) {
-    return '$time ನಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ';
+    return '$time ಒಳಗೆ ಮುಗಿಯುತ್ತದೆ';
   }
 
   @override
@@ -4861,7 +4862,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get leaderboardTitle => 'ಲೀಡರ್‌ಬೋರ್ಡ್';
 
   @override
-  String get leaderboardSubtitle => 'ಇಂದಿನ ಟಾಪ್ ಗಳಿಕೆದಾರರು. ಮೇಲೇರಲು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿರಿ.';
+  String get leaderboardSubtitle => 'ಇಂದು ಹೆಚ್ಚು ಗಳಿಸಿದವರು. ಮೇಲೇರಲು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿರಿ.';
 
   @override
   String get leaderboardPlace1 => '1ನೇ ಸ್ಥಾನ';
@@ -4879,7 +4880,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String leaderboardRowSemantics(int rank, String name, String diamonds) {
-    return 'ಶ್ರೇಣಿ $rank, $name, $diamonds ಡೈಮಂಡ್‌ಗಳು';
+    return 'ಸ್ಥಾನ $rank, $name, $diamonds ಡೈಮಂಡ್‌ಗಳು';
   }
 
   @override
@@ -4915,7 +4916,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get leaderboardEmptyTitle => 'ಇಂದು ಇನ್ನೂ ಯಾವುದೇ ಗಳಿಕೆ ಇಲ್ಲ';
 
   @override
-  String get leaderboardEmptyBody => 'ಆನ್‌ಲೈನ್ ಆಗಿ ಮತ್ತು ಬೋರ್ಡ್‌ನಲ್ಲಿ ಮೊದಲಿಗರಾಗಿ.';
+  String get leaderboardEmptyBody => 'ಆನ್‌ಲೈನ್‌ಗೆ ಬನ್ನಿ, ಬೋರ್ಡ್‌ನಲ್ಲಿ ಮೊದಲಿಗರಾಗಿ.';
 
   @override
   String get leaderboardErrorTitle => 'ಲೀಡರ್‌ಬೋರ್ಡ್ ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ';

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/network/json.dart';
@@ -11,6 +12,8 @@ import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/host_list_card.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 /// A feed that answers from fields the test sets: [failure] makes every call throw.
 class _FakeFeed implements FeedRepository {
@@ -101,6 +104,19 @@ void main() {
       expect(_state(c), isA<HomeFailed>().having((s) => s.refreshing, 'refreshing', isTrue));
       await retry;
       expect(_state(c), isA<HomeLoaded>().having((s) => s.hosts.map((h) => h.id), 'hosts', ['HST-1', 'HST-2']));
+    });
+
+    test('switching the app language loads the feed again', () async {
+      SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+      final feed = _FakeFeed();
+      final c = _container(feed);
+      await pumpEventQueue();
+      expect(feed.homeCalls, 1);
+
+      await c.read(localeControllerProvider.notifier).set(const Locale('ta'));
+      await pumpEventQueue();
+      expect(feed.homeCalls, 2);
+      expect(_state(c), isA<HomeLoaded>().having((s) => s.refreshing, 'refreshing', isFalse));
     });
 
     test('a refresh that fails again stays HomeFailed and stops working', () async {

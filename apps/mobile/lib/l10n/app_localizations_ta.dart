@@ -111,7 +111,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String otpResendIn(String time) {
-    return '$time இல் குறியீட்டை மீண்டும் அனுப்பு';
+    return '$time இல் குறியீட்டை மீண்டும் அனுப்பலாம்';
   }
 
   @override
@@ -222,7 +222,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get permissionsNotifications => 'அறிவிப்புகள்';
 
   @override
-  String get permissionsNotificationsDescription => 'வரும் அழைப்புகளும் செய்திகளும் தவறாமல் இருக்க.';
+  String get permissionsNotificationsDescription => 'வரும் அழைப்புகளையும் செய்திகளையும் தவறவிடாமல் இருக்க.';
 
   @override
   String get permissionsGrant => 'அனுமதி வழங்கு';
@@ -246,7 +246,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get permissionsNotificationsOffTitle => 'அறிவிப்புகள் முடக்கப்பட்டுள்ளன';
 
   @override
-  String get permissionsNotificationsOffBody => 'அழைப்புகள் தவறாமல் இருக்க அமைப்புகளில் இவற்றை இயக்கவும்.';
+  String get permissionsNotificationsOffBody => 'அழைப்புகளைத் தவறவிடாமல் இருக்க அமைப்புகளில் இவற்றை இயக்கவும்.';
 
   @override
   String get permissionsOpenSettings => 'அமைப்புகளைத் திற';
@@ -519,8 +519,8 @@ class AppLocalizationsTa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days நாட்கள் தேடலில் உங்கள் சுயவிவரம் குறைவாகக் காட்டப்படும்.',
-      one: '1 நாள் தேடலில் உங்கள் சுயவிவரம் குறைவாகக் காட்டப்படும்.',
+      other: '$days நாட்களுக்குத் தேடலில் உங்கள் சுயவிவரம் குறைவாகக் காட்டப்படும்.',
+      one: '1 நாளுக்குத் தேடலில் உங்கள் சுயவிவரம் குறைவாகக் காட்டப்படும்.',
     );
     return '$_temp0';
   }
@@ -552,10 +552,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get strikeRetry => 'மீண்டும் முயல்க';
 
   @override
-  String get strikeLoading => 'ஏற்றுகிறது';
+  String get strikeLoading => 'ஏற்றப்படுகிறது';
 
   @override
-  String get strikeThumbnailLabel => 'கொடியிடப்பட்ட உள்ளடக்கத்தின் மங்கலான முன்னோட்டம்';
+  String get strikeThumbnailLabel => 'புகாரளிக்கப்பட்ட உள்ளடக்கத்தின் மங்கலான முன்னோட்டம்';
 
   @override
   String get underageHeading => 'இந்த ஆப்பைப் பயன்படுத்த உங்களுக்கு 18 அல்லது அதற்கு மேல் வயது இருக்க வேண்டும்';
@@ -1040,7 +1040,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String hostsTalkHours(int hours) {
-    return '$hours h';
+    return '$hours மணி';
   }
 
   @override
@@ -1359,7 +1359,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get homeCategoryPopular => 'பிரபலமானவை';
 
   @override
-  String get homeCategoryNew => 'புதியவை';
+  String get homeCategoryNew => 'புதியவர்கள்';
 
   @override
   String get homeCategoryVideo => 'வீடியோ ஹோஸ்ட்கள்';
@@ -1380,7 +1380,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get homeEmptyTitle => 'இப்போது ஹோஸ்ட்கள் யாரும் இல்லை.';
 
   @override
-  String get homeEmptyBody => 'குயிக் மேட்ச் முயலவும்.';
+  String get homeEmptyBody => 'குயிக் மேட்சை முயன்று பாருங்கள்.';
 
   @override
   String get homeOfflineCached => 'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். சேமித்த ஹோஸ்ட்கள் காட்டப்படுகின்றன.';
@@ -1423,7 +1423,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get qmMatchLanguages => 'முதலில் என் மொழிகளுடன் பொருத்து';
 
   @override
-  String get qmStart => 'பொருத்தத்தைத் தொடங்கு';
+  String get qmStart => 'மேட்சிங்கைத் தொடங்கு';
 
   @override
   String get qmRecharge => 'தொடர ரீசார்ஜ் செய்யவும்';
@@ -1676,7 +1676,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get incomingBackToDashboard => 'டாஷ்போர்டுக்குத் திரும்பு';
 
   @override
-  String get incomingAccepting => 'ஏற்கிறது…';
+  String get incomingAccepting => 'ஏற்கப்படுகிறது…';
 
   @override
   String get incomingActionFailed => 'ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.';
@@ -1698,7 +1698,8 @@ class AppLocalizationsTa extends AppLocalizations {
       'அழைப்புகளில் மரியாதையாக இருக்கவும். இது தொடர்ந்தால், அழைப்பு முடிவடையும், உங்கள் கணக்கு கட்டுப்படுத்தப்படலாம்.';
 
   @override
-  String get moderationOwnCameraBody => 'உங்கள் கேமரா கொடியிடப்பட்டது. எது தெரிகிறது என்பதைச் சரிபார்க்கவும்.';
+  String get moderationOwnCameraBody =>
+      'உங்கள் கேமராவில் சிக்கல் கண்டறியப்பட்டது. கேமராவில் என்ன தெரிகிறது என்பதைச் சரிபார்க்கவும்.';
 
   @override
   String get moderationUnderstand => 'புரிந்துகொண்டேன்';
@@ -1748,7 +1749,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashVideoMode => 'வீடியோ பயன்முறை';
 
   @override
-  String get dashChatMode => 'அரட்டை பயன்முறை';
+  String get dashChatMode => 'அரட்டைப் பயன்முறை';
 
   @override
   String get dashChannelsHint => 'ஆன்லைனுக்கு வரக் குறைந்தது குரல் அல்லது வீடியோவை இயக்கவும்.';
@@ -2014,19 +2015,19 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String callHistoryDurationMs(int minutes, String seconds) {
-    return '${minutes}m ${seconds}s';
+    return '$minutes நிமி $seconds வி';
   }
 
   @override
   String callHistoryDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours மணி $minutes நிமி';
   }
 
   @override
   String get inCallMute => 'முடக்கு';
 
   @override
-  String get inCallUnmute => 'ஒலியை இயக்கு';
+  String get inCallUnmute => 'மைக்கை இயக்கு';
 
   @override
   String get inCallMuted => 'முடக்கப்பட்டது';
@@ -2040,7 +2041,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get inCallReconnecting => 'மீண்டும் இணைக்கிறது…';
+  String get inCallReconnecting => 'மீண்டும் இணைக்கப்படுகிறது…';
 
   @override
   String get inCallLoading => 'அழைப்பைத் திறக்கிறது';
@@ -2174,7 +2175,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get callHistoryDateHint => 'DD / MM / YYYY';
 
   @override
-  String get paymentSuccessTitle => 'பணம் செலுத்தல் வெற்றி';
+  String get paymentSuccessTitle => 'பணம் செலுத்தப்பட்டது';
 
   @override
   String paymentAmountAdded(String amount) {
@@ -2239,7 +2240,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get paymentContactSupport => 'ஆதரவைத் தொடர்புகொள்';
 
   @override
-  String get paymentCompactFailedTitle => 'பணம் செலுத்தல் நடக்கவில்லை';
+  String get paymentCompactFailedTitle => 'பணம் செலுத்த முடியவில்லை';
 
   @override
   String get paymentCompactDeclinedBody => 'உங்கள் கார்டு நிராகரிக்கப்பட்டது.';
@@ -2410,7 +2411,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get storeProcessing => 'செயலாக்கப்படுகிறது…';
 
   @override
-  String get storePurchaseFailed => 'அந்த வாங்குதல் நடக்கவில்லை. மீண்டும் முயலவும்.';
+  String get storePurchaseFailed => 'வாங்குதல் நிறைவடையவில்லை. மீண்டும் முயலவும்.';
 
   @override
   String storeBundleLabel(String diamonds, String price) {
@@ -2424,7 +2425,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get txTitle => 'பரிவர்த்தனை வரலாறு';
 
   @override
-  String get txExport => 'என் ரசீதுகளை மின்னஞ்சல் செய்';
+  String get txExport => 'என் ரசீதுகளை மின்னஞ்சலில் அனுப்பு';
 
   @override
   String get txExported => 'ரசீதுகள் உங்கள் மின்னஞ்சலுக்கு அனுப்பப்பட்டன';
@@ -2581,7 +2582,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get txCharged => 'வசூலிக்கப்பட்டது';
 
   @override
-  String get txChargeNote => 'கட்டண அறிக்கை பின்னர் வரும்.';
+  String get txChargeNote => 'கட்டணம் பற்றிப் புகாரளிக்கும் வசதி விரைவில் வரும்.';
 
   @override
   String txRowLabel(String title, String amount, String time) {
@@ -3044,7 +3045,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get notifPrefsLocked => 'பூட்டப்பட்டது';
 
   @override
-  String get notifPrefsSaving => 'சேமிக்கிறது';
+  String get notifPrefsSaving => 'சேமிக்கப்படுகிறது';
 
   @override
   String get notifPrefsFreqAll => 'அனைத்து விழிப்பூட்டல்களும்';
@@ -3148,7 +3149,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get aboutCheckFailed => 'புதுப்பிப்புகளைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயலவும்.';
 
   @override
-  String get aboutSectionLegal => 'சட்டம்';
+  String get aboutSectionLegal => 'சட்டத் தகவல்';
 
   @override
   String get aboutSectionMore => 'மேலும்';
@@ -3306,7 +3307,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get hostWalletPending => 'நிலுவையில் உள்ள பணப்பரிமாற்றங்கள்';
 
   @override
-  String get hostWalletHistory => 'திரும்பப் பெற்ற வரலாறு';
+  String get hostWalletHistory => 'திரும்பப் பெறுதல் வரலாறு';
 
   @override
   String get hostWalletMethod => 'பணம் பெறும் முறை';
@@ -3652,7 +3653,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get kycCashOut => 'பணம் எடுக்கக் கோரு';
 
   @override
-  String get kycContactSupport => 'உதவி மையத்தைத் தொடர்புகொள்';
+  String get kycContactSupport => 'ஆதரவைத் தொடர்புகொள்';
 
   @override
   String get kycActionFailed => 'தொடர முடியவில்லை. மீண்டும் முயலவும்.';
@@ -3857,7 +3858,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get reauthBiometricLabel => 'கைரேகை சென்சாரைத் தொடவும்';
 
   @override
-  String get reauthUseCode => 'பதிலாகக் குறியீட்டைப் பயன்படுத்து';
+  String get reauthUseCode => 'குறியீட்டைப் பயன்படுத்து';
 
   @override
   String get wdHistoryTitle => 'திரும்பப் பெறுதல்கள்';
@@ -3909,13 +3910,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get wdHistoryRetry => 'மீண்டும் முயல்க';
 
   @override
-  String get wdHistoryLoading => 'பணம் எடுப்புகள் ஏற்றப்படுகின்றன';
+  String get wdHistoryLoading => 'திரும்பப் பெறுதல்கள் ஏற்றப்படுகின்றன';
 
   @override
   String get wdHistoryLoadingMore => 'மேலும் பணம் எடுப்புகள் ஏற்றப்படுகின்றன';
 
   @override
-  String get wdHistoryDetailsTitle => 'பணம் எடுப்பு விவரங்கள்';
+  String get wdHistoryDetailsTitle => 'திரும்பப் பெறுதல் விவரங்கள்';
 
   @override
   String get wdHistoryAmountLabel => 'தொகை';
@@ -3927,7 +3928,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get wdHistoryPayout => 'பணப்பரிமாற்றம்';
 
   @override
-  String get wdHistorySentTo => 'அனுப்பப்பட்டது';
+  String get wdHistorySentTo => 'அனுப்பப்பட்ட இடம்';
 
   @override
   String get wdHistoryReference => 'குறிப்பு ID';
@@ -3994,7 +3995,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get chatConvStatusSending => 'அனுப்புகிறது';
+  String get chatConvStatusSending => 'அனுப்பப்படுகிறது';
 
   @override
   String get chatConvStatusSent => 'அனுப்பப்பட்டது';
@@ -4326,7 +4327,7 @@ class AppLocalizationsTa extends AppLocalizations {
       'உங்கள் அரட்டைகள், பிடித்தவை மற்றும் அழைப்பு வரலாறு 14 நாட்களுக்குப் பிறகு நீக்கப்படும்.';
 
   @override
-  String get deletionRecordsTitle => 'சில பதிவுகள் வைக்கப்படும்';
+  String get deletionRecordsTitle => 'சில பதிவுகள் வைத்திருக்கப்படும்';
 
   @override
   String get deletionRecordsBody =>
@@ -4340,7 +4341,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get deletionDelete => 'கணக்கை நிரந்தரமாக நீக்கு';
 
   @override
-  String get deletionKeep => 'என் கணக்கை வைத்திரு';
+  String get deletionKeep => 'என் கணக்கை வைத்துக்கொள்';
 
   @override
   String get deletionOtpTitle => 'நீக்குவதை உறுதிசெய்';
@@ -4433,7 +4434,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get chatListMute => 'முடக்கு';
 
   @override
-  String get chatListUnmute => 'ஒலியை இயக்கு';
+  String get chatListUnmute => 'முடக்கத்தை நீக்கு';
 
   @override
   String get chatListDelete => 'நீக்கு';
@@ -4549,7 +4550,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get reportReasonNudity => 'நிர்வாணம் அல்லது பொருத்தமற்ற உள்ளடக்கம்';
 
   @override
-  String get reportReasonHarassment => 'துன்புறுத்தல் அல்லது தவறான நடத்தை';
+  String get reportReasonHarassment => 'துன்புறுத்தல் அல்லது அவமதிப்பு';
 
   @override
   String get reportReasonUnderage => '18 வயதுக்குக் குறைவானவர் என்ற சந்தேகம்';
@@ -4659,12 +4660,12 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String videoRequestWait(int seconds) {
-    return '$seconds வி இல் வீடியோ';
+    return '$seconds வினாடியில் வீடியோ';
   }
 
   @override
   String videoAskTitle(String name) {
-    return 'வீடியோவுக்கு மாற $name இடம் கேட்கிறது…';
+    return 'வீடியோவுக்கு மாற $name இடம் கேட்கிறோம்…';
   }
 
   @override

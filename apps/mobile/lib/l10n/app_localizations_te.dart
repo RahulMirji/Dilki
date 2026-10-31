@@ -110,7 +110,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String otpResendIn(String time) {
-    return '$time లో కోడ్ మళ్లీ పంపండి';
+    return '$time తర్వాత కోడ్ మళ్లీ పంపవచ్చు';
   }
 
   @override
@@ -209,7 +209,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get permissionsCamera => 'కెమెరా';
 
   @override
-  String get permissionsCameraDescription => 'వీడియో కాల్స్‌లో మీరు, హోస్ట్ ఒకరినొకరు చూడటానికి.';
+  String get permissionsCameraDescription => 'వీడియో కాల్స్‌లో మీరు, హోస్ట్ ఒకరినొకరు చూసుకోవడానికి.';
 
   @override
   String get permissionsMicrophone => 'మైక్రోఫోన్';
@@ -552,7 +552,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get strikeLoading => 'లోడ్ అవుతోంది';
 
   @override
-  String get strikeThumbnailLabel => 'ఫ్లాగ్ చేసిన కంటెంట్ యొక్క మసక ప్రివ్యూ';
+  String get strikeThumbnailLabel => 'ఫ్లాగ్ చేసిన కంటెంట్ మసక ప్రివ్యూ';
 
   @override
   String get underageHeading => 'ఈ యాప్ వాడటానికి మీ వయసు 18 లేదా అంతకంటే ఎక్కువ ఉండాలి';
@@ -727,7 +727,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get profileNicknameHelper => 'అక్షరాలు, అంకెలు, స్పేస్‌లు మరియు అండర్‌స్కోర్.';
 
   @override
-  String get profileNicknameRejected => 'దయచేసి మీ నిక్‌నేమ్‌లో ఫోన్ నంబర్లు, చెడ్డ పదాలు వద్దు.';
+  String get profileNicknameRejected => 'దయచేసి మీ నిక్‌నేమ్‌లో ఫోన్ నంబర్లు, అసభ్య పదాలు ఉపయోగించవద్దు.';
 
   @override
   String get profileDobLabel => 'పుట్టిన తేదీ';
@@ -881,7 +881,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get drawerIdCopied => 'ID కాపీ అయింది';
 
   @override
-  String get drawerEditProfile => 'ప్రొఫైల్ ఎడిట్ చేయండి';
+  String get drawerEditProfile => 'ప్రొఫైల్ మార్చండి';
 
   @override
   String drawerAvailable(String amount) {
@@ -1037,7 +1037,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String hostsTalkHours(int hours) {
-    return '$hours h';
+    return '$hours గం.';
   }
 
   @override
@@ -1102,7 +1102,7 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get hostsToday => 'ఈ రోజు';
+  String get hostsToday => 'ఈరోజు';
 
   @override
   String get hostsOfflineNow => 'హోస్ట్ ఇప్పుడు ఆఫ్‌లైన్‌లో ఉన్నారు';
@@ -1131,7 +1131,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get hostsBack => 'వెనుకకు';
 
   @override
-  String get hostsFavorite => 'ఇష్టమైనవి';
+  String get hostsFavorite => 'ఇష్టమైనది';
 
   @override
   String get hostsMore => 'మరిన్ని ఆప్షన్‌లు';
@@ -1220,7 +1220,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get verifyMicOffBody => 'మీరు స్క్రిప్ట్ చదవడం మా బృందం వినడానికి సెట్టింగ్స్‌లో మైక్రోఫోన్ ఆన్ చేయండి.';
 
   @override
-  String get verifyVideoPromptDone => 'అయిపోయింది. మీ వీడియో చూడండి.';
+  String get verifyVideoPromptDone => 'అంతా పూర్తయింది. మీ వీడియో చూడండి.';
 
   @override
   String get verifyVideoPromptSending => 'మీ వీడియో పంపుతున్నాం…';
@@ -1247,7 +1247,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get verifyVideoDailyLimit => 'ఈ రోజు ప్రయత్నాలన్నీ అయిపోయాయి. రేపు మళ్లీ రండి.';
 
   @override
-  String get verifyVideoUploadPaused => 'అప్‌లోడ్ ఆగింది. మీ కనెక్షన్ చూడండి.';
+  String get verifyVideoUploadPaused => 'అప్‌లోడ్ ఆగింది. మీ కనెక్షన్ చెక్ చేయండి.';
 
   @override
   String get verifyVideoStart => 'ప్రారంభించండి';
@@ -1353,7 +1353,7 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get homeCategoryPopular => 'జనాదరణ పొందినవి';
+  String get homeCategoryPopular => 'పాపులర్';
 
   @override
   String get homeCategoryNew => 'కొత్తవి';
@@ -1535,7 +1535,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String tutorialAccept(String terms) {
-    return 'నేను $terms అంగీకరిస్తున్నాను';
+    return 'నేను $termsను అంగీకరిస్తున్నాను';
   }
 
   @override
@@ -1633,7 +1633,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String callRatingLabel(String rating, int count) {
-    return '$count సమీక్షల నుండి $rating రేటింగ్';
+    return '$count రివ్యూల ఆధారంగా $rating రేటింగ్';
   }
 
   @override
@@ -2007,12 +2007,12 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String callHistoryDurationMs(int minutes, String seconds) {
-    return '${minutes}m ${seconds}s';
+    return '$minutes ని $seconds సె';
   }
 
   @override
   String callHistoryDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours గం $minutes ని';
   }
 
   @override
@@ -2074,7 +2074,7 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get videoCallWeakTitle => 'మీ కనెక్షన్ బలహీనంగా ఉంది. ఆడియో మాత్రమేకి మారాలా?';
+  String get videoCallWeakTitle => 'మీ కనెక్షన్ బలహీనంగా ఉంది. కేవలం ఆడియోకి మారాలా?';
 
   @override
   String get videoCallSwitchAudio => 'ఆడియోకి మారండి';
@@ -2295,7 +2295,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get endedCommentPlaceholder => 'కామెంట్ జోడించండి (ఐచ్ఛికం)';
 
   @override
-  String get endedAddFriend => 'స్నేహితుడిగా జోడించండి';
+  String get endedAddFriend => 'ఫ్రెండ్‌గా జోడించండి';
 
   @override
   String get endedAddedFriend => 'స్నేహితుడిగా జోడించారు';
@@ -2565,7 +2565,7 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get txCharged => 'ఛార్జ్ చేసింది';
+  String get txCharged => 'ఛార్జ్ చేసినది';
 
   @override
   String get txChargeNote => 'ఛార్జ్ రిపోర్ట్ తర్వాత వస్తుంది.';
@@ -2794,7 +2794,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get blockedEmptyTitle => 'మీరు ఎవరినీ బ్లాక్ చేయలేదు.';
 
   @override
-  String get blockedEmptyBody => 'మీరు బ్లాక్ చేసేవారు ఇక్కడ కనిపిస్తారు.';
+  String get blockedEmptyBody => 'మీరు బ్లాక్ చేసినవారు ఇక్కడ కనిపిస్తారు.';
 
   @override
   String get blockedErrorTitle => 'ఈ జాబితాను లోడ్ చేయలేకపోయాం.';
@@ -2812,7 +2812,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get blockedRetry => 'మళ్లీ ప్రయత్నించండి';
 
   @override
-  String get blockedLoading => 'బ్లాక్ చేసిన యూజర్‌లు లోడ్ అవుతున్నారు';
+  String get blockedLoading => 'బ్లాక్ చేసిన యూజర్‌ల జాబితా లోడ్ అవుతోంది';
 
   @override
   String blockedConfirmTitle(String name) {
@@ -3217,7 +3217,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get helpYes => 'అవును';
 
   @override
-  String get helpNo => 'కాదు';
+  String get helpNo => 'లేదు';
 
   @override
   String get helpThanks => 'మీ అభిప్రాయానికి ధన్యవాదాలు';
@@ -3610,7 +3610,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get kycEventPanVerified => 'PAN ధృవీకరించబడింది';
 
   @override
-  String get kycEventBankCheck => 'బ్యాంక్ చెక్';
+  String get kycEventBankCheck => 'బ్యాంక్ ధృవీకరణ';
 
   @override
   String get kycEventApproved => 'ఆమోదించబడింది';
@@ -3703,7 +3703,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get withdrawYouReceive => 'మీకు వచ్చేది';
 
   @override
-  String get withdrawSentTo => 'పంపేది';
+  String get withdrawSentTo => 'పంపే ఖాతా';
 
   @override
   String withdrawDestUpi(String account) {
@@ -3781,7 +3781,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String reauthResendIn(String time) {
-    return '$time లో కోడ్ మళ్లీ పంపండి';
+    return '$time తర్వాత కోడ్ మళ్లీ పంపవచ్చు';
   }
 
   @override
@@ -3972,7 +3972,7 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get chatConvStatusSending => 'పంపుతోంది';
+  String get chatConvStatusSending => 'పంపబడుతోంది';
 
   @override
   String get chatConvStatusSent => 'పంపబడింది';
@@ -4010,7 +4010,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String chatConvPendingNote(String name) {
-    return 'మెసేజ్ పంపబడింది. $name కోసం వేచి ఉన్నాం.';
+    return 'మెసేజ్ పంపబడింది. $name స్పందన కోసం వేచి ఉన్నాం.';
   }
 
   @override
@@ -4075,7 +4075,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get chatConvBlockBody => 'ఆమె మీకు మెసేజ్ లేదా కాల్ చేయలేరు.';
 
   @override
-  String get chatConvBlockBodyHost => 'అతను మీకు మెసేజ్ లేదా కాల్ చేయలేరు.';
+  String get chatConvBlockBodyHost => 'అతను మీకు మెసేజ్ లేదా కాల్ చేయలేడు.';
 
   @override
   String get chatConvCancel => 'రద్దు చేయండి';
@@ -4140,7 +4140,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get settingsSectionHelp => 'సహాయం';
 
   @override
-  String get settingsSectionAbout => 'గురించి';
+  String get settingsSectionAbout => 'యాప్ గురించి';
 
   @override
   String get settingsEditProfile => 'ప్రొఫైల్ మార్చండి';
@@ -4524,7 +4524,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get reportReasonNudity => 'నగ్నత్వం లేదా అనుచితమైన కంటెంట్';
 
   @override
-  String get reportReasonHarassment => 'వేధింపులు లేదా దూషణ';
+  String get reportReasonHarassment => 'వేధింపు లేదా దూషణ';
 
   @override
   String get reportReasonUnderage => 'మైనర్ అని అనుమానం';
@@ -4928,7 +4928,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get leaderboardLoading => 'లీడర్‌బోర్డ్ లోడ్ అవుతోంది';
 
   @override
-  String get leaderboardEmptyTitle => 'ఈరోజు ఇంకా సంపాదనలు లేవు';
+  String get leaderboardEmptyTitle => 'ఈరోజు ఇంకా ఎవరూ సంపాదించలేదు';
 
   @override
   String get leaderboardEmptyBody => 'ఆన్‌లైన్‌కి వచ్చి బోర్డులో మొదటి స్థానంలో ఉండండి.';

@@ -48,7 +48,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String stepOf(int step, int total) {
-    return 'चरण $step / $total';
+    return '$total में से चरण $step';
   }
 
   @override
@@ -164,7 +164,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get genderContinue => 'आगे बढ़ें';
 
   @override
-  String get genderConfirmFemale => 'महिला की पुष्टि करें?';
+  String get genderConfirmFemale => 'महिला चुनने की पुष्टि करें?';
 
   @override
   String get genderConfirmMale => 'पुरुष की पुष्टि करें?';
@@ -480,7 +480,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get strikeCallLabel => 'कॉल का समय';
 
   @override
-  String get strikeExpiresLabel => 'खत्म होगी';
+  String get strikeExpiresLabel => 'खत्म होने की तारीख';
 
   @override
   String get strikeViolationInappropriateContent => 'अनुचित सामग्री';
@@ -578,7 +578,7 @@ class AppLocalizationsHi extends AppLocalizations {
     final intl.DateFormat timeDateFormat = intl.DateFormat('h:mm a', localeName);
     final String timeString = timeDateFormat.format(time);
 
-    return '$timeString तक वापस।';
+    return 'हम $timeString तक वापस आ जाएँगे।';
   }
 
   @override
@@ -660,7 +660,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get legalOpenInBrowser => 'ब्राउज़र में खोलें';
 
   @override
-  String get legalOfflineCached => 'आप ऑफ़लाइन हैं। सेव की गई कॉपी दिखा रहे हैं।';
+  String get legalOfflineCached => 'आप ऑफ़लाइन हैं। सेव की गई कॉपी दिखाई जा रही है।';
 
   @override
   String get legalLoadFailed => 'यह लोड नहीं हो पाया। फिर कोशिश करें।';
@@ -713,7 +713,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get profileNicknameHelper => 'अक्षर, अंक, स्पेस और अंडरस्कोर।';
 
   @override
-  String get profileNicknameRejected => 'कृपया अपने निकनेम में फ़ोन नंबर और गलत शब्द न डालें।';
+  String get profileNicknameRejected => 'कृपया अपने निकनेम में फ़ोन नंबर और अपशब्द न डालें।';
 
   @override
   String get profileDobLabel => 'जन्म तिथि';
@@ -1023,7 +1023,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String hostsTalkHours(int hours) {
-    return '$hours h';
+    return '$hours घं';
   }
 
   @override
@@ -1567,7 +1567,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String ringRate(int rate) {
-    return '$rate/मिनट, कॉल उठने से चार्ज होगा।';
+    return '$rate/मिनट, कॉल उठते ही चार्ज शुरू होगा।';
   }
 
   @override
@@ -1638,7 +1638,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get incomingAutoDeclined => 'अपने आप अस्वीकार हुई';
+  String get incomingAutoDeclined => 'अपने आप अस्वीकार हो गई';
 
   @override
   String get incomingMissedBody => 'आपसे यह कॉल छूट गई। अगर वे फिर से कॉल करेंगे, तो हम आपको बताएँगे।';
@@ -1672,7 +1672,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get moderationOwnCameraBody => 'आपके कैमरे को फ़्लैग किया गया है। कृपया देखें कि क्या दिख रहा है।';
 
   @override
-  String get moderationUnderstand => 'मैं समझ गया/गई';
+  String get moderationUnderstand => 'मैंने समझ लिया';
 
   @override
   String get moderationTerminatedTitle => 'नीति के उल्लंघन के कारण यह कॉल खत्म कर दी गई।';
@@ -1909,7 +1909,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callHistoryQuick30 => '30 दिन';
 
   @override
-  String get callHistoryFrom => 'से';
+  String get callHistoryFrom => 'कब से';
 
   @override
   String get callHistoryTo => 'तक';
@@ -1984,12 +1984,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String callHistoryDurationMs(int minutes, String seconds) {
-    return '${minutes}m ${seconds}s';
+    return '$minutes मि $seconds से';
   }
 
   @override
   String callHistoryDurationHm(int hours, int minutes) {
-    return '${hours}h ${minutes}m';
+    return '$hours घं $minutes मि';
   }
 
   @override
@@ -2057,7 +2057,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get videoCallSwitchAudio => 'ऑडियो पर जाएँ';
 
   @override
-  String get videoCallKeepVideo => 'वीडियो रखें';
+  String get videoCallKeepVideo => 'वीडियो चालू रखें';
 
   @override
   String videoCallFaceHiddenTitle(String name) {
@@ -2181,7 +2181,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get paymentBackToApp => 'ऐप पर वापस जाएँ';
 
   @override
-  String get paymentFailedTitle => 'वह भुगतान नहीं हो पाया।';
+  String get paymentFailedTitle => 'यह भुगतान नहीं हो पाया।';
 
   @override
   String get paymentReasonDeclined => 'आपके कार्ड या अकाउंट ने भुगतान अस्वीकार कर दिया।';
@@ -2361,7 +2361,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get storeOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get storeFailedTitle => 'हम कीमतें लोड नहीं कर पाए';
+  String get storeFailedTitle => 'हम कीमतें लोड नहीं कर पाए।';
 
   @override
   String get storeFailedBody => 'फिर से कोशिश करें।';
@@ -2544,7 +2544,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get txCharged => 'चार्ज किया गया';
 
   @override
-  String get txChargeNote => 'चार्ज की रिपोर्ट बाद में आती है।';
+  String get txChargeNote => 'चार्ज की शिकायत करने का विकल्प बाद में आएगा।';
 
   @override
   String txRowLabel(String title, String amount, String time) {
@@ -2578,7 +2578,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get lowBalanceFailed => 'वह भुगतान नहीं हो पाया। फिर से कोशिश करें।';
+  String get lowBalanceFailed => 'यह भुगतान नहीं हो पाया। फिर से कोशिश करें।';
 
   @override
   String get lowBalanceSeeAll => 'सभी बंडल देखें';
@@ -3008,7 +3008,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get notifPrefsFreqAll => 'सभी अलर्ट';
 
   @override
-  String get notifPrefsFreqDaily => 'दिन में ज़्यादा से ज़्यादा 1';
+  String get notifPrefsFreqDaily => 'दिन में अधिकतम 1';
 
   @override
   String get notifPrefsQuietSection => 'शांत समय';
@@ -3100,7 +3100,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get aboutLatest => 'आप नए वर्ज़न पर हैं';
+  String get aboutLatest => 'आप सबसे नए वर्ज़न पर हैं';
 
   @override
   String get aboutCheckFailed => 'अपडेट नहीं देख पाए। फिर से कोशिश करें।';
@@ -3296,7 +3296,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get hostWalletKycValueVerified => 'वेरिफ़ाइड';
 
   @override
-  String get hostWalletKycValuePending => 'बाकी';
+  String get hostWalletKycValuePending => 'जाँच जारी';
 
   @override
   String get hostWalletKycValueActionNeeded => 'कार्रवाई ज़रूरी';
@@ -3312,11 +3312,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String hostWalletMinimumNote(String amount) {
-    return 'कम से कम $amount डायमंड निकाल सकते हैं।';
+    return 'कम से कम $amount डायमंड निकालने होंगे।';
   }
 
   @override
-  String get hostWalletOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get hostWalletOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get hostWalletLoading => 'आपकी कमाई लोड हो रही है';
@@ -3325,7 +3325,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get hostWalletFailedTitle => 'हम आपकी कमाई लोड नहीं कर सके।';
 
   @override
-  String get hostWalletFailedBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get hostWalletFailedBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get hostWalletRetry => 'फिर से कोशिश करें';
@@ -3358,7 +3358,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get payoutSetupTitle => 'पेआउट तरीका';
 
   @override
-  String get payoutSetupQuestion => 'हम आपके पैसे कहां भेजें?';
+  String get payoutSetupQuestion => 'हम आपके पैसे कहाँ भेजें?';
 
   @override
   String get payoutSetupUpi => 'UPI';
@@ -3382,7 +3382,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get payoutSetupLocalWallet => 'लोकल वॉलेट';
 
   @override
-  String get payoutSetupLocalWalletDescription => 'Paytm, PhonePe और दूसरे';
+  String get payoutSetupLocalWalletDescription => 'Paytm, PhonePe और अन्य';
 
   @override
   String get payoutSetupContinue => 'आगे बढ़ें';
@@ -3443,7 +3443,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get payoutSetupPanError => '10 अक्षरों का सही PAN डालें, जैसे ABCDE1234F।';
 
   @override
-  String get payoutSetupNote => 'आपका विवरण एन्क्रिप्ट किया जाता है। हम जांचते हैं कि नाम आपके PAN से मेल खाता है।';
+  String get payoutSetupNote => 'आपकी जानकारी एन्क्रिप्ट की जाती है। हम जाँचते हैं कि नाम आपके PAN से मेल खाता हो।';
 
   @override
   String get payoutSetupSubmit => 'सबमिट करें';
@@ -3452,7 +3452,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get payoutSetupSaveFailed => 'हम आपका पेआउट तरीका सेव नहीं कर सके। फिर से कोशिश करें।';
 
   @override
-  String get payoutSetupOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get payoutSetupOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get payoutSetupLoading => 'आपका पेआउट तरीका लोड हो रहा है';
@@ -3461,7 +3461,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get payoutSetupFailedTitle => 'हम आपका पेआउट तरीका लोड नहीं कर सके।';
 
   @override
-  String get payoutSetupFailedBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get payoutSetupFailedBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get payoutSetupRetry => 'फिर से कोशिश करें';
@@ -3514,7 +3514,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycNotStartedBody => 'पहली निकासी से पहले हमें आपका PAN और पेआउट विवरण चाहिए।';
 
   @override
-  String get kycInReviewTitle => 'हम आपका विवरण जांच रहे हैं';
+  String get kycInReviewTitle => 'हम आपका विवरण जाँच रहे हैं';
 
   @override
   String get kycInReviewBody => 'इसमें आमतौर पर 24 घंटे से कम लगते हैं। हम आपको सूचित करेंगे।';
@@ -3529,7 +3529,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycManualTitle => 'हमारी टीम इसकी समीक्षा करेगी';
 
   @override
-  String get kycManualBody => 'ऑटोमैटिक जांच 3 बार विफल रही। 48 घंटे के अंदर कोई व्यक्ति आपके विवरण की समीक्षा करेगा।';
+  String get kycManualBody => 'ऑटोमैटिक जाँच 3 बार विफल रही। 48 घंटे के अंदर कोई व्यक्ति आपके विवरण की समीक्षा करेगा।';
 
   @override
   String get kycRejectedNameTitle => 'नाम मेल नहीं खाते';
@@ -3541,13 +3541,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycRejectedPanTitle => 'हम आपका PAN वेरिफ़ाई नहीं कर सके';
 
   @override
-  String get kycRejectedPanBody => 'PAN अमान्य या निष्क्रिय है। इसे जांचें और फिर से कोशिश करें।';
+  String get kycRejectedPanBody => 'PAN अमान्य या निष्क्रिय है। इसे जाँचें और फिर से कोशिश करें।';
 
   @override
-  String get kycRejectedBankTitle => 'हम आपका खाता जांच नहीं सके';
+  String get kycRejectedBankTitle => 'हम आपका खाता जाँच नहीं सके';
 
   @override
-  String get kycRejectedBankBody => 'आपके खाते में टेस्ट जमा विफल रहा। खाता नंबर और IFSC जांचें।';
+  String get kycRejectedBankBody => 'आपके खाते में टेस्ट जमा विफल रहा। खाता नंबर और IFSC जाँचें।';
 
   @override
   String get kycRejectedDocumentTitle => 'आपका दस्तावेज़ साफ़ नहीं था';
@@ -3583,7 +3583,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycEventPanVerified => 'PAN वेरिफ़ाइड';
 
   @override
-  String get kycEventBankCheck => 'बैंक जांच';
+  String get kycEventBankCheck => 'बैंक जाँच';
 
   @override
   String get kycEventApproved => 'मंज़ूर';
@@ -3613,7 +3613,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycDocumentUnavailable => 'हम कैमरा नहीं खोल सके। सेटिंग्स में कैमरा की अनुमति दें, फिर कोशिश करें।';
 
   @override
-  String get kycOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get kycOffline => 'आप ऑफ़लाइन हैं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get kycLoading => 'आपकी KYC स्थिति लोड हो रही है';
@@ -3622,7 +3622,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycFailedTitle => 'हम आपकी KYC स्थिति लोड नहीं कर सके।';
 
   @override
-  String get kycFailedBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get kycFailedBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get kycRetry => 'फिर से कोशिश करें';
@@ -3652,7 +3652,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String withdrawBelowMinimum(String amount) {
-    return 'कम से कम $amount डायमंड निकाल सकते हैं।';
+    return 'कम से कम $amount डायमंड निकालने होंगे।';
   }
 
   @override
@@ -3675,7 +3675,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get withdrawYouReceive => 'आपको मिलेगा';
 
   @override
-  String get withdrawSentTo => 'यहां भेजा जाएगा';
+  String get withdrawSentTo => 'यहाँ भेजा जाएगा';
 
   @override
   String withdrawDestUpi(String account) {
@@ -3688,10 +3688,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get withdrawArrival => 'पेआउट आमतौर पर 3 से 5 कामकाजी दिनों में पहुंचता है।';
+  String get withdrawArrival => 'पेआउट आमतौर पर 3 से 5 कामकाजी दिनों में पहुँचता है।';
 
   @override
-  String get withdrawConfirm => 'निकासी कन्फ़र्म करें';
+  String get withdrawConfirm => 'निकासी की पुष्टि करें';
 
   @override
   String get withdrawQuoteFailed => 'अनुमान नहीं मिल सका।';
@@ -3700,7 +3700,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get withdrawTryAgain => 'फिर से कोशिश करें';
 
   @override
-  String get withdrawCheckingQuote => 'अनुमान लिया जा रहा है';
+  String get withdrawCheckingQuote => 'अनुमान निकाला जा रहा है';
 
   @override
   String get withdrawBlockedTitle => 'पैसे निकालने के लिए KYC पूरा करें';
@@ -3709,17 +3709,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get withdrawBlockedBody => 'आपकी पहचान और पेआउट विवरण वेरिफ़ाई होने के बाद निकासी शुरू होती है।';
 
   @override
-  String get withdrawGoToKyc => 'KYC स्थिति पर जाएं';
+  String get withdrawGoToKyc => 'KYC स्थिति पर जाएँ';
 
   @override
-  String get withdrawBackToWallet => 'वॉलेट पर वापस जाएं';
+  String get withdrawBackToWallet => 'वॉलेट पर वापस जाएँ';
 
   @override
   String get withdrawRequestedTitle => 'निकासी का अनुरोध भेजा गया';
 
   @override
   String withdrawRequestedBody(String amount, String destination) {
-    return 'हम $amount $destination पर भेजेंगे। यह आमतौर पर 3 से 5 कामकाजी दिनों में पहुंचता है।';
+    return 'हम $amount $destination पर भेजेंगे। यह आमतौर पर 3 से 5 कामकाजी दिनों में पहुँचता है।';
   }
 
   @override
@@ -3732,7 +3732,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get withdrawErrorTitle => 'कैश आउट लोड नहीं हो सका';
 
   @override
-  String get withdrawErrorBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get withdrawErrorBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get withdrawOffline => 'आप ऑफ़लाइन हैं। कैश आउट का अनुरोध करने के लिए कनेक्ट करें।';
@@ -3760,7 +3760,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reauthResend => 'कोड फिर भेजें';
 
   @override
-  String get reauthConfirm => 'कन्फ़र्म करें';
+  String get reauthConfirm => 'पुष्टि करें';
 
   @override
   String get reauthClose => 'बंद करें';
@@ -3780,13 +3780,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reauthWrongNoCount => 'यह कोड गलत है। फिर से कोशिश करें।';
 
   @override
-  String get reauthExpired => 'इस कोड की समय-सीमा खत्म हो गई है। नया कोड मांगें।';
+  String get reauthExpired => 'इस कोड की समय-सीमा खत्म हो गई है। नया कोड माँगें।';
 
   @override
   String get reauthLocked => 'बहुत ज़्यादा कोशिशें। बाद में फिर कोशिश करें।';
 
   @override
-  String get reauthNetwork => 'Frndu से कनेक्ट नहीं हो सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get reauthNetwork => 'Frndu से कनेक्ट नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get reauthFailed => 'कुछ गलत हो गया। फिर से कोशिश करें।';
@@ -3801,10 +3801,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reauthTryAgain => 'फिर से कोशिश करें';
 
   @override
-  String get reauthBiometricTitle => 'फ़िंगरप्रिंट से कन्फ़र्म करें';
+  String get reauthBiometricTitle => 'फ़िंगरप्रिंट से पुष्टि करें';
 
   @override
-  String get reauthBiometricLabel => 'फ़िंगरप्रिंट सेंसर को छुएं';
+  String get reauthBiometricLabel => 'फ़िंगरप्रिंट सेंसर को छुएँ';
 
   @override
   String get reauthUseCode => 'इसके बजाय कोड इस्तेमाल करें';
@@ -3838,13 +3838,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get wdHistoryEmptyTitle => 'अभी तक कोई निकासी नहीं।';
 
   @override
-  String get wdHistoryEmptyBody => 'आपके कैश आउट अनुरोध यहां दिखेंगे।';
+  String get wdHistoryEmptyBody => 'आपके कैश आउट अनुरोध यहाँ दिखेंगे।';
 
   @override
   String get wdHistoryErrorTitle => 'निकासी लोड नहीं हो सकी';
 
   @override
-  String get wdHistoryErrorBody => 'अपना कनेक्शन जांचें और फिर से कोशिश करें।';
+  String get wdHistoryErrorBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get wdHistoryOfflineTitle => 'आप ऑफ़लाइन हैं';
@@ -3877,7 +3877,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get wdHistoryPayout => 'पेआउट';
 
   @override
-  String get wdHistorySentTo => 'यहां भेजा गया';
+  String get wdHistorySentTo => 'यहाँ भेजा गया';
 
   @override
   String get wdHistoryReference => 'रेफ़रेंस ID';
@@ -3927,7 +3927,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get chatConvHostNotAccepting => 'यह होस्ट अभी मैसेज नहीं ले रही हैं';
+  String get chatConvHostNotAccepting => 'यह होस्ट अभी मैसेज नहीं ले रहे हैं';
 
   @override
   String get chatConvOffline => 'आप ऑफ़लाइन हैं। दोबारा कनेक्ट होने पर मैसेज भेज दिए जाएँगे।';
@@ -4203,7 +4203,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get editProfileDobLocked => 'जन्म तारीख बदली नहीं जा सकती';
 
   @override
-  String get editProfileGenderLocked => 'जेंडर बदला नहीं जा सकता';
+  String get editProfileGenderLocked => 'लिंग बदला नहीं जा सकता';
 
   @override
   String get editProfileSave => 'सेव करें';
@@ -4369,12 +4369,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String chatListUnread(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count अनपढ़े मैसेज',
-      one: '1 अनपढ़ा मैसेज',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count अपठित मैसेज', one: '1 अपठित मैसेज');
     return '$_temp0';
   }
 
@@ -4494,7 +4489,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reportPrivacy => 'आपकी रिपोर्ट निजी है। उन्हें पता नहीं चलेगा कि यह आपने की है।';
 
   @override
-  String get reportReasonNudity => 'नग्नता या अनुचित कंटेंट';
+  String get reportReasonNudity => 'नग्नता या अनुचित सामग्री';
 
   @override
   String get reportReasonHarassment => 'उत्पीड़न या दुर्व्यवहार';
@@ -4598,7 +4593,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatConvUnmuted => 'नोटिफ़िकेशन चालू';
 
   @override
-  String get kycDocumentRetake => 'वह फ़ोटो नहीं चल पाई। अच्छी रोशनी में, पूरा कार्ड दिखाते हुए फिर से फ़ोटो लें।';
+  String get kycDocumentRetake => 'यह फ़ोटो स्वीकार नहीं हुई। अच्छी रोशनी में, पूरा कार्ड दिखाते हुए फिर से फ़ोटो लें।';
 
   @override
   String get videoRequest => 'वीडियो का अनुरोध करें';
@@ -4620,7 +4615,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String videoAskBilling(String name) {
-    return '$name के स्वीकार करने तक आप वॉइस दर देंगे।';
+    return '$name के स्वीकार करने तक आप वॉइस कॉल की दर से भुगतान करेंगे।';
   }
 
   @override
@@ -4780,7 +4775,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get spinEyebrow => 'घुमाएं और जीतें';
+  String get spinEyebrow => 'घुमाएँ और जीतें';
 
   @override
   String get spinTitle => 'रिचार्ज पर छूट';
@@ -4792,11 +4787,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String spinWheelSemantics(String prizes) {
-    return 'इनाम का पहिया: $prizes। घुमाएं';
+    return 'इनाम का पहिया: $prizes। घुमाएँ';
   }
 
   @override
-  String get spinButton => 'घुमाएं';
+  String get spinButton => 'घुमाएँ';
 
   @override
   String get spinSpinning => 'घूम रहा है…';
@@ -4813,7 +4808,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get spinNoneLeft => 'आज कोई स्पिन बाकी नहीं। कल फिर आएं।';
+  String get spinNoneLeft => 'आज कोई स्पिन बाकी नहीं। कल फिर आएँ।';
 
   @override
   String get spinFailed => 'स्पिन नहीं हो पाया। कनेक्शन देखें और फिर कोशिश करें।';
@@ -4882,11 +4877,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String leaderboardNudge(String diamonds, int rank) {
-    return '#$rank तक पहुँचने के लिए $diamonds और कमाएं';
+    return '#$rank तक पहुँचने के लिए $diamonds और कमाएँ';
   }
 
   @override
-  String get leaderboardUnranked => 'बोर्ड में आने के लिए आज डायमंड कमाएं।';
+  String get leaderboardUnranked => 'बोर्ड में आने के लिए आज डायमंड कमाएँ।';
 
   @override
   String leaderboardYouSemantics(int rank, String diamonds) {
@@ -4905,13 +4900,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get leaderboardEmptyTitle => 'आज अभी तक कोई कमाई नहीं';
 
   @override
-  String get leaderboardEmptyBody => 'ऑनलाइन जाएं और बोर्ड पर पहले बनें।';
+  String get leaderboardEmptyBody => 'ऑनलाइन जाएँ और बोर्ड पर सबसे पहले आएँ।';
 
   @override
   String get leaderboardErrorTitle => 'लीडरबोर्ड लोड नहीं हो पाया';
 
   @override
-  String get leaderboardErrorBody => 'अपना कनेक्शन देखें और फिर कोशिश करें।';
+  String get leaderboardErrorBody => 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get leaderboardRetry => 'फिर कोशिश करें';
