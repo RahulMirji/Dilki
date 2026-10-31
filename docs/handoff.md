@@ -1,7 +1,8 @@
 # Handoff: Frndu Flutter app, UI Phases 1 to 4
 
-Written 29 Oct 2026 for Rahul, who takes the project over from here. It covers what the UI build delivered,
-what is open, and how to work on it. Read sections 1 and 2 first, then review PR #13.
+Written 29 Oct 2026 for Rahul, who takes the project over from here, and updated 1 Nov 2026 after the app
+languages work. It covers what the UI build delivered, what is open, and how to work on it. Read sections 1
+and 2 first, then review PR #13. The language work has its own detailed handoff in `docs/handoff_languages.md`.
 
 | | |
 |---|---|
@@ -11,7 +12,7 @@ what is open, and how to work on it. Read sections 1 and 2 first, then review PR
 | Design set | `docs/design_tasks/frndu-design/design` (512 SVG frames, generator in `_gen/`, click-through map `_gen/flow.js`). A nested clone, never committed |
 | Architecture | `docs/architecture.md` (backend, API, WebSocket protocol §7.4) |
 
-Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.
+Never commit `docs/design_tasks/`, `.DS_Store` or `apps/mobile/assets/logo/LOGO3.png`. No force pushes.
 
 ## 1. Where things stand
 
@@ -27,6 +28,11 @@ Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.
   `flutter analyze` clean, 1,270 tests pass with `PARITY_REQUIRED=1` (all 511 built frames compared, none
   skipped; the worst Phase 4 frame is still 34.1 Requested at 0.90 %), mock smoke 429 of 429, content gate and
   token audit clean.
+- **Since the review fixes (30 Oct to 1 Nov)** the PR branch `feat/ui-phase-4-chat-safety-payouts-account`
+  gained six commits: 08 reads a script, layouts that follow the real screen size, the Explore offer popup and
+  spin & win, the host leaderboard tab, and the app languages (section 9). The language commits and this
+  handoff update are **local only**; push them with `git push origin feat/ui-phase-4-chat-safety-payouts-account`.
+- Checks on 1 Nov: `flutter analyze` clean, 1,349 tests pass, mock smoke 463 of 463, content gate clean.
 - Android runs on the emulator against the mock. **iOS has never been built** (no Xcode on the build Mac).
 
 ## 2. Your next steps, in order
@@ -40,7 +46,9 @@ Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.
 3. Take the open questions of section 5 to backend, product and Legal. When a contract changes, change the
    repository in `lib/features/<area>/**/data/`, its mock in `tool/mock_api/modules/<area>.mjs` and `.md`,
    and run `test/unit/mock_contract_test.dart`.
-4. Then the work after the UI phases (section 6): the real backend URL, push, iOS, Hindi, CI.
+4. Then the work after the UI phases (section 6): the real backend URL, push, iOS, CI. When the backend is
+   built, it must honor `Accept-Language` for the fields the mock now localizes (section 9).
+5. Before release, have native speakers review the Kannada, Tamil and Telugu strings (section 9).
 
 ## 3. What each phase delivered
 
@@ -64,7 +72,9 @@ Phase 4 also deleted the `NotBuiltYet` debug stub: every design ID now has a scr
   the splash.
 - **No data in `lib/`.** Every name, number, list, URL and photo comes from the API. A required JSON field
   that is missing is a `ContractFailure` and the screen shows its error state; never a default, never `??`
-  with a literal. Copy lives in `lib/l10n/app_en.arb` (Hindi in `app_hi.arb`). `dart run tool/content_gate.dart` enforces this.
+  with a literal. Copy lives in `lib/l10n/app_en.arb`, translated in `app_hi.arb`, `app_kn.arb`, `app_ta.arb` and
+  `app_te.arb`. A new key must go into all five files (`test/unit/language_test.dart` fails otherwise).
+  `dart run tool/content_gate.dart` enforces the no-literals rule.
 - **Pixel parity with the SVG frames.** Each frame has a golden test: at most 1.0 % of pixels may differ by
   more than 24/255. Masks are only for the OS bars, a drawn keyboard, API content, or a screen drawn behind a
   sheet, each with a comment. Details in `test/parity/README.md`.
@@ -158,7 +168,6 @@ Every contract below is a draft in `tool/mock_api/modules/<area>.md`. The ones t
   have the states and interfaces (`CallMedia`, payment result, `FacePresence`); the SDKs are not wired.
 - **iOS**: bundle ID is still the scaffold default `app.frndu.frnduMobile` (should be `app.frndu.mobile`);
   flavors and Podfile permission flags are needed once Xcode is available.
-- **Hindi**: most strings fall back to English; Phase 4 added none because its designs are English only.
 - **CI**: the repo has no workflow. The checks of section 7 are run by hand.
 - **Chat socket**: it stays open while the app is in the background (`architecture.md` §5.3 says to close it
   about 30 s after), and the app never sends `chat.typing`. 28's queue of messages sent offline lives in
@@ -200,6 +209,8 @@ On a clean checkout `flutter test` skips all 512 parity tests (`~512` in the cou
 Set a scenario: `curl -X PUT http://127.0.0.1:8080/__mock/state -d '{"payout_kyc":"rejected_document"}'`;
 reset: `curl -X POST http://127.0.0.1:8080/__mock/reset`. Each module's `.md` says which scenario shows which frame.
 To skip onboarding set `{"user_kind":"returning_user"}` (or `returning_host` with `"session":"host"`) before signing in.
+To see another language, switch it in Settings (40, Language) or from the splash pill; the mock answers in the
+same language through `Accept-Language`.
 Explore's hosts are `HST-1` to `HST-12` (photos from `test/fixtures/home`); Quick Match and the host's Call button
 ring 17 and reach the call screens, but the calls mock always names the other person "Priya".
 
@@ -220,3 +231,23 @@ ring 17 and reach the call screens, but the calls mock always names the other pe
   error banner, spins while it retries, and reloads on pull-down. The audit also found `hosts_repository.dart`
   calling `/v1/hosts` on a base URL that already ends in `/v1`. Run the emulator against the mock before
   calling a phase done; the golden tests never touch the network.
+
+## 9. App languages (31 Oct to 1 Nov)
+
+The user can switch the app between Hindi, English, Kannada, Tamil and Telugu. The details, file by file, are
+in `docs/handoff_languages.md`. In short:
+
+- **One source of truth.** `LocaleController` (`localeControllerProvider` in `lib/core/app_providers.dart`)
+  drives `MaterialApp.router(locale:)`, the `Accept-Language` header, the legal and help language, and the
+  default verification script. The choice is saved under `frndu.locale` and read in `main()`. The 01.1 sheet
+  (from 01, 40 and 00.1) lists `kLanguageOrder = [hi, en, kn, ta, te]`.
+- **Strings.** All 1,458 keys are translated in every language; Hindi went from 95 keys to the full set. The
+  translations were written by AI and then reviewed by AI per language; a human review is still needed.
+- **Fonts.** Noto Sans Kannada, Tamil and Telugu (400 to 700) are bundled; `AppFonts.fontFamilyFor(text)`
+  picks the font by script.
+- **Server text.** The mock localizes what the app shows verbatim: host languages and states, banners, help,
+  legal, notices, safety helplines, the host tutorial and some error messages
+  (`appLanguage(req)` and `localized(req, {...})` in `tool/mock_api/server.mjs`). The home feed, host
+  dashboard, host profile and chat notices reload when the language changes.
+- **Design frames.** Only 11 B-Rejected-Hindi exists as a non-English frame, so its Hindi title keeps the
+  frame's wording. No Kannada, Tamil or Telugu frames exist.
