@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/network/json.dart';
 import 'package:frndu_mobile/features/home/data/feed_repository.dart';
 import 'package:frndu_mobile/features/home/home_controller.dart';
 import 'package:frndu_mobile/features/home/home_view.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:frndu_mobile/shared/widgets/hosts/host_list_card.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
 
 /// A feed that answers from fields the test sets: [failure] makes every call throw.
@@ -50,16 +52,23 @@ const _summary = HomeSummary(
   verificationPending: false,
 );
 
-FeedHost _host(String id) => FeedHost(
+FeedHost _host(
+  String id, {
+  HostPresence presence = HostPresence.online,
+  int? voiceRate = 40,
+  int? videoRate = 80,
+  String? state = 'Karnataka',
+}) => FeedHost(
   id: id,
   name: 'Host $id',
   photoUrl: null,
-  presence: HostPresence.online,
+  presence: presence,
   countryCode: 'IN',
+  state: state,
   languages: const ['Hindi'],
   rating: 4.8,
-  voiceRate: 40,
-  videoRate: 80,
+  voiceRate: voiceRate,
+  videoRate: videoRate,
 );
 
 HostsPage _page(List<String> ids, String? next, {List<String> featured = const []}) =>
@@ -135,6 +144,122 @@ void main() {
       await ctrl.loadMore();
       expect((_state(c) as HomeLoaded).hosts, hasLength(3));
     });
+
+    test('the one list puts featured first, then the pages, each host once', () async {
+      final feed = _FakeFeed()
+        ..pages = [
+          _page(['HST-1', 'HST-2'], null, featured: ['HST-0', 'HST-1']),
+        ];
+      final c = _container(feed);
+      await pumpEventQueue();
+      expect((_state(c) as HomeLoaded).listed.map((h) => h.id), ['HST-0', 'HST-1', 'HST-2']);
+    });
+  });
+
+  group('FeedHost state', () {
+    Json wire([Map<String, Object?> extra = const {}]) => Json({
+      'id': 'HST-1',
+      'name': 'Priya',
+      'photo_url': null,
+      'presence': 'ONLINE',
+      'country': 'IN',
+      'languages': ['Hindi'],
+      'rating': 4.8,
+      'voice_rate': 40,
+      'video_rate': 80,
+      ...extra,
+    });
+
+    test('reads the Indian state; absent or null is null', () {
+      expect(FeedHost.fromJson(wire({'state': 'Karnataka'})).state, 'Karnataka');
+      expect(FeedHost.fromJson(wire()).state, isNull);
+      expect(FeedHost.fromJson(wire({'state': null})).state, isNull);
+      expect(FeedHost.fromJson(wire({'state': 'Kerala'})).withPresence(HostPresence.busy).state, 'Kerala');
+    });
+
+    test('a state that is not a string is a contract failure', () {
+      expect(() => FeedHost.fromJson(wire({'state': 7})), throwsA(isA<ContractFailure>()));
+    });
+  });
+
+  group('HomeView host list', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+
+    Future<List<String>> pump(WidgetTester tester, List<FeedHost> hosts) async {
+      tester.view
+        ..physicalSize = const Size(390 * 3, 844 * 3)
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final taps = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('en'), Locale('hi')],
+          localizationsDelegates: appLocalizationsDelegates,
+          home: Scaffold(
+            body: HomeView(
+              initial: 'A',
+              avatar: null,
+              balance: '1,250',
+              feed: HomeFeedUi(banners: const [], hosts: hosts),
+              notice: null,
+              filterCount: 0,
+              image: (_) => null,
+              onAvatar: () {},
+              onBalance: () {},
+              onSearch: () {},
+              onFilters: () {},
+              onBanner: (_) {},
+              onHost: (h) => taps.add('host ${h.id}'),
+              onCall: (h, kind) => taps.add('${kind.wire} ${h.id}'),
+              onMessage: (h) => taps.add('message ${h.id}'),
+              onQuickMatch: () {},
+              onRefresh: () async {},
+              onNearEnd: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return taps;
+    }
+
+    testWidgets('one full-width card per host with the state, the rating and no category chips', (tester) async {
+      await pump(tester, [_host('HST-1'), _host('HST-2', state: null)]);
+      expect(find.byType(HostListCard), findsNWidgets(2));
+      expect(tester.getSize(find.byType(HostListCard).first), const Size(342, 360));
+      expect(find.text('Karnataka'), findsOneWidget, reason: 'a host without a state shows none');
+      expect(find.text('Hindi'), findsNWidgets(2), reason: 'each language is a chip');
+      expect(find.text('4.8'), findsNWidgets(2));
+      expect(find.text(en.homeCardRate(40)), findsNWidgets(2));
+      expect(find.text(en.homeCardRate(80)), findsNWidgets(2));
+      expect(find.text(en.homeCategoryPopular), findsNothing);
+      expect(find.text(en.homeAllHosts), findsOneWidget);
+    });
+
+    testWidgets('the card opens 16; voice, video and message call back with the host', (tester) async {
+      final taps = await pump(tester, [_host('HST-1')]);
+      await tester.tap(find.text('Host HST-1'));
+      await tester.tap(find.bySemanticsLabel(en.homeCardVoiceCall('Host HST-1')));
+      await tester.tap(find.bySemanticsLabel(en.homeCardVideoCall('Host HST-1')));
+      await tester.tap(find.bySemanticsLabel(en.homeCardMessage('Host HST-1')));
+      expect(taps, ['host HST-1', 'voice HST-1', 'video HST-1', 'message HST-1']);
+    });
+
+    testWidgets('a mode that is off, or a host who is not online, cannot be called; message still works', (
+      tester,
+    ) async {
+      final taps = await pump(tester, [_host('HST-1', videoRate: null), _host('HST-2', presence: HostPresence.busy)]);
+      await tester.tap(find.bySemanticsLabel(en.homeCardVideoCall('Host HST-1')));
+      await tester.tap(find.bySemanticsLabel(en.homeCardVoiceCall('Host HST-2')));
+      await tester.tap(find.bySemanticsLabel(en.homeCardVideoCall('Host HST-2')));
+      // The message button now ends the call row, below the first screenful.
+      await tester.ensureVisible(find.bySemanticsLabel(en.homeCardMessage('Host HST-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(en.homeCardMessage('Host HST-2')));
+      expect(taps, ['message HST-2']);
+      expect(find.text(en.homeCardVideo), findsOneWidget, reason: 'no video rate: the word, no rate');
+    });
   });
 
   group('HomeView after a failed load', () {
@@ -165,8 +290,9 @@ void main() {
               onSearch: () {},
               onFilters: () {},
               onBanner: (_) {},
-              onCategory: (_) {},
               onHost: (_) {},
+              onCall: (_, _) {},
+              onMessage: (_) {},
               onQuickMatch: () {},
               onRefresh: () async => refreshes.add(refreshes.length),
               onNearEnd: () {},

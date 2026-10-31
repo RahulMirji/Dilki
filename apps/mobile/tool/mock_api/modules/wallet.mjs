@@ -25,6 +25,33 @@ export const scenarios = {
       server_error: '500 SERVER_ERROR (30 Prices-Failed)',
     },
   },
+  wallet_offer: {
+    endpoint: 'GET /v1/wallet/offer',
+    default: 'first_recharge',
+    values: {
+      first_recharge: '200, FIRST_RECHARGE: 1200 diamonds for 299 (was 499), ends 24 h after the first read (13 offer popup)',
+      promo: '200, PROMO: 3000 diamonds + 600 bonus for 699 (was 999), ends 6 h after the first read',
+      no_countdown: '200, PROMO like promo with no expires_at (the popup shows no countdown)',
+      none: '200 {"offer": null}: subscribed user, no promotion (no popup)',
+      expired: '200 with an expires_at in the past (no popup)',
+      contract_error: '200 with an offer that has no price (no popup)',
+      slow: 'Waits 3 s, then answers like first_recharge',
+      drop: 'Closes the connection without a response (no popup)',
+      server_error: '500 SERVER_ERROR (no popup)',
+    },
+  },
+  wallet_spin: {
+    endpoint: 'GET /v1/wallet/spin, POST /v1/wallet/spin',
+    default: 'ok',
+    values: {
+      ok: 'The wheel 10/20/30/40/50/90% with 3 spins a day; a spin picks a random segment (low ones more often)',
+      win_90: 'Like ok, every spin wins 90%',
+      used: 'No spins left: the wheel says 0, POST answers 409 SPIN_USED',
+      slow: 'Waits 3 s, then answers like ok',
+      drop: 'Closes the connection without a response',
+      server_error: '500 SERVER_ERROR',
+    },
+  },
   wallet_transactions: {
     endpoint: 'GET /v1/wallet/transactions, GET /v1/wallet/transactions/:id, POST /v1/wallet/receipts/export',
     default: 'list',
@@ -85,6 +112,92 @@ async function getStore(ctx) {
   const bundles = structuredClone(context === 'in_call' ? MICRO : BUNDLES);
   if (scenario === 'contract_error') delete bundles[1].price;
   return lib.json(200, { balance: BALANCE[scenario] ?? 1250, bundles });
+}
+
+// ------------------------------------------------------------------ offer
+
+// The countdown runs from the first read after a reset, so it ticks down across app launches.
+let offerStartedAt = null;
+export function reset() {
+  offerStartedAt = null;
+  spinsUsed = 0;
+  spinReplays.clear();
+}
+
+const HOUR = 3600 * 1000;
+const OFFERS = {
+  first_recharge: { id: 'OFF-FIRST', kind: 'FIRST_RECHARGE', bundle_id: 'B1200', diamonds: 1200, price: INR(299), original_price: INR(499), hours: 24 },
+  promo: { id: 'OFF-DIWALI', kind: 'PROMO', bundle_id: 'B3000', diamonds: 3000, bonus_diamonds: 600, price: INR(699), original_price: INR(999), hours: 6 },
+};
+
+/** GET /v1/wallet/offer (Bearer auth): the offer of the Explore popup, or null. */
+async function getOffer(ctx) {
+  await ready();
+  const scenario = ctx.app.store.get().wallet_offer;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Something went wrong.');
+  if (scenario === 'none') return lib.json(200, { offer: null });
+  offerStartedAt ??= Date.now();
+  const { hours, ...base } = structuredClone(scenario === 'promo' || scenario === 'no_countdown' ? OFFERS.promo : OFFERS.first_recharge);
+  const offer = { ...base, expires_at: new Date(offerStartedAt + hours * HOUR).toISOString() };
+  if (scenario === 'no_countdown') delete offer.expires_at;
+  if (scenario === 'expired') offer.expires_at = new Date(Date.now() - 60 * 1000).toISOString();
+  if (scenario === 'contract_error') delete offer.price;
+  return lib.json(200, { offer });
+}
+
+// ------------------------------------------------------------------ spin
+
+const SEGMENTS = [10, 20, 30, 40, 50, 90];
+// How often each segment wins: the big discounts are rare.
+const WEIGHTS = [34, 26, 18, 12, 8, 2];
+const SPINS_A_DAY = 3;
+let spinsUsed = 0;
+// Idempotency-Key -> the prize it already won.
+const spinReplays = new Map();
+
+async function spinScenario(ctx) {
+  await ready();
+  const scenario = ctx.app.store.get().wallet_spin;
+  await lib.applyTransportScenario(ctx, scenario);
+  if (!lib.bearerToken(ctx.req)) throw lib.errors.unauthenticated();
+  if (scenario === 'server_error') throw new lib.ApiError(500, 'SERVER_ERROR', 'Something went wrong.');
+  return scenario;
+}
+
+const spinsLeft = (scenario) => (scenario === 'used' ? 0 : Math.max(0, SPINS_A_DAY - spinsUsed));
+
+/** GET /v1/wallet/spin (Bearer auth): the wheel and today's spins left. */
+async function getSpin(ctx) {
+  const scenario = await spinScenario(ctx);
+  return lib.json(200, { wheel: { segments: SEGMENTS, spins_left: spinsLeft(scenario) } });
+}
+
+function pick() {
+  let roll = Math.random() * WEIGHTS.reduce((a, b) => a + b, 0);
+  for (const [i, w] of WEIGHTS.entries()) {
+    roll -= w;
+    if (roll < 0) return SEGMENTS[i];
+  }
+  return SEGMENTS[0];
+}
+
+/** POST /v1/wallet/spin (Bearer auth, Idempotency-Key): spends a spin, answers the prize. */
+async function postSpin(ctx) {
+  const scenario = await spinScenario(ctx);
+  const key = ctx.req.headers['idempotency-key'];
+  if (key && spinReplays.has(key)) return lib.json(200, { prize: spinReplays.get(key) });
+  if (spinsLeft(scenario) === 0) throw new lib.ApiError(409, 'SPIN_USED', 'No spins left today.');
+  spinsUsed += 1;
+  const prize = {
+    id: `SPN-${spinsUsed}`,
+    discount_percent: scenario === 'win_90' ? 90 : pick(),
+    expires_at: new Date(Date.now() + 48 * HOUR).toISOString(),
+    spins_left: spinsLeft(scenario),
+  };
+  if (key) spinReplays.set(key, prize);
+  return lib.json(200, { prize });
 }
 
 // ------------------------------------------------------------------ transactions
@@ -205,6 +318,9 @@ async function getOrder(ctx) {
 
 export const routes = [
   { method: 'GET', path: '/v1/wallet/store', keys: ['wallet_store'], handler: getStore },
+  { method: 'GET', path: '/v1/wallet/offer', keys: ['wallet_offer'], handler: getOffer },
+  { method: 'GET', path: '/v1/wallet/spin', keys: ['wallet_spin'], handler: getSpin },
+  { method: 'POST', path: '/v1/wallet/spin', keys: ['wallet_spin'], handler: postSpin },
   { method: 'GET', path: '/v1/wallet/transactions', keys: ['wallet_transactions'], handler: listTransactions },
   { method: 'GET', path: '/v1/wallet/transactions/:id', keys: ['wallet_transactions'], handler: getTransaction },
   { method: 'POST', path: '/v1/wallet/receipts/export', keys: ['wallet_transactions'], handler: exportReceipts },
@@ -334,6 +450,50 @@ export async function smoke(t) {
   await t.check('wallet_order=server_error -> 500 SERVER_ERROR', async () => {
     await t.setState({ wallet_order: 'server_error' });
     t.assertError(await t.call('GET', path, auth), 500, 'SERVER_ERROR');
+  });
+  await t.check('wallet_offer: first_recharge, promo, no_countdown, none, expired, contract_error, server_error', async () => {
+    await t.resetMock();
+    const first = (await t.call('GET', '/v1/wallet/offer', auth)).json.offer;
+    assert.deepEqual([first.kind, first.diamonds, first.price.amount_minor, first.original_price.amount_minor], ['FIRST_RECHARGE', 1200, 29900, 49900]);
+    assert.ok(Date.parse(first.expires_at) > Date.now() + 23 * HOUR);
+    await t.setState({ wallet_offer: 'promo' });
+    const promo = (await t.call('GET', '/v1/wallet/offer', auth)).json.offer;
+    assert.deepEqual([promo.kind, promo.bonus_diamonds], ['PROMO', 600]);
+    await t.setState({ wallet_offer: 'no_countdown' });
+    assert.equal((await t.call('GET', '/v1/wallet/offer', auth)).json.offer.expires_at, undefined);
+    await t.setState({ wallet_offer: 'none' });
+    assert.equal((await t.call('GET', '/v1/wallet/offer', auth)).json.offer, null);
+    await t.setState({ wallet_offer: 'expired' });
+    assert.ok(Date.parse((await t.call('GET', '/v1/wallet/offer', auth)).json.offer.expires_at) < Date.now());
+    await t.setState({ wallet_offer: 'contract_error' });
+    assert.equal((await t.call('GET', '/v1/wallet/offer', auth)).json.offer.price, undefined);
+    t.assertError(await t.call('GET', '/v1/wallet/offer', {}), 401, 'AUTH_UNAUTHENTICATED');
+    await t.setState({ wallet_offer: 'server_error' });
+    t.assertError(await t.call('GET', '/v1/wallet/offer', auth), 500, 'SERVER_ERROR');
+  });
+  await t.check('wallet_spin: the wheel, three spins, replay by Idempotency-Key, then SPIN_USED', async () => {
+    await t.resetMock();
+    const wheel = (await t.call('GET', '/v1/wallet/spin', auth)).json.wheel;
+    assert.deepEqual(wheel, { segments: SEGMENTS, spins_left: 3 });
+    const first = await t.call('POST', '/v1/wallet/spin', { ...auth, headers: { 'Idempotency-Key': 'spin-a' } });
+    assert.equal(first.status, 200, first.text);
+    assert.ok(SEGMENTS.includes(first.json.prize.discount_percent));
+    assert.equal(first.json.prize.spins_left, 2);
+    const again = await t.call('POST', '/v1/wallet/spin', { ...auth, headers: { 'Idempotency-Key': 'spin-a' } });
+    assert.deepEqual(again.json.prize, first.json.prize);
+    await t.call('POST', '/v1/wallet/spin', auth);
+    assert.equal((await t.call('POST', '/v1/wallet/spin', auth)).json.prize.spins_left, 0);
+    t.assertError(await t.call('POST', '/v1/wallet/spin', auth), 409, 'SPIN_USED');
+  });
+  await t.check('wallet_spin: win_90, used, server_error', async () => {
+    await t.resetMock();
+    await t.setState({ wallet_spin: 'win_90' });
+    assert.equal((await t.call('POST', '/v1/wallet/spin', auth)).json.prize.discount_percent, 90);
+    await t.setState({ wallet_spin: 'used' });
+    assert.equal((await t.call('GET', '/v1/wallet/spin', auth)).json.wheel.spins_left, 0);
+    t.assertError(await t.call('POST', '/v1/wallet/spin', auth), 409, 'SPIN_USED');
+    await t.setState({ wallet_spin: 'server_error' });
+    t.assertError(await t.call('GET', '/v1/wallet/spin', auth), 500, 'SERVER_ERROR');
   });
   await t.check('wallet_order=drop -> connection closed', async () => {
     await t.setState({ wallet_order: 'drop' });

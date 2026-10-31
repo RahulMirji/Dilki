@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_effects.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/calls/data/calls_models.dart';
 import 'package:frndu_mobile/features/home/data/feed_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/art/decor.dart';
@@ -14,11 +15,11 @@ import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/banner_carousel.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/diamond_pill.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/host_card.dart';
+import 'package:frndu_mobile/shared/widgets/hosts/host_list_card.dart';
+import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
 import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
@@ -30,27 +31,18 @@ typedef ImageFor = ImageProvider? Function(String? url);
 
 /// The feed part of [HomeView]; null while 13 is loading.
 class HomeFeedUi {
-  const HomeFeedUi({
-    required this.banners,
-    required this.categories,
-    required this.category,
-    required this.featured,
-    required this.hosts,
-    this.refreshing = false,
-    this.loadingMore = false,
-  });
+  const HomeFeedUi({required this.banners, required this.hosts, this.refreshing = false, this.loadingMore = false});
 
   final List<FeedBanner> banners;
-  final List<FeedCategory> categories;
-  final FeedCategory category;
-  final List<FeedHost> featured;
+
+  /// The one host list, top to bottom (the API's `featured` first, then its pages).
   final List<FeedHost> hosts;
   final bool refreshing;
   final bool loadingMore;
 }
 
-/// 13 Home Feed: custom header (avatar, DiamondPill), the scrolling feed between y 103 and
-/// 24 px above the tab bar, and the floating Quick Match button. The tab bar itself belongs to
+/// 13 Home Feed: custom header (avatar, DiamondPill), the scrolling feed (search row, banners,
+/// then every host in one column of [HostListCard]s), and the floating Quick Match button. The tab bar itself belongs to
 /// the app shell (00), which draws it over this view.
 class HomeView extends StatelessWidget {
   const HomeView({
@@ -67,8 +59,9 @@ class HomeView extends StatelessWidget {
     required this.onSearch,
     required this.onFilters,
     required this.onBanner,
-    required this.onCategory,
     required this.onHost,
+    required this.onCall,
+    required this.onMessage,
     required this.onQuickMatch,
     required this.onRefresh,
     required this.onNearEnd,
@@ -90,8 +83,11 @@ class HomeView extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onFilters;
   final ValueChanged<FeedBanner> onBanner;
-  final ValueChanged<FeedCategory> onCategory;
   final ValueChanged<FeedHost> onHost;
+
+  /// A call button of a card; only offered when the host has that mode and is online.
+  final void Function(FeedHost host, CallKind kind) onCall;
+  final ValueChanged<FeedHost> onMessage;
   final VoidCallback onQuickMatch;
   final Future<void> Function() onRefresh;
   final VoidCallback onNearEnd;
@@ -171,31 +167,29 @@ class _FeedBody extends StatelessWidget {
 
   static const _gap = SizedBox(height: 12);
 
-  String _category(AppLocalizations l, FeedCategory c) => switch (c) {
-    FeedCategory.popular => l.homeCategoryPopular,
-    FeedCategory.fresh => l.homeCategoryNew,
-    FeedCategory.video => l.homeCategoryVideo,
-    FeedCategory.audio => l.homeCategoryAudio,
-    FeedCategory.nearby => l.homeCategoryNearby,
-  };
+  /// A call mode the host offers and can take now (16 offers the same ones).
+  VoidCallback? _call(FeedHost h, CallKind kind, int? rate) =>
+      rate == null || h.presence != HostPresence.online ? null : () => view.onCall(h, kind);
 
-  Widget _card(FeedHost h, {double width = HostCard.designWidth}) => HostCard(
-    width: width,
+  Widget _card(FeedHost h) => HostListCard(
     name: h.name,
     photo: view.image(h.photoUrl),
     presence: h.presence,
-    countryCode: h.countryCode,
+    state: h.state,
     languages: h.languages,
     rating: h.rating.toStringAsFixed(1),
-    mode: h.videoRate != null ? HostCardMode.video : HostCardMode.voice,
-    rate: h.videoRate ?? h.voiceRate!,
+    voiceRate: h.voiceRate,
+    videoRate: h.videoRate,
     onTap: () => view.onHost(h),
+    onVoice: _call(h, CallKind.voice, h.voiceRate),
+    onVideo: _call(h, CallKind.video, h.videoRate),
+    onMessage: () => view.onMessage(h),
   );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final empty = feed.featured.isEmpty && feed.hosts.isEmpty;
+    final empty = feed.hosts.isEmpty;
     final notice = view.notice;
     final children = <Widget>[
       const SizedBox(height: 12),
@@ -238,80 +232,40 @@ class _FeedBody extends StatelessWidget {
         BannerCarousel(
           slides: [
             for (final b in feed.banners)
-              BannerSlide(title: b.title, body: b.body, cta: b.cta, image: view.image(b.imageUrl)),
+              BannerSlide(
+                title: b.title,
+                body: b.body,
+                cta: b.cta,
+                image: view.image(b.imageUrl),
+                art: switch (b.kind) {
+                  BannerKind.offer => BannerArt.offer,
+                  BannerKind.spin => BannerArt.spin,
+                  BannerKind.standard => BannerArt.picture,
+                },
+              ),
           ],
           onTap: (i) => view.onBanner(feed.banners[i]),
         ),
         const SizedBox(height: 8),
       ],
-      SizedBox(
-        height: 48,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          itemCount: feed.categories.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final c = feed.categories[i];
-            return FrnduChip(
-              label: _category(l, c),
-              state: c == feed.category ? FrnduChipState.selected : FrnduChipState.unselected,
-              onTap: () => view.onCategory(c),
-            );
-          },
-        ),
-      ),
-      _gap,
       if (empty)
         SizedBox(
           height: 300,
           child: _EmptyHint(title: l.homeEmptyTitle, body: l.homeEmptyBody),
         )
       else ...[
-        if (feed.featured.isNotEmpty)
-          SizedBox(
-            height: HostCard.height,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              itemCount: feed.featured.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => _card(feed.featured[i]),
+        SizedBox(
+          height: 38,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 24),
+            child: BaselineBox(
+              baseline: 18,
+              style: AppText.h4,
+              child: FText(l.homeAllHosts, style: AppText.h4, color: AppColors.navy),
             ),
           ),
-        const SizedBox(height: 72),
-        if (feed.hosts.isNotEmpty) ...[
-          SizedBox(
-            height: 38,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 24),
-              child: BaselineBox(
-                baseline: 18,
-                style: AppText.h4,
-                child: FText(l.homeAllHosts, style: AppText.h4, color: AppColors.navy),
-              ),
-            ),
-          ),
-          // The two columns share the width (165 each at 390, as in the frame).
-          for (var r = 0; r * 2 < feed.hosts.length; r++)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  final w = (c.maxWidth - 12) / 2;
-                  return Row(
-                    children: [
-                      _card(feed.hosts[r * 2], width: w),
-                      const SizedBox(width: 12),
-                      if (r * 2 + 1 < feed.hosts.length) _card(feed.hosts[r * 2 + 1], width: w),
-                    ],
-                  );
-                },
-              ),
-            ),
-        ],
+        ),
+        for (final h in feed.hosts) Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 12), child: _card(h)),
         if (feed.loadingMore)
           const SizedBox(
             height: 40,
@@ -630,28 +584,35 @@ class _LoadingBody extends StatelessWidget {
       children: [
         const Positioned(left: 24, right: 24, top: 12, child: Skeleton(height: 56, radius: 16)),
         const Positioned(left: 24, right: 24, top: 84, child: Skeleton(height: 140, radius: 20)),
-        for (var i = 0; i < 4; i++)
-          Positioned(left: 24 + i * 92, top: 260, child: const Skeleton(width: 80, height: 40, radius: 20)),
-        for (var i = 0; i < 3; i++)
-          Positioned(
-            left: 24 + i * 173,
-            top: 312,
-            child: const SizedBox(
-              width: 165,
-              height: 240,
-              child: Glass(
-                radius: 24,
-                child: Stack(
-                  children: [
-                    Positioned(left: 6, top: 6, child: Skeleton(width: 153, height: 150, radius: 20)),
-                    Positioned(left: 12, top: 168, child: Skeleton(width: 90, height: 14)),
-                    Positioned(left: 12, top: 190, child: Skeleton(width: 70, height: 10)),
-                    Positioned(left: 12, top: 212, child: Skeleton(width: 110, height: 12)),
-                  ],
+        const Positioned(left: 24, top: 256, child: Skeleton(width: 100, height: 18)),
+        Positioned(
+          left: 24,
+          right: 24,
+          top: 290,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final photo = HostListCard.photoHeight(c.maxWidth);
+              return SizedBox(
+                height: HostListCard.heightFor(c.maxWidth),
+                child: Glass(
+                  radius: 24,
+                  child: Stack(
+                    children: [
+                      Positioned(left: 8, right: 8, top: 8, child: Skeleton(height: photo, radius: 20)),
+                      Positioned(left: 16, top: photo + 26, child: const Skeleton(width: 140, height: 20)),
+                      for (var i = 0; i < 3; i++)
+                        Positioned(
+                          left: 16 + i * 96.0,
+                          top: photo + 72,
+                          child: const Skeleton(width: 88, height: 32, radius: 16),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
+        ),
       ],
     );
   }

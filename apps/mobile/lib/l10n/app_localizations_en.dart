@@ -4620,4 +4620,251 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get kycDocumentRetake =>
       'That photo didn\'t go through. Retake it in good light, with the whole card in view.';
+
+  @override
+  String get videoRequest => 'Request Video';
+
+  @override
+  String videoRequestWait(int seconds) {
+    return 'Video in $seconds s';
+  }
+
+  @override
+  String videoAskTitle(String name) {
+    return 'Asking $name to switch to video…';
+  }
+
+  @override
+  String videoRate(int rate) {
+    return 'Video: $rate/min';
+  }
+
+  @override
+  String videoAskBilling(String name) {
+    return 'You pay the voice rate until $name accepts.';
+  }
+
+  @override
+  String get videoAskCancel => 'Cancel request';
+
+  @override
+  String videoOfferTitle(String name) {
+    return '$name wants to switch to video';
+  }
+
+  @override
+  String videoOfferEarn(int net) {
+    return 'You earn about $net/min';
+  }
+
+  @override
+  String get videoOfferAccept => 'Accept';
+
+  @override
+  String get videoOfferDecline => 'Decline';
+
+  @override
+  String get videoOfferCameraBody => 'Allow the camera in Settings to switch to video.';
+
+  @override
+  String get videoOfferOpenSettings => 'Open Settings';
+
+  @override
+  String videoSecondsLeft(int seconds) {
+    return '$seconds s left';
+  }
+
+  @override
+  String get videoDeclinedToast => 'Host prefers voice only';
+
+  @override
+  String videoTimedOutToast(String name) {
+    return '$name didn\'t answer. You can ask again in a minute.';
+  }
+
+  @override
+  String get videoStartedToast => 'You\'re on video now';
+
+  @override
+  String get videoCooldownToast => 'Wait a minute before asking again.';
+
+  @override
+  String get videoLimitToast => 'You can ask for video 3 times per call.';
+
+  @override
+  String videoWithdrawnToast(String name) {
+    return '$name cancelled the video request';
+  }
+
+  @override
+  String get videoFailedToast => 'Couldn\'t send that. Try again.';
+
+  @override
+  String homeCardSemantics(String name, String status, String languages, String rating) {
+    return '$name, $status, $languages, rated $rating';
+  }
+
+  @override
+  String homeCardSemanticsWithState(String name, String status, String state, String languages, String rating) {
+    return '$name, $status, from $state, $languages, rated $rating';
+  }
+
+  @override
+  String homeCardVoiceCall(String name) {
+    return 'Voice call $name';
+  }
+
+  @override
+  String homeCardVideoCall(String name) {
+    return 'Video call $name';
+  }
+
+  @override
+  String homeCardMessage(String name) {
+    return 'Message $name';
+  }
+
+  @override
+  String homeCardRate(int rate) {
+    return '$rate/min';
+  }
+
+  @override
+  String get homeCardVoice => 'Voice';
+
+  @override
+  String get homeCardVideo => 'Video';
+
+  @override
+  String get offerEyebrowFirst => 'First recharge';
+
+  @override
+  String get offerHeadlineFirst => 'Welcome offer';
+
+  @override
+  String get offerTitleFirst => 'First recharge welcome offer';
+
+  @override
+  String get offerEyebrowPromo => 'Limited time';
+
+  @override
+  String get offerHeadlinePromo => 'Discount offer';
+
+  @override
+  String get offerTitlePromo => 'Limited time discount offer';
+
+  @override
+  String get offerExpiresIn => 'Expiring in';
+
+  @override
+  String offerExpiresSemantics(String time) {
+    return 'Expiring in $time';
+  }
+
+  @override
+  String offerDiamondsSemantics(String diamonds) {
+    return '$diamonds diamonds';
+  }
+
+  @override
+  String offerBonus(String diamonds) {
+    return '+$diamonds bonus diamonds';
+  }
+
+  @override
+  String offerPriceSemantics(String price) {
+    return 'Price $price';
+  }
+
+  @override
+  String offerDiscountSemantics(String price, String was) {
+    return 'Now $price, was $was';
+  }
+
+  @override
+  String offerDiscountTag(int percent) {
+    return '-$percent%';
+  }
+
+  @override
+  String get offerBuyNow => 'Buy now';
+
+  @override
+  String get offerFootnote => 'One-time offer. Paid through Google Play or the App Store.';
+
+  @override
+  String get offerClose => 'Close offer';
+
+  @override
+  String offerBalanceSemantics(String balance) {
+    return 'Diamond balance $balance';
+  }
+
+  @override
+  String get spinEyebrow => 'Spin & win';
+
+  @override
+  String get spinTitle => 'A discount on recharge';
+
+  @override
+  String spinSegment(int percent) {
+    return '$percent% OFF';
+  }
+
+  @override
+  String spinWheelSemantics(String prizes) {
+    return 'Prize wheel: $prizes. Spin';
+  }
+
+  @override
+  String get spinButton => 'Spin';
+
+  @override
+  String get spinSpinning => 'Spinning…';
+
+  @override
+  String spinLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spins left today',
+      one: '1 spin left today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spinNoneLeft => 'No spins left today. Come back tomorrow.';
+
+  @override
+  String get spinFailed => 'Couldn\'t spin. Check your connection and try again.';
+
+  @override
+  String get spinLoadError => 'Couldn\'t load the wheel.';
+
+  @override
+  String get spinRetry => 'Try again';
+
+  @override
+  String get spinClose => 'Close';
+
+  @override
+  String get spinCongratsTitle => 'Congratulations!';
+
+  @override
+  String get spinCongratsBody => 'You won a discount on your next recharge';
+
+  @override
+  String spinCongratsUntil(String date) {
+    return 'Use it by $date';
+  }
+
+  @override
+  String get spinCongratsNext => 'Applied to your next recharge';
+
+  @override
+  String get spinCongratsRecharge => 'Recharge now';
+
+  @override
+  String get spinCongratsLater => 'Later';
 }

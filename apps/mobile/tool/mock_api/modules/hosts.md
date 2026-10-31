@@ -9,7 +9,7 @@ are relative to the API base URL, which already ends in `/v1`.
 The twelve sample hosts are `HST-1` (Priya) to `HST-12` (Pooja). Their IDs are the ones `calls.mjs`, `chats.mjs`
 and `reports.mjs` accept, so a card opens a profile that can call, message and report. Photos are the pictures
 of the golden tests, served at `/__mock/hosts/photo/:name` (`priya`, `priya_alt`, `priya_full`, `ananya`,
-`ananya_alt`). One host has no photo, one has voice only and one has video only. The viewer is Aarav; the
+`ananya_alt`). Every host is in India (`country: "IN"`) and names its state. One host has no photo, one has voice only and one has video only. The viewer is Aarav; the
 balance follows the Store scenario (`wallet_store`: 1250, 0 or 12480).
 
 ## Endpoints
@@ -31,20 +31,25 @@ balance follows the Store scenario (`wallet_store`: 1250, 0 or 12480).
 {
   "balance": 1250,
   "me": {"nickname": "Aarav", "avatar_url": null},
-  "banners": [{"id": "BNR-1", "title": "...", "body": "...", "cta": "...", "image_url": null, "target": "30", "host_id": null}],
+  "banners": [{"id": "BNR-1", "title": "...", "body": "...", "cta": "...", "image_url": null, "target": "30", "host_id": null, "kind": "OFFER"}],
   "categories": ["POPULAR", "NEW", "VIDEO", "AUDIO", "NEARBY"],
   "host_verification_pending": false
 }
 ```
-`target` is the design screen ID a banner opens (`30` Store, `16` with `host_id`). The server lists the
+`target` is the design screen ID a banner opens (`30` Store, `16` with `host_id`). `kind` (optional) is
+`OFFER` (gems in place of the picture), `SPIN` (a prize wheel in place of the picture; a tap opens the Spin & win
+wheel, `wallet.md`, and `target` is ignored) or absent/unknown for a normal banner with `image_url`. The server lists the
 categories it offers; Nearby may be cut (`tasks.md` T-31).
 
 ### Feed (`GET /v1/hosts`)
 `featured` (the carousel) comes with the first page only; `items` are the grid. Page one has 3 featured hosts and
 4 items, later pages 4 items each. `next_cursor` is opaque and `null` on the last page. Popular sorts by rating,
 New by the day the host joined, Nearby keeps the hosts near the viewer. Each host:
-`{id, name, photo_url, presence, country, languages, rating, voice_rate, video_rate}`. `photo_url` may be `null`,
-a rate is `null` when the mode is off (never both), `languages` are display names.
+`{id, name, photo_url, presence, country, state, languages, rating, voice_rate, video_rate}`. `photo_url` may be `null`,
+a rate is `null` when the mode is off (never both), `languages` are display names. `state` is the Indian state the host
+is from, as a display name (`"Karnataka"`, `"Tamil Nadu"`); it is optional (absent or `null` hides it on the card).
+Frndu launches in India only, so 13 shows the state instead of a country flag; every sample host has `country: "IN"`.
+13 lists `featured` first, then `items`, as one single-column list (a host is in one of the two only).
 
 ### Filters and search
 `GET /v1/hosts/filters` gives `{recent_searches, languages: [{code, label}], age_groups}`. `age_groups` is
@@ -119,7 +124,8 @@ the PUT and DELETE calls of this server run.
 | `disc_favorite` | `server_error` | 500 | 16 heart rolls back |
 
 ## Open questions for the backend
-1. Is the carousel (`featured`) a separate ranking, or the top of the same list as here?
+1. 13 no longer has a carousel: it shows `featured` as the top of the host list. Can `featured` be dropped, or is it
+   a separate ranking the server wants on top?
 2. Should `GET /hosts/presence` give `last_seen` for offline hosts, or will presence arrive over the WebSocket
    (`presence.update`, `feed.subscribe`, `architecture.md` §7.4) instead of polling?
 3. The reviews of 16 page with `reviews_cursor`, but no endpoint for the next page is drafted yet.

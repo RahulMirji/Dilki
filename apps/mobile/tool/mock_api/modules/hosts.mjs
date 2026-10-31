@@ -44,7 +44,7 @@ const LANGUAGES = {
   mr: 'Marathi',
   bn: 'Bengali',
 };
-const COUNTRIES = { IN: 'India', AE: 'United Arab Emirates', NP: 'Nepal' };
+const COUNTRIES = { IN: 'India' }; // Frndu launches in India only
 
 const LONG_NAME = 'Lakshmi Priyadarshini Venkataraman';
 
@@ -57,44 +57,57 @@ function makeHost(n, publicId, name, age, country, langs, photos, rest) {
 
 /**
  * The sample hosts (shared with match.mjs). `voice` / `video` are diamonds per minute, null when the
- * mode is off; `joined` is the days since the host joined; `near` marks the Nearby category.
+ * mode is off; `joined` is the days since the host joined; `near` marks the Nearby category; `state` is the
+ * Indian state the host is from (13 shows it on the card).
  */
 export const HOSTS = [
   makeHost(1, 'H-20481', 'Priya', 24, 'IN', ['hi', 'en'], ['priya', 'priya_full', 'priya_alt'], {
     voice: 40, video: 80, rating: 4.8, reviews: 120, hours: 320, status: 'ONLINE', joined: 90, near: true,
+    state: 'Karnataka',
   }),
   makeHost(2, 'H-10932', 'Ananya', 26, 'IN', ['kn', 'en'], ['ananya', 'ananya_alt'], {
     voice: 50, video: 90, rating: 4.9, reviews: 214, hours: 540, status: 'ONLINE', joined: 200, near: true,
+    state: 'Karnataka',
   }),
   makeHost(3, 'H-33017', 'Meera', 23, 'IN', ['hi', 'mr'], ['priya_full'], {
     voice: 35, video: 70, rating: 4.7, reviews: 88, hours: 210, status: 'BUSY', joined: 40, near: false,
+    state: 'Maharashtra',
   }),
   makeHost(4, 'H-41120', 'Sana', 25, 'IN', ['kn', 'hi', 'en'], ['ananya_alt'], {
     voice: 45, video: 85, rating: 4.6, reviews: 64, hours: 150, status: 'ONLINE', joined: 12, near: true,
+    state: 'Telangana',
   }),
   makeHost(5, 'H-52277', 'Kavya', 27, 'IN', ['ta', 'en'], ['priya_alt'], {
     voice: 30, video: 60, rating: 4.5, reviews: 41, hours: 96, status: 'OFFLINE', joined: 5, near: false,
+    state: 'Tamil Nadu',
   }),
   makeHost(6, 'H-60318', 'Riya', 22, 'IN', ['hi', 'en', 'bn'], ['priya'], {
     voice: 60, video: 110, rating: 4.9, reviews: 301, hours: 700, status: 'ONLINE', joined: 300, near: false,
+    state: 'West Bengal',
   }),
   makeHost(7, 'H-71459', 'Neha', 28, 'IN', ['te', 'hi'], ['ananya'], {
     voice: 25, video: null, rating: 4.4, reviews: 33, hours: 80, status: 'ONLINE', joined: 20, near: false,
+    state: 'Andhra Pradesh',
   }),
   makeHost(8, 'H-82046', 'Divya', 24, 'IN', ['ta', 'te'], ['priya_alt', 'priya'], {
     voice: null, video: 70, rating: 4.6, reviews: 52, hours: 120, status: 'ONLINE', joined: 8, near: true,
+    state: 'Tamil Nadu',
   }),
-  makeHost(9, 'H-93371', 'Aisha', 29, 'AE', ['hi', 'en'], [], {
+  makeHost(9, 'H-93371', 'Aisha', 29, 'IN', ['hi', 'en'], [], {
     voice: 40, video: 75, rating: 4.3, reviews: 12, hours: 30, status: 'OFFLINE', joined: 3, near: false,
+    state: 'Delhi',
   }),
-  makeHost(10, 'H-10248', 'Tara', 21, 'NP', ['hi', 'en'], ['ananya'], {
+  makeHost(10, 'H-10248', 'Tara', 21, 'IN', ['hi', 'en'], ['ananya'], {
     voice: 35, video: 65, rating: 4.2, reviews: 9, hours: 22, status: 'BUSY', joined: 2, near: false,
+    state: 'Uttar Pradesh',
   }),
   makeHost(11, 'H-11590', 'Isha', 30, 'IN', ['ta', 'kn', 'en'], ['ananya_alt'], {
     voice: 55, video: 95, rating: 4.7, reviews: 77, hours: 180, status: 'ONLINE', joined: 60, near: false,
+    state: 'Kerala',
   }),
   makeHost(12, 'H-12604', 'Pooja', 26, 'IN', ['mr', 'hi'], ['priya_full'], {
     voice: 38, video: 72, rating: 4.5, reviews: 58, hours: 140, status: 'ONLINE', joined: 30, near: true,
+    state: 'Maharashtra',
   }),
 ];
 
@@ -114,7 +127,7 @@ export const scenarios = {
     endpoint: 'GET /v1/home',
     default: 'ok',
     values: {
-      ok: '200, balance of the Store scenario (1250), two banners, the five categories (13 Default)',
+      ok: '200, balance of the Store scenario (1250), two banners (the OFFER card, then SPIN), the five categories (13 Default)',
       guest_pending: '200 with host_verification_pending true (13 Guest-Verification-Pending)',
       without_nearby: '200 without the NEARBY category (13 Without-Nearby)',
       no_banners: '200 with no banners',
@@ -267,6 +280,7 @@ function feedHost(ctx, h, { longName = false } = {}) {
     photo_url: longName ? null : firstPhoto(ctx, h),
     presence: presenceOf(ctx, h),
     country: h.country,
+    state: h.state,
     languages: h.langs.map((l) => LANGUAGES[l]),
     rating: h.rating,
     voice_rate: h.voice,
@@ -285,15 +299,17 @@ function banners(ctx) {
       image_url: null,
       target: '30',
       host_id: null,
+      kind: 'OFFER',
     },
     {
       id: 'BNR-2',
-      title: 'Meet Riya',
-      body: 'Top rated host this week.',
-      cta: 'View profile',
-      image_url: photoUrl(ctx, 'priya'),
-      target: '16',
-      host_id: 'HST-6',
+      title: 'Spin & win',
+      body: 'Up to 90% off your next recharge.',
+      cta: 'Spin now',
+      image_url: null,
+      target: 'SPIN',
+      host_id: null,
+      kind: 'SPIN',
     },
   ];
 }
@@ -556,9 +572,9 @@ export async function smoke(t) {
     assert.equal(res.json.host_verification_pending, false);
     assert.equal(res.json.banners.length, 2);
     for (const b of res.json.banners) {
-      assert.deepEqual(Object.keys(b), ['id', 'title', 'body', 'cta', 'image_url', 'target', 'host_id']);
+      assert.deepEqual(Object.keys(b), ['id', 'title', 'body', 'cta', 'image_url', 'target', 'host_id', 'kind']);
     }
-    assert.equal(res.json.banners[1].host_id, 'HST-6');
+    assert.deepEqual(res.json.banners.map((b) => b.kind), ['OFFER', 'SPIN']);
   });
 
   await t.check('disc_home variants: guest_pending, without_nearby, no_banners, contract_error', async () => {
@@ -600,7 +616,7 @@ export async function smoke(t) {
     assert.equal(p1.json.items.length, 4);
     assert.equal(p1.json.next_cursor, 'o4');
     const host = p1.json.featured[0];
-    assert.deepEqual(Object.keys(host), ['id', 'name', 'photo_url', 'presence', 'country', 'languages', 'rating', 'voice_rate', 'video_rate']);
+    assert.deepEqual(Object.keys(host), ['id', 'name', 'photo_url', 'presence', 'country', 'state', 'languages', 'rating', 'voice_rate', 'video_rate']);
     assert.ok(PRESENCE.includes(host.presence));
     assert.match(host.photo_url, /\/__mock\/hosts\/photo\/\w+$/);
     const p2 = await t.call('GET', `/v1/hosts?category=POPULAR&cursor=${p1.json.next_cursor}`, auth);
@@ -612,6 +628,10 @@ export async function smoke(t) {
     const ids = [...p1.json.featured, ...p1.json.items, ...p2.json.items, ...p3.json.items].map((h) => h.id);
     assert.equal(new Set(ids).size, 12);
     assert.equal(ids[0], 'HST-6', 'Popular puts the best rated first');
+    const all = [...p1.json.featured, ...p1.json.items, ...p2.json.items, ...p3.json.items];
+    assert.ok(all.every((h) => h.country === 'IN'), 'every sample host is in India');
+    assert.ok(all.every((h) => typeof h.state === 'string' && h.state.length > 0), 'every sample host names its state');
+    assert.equal(all.find((h) => h.id === 'HST-2').state, 'Karnataka');
   });
 
   await t.check('GET /v1/hosts: categories and filters narrow the list; bad input -> 400', async () => {

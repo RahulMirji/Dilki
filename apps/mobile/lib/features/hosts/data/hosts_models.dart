@@ -96,23 +96,6 @@ class HostSummary {
   final HostStatus status;
 }
 
-/// A review on 16.
-class HostReview {
-  const HostReview({required this.author, required this.rating, required this.text, required this.createdAt});
-
-  factory HostReview.fromJson(Json j) => HostReview(
-    author: j.str('author'),
-    rating: j.integer('rating'),
-    text: j.str('text'),
-    createdAt: j.dateTimeOrNull('created_at') ?? (throw const ContractFailure('"created_at" is missing')),
-  );
-
-  final String author;
-  final int rating;
-  final String text;
-  final DateTime createdAt;
-}
-
 /// `GET /v1/hosts/:id`: the public profile of 16.
 class HostProfile {
   const HostProfile({
@@ -134,16 +117,12 @@ class HostProfile {
     required this.videoRate,
     required this.chatEnabled,
     required this.favorite,
-    required this.ratingCounts,
-    required this.reviews,
-    required this.reviewsCursor,
     required this.balance,
   });
 
   factory HostProfile.fromJson(Json j) {
     final country = j.obj('country');
-    final counts = j.obj('rating_counts');
-    for (final k in ['photos', 'voice_rate', 'video_rate', 'intro_url', 'reviews_cursor']) {
+    for (final k in ['photos', 'voice_rate', 'video_rate', 'intro_url']) {
       if (!j.raw.containsKey(k)) throw ContractFailure('"$k" is missing');
     }
     final photos = j.raw['photos'];
@@ -168,9 +147,6 @@ class HostProfile {
       videoRate: rate('video_rate'),
       chatEnabled: j.boolean('chat_enabled'),
       favorite: j.boolean('favorite'),
-      ratingCounts: [for (var s = 5; s >= 1; s--) counts.integer('$s')],
-      reviews: [for (final r in _list(j, 'reviews')) HostReview.fromJson(r)],
-      reviewsCursor: j.strOrNull('reviews_cursor'),
       balance: j.integer('viewer_balance'),
     );
   }
@@ -198,11 +174,6 @@ class HostProfile {
   final bool chatEnabled;
   final bool favorite;
 
-  /// Review counts for 5, 4, 3, 2 and 1 stars.
-  final List<int> ratingCounts;
-  final List<HostReview> reviews;
-  final String? reviewsCursor;
-
   /// The viewer's diamond balance (decides 17 or 30).
   final int balance;
 
@@ -225,9 +196,6 @@ class HostProfile {
     videoRate: videoRate,
     chatEnabled: chatEnabled,
     favorite: value,
-    ratingCounts: ratingCounts,
-    reviews: reviews,
-    reviewsCursor: reviewsCursor,
     balance: balance,
   );
 }

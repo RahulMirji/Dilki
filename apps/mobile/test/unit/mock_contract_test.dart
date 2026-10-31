@@ -35,6 +35,7 @@ import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
 import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
 import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
 import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
+import 'package:frndu_mobile/features/wallet/offer/data/offer_repository.dart';
 import 'package:frndu_mobile/shared/data/uploads_api.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -171,6 +172,13 @@ void main() {
     expect(id, isNotEmpty);
   });
 
+  test('13 offer popup: the default offer parses', () async {
+    final offer = await OfferRemote(dio).current();
+    expect(offer!.kind, OfferKind.firstRecharge);
+    expect(offer.discountPercent, 40);
+    expect(offer.expiresAt, isNotNull);
+  });
+
   test('59 safety resources', () async {
     expect((await SafetyRemote(dio).resources()).helplines, isNotEmpty);
   });
@@ -264,8 +272,7 @@ void main() {
     expect(found.map((h) => h.name), ['Priya']);
     final profile = await repo.profile(found.single.id);
     expect(profile.photos, isNotEmpty);
-    expect(profile.ratingCounts.fold<int>(0, (a, b) => a + b), profile.reviewCount);
-    expect(profile.reviews, isNotEmpty);
+    expect(profile.reviewCount, greaterThan(0));
     expect(profile.favorite, isFalse);
     await repo.setFavorite(profile.id, favorite: true);
     expect((await repo.profile(profile.id)).favorite, isTrue);

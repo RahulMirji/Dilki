@@ -8389,6 +8389,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That photo didn\'t go through. Retake it in good light, with the whole card in view.'**
   String get kycDocumentRetake;
+
+  /// 20 Voice Call: the caller asks the host to switch the call to video (opens 20.1).
+  ///
+  /// In en, this message translates to:
+  /// **'Request Video'**
+  String get videoRequest;
+
+  /// 20: Request Video while it waits after a decline or a timeout (60 s).
+  ///
+  /// In en, this message translates to:
+  /// **'Video in {seconds} s'**
+  String videoRequestWait(int seconds);
+
+  /// 20.1: the request waits for the host.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking {name} to switch to video…'**
+  String videoAskTitle(String name);
+
+  /// 20.1 and 18.1: the price of video in Diamonds per minute, after a Diamond glyph.
+  ///
+  /// In en, this message translates to:
+  /// **'Video: {rate}/min'**
+  String videoRate(int rate);
+
+  /// 20.1: billing stays voice until the host accepts.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay the voice rate until {name} accepts.'**
+  String videoAskBilling(String name);
+
+  /// 20.1: withdraws the request.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get videoAskCancel;
+
+  /// 18.1: the caller of the voice call asks the host for video.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to switch to video'**
+  String videoOfferTitle(String name);
+
+  /// 18.1: the host's estimated net earnings per minute of video, in Diamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'You earn about {net}/min'**
+  String videoOfferEarn(int net);
+
+  /// 18.1: switches the call to video.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get videoOfferAccept;
+
+  /// 18.1: the call stays voice.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get videoOfferDecline;
+
+  /// 18.1: Accept found the camera not allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the camera in Settings to switch to video.'**
+  String get videoOfferCameraBody;
+
+  /// 18.1: opens this app's page in the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get videoOfferOpenSettings;
+
+  /// 20.1 and 18.1: the countdown ring, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s left'**
+  String videoSecondsLeft(int seconds);
+
+  /// 20: toast after the host declined the video request.
+  ///
+  /// In en, this message translates to:
+  /// **'Host prefers voice only'**
+  String get videoDeclinedToast;
+
+  /// 20: toast after the host's 15 s ran out.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t answer. You can ask again in a minute.'**
+  String videoTimedOutToast(String name);
+
+  /// 19: toast after the host accepted the video request.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on video now'**
+  String get videoStartedToast;
+
+  /// 20: toast when Request Video is too soon after a decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait a minute before asking again.'**
+  String get videoCooldownToast;
+
+  /// 20: toast when all requests of the call are used.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask for video 3 times per call.'**
+  String get videoLimitToast;
+
+  /// 18.1 closes: the caller withdrew the request.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cancelled the video request'**
+  String videoWithdrawnToast(String name);
+
+  /// 20 and 18.1: a video request or answer could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send that. Try again.'**
+  String get videoFailedToast;
+
+  /// 13: host card screen reader label (no state)
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {status}, {languages}, rated {rating}'**
+  String homeCardSemantics(String name, String status, String languages, String rating);
+
+  /// 13: host card screen reader label; state is the Indian state the host is from
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {status}, from {state}, {languages}, rated {rating}'**
+  String homeCardSemanticsWithState(String name, String status, String state, String languages, String rating);
+
+  /// 13: host card voice call button, opens 17
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call {name}'**
+  String homeCardVoiceCall(String name);
+
+  /// 13: host card video call button, opens 17
+  ///
+  /// In en, this message translates to:
+  /// **'Video call {name}'**
+  String homeCardVideoCall(String name);
+
+  /// 13: host card message button, opens 28
+  ///
+  /// In en, this message translates to:
+  /// **'Message {name}'**
+  String homeCardMessage(String name);
+
+  /// 13: host card call button, the rate in diamonds per minute
+  ///
+  /// In en, this message translates to:
+  /// **'{rate}/min'**
+  String homeCardRate(int rate);
+
+  /// 13: host card voice call button when the host has no voice rate
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get homeCardVoice;
+
+  /// 13: host card video call button when the host has no video rate
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get homeCardVideo;
+
+  /// 13 offer popup: first line of the headline, for users with no recharge yet
+  ///
+  /// In en, this message translates to:
+  /// **'First recharge'**
+  String get offerEyebrowFirst;
+
+  /// 13 offer popup: headline, first-recharge offer
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome offer'**
+  String get offerHeadlineFirst;
+
+  /// 13 offer popup: screen reader name of the popup, first-recharge offer
+  ///
+  /// In en, this message translates to:
+  /// **'First recharge welcome offer'**
+  String get offerTitleFirst;
+
+  /// 13 offer popup: first line of the headline, running promotion
+  ///
+  /// In en, this message translates to:
+  /// **'Limited time'**
+  String get offerEyebrowPromo;
+
+  /// 13 offer popup: headline, running promotion
+  ///
+  /// In en, this message translates to:
+  /// **'Discount offer'**
+  String get offerHeadlinePromo;
+
+  /// 13 offer popup: screen reader name of the popup, running promotion
+  ///
+  /// In en, this message translates to:
+  /// **'Limited time discount offer'**
+  String get offerTitlePromo;
+
+  /// 13 offer popup: label above the countdown
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring in'**
+  String get offerExpiresIn;
+
+  /// 13 offer popup: screen reader label of the countdown
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring in {time}'**
+  String offerExpiresSemantics(String time);
+
+  /// 13 offer popup: screen reader label of the diamond amount
+  ///
+  /// In en, this message translates to:
+  /// **'{diamonds} diamonds'**
+  String offerDiamondsSemantics(String diamonds);
+
+  /// 13 offer popup: bonus line under the amount
+  ///
+  /// In en, this message translates to:
+  /// **'+{diamonds} bonus diamonds'**
+  String offerBonus(String diamonds);
+
+  /// 13 offer popup: screen reader label of the price
+  ///
+  /// In en, this message translates to:
+  /// **'Price {price}'**
+  String offerPriceSemantics(String price);
+
+  /// 13 offer popup: screen reader label of the discounted price
+  ///
+  /// In en, this message translates to:
+  /// **'Now {price}, was {was}'**
+  String offerDiscountSemantics(String price, String was);
+
+  /// 13 offer popup: discount tag on the card corner
+  ///
+  /// In en, this message translates to:
+  /// **'-{percent}%'**
+  String offerDiscountTag(int percent);
+
+  /// 13 offer popup: button that buys the offer
+  ///
+  /// In en, this message translates to:
+  /// **'Buy now'**
+  String get offerBuyNow;
+
+  /// 13 offer popup: note under Buy now
+  ///
+  /// In en, this message translates to:
+  /// **'One-time offer. Paid through Google Play or the App Store.'**
+  String get offerFootnote;
+
+  /// 13 offer popup: close button
+  ///
+  /// In en, this message translates to:
+  /// **'Close offer'**
+  String get offerClose;
+
+  /// 13 offer popup: screen reader label of the balance pill
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond balance {balance}'**
+  String offerBalanceSemantics(String balance);
+
+  /// Spin wheel popup: line above the headline
+  ///
+  /// In en, this message translates to:
+  /// **'Spin & win'**
+  String get spinEyebrow;
+
+  /// Spin wheel popup: headline and screen reader name
+  ///
+  /// In en, this message translates to:
+  /// **'A discount on recharge'**
+  String get spinTitle;
+
+  /// Spin wheel: a segment label and the prize won
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% OFF'**
+  String spinSegment(int percent);
+
+  /// Spin wheel: screen reader label of the wheel
+  ///
+  /// In en, this message translates to:
+  /// **'Prize wheel: {prizes}. Spin'**
+  String spinWheelSemantics(String prizes);
+
+  /// Spin wheel popup: button that spins
+  ///
+  /// In en, this message translates to:
+  /// **'Spin'**
+  String get spinButton;
+
+  /// Spin wheel popup: button while the wheel turns
+  ///
+  /// In en, this message translates to:
+  /// **'Spinning…'**
+  String get spinSpinning;
+
+  /// Spin wheel popup: spins left
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 spin left today} other{{count} spins left today}}'**
+  String spinLeft(int count);
+
+  /// Spin wheel popup: no spins left
+  ///
+  /// In en, this message translates to:
+  /// **'No spins left today. Come back tomorrow.'**
+  String get spinNoneLeft;
+
+  /// Spin wheel popup: the spin request failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t spin. Check your connection and try again.'**
+  String get spinFailed;
+
+  /// Spin wheel popup: the wheel failed to load
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the wheel.'**
+  String get spinLoadError;
+
+  /// Spin wheel popup: retry loading
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get spinRetry;
+
+  /// Spin wheel popup: close button
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get spinClose;
+
+  /// Spin result popup: headline
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations!'**
+  String get spinCongratsTitle;
+
+  /// Spin result popup: line under the headline
+  ///
+  /// In en, this message translates to:
+  /// **'You won a discount on your next recharge'**
+  String get spinCongratsBody;
+
+  /// Spin result popup: when the discount ends
+  ///
+  /// In en, this message translates to:
+  /// **'Use it by {date}'**
+  String spinCongratsUntil(String date);
+
+  /// Spin result popup: the discount has no end date
+  ///
+  /// In en, this message translates to:
+  /// **'Applied to your next recharge'**
+  String get spinCongratsNext;
+
+  /// Spin result popup: opens 30
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge now'**
+  String get spinCongratsRecharge;
+
+  /// Spin result popup: closes it
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get spinCongratsLater;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

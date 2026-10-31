@@ -38,6 +38,7 @@ class VoiceCallView extends StatelessWidget {
     this.graceSeconds,
     this.lowBalance = false,
     this.ending = false,
+    this.upgrade,
     required this.onMute,
     required this.onEnd,
     required this.onSpeaker,
@@ -57,6 +58,10 @@ class VoiceCallView extends StatelessWidget {
   final int? graceSeconds;
   final bool lowBalance;
   final bool ending;
+
+  /// Switching to video (20 Request Video, the 20.1 card): laid out across the width, its bottom
+  /// 16 px above the controls, over the waveform when it is taller than the gap.
+  final Widget? upgrade;
   final VoidCallback onMute;
   final VoidCallback onEnd;
   final VoidCallback onSpeaker;
@@ -225,6 +230,13 @@ class VoiceCallView extends StatelessWidget {
           // `g-wave` fades each 3.5 px bar to 60% at its sides: about 87% Blue on average.
           child: Waveform(live: !reduced && !reconnecting, color: AppColors.blue.withValues(alpha: 0.87)),
         ),
+        if (upgrade case final upgrade?)
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: f.size.height - (730 - 40 + by) + 16,
+            child: Center(child: upgrade),
+          ),
         // The controls are centred at x 96, 195 and 294: 99 px either side of the centre.
         Positioned(
           left: cx - 99 - 50,

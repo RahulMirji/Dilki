@@ -48,7 +48,6 @@ Future<void> _frame(WidgetTester t, String frame, ReportState s, {bool online = 
           HostProfileView(
             state: HostProfileState(load: ProfileReady(sampleProfile())),
             online: true,
-            now: sampleNow,
             scrollController: scroll,
             photoOf: _photo,
             onBack: _noop,
@@ -56,7 +55,6 @@ Future<void> _frame(WidgetTester t, String frame, ReportState s, {bool online = 
             onMore: _noop,
             onPlayIntro: _noop,
             onReadMore: _noop,
-            onShowMoreReviews: _noop,
             onMessage: _noop,
             onCall: (_) {},
             onRetry: _noop,

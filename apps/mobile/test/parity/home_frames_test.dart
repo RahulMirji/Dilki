@@ -29,6 +29,7 @@ FeedHost _host(
   int? video,
   String presence,
   double rating,
+  String state,
 ) => FeedHost.fromJson(
   Json({
     'id': id,
@@ -36,6 +37,7 @@ FeedHost _host(
     'photo_url': 'https://cdn.test/$img.jpg',
     'presence': presence,
     'country': 'IN',
+    'state': state,
     'languages': langs,
     'rating': rating,
     'voice_rate': voice,
@@ -44,12 +46,12 @@ FeedHost _host(
 );
 
 final _hosts = [
-  _host('h1', 'Priya', 'priya', ['Hindi', 'English'], 40, 80, 'ONLINE', 4.8),
-  _host('h2', 'Ananya', 'ananya', ['Kannada', 'English', 'Hindi'], 30, 60, 'ONLINE', 4.6),
-  _host('h3', 'Meera', 'priya_full', ['Tamil', 'English'], 50, null, 'BUSY', 4.9),
-  _host('h4', 'Sana', 'ananya_alt', ['Urdu', 'Hindi'], 40, 90, 'ONLINE', 4.7),
-  _host('h5', 'Riya', 'priya_alt', ['Bengali', 'Hindi'], 35, 70, 'OFFLINE', 4.5),
-  _host('h6', 'Kavya', 'ananya', ['Telugu', 'English'], 45, 85, 'ONLINE', 4.8),
+  _host('h1', 'Priya', 'priya', ['Hindi', 'English'], 40, 80, 'ONLINE', 4.8, 'Maharashtra'),
+  _host('h2', 'Ananya', 'ananya', ['Kannada', 'English', 'Hindi'], 30, 60, 'ONLINE', 4.6, 'Karnataka'),
+  _host('h3', 'Meera', 'priya_full', ['Tamil', 'English'], 50, null, 'BUSY', 4.9, 'Tamil Nadu'),
+  _host('h4', 'Sana', 'ananya_alt', ['Urdu', 'Hindi'], 40, 90, 'ONLINE', 4.7, 'Telangana'),
+  _host('h5', 'Riya', 'priya_alt', ['Bengali', 'Hindi'], 35, 70, 'OFFLINE', 4.5, 'West Bengal'),
+  _host('h6', 'Kavya', 'ananya', ['Telugu', 'English'], 45, 85, 'ONLINE', 4.8, 'Andhra Pradesh'),
 ];
 
 const _banner = FeedBanner(
@@ -62,26 +64,12 @@ const _banner = FeedBanner(
   hostId: 'h1',
 );
 
-const _allCategories = FeedCategory.values;
-
-HomeFeedUi _feed({
-  List<FeedHost>? hosts,
-  FeedCategory category = FeedCategory.popular,
-  List<FeedCategory> categories = _allCategories,
-  bool refreshing = false,
-  bool loadingMore = false,
-}) {
-  final hs = hosts ?? _hosts;
-  return HomeFeedUi(
-    banners: const [_banner, _banner, _banner],
-    categories: categories,
-    category: category,
-    featured: hs.take(3).toList(),
-    hosts: hs.length > 3 ? [...hs.skip(3), ...hs.take(3)] : const [],
-    refreshing: refreshing,
-    loadingMore: loadingMore,
-  );
-}
+HomeFeedUi _feed({List<FeedHost>? hosts, bool refreshing = false, bool loadingMore = false}) => HomeFeedUi(
+  banners: const [_banner, _banner, _banner],
+  hosts: hosts ?? _hosts,
+  refreshing: refreshing,
+  loadingMore: loadingMore,
+);
 
 Future<void> _noop() async {}
 
@@ -99,8 +87,9 @@ Widget _home({HomeFeedUi? feed, String balance = '1,250', HomeNotice? notice, in
       onSearch: () {},
       onFilters: () {},
       onBanner: (_) {},
-      onCategory: (_) {},
       onHost: (_) {},
+      onCall: (_, _) {},
+      onMessage: (_) {},
       onQuickMatch: () {},
       onRefresh: _noop,
       onNearEnd: () {},
@@ -127,13 +116,10 @@ void main() {
       (t) => home(
         t,
         'Filters-Active',
-        _home(
-          feed: _feed(hosts: _hosts.where((h) => h.videoRate != null).toList(), category: FeedCategory.video),
-          filters: 2,
-        ),
+        _home(feed: _feed(hosts: _hosts.where((h) => h.videoRate != null).toList()), filters: 2),
       ),
     );
-    testWidgets('Load-More', (t) => home(t, 'Load-More', _home(feed: _feed(loadingMore: true), scroll: 700)));
+    testWidgets('Load-More', (t) => home(t, 'Load-More', _home(feed: _feed(loadingMore: true), scroll: 2000)));
     testWidgets('Pull-To-Refresh', (t) => home(t, 'Pull-To-Refresh', _home(feed: _feed(refreshing: true))));
     testWidgets('Empty', (t) => home(t, 'Empty', _home(feed: _feed(hosts: const []))));
     testWidgets('Offline-Cached', (t) => home(t, 'Offline-Cached', _home(feed: _feed(), notice: HomeNotice.offline)));
@@ -151,6 +137,7 @@ void main() {
           'photo_url': 'https://cdn.test/priya.jpg',
           'presence': 'ONLINE',
           'country': 'IN',
+          'state': 'Maharashtra',
           'languages': ['Hindi', 'English', 'Tamil', 'Telugu'],
           'rating': 4.8,
           'voice_rate': 40,
@@ -164,24 +151,17 @@ void main() {
         photoUrl: null,
         presence: a.presence,
         countryCode: a.countryCode,
+        state: a.state,
         languages: a.languages,
         rating: a.rating,
         voiceRate: a.voiceRate,
         videoRate: a.videoRate,
       );
-      final feed = HomeFeedUi(
-        banners: const [_banner, _banner, _banner],
-        categories: _allCategories,
-        category: FeedCategory.popular,
-        featured: [long, missing, _hosts[2]],
-        hosts: [..._hosts.skip(3), _hosts[0], _hosts[1], _hosts[2]],
-      );
+      final feed = HomeFeedUi(banners: const [_banner, _banner, _banner], hosts: [long, missing, ..._hosts.skip(2)]);
       return home(t, 'Long-Name-Missing-Photo', _home(feed: feed));
     });
-    testWidgets(
-      'Without-Nearby',
-      (t) => home(t, 'Without-Nearby', _home(feed: _feed(categories: _allCategories.take(4).toList()))),
-    );
+    // No category chips any more: the frame is the same as Default.
+    testWidgets('Without-Nearby', (t) => home(t, 'Without-Nearby', _home(feed: _feed())));
     testWidgets(
       'Busy-Status-Change',
       (t) => home(

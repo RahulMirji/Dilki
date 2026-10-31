@@ -91,6 +91,18 @@ class _FakeCalls implements CallsRepository {
 
   @override
   Future<void> rate(String id, CallRating rating) => throw UnimplementedError();
+
+  @override
+  Future<VideoUpgrade> requestVideo(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> cancelVideoRequest(String id) => throw UnimplementedError();
+
+  @override
+  Future<CallSession> acceptVideoRequest(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => throw UnimplementedError();
 }
 
 class _FakePermissions implements DevicePermissions {

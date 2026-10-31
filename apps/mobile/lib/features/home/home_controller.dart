@@ -57,6 +57,15 @@ class HomeLoaded extends HomeState {
 
   bool get isEmpty => featured.isEmpty && hosts.isEmpty;
 
+  /// The one list 13 shows: [featured] first, then [hosts], each host once.
+  List<FeedHost> get listed {
+    final seen = <String>{};
+    return [
+      for (final h in [...featured, ...hosts])
+        if (seen.add(h.id)) h,
+    ];
+  }
+
   HomeLoaded copyWith({
     List<FeedHost>? featured,
     List<FeedHost>? hosts,
@@ -149,22 +158,7 @@ class HomeController extends Notifier<HomeState> {
     await _load(_category);
   }
 
-  Future<void> selectCategory(FeedCategory category) async {
-    final s = state;
-    if (s is! HomeLoaded || s.category == category) return;
-    state = HomeLoaded(
-      summary: s.summary,
-      featured: s.featured,
-      hosts: s.hosts,
-      nextCursor: s.nextCursor,
-      category: category,
-      offline: s.offline,
-      refreshing: true,
-    );
-    await _load(category);
-  }
-
-  /// Next page, when the grid nears its end.
+  /// Next page, when the list nears its end.
   Future<void> loadMore() async {
     final s = state;
     if (s is! HomeLoaded || s.loadingMore || s.refreshing || s.offline || s.nextCursor == null) return;

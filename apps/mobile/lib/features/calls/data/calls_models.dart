@@ -155,6 +155,87 @@ class CallPeer {
   }
 }
 
+/// Where a request to switch a voice call to video is (20.1, 18.1). Unknown server values are
+/// [declined]: the call never turns to video without an explicit [accepted].
+enum VideoUpgradeStatus {
+  /// Waiting for the host (20.1 on the user's side, 18.1 on the host's).
+  pending,
+
+  /// The host accepted; the call is (or is about to be) a video call.
+  accepted,
+
+  /// The host declined, their Video Mode is off, or their camera is not allowed.
+  declined,
+
+  /// Nobody answered within the ring time.
+  timedOut,
+
+  /// The user cancelled the request.
+  cancelled;
+
+  static VideoUpgradeStatus parse(Object? value) => switch (value) {
+    'PENDING' => VideoUpgradeStatus.pending,
+    'ACCEPTED' => VideoUpgradeStatus.accepted,
+    'TIMEOUT' => VideoUpgradeStatus.timedOut,
+    'CANCELLED' => VideoUpgradeStatus.cancelled,
+    _ => VideoUpgradeStatus.declined,
+  };
+}
+
+/// A request to switch a voice call to video (`upgrade` of a call, `POST /calls/{id}/upgrade-video`).
+class VideoUpgrade {
+  const VideoUpgrade({
+    required this.id,
+    required this.status,
+    required this.videoRatePerMinute,
+    this.expiresIn,
+    this.hostNetPerMinute,
+    this.requestsLeft,
+  });
+
+  final String id;
+  final VideoUpgradeStatus status;
+
+  /// Diamonds per minute once the call is video ("Video: 80/min").
+  final int videoRatePerMinute;
+
+  /// Time left to answer, as of the response (the 15 s ring); set while [VideoUpgradeStatus.pending].
+  final Duration? expiresIn;
+
+  /// The host's estimated net earnings per minute of video (host side only; absent hides it).
+  final int? hostNetPerMinute;
+
+  /// Requests the user has left on this call (the server allows 3); null when unknown.
+  final int? requestsLeft;
+
+  bool get pending => status == VideoUpgradeStatus.pending;
+
+  /// This request with another [status] (a local answer: Cancel, Decline, a timeout).
+  VideoUpgrade withStatus(VideoUpgradeStatus status) => VideoUpgrade(
+    id: id,
+    status: status,
+    videoRatePerMinute: videoRatePerMinute,
+    hostNetPerMinute: hostNetPerMinute,
+    requestsLeft: requestsLeft,
+  );
+
+  factory VideoUpgrade.fromJson(Json j) {
+    final status = VideoUpgradeStatus.parse(j.raw['status']);
+    final net = j.raw['host_net_per_minute'];
+    final left = j.raw['requests_left'];
+    final expires = status == VideoUpgradeStatus.pending ? j.integer('expires_in_s') : null;
+    if (expires != null && expires < 0) throw const ContractFailure('"expires_in_s" must not be negative');
+    return VideoUpgrade(
+      id: j.str('id'),
+      status: status,
+      videoRatePerMinute: j.integer('video_rate_per_minute'),
+      expiresIn: expires == null ? null : Duration(seconds: expires),
+      hostNetPerMinute: net is int && net >= 0 ? net : null,
+      requestsLeft: left is int && left >= 0 ? left : null,
+    );
+  }
+}
+
 /// A call (`POST /calls`, `GET /calls/{id}`, the accept/decline/end answers).
 class CallSession {
   const CallSession({
@@ -164,6 +245,8 @@ class CallSession {
     required this.peer,
     required this.ringTimeout,
     this.ratePerMinute,
+    this.videoRatePerMinute,
+    this.upgrade,
     this.endReason,
     this.startedAt,
   });
@@ -177,6 +260,16 @@ class CallSession {
   /// host's side, which earns rather than pays.
   final int? ratePerMinute;
 
+  /// Set on the caller's side of a voice call that may ask to switch to video: the video rate
+  /// per minute. Absent hides 20's Request Video (the host's side, video calls).
+  final int? videoRatePerMinute;
+
+  /// The latest request to switch this voice call to video, or null when there was none.
+  final VideoUpgrade? upgrade;
+
+  /// The caller of a voice call can ask for video (20 Request Video).
+  bool get canRequestVideo => kind == CallKind.voice && videoRatePerMinute != null;
+
   /// How long it rings before the server gives up (18's "30 s left to answer").
   final Duration ringTimeout;
 
@@ -188,18 +281,34 @@ class CallSession {
 
   bool get ended => status == CallStatus.ended;
 
+  /// The call switched to video by an accepted request, before the server's copy is read again.
+  CallSession asVideo() => CallSession(
+    id: id,
+    kind: CallKind.video,
+    status: status,
+    peer: peer,
+    ringTimeout: ringTimeout,
+    ratePerMinute: ratePerMinute == null ? null : videoRatePerMinute ?? ratePerMinute,
+    endReason: endReason,
+    startedAt: startedAt,
+  );
+
   factory CallSession.fromJson(Json j) {
     final rate = j.raw['rate_per_minute'];
     final timeout = j.integer('ring_timeout_s');
     if (timeout <= 0) throw const ContractFailure('"ring_timeout_s" must be a positive integer');
     final started = j.raw['started_at'];
     final status = CallStatus.parse(j.raw['status']);
+    final videoRate = j.raw['video_rate_per_minute'];
+    final upgrade = j.objOrNull('upgrade');
     return CallSession(
       id: j.str('id'),
       kind: CallKind.parse(j.raw['mode'], '"mode"'),
       status: status,
       peer: CallPeer.fromJson(j.obj('peer')),
       ratePerMinute: rate is int && rate >= 0 ? rate : null,
+      videoRatePerMinute: videoRate is int && videoRate >= 0 ? videoRate : null,
+      upgrade: upgrade == null ? null : VideoUpgrade.fromJson(upgrade),
       ringTimeout: Duration(seconds: timeout),
       endReason: status == CallStatus.ended ? CallEndReason.parse(j.raw['end_reason']) : null,
       startedAt: started is String ? DateTime.tryParse(started) : null,
@@ -248,9 +357,19 @@ sealed class CallEvent {
         minutesLeft: j.integer('minutes_left'),
         graceSeconds: j.raw['grace_seconds'] == null ? null : j.integer('grace_seconds'),
       ),
+      'call.upgrade_request' ||
+      'call.upgrade_answered' => CallUpgradeChanged(id, VideoUpgrade.fromJson(j.obj('upgrade'))),
       _ => null,
     };
   }
+}
+
+/// A request to switch the voice call to video was made (`call.upgrade_request`, to the host:
+/// 18.1) or answered (`call.upgrade_answered`, to the user: 20.1 closes).
+class CallUpgradeChanged extends CallEvent {
+  const CallUpgradeChanged(super.callId, this.upgrade);
+
+  final VideoUpgrade upgrade;
 }
 
 /// Someone is calling this user (opens 18).

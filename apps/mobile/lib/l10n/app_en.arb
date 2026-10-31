@@ -6572,5 +6572,420 @@
   "kycDocumentRetake": "That photo didn't go through. Retake it in good light, with the whole card in view.",
   "@kycDocumentRetake": {
     "description": "51: toast when the scan refused the document photo, or had not finished checking it"
+  },
+  "videoRequest": "Request Video",
+  "@videoRequest": {
+    "description": "20 Voice Call: the caller asks the host to switch the call to video (opens 20.1)."
+  },
+  "videoRequestWait": "Video in {seconds} s",
+  "@videoRequestWait": {
+    "description": "20: Request Video while it waits after a decline or a timeout (60 s).",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "videoAskTitle": "Asking {name} to switch to video…",
+  "@videoAskTitle": {
+    "description": "20.1: the request waits for the host.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      }
+    }
+  },
+  "videoRate": "Video: {rate}/min",
+  "@videoRate": {
+    "description": "20.1 and 18.1: the price of video in Diamonds per minute, after a Diamond glyph.",
+    "placeholders": {
+      "rate": {
+        "type": "int",
+        "example": "80"
+      }
+    }
+  },
+  "videoAskBilling": "You pay the voice rate until {name} accepts.",
+  "@videoAskBilling": {
+    "description": "20.1: billing stays voice until the host accepts.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      }
+    }
+  },
+  "videoAskCancel": "Cancel request",
+  "@videoAskCancel": {
+    "description": "20.1: withdraws the request."
+  },
+  "videoOfferTitle": "{name} wants to switch to video",
+  "@videoOfferTitle": {
+    "description": "18.1: the caller of the voice call asks the host for video.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Rohan_K"
+      }
+    }
+  },
+  "videoOfferEarn": "You earn about {net}/min",
+  "@videoOfferEarn": {
+    "description": "18.1: the host's estimated net earnings per minute of video, in Diamonds.",
+    "placeholders": {
+      "net": {
+        "type": "int",
+        "example": "56"
+      }
+    }
+  },
+  "videoOfferAccept": "Accept",
+  "@videoOfferAccept": {
+    "description": "18.1: switches the call to video."
+  },
+  "videoOfferDecline": "Decline",
+  "@videoOfferDecline": {
+    "description": "18.1: the call stays voice."
+  },
+  "videoOfferCameraBody": "Allow the camera in Settings to switch to video.",
+  "@videoOfferCameraBody": {
+    "description": "18.1: Accept found the camera not allowed."
+  },
+  "videoOfferOpenSettings": "Open Settings",
+  "@videoOfferOpenSettings": {
+    "description": "18.1: opens this app's page in the system settings."
+  },
+  "videoSecondsLeft": "{seconds} s left",
+  "@videoSecondsLeft": {
+    "description": "20.1 and 18.1: the countdown ring, for screen readers.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "15"
+      }
+    }
+  },
+  "videoDeclinedToast": "Host prefers voice only",
+  "@videoDeclinedToast": {
+    "description": "20: toast after the host declined the video request."
+  },
+  "videoTimedOutToast": "{name} didn't answer. You can ask again in a minute.",
+  "@videoTimedOutToast": {
+    "description": "20: toast after the host's 15 s ran out.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      }
+    }
+  },
+  "videoStartedToast": "You're on video now",
+  "@videoStartedToast": {
+    "description": "19: toast after the host accepted the video request."
+  },
+  "videoCooldownToast": "Wait a minute before asking again.",
+  "@videoCooldownToast": {
+    "description": "20: toast when Request Video is too soon after a decline."
+  },
+  "videoLimitToast": "You can ask for video 3 times per call.",
+  "@videoLimitToast": {
+    "description": "20: toast when all requests of the call are used."
+  },
+  "videoWithdrawnToast": "{name} cancelled the video request",
+  "@videoWithdrawnToast": {
+    "description": "18.1 closes: the caller withdrew the request.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Rohan_K"
+      }
+    }
+  },
+  "videoFailedToast": "Couldn't send that. Try again.",
+  "@videoFailedToast": {
+    "description": "20 and 18.1: a video request or answer could not be sent."
+  },
+  "homeCardSemantics": "{name}, {status}, {languages}, rated {rating}",
+  "@homeCardSemantics": {
+    "description": "13: host card screen reader label (no state)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "languages": {
+        "type": "String"
+      },
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardSemanticsWithState": "{name}, {status}, from {state}, {languages}, rated {rating}",
+  "@homeCardSemanticsWithState": {
+    "description": "13: host card screen reader label; state is the Indian state the host is from",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      },
+      "languages": {
+        "type": "String"
+      },
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardVoiceCall": "Voice call {name}",
+  "@homeCardVoiceCall": {
+    "description": "13: host card voice call button, opens 17",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardVideoCall": "Video call {name}",
+  "@homeCardVideoCall": {
+    "description": "13: host card video call button, opens 17",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardMessage": "Message {name}",
+  "@homeCardMessage": {
+    "description": "13: host card message button, opens 28",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardRate": "{rate}/min",
+  "@homeCardRate": {
+    "description": "13: host card call button, the rate in diamonds per minute",
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardVoice": "Voice",
+  "@homeCardVoice": {
+    "description": "13: host card voice call button when the host has no voice rate"
+  },
+  "homeCardVideo": "Video",
+  "@homeCardVideo": {
+    "description": "13: host card video call button when the host has no video rate"
+  },
+  "offerEyebrowFirst": "First recharge",
+  "@offerEyebrowFirst": {
+    "description": "13 offer popup: first line of the headline, for users with no recharge yet"
+  },
+  "offerHeadlineFirst": "Welcome offer",
+  "@offerHeadlineFirst": {
+    "description": "13 offer popup: headline, first-recharge offer"
+  },
+  "offerTitleFirst": "First recharge welcome offer",
+  "@offerTitleFirst": {
+    "description": "13 offer popup: screen reader name of the popup, first-recharge offer"
+  },
+  "offerEyebrowPromo": "Limited time",
+  "@offerEyebrowPromo": {
+    "description": "13 offer popup: first line of the headline, running promotion"
+  },
+  "offerHeadlinePromo": "Discount offer",
+  "@offerHeadlinePromo": {
+    "description": "13 offer popup: headline, running promotion"
+  },
+  "offerTitlePromo": "Limited time discount offer",
+  "@offerTitlePromo": {
+    "description": "13 offer popup: screen reader name of the popup, running promotion"
+  },
+  "offerExpiresIn": "Expiring in",
+  "@offerExpiresIn": {
+    "description": "13 offer popup: label above the countdown"
+  },
+  "offerExpiresSemantics": "Expiring in {time}",
+  "@offerExpiresSemantics": {
+    "description": "13 offer popup: screen reader label of the countdown",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offerDiamondsSemantics": "{diamonds} diamonds",
+  "@offerDiamondsSemantics": {
+    "description": "13 offer popup: screen reader label of the diamond amount",
+    "placeholders": {
+      "diamonds": {
+        "type": "String"
+      }
+    }
+  },
+  "offerBonus": "+{diamonds} bonus diamonds",
+  "@offerBonus": {
+    "description": "13 offer popup: bonus line under the amount",
+    "placeholders": {
+      "diamonds": {
+        "type": "String"
+      }
+    }
+  },
+  "offerPriceSemantics": "Price {price}",
+  "@offerPriceSemantics": {
+    "description": "13 offer popup: screen reader label of the price",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "offerDiscountSemantics": "Now {price}, was {was}",
+  "@offerDiscountSemantics": {
+    "description": "13 offer popup: screen reader label of the discounted price",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "was": {
+        "type": "String"
+      }
+    }
+  },
+  "offerDiscountTag": "-{percent}%",
+  "@offerDiscountTag": {
+    "description": "13 offer popup: discount tag on the card corner",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "offerBuyNow": "Buy now",
+  "@offerBuyNow": {
+    "description": "13 offer popup: button that buys the offer"
+  },
+  "offerFootnote": "One-time offer. Paid through Google Play or the App Store.",
+  "@offerFootnote": {
+    "description": "13 offer popup: note under Buy now"
+  },
+  "offerClose": "Close offer",
+  "@offerClose": {
+    "description": "13 offer popup: close button"
+  },
+  "offerBalanceSemantics": "Diamond balance {balance}",
+  "@offerBalanceSemantics": {
+    "description": "13 offer popup: screen reader label of the balance pill",
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "spinEyebrow": "Spin & win",
+  "@spinEyebrow": {
+    "description": "Spin wheel popup: line above the headline"
+  },
+  "spinTitle": "A discount on recharge",
+  "@spinTitle": {
+    "description": "Spin wheel popup: headline and screen reader name"
+  },
+  "spinSegment": "{percent}% OFF",
+  "@spinSegment": {
+    "description": "Spin wheel: a segment label and the prize won",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "spinWheelSemantics": "Prize wheel: {prizes}. Spin",
+  "@spinWheelSemantics": {
+    "description": "Spin wheel: screen reader label of the wheel",
+    "placeholders": {
+      "prizes": {
+        "type": "String"
+      }
+    }
+  },
+  "spinButton": "Spin",
+  "@spinButton": {
+    "description": "Spin wheel popup: button that spins"
+  },
+  "spinSpinning": "Spinning…",
+  "@spinSpinning": {
+    "description": "Spin wheel popup: button while the wheel turns"
+  },
+  "spinLeft": "{count, plural, =1{1 spin left today} other{{count} spins left today}}",
+  "@spinLeft": {
+    "description": "Spin wheel popup: spins left",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spinNoneLeft": "No spins left today. Come back tomorrow.",
+  "@spinNoneLeft": {
+    "description": "Spin wheel popup: no spins left"
+  },
+  "spinFailed": "Couldn't spin. Check your connection and try again.",
+  "@spinFailed": {
+    "description": "Spin wheel popup: the spin request failed"
+  },
+  "spinLoadError": "Couldn't load the wheel.",
+  "@spinLoadError": {
+    "description": "Spin wheel popup: the wheel failed to load"
+  },
+  "spinRetry": "Try again",
+  "@spinRetry": {
+    "description": "Spin wheel popup: retry loading"
+  },
+  "spinClose": "Close",
+  "@spinClose": {
+    "description": "Spin wheel popup: close button"
+  },
+  "spinCongratsTitle": "Congratulations!",
+  "@spinCongratsTitle": {
+    "description": "Spin result popup: headline"
+  },
+  "spinCongratsBody": "You won a discount on your next recharge",
+  "@spinCongratsBody": {
+    "description": "Spin result popup: line under the headline"
+  },
+  "spinCongratsUntil": "Use it by {date}",
+  "@spinCongratsUntil": {
+    "description": "Spin result popup: when the discount ends",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "spinCongratsNext": "Applied to your next recharge",
+  "@spinCongratsNext": {
+    "description": "Spin result popup: the discount has no end date"
+  },
+  "spinCongratsRecharge": "Recharge now",
+  "@spinCongratsRecharge": {
+    "description": "Spin result popup: opens 30"
+  },
+  "spinCongratsLater": "Later",
+  "@spinCongratsLater": {
+    "description": "Spin result popup: closes it"
   }
 }

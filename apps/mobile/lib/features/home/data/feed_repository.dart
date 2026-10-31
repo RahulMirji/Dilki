@@ -39,6 +39,7 @@ class FeedHost {
     required this.photoUrl,
     required this.presence,
     required this.countryCode,
+    this.state,
     required this.languages,
     required this.rating,
     required this.voiceRate,
@@ -61,6 +62,7 @@ class FeedHost {
       photoUrl: j.strOrNull('photo_url'),
       presence: presenceFromWire(j.str('presence')),
       countryCode: j.strOrNull('country'),
+      state: j.strOrNull('state'),
       languages: j.strings('languages'),
       rating: rating.toDouble(),
       voiceRate: voice,
@@ -73,6 +75,9 @@ class FeedHost {
   final String? photoUrl;
   final HostPresence presence;
   final String? countryCode;
+
+  /// The Indian state the host is from (`state`, a display name); null hides it on the card.
+  final String? state;
   final List<String> languages;
   final double rating;
   final int? voiceRate;
@@ -84,6 +89,7 @@ class FeedHost {
     photoUrl: photoUrl,
     presence: p,
     countryCode: countryCode,
+    state: state,
     languages: languages,
     rating: rating,
     voiceRate: voiceRate,
@@ -92,6 +98,24 @@ class FeedHost {
 }
 
 /// A server banner (`GET /home` `banners`); [target] is the design screen ID it opens.
+/// What a banner promotes, which decides its picture and what a tap does. Unknown or absent
+/// values are [standard] (the server's picture, a tap opens [FeedBanner.target]).
+enum BannerKind {
+  standard,
+
+  /// A diamond offer: gems in place of the picture.
+  offer,
+
+  /// Spin & win: a prize wheel in place of the picture; a tap opens the wheel.
+  spin;
+
+  static BannerKind parse(Object? value) => switch (value) {
+    'OFFER' => BannerKind.offer,
+    'SPIN' => BannerKind.spin,
+    _ => BannerKind.standard,
+  };
+}
+
 class FeedBanner {
   const FeedBanner({
     required this.id,
@@ -101,6 +125,7 @@ class FeedBanner {
     required this.imageUrl,
     required this.target,
     required this.hostId,
+    this.kind = BannerKind.standard,
   });
 
   factory FeedBanner.fromJson(Json j) => FeedBanner(
@@ -111,7 +136,10 @@ class FeedBanner {
     imageUrl: j.strOrNull('image_url'),
     target: j.str('target'),
     hostId: j.strOrNull('host_id'),
+    kind: BannerKind.parse(j.raw['kind']),
   );
+
+  final BannerKind kind;
 
   final String id;
   final String title;
@@ -155,7 +183,7 @@ class HomeSummary {
   final bool verificationPending;
 }
 
-/// One page of `GET /hosts`. [featured] (the carousel) comes with the first page only.
+/// One page of `GET /hosts`. [featured] comes with the first page only; 13 lists it above [items].
 class HostsPage {
   const HostsPage({required this.featured, required this.items, required this.nextCursor});
 
