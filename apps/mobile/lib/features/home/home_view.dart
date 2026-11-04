@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
@@ -66,6 +67,8 @@ class HomeView extends StatelessWidget {
     required this.onRefresh,
     required this.onNearEnd,
     this.scrollController,
+    this.showNewHostsPill = false,
+    this.onNewHostsTap,
     this.retrying = false,
   });
 
@@ -92,6 +95,8 @@ class HomeView extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onNearEnd;
   final ScrollController? scrollController;
+  final bool showNewHostsPill;
+  final VoidCallback? onNewHostsTap;
 
   /// The first load failed ([notice] is [HomeNotice.error]) and a pull down is trying again.
   final bool retrying;
@@ -152,6 +157,29 @@ class HomeView extends StatelessWidget {
               bottom: 94,
               child: _QuickMatch(label: l.homeQuickMatch, onTap: onQuickMatch),
             ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: contentTop + 8,
+            child: IgnorePointer(
+              ignoring: !showNewHostsPill,
+              child: AnimatedOpacity(
+                opacity: showNewHostsPill ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 250),
+                child: AnimatedSlide(
+                  offset: showNewHostsPill ? Offset.zero : const Offset(0, -0.3),
+                  duration: const Duration(milliseconds: 250),
+                  child: Center(
+                    child: _NewHostsPill(
+                      hosts: (feed?.hosts ?? const []).take(3).toList(),
+                      image: image,
+                      onTap: onNewHostsTap,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -176,8 +204,10 @@ class _FeedBody extends StatelessWidget {
     photo: view.image(h.photoUrl),
     presence: h.presence,
     state: h.state,
+    age: h.age,
+    followers: h.followers,
     languages: h.languages,
-    rating: h.rating.toStringAsFixed(1),
+    rating: h.rating?.toStringAsFixed(1),
     voiceRate: h.voiceRate,
     videoRate: h.videoRate,
     onTap: () => view.onHost(h),
@@ -715,4 +745,146 @@ class _QuickMatchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_QuickMatchPainter old) => false;
+}
+
+class _NewHostsPill extends StatelessWidget {
+  const _NewHostsPill({
+    required this.hosts,
+    required this.image,
+    required this.onTap,
+  });
+
+  final List<FeedHost> hosts;
+  final ImageFor image;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: l.homeNewHostsSemantics,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.white.withValues(alpha: 0.72),
+                    AppColors.white.withValues(alpha: 0.38),
+                  ],
+                ),
+                border: Border.all(
+                  color: AppColors.white.withValues(alpha: 0.85),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.navy.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(6, 5, 14, 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _OverlappingAvatars(hosts: hosts, image: image),
+                  const SizedBox(width: 8),
+                  FText(
+                    l.homeNewHosts,
+                    style: AppText.label.copyWith(
+                      color: AppColors.navy,
+                      weight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OverlappingAvatars extends StatelessWidget {
+  const _OverlappingAvatars({required this.hosts, required this.image});
+
+  final List<FeedHost> hosts;
+  final ImageFor image;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hosts.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 26,
+      width: 26 + (hosts.length - 1) * 16.0,
+      child: Stack(
+        children: [
+          for (var i = 0; i < hosts.length; i++)
+            Positioned(
+              left: i * 16.0,
+              top: 0,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.white, width: 1.5),
+                  color: AppColors.creamSurface,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.navy.withValues(alpha: 0.10),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: hosts[i].photoUrl != null
+                    ? Image(
+                        image: image(hosts[i].photoUrl)!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => _InitialAvatar(hosts[i].name),
+                      )
+                    : _InitialAvatar(hosts[i].name),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InitialAvatar extends StatelessWidget {
+  const _InitialAvatar(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    return Center(
+      child: FText(
+        initial,
+        style: AppText.caption.copyWith(
+          size: 11,
+          weight: FontWeight.w600,
+          color: AppColors.navy,
+        ),
+      ),
+    );
+  }
 }

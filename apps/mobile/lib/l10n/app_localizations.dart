@@ -1481,6 +1481,12 @@ abstract class AppLocalizations {
   /// **'Remove photo'**
   String get profileRemovePhoto;
 
+  /// 06 Photo-Sheet row: pick from pre-generated avatars
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an avatar'**
+  String get profileChooseAvatar;
+
   /// 06 Date-Picker button
   ///
   /// In en, this message translates to:
@@ -1918,6 +1924,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'talk time'**
   String get hostsTalkTime;
+
+  /// 16: caption under the followers count
+  ///
+  /// In en, this message translates to:
+  /// **'followers'**
+  String get hostsFollowersLabel;
 
   /// 16: expands the bio
   ///
@@ -2483,6 +2495,18 @@ abstract class AppLocalizations {
   /// **'Quick Match'**
   String get homeQuickMatch;
 
+  /// 13 floating pill: new hosts online
+  ///
+  /// In en, this message translates to:
+  /// **'New hosts ↑'**
+  String get homeNewHosts;
+
+  /// 13 floating pill screen reader label
+  ///
+  /// In en, this message translates to:
+  /// **'New hosts online, scroll to top'**
+  String get homeNewHostsSemantics;
+
   /// 13: empty feed title
   ///
   /// In en, this message translates to:
@@ -2666,7 +2690,7 @@ abstract class AppLocalizations {
   /// 10 under the heading while waiting
   ///
   /// In en, this message translates to:
-  /// **'Usually 1 to 2 hours for video.'**
+  /// **'Usually 1 to 2 hours for video, 12 to 24 hours for voice.'**
   String get pendingUsually;
 
   /// 10 Taking-Longer copy

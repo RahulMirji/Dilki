@@ -26,8 +26,10 @@ class HostListCard extends StatelessWidget {
     required this.photo,
     required this.presence,
     required this.state,
+    this.age,
+    this.followers,
     required this.languages,
-    required this.rating,
+    this.rating,
     required this.voiceRate,
     required this.videoRate,
     required this.onTap,
@@ -40,10 +42,12 @@ class HostListCard extends StatelessWidget {
   final ImageProvider? photo;
   final HostPresence presence;
   final String? state;
+  final int? age;
+  final String? followers;
   final List<String> languages;
 
-  /// Already formatted ("4.8").
-  final String rating;
+  /// Optional rating (omitted in Q1 when followers are displayed).
+  final String? rating;
   final int? voiceRate;
   final int? videoRate;
   final VoidCallback? onTap;
@@ -76,9 +80,10 @@ class HostListCard extends StatelessWidget {
     final status = StatusBadge.labelOf(l, presence);
     final langs = languages.join(' · ');
     final state = this.state;
+    final score = rating ?? followers;
     final label = state == null
-        ? l.homeCardSemantics(name, status, langs, rating)
-        : l.homeCardSemanticsWithState(name, status, state, langs, rating);
+        ? l.homeCardSemantics(name, status, langs, score ?? status)
+        : l.homeCardSemanticsWithState(name, status, state, langs, score ?? status);
     return LayoutBuilder(
       builder: (context, c) {
         final w = c.maxWidth;
@@ -112,7 +117,15 @@ class HostListCard extends StatelessWidget {
                             child: _Photo(photo: photo),
                           ),
                           Positioned(left: 16, top: 16, child: StatusBadge(presence: presence)),
-                          Positioned(right: 16, top: 16, child: _RatingPill(rating: rating)),
+                          Positioned(
+                            right: 16,
+                            top: 16,
+                            child: followers != null
+                                ? _FollowersPill(followers: followers!)
+                                : rating != null
+                                ? _RatingPill(rating: rating!)
+                                : const SizedBox.shrink(),
+                          ),
                           Positioned(
                             left: 16,
                             right: 16,
@@ -121,7 +134,7 @@ class HostListCard extends StatelessWidget {
                               baseline: 31,
                               style: _name,
                               child: FText(
-                                name,
+                                age != null ? '$name, $age' : name,
                                 style: _name,
                                 color: AppColors.navy,
                                 maxLines: 1,
@@ -245,6 +258,40 @@ class _RatingPill extends StatelessWidget {
   );
 }
 
+/// Followers on White 90% (the [StatusBadge] surface), 24 px tall.
+class _FollowersPill extends StatelessWidget {
+  const _FollowersPill({required this.followers});
+
+  final String followers;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: const _PillPainter(),
+    child: SizedBox(
+      height: 24,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 5, 4, 0),
+            child: SizedBox.square(
+              dimension: 14,
+              child: Center(child: LucideIcon(LucideGlyph.users, size: 14, color: AppColors.blue)),
+            ),
+          ),
+          BaselineBox(
+            baseline: 16,
+            style: HostListCard._rating,
+            child: FText(followers, style: HostListCard._rating, color: AppColors.navy, maxLines: 1),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+    ),
+  );
+}
+
 class _PillPainter extends CustomPainter {
   const _PillPainter();
 
@@ -308,32 +355,32 @@ class _MessageButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    onTap: onTap,
-    excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) {
+    final on = onTap != null;
+    return Semantics(
+      button: true,
+      label: label,
       onTap: onTap,
-      child: SizedBox.square(
-        dimension: 48,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: onTap == null ? AppColors.cardBorder : AppColors.navy,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Center(
-            child: LucideIcon(
-              LucideGlyph.messageCircle,
-              size: 20,
-              color: onTap == null ? AppColors.disabledText : AppColors.white,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox.square(
+          dimension: 48,
+          child: CustomPaint(
+            painter: _CallFill(on: on),
+            child: Center(
+              child: LucideIcon(
+                LucideGlyph.messageCircle,
+                size: 20,
+                color: on ? AppColors.white : AppColors.disabledText,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A call button, 48 px, radius 16: the `g-blue` gradient with the gem + rate on the left and the

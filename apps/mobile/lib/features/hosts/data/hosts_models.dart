@@ -118,6 +118,8 @@ class HostProfile {
     required this.chatEnabled,
     required this.favorite,
     required this.balance,
+    required this.followers,
+    this.state,
   });
 
   factory HostProfile.fromJson(Json j) {
@@ -128,6 +130,14 @@ class HostProfile {
     final photos = j.raw['photos'];
     if (photos is! List || !photos.every((e) => e is String)) throw const ContractFailure('"photos" must be a list');
     int? rate(String key) => j.raw[key] == null ? null : j.integer(key);
+    final rating = j.raw['rating'] is num ? _number(j, 'rating') : 5.0;
+    final followersRaw = j.strOrNull('followers');
+    final followerCount = j.raw['follower_count'] is num ? (j.raw['follower_count'] as num).toInt() : null;
+    final followers =
+        followersRaw ??
+        (followerCount != null
+            ? (followerCount >= 1000 ? '${(followerCount / 1000).toStringAsFixed(1)}K' : '$followerCount')
+            : throw const ContractFailure('"followers" or "follower_count" is missing'));
     return HostProfile(
       id: j.str('id'),
       name: j.str('name'),
@@ -140,14 +150,16 @@ class HostProfile {
       photos: photos.cast<String>(),
       introUrl: j.strOrNull('intro_url'),
       bio: j.str('bio'),
-      rating: _number(j, 'rating'),
-      reviewCount: j.integer('review_count'),
+      rating: rating,
+      reviewCount: j.raw['review_count'] is num ? j.integer('review_count') : 0,
       talkHours: j.integer('talk_hours'),
       voiceRate: rate('voice_rate'),
       videoRate: rate('video_rate'),
       chatEnabled: j.boolean('chat_enabled'),
       favorite: j.boolean('favorite'),
       balance: j.integer('viewer_balance'),
+      followers: followers,
+      state: j.strOrNull('state'),
     );
   }
 
@@ -177,6 +189,12 @@ class HostProfile {
   /// The viewer's diamond balance (decides 17 or 30).
   final int balance;
 
+  /// The host's follower count display (e.g. "1.2K").
+  final String followers;
+
+  /// The Indian state the host is from.
+  final String? state;
+
   HostProfile withFavorite(bool value) => HostProfile(
     id: id,
     name: name,
@@ -197,5 +215,7 @@ class HostProfile {
     chatEnabled: chatEnabled,
     favorite: value,
     balance: balance,
+    followers: followers,
+    state: state,
   );
 }

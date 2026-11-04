@@ -337,7 +337,7 @@ void main() {
     await repo.saveLanguages(['ta', 'te']);
     expect((await repo.languages()).selected, ['ta', 'te']);
     final scripts = await repo.scriptLanguages();
-    expect(scripts.options.map((o) => o.code), ['hi', 'en']);
+    expect(scripts.options.map((o) => o.code), ['hi', 'en', 'kn', 'ta', 'te']);
     expect(scripts.defaultCode, 'hi');
     final challenge = await repo.challenge('en');
     expect(challenge.language, 'en');

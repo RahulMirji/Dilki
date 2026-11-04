@@ -811,6 +811,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get profileRemovePhoto => 'புகைப்படத்தை அகற்று';
 
   @override
+  String get profileChooseAvatar => 'அவதாரைத் தேர்வுசெய்க';
+
+  @override
   String get profileDatePickerDone => 'முடிந்தது';
 
   @override
@@ -1045,6 +1048,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get hostsTalkTime => 'பேசிய நேரம்';
+
+  @override
+  String get hostsFollowersLabel => 'பின்தொடர்பவர்கள்';
 
   @override
   String get hostsReadMore => 'மேலும் படி';
@@ -1377,6 +1383,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get homeQuickMatch => 'குயிக் மேட்ச்';
 
   @override
+  String get homeNewHosts => 'புதிய ஹோஸ்ட்கள் ↑';
+
+  @override
+  String get homeNewHostsSemantics => 'புதிய ஹோஸ்ட்கள் ஆன்லைனில், மேலே உருட்டவும்';
+
+  @override
   String get homeEmptyTitle => 'இப்போது ஹோஸ்ட்கள் யாரும் இல்லை.';
 
   @override
@@ -1471,7 +1483,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get pendingTitle => 'விண்ணப்பம் மதிப்பாய்வில் உள்ளது';
 
   @override
-  String get pendingUsually => 'வீடியோவுக்கு வழக்கமாக 1 முதல் 2 மணிநேரம் ஆகும்.';
+  String get pendingUsually => 'வீடியோவுக்கு வழக்கமாக 1 முதல் 2 மணிநேரம், வாய்ஸுக்கு 12 முதல் 24 மணிநேரம் ஆகும்.';
 
   @override
   String get pendingTakingLonger => 'இதற்கு வழக்கத்தை விடச் சற்று அதிக நேரம் ஆகிறது. நாங்கள் இதைக் கவனித்து வருகிறோம்.';

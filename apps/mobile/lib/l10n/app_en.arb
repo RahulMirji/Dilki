@@ -1024,6 +1024,10 @@
   "@profileRemovePhoto": {
     "description": "06 Photo-Sheet row: back to the default avatar"
   },
+  "profileChooseAvatar": "Choose an avatar",
+  "@profileChooseAvatar": {
+    "description": "06 Photo-Sheet row: pick from pre-generated avatars"
+  },
   "profileDatePickerDone": "Done",
   "@profileDatePickerDone": {
     "description": "06 Date-Picker button"
@@ -1358,6 +1362,10 @@
   "hostsTalkTime": "talk time",
   "@hostsTalkTime": {
     "description": "16: caption under the talk time"
+  },
+  "hostsFollowersLabel": "followers",
+  "@hostsFollowersLabel": {
+    "description": "16: caption under the followers count"
   },
   "hostsReadMore": "Read more",
   "@hostsReadMore": {
@@ -1838,6 +1846,14 @@
   "@homeQuickMatch": {
     "description": "13: floating button, opens 13.1"
   },
+  "homeNewHosts": "New hosts ↑",
+  "@homeNewHosts": {
+    "description": "13 floating pill: new hosts online"
+  },
+  "homeNewHostsSemantics": "New hosts online, scroll to top",
+  "@homeNewHostsSemantics": {
+    "description": "13 floating pill screen reader label"
+  },
   "homeEmptyTitle": "No hosts available right now.",
   "@homeEmptyTitle": {
     "description": "13: empty feed title"
@@ -1968,7 +1984,7 @@
   "@pendingTitle": {
     "description": "10 Verification Pending heading"
   },
-  "pendingUsually": "Usually 1 to 2 hours for video.",
+  "pendingUsually": "Usually 1 to 2 hours for video, 12 to 24 hours for voice.",
   "@pendingUsually": {
     "description": "10 under the heading while waiting"
   },

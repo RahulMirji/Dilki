@@ -794,6 +794,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get profileRemovePhoto => 'फ़ोटो हटाएँ';
 
   @override
+  String get profileChooseAvatar => 'अवतार चुनें';
+
+  @override
   String get profileDatePickerDone => 'हो गया';
 
   @override
@@ -1028,6 +1031,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostsTalkTime => 'बातचीत का समय';
+
+  @override
+  String get hostsFollowersLabel => 'फ़ॉलोअर्स';
 
   @override
   String get hostsReadMore => 'और पढ़ें';
@@ -1350,6 +1356,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get homeQuickMatch => 'क्विक मैच';
 
   @override
+  String get homeNewHosts => 'नए होस्ट्स ↑';
+
+  @override
+  String get homeNewHostsSemantics => 'नए होस्ट्स ऑनलाइन, ऊपर स्क्रॉल करें';
+
+  @override
   String get homeEmptyTitle => 'अभी कोई होस्ट उपलब्ध नहीं है।';
 
   @override
@@ -1444,7 +1456,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pendingTitle => 'आवेदन की समीक्षा हो रही है';
 
   @override
-  String get pendingUsually => 'वीडियो के लिए आमतौर पर 1 से 2 घंटे लगते हैं।';
+  String get pendingUsually => 'वीडियो के लिए आमतौर पर 1 से 2 घंटे, वॉइस के लिए 12 से 24 घंटे लगते हैं।';
 
   @override
   String get pendingTakingLonger => 'इसमें सामान्य से थोड़ा ज़्यादा समय लग रहा है। हम इस पर काम कर रहे हैं।';

@@ -65,7 +65,7 @@ Daily-Limit.
 | `verif_languages` | `slow` | 3 s, then like `ok` | 09A Loading |
 | `verif_languages` | `drop` | Connection closed | 09A Load-Failed |
 | `verif_languages` | `server_error` | 500, on the save too | 09A Load-Failed |
-| `verif_script_languages` | `ok` (default) | Hindi and English, default `hi` | 08 Language sheet |
+| `verif_script_languages` | `ok` (default) | Hindi, English, Kannada, Tamil and Telugu, default `hi` | 08 Language sheet |
 | `verif_script_languages` | `single` | English only: 08 skips the sheet | 08 Ready |
 | `verif_script_languages` | `contract_error` | `options: []` | 08 error |
 | `verif_script_languages` | `slow` | 3 s, then like `ok` | 08 loading |

@@ -3,13 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/core/session/session_controller.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:frndu_mobile/features/verification/languages/languages_controller.dart';
 import 'package:frndu_mobile/features/verification/languages/languages_view.dart';
 import 'package:go_router/go_router.dart';
 
-/// 09A Host Languages. In the flow (after 08) Continue opens 10; as a sheet (from 24 / 26,
-/// `?as=sheet`) Save closes it with `true`.
+/// 09A Host Languages. In the flow (after 06) Continue opens 07 (for host) or 06A (for user);
+/// as a sheet (from 24 / 26, `?as=sheet`) Save closes it with `true`.
 class LanguagesScreen extends ConsumerStatefulWidget {
   const LanguagesScreen({super.key, this.asSheet = false});
   final bool asSheet;
@@ -35,7 +37,8 @@ class _LanguagesScreenState extends ConsumerState<LanguagesScreen> {
     if (widget.asSheet) {
       context.pop(true);
     } else {
-      context.goScreen('10');
+      final host = ref.read(sessionProvider)?.role == UserRole.host;
+      context.goScreen(host ? '07' : '06A');
     }
   }
 
@@ -73,7 +76,7 @@ class _LanguagesScreenState extends ConsumerState<LanguagesScreen> {
           onSearch: ctrl.search,
           onToggle: ctrl.toggle,
           onRetry: ctrl.load,
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('08'),
+          onBack: () => context.canPop() ? context.pop() : context.goScreen('06'),
           onSave: _save,
         ),
       ),

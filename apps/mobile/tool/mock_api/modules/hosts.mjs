@@ -299,7 +299,13 @@ function feedList(category, mode, languages) {
   return list;
 }
 
+function formatFollowers(count) {
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
+  return String(count);
+}
+
 function feedHost(ctx, h, { longName = false } = {}) {
+  const followersCount = (h.reviews ?? 10) * 10 + 40;
   return {
     id: h.id,
     name: longName ? LONG_NAME : h.name,
@@ -307,10 +313,13 @@ function feedHost(ctx, h, { longName = false } = {}) {
     presence: presenceOf(ctx, h),
     country: h.country,
     state: stateName(ctx, h.state),
+    age: h.age,
     languages: h.langs.map((l) => languageName(ctx, l)),
     rating: h.rating,
-    voice_rate: h.voice,
-    video_rate: h.video,
+    follower_count: followersCount,
+    followers: formatFollowers(followersCount),
+    voice_rate: 40,
+    video_rate: 80,
   };
 }
 
@@ -524,6 +533,7 @@ function profileOf(ctx, h, scenario) {
       }));
   const bio = scenario === 'long_bio' ? `${h.bio} ${h.bio} ${h.bio} ${h.bio}`.slice(0, 700) : h.bio;
   const status = scenario === 'busy' ? 'BUSY' : scenario === 'offline' ? 'OFFLINE' : presenceOf(ctx, h);
+  const followersCount = (h.reviews ?? 10) * 10 + 40;
   const body = {
     id: h.id,
     name: h.name,
@@ -531,6 +541,7 @@ function profileOf(ctx, h, scenario) {
     status,
     age: h.age,
     country: { code: h.country, name: countryName(ctx, h.country) },
+    state: stateName(ctx, h.state),
     languages: h.langs.map((l) => languageName(ctx, l)),
     photos: scenario === 'no_photos' ? [] : h.photos.map((p) => photoUrl(ctx, p)),
     intro_url: null, // the app has no video player yet, so the mock offers no intro clip
@@ -538,8 +549,10 @@ function profileOf(ctx, h, scenario) {
     rating: h.rating,
     review_count: total,
     talk_hours: h.hours,
-    voice_rate: h.voice,
-    video_rate: scenario === 'voice_only' ? null : h.video,
+    follower_count: followersCount,
+    followers: formatFollowers(followersCount),
+    voice_rate: 40,
+    video_rate: scenario === 'voice_only' ? null : 80,
     chat_enabled: scenario !== 'chat_off',
     favorite: favorites.has(h.id),
     rating_counts: { 5: counts[0], 4: counts[1], 3: counts[2], 2: counts[3], 1: counts[4] },
@@ -689,7 +702,7 @@ export async function smoke(t) {
     assert.equal(p1.json.items.length, 4);
     assert.equal(p1.json.next_cursor, 'o4');
     const host = p1.json.featured[0];
-    assert.deepEqual(Object.keys(host), ['id', 'name', 'photo_url', 'presence', 'country', 'state', 'languages', 'rating', 'voice_rate', 'video_rate']);
+    assert.deepEqual(Object.keys(host), ['id', 'name', 'photo_url', 'presence', 'country', 'state', 'age', 'languages', 'rating', 'follower_count', 'followers', 'voice_rate', 'video_rate']);
     assert.ok(PRESENCE.includes(host.presence));
     assert.match(host.photo_url, /\/__mock\/hosts\/photo\/\w+$/);
     const p2 = await t.call('GET', `/v1/hosts?category=POPULAR&cursor=${p1.json.next_cursor}`, auth);
@@ -812,8 +825,8 @@ export async function smoke(t) {
     assert.equal(res.status, 200, res.text);
     const p = res.json;
     assert.deepEqual(Object.keys(p), [
-      'id', 'name', 'public_id', 'status', 'age', 'country', 'languages', 'photos', 'intro_url', 'bio', 'rating',
-      'review_count', 'talk_hours', 'voice_rate', 'video_rate', 'chat_enabled', 'favorite', 'rating_counts', 'reviews',
+      'id', 'name', 'public_id', 'status', 'age', 'country', 'state', 'languages', 'photos', 'intro_url', 'bio', 'rating',
+      'review_count', 'talk_hours', 'follower_count', 'followers', 'voice_rate', 'video_rate', 'chat_enabled', 'favorite', 'rating_counts', 'reviews',
       'reviews_cursor', 'viewer_balance',
     ]);
     assert.deepEqual([p.name, p.public_id, p.status, p.age], ['Priya', 'H-20481', 'ONLINE', 24]);

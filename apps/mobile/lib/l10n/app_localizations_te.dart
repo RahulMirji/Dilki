@@ -808,6 +808,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get profileRemovePhoto => 'ఫోటో తీసివేయండి';
 
   @override
+  String get profileChooseAvatar => 'అవతార్‌ను ఎంచుకోండి';
+
+  @override
   String get profileDatePickerDone => 'పూర్తయింది';
 
   @override
@@ -1042,6 +1045,9 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get hostsTalkTime => 'మాట్లాడిన సమయం';
+
+  @override
+  String get hostsFollowersLabel => 'ఫాలోవర్స్';
 
   @override
   String get hostsReadMore => 'ఇంకా చదవండి';
@@ -1374,6 +1380,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get homeQuickMatch => 'క్విక్ మ్యాచ్';
 
   @override
+  String get homeNewHosts => 'కొత్త హోస్ట్‌లు ↑';
+
+  @override
+  String get homeNewHostsSemantics => 'కొత్త హోస్ట్‌లు ఆన్‌లైన్‌లో ఉన్నారు, పైకి స్క్రోల్ చేయండి';
+
+  @override
   String get homeEmptyTitle => 'ప్రస్తుతం హోస్ట్‌లు ఎవరూ అందుబాటులో లేరు.';
 
   @override
@@ -1468,7 +1480,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get pendingTitle => 'దరఖాస్తు సమీక్షలో ఉంది';
 
   @override
-  String get pendingUsually => 'వీడియోకు సాధారణంగా 1 నుండి 2 గంటలు పడుతుంది.';
+  String get pendingUsually => 'వీడియోకు సాధారణంగా 1 నుండి 2 గంటలు, వాయిస్‌కు 12 నుండి 24 గంటలు పడుతుంది.';
 
   @override
   String get pendingTakingLonger => 'దీనికి సాధారణం కంటే కొంచెం ఎక్కువ సమయం పడుతోంది. మేము దీనిపై పని చేస్తున్నాం.';

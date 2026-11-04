@@ -28,6 +28,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _scroll = ScrollController();
+  bool _showNewHosts = false;
 
   HomeController get _ctrl => ref.read(homeControllerProvider.notifier);
 
@@ -35,10 +36,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _ctrl.startPresenceUpdates();
+    _scroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    final show = _scroll.hasClients && _scroll.offset > 450;
+    if (show != _showNewHosts) {
+      setState(() => _showNewHosts = show);
+    }
+  }
+
+  void _scrollToTopAndRefresh() {
+    if (_scroll.hasClients) {
+      unawaited(_scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOutCubic,
+      ));
+    }
+    unawaited(_ctrl.refresh());
+    setState(() => _showNewHosts = false);
   }
 
   @override
   void dispose() {
+    _scroll.removeListener(_onScroll);
     _scroll.dispose();
     super.dispose();
   }
@@ -117,6 +139,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           filterCount: filters.activeCount,
           image: _image,
           scrollController: _scroll,
+          showNewHostsPill: _showNewHosts,
+          onNewHostsTap: _scrollToTopAndRefresh,
           retrying: s is HomeFailed && s.refreshing,
           onAvatar: () => AppShell.openDrawer(context),
           onBalance: () => context.pushScreen<void>('30'),

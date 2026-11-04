@@ -441,6 +441,7 @@ class _Content extends StatelessWidget {
   Widget _facts(AppLocalizations l) {
     Widget slot(double width, Widget child) => SizedBox(width: width, child: child);
     Widget caption(String s) => LineText(s, style: AppText.caption, baseline: 14);
+    final location = profile.state ?? profile.countryName;
     return SizedBox(
       height: 18,
       child: Row(
@@ -451,10 +452,12 @@ class _Content extends StatelessWidget {
           slot(32, caption('${profile.age}')),
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: CountryFlagBox(isoCode: profile.countryCode),
+            child: profile.state != null
+                ? const LucideIcon(LucideGlyph.mapPin, size: 16, color: AppColors.slate)
+                : CountryFlagBox(isoCode: profile.countryCode),
           ),
           const SizedBox(width: 6),
-          slot(58, caption(profile.countryName)),
+          slot(68, caption(location)),
           const LucideIcon(LucideGlyph.languages, size: 18, color: AppColors.slate),
           const SizedBox(width: 6),
           Flexible(child: caption(l.hostsLanguagesCount(profile.languages.length))),
@@ -494,9 +497,9 @@ class _Content extends StatelessWidget {
         child: Row(
           children: [
             column(
-              const LucideIcon(LucideGlyph.star, size: 18, color: AppColors.warning),
-              profile.rating.toStringAsFixed(1),
-              l.hostsReviewsInBrackets(profile.reviewCount),
+              const LucideIcon(LucideGlyph.users, size: 18, color: AppColors.blue),
+              profile.followers,
+              l.hostsFollowersLabel,
             ),
             Container(width: 1, height: 40, color: AppColors.border),
             column(

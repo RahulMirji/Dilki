@@ -21,6 +21,9 @@ const APPROVES_AFTER_MS = 20 * 1000; // verif_status=approves_soon
 const SCRIPT_LANGUAGES = [
   { code: 'hi', name: 'Hindi', native_name: 'हिन्दी' },
   { code: 'en', name: 'English', native_name: 'English' },
+  { code: 'kn', name: 'Kannada', native_name: 'ಕನ್ನಡ' },
+  { code: 'ta', name: 'Tamil', native_name: 'தமிழ்' },
+  { code: 'te', name: 'Telugu', native_name: 'తెలుగు' },
 ];
 const SENTENCES = {
   hi: [
@@ -38,6 +41,30 @@ const SENTENCES = {
     'I enjoy talking with new people.',
     'I am recording this video by my own choice.',
     'My favourite place is my home.',
+  ],
+  kn: [
+    'ನಮಸ್ಕಾರ, ನನ್ನ ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿರುವ ಹೆಸರು ನನ್ನದೇ.',
+    'ನಾನು ಫ್ರೆಂಡೂನಲ್ಲಿ ಹೋಸ್ಟ್ ಆಗಲು ಬಯಸುತ್ತೇನೆ.',
+    'ಇಂದು ಹೊಸದನ್ನು ಪ್ರಾರಂಭಿಸಲು ಉತ್ತಮ ದಿನ.',
+    'ನನಗೆ ಹೊಸ ಜನರೊಂದಿಗೆ ಮಾತನಾಡಲು ಇಷ್ಟ.',
+    'ನಾನು ನನ್ನ ಸ್ವಂತ ಇಷ್ಟದಿಂದ ಈ ವೀಡಿಯೊ ರೆಕಾರ್ಡ್ ಮಾಡುತ್ತಿದ್ದೇನೆ.',
+    'ನನ್ನ ಮೆಚ್ಚಿನ ಸ್ಥಳ ನನ್ನ ಮನೆ.',
+  ],
+  ta: [
+    'வணக்கம், என் சுயவிவரத்தில் உள்ள பெயர் என்னுடையது.',
+    'நான் பிரெண்டுவில் ஹோஸ்ட்டாக விரும்புகிறேன்.',
+    'இன்று புதிதாக தொடங்க ஒரு நல்ல நாள்.',
+    'எனக்கு புதியவர்களுடன் பேச பிடிக்கும்.',
+    'நான் என் சொந்த விருப்பப்படி இந்த வீடியோவை பதிவு செய்கிறேன்.',
+    'எனக்கு மிகவும் பிடித்த இடம் என் வீடு.',
+  ],
+  te: [
+    'నమస్కారం, నా ప్రొఫైల్‌లో ఉన్న పేరు నాదే.',
+    'నేను ఫ్రెండూలో హోస్ట్‌గా మారాలనుకుంటున్నాను.',
+    'ఈ రోజు కొత్తగా ఏదైనా ప్రారంభించడానికి మంచి రోజు.',
+    'నాకు కొత్త వ్యక్తులతో మాట్లాడటం ఇష్టం.',
+    'నేను నా స్వంత ఇష్టంతో ఈ వీడియోను రికಾರ್డ్ చేస్తున్నాను.',
+    'నాకు అత్యంత ఇష్టమైన ప్రదేశం నా ఇల్లు.',
   ],
 };
 const SCRIPT_CODES = new Set(SCRIPT_LANGUAGES.map((l) => l.code));
@@ -121,7 +148,7 @@ export const scenarios = {
     endpoint: 'GET /v1/verification/script-languages',
     default: 'ok',
     values: {
-      ok: '200, Hindi and English, default hi (08 Language sheet)',
+      ok: '200, Hindi, English, Kannada, Tamil and Telugu, default hi (08 Language sheet)',
       single: '200 with English only: 08 skips the sheet',
       contract_error: '200 with options [] (08 error)',
       ...transport,

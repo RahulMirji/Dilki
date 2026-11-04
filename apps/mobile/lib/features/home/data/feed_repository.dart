@@ -40,8 +40,11 @@ class FeedHost {
     required this.presence,
     required this.countryCode,
     this.state,
+    this.age,
     required this.languages,
-    required this.rating,
+    this.rating,
+    this.followerCount,
+    this.followers,
     required this.voiceRate,
     required this.videoRate,
   });
@@ -51,11 +54,19 @@ class FeedHost {
     if (!j.raw.containsKey('voice_rate') || !j.raw.containsKey('video_rate')) {
       throw const ContractFailure('"voice_rate" and "video_rate" are required (null when the mode is off)');
     }
-    final rating = j.raw['rating'];
-    if (rating is! num) throw const ContractFailure('"rating" must be a number');
+    final ratingRaw = j.raw['rating'];
+    final rating = ratingRaw is num ? ratingRaw.toDouble() : null;
     final voice = j.raw['voice_rate'] == null ? null : j.integer('voice_rate');
     final video = j.raw['video_rate'] == null ? null : j.integer('video_rate');
     if (voice == null && video == null) throw const ContractFailure('a host needs at least one call mode');
+    final age = j.raw['age'] is num ? (j.raw['age'] as num).toInt() : null;
+    final followerCount = j.raw['follower_count'] is num ? (j.raw['follower_count'] as num).toInt() : null;
+    final followersRaw = j.strOrNull('followers');
+    final followers =
+        followersRaw ??
+        (followerCount != null
+            ? (followerCount >= 1000 ? '${(followerCount / 1000).toStringAsFixed(1)}K' : '$followerCount')
+            : null);
     return FeedHost(
       id: j.str('id'),
       name: j.str('name'),
@@ -63,8 +74,11 @@ class FeedHost {
       presence: presenceFromWire(j.str('presence')),
       countryCode: j.strOrNull('country'),
       state: j.strOrNull('state'),
+      age: age,
       languages: j.strings('languages'),
-      rating: rating.toDouble(),
+      rating: rating,
+      followerCount: followerCount,
+      followers: followers,
       voiceRate: voice,
       videoRate: video,
     );
@@ -78,8 +92,11 @@ class FeedHost {
 
   /// The Indian state the host is from (`state`, a display name); null hides it on the card.
   final String? state;
+  final int? age;
   final List<String> languages;
-  final double rating;
+  final double? rating;
+  final int? followerCount;
+  final String? followers;
   final int? voiceRate;
   final int? videoRate;
 
@@ -90,8 +107,11 @@ class FeedHost {
     presence: p,
     countryCode: countryCode,
     state: state,
+    age: age,
     languages: languages,
     rating: rating,
+    followerCount: followerCount,
+    followers: followers,
     voiceRate: voiceRate,
     videoRate: videoRate,
   );

@@ -44,6 +44,8 @@ HostProfile sampleProfile({
   bool chat = true,
   HostStatus status = HostStatus.online,
   int balance = 1250,
+  String followers = '1.2K',
+  String? state = 'Karnataka',
 }) => HostProfile(
   id: 'h1',
   name: 'Priya',
@@ -64,4 +66,6 @@ HostProfile sampleProfile({
   chatEnabled: chat,
   favorite: favorite,
   balance: balance,
+  followers: followers,
+  state: state,
 );

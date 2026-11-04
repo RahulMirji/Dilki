@@ -49,8 +49,8 @@ categories it offers; Nearby may be cut (`tasks.md` T-31).
 `featured` (the carousel) comes with the first page only; `items` are the grid. Page one has 3 featured hosts and
 4 items, later pages 4 items each. `next_cursor` is opaque and `null` on the last page. Popular sorts by rating,
 New by the day the host joined, Nearby keeps the hosts near the viewer. Each host:
-`{id, name, photo_url, presence, country, state, languages, rating, voice_rate, video_rate}`. `photo_url` may be `null`,
-a rate is `null` when the mode is off (never both), `languages` are display names. `state` is the Indian state the host
+`{id, name, photo_url, presence, country, state, age, languages, rating, followers, voice_rate, video_rate}`. `photo_url` may be `null`,
+standard rates are the same for all hosts (`voice_rate: 40`, `video_rate: 80`), `languages` are display names. `state` is the Indian state the host
 is from, as a display name (`"Karnataka"`, `"Tamil Nadu"`); it is optional (absent or `null` hides it on the card).
 Frndu launches in India only, so 13 shows the state instead of a country flag; every sample host has `country: "IN"`.
 13 lists `featured` first, then `items`, as one single-column list (a host is in one of the two only).
@@ -61,8 +61,8 @@ Frndu launches in India only, so 13 shows the state instead of a country flag; e
 newest first) until `DELETE /v1/hosts/recent-searches`. A search row is `{id, name, public_id, photo_url, status}`.
 
 ### Profile (`GET /v1/hosts/:id`)
-`{id, name, public_id, status, age, country: {code, name}, languages, photos, intro_url, bio, rating,
-review_count, talk_hours, voice_rate, video_rate, chat_enabled, favorite, rating_counts: {"5".."1"}, reviews:
+`{id, name, public_id, status, age, country: {code, name}, state, languages, photos, intro_url, bio, rating,
+review_count, talk_hours, followers, voice_rate, video_rate, chat_enabled, favorite, rating_counts: {"5".."1"}, reviews:
 [{author, rating, text, created_at}], reviews_cursor, viewer_balance}`. `intro_url` is `null` in the mock: the app
 has no video player yet. `reviews_cursor` is set while more reviews exist than the five sent. `favorite` reflects
 the PUT and DELETE calls of this server run.

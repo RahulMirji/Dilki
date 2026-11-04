@@ -796,6 +796,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileRemovePhoto => 'Remove photo';
 
   @override
+  String get profileChooseAvatar => 'Choose an avatar';
+
+  @override
   String get profileDatePickerDone => 'Done';
 
   @override
@@ -1030,6 +1033,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostsTalkTime => 'talk time';
+
+  @override
+  String get hostsFollowersLabel => 'followers';
 
   @override
   String get hostsReadMore => 'Read more';
@@ -1351,6 +1357,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeQuickMatch => 'Quick Match';
 
   @override
+  String get homeNewHosts => 'New hosts ↑';
+
+  @override
+  String get homeNewHostsSemantics => 'New hosts online, scroll to top';
+
+  @override
   String get homeEmptyTitle => 'No hosts available right now.';
 
   @override
@@ -1445,7 +1457,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingTitle => 'Application Under Review';
 
   @override
-  String get pendingUsually => 'Usually 1 to 2 hours for video.';
+  String get pendingUsually => 'Usually 1 to 2 hours for video, 12 to 24 hours for voice.';
 
   @override
   String get pendingTakingLonger => 'This is taking a little longer than usual. We\'re on it.';

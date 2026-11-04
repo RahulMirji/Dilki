@@ -28,8 +28,11 @@ class HostCard extends StatelessWidget {
     required this.photo,
     required this.presence,
     required this.countryCode,
+    this.state,
+    this.age,
+    this.followers,
     required this.languages,
-    required this.rating,
+    this.rating,
     required this.mode,
     required this.rate,
     required this.onTap,
@@ -40,10 +43,13 @@ class HostCard extends StatelessWidget {
   final ImageProvider? photo;
   final HostPresence presence;
   final String? countryCode;
+  final String? state;
+  final int? age;
+  final String? followers;
   final List<String> languages;
 
   /// Already formatted ("4.8").
-  final String rating;
+  final String? rating;
   final HostCardMode mode;
   final int rate;
   final VoidCallback? onTap;
@@ -124,7 +130,13 @@ class HostCard extends StatelessWidget {
             child: BaselineBox(
               baseline: 24,
               style: _name,
-              child: FText(name, style: _name, color: AppColors.navy, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: FText(
+                age != null ? '$name, $age' : name,
+                style: _name,
+                color: AppColors.navy,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
           Positioned(
@@ -135,7 +147,7 @@ class HostCard extends StatelessWidget {
               baseline: 42,
               style: _caption,
               child: FText(
-                langs,
+                state != null ? '$state · $langs' : langs,
                 style: _caption,
                 color: AppColors.slate,
                 maxLines: 1,
@@ -143,16 +155,29 @@ class HostCard extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(left: 12, top: 210, child: _FilledStar()),
-          Positioned(
-            left: 32,
-            top: 210,
-            child: BaselineBox(
-              baseline: 13,
-              style: _captionStrong,
-              child: FText(rating, style: _captionStrong, color: AppColors.navy, maxLines: 1),
+          if (followers != null) ...[
+            const Positioned(left: 12, top: 210, child: LucideIcon(LucideGlyph.users, size: 14, color: AppColors.blue)),
+            Positioned(
+              left: 30,
+              top: 210,
+              child: BaselineBox(
+                baseline: 13,
+                style: _captionStrong,
+                child: FText(followers!, style: _captionStrong, color: AppColors.navy, maxLines: 1),
+              ),
             ),
-          ),
+          ] else if (rating != null) ...[
+            const Positioned(left: 12, top: 210, child: _FilledStar()),
+            Positioned(
+              left: 32,
+              top: 210,
+              child: BaselineBox(
+                baseline: 13,
+                style: _captionStrong,
+                child: FText(rating!, style: _captionStrong, color: AppColors.navy, maxLines: 1),
+              ),
+            ),
+          ],
           const Positioned(left: 58, top: 212, width: 1, height: 12, child: ColoredBox(color: AppColors.border)),
           Positioned(
             left: 66,

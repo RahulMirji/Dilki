@@ -9,11 +9,13 @@ import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:frndu_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
 import 'package:frndu_mobile/features/onboarding/profile/camera/avatar_camera_screen.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
@@ -100,17 +102,34 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
 
   void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
 
-  /// The avatar opens the live camera at once: a photo taken now, never one from the gallery. The
-  /// shot is the profile photo as soon as the shutter is pressed, with no review and no confirm
-  /// button (see [BasicProfileController.takeAvatar]).
+  /// Lets the user choose how to set their avatar: live camera, gallery upload,
+  /// or one of 20 pre-generated avatars, or remove a previously selected photo.
   Future<void> _photo(AvatarRules rules) async {
     if (_photoBusy) return;
     _unfocus();
     _photoBusy = true;
     try {
-      final shot = await pushAvatarCamera(context);
-      if (shot == null || !mounted) return;
-      await _ctrl.takeAvatar(shot, rules);
+      final currentAvatar = ref.read(basicProfileControllerProvider).avatar;
+      final hasAvatar = currentAvatar is AvatarReady || currentAvatar is AvatarTaken;
+      final action = await showAvatarChoiceSheet(context, hasAvatar: hasAvatar);
+      if (action == null || !mounted) return;
+
+      switch (action) {
+        case TakePhotoAction():
+          final shot = await pushAvatarCamera(context);
+          if (shot == null || !mounted) return;
+          await _ctrl.takeAvatar(shot, rules);
+        case PickGalleryAction():
+          final shot = await ref.read(photoPickerProvider).pick(PhotoSource.gallery, maxDimension: rules.maxDimension);
+          if (shot == null || !mounted) return;
+          await _ctrl.takeAvatar(shot, rules);
+        case SelectPresetAction(:final avatar):
+          final bytes = await renderPresetAvatarBytes(avatar);
+          if (!mounted) return;
+          await _ctrl.takeAvatar(bytes, rules);
+        case RemovePhotoAction():
+          _ctrl.removeAvatar();
+      }
     } finally {
       _photoBusy = false;
     }
@@ -177,7 +196,10 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
       return;
     }
     final session = await _ctrl.save(options: options, online: ref.read(onlineProvider).value ?? true);
-    if (session != null && mounted) goToSession(context, ref, session);
+    if (session != null && mounted) {
+      ref.read(sessionProvider.notifier).set(session);
+      context.goScreen('09A');
+    }
   }
 
   ImageProvider? _previewOf(AvatarState avatar) {

@@ -69,15 +69,6 @@ class RoleView extends StatelessWidget {
         FText(l.roleDescription, style: AppText.body, align: TextAlign.center),
         const SizedBox(height: 20),
         OptionCard(
-          title: l.roleUser,
-          description: l.roleUserDescription,
-          height: 84,
-          leading: OptionIconCircle(LucideGlyph.users, selected: selected == IntendedRole.user),
-          state: _state(IntendedRole.user),
-          onTap: () => onSelect(IntendedRole.user),
-        ),
-        const SizedBox(height: 12),
-        OptionCard(
           title: l.roleHost,
           description: l.roleHostDescription,
           height: 84,
@@ -89,6 +80,15 @@ class RoleView extends StatelessWidget {
           ),
           state: _state(IntendedRole.host),
           onTap: () => onSelect(IntendedRole.host),
+        ),
+        const SizedBox(height: 12),
+        OptionCard(
+          title: l.roleUser,
+          description: l.roleUserDescription,
+          height: 84,
+          leading: OptionIconCircle(LucideGlyph.users, selected: selected == IntendedRole.user),
+          state: _state(IntendedRole.user),
+          onTap: () => onSelect(IntendedRole.user),
         ),
       ],
     );

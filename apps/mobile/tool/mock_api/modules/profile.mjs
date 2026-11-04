@@ -194,11 +194,10 @@ async function postProfile(ctx) {
   if (!STATES.some(([code]) => code === body.state)) {
     throw new lib.ApiError(400, 'PROFILE_STATE_INVALID', 'state must be one of the codes from GET /v1/profile/options.');
   }
-  const langs = body.languages;
+  const langs = body.languages ?? [];
   const known = new Set(LANGUAGES.map(([code]) => code));
-  if (!Array.isArray(langs) || langs.length < LIMITS.languages.min || langs.length > LIMITS.languages.max
-      || new Set(langs).size !== langs.length || !langs.every((l) => known.has(l))) {
-    throw new lib.ApiError(400, 'PROFILE_LANGUAGES_INVALID', 'Choose 1 to 5 languages from GET /v1/profile/options.');
+  if (!Array.isArray(langs) || (langs.length > 0 && (!langs.every((l) => known.has(l)) || new Set(langs).size !== langs.length))) {
+    throw new lib.ApiError(400, 'PROFILE_LANGUAGES_INVALID', 'Choose valid languages from GET /v1/profile/options.');
   }
   if (body.avatar_upload_id !== undefined) {
     const upload = findUpload(body.avatar_upload_id);

@@ -252,14 +252,11 @@ class BasicProfileController extends Notifier<BasicProfileState> {
   bool canSave({required ProfileOptions? options, required bool online}) {
     if (options == null || !online || state.saving) return false;
     final nickname = state.nickname.trim();
-    final count = state.languages.length;
     return nickname.isNotEmpty &&
         nicknameLength(nickname) <= options.nicknameMaxLength &&
         state.nicknameProblem == null &&
         state.dateOfBirth != null &&
         state.stateCode != null &&
-        count >= options.languagesMin &&
-        count <= options.languagesMax &&
         state.avatar is! AvatarUploading;
   }
 
@@ -283,7 +280,7 @@ class BasicProfileController extends Notifier<BasicProfileState> {
       nickname: state.nickname.trim(),
       dateOfBirth: state.dateOfBirth!,
       stateCode: state.stateCode!,
-      languageCodes: state.languages,
+      languageCodes: state.languages.isNotEmpty ? state.languages : const ['en'],
       avatarUploadId: avatar is AvatarReady ? avatar.uploadId : null,
       referralCode: _referralToSend(options),
     );

@@ -803,6 +803,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get profileRemovePhoto => 'ಫೋಟೋ ತೆಗೆದುಹಾಕಿ';
 
   @override
+  String get profileChooseAvatar => 'ಅವತಾರವನ್ನು ಆರಿಸಿ';
+
+  @override
   String get profileDatePickerDone => 'ಆಯಿತು';
 
   @override
@@ -1037,6 +1040,9 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get hostsTalkTime => 'ಮಾತನಾಡಿದ ಸಮಯ';
+
+  @override
+  String get hostsFollowersLabel => 'ಫಾಲೋವರ್ಸ್';
 
   @override
   String get hostsReadMore => 'ಇನ್ನಷ್ಟು ಓದಿ';
@@ -1359,6 +1365,12 @@ class AppLocalizationsKn extends AppLocalizations {
   String get homeQuickMatch => 'ಕ್ವಿಕ್ ಮ್ಯಾಚ್';
 
   @override
+  String get homeNewHosts => 'ಹೊಸ ಹೋಸ್ಟ್‌ಗಳು ↑';
+
+  @override
+  String get homeNewHostsSemantics => 'ಹೊಸ ಹೋಸ್ಟ್‌ಗಳು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿವೆ, ಮೇಲಕ್ಕೆ ಸ್ಕ್ರೋಲ್ ಮಾಡಿ';
+
+  @override
   String get homeEmptyTitle => 'ಈಗ ಯಾವುದೇ ಹೋಸ್ಟ್ ಲಭ್ಯವಿಲ್ಲ.';
 
   @override
@@ -1453,7 +1465,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get pendingTitle => 'ಅರ್ಜಿ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ';
 
   @override
-  String get pendingUsually => 'ವೀಡಿಯೊಗೆ ಸಾಮಾನ್ಯವಾಗಿ 1 ರಿಂದ 2 ಗಂಟೆ ಬೇಕು.';
+  String get pendingUsually => 'ವೀಡಿಯೊಗೆ ಸಾಮಾನ್ಯವಾಗಿ 1 ರಿಂದ 2 ಗಂಟೆ, ವಾಯ್ಸ್‌ಗೆ 12 ರಿಂದ 24 ಗಂಟೆ ಬೇಕು.';
 
   @override
   String get pendingTakingLonger =>
