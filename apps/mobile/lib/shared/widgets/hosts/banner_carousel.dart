@@ -5,18 +5,31 @@ import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_effects.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/shared/widgets/art/decor.dart';
+import 'package:frndu_mobile/shared/widgets/art/gem.dart';
+import 'package:frndu_mobile/shared/widgets/art/prize_wheel.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
+/// What fills a banner's blob: the server's picture, gems (a diamond offer) or a small prize
+/// wheel (Spin & win).
+enum BannerArt { picture, offer, spin }
+
 /// One server banner: copy and picture come from the API.
 class BannerSlide {
-  const BannerSlide({required this.title, required this.body, required this.cta, required this.image});
+  const BannerSlide({
+    required this.title,
+    required this.body,
+    required this.cta,
+    required this.image,
+    this.art = BannerArt.picture,
+  });
 
   final String title;
   final String body;
   final String cta;
   final ImageProvider? image;
+  final BannerArt art;
 }
 
 /// Banner carousel of 13 (`home_banner()` of the design generator): 342 x 140 frosted cards
@@ -116,7 +129,11 @@ class _BannerCarouselState extends State<BannerCarousel> {
   }
 }
 
-/// The blob the picture sits in, in card coordinates (generator path shifted by x 24).
+/// The card width of the frame (390 - 2 * 24); the picture keeps its distance to the right edge.
+const _designWidth = 342.0;
+
+/// The blob the picture sits in, in the coordinates of a 342 wide card (generator path shifted
+/// by x 24); [_blobIn] moves it with the card's right edge.
 Path _blob() => Path()
   ..moveTo(238, 22)
   ..cubicTo(268, 2, 320, 14, 328, 52)
@@ -124,6 +141,8 @@ Path _blob() => Path()
   ..cubicTo(234, 128, 212, 100, 214, 70)
   ..cubicTo(216, 46, 222, 32, 238, 22)
   ..close();
+
+Path _blobIn(Size card) => _blob().shift(Offset(card.width - _designWidth, 0));
 
 class _BannerCard extends StatelessWidget {
   const _BannerCard({required this.slide, required this.onTap});
@@ -149,7 +168,7 @@ class _BannerCard extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned(
-                left: 206,
+                right: _designWidth - 206 - 140,
                 top: 0,
                 width: 140,
                 height: 140,
@@ -157,8 +176,14 @@ class _BannerCard extends StatelessWidget {
                   clipper: const _BlobClipper(),
                   child: Stack(
                     children: [
-                      const Positioned.fill(child: ColoredBox(color: AppColors.coralTint)),
-                      if (slide.image != null)
+                      Positioned.fill(
+                        child: ColoredBox(
+                          color: slide.art == BannerArt.picture ? AppColors.coralTint : AppColors.blueTint,
+                        ),
+                      ),
+                      if (slide.art == BannerArt.offer) const Positioned.fill(child: _OfferArt()),
+                      if (slide.art == BannerArt.spin) const Positioned.fill(child: _SpinArt()),
+                      if (slide.art == BannerArt.picture && slide.image != null)
                         Positioned(
                           left: 2,
                           top: 0,
@@ -176,7 +201,11 @@ class _BannerCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Positioned(left: 220, top: 16, child: Sparks(color: AppColors.blue, flip: true, scale: 0.7)),
+              const Positioned(
+                right: _designWidth - 220,
+                top: 16,
+                child: Sparks(color: AppColors.blue, flip: true, scale: 0.7),
+              ),
               Positioned(
                 left: 20,
                 top: 0,
@@ -196,7 +225,7 @@ class _BannerCard extends StatelessWidget {
               Positioned(
                 left: 20,
                 top: 54,
-                width: 180,
+                right: _designWidth - 20 - 180,
                 child: FText(slide.body, style: AppText.notice, maxLines: 2, overflow: TextOverflow.ellipsis),
               ),
               Positioned(
@@ -235,6 +264,40 @@ class _BannerCard extends StatelessWidget {
   }
 }
 
+/// Gems heaped in the blob: one large in the middle, smaller ones around it.
+class _OfferArt extends StatelessWidget {
+  const _OfferArt();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned(left: 30, top: 70, child: Transform.rotate(angle: -0.4, child: const GemArt(size: 30, alpha: 0.85))),
+      Positioned(left: 92, top: 74, child: Transform.rotate(angle: 0.35, child: const GemArt(size: 28, alpha: 0.85))),
+      Positioned(left: 42, top: 22, child: const GemArt(size: 62)),
+      Positioned(left: 70, top: 92, child: Transform.rotate(angle: -0.15, child: const GemArt(size: 24, alpha: 0.7))),
+    ],
+  );
+}
+
+/// A small six-segment prize wheel with its pointer, in the blob.
+class _SpinArt extends StatelessWidget {
+  const _SpinArt();
+
+  @override
+  Widget build(BuildContext context) => const Stack(
+    children: [
+      Positioned(
+        left: 30,
+        top: 26,
+        width: 92,
+        height: 92,
+        child: CustomPaint(painter: PrizeWheelPainter(labels: [], turns: 0.04)),
+      ),
+      Positioned(left: 66, top: 16, width: 20, height: 26, child: CustomPaint(painter: WheelPointerPainter())),
+    ],
+  );
+}
+
 class _BlobClipper extends CustomClipper<Path> {
   const _BlobClipper();
 
@@ -255,13 +318,13 @@ class _CardPainter extends CustomPainter {
     canvas.drawRRect(rr, Paint()..color = AppColors.blueTint.withValues(alpha: 0.65));
     const blur = MaskFilter.blur(BlurStyle.normal, AppShadows.blurMd);
     canvas.drawPath(
-      _blob().shift(const Offset(4, 4)),
+      _blobIn(size).shift(const Offset(4, 4)),
       Paint()
         ..color = AppColors.blue.withValues(alpha: 0.18)
         ..maskFilter = blur,
     );
     canvas.drawPath(
-      _blob(),
+      _blobIn(size),
       Paint()
         ..color = AppColors.white.withValues(alpha: 0.7)
         ..maskFilter = blur,

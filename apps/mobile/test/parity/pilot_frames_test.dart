@@ -5,9 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_view.dart';
-import 'package:frndu_mobile/features/auth/phone/countries.dart';
-import 'package:frndu_mobile/features/auth/phone/country_sheet.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_view.dart';
+import 'package:frndu_mobile/features/auth/phone/sign_in_country.dart';
 import 'package:frndu_mobile/features/welcome/language_sheet.dart';
 import 'package:frndu_mobile/features/welcome/splash_view.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
@@ -19,9 +18,6 @@ import '../support/frame_harness.dart';
 // Test fixtures (sample data lives only under test/).
 const _number = '98765 43210';
 const _display = '+91 98765 43210';
-final _india = CountryCatalog.byIso('IN')!;
-const _priority = ['IN', 'AE', 'US', 'GB', 'SA', 'SG', 'AU', 'CA', 'NP'];
-
 Widget _scaffold(Widget child) => Scaffold(resizeToAvoidBottomInset: false, body: child);
 
 void _noop() {}
@@ -56,8 +52,8 @@ class _Phone {
 
   Widget view({String? message, bool fieldError = false, bool offline = false, ButtonUi button = ButtonUi.disabled}) =>
       PhoneView(
-        isoCode: _india.iso,
-        dialCode: _india.dialCode,
+        isoCode: SignInCountry.iso,
+        dialCode: SignInCountry.dialCode,
         controller: controller,
         focusNode: focus,
         fieldKey: key,
@@ -67,7 +63,6 @@ class _Phone {
         offline: offline,
         button: button,
         onBack: _noop,
-        onCountryTap: _noop,
         onChanged: (_) {},
         onSend: _noop,
         onTerms: _noop,
@@ -232,24 +227,6 @@ void main() {
     testWidgets('Offline', (t) async {
       final p = _Phone()..controller.text = _number;
       await _pumpPhone(t, '02_Phone-Input_Offline', p, p.view(offline: true));
-    });
-    testWidgets('Country-Picker', (t) async {
-      final p = _Phone()..controller.text = _number;
-      await pumpFrame(
-        t,
-        _scaffold(_withSheet(p.view(button: ButtonUi.enabled), CountrySheet(selected: _india, priority: _priority))),
-      );
-      // Declared deviations (test/parity/README.md): real flag artwork instead of the frame's
-      // gray ISO plates, and the full country list instead of 8 sample rows, so a 9th row
-      // shows below Canada.
-      await expectParity(
-        t,
-        '02_Phone-Input_Country-Picker',
-        masks: [
-          for (var row = 0; row < 8; row++) Rect.fromLTWH(24, 374 + row * 56.0, 24, 16),
-          const Rect.fromLTWH(0, 802, 390, 42),
-        ],
-      );
     });
     testWidgets('Keyboard-Open', (t) async {
       final p = _Phone(focused: true)..controller.text = '98765';

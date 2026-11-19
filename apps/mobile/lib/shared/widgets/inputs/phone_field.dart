@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_effects.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:phone_numbers_parser/metadata.dart';
@@ -13,9 +12,9 @@ import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 enum InputVisualState { normal, error, disabled }
 
 /// The phone input of 02 (`phone_input()`): a 56 px frosted pill; the country segment (flag
-/// 24 x 16, dial code 15/500, chevron 20, 1 px divider) opens the country picker; the number
-/// is typed from x 116 on the baseline 34. Frosted with a shadow only while empty; 2 px Blue
-/// rim when focused, 2 px Error rim on error.
+/// 24 x 16, dial code 15/500, 1 px divider) is fixed, since sign-in is India only, so it opens
+/// nothing and has no chevron; the number is typed from x 116 on the baseline 34. Frosted with a
+/// shadow only while empty; 2 px Blue rim when focused, 2 px Error rim on error.
 class PhoneField extends StatefulWidget {
   const PhoneField({
     super.key,
@@ -24,7 +23,6 @@ class PhoneField extends StatefulWidget {
     required this.controller,
     required this.focusNode,
     required this.hint,
-    required this.onCountryTap,
     required this.countrySemanticLabel,
     required this.fieldSemanticLabel,
     this.state = InputVisualState.normal,
@@ -32,15 +30,16 @@ class PhoneField extends StatefulWidget {
     this.inputFormatters = const [],
   });
 
-  /// ISO 3166-1 alpha-2 code of the selected country, or null when none is known yet.
-  final String? isoCode;
+  /// ISO 3166-1 alpha-2 code of the country, for the flag.
+  final String isoCode;
 
-  /// Dial code without the plus sign, or null when no country is selected.
-  final String? dialCode;
+  /// Dial code without the plus sign.
+  final String dialCode;
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hint;
-  final VoidCallback onCountryTap;
+
+  /// What screen readers read for the country segment ("Country code +91").
   final String countrySemanticLabel;
   final String fieldSemanticLabel;
   final InputVisualState state;
@@ -90,40 +89,31 @@ class _PhoneFieldState extends State<PhoneField> {
     final Color? rim = error ? AppColors.error : (focused ? AppColors.blue : null);
     final textTop = 34 - AppText.input.baselineInLine;
 
-    final country = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: disabled ? null : widget.onCountryTap,
-      child: Semantics(
-        button: true,
-        label: widget.countrySemanticLabel,
-        excludeSemantics: true,
-        child: SizedBox(
-          height: 56,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 20),
-                  child: CountryFlagBox(isoCode: widget.isoCode),
-                ),
-                const SizedBox(width: 8),
-                if (widget.dialCode != null)
-                  BaselineBox(
-                    baseline: 34,
-                    style: AppText.bodyMedium,
-                    child: FText('+${widget.dialCode}', style: AppText.bodyMedium, maxLines: 1),
-                  ),
-                const SizedBox(width: 4),
-                const Padding(
-                  padding: EdgeInsets.only(top: 18),
-                  child: LucideIcon(LucideGlyph.chevronDown, size: 20, color: AppColors.slate),
-                ),
-                const SizedBox(width: 12),
-              ],
-            ),
+    final country = Semantics(
+      label: widget.countrySemanticLabel,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: CountryFlagBox(isoCode: widget.isoCode),
+              ),
+              const SizedBox(width: 8),
+              BaselineBox(
+                baseline: 34,
+                style: AppText.bodyMedium,
+                child: FText('+${widget.dialCode}', style: AppText.bodyMedium, maxLines: 1),
+              ),
+              // The frames draw a 20 px picker chevron here (4 before it, 12 after). The country
+              // is fixed, so only its space stays and the number keeps the frames' x.
+              const SizedBox(width: 4 + 20 + 12),
+            ],
           ),
         ),
       ),

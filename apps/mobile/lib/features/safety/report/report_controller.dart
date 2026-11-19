@@ -1,0 +1,258 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
+import 'package:frndu_mobile/shared/data/uploads_api.dart';
+import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
+import 'package:uuid/uuid.dart';
+
+/// Who the report is about. Exclusive cases.
+sealed class ReportTargetBody {
+  const ReportTargetBody();
+}
+
+class TargetLoading extends ReportTargetBody {
+  const TargetLoading();
+}
+
+class TargetFailed extends ReportTargetBody {
+  const TargetFailed();
+}
+
+class TargetLoaded extends ReportTargetBody {
+  const TargetLoaded(this.target);
+
+  final ReportTarget target;
+}
+
+/// The optional screenshot. Exclusive cases.
+sealed class ReportShot {
+  const ReportShot();
+}
+
+class ShotNone extends ReportShot {
+  const ShotNone();
+}
+
+class ShotUploading extends ReportShot {
+  const ShotUploading(this.bytes, this.fraction);
+
+  final Uint8List bytes;
+
+  /// Sent share of the bytes, 0 to 1.
+  final double fraction;
+}
+
+class ShotReady extends ReportShot {
+  const ShotReady(this.bytes, this.uploadId);
+
+  final Uint8List bytes;
+  final String uploadId;
+}
+
+class ShotFailed extends ReportShot {
+  const ShotFailed({required this.rejected});
+
+  /// Moderation refused the picture (another one may pass); otherwise the upload failed.
+  final bool rejected;
+}
+
+enum ReportPhase { form, submitting, failed, done }
+
+class ReportState {
+  const ReportState({
+    required this.target,
+    this.reason,
+    this.shot = const ShotNone(),
+    this.phase = ReportPhase.form,
+    this.caseId,
+  });
+
+  final ReportTargetBody target;
+  final ReportReason? reason;
+  final ReportShot shot;
+  final ReportPhase phase;
+
+  /// Set once [phase] is [ReportPhase.done].
+  final String? caseId;
+
+  /// A failed screenshot holds Submit until it is removed or replaced (its message says so); an
+  /// upload still running is waited for by [ReportController.submit].
+  bool get canSubmit =>
+      target is TargetLoaded &&
+      reason != null &&
+      shot is! ShotFailed &&
+      (phase == ReportPhase.form || phase == ReportPhase.failed);
+
+  ReportState copyWith({
+    ReportTargetBody? target,
+    ReportReason? reason,
+    ReportShot? shot,
+    ReportPhase? phase,
+    String? caseId,
+  }) => ReportState(
+    target: target ?? this.target,
+    reason: reason ?? this.reason,
+    shot: shot ?? this.shot,
+    phase: phase ?? this.phase,
+    caseId: caseId ?? this.caseId,
+  );
+}
+
+/// Turns a picked screenshot into the bytes that are uploaded as `image/jpeg`: the picker hands
+/// PNG back as PNG (every iOS screenshot), which a server that checks magic bytes refuses
+/// (`architecture.md` §9.2, §14). Tests replace it.
+final reportEvidenceEncoderProvider = Provider<Future<Uint8List> Function(Uint8List bytes)>(
+  (ref) =>
+      (bytes) => reencodeJpeg(
+        bytes,
+        maxDimension: ReportController.screenshotMaxDimension,
+        maxBytes: ReportController.evidenceMaxBytes,
+      ),
+);
+
+/// 39 Report Sheet: loads the person of `GET /reports/target`, uploads the optional screenshot
+/// (purpose `REPORT_EVIDENCE`, as a JPEG) and files `POST /reports`, which also blocks the person.
+class ReportController extends Notifier<ReportState> {
+  ReportController(this.subject);
+
+  final ReportSubject subject;
+
+  /// The longest side of the screenshot sent; enough to read a chat or a call frame.
+  static const screenshotMaxDimension = 2048;
+
+  /// `report_evidence` limit of `architecture.md` §11.2.
+  static const evidenceMaxBytes = 5 * 1024 * 1024;
+
+  /// Bumped when a screenshot is picked or removed; progress of an older upload is dropped.
+  int _shotGeneration = 0;
+  Future<void>? _upload;
+
+  /// One key per draft: a retry of the same draft cannot file the report twice.
+  String? _idempotencyKey;
+  ReportDraft? _keyedDraft;
+
+  ReportRepository get _repo => ref.read(reportRepositoryProvider);
+
+  @override
+  ReportState build() {
+    unawaited(Future.microtask(loadTarget));
+    return const ReportState(target: TargetLoading());
+  }
+
+  Future<void> loadTarget() async {
+    state = state.copyWith(target: const TargetLoading());
+    ReportTargetBody next;
+    try {
+      next = TargetLoaded(await _repo.target(subject));
+    } on AppFailure {
+      next = const TargetFailed();
+    }
+    if (ref.mounted) state = state.copyWith(target: next);
+  }
+
+  void setReason(ReportReason reason) {
+    if (state.phase == ReportPhase.submitting || state.phase == ReportPhase.done) return;
+    state = state.copyWith(reason: reason);
+  }
+
+  /// Picks a screenshot from the gallery and uploads it at once.
+  Future<void> pickScreenshot() async {
+    if (state.phase == ReportPhase.submitting || state.phase == ReportPhase.done) return;
+    if (state.shot is ShotUploading) return;
+    Uint8List? bytes;
+    try {
+      bytes = await ref.read(photoPickerProvider).pick(PhotoSource.gallery, maxDimension: screenshotMaxDimension);
+    } on PlatformException {
+      if (ref.mounted) state = state.copyWith(shot: const ShotFailed(rejected: false));
+      return;
+    }
+    if (bytes == null || bytes.isEmpty || !ref.mounted) return;
+    final generation = ++_shotGeneration;
+    final picked = bytes;
+    state = state.copyWith(shot: ShotUploading(picked, 0));
+    _upload = _send(picked, generation);
+    await _upload;
+  }
+
+  Future<void> _send(Uint8List bytes, int generation) async {
+    bool current() => ref.mounted && generation == _shotGeneration;
+    final Uint8List jpeg;
+    try {
+      jpeg = await ref.read(reportEvidenceEncoderProvider)(bytes);
+    } on Object {
+      // Not a picture, or too large even as a small JPEG: another one is needed.
+      if (current()) state = state.copyWith(shot: const ShotFailed(rejected: true));
+      return;
+    }
+    if (!current()) return;
+    ReportShot next;
+    try {
+      final status = await ref
+          .read(uploaderProvider)
+          .upload(
+            purpose: UploadPurpose.reportEvidence,
+            bytes: jpeg,
+            contentType: UploadMediaType.jpeg,
+            onProgress: (f) {
+              if (current() && state.shot is ShotUploading) state = state.copyWith(shot: ShotUploading(bytes, f));
+            },
+          );
+      next = status.state == UploadState.ready ? ShotReady(bytes, status.uploadId) : const ShotFailed(rejected: true);
+    } on AppFailure {
+      next = const ShotFailed(rejected: false);
+    }
+    if (current()) state = state.copyWith(shot: next);
+  }
+
+  void removeScreenshot() {
+    if (state.phase == ReportPhase.submitting || state.phase == ReportPhase.done) return;
+    _shotGeneration++;
+    _upload = null;
+    state = state.copyWith(shot: const ShotNone());
+  }
+
+  /// Files the report. Waits for a screenshot still uploading; a failed one stops the submit so
+  /// the person can remove it or pick another.
+  Future<void> submit(String comment) async {
+    final s = state;
+    final target = s.target;
+    final reason = s.reason;
+    if (!s.canSubmit || target is! TargetLoaded || reason == null) return;
+    state = s.copyWith(phase: ReportPhase.submitting);
+    final pending = _upload;
+    if (state.shot is ShotUploading && pending != null) await pending;
+    if (!ref.mounted) return;
+    final shot = state.shot;
+    if (shot is ShotFailed || shot is ShotUploading) {
+      state = state.copyWith(phase: ReportPhase.form);
+      return;
+    }
+    final text = comment.trim();
+    final draft = ReportDraft(
+      targetId: target.target.id,
+      reason: reason,
+      evidenceUploadIds: [if (shot is ShotReady) shot.uploadId],
+      comment: text.isEmpty ? null : text,
+      subject: subject,
+    );
+    if (draft != _keyedDraft) {
+      _keyedDraft = draft;
+      _idempotencyKey = const Uuid().v4();
+    }
+    try {
+      final caseId = await _repo.submit(draft, idempotencyKey: _idempotencyKey!);
+      if (ref.mounted) state = state.copyWith(phase: ReportPhase.done, caseId: caseId);
+    } on AppFailure {
+      if (ref.mounted) state = state.copyWith(phase: ReportPhase.failed);
+    }
+  }
+}
+
+final reportControllerProvider = NotifierProvider.autoDispose.family<ReportController, ReportState, ReportSubject>(
+  ReportController.new,
+);

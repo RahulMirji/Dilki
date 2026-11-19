@@ -75,7 +75,7 @@ class IncomingDeclined extends IncomingState {
   const IncomingDeclined();
 }
 
-/// 18: loads the call, runs out the ring timeout, accepts (video, or audio only) after the
+/// 18: loads the call, runs out the ring timeout, accepts in the call's own kind after the
 /// needed permissions, declines, and follows `call.ended` from the caller.
 class IncomingController extends Notifier<IncomingState> {
   IncomingController(this.callId);
@@ -144,11 +144,11 @@ class IncomingController extends Notifier<IncomingState> {
     }
   }
 
-  /// Accept (in the call's own kind) or Audio Only ([kind] voice on a video call).
-  Future<void> accept({CallKind? kind}) async {
+  /// Accept, in the call's own kind: a video call cannot be answered as voice.
+  Future<void> accept() async {
     final s = state;
     if (s is! IncomingRinging || s.accepting) return;
-    final video = (kind ?? s.call.kind) == CallKind.video;
+    final video = s.call.kind == CallKind.video;
     state = s.copyWith(accepting: true, failed: false, clearBlocked: true);
     try {
       final needed = [AppPermission.microphone, if (video) AppPermission.camera];
@@ -162,7 +162,7 @@ class IncomingController extends Notifier<IncomingState> {
           return;
         }
       }
-      final call = await _repo.accept(callId, kind: kind == s.call.kind ? null : kind);
+      final call = await _repo.accept(callId);
       if (!ref.mounted) return;
       _stop();
       state = IncomingAccepted(call);

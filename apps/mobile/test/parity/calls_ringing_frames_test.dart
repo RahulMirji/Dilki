@@ -97,7 +97,6 @@ Future<void> _incoming(
     onMessage: () {},
     onDecline: () {},
     onAccept: () {},
-    onAudioOnly: () {},
     onBackToDashboard: () {},
   );
   if (cameraDialog) {

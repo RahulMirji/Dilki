@@ -18,7 +18,7 @@ const ready = async () => {
   lib ??= await import('../server.mjs');
 };
 
-// Sample reference data (the real API localizes the names with Accept-Language).
+// Sample reference data; the names follow Accept-Language (en, hi, kn, ta, te; else English), as the real API does.
 const LANGUAGES = [
   ['hi', 'Hindi'], ['en', 'English'], ['kn', 'Kannada'], ['ta', 'Tamil'], ['te', 'Telugu'], ['mr', 'Marathi'],
   ['bn', 'Bengali'], ['ml', 'Malayalam'], ['gu', 'Gujarati'], ['pa', 'Punjabi'], ['ur', 'Urdu'], ['or', 'Odia'],
@@ -34,6 +34,23 @@ const STATES = [
   ['SK', 'Sikkim'], ['TN', 'Tamil Nadu'], ['TG', 'Telangana'], ['TR', 'Tripura'], ['UP', 'Uttar Pradesh'],
   ['UK', 'Uttarakhand'], ['WB', 'West Bengal'],
 ];
+// The names in the other app languages, in the order of LANGUAGES and STATES (one string, '|'-separated).
+// Language names as each app language writes them.
+const LANGUAGE_NAMES = {
+  hi: 'हिंदी|अंग्रेज़ी|कन्नड़|तमिल|तेलुगु|मराठी|बंगाली|मलयालम|गुजराती|पंजाबी|उर्दू|ओड़िया',
+  kn: 'ಹಿಂದಿ|ಇಂಗ್ಲಿಷ್|ಕನ್ನಡ|ತಮಿಳು|ತೆಲುಗು|ಮರಾಠಿ|ಬಂಗಾಳಿ|ಮಲಯಾಳಂ|ಗುಜರಾತಿ|ಪಂಜಾಬಿ|ಉರ್ದು|ಒಡಿಯಾ',
+  ta: 'இந்தி|ஆங்கிலம்|கன்னடம்|தமிழ்|தெலுங்கு|மராத்தி|வங்காளம்|மலையாளம்|குஜராத்தி|பஞ்சாபி|உருது|ஒடியா',
+  te: 'హిందీ|ఇంగ్లీష్|కన్నడ|తమిళం|తెలుగు|మరాఠీ|బెంగాలీ|మలయాళం|గుజరాతీ|పంజాబీ|ఉర్దూ|ఒడియా',
+};
+// State and union territory names as each app language writes them.
+const STATE_NAMES = {
+  hi: 'अंडमान और निकोबार द्वीप समूह|आंध्र प्रदेश|अरुणाचल प्रदेश|असम|बिहार|चंडीगढ़|छत्तीसगढ़|दादरा और नगर हवेली और दमन और दीव|दिल्ली|गोवा|गुजरात|हरियाणा|हिमाचल प्रदेश|जम्मू और कश्मीर|झारखंड|कर्नाटक|केरल|लद्दाख|लक्षद्वीप|मध्य प्रदेश|महाराष्ट्र|मणिपुर|मेघालय|मिज़ोरम|नागालैंड|ओडिशा|पुडुचेरी|पंजाब|राजस्थान|सिक्किम|तमिलनाडु|तेलंगाना|त्रिपुरा|उत्तर प्रदेश|उत्तराखंड|पश्चिम बंगाल',
+  kn: 'ಅಂಡಮಾನ್ ಮತ್ತು ನಿಕೋಬಾರ್ ದ್ವೀಪಗಳು|ಆಂಧ್ರ ಪ್ರದೇಶ|ಅರುಣಾಚಲ ಪ್ರದೇಶ|ಅಸ್ಸಾಂ|ಬಿಹಾರ|ಚಂಡೀಗಢ|ಛತ್ತೀಸ್‌ಗಢ|ದಾದ್ರಾ ಮತ್ತು ನಗರ್ ಹವೇಲಿ ಹಾಗೂ ದಮನ್ ಮತ್ತು ದಿಯು|ದೆಹಲಿ|ಗೋವಾ|ಗುಜರಾತ್|ಹರಿಯಾಣ|ಹಿಮಾಚಲ ಪ್ರದೇಶ|ಜಮ್ಮು ಮತ್ತು ಕಾಶ್ಮೀರ|ಜಾರ್ಖಂಡ್|ಕರ್ನಾಟಕ|ಕೇರಳ|ಲಡಾಖ್|ಲಕ್ಷದ್ವೀಪ|ಮಧ್ಯ ಪ್ರದೇಶ|ಮಹಾರಾಷ್ಟ್ರ|ಮಣಿಪುರ|ಮೇಘಾಲಯ|ಮಿಜೋರಾಂ|ನಾಗಾಲ್ಯಾಂಡ್|ಒಡಿಶಾ|ಪುದುಚೇರಿ|ಪಂಜಾಬ್|ರಾಜಸ್ಥಾನ|ಸಿಕ್ಕಿಂ|ತಮಿಳುನಾಡು|ತೆಲಂಗಾಣ|ತ್ರಿಪುರಾ|ಉತ್ತರ ಪ್ರದೇಶ|ಉತ್ತರಾಖಂಡ|ಪಶ್ಚಿಮ ಬಂಗಾಳ',
+  ta: 'அந்தமான் நிக்கோபார் தீவுகள்|ஆந்திரப் பிரதேசம்|அருணாச்சலப் பிரதேசம்|அசாம்|பீகார்|சண்டிகர்|சத்தீஸ்கர்|தாத்ரா நகர் ஹவேலி மற்றும் டாமன் டையூ|டெல்லி|கோவா|குஜராத்|ஹரியானா|இமாச்சலப் பிரதேசம்|ஜம்மு காஷ்மீர்|ஜார்க்கண்ட்|கர்நாடகா|கேரளா|லடாக்|லட்சத்தீவு|மத்தியப் பிரதேசம்|மகாராஷ்டிரா|மணிப்பூர்|மேகாலயா|மிசோரம்|நாகாலாந்து|ஒடிசா|புதுச்சேரி|பஞ்சாப்|ராஜஸ்தான்|சிக்கிம்|தமிழ்நாடு|தெலங்கானா|திரிபுரா|உத்தரப் பிரதேசம்|உத்தராகண்ட்|மேற்கு வங்கம்',
+  te: 'అండమాన్ నికోబార్ దీవులు|ఆంధ్రప్రదేశ్|అరుణాచల్ ప్రదేశ్|అస్సాం|బీహార్|చండీగఢ్|ఛత్తీస్‌గఢ్|దాద్రా నగర్ హవేలీ మరియు డామన్ డయ్యూ|ఢిల్లీ|గోవా|గుజరాత్|హర్యానా|హిమాచల్ ప్రదేశ్|జమ్మూ కశ్మీర్|జార్ఖండ్|కర్ణాటక|కేరళ|లడఖ్|లక్షద్వీప్|మధ్యప్రదేశ్|మహారాష్ట్ర|మణిపూర్|మేఘాలయ|మిజోరం|నాగాలాండ్|ఒడిశా|పుదుచ్చేరి|పంజాబ్|రాజస్థాన్|సిక్కిం|తమిళనాడు|తెలంగాణ|త్రిపుర|ఉత్తరప్రదేశ్|ఉత్తరాఖండ్|పశ్చిమ బెంగాల్',
+};
+const namesIn = (table, lang, english) => (table[lang]?.split('|') ?? english);
+
 const LIMITS = {
   nickname: { max_length: 20 },
   date_of_birth: { min_age: 18, max_age: 100 },
@@ -44,12 +61,15 @@ const LIMITS = {
 // Sample filter: a phone-number-like run of digits or a word from this list is refused.
 const BLOCKED_WORDS = ['badword', 'scam'];
 
-export function buildOptions() {
+/** The options with the names in [lang] (an app language code; English when absent or unknown). */
+export function buildOptions(lang = 'en') {
+  const languageNames = namesIn(LANGUAGE_NAMES, lang, LANGUAGES.map(([, name]) => name));
+  const stateNames = namesIn(STATE_NAMES, lang, STATES.map(([, name]) => name));
   return {
     nickname: LIMITS.nickname,
     date_of_birth: LIMITS.date_of_birth,
-    languages: { ...LIMITS.languages, options: LANGUAGES.map(([code, name]) => ({ code, name })) },
-    states: STATES.map(([code, name]) => ({ code, name })),
+    languages: { ...LIMITS.languages, options: LANGUAGES.map(([code], i) => ({ code, name: languageNames[i] })) },
+    states: STATES.map(([code], i) => ({ code, name: stateNames[i] })),
     referral: LIMITS.referral,
     avatar: LIMITS.avatar,
   };
@@ -82,8 +102,8 @@ export const scenarios = {
     endpoint: 'POST /v1/users/profile',
     default: 'auto',
     values: {
-      auto: 'Validates; under 18 -> session UNDERAGE_BLOCKED, else role USER at onboarding_step LIVE_PHOTO',
-      host: 'Like auto, but the session is a HOST at onboarding_step HOST_VERIFICATION (07)',
+      auto: 'Validates; under 18 -> session UNDERAGE_BLOCKED; else the role 05 saved: HOST at onboarding_step HOST_VERIFICATION (07), USER at LIVE_PHOTO (06A)',
+      host: 'Like auto, but always a HOST at onboarding_step HOST_VERIFICATION (07), whatever 05 saved',
       nickname_rejected: '400 PROFILE_NICKNAME_REJECTED',
       referral_invalid: '400 PROFILE_REFERRAL_INVALID when a referral_code is sent, else like auto',
       slow: 'Waits 3 s, then answers like auto',
@@ -130,7 +150,7 @@ async function getOptions(ctx) {
   const scenario = ctx.app.store.get().profile_options;
   await lib.applyTransportScenario(ctx, scenario);
   requireBearer(ctx);
-  const options = buildOptions();
+  const options = buildOptions(lib.appLanguage(ctx.req));
   if (scenario === 'incomplete') delete options.languages;
   return lib.json(200, options);
 }
@@ -143,6 +163,20 @@ async function postNicknameCheck(ctx) {
   requireBearer(ctx);
   checkNickname(lib.bodyObject(ctx.body).nickname, scenario);
   return lib.noContent();
+}
+
+/**
+ * The role 05 saved (`POST /v1/users/role` in onboarding.mjs calls [rememberRole]), per server
+ * instance: 06 then sends a HOST on to 07 and a USER to 06A. Cleared by POST /__mock/reset.
+ */
+let savedRole = new WeakMap();
+
+export function rememberRole(app, role) {
+  savedRole.set(app, role);
+}
+
+export function reset() {
+  savedRole = new WeakMap();
 }
 
 /** POST /v1/users/profile */
@@ -160,11 +194,10 @@ async function postProfile(ctx) {
   if (!STATES.some(([code]) => code === body.state)) {
     throw new lib.ApiError(400, 'PROFILE_STATE_INVALID', 'state must be one of the codes from GET /v1/profile/options.');
   }
-  const langs = body.languages;
+  const langs = body.languages ?? [];
   const known = new Set(LANGUAGES.map(([code]) => code));
-  if (!Array.isArray(langs) || langs.length < LIMITS.languages.min || langs.length > LIMITS.languages.max
-      || new Set(langs).size !== langs.length || !langs.every((l) => known.has(l))) {
-    throw new lib.ApiError(400, 'PROFILE_LANGUAGES_INVALID', 'Choose 1 to 5 languages from GET /v1/profile/options.');
+  if (!Array.isArray(langs) || (langs.length > 0 && (!langs.every((l) => known.has(l)) || new Set(langs).size !== langs.length))) {
+    throw new lib.ApiError(400, 'PROFILE_LANGUAGES_INVALID', 'Choose valid languages from GET /v1/profile/options.');
   }
   if (body.avatar_upload_id !== undefined) {
     const upload = findUpload(body.avatar_upload_id);
@@ -181,7 +214,8 @@ async function postProfile(ctx) {
   if (ageOn(body.date_of_birth) < LIMITS.date_of_birth.min_age) {
     return lib.json(200, { session: lib.sessionWith({ status: 'UNDERAGE_BLOCKED' }) });
   }
-  const session = scenario === 'host'
+  const host = scenario === 'host' || savedRole.get(ctx.app) === 'HOST';
+  const session = host
     ? lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' })
     : lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' });
   return lib.json(200, { session });
@@ -230,6 +264,17 @@ export async function smoke(t) {
     t.assert.deepEqual(res.json.referral, { min_length: 6, max_length: 10 });
     t.assert.deepEqual(res.json.avatar, { max_dimension: 1080, max_bytes: 512000 });
   });
+  await t.check('GET /v1/profile/options with Accept-Language kn/ta -> the names in that language, same codes', async () => {
+    const kn = await t.call('GET', '/v1/profile/options', { token: TOKEN, headers: { 'Accept-Language': 'kn' } });
+    t.assert.equal(kn.status, 200, kn.text);
+    t.assert.deepEqual(kn.json.languages.options.slice(0, 3), [
+      { code: 'hi', name: 'ಹಿಂದಿ' }, { code: 'en', name: 'ಇಂಗ್ಲಿಷ್' }, { code: 'kn', name: 'ಕನ್ನಡ' },
+    ]);
+    t.assert.deepEqual(kn.json.states[15], { code: 'KA', name: 'ಕರ್ನಾಟಕ' });
+    const ta = await t.call('GET', '/v1/profile/options', { token: TOKEN, headers: { 'Accept-Language': 'ta-IN,ta;q=0.9' } });
+    t.assert.deepEqual(ta.json.states[30], { code: 'TN', name: 'தமிழ்நாடு' });
+    t.assert.equal(ta.json.states.length, 36);
+  });
   await t.check('GET /v1/profile/options needs the bearer token', async () => {
     t.assertError(await t.call('GET', '/v1/profile/options'), 401, 'AUTH_UNAUTHENTICATED');
   });
@@ -261,6 +306,7 @@ export async function smoke(t) {
     });
   });
   await t.check('POST /v1/users/profile -> 200 with the next session (06A for a user, 07 for a host)', async () => {
+    await t.resetMock();
     const res = await save(profile);
     t.assert.equal(res.status, 200, res.text);
     t.assert.deepEqual(res.json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
@@ -268,6 +314,30 @@ export async function smoke(t) {
       const host = await save({ ...profile, referral_code: 'FRN123' });
       t.assert.deepEqual(host.json, { session: lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' }) });
     });
+  });
+  await t.check('05 HOST then 06 -> HOST_VERIFICATION (07); 05 USER then 06 -> LIVE_PHOTO; reset forgets the role', async () => {
+    await t.resetMock();
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    t.assert.deepEqual((await save(profile)).json, {
+      session: lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' }),
+    });
+    await t.call('POST', '/v1/users/role', { body: { role: 'USER' }, token: TOKEN });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    await t.resetMock();
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+  });
+  await t.check('a new account signing in forgets the last one: a host, then a new user, 06 -> LIVE_PHOTO (not 07)', async () => {
+    await t.resetMock();
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    await t.setState({ user_kind: 'new' });
+    const signIn = await t.call('POST', '/v1/auth/otp/verify', { body: { phone: '+919876543210', code: '123456' } });
+    t.assert.equal(signIn.status, 200, signIn.text);
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
+    await t.call('POST', '/v1/users/gender', { body: { gender: 'MALE' }, token: TOKEN });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    await t.resetMock();
   });
   await t.check('POST /v1/users/profile: under 18 -> session UNDERAGE_BLOCKED (06.1)', async () => {
     const now = new Date();

@@ -30,12 +30,24 @@ Future<T?> showFrnduDialog<T>(BuildContext context, {required WidgetBuilder buil
 /// 1.2 px rim, 24 px padding. An optional 48 px [icon] box and 16 px gap, the H3 [title],
 /// 8 px, the Body [body], 24 px, then the [actions] (FrnduButtons) stacked 12 px apart.
 class FrnduDialog extends StatelessWidget {
-  const FrnduDialog({super.key, required this.title, required this.body, required this.actions, this.icon});
+  const FrnduDialog({
+    super.key,
+    required this.title,
+    required this.body,
+    required this.actions,
+    this.icon,
+    this.iconColor = AppColors.blue,
+    this.iconBackground = AppColors.blueTint,
+  });
 
   final String title;
   final String body;
   final List<Widget> actions;
   final LucideGlyph? icon;
+
+  /// The [icon] and its box fill: Blue on Blue Tint by default, Error on Coral Tint for danger dialogs.
+  final Color iconColor;
+  final Color iconBackground;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +68,10 @@ class FrnduDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (icon != null) ...[
-                    Align(alignment: Alignment.centerLeft, child: IconBox(icon!)),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconBox(icon!, color: iconColor, background: iconBackground),
+                    ),
                     const SizedBox(height: 16),
                   ],
                   FText(title, style: AppText.h3),

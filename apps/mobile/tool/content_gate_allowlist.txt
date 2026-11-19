@@ -1,2 +1,1 @@
 # Files the content gate skips, one path per line, each with its reason.
-lib/features/system/not_built_yet_screen.dart  # debug-only development stub; developer-facing text, deleted in UI Phase 4

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
 
 /// `video_scene()` of the design generator (`_gen/lib2.py`): the other person full-bleed
 /// (a photo now, the remote video track later via [video]), the Navy shades at the top
@@ -10,6 +11,10 @@ import 'package:frndu_mobile/core/theme/app_colors.dart';
 ///
 /// The frame draws the picture 550 x 600 at x -80, top aligned ("xMidYMin slice"), over a
 /// Coral Tint fill with a Navy band from y 560.
+///
+/// On the real screen the picture spans the width plus the frame's 80 px each side, and the
+/// bottom shade and Navy keep their distance from the bottom ([CallFrame.bottom]), so the
+/// bottom-anchored name and controls stay on Navy; the picture grows to fill the extra height.
 class CallVideoScene extends StatelessWidget {
   const CallVideoScene({super.key, this.photo, this.video, this.blur = false, this.dim = 0});
 
@@ -29,26 +34,44 @@ class CallVideoScene extends StatelessWidget {
   static const double blurSigma = 21;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) => _build(CallFrame.of(context, c)));
+
+  Widget _build(CallFrame f) {
     final image = photo;
     final surface = video;
-    // Laid out over the generator's whole group (x -80 to 470, y -40 to 884) so the blur
-    // pulls in the picture beyond the screen edges as the frame's filter does.
+    final w = f.size.width;
+    final h = f.size.height;
+    // The picture ends at y 600 on the frame, and moves down with the bottom-anchored content.
+    final pictureBottom = 600 + f.bottom;
+    // Laid out over the generator's whole group (x -80 to 470, y -40 to 884 on the frame) so the
+    // blur pulls in the picture beyond the screen edges as the frame's filter does.
     Widget scene = SizedBox(
-      width: 550,
-      height: 924,
+      width: w + 160,
+      height: h + 80,
       child: Stack(
         children: [
-          const Positioned(left: 40, top: 0, width: 470, height: 924, child: ColoredBox(color: AppColors.coralTint)),
-          const Positioned(left: 40, top: 600, width: 470, height: 324, child: ColoredBox(color: AppColors.navy)),
+          Positioned(
+            left: 40,
+            top: 0,
+            width: w + 80,
+            height: h + 80,
+            child: const ColoredBox(color: AppColors.coralTint),
+          ),
+          Positioned(
+            left: 40,
+            top: pictureBottom,
+            width: w + 80,
+            height: h + 80 - pictureBottom,
+            child: const ColoredBox(color: AppColors.navy),
+          ),
           if (surface != null)
-            Positioned(left: 80, top: 40, width: 390, height: 600, child: surface)
+            Positioned(left: 80, top: 40, width: w, height: pictureBottom, child: surface)
           else if (image != null)
             Positioned(
               left: 0,
               top: 40,
-              width: 550,
-              height: 600,
+              width: w + 160,
+              height: pictureBottom,
               child: Image(
                 image: image,
                 fit: BoxFit.cover,
@@ -71,10 +94,16 @@ class CallVideoScene extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Positioned(left: -80, top: -40, width: 550, height: 924, child: scene),
+            Positioned(left: -80, top: -40, width: w + 160, height: h + 80, child: scene),
             Positioned(left: 0, top: 0, right: 0, height: 180, child: _Shade(_top)),
-            Positioned(left: 0, top: 380, right: 0, height: 222, child: _Shade(_bottom)),
-            const Positioned(left: 0, top: 600, right: 0, bottom: 0, child: ColoredBox(color: AppColors.navy)),
+            Positioned(left: 0, top: 380 + f.bottom, right: 0, height: 222, child: _Shade(_bottom)),
+            Positioned(
+              left: 0,
+              top: pictureBottom,
+              right: 0,
+              bottom: 0,
+              child: const ColoredBox(color: AppColors.navy),
+            ),
             if (dim > 0) ColoredBox(color: AppColors.navy.withValues(alpha: dim)),
           ],
         ),

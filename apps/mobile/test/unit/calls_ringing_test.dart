@@ -68,8 +68,8 @@ class _FakeCalls implements CallsRepository {
   }
 
   @override
-  Future<CallSession> accept(String id, {CallKind? kind}) async {
-    log.add('accept $id ${kind?.wire}');
+  Future<CallSession> accept(String id) async {
+    log.add('accept $id null');
     if (failure != null) throw failure!;
     return current;
   }
@@ -91,6 +91,18 @@ class _FakeCalls implements CallsRepository {
 
   @override
   Future<void> rate(String id, CallRating rating) => throw UnimplementedError();
+
+  @override
+  Future<VideoUpgrade> requestVideo(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> cancelVideoRequest(String id) => throw UnimplementedError();
+
+  @override
+  Future<CallSession> acceptVideoRequest(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => throw UnimplementedError();
 }
 
 class _FakePermissions implements DevicePermissions {
@@ -98,9 +110,13 @@ class _FakePermissions implements DevicePermissions {
 
   PermissionAnswer answer;
   var settingsOpened = 0;
+  final asked = <AppPermission>[];
 
   @override
-  Future<PermissionAnswer> status(AppPermission permission) async => answer;
+  Future<PermissionAnswer> status(AppPermission permission) async {
+    asked.add(permission);
+    return answer;
+  }
 
   @override
   Future<PermissionAnswer> request(AppPermission permission) async => answer;
@@ -234,14 +250,14 @@ void main() {
       final repo = CallsRemote(dio, idempotencyKey: () => 'key-1');
       final started = await repo.start(hostId: 'HST-1', kind: CallKind.voice);
       await repo.get('CALL-1');
-      await repo.accept('CALL-1', kind: CallKind.voice);
+      await repo.accept('CALL-1');
       await repo.decline('CALL-1', reason: CallEndReason.noAnswer);
       await repo.end('CALL-1', reason: CallEndReason.cancelled);
       expect(started.id, 'CALL-1');
       expect(adapter.requests, [
         'POST /calls {"host_id":"HST-1","mode":"voice"}',
         'GET /calls/CALL-1 null',
-        'POST /calls/CALL-1/accept {"mode":"voice"}',
+        'POST /calls/CALL-1/accept null',
         'POST /calls/CALL-1/decline {"reason":"NO_ANSWER"}',
         'POST /calls/CALL-1/end {"reason":"CANCELLED"}',
       ]);
@@ -435,17 +451,18 @@ void main() {
       expect(calls.log, contains('accept CALL-1 null'));
     });
 
-    testCalls('Audio Only accepts as voice and needs no camera', (t) async {
+    testCalls('a video call is answered as video: camera needed, no mode sent', (t) async {
       final calls = _FakeCalls(_session());
       final permissions = _FakePermissions(PermissionAnswer.granted);
       final c = _container(calls, permissions: permissions);
       c.listen(incomingControllerProvider('CALL-1'), (_, _) {});
       await t.pump();
-      calls.current = _session(status: 'CONNECTING', mode: 'VOICE');
-      await c.read(incomingControllerProvider('CALL-1').notifier).accept(kind: CallKind.voice);
+      calls.current = _session(status: 'CONNECTING');
+      await c.read(incomingControllerProvider('CALL-1').notifier).accept();
       final s = c.read(incomingControllerProvider('CALL-1'));
-      expect(s, isA<IncomingAccepted>().having((e) => e.call.kind, 'kind', CallKind.voice));
-      expect(calls.log, contains('accept CALL-1 voice'));
+      expect(s, isA<IncomingAccepted>().having((e) => e.call.kind, 'kind', CallKind.video));
+      expect(calls.log, contains('accept CALL-1 null'));
+      expect(permissions.asked, contains(AppPermission.camera));
     });
 
     testCalls('a blocked permission shows the dialog state; Not now and Open Settings clear it', (t) async {
@@ -605,24 +622,17 @@ void main() {
       expect(find.text(l.callCancel), findsNothing);
     });
 
-    testWidgets('18: shows the caller; Accept opens 19; Audio Only opens 20', (t) async {
+    testWidgets('18: shows the caller; Accept opens 19; a video call offers no Audio Only', (t) async {
       final calls = _FakeCalls(_session());
       final router = await pumpScreens(t, '/screen/18?call=CALL-1', calls: calls);
       expect(find.text('Rohan_K'), findsOneWidget);
       expect(find.text('Recharged 5,000+'), findsOneWidget);
+      expect(find.text('Audio Only'), findsNothing);
       calls.current = _session(status: 'CONNECTING');
       await tapCall(t, 'Accept');
       await t.pump();
       await t.pump();
       expect(at(router), '/screen/19?call=CALL-1&mode=video');
-
-      final voice = _FakeCalls(_session());
-      final router2 = await pumpScreens(t, '/screen/18?call=CALL-1', calls: voice);
-      voice.current = _session(status: 'CONNECTING', mode: 'VOICE');
-      await tapCall(t, 'Audio Only');
-      await t.pump();
-      await t.pump();
-      expect(at(router2), '/screen/20?call=CALL-1&mode=voice');
     });
 
     testWidgets('18: Decline leaves to the dashboard when there is nothing to go back to', (t) async {

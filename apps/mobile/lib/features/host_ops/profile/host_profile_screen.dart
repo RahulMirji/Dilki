@@ -19,7 +19,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
 
-/// 26 Host Profile & Rates, the "My profile" tab root of the host shell.
+/// 26 Host Profile, the "My profile" tab root of the host shell.
 class HostProfileScreen extends ConsumerStatefulWidget {
   const HostProfileScreen({super.key});
 
@@ -161,21 +161,12 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         cover: _coverLook(loaded),
         coverImage: loaded.saved.cover.url == null ? null : NetworkImage(loaded.saved.cover.url!),
         coverProgress: 0,
-        audio: _audioLook(loaded),
-        audioPlayed: 0,
-        audioTime: _audioTime(loaded),
-        recordingTime: '00:00',
         greeting: loaded.greeting,
         greetingFocused: _greetingFocus.hasFocus,
         atLimit: loaded.atLimit,
         greetingController: _greetingController,
         greetingFocusNode: _greetingFocus,
         languages: loaded.saved.languages,
-        voiceRate: loaded.voiceRate,
-        voiceRange: (min: loaded.saved.rates.voice.min, max: loaded.saved.rates.voice.max),
-        videoRate: loaded.videoRate,
-        videoRange: (min: loaded.saved.rates.video.min, max: loaded.saved.rates.video.max),
-        rateLockedMinutes: _lockedMinutes(loaded),
         save: loaded.saving ? HostSaveLook.loading : (loaded.dirty ? HostSaveLook.primary : HostSaveLook.hidden),
         banner: !online ? HostBannerLook.offline : (loaded.saveFailed ? HostBannerLook.error : HostBannerLook.none),
         toast: loaded.toast,
@@ -184,10 +175,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         scrollController: _scroll,
         // Media capture is not part of this build; the cover upload fails quietly (see controller).
         onCover: () => unawaited(_ctrl.uploadCover()),
-        onRecord: () {},
-        onDeleteAudio: () {},
         onGreetingChanged: _ctrl.editGreeting,
-        onRate: ({required bool video, required int perMinute}) => _ctrl.setRate(video: video, perMinute: perMinute),
         onEditLanguages: () => unawaited(_editLanguages()),
         onAccount: () => unawaited(context.pushScreen<void>('40')),
         onSwitchUser: () => unawaited(_switchToUser()),
@@ -232,28 +220,4 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     ProfileMediaStatus.underReview => HostCoverLook.review,
     ProfileMediaStatus.rejected => HostCoverLook.rejected,
   };
-
-  HostAudioLook _audioLook(HostProfileLoaded loaded) => switch (loaded.saved.introAudio.status) {
-    ProfileMediaStatus.none => loaded.saved.introAudio.url == null ? HostAudioLook.empty : HostAudioLook.recorded,
-    ProfileMediaStatus.approved => HostAudioLook.recorded,
-    ProfileMediaStatus.underReview => HostAudioLook.review,
-    ProfileMediaStatus.rejected => HostAudioLook.empty,
-  };
-
-  /// `00:00 / mm:ss` with the total length from the server. Blank when the server gave no length.
-  String _audioTime(HostProfileLoaded loaded) {
-    final total = loaded.saved.introAudio.durationSeconds;
-    if (total == null) return '';
-    String mmss(int t) => '${(t ~/ 60).toString().padLeft(2, '0')}:${(t % 60).toString().padLeft(2, '0')}';
-    return '00:00 / ${mmss(total)}';
-  }
-
-  /// Whole minutes left until the rates unlock, rounded up. Null when they are open.
-  int? _lockedMinutes(HostProfileLoaded loaded) {
-    final until = loaded.lockedUntil;
-    if (until == null) return null;
-    final left = until.difference(DateTime.now());
-    if (left.isNegative) return null;
-    return (left.inSeconds / 60).ceil();
-  }
 }

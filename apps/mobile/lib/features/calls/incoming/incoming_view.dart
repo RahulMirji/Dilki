@@ -4,6 +4,7 @@ import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/calls/data/calls_models.dart';
 import 'package:frndu_mobile/features/calls/incoming/incoming_countdown.dart';
 import 'package:frndu_mobile/features/calls/widgets/call_button.dart';
+import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
 import 'package:frndu_mobile/features/calls/widgets/call_video_scene.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/art/art_assets.g.dart';
@@ -16,6 +17,10 @@ import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 18 Incoming Call, drawn from its inputs (`incoming()` in `_gen/screens_f.py`).
+///
+/// The brand and call kind follow the top of the screen; the name, badge, countdown and controls
+/// sit on the Navy under the picture and keep their distance from the bottom ([CallFrame]),
+/// centred on the screen's width.
 class IncomingView extends StatelessWidget {
   const IncomingView({
     super.key,
@@ -29,7 +34,6 @@ class IncomingView extends StatelessWidget {
     required this.onMessage,
     required this.onDecline,
     required this.onAccept,
-    required this.onAudioOnly,
     required this.onBackToDashboard,
   });
 
@@ -53,7 +57,6 @@ class IncomingView extends StatelessWidget {
   final VoidCallback onMessage;
   final VoidCallback onDecline;
   final VoidCallback onAccept;
-  final VoidCallback onAudioOnly;
   final VoidCallback onBackToDashboard;
 
   static const _brand = FStyle(size: 18, weight: FontWeight.w700, lineHeight: 26, color: AppColors.white);
@@ -69,9 +72,14 @@ class IncomingView extends StatelessWidget {
   static const _callLabel = FStyle(size: 14, weight: FontWeight.w500, lineHeight: 20, color: AppColors.white);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c)));
+
+  Widget _build(BuildContext context, CallFrame f) {
     final l = AppLocalizations.of(context);
-    final dy = MediaQuery.paddingOf(context).top - 47;
+    final dy = f.top;
+    final by = f.bottom;
+    final cx = f.cx;
     final video = call.kind == CallKind.video;
     final badge = recharged;
     const logo = ArtAssets.logoMark;
@@ -105,14 +113,14 @@ class IncomingView extends StatelessWidget {
       Positioned(
         left: 24,
         right: 24,
-        top: dy,
+        top: by,
         child: line(call.peer.name, _name, 560, align: TextAlign.center),
       ),
       if (badge != null)
         Positioned(
           left: 0,
           right: 0,
-          top: 578 + dy,
+          top: 578 + by,
           child: Center(
             child: FrnduPill(
               label: badge,
@@ -131,16 +139,17 @@ class IncomingView extends StatelessWidget {
         Positioned(
           left: 24,
           right: 24,
-          top: dy,
+          top: by,
           child: Semantics(
             liveRegion: true,
             child: line(l.incomingAutoDeclined, _missedTitle, 644, align: TextAlign.center),
           ),
         ),
         Positioned(
+          // 300 wide, centred.
           left: 45,
-          width: 300,
-          top: 656 + dy,
+          right: 45,
+          top: 656 + by,
           child: FText(l.incomingMissedBody, style: AppText.body, color: AppColors.white, align: TextAlign.center),
         ),
         Positioned(
@@ -155,13 +164,17 @@ class IncomingView extends StatelessWidget {
       return Stack(children: children);
     }
 
-    final xs = video ? const [62.0, 154.0, 246.0, 334.0] : const [92.0, 195.0, 298.0];
-    const cy = 732.0;
+    // The frame's control centres (x 92, 195, 298), from the screen's centre. A video call is
+    // answered as video: there is no audio-only answer.
+    final xs = [
+      for (final x in const [92.0, 195.0, 298.0]) cx + x - 195,
+    ];
+    final cy = 732.0 + by;
     children.addAll([
-      Positioned(left: 135, top: 624 + dy, child: countdown),
+      Positioned(left: cx - IncomingCountdown.width / 2, top: 624 + by, child: countdown),
       Positioned(
         left: xs[0] - 50,
-        top: cy - 24 + dy,
+        top: cy - 24,
         child: CallButton(
           glyph: LucideGlyph.messageSquare,
           label: l.callMessage,
@@ -174,7 +187,7 @@ class IncomingView extends StatelessWidget {
       ),
       Positioned(
         left: xs[1] - 50,
-        top: cy - 36 + dy,
+        top: cy - 36,
         child: CallButton(
           glyph: LucideGlyph.phoneOff,
           label: l.callDecline,
@@ -187,7 +200,7 @@ class IncomingView extends StatelessWidget {
       ),
       Positioned(
         left: xs[2] - 50,
-        top: cy - 36 + dy,
+        top: cy - 36,
         child: CallButton(
           glyph: video ? LucideGlyph.video : LucideGlyph.phone,
           label: accepting ? l.incomingAccepting : l.callAccept,
@@ -199,25 +212,11 @@ class IncomingView extends StatelessWidget {
           onPressed: onAccept,
         ),
       ),
-      if (video)
-        Positioned(
-          left: xs[3] - 50,
-          top: cy - 24 + dy,
-          child: CallButton(
-            glyph: LucideGlyph.mic,
-            label: l.callAudioOnly,
-            kind: CallButtonKind.dark,
-            diameter: 48,
-            labelStyle: CallButton.darkLabel,
-            labelColor: AppColors.white,
-            onPressed: accepting ? null : onAudioOnly,
-          ),
-        ),
       if (failed)
         Positioned(
           left: 24,
           right: 24,
-          top: 640 + dy,
+          top: 640 + by,
           child: FrnduToast(message: l.incomingActionFailed, glyph: LucideGlyph.alertCircle),
         ),
     ]);

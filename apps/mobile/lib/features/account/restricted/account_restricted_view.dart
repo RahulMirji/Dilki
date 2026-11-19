@@ -10,6 +10,7 @@ import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
@@ -60,28 +61,32 @@ class AccountRestrictedView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: MediaQuery.paddingOf(context).top),
+          // The content runs on behind the actions to the bottom edge, ending 24 px above them.
           Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 93, 24, 24),
-              child: switch (s) {
-                RestrictedReady(:final restriction) => _Details(restriction: restriction, now: now),
-                RestrictedError() => const _Error(),
-              },
+            child: UnderActionArea(
+              gap: 0,
+              actions: ActionArea(
+                children: switch (s) {
+                  RestrictedReady() => [
+                    if (onSupport != null) FrnduButton(label: l.restrictedContactSupport, onPressed: onSupport),
+                    LinkRow(label: l.restrictedGuidelines, onTap: onGuidelines),
+                    LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
+                  ],
+                  RestrictedError(:final busy) => [
+                    FrnduButton(label: l.restrictedRetry, onPressed: onRetry, loading: busy),
+                    LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
+                  ],
+                },
+              ),
+              builder: (context, endPadding) => SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 93, 24, 24 + endPadding),
+                child: switch (s) {
+                  RestrictedReady(:final restriction) => _Details(restriction: restriction, now: now),
+                  RestrictedError() => const _Error(),
+                },
+              ),
             ),
-          ),
-          ActionArea(
-            children: switch (s) {
-              RestrictedReady() => [
-                if (onSupport != null) FrnduButton(label: l.restrictedContactSupport, onPressed: onSupport),
-                LinkRow(label: l.restrictedGuidelines, onTap: onGuidelines),
-                LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
-              ],
-              RestrictedError(:final busy) => [
-                FrnduButton(label: l.restrictedRetry, onPressed: onRetry, loading: busy),
-                LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
-              ],
-            },
           ),
         ],
       ),

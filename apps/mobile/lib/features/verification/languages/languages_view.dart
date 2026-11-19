@@ -5,6 +5,7 @@ import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
@@ -98,9 +99,8 @@ class LanguagesView extends StatelessWidget {
       );
     }
     final top = MediaQuery.paddingOf(context).top + 12;
-    // Over 24 / 26 the frame draws plain Cream under the scrim (`s09a_sheet_body`).
-    return ColoredBox(
-      color: AppColors.cream,
+    // Over 24 / 26 the frame draws the app background under the scrim (`s09a_sheet_body`).
+    return FrnduBackground(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -111,20 +111,24 @@ class LanguagesView extends StatelessWidget {
             top: top,
             bottom: 0,
             child: FrnduSheet(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [const SizedBox(height: 24), ..._content(l)],
-                      ),
+                  // The list runs to the bottom of the sheet behind Save and ends 24 px above it.
+                  SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      0,
+                      24,
+                      24 + 56 + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [const SizedBox(height: 24), ..._content(l)],
                     ),
                   ),
-                  ActionArea(children: [button]),
+                  Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: [button])),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:frndu_mobile/core/theme/app_effects.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
 import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
 import 'package:frndu_mobile/features/calls/low_balance/low_balance_widgets.dart';
+import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
 import 'package:frndu_mobile/features/calls/widgets/call_video_scene.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
@@ -23,6 +24,10 @@ enum VideoCenter { none, reconnecting, weak }
 /// person full-bleed, the header (name, timer, per-minute charge), the shield button, your PiP,
 /// an optional banner at y 259, the weak-connection card or the reconnecting spinner, and the
 /// control panel. Overlays (22 sheet, 38, chat drawer, shield sheet) are stacked by the screen.
+///
+/// The header, shield, PiP and banner follow the top of the screen (the shield and PiP from the
+/// right edge), the centre cards stay centred in the height and the control panel keeps its
+/// distance from the bottom ([CallFrame]).
 class VideoCallView extends StatelessWidget {
   const VideoCallView({
     super.key,
@@ -48,8 +53,7 @@ class VideoCallView extends StatelessWidget {
     required this.onChat,
     required this.onFlip,
     required this.onAddDiamonds,
-    required this.onSwitchAudio,
-    required this.onKeepVideo,
+    required this.onDismissWeak,
     this.ending = false,
   });
 
@@ -86,16 +90,24 @@ class VideoCallView extends StatelessWidget {
   final VoidCallback onChat;
   final VoidCallback onFlip;
   final VoidCallback onAddDiamonds;
-  final VoidCallback onSwitchAudio;
-  final VoidCallback onKeepVideo;
+
+  /// Closes the weak-connection card; the call stays on video.
+  final VoidCallback onDismissWeak;
 
   static const _name = FStyle(size: 20, weight: FontWeight.w700, lineHeight: 26);
   static const _meta = FStyle(size: 13, weight: FontWeight.w600, lineHeight: 18);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.navy,
+    child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))),
+  );
+
+  Widget _build(BuildContext context, CallFrame f) {
     final l = AppLocalizations.of(context);
-    final dy = MediaQuery.paddingOf(context).top - 47;
+    final dy = f.top;
+    final my = f.middle;
+    final by = f.bottom;
     final remoteOff = !media.remoteCameraOn;
     final noFace = !media.remoteFaceVisible && !remoteOff;
     final dim = switch (center) {
@@ -115,94 +127,92 @@ class VideoCallView extends StatelessWidget {
         ? PersistentBanner(message: l.inCallRecording(name), variant: BannerVariant.info)
         : null;
 
-    return ColoredBox(
-      color: AppColors.navy,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: remoteOff
-                ? _RemoteCameraOff(name: name, photo: remoteAvatar)
-                : CallVideoScene(photo: remotePhoto, video: remoteVideo, blur: noFace, dim: dim),
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: remoteOff
+              ? _RemoteCameraOff(name: name, photo: remoteAvatar)
+              : CallVideoScene(photo: remotePhoto, video: remoteVideo, blur: noFace, dim: dim),
+        ),
+        Positioned(
+          left: 24,
+          right: 96,
+          top: dy,
+          child: _CallHeader(name: name, verified: verified, timer: timer, rate: rate),
+        ),
+        // x 318 and 270 on the frame: 24 px from the right edge.
+        Positioned(
+          right: 24,
+          top: 55 + dy,
+          child: _GlassIconButton(glyph: LucideGlyph.shield, label: l.inCallSafety, onTap: onShield),
+        ),
+        Positioned(
+          right: 24,
+          top: 115 + dy,
+          child: _Pip(
+            photo: localPhoto,
+            video: localVideo,
+            cameraOff: !media.cameraOn,
+            initial: localInitial,
+            blurred: !media.ownFaceVisible,
           ),
+        ),
+        if (banner != null) Positioned(left: 24, right: 24, top: 259 + dy, child: banner),
+        if (noFace && center == VideoCenter.none)
           Positioned(
             left: 24,
-            right: 96,
-            top: dy,
-            child: _CallHeader(name: name, verified: verified, timer: timer, rate: rate),
+            right: 24,
+            top: 318 + my,
+            child: _FaceNotice(name: name),
           ),
+        if (center == VideoCenter.reconnecting)
           Positioned(
-            left: 318,
-            top: 55 + dy,
-            child: _GlassIconButton(glyph: LucideGlyph.shield, label: l.inCallSafety, onTap: onShield),
-          ),
-          Positioned(
-            left: 270,
-            top: 115 + dy,
-            child: _Pip(
-              photo: localPhoto,
-              video: localVideo,
-              cameraOff: !media.cameraOn,
-              initial: localInitial,
-              blurred: !media.ownFaceVisible,
-            ),
-          ),
-          if (banner != null) Positioned(left: 24, right: 24, top: 259 + dy, child: banner),
-          if (noFace && center == VideoCenter.none)
-            Positioned(
-              left: 24,
-              right: 24,
-              top: 318 + dy,
-              child: _FaceNotice(name: name),
-            ),
-          if (center == VideoCenter.reconnecting)
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 400 - 19 + dy,
-              child: Semantics(
-                liveRegion: true,
-                label: l.inCallReconnecting,
-                excludeSemantics: true,
-                child: Column(
-                  children: [
-                    const FrnduSpinner(color: AppColors.white, radius: 18),
-                    // The label's baseline is at y 450, 50 px under the spinner's centre (400).
-                    SizedBox(
-                      height: 40,
-                      child: BaselineBox(
-                        baseline: 31,
-                        style: AppText.h4,
-                        child: FText(l.inCallReconnecting, style: AppText.h4, color: AppColors.white),
-                      ),
+            left: 0,
+            right: 0,
+            top: 400 - 19 + my,
+            child: Semantics(
+              liveRegion: true,
+              label: l.inCallReconnecting,
+              excludeSemantics: true,
+              child: Column(
+                children: [
+                  const FrnduSpinner(color: AppColors.white, radius: 18),
+                  // The label's baseline is at y 450, 50 px under the spinner's centre (400).
+                  SizedBox(
+                    height: 40,
+                    child: BaselineBox(
+                      baseline: 31,
+                      style: AppText.h4,
+                      child: FText(l.inCallReconnecting, style: AppText.h4, color: AppColors.white),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          if (center == VideoCenter.weak)
-            Positioned(
-              left: 24,
-              right: 24,
-              top: 330 + dy,
-              child: _WeakCard(onSwitchAudio: onSwitchAudio, onKeepVideo: onKeepVideo),
-            ),
-          Positioned(
-            left: 16,
-            right: 16,
-            top: 680 + dy,
-            child: _Controls(
-              muted: media.muted,
-              cameraOff: !media.cameraOn,
-              ending: ending,
-              onMute: onMute,
-              onCamera: onCamera,
-              onEnd: onEnd,
-              onChat: onChat,
-              onFlip: onFlip,
-            ),
           ),
-        ],
-      ),
+        if (center == VideoCenter.weak)
+          Positioned(
+            left: 24,
+            right: 24,
+            top: 330 + my,
+            child: _WeakCard(onDismiss: onDismissWeak),
+          ),
+        Positioned(
+          left: 16,
+          right: 16,
+          top: 680 + by,
+          child: _Controls(
+            muted: media.muted,
+            cameraOff: !media.cameraOn,
+            ending: ending,
+            onMute: onMute,
+            onCamera: onCamera,
+            onEnd: onEnd,
+            onChat: onChat,
+            onFlip: onFlip,
+          ),
+        ),
+      ],
     );
   }
 
@@ -370,7 +380,8 @@ class _Pip extends StatelessWidget {
   }
 }
 
-/// The other side turned the camera off: Navy, their 72 px avatar at y 380 and a 13/500 line.
+/// The other side turned the camera off: Navy, their 72 px avatar at y 380 and a 13/500 line,
+/// centred in the screen's height ([CallFrame.middle]).
 class _RemoteCameraOff extends StatelessWidget {
   const _RemoteCameraOff({required this.name, required this.photo});
 
@@ -380,36 +391,40 @@ class _RemoteCameraOff extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final dy = MediaQuery.paddingOf(context).top - 47;
     const style = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 18);
     return ColoredBox(
       color: AppColors.navy,
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 380 - 36 + dy,
-            child: Center(
-              child: FrnduAvatar(size: 72, image: photo, initial: name.isEmpty ? null : name.characters.first),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            top: dy,
-            child: BaselineBox(
-              baseline: 444,
-              style: style,
-              child: FText(
-                l.inCallRemoteCameraOff(name),
-                style: style,
-                color: AppColors.white,
-                align: TextAlign.center,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final dy = CallFrame.of(context, c).middle;
+          return Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 380 - 36 + dy,
+                child: Center(
+                  child: FrnduAvatar(size: 72, image: photo, initial: name.isEmpty ? null : name.characters.first),
+                ),
               ),
-            ),
-          ),
-        ],
+              Positioned(
+                left: 24,
+                right: 24,
+                top: dy,
+                child: BaselineBox(
+                  baseline: 444,
+                  style: style,
+                  child: FText(
+                    l.inCallRemoteCameraOff(name),
+                    style: style,
+                    color: AppColors.white,
+                    align: TextAlign.center,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -459,12 +474,12 @@ class _FaceNotice extends StatelessWidget {
   }
 }
 
-/// The weak-connection card: frosted, radius 24, the H4 question and two 140 px buttons.
+/// The weak-connection card: frosted, radius 24, the H4 notice and one OK button. A video call
+/// stays on video: there is no switch to audio.
 class _WeakCard extends StatelessWidget {
-  const _WeakCard({required this.onSwitchAudio, required this.onKeepVideo});
+  const _WeakCard({required this.onDismiss});
 
-  final VoidCallback onSwitchAudio;
-  final VoidCallback onKeepVideo;
+  final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -480,19 +495,7 @@ class _WeakCard extends StatelessWidget {
             children: [
               Semantics(liveRegion: true, child: FText(l.inCallWeakTitle, style: AppText.h4)),
               const Spacer(),
-              Row(
-                children: [
-                  SizedBox(
-                    width: 140,
-                    child: FrnduButton(label: l.inCallSwitchAudio, onPressed: onSwitchAudio),
-                  ),
-                  const SizedBox(width: 14),
-                  SizedBox(
-                    width: 140,
-                    child: FrnduButton(label: l.inCallKeepVideo, kind: FrnduButtonKind.ghost, onPressed: onKeepVideo),
-                  ),
-                ],
-              ),
+              FrnduButton(label: l.inCallWeakOk, kind: FrnduButtonKind.secondary, onPressed: onDismiss),
               const SizedBox(height: 16),
             ],
           ),
@@ -503,7 +506,9 @@ class _WeakCard extends StatelessWidget {
 }
 
 /// `video_controls()`: the frosted dark panel (358 x 128, radius 32) with Mute, Video, the red End
-/// Call, Chat and Flip, each with a 12 px White label under it.
+/// Call, Chat and Flip, each with a 12 px White label under it. The panel spans the screen less
+/// 16 px each side; End Call sits at its centre and the others keep their share of its width
+/// (frame x 56, 126, 264, 334 on the 358 px panel).
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.muted,
@@ -531,9 +536,14 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    // Centres (frame x) of the small buttons, relative to the panel at x 16.
+    return LayoutBuilder(builder: (context, c) => _build(l, c.maxWidth));
+  }
+
+  Widget _build(AppLocalizations l, double width) {
+    // The frame centre x of a control, mapped onto the panel (x 16 to 374 on the frame).
+    double at(double frameX) => width / 2 + (frameX - 195) * width / 358;
     Widget small(double cx, LucideGlyph glyph, String label, bool on, VoidCallback onTap) => Positioned(
-      left: cx - 16 - 36,
+      left: at(cx) - 36,
       top: 0,
       width: 72,
       height: 128,
@@ -599,7 +609,7 @@ class _Controls extends StatelessWidget {
           small(264, LucideGlyph.messageCircle, l.inCallChat, false, onChat),
           small(334, LucideGlyph.camera, l.inCallFlip, false, onFlip),
           Positioned(
-            left: 195 - 16 - 40,
+            left: at(195) - 40,
             top: 0,
             width: 80,
             height: 128,

@@ -49,6 +49,11 @@ class HostTutorialView extends StatelessWidget {
   /// keeps those positions reachable. The guidelines count as read once only this room is left.
   static const trailingRoom = 240.0;
 
+  /// The guidelines run to the bottom of the screen behind the action area (one 56 px button,
+  /// 16 px above the home indicator); they end this much further down, 24 px above the button.
+  static double actionRoom(BuildContext context) =>
+      24 + 56 + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom;
+
   /// Bottom of the top bar (status bar 47 + bar 56 in the frames).
   static double contentTop(BuildContext context) => MediaQuery.paddingOf(context).top + FrnduTopBar.height;
 
@@ -62,23 +67,24 @@ class HostTutorialView extends StatelessWidget {
         : (ready?.saveFailed ?? false)
         ? TopNotice.error
         : null;
+    final endRoom = trailingRoom + actionRoom(context);
     final Widget body = switch (s) {
       TutorialLoading() => const _LoadingContent(),
       TutorialFailed() => _FailedContent(l: l, onRetry: onRetry),
       final TutorialReady r => NotificationListener<ScrollMetricsNotification>(
         onNotification: (n) {
-          _checkEnd(n.metrics);
+          _checkEnd(n.metrics, endRoom);
           return false;
         },
         child: NotificationListener<ScrollUpdateNotification>(
           onNotification: (n) {
-            _checkEnd(n.metrics);
+            _checkEnd(n.metrics, endRoom);
             return false;
           },
           child: SingleChildScrollView(
             controller: scrollController,
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, trailingRoom),
+            padding: EdgeInsets.fromLTRB(24, 8, 24, endRoom),
             child: _Content(state: r, onPlayVideo: onPlayVideo, onToggle: onToggle, onTerms: onTerms),
           ),
         ),
@@ -96,17 +102,21 @@ class HostTutorialView extends StatelessWidget {
               SizedBox(height: mq.padding.top),
               FrnduTopBar(title: l.tutorialTitle),
               Expanded(child: body),
-              const SizedBox(height: 24),
-              ActionArea(
-                children: [
-                  FrnduButton(
-                    label: l.tutorialProceed,
-                    onPressed: online && (ready?.canAccept ?? false) ? onAccept : null,
-                    loading: ready?.saving ?? false,
-                  ),
-                ],
-              ),
             ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ActionArea(
+              children: [
+                FrnduButton(
+                  label: l.tutorialProceed,
+                  onPressed: online && (ready?.canAccept ?? false) ? onAccept : null,
+                  loading: ready?.saving ?? false,
+                ),
+              ],
+            ),
           ),
           // The error / offline banner covers the top of the guidelines without moving them
           // (`s11a_body`: the clip starts 4 px under the banner, the content stays in place).
@@ -125,9 +135,9 @@ class HostTutorialView extends StatelessWidget {
     );
   }
 
-  void _checkEnd(ScrollMetrics m) {
+  void _checkEnd(ScrollMetrics m, double endRoom) {
     if (state case TutorialReady(showVideo: false, reachedEnd: false)) {
-      if (m.extentAfter <= trailingRoom) onReachedEnd();
+      if (m.extentAfter <= endRoom) onReachedEnd();
     }
   }
 }
@@ -410,11 +420,11 @@ class _LoadingContent extends StatelessWidget {
         children: [
           Skeleton(width: 220, height: 28, radius: 8),
           SizedBox(height: 24),
-          Skeleton(width: 342, height: 132, radius: 20),
+          Skeleton(height: 132, radius: 20),
           SizedBox(height: 12),
-          Skeleton(width: 342, height: 132, radius: 20),
+          Skeleton(height: 132, radius: 20),
           SizedBox(height: 12),
-          Skeleton(width: 342, height: 132, radius: 20),
+          Skeleton(height: 132, radius: 20),
         ],
       ),
     ),

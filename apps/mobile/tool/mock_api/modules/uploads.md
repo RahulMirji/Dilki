@@ -8,6 +8,8 @@ polls until the moderation scan has a verdict. Two callers in UI Phase 1:
 |---|---|---|
 | 06 Basic Profile (avatar) | `AVATAR` | `lib/shared/data/uploads_api.dart` (`Uploader.upload`) |
 | 06A Live Photo | `LIVE_PHOTO` | the same client |
+| 39 Report Sheet (evidence screenshot) | `REPORT_EVIDENCE` | the same client |
+| 51 KYC Status (re-upload after an unclear document) | `KYC_DOCUMENT` | the same client, then `POST /v1/host/kyc/documents` (payouts.md) |
 
 ## Endpoints
 
@@ -16,13 +18,15 @@ signed URL does not: it is a storage URL, so the app sends no API token or API h
 
 | # | Method and path | Request | Success |
 |---|---|---|---|
-| 1 | `POST /v1/uploads/sign` | `{"purpose":"AVATAR"\|"LIVE_PHOTO","content_type":"image/jpeg","size":<bytes>}` | `200 {"upload_id":"upl_<16 hex>","url":"http://<host>/mock-storage/uploads/<id>?expires=<unix>&signature=<hex>","method":"PUT","headers":{"Content-Type":"image/jpeg"},"expires_in":600}` |
+| 1 | `POST /v1/uploads/sign` | `{"purpose":"AVATAR"\|"LIVE_PHOTO"\|"REPORT_EVIDENCE"\|"KYC_DOCUMENT","content_type":"image/jpeg","size":<bytes>}` | `200 {"upload_id":"upl_<16 hex>","url":"http://<host>/mock-storage/uploads/<id>?expires=<unix>&signature=<hex>","method":"PUT","headers":{"Content-Type":"image/jpeg"},"expires_in":600}` |
 | 2 | `PUT <url>` = `PUT /mock-storage/uploads/:id` | the raw bytes, with the `headers` from 1. Up to 10 MB. The route is `raw: true`, the module reads the stream itself | `204`, no body |
 | 3 | `POST /v1/uploads/:id/complete` | none | `200 {"upload_id","status":"PROCESSING"}` (the scan starts) |
 | 4 | `GET /v1/uploads/:id` | none | `200 {"upload_id","status":"PROCESSING"\|"READY"\|"REJECTED","url"?,"reject_reason"?}`: `PROCESSING` for 1.2 s after 3, then `READY` with `url`, or `REJECTED` with `reject_reason` |
 | 5 | `GET /mock-storage/uploads/:id` | none | `200` with the stored bytes (the `url` of a `READY` upload) |
 
-`url` appears only when `READY`, `reject_reason` only when `REJECTED` (`MODERATION` in the mock).
+`url` appears only when `READY`, `reject_reason` only when `REJECTED`: `MODERATION` (the scan), or
+`CONTENT_MISMATCH` when the bytes are not the signed `content_type` (the mock checks the JPEG magic
+bytes `FF D8 FF`, as a server must, `architecture.md` §14).
 3 called again returns the same status object as 4. The mock keeps the last 50 uploads in memory.
 
 ### Errors
@@ -31,7 +35,7 @@ Envelope `{"error":{"code","message"}}` as everywhere.
 
 | HTTP | `error.code` | When |
 |---|---|---|
-| 400 | `UPLOAD_PURPOSE_INVALID` | `purpose` is not `AVATAR` or `LIVE_PHOTO` |
+| 400 | `UPLOAD_PURPOSE_INVALID` | `purpose` is not `AVATAR`, `LIVE_PHOTO`, `REPORT_EVIDENCE` or `KYC_DOCUMENT` |
 | 400 | `UPLOAD_TYPE_UNSUPPORTED` | `content_type` is not `image/jpeg` |
 | 400 | `BAD_REQUEST` | `size` is not a positive integer |
 | 413 | `UPLOAD_TOO_LARGE` | `size` over 10 MB |
@@ -69,7 +73,8 @@ sign, PUT with exactly the signed `headers` and `Content-Length` through a plain
 1. Polling interval: the status object has no hint, so the client backs off on its own. A
    `poll_after` (seconds) next to `PROCESSING`, or the `media.status` WebSocket event of §9.2,
    would replace that.
-2. `reject_reason` values: the mock only sends `MODERATION`. 06 shows the same drawn copy for
-   every reason.
-3. `content_type`: the app always sends `image/jpeg` (06 re-encodes the crop). PRD §06 also lists
+2. `reject_reason` values: the mock sends `MODERATION` and `CONTENT_MISMATCH`. 06 shows the same
+   drawn copy for every reason.
+3. `content_type`: the app always sends `image/jpeg` (06 re-encodes the crop, 39 re-encodes the screenshot: the
+   picker returns PNG screenshots as PNG). PRD §06 also lists
    PNG and WebP; the mock refuses them.

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
@@ -83,6 +84,8 @@ enum MasterResult {
 class DashboardController extends Notifier<DashboardState> {
   @override
   DashboardState build() {
+    // The go-online requirements name languages in the app language: reload them on a switch.
+    ref.listen(localeControllerProvider, (_, _) => unawaited(refresh()));
     unawaited(Future.microtask(load));
     return const DashboardLoading();
   }

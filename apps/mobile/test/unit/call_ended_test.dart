@@ -31,7 +31,7 @@ class _FakeEndedCalls implements CallsRepository {
   Future<CallSession> get(String id) => throw UnimplementedError();
 
   @override
-  Future<CallSession> accept(String id, {CallKind? kind}) => throw UnimplementedError();
+  Future<CallSession> accept(String id) => throw UnimplementedError();
 
   @override
   Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) => throw UnimplementedError();
@@ -51,6 +51,18 @@ class _FakeEndedCalls implements CallsRepository {
     log.add('rate $id ${rating.stars} stars ${rating.toJson()['tags']} ${rating.toJson()['comment']}');
     if (rateFailure != null) throw rateFailure!;
   }
+
+  @override
+  Future<VideoUpgrade> requestVideo(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> cancelVideoRequest(String id) => throw UnimplementedError();
+
+  @override
+  Future<CallSession> acceptVideoRequest(String id) => throw UnimplementedError();
+
+  @override
+  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => throw UnimplementedError();
 }
 
 CallSummary _testSummary({CallRole role = CallRole.user, bool short = false}) => CallSummary(

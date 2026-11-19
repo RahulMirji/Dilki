@@ -20,9 +20,21 @@ import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 /// is open) and owns the 00.1 side drawer: a tab root opens it with [AppShell.openDrawer]
 /// (13 and 24 avatar) and a swipe from the left edge opens it too.
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, required this.tab, required this.child, this.overlay, this.confirmLeave});
+  const AppShell({
+    super.key,
+    required this.tab,
+    required this.child,
+    this.overlay,
+    this.confirmLeave,
+    this.isTabRoot = true,
+  });
 
+  /// The tab drawn active.
   final ShellTab tab;
+
+  /// False for a screen under [tab] that keeps the bar (25 Call History under Dashboard): a tap
+  /// on [tab] then opens the tab's root instead of doing nothing.
+  final bool isTabRoot;
   final Widget child;
 
   /// Asked before the shell leaves this tab root for another tab or a mode switch (`goScreen`
@@ -83,7 +95,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   }
 
   void _onTab(ShellTab tab) {
-    if (tab == widget.tab) return;
+    if (tab == widget.tab && widget.isTabRoot) return;
     unawaited(_guarded(() => context.goScreen(tab.screenId)));
   }
 

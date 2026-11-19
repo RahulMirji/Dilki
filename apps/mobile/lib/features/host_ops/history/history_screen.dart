@@ -13,7 +13,8 @@ import 'package:frndu_mobile/features/shell/app_shell.dart';
 import 'package:frndu_mobile/features/shell/shell_tab.dart';
 import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
-/// 25 Host Call History, the Calls tab root of the host shell.
+/// 25 Host Call History, opened from the dashboard's Call history link. It keeps the host bar
+/// with Dashboard active (the bar has no Calls tab; Leaderboard took its place).
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
 
@@ -55,7 +56,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: AppShell(
-        tab: ShellTab.hostCalls,
+        tab: ShellTab.hostDashboard,
+        isTabRoot: false,
         child: HistoryView(
           state: s,
           now: ref.read(clockProvider)(),

@@ -12,6 +12,7 @@ import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
 import 'package:frndu_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:frndu_mobile/features/calls/in_call/in_call_screen.dart';
 import 'package:frndu_mobile/features/calls/low_balance/low_balance_controller.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
 import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -20,18 +21,34 @@ import '../support/frame_harness.dart';
 
 final _start = DateTime.utc(2026, 10, 27, 12);
 
-CallSession _call({String mode = 'video', String status = 'ACTIVE'}) => CallSession.fromJson(
+CallSession _call({
+  String mode = 'video',
+  String status = 'ACTIVE',
+  bool host = false,
+  Map<String, Object?>? upgrade,
+}) => CallSession.fromJson(
   Json({
     'id': 'CALL-1',
     'mode': mode,
     'status': status,
-    'peer': {'id': 'HST-1', 'name': 'Priya', 'verified': true},
+    'peer': {'id': host ? 'USR-1' : 'HST-1', 'name': host ? 'Rohan_K' : 'Priya', 'verified': !host},
     'ring_timeout_s': 30,
-    'rate_per_minute': 80,
+    if (!host) 'rate_per_minute': mode == 'voice' ? 40 : 80,
+    if (!host && mode == 'voice') 'video_rate_per_minute': 80,
+    'upgrade': ?upgrade,
     'started_at': _start.toIso8601String(),
     if (status == 'ENDED') 'end_reason': 'HUNG_UP',
   }),
 );
+
+Map<String, Object?> _upgrade(String status, {String id = 'UPG-1', int left = 2}) => {
+  'id': id,
+  'status': status,
+  'video_rate_per_minute': 80,
+  if (status == 'PENDING') 'expires_in_s': 15,
+  'host_net_per_minute': 56,
+  'requests_left': left,
+};
 
 class _Calls implements CallsRepository {
   _Calls(this.call);
@@ -40,6 +57,11 @@ class _Calls implements CallsRepository {
   AppFailure? getFailure;
   AppFailure? endFailure;
   final ended = <String>[];
+
+  /// What POST /upgrade-video answers (or throws) next.
+  Object upgradeAnswer = VideoUpgrade.fromJson(Json(_upgrade('PENDING')));
+  Completer<void>? upgradeGate;
+  final upgradeCalls = <String>[];
 
   @override
   Future<CallSession> get(String id) async {
@@ -58,7 +80,7 @@ class _Calls implements CallsRepository {
   Future<CallSession> start({required String hostId, required CallKind kind}) => throw UnimplementedError();
 
   @override
-  Future<CallSession> accept(String id, {CallKind? kind}) => throw UnimplementedError();
+  Future<CallSession> accept(String id) => throw UnimplementedError();
 
   @override
   Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) => throw UnimplementedError();
@@ -68,6 +90,44 @@ class _Calls implements CallsRepository {
 
   @override
   Future<void> rate(String id, CallRating rating) => throw UnimplementedError();
+
+  @override
+  Future<VideoUpgrade> requestVideo(String id) async {
+    upgradeCalls.add('request');
+    await upgradeGate?.future;
+    final a = upgradeAnswer;
+    if (a is AppFailure) throw a;
+    return a as VideoUpgrade;
+  }
+
+  @override
+  Future<void> cancelVideoRequest(String id) async => upgradeCalls.add('cancel');
+
+  @override
+  Future<CallSession> acceptVideoRequest(String id) async {
+    upgradeCalls.add('accept');
+    return _call(host: true);
+  }
+
+  @override
+  Future<void> declineVideoRequest(String id, {bool timedOut = false}) async =>
+      upgradeCalls.add(timedOut ? 'timeout' : 'decline');
+}
+
+class _Camera implements CameraPermission {
+  _Camera(this.access);
+
+  CameraAccess access;
+  var settingsOpened = 0;
+
+  @override
+  Future<CameraAccess> status() async => access;
+
+  @override
+  Future<CameraAccess> request() async => access;
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
 }
 
 class _Store implements StoreRepository {
@@ -94,16 +154,27 @@ class _Purchases implements StorePurchases {
   Future<String> purchase(String bundleId) => completer.future;
 }
 
-({ProviderContainer c, _Calls calls, CallEventBus events, NoCallMedia media}) _setup({CallSession? call}) {
+/// The test clock (moved by hand in the video request tests).
+var _now = _start.add(const Duration(minutes: 3, seconds: 25));
+
+({ProviderContainer c, _Calls calls, CallEventBus events, NoCallMedia media, _Camera camera}) _setup({
+  CallSession? call,
+  CameraAccess camera = CameraAccess.granted,
+}) {
+  _now = _start.add(const Duration(minutes: 3, seconds: 25));
   final calls = _Calls(call ?? _call());
   final events = CallEventBus();
   final media = NoCallMedia();
+  final cam = _Camera(camera);
   final c = ProviderContainer(
     overrides: [
       callsRepositoryProvider.overrideWithValue(calls),
       callEventsProvider.overrideWithValue(events),
       callMediaProvider.overrideWithValue(media),
-      clockProvider.overrideWithValue(() => _start.add(const Duration(minutes: 3, seconds: 25))),
+      cameraPermissionProvider.overrideWithValue(cam),
+      // Polls only when a test asks for one.
+      videoUpgradePollProvider.overrideWithValue(const Duration(hours: 1)),
+      clockProvider.overrideWithValue(() => _now),
     ],
   );
   addTearDown(() async {
@@ -112,7 +183,7 @@ class _Purchases implements StorePurchases {
     await media.close();
   });
   c.listen(inCallControllerProvider('CALL-1'), (_, _) {});
-  return (c: c, calls: calls, events: events, media: media);
+  return (c: c, calls: calls, events: events, media: media, camera: cam);
 }
 
 InCallLive _live(ProviderContainer c) => c.read(inCallControllerProvider('CALL-1')) as InCallLive;
@@ -243,6 +314,250 @@ void main() {
     });
   });
 
+  group('switching a voice call to video (20.1, the caller)', () {
+    InCallController ctrl(ProviderContainer c) => c.read(inCallControllerProvider('CALL-1').notifier);
+
+    test('the caller of a voice call sees Request Video; the host and video calls do not', () async {
+      var s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      expect(_live(s.c).showsRequestVideo, isTrue);
+      s = _setup(call: _call(mode: 'voice', host: true));
+      await pumpEventQueue();
+      expect(_live(s.c).showsRequestVideo, isFalse);
+      s = _setup();
+      await pumpEventQueue();
+      expect(_live(s.c).showsRequestVideo, isFalse);
+    });
+
+    test('a request waits with a 15 s deadline; accepted, the call is video at the video rate', () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      await ctrl(s.c).requestVideo();
+      final ask = _live(s.c).videoAsk!;
+      expect(ask.upgrade!.pending, isTrue);
+      expect(ask.deadline, _now.add(const Duration(seconds: 15)));
+      expect(_live(s.c).videoRequestsLeft, 2);
+      expect(_live(s.c).canRequestVideoAt(_now), isFalse, reason: 'one request at a time');
+      expect(_live(s.c).call.kind, CallKind.voice, reason: 'no video before the host accepts');
+
+      s.events.add(CallUpgradeChanged('CALL-1', VideoUpgrade.fromJson(Json(_upgrade('ACCEPTED')))));
+      await pumpEventQueue();
+      final live = _live(s.c);
+      expect(live.call.kind, CallKind.video);
+      expect(live.call.ratePerMinute, 80);
+      expect(live.videoAsk, isNull);
+      expect(live.notice!.kind, InCallNoticeKind.videoStarted);
+    });
+
+    test('declined: "Host prefers voice only" and Request Video waits 60 s', () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      await ctrl(s.c).requestVideo();
+      s.events.add(CallUpgradeChanged('CALL-1', VideoUpgrade.fromJson(Json(_upgrade('DECLINED')))));
+      await pumpEventQueue();
+      var live = _live(s.c);
+      expect(live.videoAsk, isNull);
+      expect(live.call.kind, CallKind.voice);
+      expect(live.notice!.kind, InCallNoticeKind.videoDeclined);
+      expect(live.canRequestVideoAt(_now.add(const Duration(seconds: 59))), isFalse);
+      expect(live.canRequestVideoAt(_now.add(const Duration(seconds: 60))), isTrue);
+
+      // A late answer to another request changes nothing.
+      _now = _now.add(const Duration(seconds: 60));
+      await ctrl(s.c).requestVideo();
+      s.events.add(CallUpgradeChanged('CALL-1', VideoUpgrade.fromJson(Json(_upgrade('ACCEPTED', id: 'UPG-0')))));
+      await pumpEventQueue();
+      live = _live(s.c);
+      expect(live.call.kind, CallKind.voice);
+      expect(live.videoAsk, isNotNull);
+    });
+
+    test('no answer: the caller stops waiting after the deadline, with the timed-out toast', () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      await ctrl(s.c).requestVideo();
+      _now = _now.add(const Duration(seconds: 19));
+      // The 1 s tick checks the deadline.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      final live = _live(s.c);
+      expect(live.videoAsk, isNull);
+      expect(live.notice!.kind, InCallNoticeKind.videoTimedOut);
+      expect(live.canRequestVideoAt(_now), isFalse);
+    });
+
+    test('Cancel request closes 20.1 at once and withdraws it', () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      await ctrl(s.c).requestVideo();
+      await ctrl(s.c).cancelVideoRequest();
+      expect(_live(s.c).videoAsk, isNull);
+      expect(s.calls.upgradeCalls, ['request', 'cancel']);
+      expect(_live(s.c).canRequestVideoAt(_now), isTrue, reason: 'no cooldown after a cancel');
+    });
+
+    test('cancelled while the request is on its way: it is withdrawn when the answer comes', () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      s.calls.upgradeGate = Completer<void>();
+      final pending = ctrl(s.c).requestVideo();
+      expect(_live(s.c).videoAsk!.sending, isTrue);
+      await ctrl(s.c).cancelVideoRequest();
+      s.calls.upgradeGate!.complete();
+      await pending;
+      await pumpEventQueue();
+      expect(_live(s.c).videoAsk, isNull);
+      expect(s.calls.upgradeCalls, ['request', 'cancel']);
+    });
+
+    test('under a minute of video in the balance: no request, 22 opens', () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      s.events.add(const CallBilling('CALL-1', balance: 60, minutesLeft: 1));
+      await pumpEventQueue();
+      await ctrl(s.c).requestVideo();
+      expect(s.calls.upgradeCalls, isEmpty);
+      expect(_live(s.c).notice!.kind, InCallNoticeKind.videoNeedsDiamonds);
+    });
+
+    test('server refusals: balance -> 22, cooldown waits retry_after, the limit disables', () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      s.calls.upgradeAnswer = const ApiFailure(status: 402, code: 'CALL_INSUFFICIENT_BALANCE');
+      await ctrl(s.c).requestVideo();
+      expect(_live(s.c).notice!.kind, InCallNoticeKind.videoNeedsDiamonds);
+      expect(_live(s.c).videoAsk, isNull);
+
+      s.calls.upgradeAnswer = const ApiFailure(
+        status: 429,
+        code: 'CALL_UPGRADE_COOLDOWN',
+        retryAfter: Duration(seconds: 20),
+      );
+      await ctrl(s.c).requestVideo();
+      expect(_live(s.c).notice!.kind, InCallNoticeKind.videoCooldown);
+      expect(_live(s.c).canRequestVideoAt(_now.add(const Duration(seconds: 19))), isFalse);
+      _now = _now.add(const Duration(seconds: 20));
+
+      s.calls.upgradeAnswer = const ApiFailure(status: 409, code: 'CALL_UPGRADE_LIMIT');
+      await ctrl(s.c).requestVideo();
+      expect(_live(s.c).notice!.kind, InCallNoticeKind.videoLimit);
+      expect(_live(s.c).canRequestVideoAt(_now), isFalse);
+    });
+
+    test("the server's copy in video (as the 2 s poll reads it) switches the screen to 19", () async {
+      final s = _setup(call: _call(mode: 'voice'));
+      await pumpEventQueue();
+      await ctrl(s.c).requestVideo();
+      s.calls.call = _call(upgrade: _upgrade('ACCEPTED'));
+      await ctrl(s.c).load();
+      expect(_live(s.c).call.kind, CallKind.video);
+    });
+  });
+
+  group('switching a voice call to video (18.1, the host)', () {
+    InCallController ctrl(ProviderContainer c) => c.read(inCallControllerProvider('CALL-1').notifier);
+    CallUpgradeChanged ev(String status, {String id = 'UPG-1'}) =>
+        CallUpgradeChanged('CALL-1', VideoUpgrade.fromJson(Json(_upgrade(status, id: id))));
+
+    test('a request opens 18.1 with the rate and the net per minute; Accept switches to video', () async {
+      final s = _setup(call: _call(mode: 'voice', host: true));
+      await pumpEventQueue();
+      s.events.add(ev('PENDING'));
+      await pumpEventQueue();
+      final offer = _live(s.c).videoOffer!;
+      expect(offer.upgrade.videoRatePerMinute, 80);
+      expect(offer.upgrade.hostNetPerMinute, 56);
+      expect(offer.deadline, _now.add(const Duration(seconds: 15)));
+      await ctrl(s.c).acceptVideo();
+      final live = _live(s.c);
+      expect(s.calls.upgradeCalls, ['accept']);
+      expect(live.call.kind, CallKind.video);
+      expect(live.videoOffer, isNull);
+      expect(live.call.ratePerMinute, isNull, reason: 'the host earns, never pays');
+    });
+
+    test('Decline closes 18.1 and stays voice; the same request does not reopen it', () async {
+      final s = _setup(call: _call(mode: 'voice', host: true));
+      await pumpEventQueue();
+      s.events.add(ev('PENDING'));
+      await pumpEventQueue();
+      await ctrl(s.c).declineVideo();
+      expect(_live(s.c).videoOffer, isNull);
+      expect(s.calls.upgradeCalls, ['decline']);
+      s.events.add(ev('PENDING'));
+      await pumpEventQueue();
+      expect(_live(s.c).videoOffer, isNull);
+      s.events.add(ev('PENDING', id: 'UPG-2'));
+      await pumpEventQueue();
+      expect(_live(s.c).videoOffer, isNotNull, reason: 'a new request opens 18.1 again');
+    });
+
+    test('the countdown running out is a decline (TIMEOUT)', () async {
+      final s = _setup(call: _call(mode: 'voice', host: true));
+      await pumpEventQueue();
+      s.events.add(ev('PENDING'));
+      await pumpEventQueue();
+      _now = _now.add(const Duration(seconds: 15));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(_live(s.c).videoOffer, isNull);
+      expect(s.calls.upgradeCalls, ['timeout']);
+    });
+
+    test('the caller cancelling closes 18.1 with a toast', () async {
+      final s = _setup(call: _call(mode: 'voice', host: true));
+      await pumpEventQueue();
+      s.events.add(ev('PENDING'));
+      await pumpEventQueue();
+      s.events.add(ev('CANCELLED'));
+      await pumpEventQueue();
+      expect(_live(s.c).videoOffer, isNull);
+      expect(_live(s.c).notice!.kind, InCallNoticeKind.videoWithdrawn);
+    });
+
+    test('a blocked camera: no video, 18.1 asks for Settings and still declines on time', () async {
+      final s = _setup(
+        call: _call(mode: 'voice', host: true),
+        camera: CameraAccess.blocked,
+      );
+      await pumpEventQueue();
+      s.events.add(ev('PENDING'));
+      await pumpEventQueue();
+      await ctrl(s.c).acceptVideo();
+      expect(s.calls.upgradeCalls, isEmpty);
+      expect(_live(s.c).videoOffer!.cameraBlocked, isTrue);
+      expect(_live(s.c).call.kind, CallKind.voice);
+      await ctrl(s.c).openCameraSettings();
+      expect(s.camera.settingsOpened, 1);
+      _now = _now.add(const Duration(seconds: 15));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(_live(s.c).videoOffer, isNull);
+      expect(s.calls.upgradeCalls, ['timeout']);
+    });
+  });
+
+  group('VideoUpgrade', () {
+    test('parses; an unknown status is a decline; PENDING needs expires_in_s', () {
+      final u = VideoUpgrade.fromJson(Json(_upgrade('PENDING')));
+      expect(u.pending, isTrue);
+      expect(u.expiresIn, const Duration(seconds: 15));
+      expect(u.requestsLeft, 2);
+      expect(
+        VideoUpgrade.fromJson(Json({..._upgrade('ACCEPTED'), 'status': 'MAYBE'})).status,
+        VideoUpgradeStatus.declined,
+      );
+      expect(
+        () => VideoUpgrade.fromJson(Json({..._upgrade('PENDING')}..remove('expires_in_s'))),
+        throwsA(isA<ContractFailure>()),
+      );
+    });
+
+    test('call.upgrade_request and call.upgrade_answered parse to CallUpgradeChanged', () {
+      for (final type in ['call.upgrade_request', 'call.upgrade_answered']) {
+        final e = CallEvent.fromJson(Json({'type': type, 'call_id': 'CALL-1', 'upgrade': _upgrade('PENDING')}));
+        expect(e, isA<CallUpgradeChanged>().having((e) => e.upgrade.id, 'id', 'UPG-1'));
+      }
+    });
+  });
+
   group('LowBalanceController', () {
     test('loads the in-call bundles; a purchase returns the diamonds added; a second tap is ignored', () async {
       final purchases = _Purchases();
@@ -332,5 +647,144 @@ void main() {
     await t.pump();
     expect(calls.ended, ['CALL-1']);
     expect(find.text('screen 23 {call: CALL-1}'), findsOneWidget);
+  });
+
+  testWidgets('20: Request Video opens 20.1; Cancel request brings the button back', (t) async {
+    await loadAppFonts();
+    t.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final calls = _Calls(_call(mode: 'voice'));
+    final router = GoRouter(
+      initialLocation: '/screen/20?call=CALL-1',
+      routes: [
+        GoRoute(
+          path: '/screen/:id',
+          builder: (_, state) => InCallScreen(params: state.uri.queryParameters),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final media = NoCallMedia();
+    addTearDown(media.close);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(calls),
+          callEventsProvider.overrideWithValue(const NoCallEvents()),
+          callMediaProvider.overrideWithValue(media),
+          videoUpgradePollProvider.overrideWithValue(const Duration(hours: 1)),
+          clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    await t.tap(find.bySemanticsLabel('Request Video'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Asking Priya to switch to video…'), findsOneWidget);
+    expect(find.text('Video: 80/min'), findsOneWidget);
+    await t.tap(find.text('Cancel request'));
+    await t.pump();
+    expect(find.text('Asking Priya to switch to video…'), findsNothing);
+    expect(find.bySemanticsLabel('Request Video'), findsOneWidget);
+    expect(calls.upgradeCalls, ['request', 'cancel']);
+  });
+
+  group('reporting from a video call (39 above 19)', () {
+    Future<(_Calls, CallEventBus)> pump(WidgetTester t) async {
+      await loadAppFonts();
+      t.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final calls = _Calls(_call());
+      final bus = CallEventBus();
+      addTearDown(bus.close);
+      final router = GoRouter(
+        initialLocation: '/screen/19?call=CALL-1',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (context, state) => switch (state.pathParameters['id']) {
+              '19' || '20' => InCallScreen(params: state.uri.queryParameters),
+              // 39 stands in: Done of a filed call report pops true, Close pops nothing.
+              '39' => Scaffold(
+                body: Column(
+                  children: [
+                    Text('screen 39 ${state.uri.queryParameters}'),
+                    TextButton(onPressed: () => context.pop(true), child: const Text('done')),
+                    TextButton(onPressed: () => context.pop(), child: const Text('close')),
+                  ],
+                ),
+              ),
+              final id => Text('screen $id ${state.uri.queryParameters}'),
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      final media = NoCallMedia();
+      addTearDown(media.close);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            callsRepositoryProvider.overrideWithValue(calls),
+            callEventsProvider.overrideWithValue(bus),
+            callMediaProvider.overrideWithValue(media),
+            clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Safety'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('Report or block'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 39 {call: CALL-1}'), findsOneWidget);
+      return (calls, bus);
+    }
+
+    testWidgets('a filed report ends the call and goes home', (t) async {
+      final (calls, _) = await pump(t);
+      await t.tap(find.text('done'));
+      await t.pumpAndSettle();
+      expect(calls.ended, ['CALL-1'], reason: 'POST /calls/{id}/end, or billing goes on');
+      expect(find.text('screen 13 {}'), findsOneWidget);
+    });
+
+    testWidgets('the other side hanging up waits for 39, then 23 opens', (t) async {
+      final (calls, bus) = await pump(t);
+      bus.add(const CallEnded('CALL-1', CallEndReason.hungUp));
+      await t.pumpAndSettle();
+      expect(find.text('screen 39 {call: CALL-1}'), findsOneWidget, reason: 'the report is not thrown away');
+      await t.tap(find.text('close'));
+      await t.pumpAndSettle();
+      expect(find.text('screen 23 {call: CALL-1}'), findsOneWidget);
+      expect(calls.ended, isEmpty);
+    });
+
+    testWidgets('closed without a report, the call goes on', (t) async {
+      final (calls, _) = await pump(t);
+      await t.tap(find.text('close'));
+      await t.pumpAndSettle();
+      expect(find.text('Priya'), findsOneWidget);
+      expect(calls.ended, isEmpty);
+    });
   });
 }

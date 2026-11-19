@@ -40,7 +40,7 @@ class AppShellView extends StatelessWidget {
     ShellTab.wallet => l.navWallet,
     ShellTab.profile || ShellTab.hostProfile => l.navProfile,
     ShellTab.hostDashboard => l.navDashboard,
-    ShellTab.hostCalls => l.navCalls,
+    ShellTab.hostLeaderboard => l.navLeaderboard,
     ShellTab.hostEarnings => l.navEarnings,
   };
 

@@ -9,6 +9,7 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 enum OtpFieldState { normal, error, disabled }
 
 /// The OTP field (`otp_boxes()`): [length] boxes of 50 x 56, radius 14, 8 px apart, centered.
+/// Where the row does not fit (6 boxes need 340 px), the boxes share the width instead.
 /// Frosted boxes; the box that takes the next digit has a 2 px Blue rim and a caret; errors
 /// put a 2 px Error rim on every box; disabled (lockout) boxes are flat Card Border.
 ///
@@ -75,14 +76,30 @@ class _OtpFieldState extends State<OtpField> {
     final digits = widget.controller.text;
     final disabled = widget.state == OtpFieldState.disabled;
     final focusIndex = widget.focusNode.hasFocus && !disabled && digits.length < widget.length ? digits.length : null;
-    final width = widget.length * 50.0 + (widget.length - 1) * 8;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final gaps = (widget.length - 1) * _gap;
+        final boxWidth = ((c.maxWidth - gaps) / widget.length).clamp(0.0, _boxWidth);
+        return _build(digits, disabled, focusIndex, boxWidth, widget.length * boxWidth + gaps);
+      },
+    );
+  }
 
+  static const double _boxWidth = 50;
+  static const double _gap = 8;
+
+  Widget _build(String digits, bool disabled, int? focusIndex, double boxWidth, double width) {
     final boxes = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < widget.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          _OtpBox(digit: i < digits.length ? digits[i] : null, focused: focusIndex == i, state: widget.state),
+          if (i > 0) const SizedBox(width: _gap),
+          _OtpBox(
+            width: boxWidth,
+            digit: i < digits.length ? digits[i] : null,
+            focused: focusIndex == i,
+            state: widget.state,
+          ),
         ],
       ],
     );
@@ -133,8 +150,9 @@ class _OtpFieldState extends State<OtpField> {
 }
 
 class _OtpBox extends StatelessWidget {
-  const _OtpBox({required this.digit, required this.focused, required this.state});
+  const _OtpBox({required this.width, required this.digit, required this.focused, required this.state});
 
+  final double width;
   final String? digit;
   final bool focused;
   final OtpFieldState state;
@@ -144,7 +162,7 @@ class _OtpBox extends StatelessWidget {
     final disabled = state == OtpFieldState.disabled;
     final Color? rim = state == OtpFieldState.error ? AppColors.error : (focused && !disabled ? AppColors.blue : null);
     return SizedBox(
-      width: 50,
+      width: width,
       height: 56,
       child: CustomPaint(
         painter: _BoxPainter(disabled: disabled, rim: rim),
@@ -166,7 +184,7 @@ class _OtpBox extends StatelessWidget {
                 ),
               )
             else if (focused && state == OtpFieldState.normal)
-              const Positioned(left: 24, top: 17, child: BlinkingCaret()),
+              Positioned(left: (width - BlinkingCaret.width) / 2, top: 17, child: const BlinkingCaret()),
           ],
         ),
       ),

@@ -96,7 +96,7 @@ def _radar_orbit():
 
 ART = [
     Art('logo_mark', 'logoMark', lambda: illus.logo_mark(195, 282, 168, sparks_on=True), 195, 282,
-        'Logo mark with sparks, 168 wide (01 Splash). Anchor: the mark centre.'),
+        'Logo mark (LOGO3), 168 wide (01 Splash). Anchor: the mark centre.'),
     Art('hero_phone_call', 'heroPhoneCall', lambda: illus.hero_phone_call(119), 195, 119,
         'Tilted phone with a call icon (02 Phone Input). Anchor: centre x, top of the 164 px hero box.'),
     Art('hero_phone_otp', 'heroPhoneOtp', lambda: illus.hero_phone_otp(115), 195, 115,

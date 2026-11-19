@@ -14,6 +14,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
@@ -215,14 +216,9 @@ class _List extends StatelessWidget {
     }
     // Room under the last row so the list scrolls past its end, as the frames do (Load-More at 140).
     children.add(const SizedBox(height: 200));
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) unawaited(onRefresh());
-        if (m.maxScrollExtent - m.pixels < 400) onNearEnd();
-        return false;
-      },
+    return PullToRefreshListener(
+      onRefresh: onRefresh,
+      onNearEnd: onNearEnd,
       child: SingleChildScrollView(
         controller: controller,
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -358,7 +354,8 @@ class _LoadingRows extends StatelessWidget {
               Positioned(left: 24, top: 16, child: Skeleton(width: 48, height: 48, radius: 24)),
               Positioned(left: 84, top: 26, child: Skeleton(width: 150, height: 12)),
               Positioned(left: 84, top: 44, child: Skeleton(width: 100, height: 10)),
-              Positioned(left: 306, top: 32, child: Skeleton(width: 60, height: 14)),
+              // The value bar ends 24 px from the right edge (x 306..366 of the frame).
+              Positioned(right: 24, top: 32, child: Skeleton(width: 60, height: 14)),
             ],
           ),
         ),

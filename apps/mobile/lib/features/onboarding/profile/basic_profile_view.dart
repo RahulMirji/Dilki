@@ -14,7 +14,6 @@ import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The banner pinned under the TopBar.
@@ -40,7 +39,8 @@ class ProfileAvatarUi {
   /// Moderation refused the photo: the default avatar and the message.
   final bool rejected;
 
-  /// The server accepted the photo: the link reads "Change photo".
+  /// The profile has a photo (the server accepted it, or it is kept on this phone): the link
+  /// reads "Change photo".
   final bool accepted;
 }
 
@@ -64,7 +64,7 @@ class BasicProfileView extends StatelessWidget {
     required this.onNicknameChanged,
     required this.onDateOfBirth,
     required this.onState,
-    required this.onLanguage,
+    this.onLanguage,
     required this.onReferralToggle,
     required this.onReferralChanged,
     this.onPhoto,
@@ -94,7 +94,8 @@ class BasicProfileView extends StatelessWidget {
   final ProfileBanner? banner;
   final ProfileAvatarUi avatar;
 
-  /// Opens the photo sheet; null hides the photo controls (no photo limits from the server).
+  /// Takes a photo (opens the camera); null hides the photo controls (no photo limits from the
+  /// server).
   final VoidCallback? onPhoto;
 
   final TextEditingController nicknameController;
@@ -137,7 +138,7 @@ class BasicProfileView extends StatelessWidget {
   final ValueChanged<String> onNicknameChanged;
   final VoidCallback onDateOfBirth;
   final VoidCallback onState;
-  final ValueChanged<String> onLanguage;
+  final ValueChanged<String>? onLanguage;
   final VoidCallback onReferralToggle;
   final ValueChanged<String> onReferralChanged;
 
@@ -148,8 +149,6 @@ class BasicProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final langMax = languagesMax;
-    final atLimit = langMax != null && selectedLanguages.length >= langMax;
 
     return ProfileFormLayout(
       scrollController: scrollController,
@@ -238,40 +237,11 @@ class BasicProfileView extends StatelessWidget {
           glyph: LucideGlyph.chevronDown,
           semanticLabel: l.profileStateLabel,
           focused: statePickerOpen,
-          onTap: languages == null ? null : onState,
+          onTap: onState,
         ),
         const SizedBox(height: 8),
         FText(l.profileStateHelper, style: AppText.notice),
         const SizedBox(height: 24),
-        _FieldLabel(
-          label: l.profileLanguagesLabel,
-          counter: langMax == null ? null : l.profileLanguagesCount(selectedLanguages.length, langMax),
-        ),
-        const SizedBox(height: 4),
-        _Helper(
-          text: langMax == null || languagesMin == null
-              ? null
-              : atLimit
-              ? l.profileLanguagesLimit(langMax)
-              : l.profileLanguagesHelper(languagesMin!, langMax),
-        ),
-        const SizedBox(height: 12 - FrnduChip.touchPadding),
-        if (languages != null)
-          FrnduChipWrap(
-            children: [
-              for (final lang in languages!)
-                FrnduChip(
-                  label: lang.name,
-                  state: selectedLanguages.contains(lang.code)
-                      ? FrnduChipState.selected
-                      : atLimit
-                      ? FrnduChipState.disabled
-                      : FrnduChipState.unselected,
-                  onTap: () => onLanguage(lang.code),
-                ),
-            ],
-          ),
-        const SizedBox(height: 24 - FrnduChip.touchPadding),
         if (referralAvailable) ...[
           _ReferralToggle(label: l.profileReferralToggle, open: referralOpen, onTap: onReferralToggle),
           if (referralOpen) ...[

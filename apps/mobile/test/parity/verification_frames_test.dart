@@ -9,6 +9,9 @@ import 'package:frndu_mobile/features/verification/data/verification_repository.
 import 'package:frndu_mobile/features/verification/languages/languages_view.dart';
 import 'package:frndu_mobile/features/verification/method/method_view.dart';
 import 'package:frndu_mobile/features/verification/video/video_view.dart';
+import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
+import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
+import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 import '../support/frame_harness.dart';
 
@@ -58,6 +61,13 @@ Future<void> _video(
   VideoActions actions = const VideoActionsStart(enabled: true),
   bool back = true,
   bool dialog = false,
+  bool micDialog = false,
+  VideoScript? script,
+  int? steps,
+  bool chip = false,
+  bool chipChangeable = true,
+  int? countdown,
+  VideoLanguageSheet? sheet,
 }) async {
   await pumpFrame(
     t,
@@ -83,7 +93,27 @@ Future<void> _video(
             onSubmit: _noop,
             onRetake: _noop,
             onTryAgain: _noop,
+            script: script,
+            stepsSeconds: steps,
+            language: chip ? _english : null,
+            onChangeLanguage: chip && chipChangeable ? _noop : null,
+            countdown: countdown,
+            sheet: sheet,
           ),
+          if (micDialog) ...[
+            ColoredBox(color: AppColors.scrim),
+            Center(
+              child: FrnduDialog(
+                icon: LucideGlyph.micOff,
+                title: 'Microphone access is off',
+                body: 'Turn it on in Settings so our team can hear you read the script.',
+                actions: [
+                  FrnduButton(label: 'Open Settings', onPressed: _noop),
+                  FrnduButton(label: 'Not now', kind: FrnduButtonKind.ghost, onPressed: _noop),
+                ],
+              ),
+            ),
+          ],
           if (dialog) ...[
             ColoredBox(color: AppColors.scrim),
             Center(
@@ -96,6 +126,12 @@ Future<void> _video(
   );
   await expectParity(t, frame);
 }
+
+const _english = ScriptLanguage(code: 'en', name: 'English', nativeName: 'English');
+const _hindi = ScriptLanguage(code: 'hi', name: 'Hindi', nativeName: 'हिन्दी');
+
+/// The sample script of the frames (`SCRIPT` in `_gen/screens_c.py`).
+const _script = ['Hello, I want to host on Frndu.', 'I like meeting new people.', 'Today is a good day for me.'];
 
 const _langs = [
   HostLanguage(code: 'hi', name: 'Hindi'),
@@ -197,8 +233,27 @@ void main() {
   });
 
   group('08 Video Verification', () {
-    const look = VideoPrompt(text: 'Look straight', step: 0, count: 3);
-    testWidgets('Ready', (t) => _video(t, '08_Video-Verification_Ready', prompt: look));
+    const read = VideoScript(sentences: _script);
+    const reading = VideoScript(sentences: _script, current: 1);
+    testWidgets(
+      'Language-Sheet',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Language-Sheet',
+        feed: null,
+        remaining: null,
+        checks: null,
+        actions: const VideoActionsStart(enabled: false),
+        sheet: VideoLanguageSheet(
+          languages: const [_hindi, _english],
+          selected: 'en',
+          onSelect: (_) {},
+          onContinue: _noop,
+          onDismiss: null,
+        ),
+      ),
+    );
+    testWidgets('Ready', (t) => _video(t, '08_Video-Verification_Ready', script: read, steps: 15, chip: true));
     testWidgets(
       'Precheck-Low-Light',
       (t) => _video(
@@ -206,8 +261,9 @@ void main() {
         '08_Video-Verification_Precheck-Low-Light',
         feed: 'camera_low_light',
         banner: VideoBanner.lowLight,
-        checks: (failing: VideoCheck.light),
         actions: const VideoActionsStart(enabled: false),
+        script: read,
+        chip: true,
       ),
     );
     testWidgets(
@@ -217,8 +273,22 @@ void main() {
         '08_Video-Verification_Precheck-Face-Off-Centre',
         feed: 'camera_off_centre',
         banner: VideoBanner.offCentre,
-        checks: (failing: VideoCheck.face),
         actions: const VideoActionsStart(enabled: false),
+        script: read,
+        chip: true,
+      ),
+    );
+    testWidgets(
+      'Countdown',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Countdown',
+        actions: const VideoActionsCancel(),
+        back: false,
+        script: read,
+        chip: true,
+        chipChangeable: false,
+        countdown: 3,
       ),
     );
     testWidgets(
@@ -229,9 +299,11 @@ void main() {
         ring: 0.4,
         remaining: const Duration(seconds: 9),
         recording: true,
-        prompt: const VideoPrompt(text: 'Turn your head right', step: 1, count: 3),
         actions: const VideoActionsCancel(),
         back: false,
+        script: reading,
+        chip: true,
+        chipChangeable: false,
       ),
     );
     testWidgets(
@@ -253,7 +325,8 @@ void main() {
         '08_Video-Verification_Face-Lost',
         feed: 'camera_no_face',
         banner: VideoBanner.faceLost,
-        checks: (failing: VideoCheck.face),
+        script: read,
+        chip: true,
       ),
     );
     testWidgets(
@@ -284,9 +357,23 @@ void main() {
       (t) => _video(
         t,
         '08_Video-Verification_Permission-Denied',
-        prompt: look,
+        feed: null,
+        remaining: null,
+        checks: null,
         actions: const VideoActionsStart(enabled: false),
         dialog: true,
+      ),
+    );
+    testWidgets(
+      'Permission-Denied-Mic',
+      (t) => _video(
+        t,
+        '08_Video-Verification_Permission-Denied-Mic',
+        feed: null,
+        remaining: null,
+        checks: null,
+        actions: const VideoActionsStart(enabled: false),
+        micDialog: true,
       ),
     );
     testWidgets(
@@ -294,6 +381,8 @@ void main() {
       (t) => _video(
         t,
         '08_Video-Verification_Daily-Limit',
+        feed: null,
+        remaining: null,
         banner: VideoBanner.dailyLimit,
         checks: null,
         actions: const VideoActionsStart(enabled: false),
@@ -305,8 +394,9 @@ void main() {
         t,
         '08_Video-Verification_Offline',
         banner: VideoBanner.offline,
-        checks: null,
         actions: const VideoActionsStart(enabled: false),
+        script: read,
+        chip: true,
       ),
     );
   });

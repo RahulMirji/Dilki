@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/home/data/feed_repository.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
@@ -57,6 +58,15 @@ class HomeLoaded extends HomeState {
 
   bool get isEmpty => featured.isEmpty && hosts.isEmpty;
 
+  /// The one list 13 shows: [featured] first, then [hosts], each host once.
+  List<FeedHost> get listed {
+    final seen = <String>{};
+    return [
+      for (final h in [...featured, ...hosts])
+        if (seen.add(h.id)) h,
+    ];
+  }
+
   HomeLoaded copyWith({
     List<FeedHost>? featured,
     List<FeedHost>? hosts,
@@ -86,6 +96,8 @@ class HomeController extends Notifier<HomeState> {
   @override
   HomeState build() {
     ref.listen(feedFiltersProvider, (_, _) => unawaited(refresh()));
+    // The server names languages, states and banners in the app language: reload on a switch.
+    ref.listen(localeControllerProvider, (_, _) => unawaited(refresh()));
     ref.onDispose(() => _presenceTimer?.cancel());
     // After build: the load sets the state.
     unawaited(Future.microtask(() => _load(FeedCategory.popular)));
@@ -149,22 +161,7 @@ class HomeController extends Notifier<HomeState> {
     await _load(_category);
   }
 
-  Future<void> selectCategory(FeedCategory category) async {
-    final s = state;
-    if (s is! HomeLoaded || s.category == category) return;
-    state = HomeLoaded(
-      summary: s.summary,
-      featured: s.featured,
-      hosts: s.hosts,
-      nextCursor: s.nextCursor,
-      category: category,
-      offline: s.offline,
-      refreshing: true,
-    );
-    await _load(category);
-  }
-
-  /// Next page, when the grid nears its end.
+  /// Next page, when the list nears its end.
   Future<void> loadMore() async {
     final s = state;
     if (s is! HomeLoaded || s.loadingMore || s.refreshing || s.offline || s.nextCursor == null) return;

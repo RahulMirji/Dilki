@@ -32,6 +32,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { closeAllSockets, handleUpgrade } from './ws.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -70,7 +71,7 @@ export const SCENARIOS = {
     endpoint: 'GET /v1/auth/session',
     default: 'user',
     values: {
-      user: '200 ACTIVE user, onboarding done',
+      user: '200 with the session last returned by sign-in or an onboarding save in this server run (an ACTIVE user, onboarding done, before any)',
       host: '200 ACTIVE host, onboarding done',
       onboarding_gender: '200 with onboarding_step GENDER',
       onboarding_profile: '200 with onboarding_step PROFILE',
@@ -290,6 +291,18 @@ async function applyTransportScenario(ctx, value) {
   if (value === 'slow') await pause(ctx.res, SLOW_MS);
 }
 
+/** The app languages the mock has sample text for. */
+const APP_LANGUAGES = ['en', 'hi', 'kn', 'ta', 'te'];
+
+/** The app language of a request: the first language of Accept-Language when the mock has it, else English. */
+function appLanguage(req) {
+  const first = String(req.headers['accept-language'] ?? '').split(',')[0].trim().split(/[-_;]/)[0].toLowerCase();
+  return APP_LANGUAGES.includes(first) ? first : 'en';
+}
+
+/** Picks the text of [appLanguage] from `{ en, hi, kn, ta, te }`, falling back to English. */
+const localized = (req, texts) => texts[appLanguage(req)] ?? texts.en;
+
 /** Extracts the token from `Authorization: Bearer <token>`, or null. */
 function bearerToken(req) {
   const match = /^Bearer\s+(\S+)$/i.exec((req.headers.authorization ?? '').trim());
@@ -361,8 +374,6 @@ function buildConfig(scenario) {
     maintenance: { active: false, message: null, eta: null },
     features: { live_photo: true, nearby: true },
     otp: { length: 6 },
-    // Country picker (02): preselected when the device reports no region, and listed first.
-    phone: { default_country: 'IN', priority_countries: ['IN', 'AE', 'US', 'GB', 'SA', 'SG', 'AU', 'CA', 'NP'] },
     // External pages the app opens (support, age verification help, the store listing).
     links: {
       support: 'https://frndu.app/support',
@@ -413,6 +424,10 @@ async function getSession(ctx) {
   await applyTransportScenario(ctx, scenario);
   if (!bearerToken(ctx.req)) throw errors.unauthenticated();
   if (scenario === 'expired') throw errors.tokenExpired();
+  // `user` (the default) answers with the session the mock last handed out (sign-in and the
+  // onboarding saves), so an app restart resumes where the user stopped. The other scenarios
+  // force their shape.
+  if (scenario === 'user' && ctx.app.lastSession) return json(200, ctx.app.lastSession);
   return json(200, { ...ACTIVE_USER_SESSION, ...SESSION_OVERRIDES[scenario] });
 }
 
@@ -469,6 +484,9 @@ async function verifyOtp(ctx) {
     default: {
       attempts.delete(phone); // a successful sign-in clears the counter
       const kind = USER_KINDS[userKind];
+      // A new account starts clean: what an earlier account did in this run (its role, its
+      // verification video, its chats) must not carry over to it.
+      if (kind.is_new_user) resetAccountState(ctx.app);
       return json(200, {
         access_token: newToken('access'),
         refresh_token: newToken('refresh'),
@@ -514,7 +532,15 @@ async function putMockState(ctx) {
 async function resetMock(ctx) {
   ctx.app.store.reset();
   ctx.app.wrongAttempts.clear();
+  closeAllSockets();
+  resetAccountState(ctx.app);
   return json(200, stateView(ctx.app));
+}
+
+/** Forgets the signed-in account's data: the last session and every module's saved state. */
+function resetAccountState(app) {
+  app.lastSession = null;
+  for (const mod of loadedModules ?? []) mod.reset?.(app);
 }
 
 async function getControlPage() {
@@ -846,6 +872,7 @@ async function dispatch(app, req, res) {
     // `raw: true` routes (file uploads) read the request stream themselves.
     const body = BODY_METHODS.has(method) && !route.raw ? await readJsonBody(req) : undefined;
     const result = await route.handler({ app, req, res, method, pathname, query, params, body });
+    if (result?.status === 200 && isPlainObject(result.json?.session)) app.lastSession = result.json.session;
     send(res, result);
   } catch (err) {
     if (err instanceof DropConnection) {
@@ -876,6 +903,7 @@ export function createMockServer({
     routes: routes.map(compileRoute),
     store: createStateStore(stateFile, warn),
     wrongAttempts: new Map(), // phone -> wrong OTP codes so far (cleared by /__mock/reset)
+    lastSession: null, // the last `session` a 200 returned; GET /v1/auth/session (user) answers with it
     log,
     warn,
   };
@@ -886,6 +914,8 @@ export function createMockServer({
       req.socket.destroy();
     });
   });
+  // The app WebSocket (`ws://<host>/ws`, see ws.mjs): chat events for 28.
+  server.on('upgrade', (req, socket) => handleUpgrade(req, socket, log));
 
   return {
     server,
@@ -901,6 +931,7 @@ export function createMockServer({
     },
     stop() {
       return new Promise((resolve) => {
+        closeAllSockets();
         server.close(() => resolve());
         server.closeAllConnections();
       });
@@ -939,7 +970,7 @@ export async function loadModules(dir = MODULES_DIR) {
       SCENARIOS[key] = scenario;
     }
     routes.push(...(mod.routes ?? []));
-    loaded.push({ file, scenarios: mod.scenarios ?? {}, routes: mod.routes ?? [], smoke: mod.smoke });
+    loaded.push({ file, scenarios: mod.scenarios ?? {}, routes: mod.routes ?? [], smoke: mod.smoke, reset: mod.reset });
   }
   loadedModules = loaded;
   return loaded;
@@ -948,6 +979,9 @@ export async function loadModules(dir = MODULES_DIR) {
 export const sessionWith = (overrides = {}) => ({ ...ACTIVE_USER_SESSION, ...overrides });
 export {
   ACTIVE_USER_SESSION,
+  APP_LANGUAGES,
+  appLanguage,
+  localized,
   ApiError,
   DropConnection,
   SLOW_MS,

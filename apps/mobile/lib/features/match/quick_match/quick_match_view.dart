@@ -71,13 +71,16 @@ class QuickMatchSheetView extends StatelessWidget {
               children: [
                 for (final m in MatchMode.values) ...[
                   if (m == MatchMode.video) const SizedBox(width: 12),
-                  _ModeCard(
-                    mode: m,
-                    label: m == MatchMode.voice ? l.qmVoice : l.qmVideo,
-                    selected: sel == m,
-                    price: q?.of(m).fromPrice,
-                    few: q?.of(m).fewOnline ?? false,
-                    onTap: () => onSelect(m),
+                  // The two cards share the row (165 each at 390, as in the frame).
+                  Expanded(
+                    child: _ModeCard(
+                      mode: m,
+                      label: m == MatchMode.voice ? l.qmVoice : l.qmVideo,
+                      selected: sel == m,
+                      price: q?.of(m).fromPrice,
+                      few: q?.of(m).fewOnline ?? false,
+                      onTap: () => onSelect(m),
+                    ),
                   ),
                 ],
               ],
@@ -190,7 +193,7 @@ class _ModeCard extends StatelessWidget {
         ),
         if (selected)
           const Positioned(
-            left: 125,
+            right: 16,
             top: 16,
             child: SizedBox.square(
               dimension: 24,
@@ -248,7 +251,6 @@ class _ModeCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
-          width: 165,
           height: 128,
           child: CustomPaint(
             painter: selected ? const _SelectedPainter() : const GlassPainter(radius: 20),
@@ -282,7 +284,7 @@ class _SelectedPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rr = svgRRect(const Rect.fromLTWH(1, 1, 163, 126), 16);
+    final rr = svgRRect(Rect.fromLTWH(1, 1, size.width - 2, size.height - 2), 16);
     canvas.drawRRect(rr, Paint()..color = AppColors.blueTint);
     canvas.drawRRect(
       rr,

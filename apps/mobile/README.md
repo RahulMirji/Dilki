@@ -85,7 +85,7 @@ flutter test test/unit
 node tool/design/render_frames.mjs && flutter test test/parity   # pixel parity
 dart run tool/content_gate.dart                                  # no data or literals in lib/
 node tool/design/audit_tokens.mjs --check                        # colors and text styles from the frames
-node tool/mock_api/smoke.mjs                                     # mock API contract
+node tool/mock_api/smoke.mjs                                     # mock API contract; every API call in lib/ has a route
 ```
 
 ## Tools

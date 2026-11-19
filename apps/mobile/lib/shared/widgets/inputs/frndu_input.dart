@@ -110,6 +110,9 @@ class FrnduTextInput extends StatelessWidget {
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
+    this.unfocusedDisplay,
+    this.unfocusedSemanticsValue,
+    this.sensitive = false,
   });
 
   final TextEditingController controller;
@@ -126,6 +129,18 @@ class FrnduTextInput extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
 
+  /// What to show instead of the value while the field is not focused (a masked account
+  /// number); null shows the value. Tapping still edits the real value. While it shows, screen
+  /// readers get [unfocusedSemanticsValue] (or the masked text), never the real value.
+  final String? Function(String value)? unfocusedDisplay;
+
+  /// What screen readers read while [unfocusedDisplay] shows ("Account number ending 4521").
+  final String Function(String value)? unfocusedSemanticsValue;
+
+  /// A value the keyboard must not correct, suggest or learn (PAN, bank details, UPI ID):
+  /// autocorrect, suggestions and the keyboard's personalised learning are off.
+  final bool sensitive;
+
   @override
   Widget build(BuildContext context) {
     final disabled = look == FrnduInputLook.disabled;
@@ -134,6 +149,8 @@ class FrnduTextInput extends StatelessWidget {
       listenable: Listenable.merge([controller, focusNode]),
       builder: (context, _) {
         final empty = controller.text.isEmpty;
+        final display = empty || focusNode.hasFocus ? null : unfocusedDisplay?.call(controller.text);
+        final valueColor = disabled ? AppColors.disabledText : AppColors.navy;
         return FrnduInputBox(
           empty: empty,
           focused: focusNode.hasFocus,
@@ -159,16 +176,36 @@ class FrnduTextInput extends StatelessWidget {
                         IgnorePointer(
                           child: FText(hint, style: AppText.inputHint, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
+                      if (display != null)
+                        IgnorePointer(
+                          child: FText(
+                            display,
+                            style: AppText.input,
+                            color: valueColor,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       // Paint-only shift onto the frame baseline, as FText does (FStyle.paintShift).
                       Transform.translate(
                         offset: Offset(0, AppText.input.paintShift),
                         child: Semantics(
                           label: semanticLabel,
+                          // Masked: the field's own node (with the real value) is replaced by one
+                          // with the masked value; a tap focuses it, which unmasks it.
+                          container: display != null,
+                          textField: display != null ? true : null,
+                          enabled: display != null ? !disabled : null,
+                          value: display == null ? null : unfocusedSemanticsValue?.call(controller.text) ?? display,
+                          onTap: display == null || disabled ? null : focusNode.requestFocus,
+                          excludeSemantics: display != null,
                           child: TextField(
                             controller: controller,
                             focusNode: focusNode,
                             enabled: !disabled,
-                            style: AppText.input.textStyle(color: disabled ? AppColors.disabledText : AppColors.navy),
+                            style: AppText.input.textStyle(
+                              color: display == null ? valueColor : valueColor.withValues(alpha: 0),
+                            ),
                             strutStyle: AppText.input.strut,
                             showCursor: false,
                             decoration: const InputDecoration.collapsed(hintText: null),
@@ -176,6 +213,9 @@ class FrnduTextInput extends StatelessWidget {
                             textInputAction: textInputAction,
                             textCapitalization: textCapitalization,
                             autofillHints: autofillHints,
+                            autocorrect: !sensitive,
+                            enableSuggestions: !sensitive,
+                            enableIMEPersonalizedLearning: !sensitive,
                             onChanged: onChanged,
                             onSubmitted: onSubmitted,
                             inputFormatters: inputFormatters,

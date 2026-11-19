@@ -15,7 +15,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:go_router/go_router.dart';
 
 /// 18 Incoming Call (host side). Route param: `call` (the id from the `call.incoming` event or
-/// push). Accept opens 19 (video) or 20 (voice / Audio Only) with `call` and `mode`; Decline
+/// push). Accept opens 19 (video) or 20 (voice) with `call` and `mode`; Decline
 /// leaves (back, or 24 Dashboard); Auto-Declined offers Back to dashboard (24).
 class IncomingScreen extends StatelessWidget {
   const IncomingScreen({super.key, required this.params});
@@ -168,7 +168,6 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
       onMessage: () => context.pushScreen('27', params: {'peer': call.peer.id}),
       onDecline: () => unawaited(ctrl.decline()),
       onAccept: () => unawaited(ctrl.accept()),
-      onAudioOnly: () => unawaited(ctrl.accept(kind: CallKind.voice)),
       onBackToDashboard: () => context.goScreen('24'),
     );
   }

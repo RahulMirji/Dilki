@@ -21,7 +21,7 @@ ThemeData buildAppTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.cream,
     fontFamily: AppFonts.jakarta,
-    fontFamilyFallback: const [AppFonts.devanagari],
+    fontFamilyFallback: AppFonts.indic,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     splashColor: Colors.transparent,

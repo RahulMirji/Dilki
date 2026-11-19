@@ -119,7 +119,6 @@ Future<void> _profile(
   final view = HostProfileView(
     state: HostProfileState(load: load ?? ProfileReady(sampleProfile()), toast: toast),
     online: online,
-    now: sampleNow,
     scrollController: scrollController,
     photoOf: _photo,
     onBack: _noop,
@@ -127,7 +126,6 @@ Future<void> _profile(
     onMore: _noop,
     onPlayIntro: _noop,
     onReadMore: _noop,
-    onShowMoreReviews: _noop,
     onMessage: _noop,
     onCall: (_) {},
     onRetry: _noop,
@@ -211,14 +209,9 @@ void main() {
     testWidgets('Loading', (t) => _profile(t, '16_Host-Profile_Loading', load: const ProfileLoading()));
     testWidgets('Default', (t) => _profile(t, '16_Host-Profile_Default'));
     testWidgets('Scrolled-Pricing', (t) => _profile(t, '16_Host-Profile_Scrolled-Pricing', scroll: 360));
-    testWidgets('Scrolled-Reviews', (t) => _profile(t, '16_Host-Profile_Scrolled-Reviews', scroll: 640));
     testWidgets(
       'Long-Bio',
       (t) => _profile(t, '16_Host-Profile_Long-Bio', load: ProfileReady(sampleProfile(longBio: true)), scroll: 200),
-    );
-    testWidgets(
-      'No-Reviews',
-      (t) => _profile(t, '16_Host-Profile_No-Reviews', load: ProfileReady(sampleProfile(reviews: false)), scroll: 560),
     );
     testWidgets(
       'Missing-Photos',

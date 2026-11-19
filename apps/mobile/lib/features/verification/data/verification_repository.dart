@@ -25,50 +25,74 @@ enum ApplicationStatus {
   }
 }
 
-/// One gesture of the 08 challenge. The server picks the order per attempt.
-enum GesturePrompt {
-  lookStraight('LOOK_STRAIGHT'),
-  turnRight('TURN_RIGHT'),
-  turnLeft('TURN_LEFT'),
-  smile('SMILE');
+/// A language the 08 script can be read in (`GET /verification/script-languages`).
+class ScriptLanguage {
+  const ScriptLanguage({required this.code, required this.name, required this.nativeName});
+  final String code;
 
-  const GesturePrompt(this.wire);
-  final String wire;
+  /// The English name ("Hindi").
+  final String name;
 
-  static GesturePrompt fromWire(String value) {
-    for (final p in values) {
-      if (p.wire == value) return p;
-    }
-    throw ContractFailure('unknown gesture prompt "$value"');
-  }
+  /// The name in the language itself ("हिन्दी").
+  final String nativeName;
 }
 
-/// `GET /verification/video/challenge`: the prompts of this attempt, the clip length and the
-/// tries left today (0: Daily-Limit).
+/// `GET /verification/script-languages`: the options and the one to preselect.
+class ScriptLanguages {
+  const ScriptLanguages({required this.options, required this.defaultCode});
+
+  factory ScriptLanguages.fromJson(Object? body) {
+    final j = Json.of(body);
+    final raw = j.raw['options'];
+    if (raw is! List || raw.isEmpty) throw const ContractFailure('"options" must be a non-empty list');
+    final options = [
+      for (final o in raw)
+        ScriptLanguage(
+          code: Json.of(o, '"options[]"').str('code'),
+          name: Json.of(o, '"options[]"').str('name'),
+          nativeName: Json.of(o, '"options[]"').str('native_name'),
+        ),
+    ];
+    final fallback = j.str('default');
+    return ScriptLanguages(
+      options: List.unmodifiable(options),
+      defaultCode: options.any((o) => o.code == fallback) ? fallback : options.first.code,
+    );
+  }
+
+  final List<ScriptLanguage> options;
+  final String defaultCode;
+}
+
+/// `GET /verification/video/challenge?language=`: the script of this attempt (sentences the
+/// server picks anew each time), the clip length and the tries left today (0: Daily-Limit).
 class VideoChallenge {
   const VideoChallenge({
     required this.challengeId,
-    required this.prompts,
+    required this.language,
+    required this.sentences,
     required this.duration,
     required this.attemptsLeft,
   });
 
   factory VideoChallenge.fromJson(Object? body) {
     final j = Json.of(body);
-    final prompts = j.strings('prompts').map(GesturePrompt.fromWire).toList();
-    if (prompts.isEmpty) throw const ContractFailure('"prompts" is empty');
+    final sentences = j.strings('sentences').where((x) => x.trim().isNotEmpty).toList();
+    if (sentences.isEmpty) throw const ContractFailure('"sentences" is empty');
     final seconds = j.integer('duration_seconds');
     if (seconds <= 0) throw const ContractFailure('"duration_seconds" must be positive');
     return VideoChallenge(
       challengeId: j.str('challenge_id'),
-      prompts: List.unmodifiable(prompts),
+      language: j.str('language'),
+      sentences: List.unmodifiable(sentences),
       duration: Duration(seconds: seconds),
       attemptsLeft: j.integer('attempts_left'),
     );
   }
 
   final String challengeId;
-  final List<GesturePrompt> prompts;
+  final String language;
+  final List<String> sentences;
   final Duration duration;
   final int attemptsLeft;
 }
@@ -107,7 +131,10 @@ class HostLanguages {
 /// Every method throws an [AppFailure].
 abstract interface class VerificationRepository {
   Future<ApplicationStatus> applicationStatus();
-  Future<VideoChallenge> challenge();
+  Future<ScriptLanguages> scriptLanguages();
+
+  /// A new script in [language] (a code of [scriptLanguages]).
+  Future<VideoChallenge> challenge(String language);
 
   /// Signs, sends ([onProgress] 0..1 of the bytes) and submits the clip for [challengeId].
   Future<void> submitVideo({
@@ -141,8 +168,14 @@ class VerificationRemote implements VerificationRepository {
   });
 
   @override
-  Future<VideoChallenge> challenge() => _call(() async {
-    final res = await _dio.get<Object?>('/verification/video/challenge');
+  Future<ScriptLanguages> scriptLanguages() => _call(() async {
+    final res = await _dio.get<Object?>('/verification/script-languages');
+    return ScriptLanguages.fromJson(res.data);
+  });
+
+  @override
+  Future<VideoChallenge> challenge(String language) => _call(() async {
+    final res = await _dio.get<Object?>('/verification/video/challenge', queryParameters: {'language': language});
     return VideoChallenge.fromJson(res.data);
   });
 

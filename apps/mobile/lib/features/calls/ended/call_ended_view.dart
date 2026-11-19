@@ -78,29 +78,28 @@ class CallEndedView extends StatelessWidget {
             FrnduButton(label: l.endedSubmit, loading: submitting, onPressed: onSubmit),
             FrnduButton(label: l.endedSkip, kind: FrnduButtonKind.ghost, onPressed: submitting ? null : onSkip),
           ];
+    // The content runs under the actions to the bottom edge (`clip=(103, 844)`); its end scrolls
+    // to 16 px above the first action.
+    final actionsHeight =
+        actions.length * 56 +
+        (actions.length - 1) * ActionArea.gap +
+        ActionArea.bottomGap +
+        MediaQuery.paddingOf(context).bottom;
     return FrnduBackground(
       child: Stack(
         children: [
           Positioned.fill(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: _contentTop),
-                Expanded(
-                  child: ClipRect(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                      child: host ? _HostSummary(summary: summary, photo: photo) : _userContent(context, rateable),
-                    ),
-                  ),
-                ),
-                // The content is clipped 16 px above the actions.
-                const SizedBox(height: 16),
-                ActionArea(children: actions),
-              ],
+            top: _contentTop,
+            // Clips the content under the top bar only.
+            child: ClipRect(
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 8, 24, 16 + actionsHeight),
+                child: host ? _HostSummary(summary: summary, photo: photo) : _userContent(context, rateable),
+              ),
             ),
           ),
+          Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: actions)),
           Positioned(
             left: 0,
             right: 0,

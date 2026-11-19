@@ -5,6 +5,7 @@ import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
 import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
 
 sealed class InCallState {
   const InCallState();
@@ -20,6 +21,79 @@ class InCallFailed extends InCallState {
   final AppFailure failure;
 }
 
+/// The caller's request to switch the voice call to video, while it waits (20.1).
+class VideoAsk {
+  const VideoAsk({required this.videoRate, this.upgrade, this.deadline});
+
+  /// Diamonds per minute of video ("Video: 80/min").
+  final int videoRate;
+
+  /// The server's request; null while `POST /calls/{id}/upgrade-video` is in flight.
+  final VideoUpgrade? upgrade;
+
+  /// When the host's 15 s to answer run out.
+  final DateTime? deadline;
+
+  bool get sending => upgrade == null;
+}
+
+/// The caller asked the host to switch to video (18.1), until the host answers.
+class VideoOffer {
+  const VideoOffer({required this.upgrade, required this.deadline, this.answering = false, this.cameraBlocked = false});
+
+  final VideoUpgrade upgrade;
+
+  /// When the 15 s to answer run out (an unanswered offer is declined).
+  final DateTime deadline;
+
+  /// Accept is checking the camera or waiting for the server.
+  final bool answering;
+
+  /// Accept found the camera not allowed: 18.1 asks for it in the system settings.
+  final bool cameraBlocked;
+
+  VideoOffer copyWith({bool? answering, bool? cameraBlocked}) => VideoOffer(
+    upgrade: upgrade,
+    deadline: deadline,
+    answering: answering ?? this.answering,
+    cameraBlocked: cameraBlocked ?? this.cameraBlocked,
+  );
+}
+
+/// Something the call screen says once (a toast, or 22 for [videoNeedsDiamonds]).
+enum InCallNoticeKind {
+  /// The host declined (or their Video Mode is off): "Host prefers voice only".
+  videoDeclined,
+
+  /// The host did not answer in time.
+  videoTimedOut,
+
+  /// The call is a video call now (accepted).
+  videoStarted,
+
+  /// The balance is under a minute of video: 22 opens instead of the request.
+  videoNeedsDiamonds,
+
+  /// Asked too soon after a decline.
+  videoCooldown,
+
+  /// All 3 requests of the call are used.
+  videoLimit,
+
+  /// The caller cancelled before the host answered (host side).
+  videoWithdrawn,
+
+  /// A request or an answer could not be sent.
+  videoFailed,
+}
+
+/// One [InCallNoticeKind]; a new object every time, so the same kind twice shows twice.
+class InCallNotice {
+  InCallNotice(this.kind);
+
+  final InCallNoticeKind kind;
+}
+
 class InCallLive extends InCallState {
   const InCallLive({
     required this.call,
@@ -30,6 +104,11 @@ class InCallLive extends InCallState {
     this.ending = false,
     this.ended = false,
     this.weakDismissed = false,
+    this.videoAsk,
+    this.videoOffer,
+    this.videoCooldownUntil,
+    this.videoRequestsLeft,
+    this.notice,
   });
 
   final CallSession call;
@@ -51,6 +130,37 @@ class InCallLive extends InCallState {
   /// "Keep video" on the weak-connection card hides it until the link recovers.
   final bool weakDismissed;
 
+  /// The caller's request for video while it waits (20.1).
+  final VideoAsk? videoAsk;
+
+  /// The caller's request for video on the host's side (18.1).
+  final VideoOffer? videoOffer;
+
+  /// After a decline or a timeout, Request Video waits until then (60 s).
+  final DateTime? videoCooldownUntil;
+
+  /// Requests left on this call, once the server said; 0 hides nothing but disables the button.
+  final int? videoRequestsLeft;
+
+  /// The latest one-off message for the screen.
+  final InCallNotice? notice;
+
+  /// This side earns rather than pays: the host (`rate_per_minute` is absent for hosts).
+  bool get hostSide => call.ratePerMinute == null;
+
+  /// 20 shows Request Video: the caller of a running voice call.
+  bool get showsRequestVideo => !ended && call.canRequestVideo && !hostSide;
+
+  /// Request Video can be tapped at [now]: no request waiting, no cooldown, requests left.
+  bool canRequestVideoAt(DateTime now) {
+    final until = videoCooldownUntil;
+    return showsRequestVideo &&
+        !ending &&
+        videoAsk == null &&
+        videoRequestsLeft != 0 &&
+        (until == null || !now.isBefore(until));
+  }
+
   InCallLive copyWith({
     CallSession? call,
     Duration? elapsed,
@@ -60,6 +170,11 @@ class InCallLive extends InCallState {
     bool? ending,
     bool? ended,
     bool? weakDismissed,
+    VideoAsk? Function()? videoAsk,
+    VideoOffer? Function()? videoOffer,
+    DateTime? videoCooldownUntil,
+    int? videoRequestsLeft,
+    InCallNotice? notice,
   }) => InCallLive(
     call: call ?? this.call,
     elapsed: elapsed ?? this.elapsed,
@@ -69,17 +184,41 @@ class InCallLive extends InCallState {
     ending: ending ?? this.ending,
     ended: ended ?? this.ended,
     weakDismissed: weakDismissed ?? this.weakDismissed,
+    videoAsk: videoAsk == null ? this.videoAsk : videoAsk(),
+    videoOffer: videoOffer == null ? this.videoOffer : videoOffer(),
+    videoCooldownUntil: videoCooldownUntil ?? this.videoCooldownUntil,
+    videoRequestsLeft: videoRequestsLeft ?? this.videoRequestsLeft,
+    notice: notice ?? this.notice,
   );
 }
 
+/// How often a voice call reads `GET /calls/{id}` for video requests and their answers, until
+/// the realtime socket delivers `call.upgrade_request` / `call.upgrade_answered` (Phase 6).
+final videoUpgradePollProvider = Provider<Duration>((ref) => const Duration(seconds: 2));
+
 /// 19 Video Call and 20 Voice Call: the running call, its timer, the media controls, billing
-/// and moderation events, and hanging up.
+/// and moderation events, hanging up, and switching a voice call to video (20.1 on the caller's
+/// side, 18.1 on the host's).
 class InCallController extends Notifier<InCallState> {
   InCallController(this.callId);
 
   final String callId;
 
+  /// The host's 15 s to answer a request, when the server does not say.
+  static const videoRing = Duration(seconds: 15);
+
+  /// Request Video waits this long after a decline or a timeout.
+  static const videoCooldown = Duration(seconds: 60);
+
+  /// The caller gives up on an answer this long after the host's time ran out.
+  static const _answerGrace = Duration(seconds: 3);
+
   Timer? _tick;
+  Timer? _poll;
+  bool _polling = false;
+
+  /// Requests this host answered here: a poll that still shows one pending does not reopen 18.1.
+  final _answered = <String>{};
   StreamSubscription<CallEvent>? _events;
   StreamSubscription<CallMediaState>? _media;
 
@@ -96,6 +235,8 @@ class InCallController extends Notifier<InCallState> {
   void _stop() {
     _tick?.cancel();
     _tick = null;
+    _poll?.cancel();
+    _poll = null;
     unawaited(_events?.cancel());
     unawaited(_media?.cancel());
     _events = null;
@@ -133,7 +274,9 @@ class InCallController extends Notifier<InCallState> {
       final s = state;
       if (!ref.mounted || s is! InCallLive || s.ended) return;
       state = s.copyWith(elapsed: _elapsed(s.call));
+      _checkVideoDeadlines();
     });
+    _poll = Timer.periodic(ref.read(videoUpgradePollProvider), (_) => unawaited(_pollCall()));
     _events = ref.read(callEventsProvider).of(callId).listen(_onEvent);
     _media = _mediaSession.states(callId).listen((m) {
       final s = state;
@@ -159,9 +302,282 @@ class InCallController extends Notifier<InCallState> {
       case CallEnded():
         _stop();
         state = s.copyWith(ended: true);
+      case CallUpgradeChanged(:final upgrade):
+        _applyUpgrade(upgrade);
       case CallIncoming() || CallAccepted():
         break;
     }
+  }
+
+  // ---- Switching a voice call to video ---------------------------------------------------
+
+  /// A voice call reads itself while someone waits for an answer: the caller for the host's
+  /// (20.1), the host for a request (18.1).
+  Future<void> _pollCall() async {
+    final s = state;
+    if (_polling || !ref.mounted || s is! InCallLive || s.ended || s.call.kind != CallKind.voice) return;
+    if (!s.hostSide && !(s.videoAsk?.upgrade?.pending ?? false)) return;
+    _polling = true;
+    try {
+      final call = await _repo.get(callId);
+      if (ref.mounted) _applyCall(call);
+    } on Object catch (_) {
+      // A missed poll changes nothing: the next one, or the deadline, decides.
+    } finally {
+      _polling = false;
+    }
+  }
+
+  void _applyCall(CallSession call) {
+    final s = state;
+    if (s is! InCallLive || s.ended) return;
+    if (call.ended) {
+      _stop();
+      state = s.copyWith(ended: true);
+      return;
+    }
+    if (call.kind == CallKind.video && s.call.kind == CallKind.voice) {
+      _toVideo(call);
+      return;
+    }
+    final upgrade = call.upgrade;
+    if (upgrade != null) _applyUpgrade(upgrade);
+  }
+
+  void _applyUpgrade(VideoUpgrade u) {
+    final s = state;
+    if (s is! InCallLive || s.ended) return;
+    if (s.hostSide) {
+      _applyOffer(s, u);
+    } else {
+      _applyAsk(s, u);
+    }
+  }
+
+  /// The call is video now; 20.1 and 18.1 close.
+  void _toVideo(CallSession call) {
+    final s = state;
+    if (s is! InCallLive) return;
+    state = s.copyWith(
+      call: call,
+      videoAsk: () => null,
+      videoOffer: () => null,
+      notice: s.hostSide ? null : InCallNotice(InCallNoticeKind.videoStarted),
+    );
+  }
+
+  void _applyAsk(InCallLive s, VideoUpgrade u) {
+    final ask = s.videoAsk;
+    // Only the request this screen is waiting for (a late answer to a cancelled one is ignored).
+    if (ask == null || (ask.upgrade != null && ask.upgrade!.id != u.id)) return;
+    final left = u.requestsLeft;
+    switch (u.status) {
+      case VideoUpgradeStatus.pending:
+        state = s.copyWith(
+          videoAsk: () => VideoAsk(
+            videoRate: u.videoRatePerMinute,
+            upgrade: u,
+            deadline: ask.deadline ?? _now().add(u.expiresIn ?? videoRing),
+          ),
+          videoRequestsLeft: left,
+        );
+      case VideoUpgradeStatus.accepted:
+        _toVideo(s.call.asVideo());
+      case VideoUpgradeStatus.declined || VideoUpgradeStatus.timedOut:
+        state = s.copyWith(
+          videoAsk: () => null,
+          videoCooldownUntil: _now().add(videoCooldown),
+          videoRequestsLeft: left,
+          notice: InCallNotice(
+            u.status == VideoUpgradeStatus.declined ? InCallNoticeKind.videoDeclined : InCallNoticeKind.videoTimedOut,
+          ),
+        );
+      case VideoUpgradeStatus.cancelled:
+        state = s.copyWith(videoAsk: () => null, videoRequestsLeft: left);
+    }
+  }
+
+  void _applyOffer(InCallLive s, VideoUpgrade u) {
+    if (_answered.contains(u.id) || s.call.kind != CallKind.voice) return;
+    final offer = s.videoOffer;
+    if (u.pending) {
+      if (offer?.upgrade.id == u.id) return;
+      state = s.copyWith(
+        videoOffer: () => VideoOffer(upgrade: u, deadline: _now().add(u.expiresIn ?? videoRing)),
+      );
+    } else if (offer?.upgrade.id == u.id) {
+      _answered.add(u.id);
+      state = s.copyWith(
+        videoOffer: () => null,
+        notice: u.status == VideoUpgradeStatus.cancelled ? InCallNotice(InCallNoticeKind.videoWithdrawn) : null,
+      );
+    }
+  }
+
+  /// Once a second: the host's offer is declined when its time runs out (also while 18.1 asks
+  /// for the camera); the caller stops waiting a little after the host's time ran out.
+  void _checkVideoDeadlines() {
+    final s = state;
+    if (s is! InCallLive || s.ended) return;
+    final now = _now();
+    final offer = s.videoOffer;
+    if (offer != null && !offer.answering && !now.isBefore(offer.deadline)) {
+      unawaited(declineVideo(timedOut: true));
+    }
+    final ask = s.videoAsk;
+    final deadline = ask?.deadline;
+    final upgrade = ask?.upgrade;
+    if (upgrade != null && deadline != null && now.isAfter(deadline.add(_answerGrace))) {
+      _applyAsk(s, upgrade.withStatus(VideoUpgradeStatus.timedOut));
+    }
+  }
+
+  /// 20 Request Video: asks the host to switch to video (20.1). Under a minute of video in the
+  /// balance, 22 opens instead. Voice billing goes on until the host accepts.
+  Future<void> requestVideo() async {
+    final s = state;
+    if (s is! InCallLive || !s.canRequestVideoAt(_now())) return;
+    final rate = s.call.videoRatePerMinute!;
+    final balance = s.billing?.balance;
+    if (balance != null && balance < rate) {
+      state = s.copyWith(notice: InCallNotice(InCallNoticeKind.videoNeedsDiamonds));
+      return;
+    }
+    state = s.copyWith(videoAsk: () => VideoAsk(videoRate: rate));
+    try {
+      final u = await _repo.requestVideo(callId);
+      if (!ref.mounted) return;
+      final now = state;
+      if (now is! InCallLive || now.ended) return;
+      if (now.videoAsk == null) {
+        // Cancelled while the request was on its way: withdraw it on the server too.
+        if (u.pending) unawaited(_repo.cancelVideoRequest(callId).then<void>((_) {}, onError: (Object _) {}));
+        return;
+      }
+      _applyAsk(now, u);
+    } on ApiFailure catch (e) {
+      if (ref.mounted) _requestFailed(e);
+    } on AppFailure catch (_) {
+      if (ref.mounted) _requestFailed(null);
+    }
+  }
+
+  void _requestFailed(ApiFailure? e) {
+    final s = state;
+    if (s is! InCallLive) return;
+    final code = e?.code;
+    state = s.copyWith(
+      videoAsk: () => null,
+      videoCooldownUntil: code == 'CALL_UPGRADE_COOLDOWN' ? _now().add(e?.retryAfter ?? videoCooldown) : null,
+      videoRequestsLeft: code == 'CALL_UPGRADE_LIMIT' ? 0 : null,
+      notice: InCallNotice(switch (code) {
+        'CALL_INSUFFICIENT_BALANCE' => InCallNoticeKind.videoNeedsDiamonds,
+        'CALL_UPGRADE_COOLDOWN' => InCallNoticeKind.videoCooldown,
+        'CALL_UPGRADE_LIMIT' => InCallNoticeKind.videoLimit,
+        _ => InCallNoticeKind.videoFailed,
+      }),
+    );
+  }
+
+  /// 20.1 Cancel request: 20.1 closes at once (and the host's 18.1 with it).
+  Future<void> cancelVideoRequest() async {
+    final s = state;
+    if (s is! InCallLive || s.videoAsk == null) return;
+    final sent = s.videoAsk!.upgrade != null;
+    state = s.copyWith(videoAsk: () => null);
+    // Not sent yet: requestVideo withdraws it when the answer comes.
+    if (!sent) return;
+    try {
+      await _repo.cancelVideoRequest(callId);
+    } on Object catch (_) {
+      // The host's 15 s run out on the server either way; the caller is no longer waiting.
+    }
+  }
+
+  /// 18.1 Accept: the camera must be allowed (asked now when it still may be), then the call
+  /// switches to video. A camera that is not allowed shows 18.1's settings prompt instead.
+  Future<void> acceptVideo() async {
+    final s = state;
+    final offer = s is InCallLive ? s.videoOffer : null;
+    if (s is! InCallLive || offer == null || offer.answering) return;
+    state = s.copyWith(videoOffer: () => offer.copyWith(answering: true));
+    final camera = ref.read(cameraPermissionProvider);
+    var access = CameraAccess.denied;
+    try {
+      access = await camera.status();
+      if (access == CameraAccess.denied) access = await camera.request();
+    } on Object catch (_) {
+      access = CameraAccess.blocked;
+    }
+    if (!ref.mounted || !_offerIs(offer)) return;
+    if (access != CameraAccess.granted) {
+      _setOffer(offer.copyWith(answering: false, cameraBlocked: true));
+      return;
+    }
+    _answered.add(offer.upgrade.id);
+    try {
+      final call = await _repo.acceptVideoRequest(callId);
+      if (!ref.mounted) return;
+      _toVideo(call.kind == CallKind.video ? call : call.asVideo());
+    } on ApiFailure catch (e) {
+      if (!ref.mounted) return;
+      final now = state;
+      if (now is! InCallLive) return;
+      // Cancelled or expired meanwhile: 18.1 closes. Anything else: try again or decline.
+      if (e.code == 'CALL_UPGRADE_GONE' || e.code == 'CALL_ALREADY_ENDED') {
+        state = now.copyWith(videoOffer: () => null, notice: InCallNotice(InCallNoticeKind.videoWithdrawn));
+      } else {
+        _answered.remove(offer.upgrade.id);
+        state = now.copyWith(
+          videoOffer: () => offer.copyWith(answering: false),
+          notice: InCallNotice(InCallNoticeKind.videoFailed),
+        );
+      }
+    } on AppFailure catch (_) {
+      if (!ref.mounted) return;
+      _answered.remove(offer.upgrade.id);
+      final now = state;
+      if (now is InCallLive) {
+        state = now.copyWith(
+          videoOffer: () => offer.copyWith(answering: false),
+          notice: InCallNotice(InCallNoticeKind.videoFailed),
+        );
+      }
+    }
+  }
+
+  /// 18.1 Decline (or its countdown ran out, [timedOut]): the call stays voice. 18.1 closes at
+  /// once; the caller hears "Host prefers voice only".
+  Future<void> declineVideo({bool timedOut = false}) async {
+    final s = state;
+    final offer = s is InCallLive ? s.videoOffer : null;
+    if (s is! InCallLive || offer == null) return;
+    _answered.add(offer.upgrade.id);
+    state = s.copyWith(videoOffer: () => null);
+    try {
+      await _repo.declineVideoRequest(callId, timedOut: timedOut);
+    } on Object catch (_) {
+      // Unanswered requests expire on the server after 15 s, which is a decline too.
+    }
+  }
+
+  /// 18.1's camera prompt: this app's page in the system settings.
+  Future<void> openCameraSettings() async {
+    try {
+      await ref.read(cameraPermissionProvider).openSettings();
+    } on Object catch (_) {
+      // Nothing to do: 18.1 stays and its countdown declines.
+    }
+  }
+
+  bool _offerIs(VideoOffer offer) {
+    final s = state;
+    return s is InCallLive && !s.ended && s.videoOffer?.upgrade.id == offer.upgrade.id;
+  }
+
+  void _setOffer(VideoOffer offer) {
+    final s = state;
+    if (s is InCallLive) state = s.copyWith(videoOffer: () => offer);
   }
 
   void acknowledgeModeration() {
@@ -182,8 +598,6 @@ class InCallController extends Notifier<InCallState> {
 
   Future<void> toggleSpeaker() =>
       _withLive((s) => _mediaSession.setSpeaker(callId, on: s.media.route != AudioRoute.speaker));
-
-  Future<void> audioOnly() => _withLive((_) => _mediaSession.audioOnly(callId));
 
   Future<void> _withLive(Future<void> Function(InCallLive s) run) async {
     final s = state;

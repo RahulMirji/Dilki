@@ -27,6 +27,12 @@ abstract final class AppColors {
   static const disabledButton = Color(0xFFD8DDE5);
   static const success = Color(0xFF21A366);
   static const warning = Color(0xFFE6A21A);
+
+  /// Success at 12% on White (status pills).
+  static const successTint = Color(0xFFE6F5EE);
+
+  /// Warning at 14% on White (status pills).
+  static const warningTint = Color(0xFFFCF1DC);
   static const error = Color(0xFFD9363E);
 
   /// Blue darkened about 10% for the pressed state (`design.md` §6: darken 8 to 12%).

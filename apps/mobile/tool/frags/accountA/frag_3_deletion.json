@@ -1,0 +1,136 @@
+{
+  "deletionTitle": "Delete account",
+  "@deletionTitle": {
+    "description": "42 top bar title"
+  },
+  "deletionHeading": "Delete your account",
+  "@deletionHeading": {
+    "description": "42 page heading"
+  },
+  "deletionIntro": "Your account is hidden right away. You have 14 days to change your mind by logging in again.",
+  "@deletionIntro": {
+    "description": "42 text under the heading (14-day grace period, PRD section 8)"
+  },
+  "deletionPayoutPending": "You have a pending withdrawal of {amount}. Wait for it to finish before deleting.",
+  "@deletionPayoutPending": {
+    "description": "42 warning banner; amount is the pending withdrawal as the server formats it",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "₹ 1,400"
+      }
+    }
+  },
+  "deletionPayoutPendingNoAmount": "You have a pending withdrawal. Wait for it to finish before deleting.",
+  "@deletionPayoutPendingNoAmount": {
+    "description": "42 warning banner when the server refused the deletion for a payout it did not list"
+  },
+  "deletionDiamondsTitle": "Diamonds are lost",
+  "@deletionDiamondsTitle": {
+    "description": "42 info card title"
+  },
+  "deletionDiamondsBody": "Your balance of {count} diamonds will be forfeited. This cannot be refunded.",
+  "@deletionDiamondsBody": {
+    "description": "42 info card body with the diamond balance",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "1250"
+      }
+    }
+  },
+  "deletionChatsTitle": "Chats and history",
+  "@deletionChatsTitle": {
+    "description": "42 info card title"
+  },
+  "deletionChatsBody": "Your chats, favourites and call history are deleted after 14 days.",
+  "@deletionChatsBody": {
+    "description": "42 info card body"
+  },
+  "deletionRecordsTitle": "Some records are kept",
+  "@deletionRecordsTitle": {
+    "description": "42 info card title"
+  },
+  "deletionRecordsBody": "Payment and legal records are kept as the law requires, without your personal details.",
+  "@deletionRecordsBody": {
+    "description": "42 info card body"
+  },
+  "deletionUnderstand": "I understand my diamonds will be lost and this cannot be undone after 14 days.",
+  "@deletionUnderstand": {
+    "description": "42 confirmation checkbox text"
+  },
+  "deletionDelete": "Permanently Delete Account",
+  "@deletionDelete": {
+    "description": "42 destructive button, opens the OTP sheet"
+  },
+  "deletionKeep": "Keep my account",
+  "@deletionKeep": {
+    "description": "42 ghost button, goes back"
+  },
+  "deletionOtpTitle": "Confirm deletion",
+  "@deletionOtpTitle": {
+    "description": "42 OTP sheet title"
+  },
+  "deletionOtpBody": "Enter the {length}-digit code we sent to {phone}.",
+  "@deletionOtpBody": {
+    "description": "42 OTP sheet text",
+    "placeholders": {
+      "length": {
+        "type": "int",
+        "example": "6"
+      },
+      "phone": {
+        "type": "String",
+        "example": "+91 98765 43210"
+      }
+    }
+  },
+  "deletionOtpButton": "Delete account",
+  "@deletionOtpButton": {
+    "description": "42 OTP sheet destructive button"
+  },
+  "deletionOtpFailed": "We couldn't check the code. Try again.",
+  "@deletionOtpFailed": {
+    "description": "42 OTP sheet message when the request failed (network, server)"
+  },
+  "deletionSendFailed": "We couldn't send a code. Try again.",
+  "@deletionSendFailed": {
+    "description": "42 toast when the step-up code could not be sent"
+  },
+  "deletionDoneTitle": "Your account is scheduled for deletion",
+  "@deletionDoneTitle": {
+    "description": "42 Deleted state title. The no-break space keeps \"scheduled for\" together, as the frame breaks it"
+  },
+  "deletionDoneBody": "It will be deleted on {date}. Log in before then to restore it.",
+  "@deletionDoneBody": {
+    "description": "42 Deleted state text with the deletion date",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMM yyyy",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "deletionOk": "OK",
+  "@deletionOk": {
+    "description": "42 Deleted state button: signs out"
+  },
+  "deletionLoadError": "We couldn't load your account details.",
+  "@deletionLoadError": {
+    "description": "42 error state title"
+  },
+  "deletionRetry": "Try again",
+  "@deletionRetry": {
+    "description": "42 error state retry button"
+  },
+  "deletionGoBack": "Go back",
+  "@deletionGoBack": {
+    "description": "42 error state way out"
+  },
+  "deletionClose": "Close",
+  "@deletionClose": {
+    "description": "42 OTP sheet close button label"
+  }
+}

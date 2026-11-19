@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/hosts/profile/host_profile_controller.dart';
 import 'package:frndu_mobile/features/hosts/profile/host_profile_view.dart';
 import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
@@ -69,7 +68,6 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         body: HostProfileView(
           state: s,
           online: isOnline(ref),
-          now: ref.read(clockProvider)(),
           scrollController: _scroll,
           photoOf: NetworkImage.new,
           onBack: _back,
@@ -78,8 +76,6 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
           // The intro clip player is not designed yet (no frame); the pill is inline.
           onPlayIntro: () {},
           onReadMore: ctrl.expandBio,
-          // Paging the reviews: next page endpoint pending (contract question).
-          onShowMoreReviews: () {},
           onMessage: () {
             if (ctrl.message()) unawaited(context.pushScreen<void>('28', params: {'host': _id}));
           },

@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'package:frndu_mobile/core/theme/app_fonts.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
 
 /// Text laid out the way the frames lay it out (see [FStyle]): each line is
@@ -16,6 +15,7 @@ class FText extends StatelessWidget {
     this.maxLines,
     this.overflow,
     this.semanticsLabel,
+    this.textWidthBasis,
   }) : span = null;
 
   /// Rich text. [span] children inherit [style]; give them their own color, weight or
@@ -30,6 +30,7 @@ class FText extends StatelessWidget {
     this.maxLines,
     this.overflow,
     this.semanticsLabel,
+    this.textWidthBasis,
   }) : text = null;
 
   final String? text;
@@ -42,10 +43,13 @@ class FText extends StatelessWidget {
   final TextOverflow? overflow;
   final String? semanticsLabel;
 
+  /// [TextWidthBasis.longestLine] sizes wrapped text to its longest line (chat bubbles).
+  final TextWidthBasis? textWidthBasis;
+
   @override
   Widget build(BuildContext context) {
     final plain = text ?? span!.toPlainText();
-    final base = style.textStyle(color: color, weight: weight, devanagari: containsDevanagari(plain));
+    final base = style.textStyle(color: color, weight: weight, text: plain);
     // Paint-only shift (layout is unchanged), see [FStyle.paintShift].
     return Transform.translate(
       offset: Offset(0, style.paintShift),
@@ -57,6 +61,7 @@ class FText extends StatelessWidget {
         maxLines: maxLines,
         overflow: overflow,
         semanticsLabel: semanticsLabel,
+        textWidthBasis: textWidthBasis,
       ),
     );
   }

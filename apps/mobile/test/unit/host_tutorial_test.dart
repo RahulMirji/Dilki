@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
+import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/host_onboarding/data/host_terms_repository.dart';
 import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
 import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_screen.dart';
@@ -20,6 +22,17 @@ import 'package:mocktail/mocktail.dart';
 import '../fixtures/host_tutorial/host_tutorial_fixtures.dart';
 
 class _FakeRepo extends Mock implements HostTermsRepository {}
+
+class _FakeAuth extends Mock implements AuthRepository {}
+
+/// The session after 11A: an approved host whose onboarding is done (the shell opens on 24).
+const _approvedHost = SessionInfo(
+  status: AccountStatus.active,
+  role: UserRole.host,
+  onboardingStep: OnboardingStep.done,
+  legalAcceptanceRequired: false,
+  strikePending: false,
+);
 
 class _FakePlayer implements TutorialVideoPlayer {
   // ignore: close_sinks, closed by the test that plays it (the others never listen)
@@ -63,16 +76,26 @@ class _Server implements HttpClientAdapter {
 
 Dio _dio(_Server server) => Dio(BaseOptions(baseUrl: 'http://mock.test/v1'))..httpClientAdapter = server;
 
-ProviderContainer _container(HostTermsRepository repo, {TutorialVideoPlayer? player, bool online = true}) {
+ProviderContainer _container(
+  HostTermsRepository repo, {
+  TutorialVideoPlayer? player,
+  bool online = true,
+  AuthRepository? auth,
+}) {
   final c = ProviderContainer(
     overrides: [
       onlineProvider.overrideWith((ref) => Stream.value(online)),
       hostTermsRepositoryProvider.overrideWithValue(repo),
       tutorialVideoPlayerProvider.overrideWithValue(player),
+      authRepositoryProvider.overrideWithValue(auth ?? (_FakeAuth()..stubSession())),
     ],
   );
   addTearDown(c.dispose);
   return c;
+}
+
+extension on _FakeAuth {
+  void stubSession() => when(getSession).thenAnswer((_) async => _approvedHost);
 }
 
 /// Keeps the autoDispose controller alive and lets its first load finish.
@@ -307,6 +330,19 @@ void main() {
       await t.tap(find.text(en.tutorialProceed));
       await t.pumpAndSettle();
       verify(() => repo.accept('2.1')).called(1);
+      expect(find.text('screen 24 '), findsOneWidget);
+    });
+
+    testWidgets('the session reload fails after accepting -> 24 anyway', (t) async {
+      final auth = _FakeAuth();
+      when(auth.getSession).thenThrow(const NetworkFailure());
+      final c = _container(repo, auth: auth);
+      await _pumpApp(t, c);
+      await scrollToEnd(t);
+      await t.tap(find.bySemanticsLabel(RegExp('I accept the')));
+      await t.pumpAndSettle();
+      await t.tap(find.text(en.tutorialProceed));
+      await t.pumpAndSettle();
       expect(find.text('screen 24 '), findsOneWidget);
     });
 

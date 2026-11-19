@@ -16,7 +16,8 @@ import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:go_router/go_router.dart';
 
-/// 08 Video Verification: wires [VideoController] to [VideoView]; Submit goes on to 09A.
+/// 08 Video Verification: wires [VideoController] to [VideoView]. The language sheet first (when
+/// there is a choice), then the camera with the script; Submit goes on to 09A.
 class VideoScreen extends ConsumerStatefulWidget {
   const VideoScreen({super.key});
 
@@ -34,23 +35,24 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     super.initState();
     ref.listenManual(videoControllerProvider, (_, next) {
       if (next is VideoSubmitted) {
-        context.goScreen('09A');
+        context.goScreen('10');
       } else if (next is VideoPermissionDenied && !_dialogOpen) {
-        unawaited(_askSettings());
+        unawaited(_askSettings(next.permission));
       }
     });
   }
 
-  Future<void> _askSettings() async {
+  Future<void> _askSettings(VideoPermission permission) async {
     _dialogOpen = true;
     final l = AppLocalizations.of(context);
+    final mic = permission == VideoPermission.microphone;
     final open = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (dialog) => FrnduDialog(
-        icon: LucideGlyph.camera,
-        title: l.verifyCameraOffTitle,
-        body: l.verifyCameraOffBody,
+        icon: mic ? LucideGlyph.micOff : LucideGlyph.camera,
+        title: mic ? l.verifyMicOffTitle : l.verifyCameraOffTitle,
+        body: mic ? l.verifyMicOffBody : l.verifyCameraOffBody,
         actions: [
           FrnduButton(label: l.verifyOpenSettings, onPressed: () => Navigator.of(dialog).pop(true)),
           FrnduButton(
@@ -71,24 +73,36 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     }
   }
 
-  void _back() => context.canPop() ? context.pop() : context.goScreen('07');
+  void _back() {
+    // A sheet reopened from Ready closes back to its script; otherwise 08 closes.
+    if (_ctrl.dismissLanguage()) return;
+    context.canPop() ? context.pop() : context.goScreen('07');
+  }
 
-  String _promptText(AppLocalizations l, GesturePrompt p) => switch (p) {
-    GesturePrompt.lookStraight => l.verifyVideoPromptLookStraight,
-    GesturePrompt.turnRight => l.verifyVideoPromptTurnRight,
-    GesturePrompt.turnLeft => l.verifyVideoPromptTurnLeft,
-    GesturePrompt.smile => l.verifyVideoPromptSmile,
-  };
+  static ScriptLanguage? _languageOf(ScriptLanguages languages, String code) {
+    for (final o in languages.options) {
+      if (o.code == code) return o;
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final s = ref.watch(videoControllerProvider);
+    final state = ref.watch(videoControllerProvider);
+    // A sheet reopened from Ready keeps that page (camera, script) behind it.
+    final s = switch (state) {
+      VideoChoosingLanguage(:final languages, :final previous?) => VideoReady(
+        challenge: previous,
+        languages: languages,
+      ),
+      _ => state,
+    };
     final online = isOnline(ref);
-    final camera = ref.read(videoCameraProvider);
+    final camera = ref.watch(videoCameraProvider);
 
     final Widget? preview = switch (s) {
-      VideoReady() || VideoRecording() => camera.buildPreview(),
+      VideoReady() || VideoCountdown() || VideoRecording() => camera.buildPreview(),
       _ => null,
     };
     final (ring, remaining, recording) = switch (s) {
@@ -97,7 +111,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
         challenge.duration - elapsed,
         true,
       ),
-      VideoReady(:final challenge) => (0.0, challenge.duration, false),
+      VideoReady(:final challenge) || VideoCountdown(:final challenge) => (0.0, challenge.duration, false),
       _ => (0.0, null, false),
     };
     final VideoBanner? banner = !online
@@ -112,13 +126,13 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
             _ => null,
           };
     final VideoPrompt? prompt = switch (s) {
-      VideoRecording(:final challenge) => VideoPrompt(
-        text: _promptText(l, challenge.prompts[(s).promptIndex]),
-        step: s.promptIndex,
-        count: challenge.prompts.length,
-      ),
       VideoReview() => VideoPrompt(text: l.verifyVideoPromptDone, step: 0, count: 0),
       VideoUploading() => VideoPrompt(text: l.verifyVideoPromptSending, step: 0, count: 0),
+      _ => null,
+    };
+    final VideoScript? script = switch (s) {
+      VideoReady(:final challenge) || VideoCountdown(:final challenge) => VideoScript(sentences: challenge.sentences),
+      VideoRecording(:final challenge) => VideoScript(sentences: challenge.sentences, current: s.sentenceIndex),
       _ => null,
     };
     final ({VideoCheck? failing})? checks = switch (s) {
@@ -132,7 +146,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       _ => null,
     };
     final VideoActions actions = switch (s) {
-      VideoRecording() => const VideoActionsCancel(),
+      VideoCountdown() || VideoRecording() => const VideoActionsCancel(),
       VideoReview() => const VideoActionsReview(),
       VideoUploading(:final fraction) => VideoActionsProgress(fraction),
       VideoUploadFailed() => const VideoActionsTryAgain(),
@@ -141,28 +155,60 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       ),
       _ => const VideoActionsStart(enabled: false),
     };
+    final (ScriptLanguage? language, bool canChange) = switch (s) {
+      VideoReady(:final challenge, :final languages) => (
+        _languageOf(languages, challenge.language),
+        languages.options.length > 1,
+      ),
+      VideoCountdown(:final challenge, :final languages) ||
+      VideoRecording(:final challenge, :final languages) => (_languageOf(languages, challenge.language), false),
+      _ => (null, false),
+    };
+    final VideoLanguageSheet? sheet = switch (state) {
+      VideoChoosingLanguage(:final languages, :final selected, :final previous) => VideoLanguageSheet(
+        languages: languages.options,
+        selected: selected,
+        onSelect: _ctrl.pickLanguage,
+        onContinue: online ? () => unawaited(_ctrl.confirmLanguage()) : null,
+        onDismiss: previous == null ? null : () => _ctrl.dismissLanguage(),
+      ),
+      _ => null,
+    };
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        resizeToAvoidBottomInset: false,
-        body: VideoView(
-          camera: preview,
-          ring: ring,
-          remaining: remaining,
-          recording: recording,
-          playButton: s is VideoReview,
-          banner: banner,
-          prompt: prompt,
-          checks: checks,
-          actions: actions,
-          showBack: s is! VideoRecording && s is! VideoUploading,
-          onBack: _back,
-          onStart: () => unawaited(_ctrl.record()),
-          onCancel: () => unawaited(_ctrl.cancel()),
-          onSubmit: () => unawaited(_ctrl.submit()),
-          onRetake: _ctrl.retake,
-          onTryAgain: () => unawaited(_ctrl.submit()),
+    final reopened = state is VideoChoosingLanguage && state.previous != null;
+    return PopScope(
+      canPop: !reopened,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _ctrl.dismissLanguage();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: VideoView(
+            camera: preview,
+            ring: ring,
+            remaining: remaining,
+            recording: recording,
+            playButton: s is VideoReview,
+            banner: banner,
+            prompt: prompt,
+            checks: checks,
+            actions: actions,
+            showBack: s is! VideoCountdown && s is! VideoRecording && s is! VideoUploading,
+            onBack: _back,
+            onStart: () => unawaited(_ctrl.record()),
+            onCancel: () => unawaited(_ctrl.cancel()),
+            onSubmit: () => unawaited(_ctrl.submit()),
+            onRetake: _ctrl.retake,
+            onTryAgain: () => unawaited(_ctrl.submit()),
+            script: script,
+            stepsSeconds: s is VideoReady ? s.challenge.duration.inSeconds : null,
+            language: language,
+            onChangeLanguage: canChange ? _ctrl.changeLanguage : null,
+            countdown: s is VideoCountdown ? s.left : null,
+            sheet: sheet,
+          ),
         ),
       ),
     );

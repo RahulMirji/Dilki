@@ -9,6 +9,7 @@ lives only in the test files; `lib/` never sees it.
 node tool/design/render_frames.mjs --only 01 01.1 02 03   # reference PNGs -> build/parity/expected
 flutter test test/parity                                   # fails when a frame is over the limit
 PARITY_ENFORCE=0 flutter test test/parity                  # record only (calibration)
+PARITY_REQUIRED=1 flutter test                             # also fails when a reference is missing
 ```
 
 Outputs, all under `build/parity/` (git-ignored):
@@ -19,7 +20,10 @@ Outputs, all under `build/parity/` (git-ignored):
 | `diff/<frame>.png` | Red: pixel over the tolerance. Gray: within it (the frame, faded). Light blue: masked |
 | `report.jsonl` | One line per run and frame: `differing_pct`, `mean_delta`, `p99_delta`, `compared` |
 
-A frame without a reference PNG is skipped, not passed. Run the renderer first.
+A frame without a reference PNG is skipped, not passed. Run the renderer first. On a clean
+checkout every parity test skips (`~512` in the counter) and `flutter test` still ends
+"All tests passed!"; run with `PARITY_REQUIRED=1` (a merge check, CI) to make a missing reference
+fail instead.
 
 ## The frozen threshold
 
@@ -43,18 +47,24 @@ with a comment at the call site that points here. The PR of the phase lists them
 
 | Frame | What differs | Why | Handling |
 |---|---|---|---|
-| 02 Country-Picker | Flags | The frame draws gray ISO plates; the app shows real flag artwork (`country_flags`) | The 8 flag boxes are masked |
-| 02 Country-Picker | A 9th row below Canada | The frame draws 8 sample rows; the app lists every country | `(0, 802, 390, 42)` masked |
+| 02, 00C phone field | No chevron after the dial code | Sign-in is India only (product decision, 30 Oct 2026): the country segment shows +91 and opens nothing. Its space stays, so the number keeps the frames' x | Within the limit |
+| 02 Country-Picker | Not built | Same decision: there is no country list | No test |
 | 01, 01.1, 02, 03 | Centered groups move 1 to 3 px sideways: language pill, inline messages, the 02 notice row, button label with arrow | The generator centers with an approximate width table (`tw()` in `_gen/lib.py`); Flutter centers the real glyphs | Within the limit |
 | 02 Blocked-Number | The message wraps after "contact" | The copy is 1.8 px wider than its 314 px box with real glyphs; the frame draws one line. The copy is a placeholder (PRD D8, `tasks.md` T-11) | Within the limit; recheck with the final copy |
 | 03 Resend-Sending | "Sending a new code…" row is centered | The frame puts it at a fixed x (140 / 156), off center | Within the limit |
 | 02 Keyboard-Open | Caret after the typed digits is a fraction of a px off | The frame places it with `tw()`; the app 2 px after the real glyphs | Within the limit |
+| 00 Badge-2-Digits, Badge-99-Plus | The badge is 2 to 3 px wider and its text 1 px to the right | The generator sizes the badge with `tw()`; the app with the real glyphs. The bar is translucent, so the tab content behind it (13 in the frame, the plain background in the test) shows through too | Limit 1.25 % |
 
 Deviations the goldens do not show (behavior, not pixels):
 
 - 01.1 Hindi-Selected: the frame keeps "English" in the pill behind the sheet. The app shows the
   name of the current language there.
 - 01 Low-Power: drawn like Ready. There is no animation asset yet, so both are static.
+- 06 Photo-Sheet and 06 Crop: not reached from 06 (product decision, 30 Oct 2026). The avatar opens the
+  app's own live camera (the 06A Camera frame, no gallery), the shutter closes it with the photo, the shot
+  is cut to its centered square without a screen or a button, and it is kept in memory only (no upload;
+  the backend takes none yet). The widgets and their frames stay for 40.1 and 26 (Crop) and the component
+  gallery.
 - Status bar and home indicator come from the OS, on Android with different insets.
 
 ## Rendering rules that keep frames in parity

@@ -18,14 +18,8 @@ import '../support/frame_harness.dart';
 
 Map<String, Object?> _json({String coverStatus = 'APPROVED', String? greeting = 'Hi there', bool cover = true}) => {
   'cover': {if (cover) 'url': 'https://x/cover.jpg', 'status': cover ? coverStatus : 'NONE'},
-  'intro_audio': {'url': 'https://x/a.m4a', 'duration_seconds': 12, 'status': 'APPROVED'},
   'greeting': greeting,
   'languages': ['Hindi', 'English'],
-  'rates': {
-    'voice': {'per_minute': 40, 'min': 30, 'max': 80},
-    'video': {'per_minute': 90, 'min': 60, 'max': 150},
-    'locked_until': null,
-  },
 };
 
 HostProfile _profile({String? greeting = 'Hi there'}) => HostProfile.fromJson(Json.of(_json(greeting: greeting)));
@@ -50,8 +44,7 @@ class _Repo implements HostProfileRepository {
     changes.add(change.toJson());
     await gate?.future;
     if (updateFailure != null) throw updateFailure!;
-    final greeting = change.greeting;
-    if (greeting != null) profile = profile.withGreeting(greeting);
+    profile = profile.withGreeting(change.greeting);
     return profile;
   }
 }
@@ -83,27 +76,17 @@ void main() {
     test('maps every part', () {
       final p = _profile();
       expect(p.cover.status, ProfileMediaStatus.approved);
-      expect(p.introAudio.durationSeconds, 12);
       expect(p.greeting, 'Hi there');
       expect(p.languages, ['Hindi', 'English']);
-      expect(p.rates.voice.perMinute, 40);
-      expect(p.rates.video.max, 150);
-      expect(p.rates.lockedUntil, isNull);
     });
 
-    test('an unknown status, a missing part or a rate outside its range is a ContractFailure', () {
+    test('an unknown status or a missing part is a ContractFailure', () {
       expect(() => HostProfile.fromJson(Json.of(_json(coverStatus: 'PENDING'))), throwsA(isA<ContractFailure>()));
-      expect(() => HostProfile.fromJson(Json.of(_json()..remove('rates'))), throwsA(isA<ContractFailure>()));
-      final bad = _json();
-      (bad['rates']! as Map<String, Object?>)['voice'] = {'per_minute': 10, 'min': 30, 'max': 80};
-      expect(() => HostProfile.fromJson(Json.of(bad)), throwsA(isA<ContractFailure>()));
+      expect(() => HostProfile.fromJson(Json.of(_json()..remove('cover'))), throwsA(isA<ContractFailure>()));
     });
 
-    test('a change only sends what changed', () {
+    test('a change sends only the greeting', () {
       expect(const HostProfileChange(greeting: 'Hey').toJson(), {'greeting': 'Hey'});
-      expect(const HostProfileChange(videoRate: 100).toJson(), {
-        'rates': {'video': 100},
-      });
     });
   });
 
@@ -116,11 +99,9 @@ void main() {
       expect(_loaded(c).greeting.length, 120);
       expect(_loaded(c).atLimit, isTrue);
       expect(_loaded(c).dirty, isTrue);
-      ctrl.setRate(video: false, perMinute: 500);
-      expect(_loaded(c).voiceRate, 80);
       ctrl.discard();
       expect(_loaded(c).dirty, isFalse);
-      expect(_loaded(c).voiceRate, 40);
+      expect(_loaded(c).greeting, 'Hi there');
     });
 
     test('the cap counts and cuts by characters, so an emoji at the limit is never split', () async {
@@ -146,7 +127,7 @@ void main() {
       expect(HostProfile.fromJson(Json.of(_json(greeting: '\u{1F600}' * 120))).greeting, isNotNull);
     });
 
-    test('save sends the changed fields, shows the toast and ignores a second tap', () async {
+    test('save sends the greeting, shows the toast and ignores a second tap', () async {
       final repo = _Repo(_profile())..gate = Completer<void>();
       final c = _container(repo);
       await pumpEventQueue();
@@ -163,17 +144,15 @@ void main() {
       expect(_loaded(c).dirty, isFalse);
     });
 
-    test('RATE_LOCKED and other failures keep the edits with the right flag', () async {
-      final repo = _Repo(_profile())..updateFailure = const ApiFailure(status: 409, code: 'RATE_LOCKED');
+    test('a failed save keeps the edits and shows the error', () async {
+      final repo = _Repo(_profile())..updateFailure = const NetworkFailure();
       final c = _container(repo);
       await pumpEventQueue();
-      final ctrl = c.read(hostProfileControllerProvider.notifier)..setRate(video: true, perMinute: 120);
-      expect(await ctrl.save(), isFalse);
-      expect(_loaded(c).rateLockedError, isTrue);
-      expect(_loaded(c).videoRate, 120);
-      repo.updateFailure = const NetworkFailure();
+      final ctrl = c.read(hostProfileControllerProvider.notifier)..editGreeting('Hello!');
       expect(await ctrl.save(), isFalse);
       expect(_loaded(c).saveFailed, isTrue);
+      expect(_loaded(c).saving, isFalse);
+      expect(_loaded(c).greeting, 'Hello!');
       expect(_loaded(c).dirty, isTrue);
     });
 
@@ -234,10 +213,10 @@ void main() {
       await t.enterText(find.byType(EditableText), 'A new hello');
       await t.pump();
 
-      await t.tap(find.text('Calls'));
+      await t.tap(find.text('Leaderboard'));
       await t.pumpAndSettle();
       expect(find.text('Save your changes?'), findsOneWidget, reason: 'unsaved edits must not be dropped silently');
-      expect(find.text('screen 25'), findsNothing);
+      expect(find.text('screen 69'), findsNothing);
 
       // Save: the edits are sent, then the tab opens.
       await t.tap(find.widgetWithText(GestureDetector, 'Save').last);
@@ -245,16 +224,16 @@ void main() {
       expect(repo.changes, [
         {'greeting': 'A new hello'},
       ]);
-      expect(find.text('screen 25'), findsOneWidget);
+      expect(find.text('screen 69'), findsOneWidget);
     });
 
     testWidgets('Discard goes without saving; a clean profile never asks', (t) async {
       final repo = _Repo(HostProfile.fromJson(Json.of(_json(cover: false))));
       await pumpScreen(t, repo);
-      await t.tap(find.text('Calls'));
+      await t.tap(find.text('Leaderboard'));
       await t.pumpAndSettle();
       expect(find.text('Save your changes?'), findsNothing);
-      expect(find.text('screen 25'), findsOneWidget);
+      expect(find.text('screen 69'), findsOneWidget);
     });
 
     testWidgets('Switch to User view with edits asks too, and Discard drops them', (t) async {

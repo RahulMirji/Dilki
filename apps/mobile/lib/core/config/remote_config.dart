@@ -8,8 +8,6 @@ class RemoteConfig {
     required this.maintenance,
     required this.features,
     required this.otpLength,
-    this.defaultCountry,
-    this.priorityCountries = const [],
     this.links = const {},
     this.softUpdate,
     this.regionAvailable,
@@ -19,7 +17,6 @@ class RemoteConfig {
   factory RemoteConfig.fromJson(Object? body) {
     final j = Json.of(body);
     final m = j.obj('maintenance');
-    final phone = j.objOrNull('phone');
     final links = j.objOrNull('links');
     final soft = j.objOrNull('soft_update');
     final retryAfter = m.raw['retry_after'] == null ? null : Duration(seconds: m.integer('retry_after'));
@@ -37,10 +34,6 @@ class RemoteConfig {
       ),
       features: j.boolMap('features'),
       otpLength: j.obj('otp').integer('length'),
-      defaultCountry: phone?.strOrNull('default_country'),
-      priorityCountries: phone == null || phone.raw['priority_countries'] == null
-          ? const []
-          : phone.strings('priority_countries'),
       links: {
         if (links != null)
           for (final MapEntry(:key, :value) in links.raw.entries)
@@ -76,12 +69,6 @@ class RemoteConfig {
   final Maintenance maintenance;
   final Map<String, bool> features;
   final int otpLength;
-
-  /// ISO country to preselect when the device reports none.
-  final String? defaultCountry;
-
-  /// Countries listed first in the country picker, in this order.
-  final List<String> priorityCountries;
 }
 
 class Maintenance {

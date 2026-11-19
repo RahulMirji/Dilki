@@ -54,8 +54,7 @@ Widget _video({
         onChat: _noop,
         onFlip: _noop,
         onAddDiamonds: _noop,
-        onSwitchAudio: _noop,
-        onKeepVideo: _noop,
+        onDismissWeak: _noop,
       ),
       ...over,
     ],
@@ -276,7 +275,15 @@ void main() {
         t,
         '22_Low-Balance_Success-Toast',
         _video(
-          over: const [Positioned(left: 24, right: 24, top: 660, child: FrnduToast(message: '+50 diamonds added'))],
+          // The floating toast keeps its distance from the bottom (top 660, 48 high, on the 844 frame).
+          over: const [
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: 844 - 660 - 48,
+              child: FrnduToast(message: '+50 diamonds added'),
+            ),
+          ],
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
@@ -57,9 +59,10 @@ class DashboardView extends StatelessWidget {
   final VoidCallback onProfile;
   final ScrollController? scrollController;
 
-  /// Content top (under the header) and the space kept free under it for the host bar.
+  /// Content top (under the header). The content runs under the floating host bar to the
+  /// bottom edge; the scroll padding lets the last card clear the bar.
   static const contentTop = 103.0;
-  static const contentBottomInset = 122.0;
+  static const contentBottomInset = 0.0;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +140,7 @@ class _LoadedBody extends StatelessWidget {
     return SingleChildScrollView(
       controller: view.scrollController,
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32 + 122),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -154,19 +157,28 @@ class _LoadedBody extends StatelessWidget {
             child: Semantics(header: true, child: LineText(l.dashToday, style: AppText.label, baseline: 15)),
           ),
           const SizedBox(height: 12),
+          // Two stat cards per row share the width (165 each on the 390 frame).
           Row(
             children: [
-              _StatCard(value: number.format(s.stats.diamonds), label: l.dashDiamondsEarned, diamond: true),
+              Expanded(
+                child: _StatCard(value: number.format(s.stats.diamonds), label: l.dashDiamondsEarned, diamond: true),
+              ),
               const SizedBox(width: 12),
-              _StatCard(value: number.format(s.stats.callsCompleted), label: l.dashCallsCompleted),
+              Expanded(
+                child: _StatCard(value: number.format(s.stats.callsCompleted), label: l.dashCallsCompleted),
+              ),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              _StatCard(value: hostDuration(l, s.stats.talkSeconds), label: l.dashTalkTime),
+              Expanded(
+                child: _StatCard(value: hostDuration(l, s.stats.talkSeconds), label: l.dashTalkTime),
+              ),
               const SizedBox(width: 12),
-              _StatCard(value: number.format(s.stats.missedCalls), label: l.dashMissedCalls),
+              Expanded(
+                child: _StatCard(value: number.format(s.stats.missedCalls), label: l.dashMissedCalls),
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -190,13 +202,20 @@ class _LoadedBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
+          // The three quick links share the width (106 each on the 390 frame).
           Row(
             children: [
-              _QuickLink(glyph: LucideGlyph.phone, label: l.dashLinkCallHistory, onTap: view.onHistory),
+              Expanded(
+                child: _QuickLink(glyph: LucideGlyph.phone, label: l.dashLinkCallHistory, onTap: view.onHistory),
+              ),
               const SizedBox(width: 12),
-              _QuickLink(glyph: LucideGlyph.wallet, label: l.dashLinkEarnings, onTap: view.onEarnings),
+              Expanded(
+                child: _QuickLink(glyph: LucideGlyph.wallet, label: l.dashLinkEarnings, onTap: view.onEarnings),
+              ),
               const SizedBox(width: 12),
-              _QuickLink(glyph: LucideGlyph.user, label: l.dashLinkProfile, onTap: view.onProfile),
+              Expanded(
+                child: _QuickLink(glyph: LucideGlyph.user, label: l.dashLinkProfile, onTap: view.onProfile),
+              ),
             ],
           ),
         ],
@@ -331,7 +350,6 @@ class _StatCard extends StatelessWidget {
       child: Glass(
         radius: 20,
         child: SizedBox(
-          width: 165,
           height: 88,
           child: Stack(
             children: [
@@ -362,61 +380,190 @@ class _HealthCard extends StatelessWidget {
   /// Glyph, label, ok, text when ok, text when not.
   final List<(LucideGlyph, String, bool, String, String)> items;
 
+  static const height = 128.0;
+
+  static const _title = FStyle(size: 16, weight: FontWeight.w700, lineHeight: 22);
+  static const _small = FStyle(size: 12, weight: FontWeight.w600, lineHeight: 16);
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final allOk = items.every((i) => i.$3);
     return Glass(
       radius: 20,
       child: SizedBox(
-        height: 132,
+        height: height,
         child: Stack(
           children: [
             Positioned(
               left: 16,
+              right: 150,
+              top: 0,
+              child: Semantics(header: true, child: LineText(l.dashHealthTitle, style: _title, baseline: 34)),
+            ),
+            Positioned(
+              left: 16,
               right: 16,
               top: 0,
-              child: Semantics(header: true, child: LineText(l.dashHealthTitle, style: AppText.label, baseline: 31)),
+              child: LineText(
+                allOk ? l.dashHealthSubtitle : l.dashHealthSubtitleIssue,
+                style: AppText.caption,
+                baseline: 54,
+              ),
             ),
-            for (final (i, (glyph, label, ok, good, bad)) in items.indexed)
-              Positioned(
-                left: 16.0 + i * 106,
-                top: 0,
-                width: 100,
-                height: 132,
-                child: MergeSemantics(
-                  child: Stack(
+            // The summary pill, top right: a status dot and the summary.
+            Positioned(
+              right: 16,
+              top: 16,
+              height: 28,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: allOk ? AppColors.successTint : AppColors.warningTint,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Positioned(left: 0, top: 32, child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        child: LineText(label, style: AppText.caption, baseline: 89),
-                      ),
-                      Positioned(
-                        left: 0,
-                        top: 84,
-                        child: LucideIcon(
-                          ok ? LucideGlyph.checkCircle : LucideGlyph.alertCircle,
-                          size: 16,
-                          color: ok ? AppColors.success : AppColors.warning,
-                        ),
-                      ),
-                      Positioned(
-                        left: 22,
-                        right: 0,
-                        top: 0,
-                        child: LineText(ok ? good : bad, style: AppText.label, baseline: 113),
+                      _Dot(ok: allOk, size: 8),
+                      const SizedBox(width: 6),
+                      FText(
+                        allOk ? l.dashHealthAllReady : l.dashHealthAttention,
+                        style: _small,
+                        color: allOk ? AppColors.success : AppColors.warning,
+                        maxLines: 1,
                       ),
                     ],
                   ),
                 ),
               ),
+            ),
+            // The three items keep their own width and share the rest equally around two
+            // hairlines; when a translation is too long for that, each gets a third.
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 76,
+              height: _HealthItem.tile,
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final natural = [
+                    for (final (_, label, ok, good, bad) in items) _HealthItem.widthFor(label, ok ? good : bad),
+                  ];
+                  final fits = natural.fold(0.0, (a, w) => a + w) + 2 <= c.maxWidth;
+                  final cap = (c.maxWidth - 2) / 3;
+                  return Row(
+                    children: [
+                      for (final (i, (glyph, label, ok, good, bad)) in items.indexed) ...[
+                        if (i > 0) ...[
+                          const Spacer(),
+                          const SizedBox(
+                            width: 1,
+                            height: _HealthItem.tile + 8,
+                            child: ColoredBox(color: AppColors.border),
+                          ),
+                          const Spacer(),
+                        ],
+                        SizedBox(
+                          width: fits ? natural[i] : cap,
+                          child: _HealthItem(glyph: glyph, label: label, ok: ok, status: ok ? good : bad),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+/// One check: a soft 30 px tile with the Slate glyph, the name, and a status dot with the status.
+class _HealthItem extends StatelessWidget {
+  const _HealthItem({required this.glyph, required this.label, required this.ok, required this.status});
+
+  final LucideGlyph glyph;
+  final String label;
+  final bool ok;
+  final String status;
+
+  static const tile = 30.0;
+
+  /// The tile, its 6 px gap, and the wider of the name and the dot with the status.
+  static double widthFor(String label, String status) {
+    double measure(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: _HealthCard._small.textStyle()),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return (tile + 6 + math.max(measure(label), 11 + measure(status))).ceilToDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(
+          dimension: tile,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.navy.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(child: LucideIcon(glyph, size: 16, color: AppColors.slate)),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: SizedBox(
+            height: tile,
+            child: Stack(
+              children: [
+                LineText(label, style: _HealthCard._small, baseline: 12),
+                Padding(
+                  padding: const EdgeInsets.only(left: 11),
+                  child: LineText(
+                    status,
+                    style: _HealthCard._small,
+                    baseline: 27,
+                    color: ok ? AppColors.success : AppColors.warning,
+                  ),
+                ),
+                Positioned(left: 0, top: 20, child: _Dot(ok: ok, size: 6)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A Success dot, or a Warning one when the check fails.
+class _Dot extends StatelessWidget {
+  const _Dot({required this.ok, required this.size});
+
+  final bool ok;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: ok ? AppColors.success : AppColors.warning, shape: BoxShape.circle),
+    ),
+  );
 }
 
 class _QuickLink extends StatelessWidget {
@@ -446,11 +593,16 @@ class _QuickLink extends StatelessWidget {
       child: Glass(
         radius: 20,
         child: SizedBox(
-          width: 106,
           height: 88,
           child: Stack(
             children: [
-              Positioned(left: 41, top: 18, child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
+              // The icon is centred over the label (x 41 of the 106 px link on the frame).
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 18,
+                child: Center(child: LucideIcon(glyph, size: 24, color: AppColors.blue)),
+              ),
               Positioned(
                 left: 4,
                 right: 4,
@@ -470,16 +622,17 @@ class _LoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget statCard() => const Glass(
-      radius: 20,
-      child: SizedBox(
-        width: 165,
-        height: 88,
-        child: Stack(
-          children: [
-            Positioned(left: 16, top: 18, child: Skeleton(width: 70, height: 24)),
-            Positioned(left: 16, top: 56, child: Skeleton(width: 100, height: 12)),
-          ],
+    Widget statCard() => const Expanded(
+      child: Glass(
+        radius: 20,
+        child: SizedBox(
+          height: 88,
+          child: Stack(
+            children: [
+              Positioned(left: 16, top: 18, child: Skeleton(width: 70, height: 24)),
+              Positioned(left: 16, top: 56, child: Skeleton(width: 100, height: 12)),
+            ],
+          ),
         ),
       ),
     );
@@ -497,7 +650,7 @@ class _LoadingBody extends StatelessWidget {
                 children: [
                   Positioned(left: 16, top: 20, child: Skeleton(width: 150, height: 22)),
                   Positioned(left: 16, top: 54, child: Skeleton(width: 190, height: 14)),
-                  Positioned(left: 262, top: 26, child: Skeleton(width: 64, height: 36, radius: 18)),
+                  Positioned(right: 16, top: 26, child: Skeleton(width: 64, height: 36, radius: 18)),
                 ],
               ),
             ),
@@ -512,7 +665,7 @@ class _LoadingBody extends StatelessWidget {
                   for (var i = 0; i < 3; i++) ...[
                     Positioned(left: 16, top: 16.0 + i * 56, child: const Skeleton(width: 24, height: 24)),
                     Positioned(left: 52, top: 21.0 + i * 56, child: const Skeleton(width: 120, height: 14)),
-                    Positioned(left: 274, top: 12.0 + i * 56, child: const Skeleton(width: 52, height: 32, radius: 16)),
+                    Positioned(right: 16, top: 12.0 + i * 56, child: const Skeleton(width: 52, height: 32, radius: 16)),
                   ],
                 ],
               ),

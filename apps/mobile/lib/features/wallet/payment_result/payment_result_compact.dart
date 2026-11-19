@@ -67,8 +67,8 @@ class PaymentResultCompact extends StatelessWidget {
       _ => onPrimaryAction,
     };
 
+    // The sheet takes the screen's width; its rows are placed from both edges.
     return SizedBox(
-      width: 390,
       height: 300,
       child: FrnduSheet(
         handle: true,

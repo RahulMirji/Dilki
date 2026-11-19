@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/features/host_ops/profile/data/host_media_uploads.dart';
 import 'package:frndu_mobile/features/host_ops/profile/data/host_profile_repository.dart';
@@ -24,12 +25,9 @@ class HostProfileLoaded extends HostProfileState {
   const HostProfileLoaded({
     required this.saved,
     required this.greeting,
-    required this.voiceRate,
-    required this.videoRate,
     this.saving = false,
     this.saveFailed = false,
     this.toast = false,
-    this.rateLockedError = false,
   });
 
   /// The profile the server last answered with. Dirty tracking compares against it.
@@ -38,10 +36,6 @@ class HostProfileLoaded extends HostProfileState {
   /// The greeting as typed. Never longer than [HostProfileRepository.greetingMax].
   final String greeting;
 
-  /// The rates as the host set them, in diamonds per minute, within the server's min and max.
-  final int voiceRate;
-  final int videoRate;
-
   final bool saving;
 
   /// The last save did not reach the server. The edits stay on screen for a retry.
@@ -49,9 +43,6 @@ class HostProfileLoaded extends HostProfileState {
 
   /// The "Saved" toast is on screen.
   final bool toast;
-
-  /// The server refused a rate change with RATE_LOCKED.
-  final bool rateLockedError;
 
   bool get atLimit => greeting.characters.length >= HostProfileRepository.greetingMax;
 
@@ -64,42 +55,39 @@ class HostProfileLoaded extends HostProfileState {
     final text => text,
   };
 
-  bool get voiceDirty => voiceRate != saved.rates.voice.perMinute;
+  bool get dirty => greetingDirty;
 
-  bool get videoDirty => videoRate != saved.rates.video.perMinute;
-
-  bool get dirty => greetingDirty || voiceDirty || videoDirty;
-
-  /// Rates are locked until this time, or null when the host can change them now.
-  DateTime? get lockedUntil => saved.rates.lockedUntil;
-
-  HostProfileLoaded copyWith({
-    HostProfile? saved,
-    String? greeting,
-    int? voiceRate,
-    int? videoRate,
-    bool? saving,
-    bool? saveFailed,
-    bool? toast,
-    bool? rateLockedError,
-  }) => HostProfileLoaded(
-    saved: saved ?? this.saved,
-    greeting: greeting ?? this.greeting,
-    voiceRate: voiceRate ?? this.voiceRate,
-    videoRate: videoRate ?? this.videoRate,
-    saving: saving ?? this.saving,
-    saveFailed: saveFailed ?? this.saveFailed,
-    toast: toast ?? this.toast,
-    rateLockedError: rateLockedError ?? this.rateLockedError,
-  );
+  HostProfileLoaded copyWith({HostProfile? saved, String? greeting, bool? saving, bool? saveFailed, bool? toast}) =>
+      HostProfileLoaded(
+        saved: saved ?? this.saved,
+        greeting: greeting ?? this.greeting,
+        saving: saving ?? this.saving,
+        saveFailed: saveFailed ?? this.saveFailed,
+        toast: toast ?? this.toast,
+      );
 }
 
-/// 26 Host Profile & Rates: greeting, rates, and the save that sends the changes.
+/// 26 Host Profile: the greeting, and the save that sends it.
 class HostProfileController extends Notifier<HostProfileState> {
   @override
   HostProfileState build() {
+    // The language names come in the app language: reload them on a switch.
+    ref.listen(localeControllerProvider, (_, _) => unawaited(_reloadLanguages()));
     unawaited(Future.microtask(load));
     return const HostProfileLoading();
+  }
+
+  /// Takes the server's profile again but keeps a greeting the host is still editing.
+  Future<void> _reloadLanguages() async {
+    if (state is! HostProfileLoaded) return load();
+    try {
+      final profile = await _repo.load();
+      final s = state;
+      if (!ref.mounted || s is! HostProfileLoaded) return;
+      state = s.dirty || s.saving ? s.copyWith(saved: profile.withGreeting(s.saved.greeting)) : _loaded(profile);
+    } on AppFailure {
+      // The names stay as they were; the next visit loads them again.
+    }
   }
 
   HostProfileRepository get _repo => ref.read(hostProfileRepositoryProvider);
@@ -116,13 +104,9 @@ class HostProfileController extends Notifier<HostProfileState> {
     }
   }
 
-  /// Keeps what the host typed and changed; a fresh copy of the server state replaces the saved one.
-  static HostProfileLoaded _loaded(HostProfile profile) => HostProfileLoaded(
-    saved: profile,
-    greeting: HostProfileLoaded.greetingOf(profile),
-    voiceRate: profile.rates.voice.perMinute,
-    videoRate: profile.rates.video.perMinute,
-  );
+  /// A fresh copy of the server state, with the greeting box set to the saved greeting.
+  static HostProfileLoaded _loaded(HostProfile profile) =>
+      HostProfileLoaded(saved: profile, greeting: HostProfileLoaded.greetingOf(profile));
 
   void editGreeting(String value) {
     final s = state;
@@ -132,18 +116,7 @@ class HostProfileController extends Notifier<HostProfileState> {
     final capped = value.characters.length > HostProfileRepository.greetingMax
         ? value.characters.take(HostProfileRepository.greetingMax).toString()
         : value;
-    state = s.copyWith(greeting: capped, saveFailed: false, toast: false, rateLockedError: false);
-  }
-
-  /// Moves the rate of one call type. The value is clamped to the min and max the server gave.
-  void setRate({required bool video, required int perMinute}) {
-    final s = state;
-    if (s is! HostProfileLoaded || s.saving) return;
-    final range = video ? s.saved.rates.video : s.saved.rates.voice;
-    final clamped = perMinute < range.min ? range.min : (perMinute > range.max ? range.max : perMinute);
-    state = video
-        ? s.copyWith(videoRate: clamped, saveFailed: false, toast: false, rateLockedError: false)
-        : s.copyWith(voiceRate: clamped, saveFailed: false, toast: false, rateLockedError: false);
+    state = s.copyWith(greeting: capped, saveFailed: false, toast: false);
   }
 
   /// Throws away the edits and goes back to the saved values.
@@ -158,33 +131,21 @@ class HostProfileController extends Notifier<HostProfileState> {
     if (s is HostProfileLoaded && s.toast) state = s.copyWith(toast: false);
   }
 
-  /// Sends the changed fields. Answers true when the server has them.
+  /// Sends the greeting. Answers true when the server has it.
   Future<bool> save() async {
     final s = state;
     if (s is! HostProfileLoaded || s.saving || !s.dirty) return false;
-    final change = HostProfileChange(
-      greeting: s.greetingDirty ? s.greeting : null,
-      voiceRate: s.voiceDirty ? s.voiceRate : null,
-      videoRate: s.videoDirty ? s.videoRate : null,
-    );
-    state = s.copyWith(saving: true, saveFailed: false, toast: false, rateLockedError: false);
+    state = s.copyWith(saving: true, saveFailed: false, toast: false);
     HostProfile? next;
-    var locked = false;
     try {
-      next = await _repo.update(change);
-    } on ApiFailure catch (e) {
-      locked = e.code == 'RATE_LOCKED';
+      next = await _repo.update(HostProfileChange(greeting: s.greeting));
     } on AppFailure {
       next = null;
     } finally {
       if (ref.mounted) {
         final now = state;
         if (now is HostProfileLoaded) {
-          if (next != null) {
-            state = _loaded(next).copyWith(toast: true);
-          } else {
-            state = now.copyWith(saving: false, saveFailed: !locked, rateLockedError: locked);
-          }
+          state = next != null ? _loaded(next).copyWith(toast: true) : now.copyWith(saving: false, saveFailed: true);
         }
       }
     }

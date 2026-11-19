@@ -6,15 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/routing/routes.dart';
 import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/phone/country_sheet.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_controller.dart';
 import 'package:frndu_mobile/features/auth/phone/phone_view.dart';
+import 'package:frndu_mobile/features/auth/phone/sign_in_country.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart';
 import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:go_router/go_router.dart';
 
-/// 02 Phone Input.
+/// 02 Phone Input. India only: the country segment shows +91 and opens nothing.
 class PhoneScreen extends ConsumerStatefulWidget {
   const PhoneScreen({super.key});
 
@@ -62,23 +62,6 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     }
   }
 
-  Future<void> _pickCountry() async {
-    final s = ref.read(phoneControllerProvider);
-    final priority = ref.read(remoteConfigProvider).value?.priorityCountries ?? const <String>[];
-    final picked = await showCountrySheet(context, selected: s.country, priority: priority);
-    if (picked == null || !mounted) return;
-    _ctrl.selectCountry(picked);
-    final formatted = NationalNumberFormatter(picked.isoCode).formatEditUpdate(
-      TextEditingValue.empty,
-      TextEditingValue(
-        text: _text.text,
-        selection: TextSelection.collapsed(offset: _text.text.length),
-      ),
-    );
-    _text.value = formatted;
-    _ctrl.edit(NationalNumberFormatter.digitsOf(formatted.text));
-  }
-
   Future<void> _send() async {
     _focus.unfocus();
     final args = await _ctrl.send(online: ref.read(onlineProvider).value ?? true);
@@ -105,7 +88,6 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
       if (_focus.hasFocus) scrollTargetToTop(_scroll, _fieldKey, gap: 48);
     });
 
-    final country = s.country;
     final button = s.sending
         ? ButtonUi.loading
         : _ctrl.canSend(online: online)
@@ -117,19 +99,18 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         body: PhoneView(
-          isoCode: country?.iso,
-          dialCode: country?.dialCode,
+          isoCode: SignInCountry.iso,
+          dialCode: SignInCountry.dialCode,
           controller: _text,
           focusNode: _focus,
           fieldKey: _fieldKey,
           scrollController: _scroll,
-          inputFormatters: [if (country != null) NationalNumberFormatter(country.isoCode)],
+          inputFormatters: [NationalNumberFormatter(SignInCountry.isoCode)],
           message: _message(l, s),
           fieldError: s.showInvalid,
           offline: !online,
           button: button,
           onBack: () => context.pop(),
-          onCountryTap: _pickCountry,
           onChanged: (v) => _ctrl.edit(NationalNumberFormatter.digitsOf(v)),
           onSend: _send,
           onTerms: () => context.push(AppRoutes.screen('68', reason: 'Default')),

@@ -38,13 +38,14 @@ List<HostSummary> sampleResults() => const [
 
 HostProfile sampleProfile({
   bool longBio = false,
-  bool reviews = true,
   bool photos = true,
   bool favorite = false,
   bool video = true,
   bool chat = true,
   HostStatus status = HostStatus.online,
   int balance = 1250,
+  String followers = '1.2K',
+  String? state = 'Karnataka',
 }) => HostProfile(
   id: 'h1',
   name: 'Priya',
@@ -58,29 +59,13 @@ HostProfile sampleProfile({
   introUrl: 'intro.mp4',
   bio: _bio,
   rating: 4.8,
-  reviewCount: reviews ? 120 : 0,
+  reviewCount: 120,
   talkHours: 320,
   voiceRate: 40,
   videoRate: video ? 80 : null,
   chatEnabled: chat,
   favorite: favorite,
-  ratingCounts: reviews ? const [106, 26, 7, 2, 2] : const [0, 0, 0, 0, 0],
-  reviews: reviews
-      ? [
-          HostReview(
-            author: 'Rohan',
-            rating: 5,
-            text: 'So easy to talk to. Made my evening better.',
-            createdAt: sampleNow.subtract(const Duration(days: 2)),
-          ),
-          HostReview(
-            author: 'Vikram',
-            rating: 4,
-            text: 'Friendly and polite. Good Hindi and English. Would call again for sure.',
-            createdAt: sampleNow.subtract(const Duration(days: 7)),
-          ),
-        ]
-      : const [],
-  reviewsCursor: reviews ? 'page2' : null,
   balance: balance,
+  followers: followers,
+  state: state,
 );

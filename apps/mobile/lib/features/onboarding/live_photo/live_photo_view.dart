@@ -42,6 +42,26 @@ class LivePhotoView extends StatelessWidget {
     required this.onTryAgain,
   });
 
+  /// The camera step alone, for the avatar camera of 06: the camera heading, the viewfinder with
+  /// the [preview], and the shutter. Nothing else of 06A shows.
+  const LivePhotoView.camera({
+    super.key,
+    required this.preview,
+    required this.shutterEnabled,
+    required this.onBack,
+    required this.onShutter,
+  }) : step = LivePhotoStep.camera,
+       introPhoto = null,
+       photo = null,
+       face = FacePresence.unknown,
+       progress = 0,
+       skipping = false,
+       onTakeLivePhoto = _noop,
+       onSkip = _noop,
+       onUsePhoto = _noop,
+       onRetake = _noop,
+       onTryAgain = _noop;
+
   final LivePhotoStep step;
 
   /// The example photo in the Intro circle; null leaves the circle empty.
@@ -78,7 +98,7 @@ class LivePhotoView extends StatelessWidget {
           final cx = c.maxWidth / 2;
           return Stack(
             children: [
-              if (step == LivePhotoStep.intro) ..._intro(l, padding.top, cx) else ..._camera(l, padding, cx),
+              if (step == LivePhotoStep.intro) ..._intro(l, padding, cx) else ..._camera(l, padding, cx),
               Positioned(
                 left: 0,
                 right: 0,
@@ -96,60 +116,88 @@ class LivePhotoView extends StatelessWidget {
     );
   }
 
-  List<Widget> _intro(AppLocalizations l, double top, double cx) {
+  /// The intro hangs from the top bar and scrolls (on short screens) under it, running to the
+  /// bottom of the screen behind its two buttons and ending 24 px above them.
+  List<Widget> _intro(AppLocalizations l, EdgeInsets padding, double cx) {
     final example = introPhoto;
+    // Frame y of the content under the top bar (status bar 47 + bar 56 = 103 on the frame).
+    const y0 = FrnduTopBar.height;
+    const actionsHeight = 56 + ActionArea.gap + 56;
     return [
       Positioned(
-        left: cx - 110,
-        top: top + 93,
-        width: 220,
-        height: 220,
-        child: const CustomPaint(painter: _HaloPainter()),
-      ),
-      Positioned(left: cx - 80, top: top + 123, width: 160, height: 160, child: const Glass(radius: 80)),
-      Positioned(
-        left: cx - 68,
-        top: top + 135,
-        width: 136,
-        height: 136,
-        child: ClipOval(
-          child: ColoredBox(color: AppColors.blueTint, child: example == null ? null : _Photo(example)),
-        ),
-      ),
-      Positioned(left: cx + 45, top: top + 237, child: const _CameraBadge()),
-      Positioned(
-        left: cx - 77,
-        top: top + 121,
-        child: const Sparks(color: AppColors.blue),
-      ),
-      Positioned(
-        left: cx + 85,
-        top: top + 113,
-        child: const Sparks(color: AppColors.coral, flip: true),
-      ),
-      Positioned(
-        left: 24,
-        right: 24,
-        top: top + 333,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: FText(l.livePhotoIntroTitle, style: AppText.h2, align: TextAlign.center),
+        left: 0,
+        right: 0,
+        top: padding.top + y0,
+        bottom: 0,
+        child: ClipRect(
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.only(bottom: 24 + actionsHeight + ActionArea.bottomGap + padding.bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: 333 - y0,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: cx - 110,
+                        top: 93 - y0,
+                        width: 220,
+                        height: 220,
+                        child: const CustomPaint(painter: _HaloPainter()),
+                      ),
+                      Positioned(left: cx - 80, top: 123 - y0, width: 160, height: 160, child: const Glass(radius: 80)),
+                      Positioned(
+                        left: cx - 68,
+                        top: 135 - y0,
+                        width: 136,
+                        height: 136,
+                        child: ClipOval(
+                          child: ColoredBox(color: AppColors.blueTint, child: example == null ? null : _Photo(example)),
+                        ),
+                      ),
+                      Positioned(left: cx + 45, top: 237 - y0, child: const _CameraBadge()),
+                      Positioned(
+                        left: cx - 77,
+                        top: 121 - y0,
+                        child: const Sparks(color: AppColors.blue),
+                      ),
+                      Positioned(
+                        left: cx + 85,
+                        top: 113 - y0,
+                        child: const Sparks(color: AppColors.coral, flip: true),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: FText(l.livePhotoIntroTitle, style: AppText.h2, align: TextAlign.center),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          child: FText(l.livePhotoIntroBody, style: AppText.body, align: TextAlign.center),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      _Tip(glyph: LucideGlyph.scanFace, text: l.livePhotoTipLight),
+                      const SizedBox(height: 8),
+                      _Tip(glyph: LucideGlyph.eyeOff, text: l.livePhotoTipNoFilters),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: FText(l.livePhotoIntroBody, style: AppText.body, align: TextAlign.center),
-              ),
-            ),
-            const SizedBox(height: 24),
-            _Tip(glyph: LucideGlyph.scanFace, text: l.livePhotoTipLight),
-            const SizedBox(height: 8),
-            _Tip(glyph: LucideGlyph.eyeOff, text: l.livePhotoTipNoFilters),
-          ],
+          ),
         ),
       ),
       Positioned(
@@ -255,6 +303,8 @@ class LivePhotoView extends StatelessWidget {
     ];
   }
 }
+
+void _noop() {}
 
 /// A photo covering its circle (`preserveAspectRatio="xMidYMid slice"`).
 class _Photo extends StatelessWidget {

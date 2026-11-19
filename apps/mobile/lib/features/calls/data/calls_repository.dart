@@ -22,8 +22,8 @@ abstract class CallsRepository {
   Future<CallSession> get(String id);
 
   /// `POST /calls/{id}/accept`: the callee picks up (18). Answers with the call in `CONNECTING`
-  /// or `ACTIVE`. [kind] [CallKind.voice] answers a video call with audio only (18 Audio Only).
-  Future<CallSession> accept(String id, {CallKind? kind});
+  /// or `ACTIVE`, in the call's own kind (a video call is never answered as voice).
+  Future<CallSession> accept(String id);
 
   /// `POST /calls/{id}/decline`: the callee declines (18). [reason] is `DECLINED` by default,
   /// `NO_ANSWER` when 18's countdown ran out.
@@ -37,6 +37,23 @@ abstract class CallsRepository {
 
   /// `POST /calls/{id}/rating`: rate the call counterpart (23 Call Ended).
   Future<void> rate(String id, CallRating rating);
+
+  /// `POST /calls/{id}/upgrade-video`: the caller of a voice call asks the host to switch to
+  /// video (20 Request Video). Answers with the request, normally `PENDING` (20.1).
+  /// [ApiFailure.code]: `CALL_INSUFFICIENT_BALANCE` (under a minute of video),
+  /// `CALL_UPGRADE_COOLDOWN` (with `retryAfter`), `CALL_UPGRADE_LIMIT`, `CALL_NOT_VOICE`.
+  Future<VideoUpgrade> requestVideo(String id);
+
+  /// `POST /calls/{id}/upgrade-video/cancel`: the caller withdraws the request (20.1 Cancel).
+  Future<void> cancelVideoRequest(String id);
+
+  /// `POST /calls/{id}/upgrade-video/accept`: the host switches to video (18.1 Accept).
+  /// Answers with the call, now in video.
+  Future<CallSession> acceptVideoRequest(String id);
+
+  /// `POST /calls/{id}/upgrade-video/decline`: the host stays on voice (18.1 Decline). [timedOut]
+  /// says 18.1's countdown ran out (`TIMEOUT`) rather than a tap (`DECLINED`).
+  Future<void> declineVideoRequest(String id, {bool timedOut = false});
 }
 
 /// The realtime call events (`call.incoming`, `call.accepted`, `call.ended`,
@@ -111,8 +128,8 @@ class CallsRemote implements CallsRepository {
   });
 
   @override
-  Future<CallSession> accept(String id, {CallKind? kind}) => _call(() async {
-    final res = await _dio.post<Object?>(_path(id, 'accept'), data: {if (kind != null) 'mode': kind.wire});
+  Future<CallSession> accept(String id) => _call(() async {
+    final res = await _dio.post<Object?>(_path(id, 'accept'));
     return _session(res.data);
   });
 
@@ -136,6 +153,32 @@ class CallsRemote implements CallsRepository {
   @override
   Future<void> rate(String id, CallRating rating) => _call(() async {
     await _dio.post<Object?>(_path(id, 'rating'), data: rating.toJson());
+  });
+
+  @override
+  Future<VideoUpgrade> requestVideo(String id) => _call(() async {
+    final res = await _dio.post<Object?>(
+      _path(id, 'upgrade-video'),
+      // A retried POST must not count as a second request (the server allows 3 per call).
+      options: Options(headers: {'Idempotency-Key': _key()}),
+    );
+    return VideoUpgrade.fromJson(Json.of(res.data).obj('upgrade'));
+  });
+
+  @override
+  Future<void> cancelVideoRequest(String id) => _call(() async {
+    await _dio.post<Object?>(_path(id, 'upgrade-video/cancel'));
+  });
+
+  @override
+  Future<CallSession> acceptVideoRequest(String id) => _call(() async {
+    final res = await _dio.post<Object?>(_path(id, 'upgrade-video/accept'));
+    return _session(res.data);
+  });
+
+  @override
+  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => _call(() async {
+    await _dio.post<Object?>(_path(id, 'upgrade-video/decline'), data: {'reason': timedOut ? 'TIMEOUT' : 'DECLINED'});
   });
 }
 

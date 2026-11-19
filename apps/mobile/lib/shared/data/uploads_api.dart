@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:frndu_mobile/core/app_providers.dart';
@@ -14,7 +15,14 @@ enum UploadPurpose {
   avatar('AVATAR'),
 
   /// 06A Live Photo.
-  livePhoto('LIVE_PHOTO');
+  livePhoto('LIVE_PHOTO'),
+
+  /// 39 Report Sheet: the optional screenshot attached as evidence (`report_evidence` of
+  /// `architecture.md` §11.2: 5 MB at most).
+  reportEvidence('REPORT_EVIDENCE'),
+
+  /// 51 KYC Status: the identity document photographed again after an unclear one.
+  kycDocument('KYC_DOCUMENT');
 
   const UploadPurpose(this.wire);
 
@@ -121,16 +129,24 @@ class UploadsApi {
         return UploadTicket.fromJson(res.data);
       });
 
-  /// Sends [bytes] to the signed URL of [ticket].
-  Future<void> send(UploadTicket ticket, Uint8List bytes) => _call(() async {
+  /// Size of the pieces the body is streamed in, so [send]'s progress moves as it goes (one
+  /// piece reported 0 then 100 %).
+  static const chunkBytes = 64 * 1024;
+
+  /// Sends [bytes] to the signed URL of [ticket]. [onProgress] gets the sent share, 0 to 1.
+  Future<void> send(UploadTicket ticket, Uint8List bytes, {ValueChanged<double>? onProgress}) => _call(() async {
     await _storage.request<void>(
       ticket.url,
-      data: Stream<List<int>>.value(bytes),
+      data: Stream<List<int>>.fromIterable([
+        for (var at = 0; at < bytes.length; at += chunkBytes)
+          Uint8List.sublistView(bytes, at, at + chunkBytes > bytes.length ? bytes.length : at + chunkBytes),
+      ]),
       options: Options(
         method: ticket.method,
         headers: {...ticket.headers, Headers.contentLengthHeader: bytes.length},
         responseType: ResponseType.plain,
       ),
+      onSendProgress: onProgress == null ? null : (sent, total) => onProgress(total > 0 ? sent / total : 0),
     );
   });
 
@@ -145,9 +161,15 @@ class UploadsApi {
   });
 }
 
+/// The server was still checking the upload when [Uploader] stopped polling. An
+/// [UnexpectedFailure], so callers that only show a generic error need nothing new.
+class UploadStillProcessing extends UnexpectedFailure {
+  const UploadStillProcessing() : super('upload still processing after the last poll');
+}
+
 /// Runs a whole upload: sign, send the bytes, complete, then poll while the server is still
 /// processing. Returns the final [UploadStatus] (ready or rejected); throws an [AppFailure] for
-/// anything else, including a server that never finishes.
+/// anything else, including a server that never finishes ([UploadStillProcessing]).
 class Uploader {
   Uploader(this._api, {Future<void> Function(Duration)? wait}) : _wait = wait ?? Future<void>.delayed;
 
@@ -168,9 +190,10 @@ class Uploader {
     required UploadPurpose purpose,
     required Uint8List bytes,
     required String contentType,
+    ValueChanged<double>? onProgress,
   }) async {
     final ticket = await _api.sign(purpose: purpose, contentType: contentType, size: bytes.length);
-    await _api.send(ticket, bytes);
+    await _api.send(ticket, bytes, onProgress: onProgress);
     var status = await _api.complete(ticket.uploadId);
     for (final delay in pollDelays) {
       if (status.state != UploadState.processing) return status;
@@ -178,7 +201,7 @@ class Uploader {
       status = await _api.status(ticket.uploadId);
     }
     if (status.state != UploadState.processing) return status;
-    throw const UnexpectedFailure('upload still processing after the last poll');
+    throw const UploadStillProcessing();
   }
 }
 

@@ -1,12 +1,9 @@
-import 'dart:ui';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/time.dart';
 import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
-import 'package:frndu_mobile/features/auth/phone/countries.dart';
+import 'package:frndu_mobile/features/auth/phone/sign_in_country.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 
 /// Why the last send did not go through.
@@ -28,10 +25,9 @@ class NumberBlocked extends PhoneSendError {
   const NumberBlocked();
 }
 
+/// 02's form. The number is always Indian ([SignInCountry]).
 class PhoneFormState {
-  const PhoneFormState({this.country, this.digits = '', this.showInvalid = false, this.error, this.sending = false});
-
-  final CountryOption? country;
+  const PhoneFormState({this.digits = '', this.showInvalid = false, this.error, this.sending = false});
 
   /// National number digits as typed (no spaces).
   final String digits;
@@ -42,7 +38,7 @@ class PhoneFormState {
   final bool sending;
 
   PhoneNumber? get _number =>
-      country == null || digits.isEmpty ? null : PhoneNumber.parse(digits, destinationCountry: country!.isoCode);
+      digits.isEmpty ? null : PhoneNumber.parse(digits, destinationCountry: SignInCountry.isoCode);
 
   bool get isValid => _number?.isValid(type: PhoneNumberType.mobile) ?? false;
 
@@ -52,30 +48,18 @@ class PhoneFormState {
   /// `+91 98765 43210`, as 03 shows it.
   String? get display => isValid ? '+${_number!.countryCode} ${_number!.formatNsn()}' : null;
 
-  PhoneFormState copyWith({
-    CountryOption? country,
-    String? digits,
-    bool? showInvalid,
-    PhoneSendError? Function()? error,
-    bool? sending,
-  }) => PhoneFormState(
-    country: country ?? this.country,
-    digits: digits ?? this.digits,
-    showInvalid: showInvalid ?? this.showInvalid,
-    error: error != null ? error() : this.error,
-    sending: sending ?? this.sending,
-  );
+  PhoneFormState copyWith({String? digits, bool? showInvalid, PhoneSendError? Function()? error, bool? sending}) =>
+      PhoneFormState(
+        digits: digits ?? this.digits,
+        showInvalid: showInvalid ?? this.showInvalid,
+        error: error != null ? error() : this.error,
+        sending: sending ?? this.sending,
+      );
 }
 
 class PhoneController extends Notifier<PhoneFormState> {
   @override
-  PhoneFormState build() => PhoneFormState(country: _initialCountry());
-
-  /// The device region if the app knows it, else the server's default; none otherwise.
-  CountryOption? _initialCountry() {
-    final region = PlatformDispatcher.instance.locale.countryCode;
-    return CountryCatalog.byIso(region) ?? CountryCatalog.byIso(ref.read(remoteConfigProvider).value?.defaultCountry);
-  }
+  PhoneFormState build() => const PhoneFormState();
 
   DateTime get _now => ref.read(clockProvider)();
 
@@ -87,10 +71,6 @@ class PhoneController extends Notifier<PhoneFormState> {
       // Editing clears a blocked or failed send; a rate limit stays until it runs out.
       error: () => error is SendRateLimited && error.until.isAfter(_now) ? error : null,
     );
-  }
-
-  void selectCountry(CountryOption country) {
-    state = state.copyWith(country: country, showInvalid: false);
   }
 
   /// Called when the field loses focus.

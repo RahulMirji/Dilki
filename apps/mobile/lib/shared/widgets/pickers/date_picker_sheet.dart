@@ -37,9 +37,11 @@ Future<DateTime?> showDatePickerSheet(
 }
 
 /// The date sheet (`date_sheet()`): the H3 title 24 px from the top, three wheels (day, month,
-/// year, centered at x 80, 195 and 310) in a 220 px window from 70 px with the selected row on a
-/// 44 px Blue Tint band, then Done. Rows are 44 apart; the selected value is 17/600 Navy, its
-/// neighbours 15/400 Tertiary, the outer rows 15/400 Disabled Text, all on the row baseline 40.
+/// year, centered at x 80, 195 and 310 of the 390 frame, 114 wide) in a 220 px window from 70 px
+/// with the selected row on a 44 px Blue Tint band, then Done. On other widths the middle wheel
+/// stays centered and the wheels' spacing and width scale with the band (24 px from each side).
+/// Rows are 44 apart; the selected value is 17/600 Navy, its neighbours 15/400 Tertiary, the
+/// outer rows 15/400 Disabled Text, all on the row baseline 40.
 ///
 /// Dates outside [first]..[last] cannot be chosen (the wheels snap back to the nearest one).
 class DatePickerSheet extends StatefulWidget {
@@ -120,14 +122,16 @@ class _DatePickerSheetState extends State<DatePickerSheet> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     const wheelTop = 70.0;
 
-    Widget wheel(double centerX, _WheelController c, int count, String Function(int) label, String semantics) =>
-        Positioned(
-          left: centerX - 57,
-          width: 114,
-          top: wheelTop,
-          height: DatePickerSheet.windowHeight,
-          child: _Wheel(controller: c, count: count, label: label, semanticLabel: semantics, onSettled: _settled),
-        );
+    // The band is 342 wide on the 390 frame; the wheels sit -1, 0 and +1 wheel spacings from its center.
+    final width = MediaQuery.sizeOf(context).width;
+    final scale = (width - 48) / 342;
+    Widget wheel(int slot, _WheelController c, int count, String Function(int) label, String semantics) => Positioned(
+      left: width / 2 + (slot * 115 - 57) * scale,
+      width: 114 * scale,
+      top: wheelTop,
+      height: DatePickerSheet.windowHeight,
+      child: _Wheel(controller: c, count: count, label: label, semanticLabel: semantics, onSettled: _settled),
+    );
 
     return SizedBox(
       height: wheelTop + DatePickerSheet.windowHeight + 24 + 56 + 24 + bottom,
@@ -150,15 +154,15 @@ class _DatePickerSheetState extends State<DatePickerSheet> {
               ),
             ),
             wheel(
-              80,
+              -1,
               _dayWheel,
               _daysIn(_date.year, _date.month),
               (i) => dayFormat.format(DateTime(2000, 1, i + 1)),
               widget.dayLabel,
             ),
-            wheel(195, _monthWheel, 12, (i) => monthFormat.format(DateTime(2000, i + 1)), widget.monthLabel),
+            wheel(0, _monthWheel, 12, (i) => monthFormat.format(DateTime(2000, i + 1)), widget.monthLabel),
             wheel(
-              310,
+              1,
               _yearWheel,
               widget.last.year - widget.first.year + 1,
               (i) => yearFormat.format(DateTime(widget.first.year + i)),

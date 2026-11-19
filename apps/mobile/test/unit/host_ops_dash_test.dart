@@ -906,6 +906,9 @@ void main() {
       await pumpScreen(t, '24', online: false);
       expect(find.text(en.offlineBanner), findsOneWidget);
       expect(find.text(en.dashHealthNoConnection), findsOneWidget);
+      expect(find.text(en.dashHealthAttention), findsOneWidget);
+      expect(find.text(en.dashHealthSubtitleIssue), findsOneWidget);
+      expect(find.text(en.dashHealthAllReady), findsNothing);
     });
 
     testWidgets('24 the quick link opens 25', (t) async {

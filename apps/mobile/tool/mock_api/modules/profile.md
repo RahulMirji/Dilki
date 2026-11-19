@@ -33,7 +33,9 @@ All three need `Authorization: Bearer <token>` (no header: 401 `AUTH_UNAUTHENTIC
 ```
 
 (The mock sends 12 languages and the 36 states and union territories, ISO 3166-2:IN codes. The real
-API localizes `name` with `Accept-Language`.)
+API localizes `name` with `Accept-Language`; so does the mock for `hi`, `kn`, `ta` and `te`, each name
+written in that language, e.g. `kn`: `{"code": "KA", "name": "ಕರ್ನಾಟಕ"}`. Codes never change. Error
+messages stay English: the app shows its own text for each error code.)
 
 | Field | App use | Missing |
 |---|---|---|
@@ -67,7 +69,8 @@ app or the server marked invalid is left out of the next save ("You can still co
 
 Responses: `200 {"session": ...}`. Under 18 on today's UTC date: `status` `UNDERAGE_BLOCKED` (the app
 opens 06.1). Otherwise `onboarding_step` `LIVE_PHOTO` (06A) for a user, `HOST_VERIFICATION` (07) for a
-host (`profile_save=host`; the real server knows the role from 05).
+host. The mock knows the role from 05 (`POST /v1/users/role` in this server run, cleared by a reset), as the
+real server does; `profile_save=host` forces the host answer.
 
 ### Errors
 
@@ -110,8 +113,8 @@ host (`profile_save=host`; the real server knows the role from 05).
 
 | Value | Result | 06 shows, then |
 |---|---|---|
-| `auto` | Validation, age gate, user session | Saving, then 06A Live Photo; Date-Under-18 → 06.1 |
-| `host` | Like `auto` with a host session | Saving, then 07 Verification Method (Host-Ready → stub in UI Phase 1) |
+| `auto` | Validation, age gate; a host session when 05 saved `HOST`, else a user session | Saving, then 06A Live Photo (user) or 07 Verification Method (host); Date-Under-18 → 06.1 |
+| `host` | Like `auto`, always a host session | Saving, then 07 Verification Method |
 | `nickname_rejected` | 400 `PROFILE_NICKNAME_REJECTED` | Nickname-Error |
 | `referral_invalid` | 400 `PROFILE_REFERRAL_INVALID` with a code | Referral-Error; the next tap saves without the code |
 | `slow` | 3 s, then `auto` | Saving for 3 s |

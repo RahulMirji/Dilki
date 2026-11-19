@@ -44,35 +44,46 @@ class RadarView extends StatelessWidget {
   final VoidCallback onTryAgain;
   final VoidCallback onBackHome;
 
-  static const _cx = 195.0;
+  /// The radar's center in the 390 x 844 frame. On screen it is centered horizontally, and the
+  /// art and copy keep their offset from the middle of the space between the insets (frame 47
+  /// to 810); the mode pill and the banner stay under the status bar, the buttons at the bottom.
   static const _cy = 340.0;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final top = MediaQuery.paddingOf(context).top;
+    final size = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    final top = pad.top;
+    final cx = size.width / 2;
     final dy = top - 47;
+    final mid = (top + size.height - pad.bottom - (47 + 810)) / 2;
     if (phase == RadarPhase.noHosts) {
       return FrnduBackground(
         child: Stack(
           children: [
             Positioned(
-              left: _cx + ArtAssets.heroClock.dx,
-              top: 150 + dy + ArtAssets.heroClock.dy,
+              left: cx + ArtAssets.heroClock.dx,
+              top: 150 + mid + ArtAssets.heroClock.dy,
               child: ArtImage(ArtAssets.heroClock),
             ),
             Positioned(
               // The generator wraps at 300 px with estimated widths; real glyphs need 280 to
               // break after "available" as drawn.
-              left: 55,
-              right: 55,
-              top: 350 + dy,
-              child: Column(
-                children: [
-                  FText(l.radarNoHostsTitle, style: AppText.h2, align: TextAlign.center),
-                  const SizedBox(height: 8),
-                  FText(l.radarNoHostsBody, style: AppText.body, color: AppColors.slate, align: TextAlign.center),
-                ],
+              left: 24,
+              right: 24,
+              top: 350 + mid,
+              child: Center(
+                child: SizedBox(
+                  width: 280,
+                  child: Column(
+                    children: [
+                      FText(l.radarNoHostsTitle, style: AppText.h2, align: TextAlign.center),
+                      const SizedBox(height: 8),
+                      FText(l.radarNoHostsBody, style: AppText.body, color: AppColors.slate, align: TextAlign.center),
+                    ],
+                  ),
+                ),
               ),
             ),
             Positioned(
@@ -104,7 +115,7 @@ class RadarView extends StatelessWidget {
     final turns = orbitTurns;
 
     Widget at(ArtSpec spec, Widget child) =>
-        Positioned(left: _cx + spec.dx, top: _cy + dy + spec.dy, width: spec.width, height: spec.height, child: child);
+        Positioned(left: cx + spec.dx, top: _cy + mid + spec.dy, width: spec.width, height: spec.height, child: child);
 
     return FrnduBackground(
       child: Stack(
@@ -126,8 +137,8 @@ class RadarView extends StatelessWidget {
           ),
           at(ArtAssets.radarBase, ArtImage(ArtAssets.radarBase)),
           Positioned(
-            left: _cx - 52,
-            top: _cy + dy - 52,
+            left: cx - 52,
+            top: _cy + mid - 52,
             child: _Photo(photo: photo, initial: initial, dim: cancelled),
           ),
           if (turns != null && !cancelled)
@@ -147,7 +158,7 @@ class RadarView extends StatelessWidget {
           Positioned(
             left: 24,
             right: 24,
-            top: _cy + 150 + 32 + dy,
+            top: _cy + 150 + 32 + mid,
             child: Semantics(
               liveRegion: true,
               child: Column(

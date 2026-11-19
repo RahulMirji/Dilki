@@ -48,6 +48,14 @@ const FONT_FACES = [
   { family: 'Noto Sans Devanagari', weight: 500, file: 'NotoSansDevanagari-Medium.ttf' },
   { family: 'Noto Sans Devanagari', weight: 600, file: 'NotoSansDevanagari-SemiBold.ttf' },
   { family: 'Noto Sans Devanagari', weight: 700, file: 'NotoSansDevanagari-Bold.ttf' },
+  ...['Kannada', 'Tamil', 'Telugu'].flatMap((script) =>
+    [
+      [400, 'Regular'],
+      [500, 'Medium'],
+      [600, 'SemiBold'],
+      [700, 'Bold'],
+    ].map(([weight, name]) => ({ family: `Noto Sans ${script}`, weight, file: `NotoSans${script}-${name}.ttf` })),
+  ),
 ];
 
 /**
@@ -344,6 +352,12 @@ function prepareSvg(raw, ctx) {
     warnings,
     hasText: /<text\b/.test(withoutComments),
     hasDevanagari: /[\u0900-\u097F]/.test(withoutComments),
+    // Kannada, Tamil and Telugu (the other app languages of 01.1), each in its Noto family.
+    scripts: [
+      ['Kannada', /[\u0C80-\u0CFF]/],
+      ['Tamil', /[\u0B80-\u0BFF]/],
+      ['Telugu', /[\u0C00-\u0C7F]/],
+    ].filter(([, re]) => re.test(withoutComments)).map(([name]) => name),
   };
 }
 
@@ -576,6 +590,11 @@ function checkChromeLog(output, job, selfcheck) {
       if (job.hasDevanagari && !loaded.some((k) => k.startsWith('Noto_Sans_Devanagari:'))) {
         problems.push('Noto Sans Devanagari was not loaded (Hindi text would use a system font)');
       }
+      for (const script of job.scripts ?? []) {
+        if (!loaded.some((k) => k.startsWith(`Noto_Sans_${script}:`))) {
+          problems.push(`Noto Sans ${script} was not loaded (${script} text would use a system font)`);
+        }
+      }
     }
   }
   return problems;
@@ -686,6 +705,7 @@ async function processFrame(ctx, frame) {
       expectedH: Math.round(height * ctx.scale),
       hasText: prepared.hasText,
       hasDevanagari: prepared.hasDevanagari,
+      scripts: prepared.scripts,
       html: buildHtml(prepared.svg, ctx.fontCss, ctx.selfcheck),
     };
     for (const w of prepared.warnings) report(ctx, `  warning  ${label}: ${w}`, true);

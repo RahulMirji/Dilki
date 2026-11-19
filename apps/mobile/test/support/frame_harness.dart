@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
 import 'package:frndu_mobile/core/theme/app_theme.dart';
+import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:image/image.dart' as img;
 
 /// Test harness for pixel parity against the design frames.
@@ -22,6 +23,16 @@ import 'package:image/image.dart' as img;
 
 const frameSize = Size(390, 844);
 const frameScale = 3.0;
+
+/// `PARITY_SIZE=448x997` renders every full frame at that phone size instead of 390 x 844 and
+/// only writes `build/parity/wide/<frame>.png` (no comparison): the check that layouts follow
+/// the screen's width and height instead of the frame's fixed coordinates.
+final Size? wideSize = () {
+  final v = Platform.environment['PARITY_SIZE'];
+  if (v == null || v.isEmpty) return null;
+  final p = v.split('x').map(double.parse).toList();
+  return Size(p[0], p[1]);
+}();
 final _frameKey = GlobalKey(debugLabel: 'frame');
 
 bool _fontsLoaded = false;
@@ -42,12 +53,11 @@ Future<void> loadAppFonts() async {
     'PlusJakartaSans-SemiBold.ttf',
     'PlusJakartaSans-Bold.ttf',
   ]);
-  await load('NotoSansDevanagari', [
-    'NotoSansDevanagari-Regular.ttf',
-    'NotoSansDevanagari-Medium.ttf',
-    'NotoSansDevanagari-SemiBold.ttf',
-    'NotoSansDevanagari-Bold.ttf',
-  ]);
+  for (final script in ['Devanagari', 'Kannada', 'Tamil', 'Telugu']) {
+    await load('NotoSans$script', [
+      for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) 'NotoSans$script-$weight.ttf',
+    ]);
+  }
   _fontsLoaded = true;
 }
 
@@ -73,6 +83,7 @@ Future<void> pumpFrame(
   addTearDown(() => EditableText.debugDeterministicCursor = false);
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  if (wideSize != null && size == frameSize) size = wideSize!;
   final insets = deviceInsets
       ? const FakeViewPadding(top: 47 * frameScale, bottom: 34 * frameScale)
       : FakeViewPadding.zero;
@@ -92,7 +103,7 @@ Future<void> pumpFrame(
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         locale: locale,
-        supportedLocales: const [Locale('en'), Locale('hi')],
+        supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: appLocalizationsDelegates,
         home: RepaintBoundary(key: _frameKey, child: child),
       ),
@@ -198,6 +209,10 @@ Future<FrameDiff?> compareWithDesign(
 }) async {
   final expectedFile = File('build/parity/expected/$frame.png');
   final actual = await captureFrame(tester);
+  if (wideSize != null) {
+    _out('wide', frame).writeAsBytesSync(img.encodePng(actual));
+    return null;
+  }
   _out('actual', frame).writeAsBytesSync(img.encodePng(actual));
   if (!expectedFile.existsSync()) return null;
   final expected = img.decodePng(expectedFile.readAsBytesSync())!.convert(numChannels: 4);
@@ -272,7 +287,9 @@ Future<FrameDiff?> compareWithDesign(
 const parityMaxDifferingPct = 1.0;
 
 /// Fails when more than [maxDifferingPct] % of the compared pixels differ (see
-/// test/parity/README.md). `PARITY_ENFORCE=0` records without failing (calibration).
+/// test/parity/README.md). `PARITY_ENFORCE=0` records without failing (calibration). A frame
+/// without a reference PNG is skipped, or fails with `PARITY_REQUIRED=1`, so a run that compared
+/// nothing cannot pass.
 Future<void> expectParity(
   WidgetTester tester,
   String frame, {
@@ -281,7 +298,11 @@ Future<void> expectParity(
   bool deviceChrome = true,
 }) async {
   final result = await compareWithDesign(tester, frame, masks: masks, deviceChrome: deviceChrome);
+  if (wideSize != null) return;
   if (result == null) {
+    if (Platform.environment['PARITY_REQUIRED'] == '1') {
+      fail('no reference PNG for $frame (PARITY_REQUIRED=1): run tool/design/render_frames.mjs first');
+    }
     markTestSkipped('no reference PNG for $frame (run tool/design/render_frames.mjs)');
     return;
   }

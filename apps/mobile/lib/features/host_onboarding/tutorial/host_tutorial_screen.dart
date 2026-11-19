@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
+import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/routing/navigation.dart';
+import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
 import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_view.dart';
 import 'package:frndu_mobile/features/host_onboarding/tutorial/tutorial_video.dart';
 
-/// 11A Host Tutorial & Terms. Proceed records `POST /host/terms/accept` and opens 24; the terms
+/// 11A Host Tutorial & Terms. Proceed records `POST /host/terms/accept`, reloads the session
+/// (now a host at DONE) and opens 24; the terms
 /// link opens 68 with the document type from the API. No back (first-time gate).
 class HostTutorialScreen extends ConsumerStatefulWidget {
   const HostTutorialScreen({super.key});
@@ -27,7 +30,15 @@ class _HostTutorialScreenState extends ConsumerState<HostTutorialScreen> {
 
   Future<void> _accept() async {
     final saved = await ref.read(hostTutorialControllerProvider.notifier).accept();
-    if (saved && mounted) context.goScreen('24');
+    if (!saved || !mounted) return;
+    // Accepting the terms ends host onboarding: the session now says host, done, and the
+    // host app (24) opens only for that session. A failed reload still tries 24.
+    try {
+      final session = await ref.read(authRepositoryProvider).getSession();
+      if (mounted) goToSession(context, ref, session);
+    } on AppFailure {
+      if (mounted) context.goScreen('24');
+    }
   }
 
   void _play() {

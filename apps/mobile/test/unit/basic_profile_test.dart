@@ -4,8 +4,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/l10n_delegates.dart';
@@ -13,21 +15,39 @@ import 'package:frndu_mobile/core/network/app_failure.dart';
 import 'package:frndu_mobile/core/session/session_controller.dart';
 import 'package:frndu_mobile/core/session/session_info.dart';
 import 'package:frndu_mobile/core/time.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_screen.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/data/uploads_api.dart';
 import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
 import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
 
+import '../support/camera_fakes.dart';
+
 class _FakeProfileApi extends Mock implements ProfileApi {}
 
 class _FakeUploadsApi extends Mock implements UploadsApi {}
 
 class _FakeUploader extends Mock implements Uploader {}
+
+/// The system picker (gallery or system camera), which 06 must never use: it records every ask.
+class _SpyPicker implements PhotoPicker {
+  final asked = <PhotoSource>[];
+
+  @override
+  Future<Uint8List?> pick(PhotoSource source, {required int maxDimension, bool rearCamera = false}) async {
+    asked.add(source);
+    return null;
+  }
+}
+
+typedef _Encoder = Future<Uint8List> Function(Uint8List picked, AvatarRules rules);
 
 /// The session 05 left behind: onboarding at PROFILE with [role].
 class _FixedSession extends SessionController {
@@ -65,11 +85,12 @@ const _ticket = UploadTicket(
   expiresIn: Duration(minutes: 10),
 );
 
-ProviderContainer _container({ProfileApi? api, Uploader? uploader}) {
+ProviderContainer _container({ProfileApi? api, Uploader? uploader, _Encoder? encoder}) {
   final c = ProviderContainer(
     overrides: [
       profileApiProvider.overrideWithValue(api ?? _FakeProfileApi()),
       uploaderProvider.overrideWithValue(uploader ?? _FakeUploader()),
+      if (encoder != null) avatarEncoderProvider.overrideWithValue(encoder),
     ],
     retry: (count, error) => null,
   );
@@ -230,7 +251,7 @@ void main() {
       expect(_ctrl(c).canSave(options: _options, online: false), isFalse, reason: 'offline');
       _ctrl(c).toggleLanguage('hi', max: 5);
       _ctrl(c).toggleLanguage('en', max: 5);
-      expect(_ctrl(c).canSave(options: _options, online: true), isFalse, reason: 'no language');
+      expect(_ctrl(c).canSave(options: _options, online: true), isTrue, reason: 'languages selected on 09A');
     });
 
     test('nickname check: the filter verdict shows, a failed request does not, editing clears it', () async {
@@ -443,6 +464,90 @@ void main() {
     });
   });
 
+  group('avatar taken on this phone', () {
+    final rules = _options.avatar!;
+
+    test('the shot shows at once under the ring, becomes its square and is kept; nothing is uploaded', () async {
+      final uploader = _FakeUploader();
+      final cut = Completer<Uint8List>();
+      final asked = <AvatarRules>[];
+      final c = _container(
+        uploader: uploader,
+        encoder: (picked, r) {
+          asked.add(r);
+          return cut.future;
+        },
+      );
+      _fill(c);
+      final shot = Uint8List.fromList([1, 2, 3, 4, 5]);
+      final taking = _ctrl(c).takeAvatar(shot, rules);
+      expect(_state(c).avatar, isA<AvatarUploading>().having((a) => a.preview, 'preview', shot));
+      expect(_ctrl(c).canSave(options: _options, online: true), isFalse, reason: 'not while it is being cut');
+      cut.complete(_jpeg);
+      await taking;
+      expect(_state(c).avatar, isA<AvatarTaken>().having((a) => a.preview, 'preview', _jpeg));
+      expect(_state(c).failed, isFalse);
+      expect(_ctrl(c).canSave(options: _options, online: true), isTrue);
+      expect(asked.single, same(rules), reason: 'cut to the limits the server gave');
+      verifyZeroInteractions(uploader);
+    });
+
+    test('Complete Setup sends no photo for a kept one', () async {
+      final api = _FakeProfileApi();
+      final uploader = _FakeUploader();
+      final c = _container(api: api, uploader: uploader, encoder: (picked, _) async => _jpeg);
+      _fill(c);
+      await _ctrl(c).takeAvatar(Uint8List.fromList([9]), rules);
+      when(() => api.save(any())).thenAnswer((_) async => _next);
+      await _ctrl(c).save(options: _options, online: true);
+      final sent = verify(() => api.save(captureAny())).captured.single as ProfileSubmission;
+      expect(sent.avatarUploadId, isNull);
+      expect(sent.toJson().containsKey('avatar_upload_id'), isFalse);
+      verifyZeroInteractions(uploader);
+    });
+
+    test('a shot that cannot be read leaves 06 as it was, without the Error banner', () async {
+      var readable = true;
+      final c = _container(
+        encoder: (picked, _) async => readable ? picked : throw const FormatException('not a picture'),
+      );
+      readable = false;
+      await _ctrl(c).takeAvatar(Uint8List.fromList([1]), rules);
+      expect(_state(c).avatar, isA<NoAvatar>());
+      expect(_state(c).failed, isFalse);
+      readable = true;
+      await _ctrl(c).takeAvatar(Uint8List.fromList([2, 2]), rules);
+      final kept = _state(c).avatar;
+      expect(kept, isA<AvatarTaken>());
+      readable = false;
+      await _ctrl(c).takeAvatar(Uint8List.fromList([3, 3, 3]), rules);
+      expect(_state(c).avatar, same(kept), reason: 'the photo it had stays');
+      expect(_state(c).failed, isFalse);
+    });
+
+    test('a newer shot wins over an older one still being cut', () async {
+      final slow = Completer<Uint8List>();
+      var calls = 0;
+      final c = _container(encoder: (picked, _) => calls++ == 0 ? slow.future : Future.value(Uint8List.fromList([2])));
+      final older = _ctrl(c).takeAvatar(Uint8List.fromList([1]), rules);
+      await _ctrl(c).takeAvatar(Uint8List.fromList([9]), rules);
+      expect(_state(c).avatar, isA<AvatarTaken>().having((a) => a.preview, 'preview', [2]));
+      slow.complete(Uint8List.fromList([1, 1]));
+      await older;
+      expect(_state(c).avatar, isA<AvatarTaken>().having((a) => a.preview, 'preview', [2]));
+    });
+
+    test('removing the photo while it is being cut drops the result', () async {
+      final cut = Completer<Uint8List>();
+      final c = _container(encoder: (picked, _) => cut.future);
+      final taking = _ctrl(c).takeAvatar(Uint8List.fromList([1]), rules);
+      _ctrl(c).removeAvatar();
+      cut.complete(_jpeg);
+      await taking;
+      expect(_state(c).avatar, isA<NoAvatar>());
+    });
+  });
+
   group('Uploader', () {
     test('sign, send, complete, then poll until the server has a verdict', () async {
       final api = _FakeUploadsApi();
@@ -567,6 +672,49 @@ void main() {
       });
     });
 
+    testWidgets('centerSquareJpeg: the centered square of a wide or a tall photo, never upscaled', (tester) async {
+      await tester.runAsync(() async {
+        // Red, then a green band that holds the whole centered square, then blue.
+        Uint8List banded({required int width, required int height}) {
+          final photo = img.Image(width: width, height: height);
+          final long = width > height;
+          for (var y = 0; y < height; y++) {
+            for (var x = 0; x < width; x++) {
+              final at = long ? x : y;
+              if (at < 15) {
+                photo.setPixelRgb(x, y, 255, 0, 0);
+              } else if (at < 45) {
+                photo.setPixelRgb(x, y, 0, 255, 0);
+              } else {
+                photo.setPixelRgb(x, y, 0, 0, 255);
+              }
+            }
+          }
+          return Uint8List.fromList(img.encodePng(photo));
+        }
+
+        for (final (width, height) in [(60, 24), (24, 60)]) {
+          final jpeg = await centerSquareJpeg(
+            banded(width: width, height: height),
+            maxDimension: 1080,
+            maxBytes: 500000,
+          );
+          final out = img.decodeJpg(jpeg)!;
+          expect([out.width, out.height], [24, 24], reason: '${width}x$height');
+          for (final (x, y) in [(1, 1), (22, 1), (12, 12), (1, 22), (22, 22)]) {
+            final p = out.getPixel(x, y);
+            expect([p.r < 60, p.g > 190, p.b < 60], [true, true, true], reason: '${width}x$height at $x,$y');
+          }
+        }
+        final capped = await centerSquareJpeg(banded(width: 60, height: 24), maxDimension: 10, maxBytes: 500000);
+        expect(img.decodeJpg(capped)!.width, 10);
+        await expectLater(
+          centerSquareJpeg(Uint8List.fromList([1, 2, 3]), maxDimension: 10, maxBytes: 500000),
+          throwsA(anything),
+        );
+      });
+    });
+
     testWidgets('the crop window opens covering the photo area and hands back the window in image pixels', (
       tester,
     ) async {
@@ -601,7 +749,12 @@ void main() {
   });
 
   group('screen', () {
-    Future<void> pumpScreen(WidgetTester tester, ProfileApi api, {UserRole role = UserRole.user}) async {
+    Future<void> pumpScreen(
+      WidgetTester tester,
+      ProfileApi api, {
+      UserRole role = UserRole.user,
+      List<Override> overrides = const [],
+    }) async {
       tester.view
         ..physicalSize = const Size(390 * 3, 844 * 3)
         ..devicePixelRatio = 3;
@@ -613,11 +766,12 @@ void main() {
             clockProvider.overrideWithValue(() => DateTime(2026, 10, 21)),
             onlineProvider.overrideWith((ref) => Stream.value(true)),
             sessionProvider.overrideWith(() => _FixedSession(role)),
+            ...overrides,
           ],
           retry: (count, error) => null,
           child: const MaterialApp(
             locale: Locale('en'),
-            supportedLocales: [Locale('en'), Locale('hi')],
+            supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: appLocalizationsDelegates,
             home: BasicProfileScreen(),
           ),
@@ -637,7 +791,117 @@ void main() {
       expect(find.text(en.profileContinue), findsOneWidget);
       expect(find.text(en.profileNicknameCount(0, 20)), findsOneWidget);
       expect(find.text(en.profileDobHelper(18)), findsOneWidget);
-      expect(find.text('Hindi'), findsOneWidget);
+      expect(find.text(en.profileReferralToggle), findsOneWidget);
+    });
+
+    /// 06 with the avatar camera's fakes; the encoder hands the shot back as it is.
+    Future<({FakeLiveCamera camera, FakeCameraPermission permission, _SpyPicker picker, _FakeUploader uploader})>
+    pumpWithCamera(WidgetTester tester, {CameraAccess access = CameraAccess.granted}) async {
+      final api = _FakeProfileApi();
+      when(api.options).thenAnswer((_) async => _options);
+      final camera = FakeLiveCamera()..shot = img.encodeJpg(img.Image(width: 8, height: 8));
+      final permission = FakeCameraPermission(access);
+      final picker = _SpyPicker();
+      final uploader = _FakeUploader();
+      await pumpScreen(
+        tester,
+        api,
+        overrides: [
+          liveCameraProvider.overrideWithValue(camera),
+          cameraPermissionProvider.overrideWithValue(permission),
+          photoPickerProvider.overrideWithValue(picker),
+          uploaderProvider.overrideWithValue(uploader),
+          avatarEncoderProvider.overrideWithValue((picked, _) async => picked),
+        ],
+      );
+      return (camera: camera, permission: permission, picker: picker, uploader: uploader);
+    }
+
+    testWidgets(
+      'the avatar sheet lets user choose camera, gallery, or preset avatars',
+      (tester) async {
+        final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester);
+        expect(find.text(en.profileAddPhoto), findsOneWidget);
+        await tester.tap(find.text(en.profileAddPhoto));
+        await tester.pumpAndSettle();
+
+        // Avatar choice sheet shows options
+        expect(find.text(en.profilePhotoSheetTitle), findsOneWidget);
+        expect(find.text(en.profileTakePhoto), findsOneWidget);
+        expect(find.text(en.profileChooseFromGallery), findsOneWidget);
+        expect(find.text(en.profileChooseAvatar), findsOneWidget);
+
+        // Choosing camera opens camera viewfinder
+        await tester.tap(find.text(en.profileTakePhoto));
+        await tester.pumpAndSettle();
+        expect(find.text(en.livePhotoCameraTitle), findsOneWidget);
+        expect(camera.opens, 1);
+        expect(find.bySemanticsLabel(en.livePhotoShutter), findsOneWidget);
+
+        await tester.tap(find.bySemanticsLabel(en.livePhotoShutter));
+        await tester.pumpAndSettle();
+        // Back on 06 at once, with the photo and nothing left to press.
+        expect(find.text(en.livePhotoCameraTitle), findsNothing);
+        expect(find.text(en.profileAddPhoto), findsNothing);
+        expect(find.text(en.profileChangePhoto), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is Image && w.image is MemoryImage && listEquals((w.image as MemoryImage).bytes, camera.shot),
+          ),
+          findsOneWidget,
+        );
+        expect(camera.captures, 1);
+        verifyZeroInteractions(uploader);
+      },
+    );
+
+    testWidgets('going back from the camera changes nothing', (tester) async {
+      final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester);
+      await tester.tap(find.text(en.profileAddPhoto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.profileTakePhoto));
+      await tester.pumpAndSettle();
+      expect(find.text(en.livePhotoCameraTitle), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(en.back).last);
+      await tester.pumpAndSettle();
+      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.text(en.profileAddPhoto), findsOneWidget);
+      expect(find.text(en.profileChangePhoto), findsNothing);
+      expect(camera.captures, 0);
+      expect(picker.asked, isEmpty);
+    });
+
+    testWidgets('a refused camera permission closes the camera and leaves 06 as it was', (tester) async {
+      final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester, access: CameraAccess.denied);
+      await tester.tap(find.text(en.profileAddPhoto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.profileTakePhoto));
+      await tester.pumpAndSettle();
+      expect(permission.requests, 1);
+      expect(camera.opens, 0);
+      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.text(en.profileAddPhoto), findsOneWidget);
+      expect(picker.asked, isEmpty, reason: 'no fallback to the system camera or the gallery');
+    });
+
+    testWidgets('a camera that is off for good shows the dialog; Not now returns to 06', (tester) async {
+      final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester, access: CameraAccess.blocked);
+      await tester.tap(find.text(en.profileAddPhoto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.profileTakePhoto));
+      await tester.pumpAndSettle();
+      expect(find.text(en.livePhotoCameraOffTitle), findsOneWidget);
+      await tester.tap(find.text(en.livePhotoOpenSettings));
+      await tester.pumpAndSettle();
+      expect(permission.settingsOpened, 1);
+      expect(find.text(en.livePhotoCameraOffTitle), findsOneWidget, reason: 'it stays while the settings are open');
+      await tester.tap(find.text(en.livePhotoNotNow));
+      await tester.pumpAndSettle();
+      expect(find.text(en.livePhotoCameraOffTitle), findsNothing);
+      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.text(en.profileAddPhoto), findsOneWidget);
+      expect(camera.opens, 0);
+      expect(picker.asked, isEmpty);
     });
 
     testWidgets('options that fail to load show the Error banner; the button loads them again', (tester) async {
@@ -646,13 +910,13 @@ void main() {
       await pumpScreen(tester, api);
       expect(find.text(en.genericError), findsOneWidget);
       expect(find.text(en.profileSubtitle), findsOneWidget);
-      expect(find.text('Hindi'), findsNothing);
+      expect(find.text(en.profileReferralToggle), findsNothing);
       when(api.options).thenAnswer((_) async => _options);
       await tester.tap(find.text(en.profileCompleteSetup));
       await tester.pump();
       await tester.pump();
       expect(find.text(en.genericError), findsNothing);
-      expect(find.text('Hindi'), findsOneWidget);
+      expect(find.text(en.profileReferralToggle), findsOneWidget);
       verify(api.options).called(2);
     });
   });

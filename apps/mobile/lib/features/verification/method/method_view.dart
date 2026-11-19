@@ -177,8 +177,9 @@ class _PrivacyCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: 78.5, top: 34.5, bottom: 6.5),
-              child: SizedBox(width: 236, child: FText(l.verifyMethodPrivacyBody, style: AppText.notice)),
+              // 236 wide on the 342 card.
+              padding: const EdgeInsets.only(left: 78.5, right: 24.5, top: 34.5, bottom: 6.5),
+              child: FText(l.verifyMethodPrivacyBody, style: AppText.notice),
             ),
           ],
         ),

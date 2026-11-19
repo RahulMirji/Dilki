@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft v0.1, 2026-10-21. **Proposed.** Nothing in this file is approved or built. Decisions that need the owner are in §9 |
 | Purpose | Split the Flutter UI into four phases. Each phase is built on its own branch and merged into `dev` by its own pull request |
-| Scope | All 58 screens and 512 frames of the design set. UI only: no backend, no admin panel, no native media integrations (§8.3) |
+| Scope | All 58 screens and 515 frames of the design set (512 at the pinned commit, plus 3 new 08 frames on 30 Oct). UI only: no backend, no admin panel, no native media integrations (§8.3) |
 | Source of truth | 1. The SVG frames, pinned to one commit (§3.3). 2. `design.md` for anything the frames do not show. 3. `PRD.md` for behavior. Where the frames and `design.md` disagree, the frames win (§3.2) |
 | Naming | "UI Phase 1" to "UI Phase 4" are build phases for the app. They are not the release phases Launch, Retain and Grow (ADR-0001). All four build Launch-scope screens |
 | Related | `PRD.md` §5, §7, §15; `design.md`; `architecture.md` §4, §5, §7; `env_setup.md` §4.4; `launch_phase.md` §2.6; `design_tasks/00-shared-rules-and-navigation-map.md`; `infra_cost_plan.md` §11 |
@@ -16,10 +16,10 @@ Contents: 1 The four phases at a glance. 2 Rules from the brief. 3 The design se
 | UI phase | Branch (PR into `dev`) | Screens | Frames | DRAFT frames | Pairs with the backend window | On the emulator at the end |
 |---|---|---|---|---|---|---|
 | **1. Foundation and sign-in** | `feat/ui-phase-1-foundation-sign-in` | 15 | 126 | 25 | Auth and local setup (Oct 12 / 19) | Open the app, switch language, enter a phone number, verify the code, set gender, role and profile, take the live photo, grant permissions. Every account gate shows (restore, under 18, restricted, strike, maintenance, update, legal). Home is a stub |
-| **2. Shell, discovery and host verification** | `feat/ui-phase-2-shell-discovery-host-verification` | 13 | 126 | 0 | Verification, profile, feed, presence (Oct 26 / Nov 2) | Land in the shell (the Explore tab is live; the other tabs open stubs), open the side drawer, scroll the feed, filter and search, start Quick Match, open a host profile. A new host records the verification video and sees pending, approved and rejected |
+| **2. Shell, discovery and host verification** | `feat/ui-phase-2-shell-discovery-host-verification` | 13 | 129 | 0 | Verification, profile, feed, presence (Oct 26 / Nov 2) | Land in the shell (the Explore tab is live; the other tabs open stubs), open the side drawer, scroll the feed, filter and search, start Quick Match, open a host profile. A new host records the verification video and sees pending, approved and rejected |
 | **3. Calls, billing and host operations** | `feat/ui-phase-3-calls-billing-host-ops` | 13 | 128 | 32 | Quick Match, calls, billing, recharge (Nov 9 / 16) | Ring a host, take a voice or video call, hit low balance, recharge, see the payment result and the call summary. As a host: go online, receive a call, read history, edit profile and rates |
 | **4. Chat, safety, payouts and account** | `feat/ui-phase-4-chat-safety-payouts-account` | 17 | 132 | 132 | Chat, moderation, host wallet, settings (Nov 30) | Chat and handle requests, report and block, read the Safety Center, set up a payout through KYC, edit the profile, set notifications, delete the account, read help and legal. No stubs left |
-| **Total** | | **58** | **512** | **189** | | |
+| **Total** | | **58** | **515** | **189** | | |
 
 Frames in UI Phase 1 include the 3 component sheets and the 8 TopBar specimen frames of screen 00. Screen 00 itself counts in UI Phase 2. The backend windows are the proposed dates in `launch_phase.md` §2.6. Team size is still unknown (`tasks.md` T-02), so this file sets no delivery dates for the UI.
 
@@ -108,7 +108,7 @@ Interactive and animated frames (Pressed, Focused, Keyboard-Open, Opening, Closi
 |---|---|---|
 | Design copy | Button labels, headings, helper and error text, hint text drawn in inputs, empty-state sentences | `app_en.arb` and `app_hi.arb`, with placeholders for values |
 | Closed enums | Gender, call mode, account status, report reasons, rejection reason codes | The code comes from the API and the label from the ARB |
-| Reference data in packages | Country list, dial codes, flags | `country_picker`, `phone_numbers_parser` (`architecture.md` §5.1) |
+| Reference data in packages | Dial codes, flags | `phone_numbers_parser`, `country_flags` (`architecture.md` §5.1) |
 | Product data and configuration | Names, ages, states, language lists, photos, ratings, rates, balances, bundles and prices, limits and timers, FAQ and legal text, helplines, company details, banners | The API only |
 | Design assets | Logo, illustrations, icons, fonts, brand shapes | `assets/`. These are artwork, not data |
 
@@ -162,7 +162,7 @@ Branch `feat/ui-phase-1-foundation-sign-in`.
 | 03A Account Restore | 8 | Final | Includes Host-Account and Last-Day variants |
 | 04 Gender | 9 | Final | Gender is permanent; the confirm dialogs ignore scrim taps |
 | 05 Role Select | 5 | Final | Female users only |
-| 06 Basic Profile | 24 | Final | 21 Oct update: age pill and a required State field; hosts fill it too (Host-* frames) |
+| 06 Basic Profile | 24 | Final | 21 Oct update: age pill and a required State field; hosts fill it too (Host-* frames). 30 Oct: the avatar is a live camera photo only, so Photo-Sheet and Crop are not reached from 06 |
 | 06A Live Photo | 7 | Final | New, not in the PRD; keep or cut is open (`infra_cost_plan.md` §11) |
 | 06.1 Under-18 Blocked | 3 | Final | No back button, not dismissible |
 | 12 Permissions Primer | 4 | Final | Camera, microphone and notification off-dialogs are reused later |
@@ -216,7 +216,7 @@ Branch `feat/ui-phase-2-shell-discovery-host-verification`.
 | 15 Matching Radar | 7 | Final | Reduced-Motion variant; the orbit is decorative |
 | 16 Host Profile | 16 | Final | Three bottom CTAs (PRD §16.3); the intro reel is undecided (cost plan §11) |
 | 07 Verification Method | 5 | Final | Video card only at Launch |
-| 08 Video Verification | 11 | Final | Camera preview and 15 s ring; face checks are an integration task |
+| 08 Video Verification | 14 | Final | Script language sheet, camera preview, 15 s ring, script card; face checks are an integration task |
 | 09A Host Languages | 9 | Final | Also opened as a sheet from 24 and 26 |
 | 10 Verification Pending | 4 | Final | The banner variant is reused on 13 |
 | 11 Verification Result | 9 | Final | Reason codes map to copy; the Hindi frame is a draft translation |
@@ -415,7 +415,7 @@ One line per screen: the number of frames, then every frame name in the design s
 - **00T App Shell, TopBar specimens**, 8: TopBar-T1-No-Title · TopBar-T1-Title · TopBar-T1-One-Action · TopBar-T1-Two-Actions · TopBar-T2-Tab-Root · TopBar-T3-Media · TopBar-T4-Sheet · TopBar-Ruler
 - **01 Splash & Welcome**, 3: Loading · Ready · Low-Power
 - **01.1 Language Sheet**, 4: English-Selected · Hindi-Selected · Pressed · Switching-Loading
-- **02 Phone Input**, 11: Empty · Focused · Filled-Valid · Invalid-Number · Rate-Limited · Send-Failed · Blocked-Number · Sending · Offline · Country-Picker · Keyboard-Open
+- **02 Phone Input**, 11: Empty · Focused · Filled-Valid · Invalid-Number · Rate-Limited · Send-Failed · Blocked-Number · Sending · Offline · Country-Picker · Keyboard-Open. Country-Picker is not built: sign-in is India only (decision 30 Oct 2026).
 - **03 SMS OTP**, 12: Empty · Partly-Filled · Complete · Verifying · Wrong-Code · Lockout · Resend-Available · Resend-Sending · Code-Sent-Toast · Code-Expired · Offline · Keyboard-Open
 - **03A Account Restore**, 8: Default · Default-Scrolled · Host-Account · Last-Day · Restoring · Restore-Limit-Reached · Error · Offline
 - **04 Gender**, 9: Nothing-Selected · Male-Selected · Female-Selected · Confirm-Male-Dialog · Confirm-Female-Dialog · Saving · Locked-Re-entry · Error · Offline
@@ -439,7 +439,7 @@ One line per screen: the number of frames, then every frame name in the design s
 - **15 Matching Radar**, 7: Searching · Searching-Voice · Still-Looking · No-Hosts-Available · Cancelled · Reduced-Motion · Offline
 - **16 Host Profile**, 16: Loading · Default · Scrolled-Pricing · Scrolled-Reviews · Long-Bio · No-Reviews · Missing-Photos · Favorite-On · Host-Busy · Host-Offline · Video-Mode-Off · Chat-Off-Toast · Low-Balance-Toast · Overflow-Sheet · Offline · Error
 - **07 Verification Method**, 5: Unselected · Selected · Preselected-Variant · Loading · Offline
-- **08 Video Verification**, 11: Ready · Precheck-Low-Light · Precheck-Face-Off-Centre · Recording · Review · Face-Lost · Uploading · Upload-Failed · Permission-Denied · Daily-Limit · Offline
+- **08 Video Verification**, 14: Language-Sheet · Ready · Precheck-Low-Light · Precheck-Face-Off-Centre · Countdown · Recording · Review · Face-Lost · Uploading · Upload-Failed · Permission-Denied · Permission-Denied-Mic · Daily-Limit · Offline
 - **09A Host Languages**, 9: Prefilled · None-Selected · Limit-Reached · Searching · No-Result · Loading · Load-Failed · Offline · As-Sheet
 - **10 Verification Pending**, 4: Waiting · Taking-Longer · Offline · Persistent-Banner-Component
 - **11 Verification Result**, 9: A-Approved · B-Rejected-Poor-Lighting · B-Rejected-Script-Mismatch · B-Rejected-Liveness-Failed · B-Rejected-Face-Not-Visible · B-Rejected-Suspected-Minor · B-Rejected-Duplicate-Account · C-Permanent-Rejection · B-Rejected-Hindi

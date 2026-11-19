@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frndu_mobile/app/app.dart';
-import 'package:frndu_mobile/app/screen_registry.dart';
 import 'package:frndu_mobile/core/app_providers.dart';
 import 'package:frndu_mobile/core/env/app_environment.dart';
 import 'package:frndu_mobile/core/storage/secure_store.dart';
@@ -20,7 +19,6 @@ Future<void> main() async {
   if (!env.isConfigured) {
     throw StateError('No API base URL. Run with --dart-define-from-file=env/dev.json (see apps/mobile/README.md).');
   }
-  assertAllScreensBuilt();
 
   // Portrait only, on phones and tablets (decision in the README, review M-22).
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:frndu_mobile/core/theme/app_colors.dart';
 import 'package:frndu_mobile/core/theme/app_effects.dart';
 import 'package:frndu_mobile/core/theme/app_text.dart';
+import 'package:frndu_mobile/features/calls/data/calls_models.dart';
 import 'package:frndu_mobile/features/home/data/feed_repository.dart';
 import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:frndu_mobile/shared/widgets/art/decor.dart';
@@ -14,10 +16,11 @@ import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/banner_carousel.dart';
 import 'package:frndu_mobile/shared/widgets/hosts/diamond_pill.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/host_card.dart';
+import 'package:frndu_mobile/shared/widgets/hosts/host_list_card.dart';
+import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
@@ -29,27 +32,18 @@ typedef ImageFor = ImageProvider? Function(String? url);
 
 /// The feed part of [HomeView]; null while 13 is loading.
 class HomeFeedUi {
-  const HomeFeedUi({
-    required this.banners,
-    required this.categories,
-    required this.category,
-    required this.featured,
-    required this.hosts,
-    this.refreshing = false,
-    this.loadingMore = false,
-  });
+  const HomeFeedUi({required this.banners, required this.hosts, this.refreshing = false, this.loadingMore = false});
 
   final List<FeedBanner> banners;
-  final List<FeedCategory> categories;
-  final FeedCategory category;
-  final List<FeedHost> featured;
+
+  /// The one host list, top to bottom (the API's `featured` first, then its pages).
   final List<FeedHost> hosts;
   final bool refreshing;
   final bool loadingMore;
 }
 
-/// 13 Home Feed: custom header (avatar, DiamondPill), the scrolling feed between y 103 and
-/// 24 px above the tab bar, and the floating Quick Match button. The tab bar itself belongs to
+/// 13 Home Feed: custom header (avatar, DiamondPill), the scrolling feed (search row, banners,
+/// then every host in one column of [HostListCard]s), and the floating Quick Match button. The tab bar itself belongs to
 /// the app shell (00), which draws it over this view.
 class HomeView extends StatelessWidget {
   const HomeView({
@@ -66,12 +60,16 @@ class HomeView extends StatelessWidget {
     required this.onSearch,
     required this.onFilters,
     required this.onBanner,
-    required this.onCategory,
     required this.onHost,
+    required this.onCall,
+    required this.onMessage,
     required this.onQuickMatch,
     required this.onRefresh,
     required this.onNearEnd,
     this.scrollController,
+    this.showNewHostsPill = false,
+    this.onNewHostsTap,
+    this.retrying = false,
   });
 
   final String? initial;
@@ -88,16 +86,25 @@ class HomeView extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onFilters;
   final ValueChanged<FeedBanner> onBanner;
-  final ValueChanged<FeedCategory> onCategory;
   final ValueChanged<FeedHost> onHost;
+
+  /// A call button of a card; only offered when the host has that mode and is online.
+  final void Function(FeedHost host, CallKind kind) onCall;
+  final ValueChanged<FeedHost> onMessage;
   final VoidCallback onQuickMatch;
   final Future<void> Function() onRefresh;
   final VoidCallback onNearEnd;
   final ScrollController? scrollController;
+  final bool showNewHostsPill;
+  final VoidCallback? onNewHostsTap;
 
-  /// Content top (under the header) and the space kept free under it for the tab bar.
+  /// The first load failed ([notice] is [HomeNotice.error]) and a pull down is trying again.
+  final bool retrying;
+
+  /// Content top (under the header). The content runs to the bottom edge, under the floating
+  /// bar; the feed ends with room to scroll its last row above the bar and Quick Match.
   static const contentTop = 103.0;
-  static const contentBottomInset = 122.0;
+  static const contentBottomInset = 0.0;
 
   @override
   Widget build(BuildContext context) {
@@ -112,9 +119,11 @@ class HomeView extends StatelessWidget {
             top: contentTop,
             bottom: contentBottomInset,
             child: ClipRect(
-              child: feed == null
-                  ? const _LoadingBody()
-                  : _FeedBody(view: this, feed: feed, controller: scrollController),
+              child: feed != null
+                  ? _FeedBody(view: this, feed: feed, controller: scrollController)
+                  : notice == HomeNotice.error
+                  ? _FailedBody(retrying: retrying, onRefresh: onRefresh, controller: scrollController)
+                  : const _LoadingBody(),
             ),
           ),
           Positioned(
@@ -148,6 +157,29 @@ class HomeView extends StatelessWidget {
               bottom: 94,
               child: _QuickMatch(label: l.homeQuickMatch, onTap: onQuickMatch),
             ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: contentTop + 8,
+            child: IgnorePointer(
+              ignoring: !showNewHostsPill,
+              child: AnimatedOpacity(
+                opacity: showNewHostsPill ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 250),
+                child: AnimatedSlide(
+                  offset: showNewHostsPill ? Offset.zero : const Offset(0, -0.3),
+                  duration: const Duration(milliseconds: 250),
+                  child: Center(
+                    child: _NewHostsPill(
+                      hosts: (feed?.hosts ?? const []).take(3).toList(),
+                      image: image,
+                      onTap: onNewHostsTap,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -163,30 +195,31 @@ class _FeedBody extends StatelessWidget {
 
   static const _gap = SizedBox(height: 12);
 
-  String _category(AppLocalizations l, FeedCategory c) => switch (c) {
-    FeedCategory.popular => l.homeCategoryPopular,
-    FeedCategory.fresh => l.homeCategoryNew,
-    FeedCategory.video => l.homeCategoryVideo,
-    FeedCategory.audio => l.homeCategoryAudio,
-    FeedCategory.nearby => l.homeCategoryNearby,
-  };
+  /// A call mode the host offers and can take now (16 offers the same ones).
+  VoidCallback? _call(FeedHost h, CallKind kind, int? rate) =>
+      rate == null || h.presence != HostPresence.online ? null : () => view.onCall(h, kind);
 
-  Widget _card(FeedHost h) => HostCard(
+  Widget _card(FeedHost h) => HostListCard(
     name: h.name,
     photo: view.image(h.photoUrl),
     presence: h.presence,
-    countryCode: h.countryCode,
+    state: h.state,
+    age: h.age,
+    followers: h.followers,
     languages: h.languages,
-    rating: h.rating.toStringAsFixed(1),
-    mode: h.videoRate != null ? HostCardMode.video : HostCardMode.voice,
-    rate: h.videoRate ?? h.voiceRate!,
+    rating: h.rating?.toStringAsFixed(1),
+    voiceRate: h.voiceRate,
+    videoRate: h.videoRate,
     onTap: () => view.onHost(h),
+    onVoice: _call(h, CallKind.voice, h.voiceRate),
+    onVideo: _call(h, CallKind.video, h.videoRate),
+    onMessage: () => view.onMessage(h),
   );
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final empty = feed.featured.isEmpty && feed.hosts.isEmpty;
+    final empty = feed.hosts.isEmpty;
     final notice = view.notice;
     final children = <Widget>[
       const SizedBox(height: 12),
@@ -229,74 +262,40 @@ class _FeedBody extends StatelessWidget {
         BannerCarousel(
           slides: [
             for (final b in feed.banners)
-              BannerSlide(title: b.title, body: b.body, cta: b.cta, image: view.image(b.imageUrl)),
+              BannerSlide(
+                title: b.title,
+                body: b.body,
+                cta: b.cta,
+                image: view.image(b.imageUrl),
+                art: switch (b.kind) {
+                  BannerKind.offer => BannerArt.offer,
+                  BannerKind.spin => BannerArt.spin,
+                  BannerKind.standard => BannerArt.picture,
+                },
+              ),
           ],
           onTap: (i) => view.onBanner(feed.banners[i]),
         ),
         const SizedBox(height: 8),
       ],
-      SizedBox(
-        height: 48,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          itemCount: feed.categories.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final c = feed.categories[i];
-            return FrnduChip(
-              label: _category(l, c),
-              state: c == feed.category ? FrnduChipState.selected : FrnduChipState.unselected,
-              onTap: () => view.onCategory(c),
-            );
-          },
-        ),
-      ),
-      _gap,
       if (empty)
         SizedBox(
           height: 300,
           child: _EmptyHint(title: l.homeEmptyTitle, body: l.homeEmptyBody),
         )
       else ...[
-        if (feed.featured.isNotEmpty)
-          SizedBox(
-            height: HostCard.height,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              itemCount: feed.featured.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => _card(feed.featured[i]),
+        SizedBox(
+          height: 38,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 24),
+            child: BaselineBox(
+              baseline: 18,
+              style: AppText.h4,
+              child: FText(l.homeAllHosts, style: AppText.h4, color: AppColors.navy),
             ),
           ),
-        const SizedBox(height: 72),
-        if (feed.hosts.isNotEmpty) ...[
-          SizedBox(
-            height: 38,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 24),
-              child: BaselineBox(
-                baseline: 18,
-                style: AppText.h4,
-                child: FText(l.homeAllHosts, style: AppText.h4, color: AppColors.navy),
-              ),
-            ),
-          ),
-          for (var r = 0; r * 2 < feed.hosts.length; r++)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Row(
-                children: [
-                  _card(feed.hosts[r * 2]),
-                  const SizedBox(width: 12),
-                  if (r * 2 + 1 < feed.hosts.length) _card(feed.hosts[r * 2 + 1]),
-                ],
-              ),
-            ),
-        ],
+        ),
+        for (final h in feed.hosts) Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 12), child: _card(h)),
         if (feed.loadingMore)
           const SizedBox(
             height: 40,
@@ -312,7 +311,7 @@ class _FeedBody extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: 88),
+        const SizedBox(height: 88 + 122),
       ],
     ];
     return _PullToRefresh(
@@ -337,18 +336,7 @@ class _PullToRefresh extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) {
-          unawaited(onRefresh());
-        }
-        if (m.maxScrollExtent - m.pixels < 400) onNearEnd();
-        return false;
-      },
-      child: child,
-    );
+    return PullToRefreshListener(onRefresh: onRefresh, onNearEnd: onNearEnd, child: child);
   }
 }
 
@@ -537,10 +525,17 @@ class _EmptyHint extends StatelessWidget {
             ),
           ),
         ),
+        // 43 px right of the center (x 238 in the 390 frame).
         const Positioned(
-          left: 238,
+          left: 0,
+          right: 0,
           top: _cy - 52,
-          child: Sparks(color: AppColors.coral),
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.only(left: 2 * 43),
+              child: Sparks(color: AppColors.coral),
+            ),
+          ),
         ),
         Positioned(
           left: 45,
@@ -559,6 +554,56 @@ class _EmptyHint extends StatelessWidget {
   }
 }
 
+/// 13 when the first load failed and nothing is saved: the error banner over the placeholders,
+/// and a pull down tries again, as the banner says. Without this a failed load drew only the
+/// skeleton, which read as a load that never ends.
+class _FailedBody extends StatelessWidget {
+  const _FailedBody({required this.retrying, required this.onRefresh, required this.controller});
+
+  final bool retrying;
+  final Future<void> Function() onRefresh;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return PullToRefreshListener(
+      onRefresh: onRefresh,
+      child: SingleChildScrollView(
+        controller: controller,
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: PersistentBanner(message: l.homeLoadError, variant: BannerVariant.error),
+            ),
+            const SizedBox(height: 12),
+            if (retrying)
+              const SizedBox(
+                height: 32,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 8 - 11.2,
+                      child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 560, child: _LoadingBody()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _LoadingBody extends StatelessWidget {
   const _LoadingBody();
 
@@ -569,35 +614,42 @@ class _LoadingBody extends StatelessWidget {
       children: [
         const Positioned(left: 24, right: 24, top: 12, child: Skeleton(height: 56, radius: 16)),
         const Positioned(left: 24, right: 24, top: 84, child: Skeleton(height: 140, radius: 20)),
-        for (var i = 0; i < 4; i++)
-          Positioned(left: 24 + i * 92, top: 260, child: const Skeleton(width: 80, height: 40, radius: 20)),
-        for (var i = 0; i < 3; i++)
-          Positioned(
-            left: 24 + i * 173,
-            top: 312,
-            child: const SizedBox(
-              width: 165,
-              height: 240,
-              child: Glass(
-                radius: 24,
-                child: Stack(
-                  children: [
-                    Positioned(left: 6, top: 6, child: Skeleton(width: 153, height: 150, radius: 20)),
-                    Positioned(left: 12, top: 168, child: Skeleton(width: 90, height: 14)),
-                    Positioned(left: 12, top: 190, child: Skeleton(width: 70, height: 10)),
-                    Positioned(left: 12, top: 212, child: Skeleton(width: 110, height: 12)),
-                  ],
+        const Positioned(left: 24, top: 256, child: Skeleton(width: 100, height: 18)),
+        Positioned(
+          left: 24,
+          right: 24,
+          top: 290,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final photo = HostListCard.photoHeight(c.maxWidth);
+              return SizedBox(
+                height: HostListCard.heightFor(c.maxWidth),
+                child: Glass(
+                  radius: 24,
+                  child: Stack(
+                    children: [
+                      Positioned(left: 8, right: 8, top: 8, child: Skeleton(height: photo, radius: 20)),
+                      Positioned(left: 16, top: photo + 26, child: const Skeleton(width: 140, height: 20)),
+                      for (var i = 0; i < 3; i++)
+                        Positioned(
+                          left: 16 + i * 96.0,
+                          top: photo + 72,
+                          child: const Skeleton(width: 88, height: 32, radius: 16),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
+        ),
       ],
     );
   }
 }
 
-/// Quick Match (`quick_match_btn()`): the Cream fade, then the floating coral pill centered,
-/// with the three-dash marks on both sides. Laid out from the top of the fade (y - 40).
+/// Quick Match (`quick_match_btn()`): the floating coral pill centered, with the three-dash
+/// marks on both sides, straight on the app background. Laid out from y - 40.
 class _QuickMatch extends StatelessWidget {
   const _QuickMatch({required this.label, required this.onTap});
 
@@ -613,9 +665,6 @@ class _QuickMatch extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: _FadePainter())),
-          ),
           Positioned(
             left: 0,
             right: 0,
@@ -664,19 +713,6 @@ class _QuickMatch extends StatelessWidget {
   }
 }
 
-class _FadePainter extends CustomPainter {
-  const _FadePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    canvas.drawRect(r, Paint()..shader = AppGradients.fade.shader(r));
-  }
-
-  @override
-  bool shouldRepaint(_FadePainter old) => false;
-}
-
 class _QuickMatchPainter extends CustomPainter {
   const _QuickMatchPainter();
 
@@ -709,4 +745,146 @@ class _QuickMatchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_QuickMatchPainter old) => false;
+}
+
+class _NewHostsPill extends StatelessWidget {
+  const _NewHostsPill({
+    required this.hosts,
+    required this.image,
+    required this.onTap,
+  });
+
+  final List<FeedHost> hosts;
+  final ImageFor image;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: l.homeNewHostsSemantics,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.white.withValues(alpha: 0.72),
+                    AppColors.white.withValues(alpha: 0.38),
+                  ],
+                ),
+                border: Border.all(
+                  color: AppColors.white.withValues(alpha: 0.85),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.navy.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(6, 5, 14, 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _OverlappingAvatars(hosts: hosts, image: image),
+                  const SizedBox(width: 8),
+                  FText(
+                    l.homeNewHosts,
+                    style: AppText.label.copyWith(
+                      color: AppColors.navy,
+                      weight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OverlappingAvatars extends StatelessWidget {
+  const _OverlappingAvatars({required this.hosts, required this.image});
+
+  final List<FeedHost> hosts;
+  final ImageFor image;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hosts.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 26,
+      width: 26 + (hosts.length - 1) * 16.0,
+      child: Stack(
+        children: [
+          for (var i = 0; i < hosts.length; i++)
+            Positioned(
+              left: i * 16.0,
+              top: 0,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.white, width: 1.5),
+                  color: AppColors.creamSurface,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.navy.withValues(alpha: 0.10),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: hosts[i].photoUrl != null
+                    ? Image(
+                        image: image(hosts[i].photoUrl)!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => _InitialAvatar(hosts[i].name),
+                      )
+                    : _InitialAvatar(hosts[i].name),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InitialAvatar extends StatelessWidget {
+  const _InitialAvatar(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    return Center(
+      child: FText(
+        initial,
+        style: AppText.caption.copyWith(
+          size: 11,
+          weight: FontWeight.w600,
+          color: AppColors.navy,
+        ),
+      ),
+    );
+  }
 }

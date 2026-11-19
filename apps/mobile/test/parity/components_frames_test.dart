@@ -17,6 +17,7 @@ import 'package:frndu_mobile/features/onboarding/gender/gender_view.dart';
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart' show nicknameLength;
 import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
 import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
 import 'package:frndu_mobile/features/verification/video/video_view.dart';
 import 'package:frndu_mobile/features/welcome/language_sheet.dart';
 import 'package:frndu_mobile/features/welcome/splash_view.dart';
@@ -122,7 +123,6 @@ Widget _phone({String value = '', bool focused = false, InputVisualState state =
     controller: _text(value),
     focusNode: focused ? _ShownFocus() : FocusNode(),
     hint: '98765 43210',
-    onCountryTap: _noop,
     countrySemanticLabel: 'Country',
     fieldSemanticLabel: 'Phone',
     state: state,
@@ -812,8 +812,8 @@ List<Widget> _overlays(ui.Image crop) {
         recording: true,
         playButton: false,
         banner: null,
-        prompt: const VideoPrompt(text: 'Turn your head right', step: 1, count: 3),
-        checks: (failing: null),
+        prompt: null,
+        checks: null,
         actions: const VideoActionsCancel(),
         showBack: false,
         onBack: _noop,
@@ -822,6 +822,11 @@ List<Widget> _overlays(ui.Image crop) {
         onSubmit: _noop,
         onRetake: _noop,
         onTryAgain: _noop,
+        script: const VideoScript(
+          sentences: ['Hello, I want to host on Frndu.', 'I like meeting new people.', 'Today is a good day for me.'],
+          current: 1,
+        ),
+        language: const ScriptLanguage(code: 'en', name: 'English', nativeName: 'English'),
       ),
     ),
   ];

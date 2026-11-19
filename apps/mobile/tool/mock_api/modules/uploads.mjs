@@ -2,7 +2,8 @@
  * Uploads (architecture.md §9.2 and §11): sign, PUT the bytes to storage, complete, poll.
  * DEVELOPMENT ONLY: sample behaviour for the app, never shipped. Contract and scenarios in uploads.md.
  *
- * Used by 06 Basic Profile (purpose AVATAR) and 06A Live Photo (purpose LIVE_PHOTO).
+ * Used by 06 Basic Profile (purpose AVATAR), 06A Live Photo (purpose LIVE_PHOTO) and 39 Report Sheet
+ * (purpose REPORT_EVIDENCE).
  * The signed URL points at this server (`/mock-storage/uploads/:id`), standing in for the storage
  * bucket; it carries no API token, exactly like a signed GCS or S3 URL.
  */
@@ -21,7 +22,9 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // largest object the signed URL acce
 const SIGNED_URL_TTL = 600; // seconds (`expires_in`)
 const PROCESSING_MS = 1200; // how long the moderation scan takes before READY or REJECTED
 const KEEP_UPLOADS = 50; // older uploads are forgotten so the mock never grows without bound
-const PURPOSES = new Set(['AVATAR', 'LIVE_PHOTO']);
+const PURPOSES = new Set(['AVATAR', 'LIVE_PHOTO', 'REPORT_EVIDENCE', 'KYC_DOCUMENT']);
+/** The first bytes of each content type: the scan refuses a body that is not what was signed (§14). */
+const MAGIC = { 'image/jpeg': [0xff, 0xd8, 0xff] };
 const CONTENT_TYPES = new Set(['image/jpeg']);
 
 /** upload_id -> { purpose, contentType, size, bytes, completedAt, outcome } */
@@ -75,7 +78,7 @@ function statusBody(ctx, id, upload) {
   const status = statusOf(upload);
   const body = { upload_id: id, status };
   if (status === 'READY') body.url = `http://${ctx.req.headers.host}/mock-storage/uploads/${id}`;
-  if (status === 'REJECTED') body.reject_reason = 'MODERATION';
+  if (status === 'REJECTED') body.reject_reason = upload.rejectReason ?? 'MODERATION';
   return body;
 }
 
@@ -161,7 +164,14 @@ async function complete(ctx) {
   if (!upload.bytes) throw new lib.ApiError(409, 'UPLOAD_NOT_RECEIVED', 'PUT the bytes to the signed URL first.');
   if (upload.completedAt === null) {
     upload.completedAt = Date.now();
-    upload.outcome = scenario === 'rejected' ? 'REJECTED' : 'READY';
+    const magic = MAGIC[upload.contentType] ?? [];
+    if (!magic.every((b, i) => upload.bytes[i] === b)) {
+      // A PNG labelled image/jpeg, for example: what a server checking magic bytes does.
+      upload.outcome = 'REJECTED';
+      upload.rejectReason = 'CONTENT_MISMATCH';
+    } else {
+      upload.outcome = scenario === 'rejected' ? 'REJECTED' : 'READY';
+    }
   }
   return lib.json(200, statusBody(ctx, ctx.params.id, upload));
 }
@@ -218,6 +228,21 @@ export async function smoke(t) {
   });
   await t.check('POST /v1/uploads/sign accepts LIVE_PHOTO (06A)', async () => {
     await signed({ ...signBody, purpose: 'LIVE_PHOTO' });
+  });
+  await t.check('POST /v1/uploads/sign accepts REPORT_EVIDENCE (39)', async () => {
+    await signed({ ...signBody, purpose: 'REPORT_EVIDENCE' });
+  });
+  await t.check('bytes that are not what was signed (a PNG as image/jpeg) end REJECTED, CONTENT_MISMATCH', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const ticket = await signed({ ...signBody, size: png.length });
+    t.assert.equal((await put(ticket, png)).status, 204);
+    await t.call('POST', `/v1/uploads/${ticket.upload_id}/complete`, { token: TOKEN });
+    await t.sleep(PROCESSING_MS + 150);
+    const res = await t.call('GET', `/v1/uploads/${ticket.upload_id}`, { token: TOKEN });
+    t.assert.deepEqual(res.json, { upload_id: ticket.upload_id, status: 'REJECTED', reject_reason: 'CONTENT_MISMATCH' });
+  });
+  await t.check('POST /v1/uploads/sign accepts KYC_DOCUMENT (51)', async () => {
+    await signed({ ...signBody, purpose: 'KYC_DOCUMENT' });
   });
   await t.check('POST /v1/uploads/sign validates purpose, content_type, size and the bearer token', async () => {
     const call = (body, token = TOKEN) => t.call('POST', '/v1/uploads/sign', { body, token });

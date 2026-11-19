@@ -16,6 +16,7 @@ import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
 import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
@@ -63,7 +64,9 @@ class HistoryView extends StatelessWidget {
   final ScrollController? scrollController;
 
   static const contentTop = 103.0;
-  static const contentBottomInset = 122.0;
+
+  /// The list runs under the floating host bar to the bottom edge.
+  static const contentBottomInset = 0.0;
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +224,7 @@ class _CallList extends StatelessWidget {
       );
     }
     // Room under the last row, as the frames scroll the list (Loading-More at 360).
-    children.add(const SizedBox(height: 140));
+    children.add(const SizedBox(height: 140 + 122));
     return _PullToRefresh(
       onRefresh: view.onRefresh,
       onNearEnd: view.onNearEnd,
@@ -244,18 +247,7 @@ class _PullToRefresh extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (n) {
-        if (n.depth != 0) return false;
-        final m = n.metrics;
-        if (n is ScrollUpdateNotification && n.dragDetails != null && m.pixels < -64) {
-          unawaited(onRefresh());
-        }
-        if (m.maxScrollExtent - m.pixels < 400) onNearEnd();
-        return false;
-      },
-      child: child,
-    );
+    return PullToRefreshListener(onRefresh: onRefresh, onNearEnd: onNearEnd, child: child);
   }
 }
 
@@ -436,7 +428,7 @@ class _LoadingList extends StatelessWidget {
                       Positioned(left: 16, top: 16, child: Skeleton(width: 48, height: 48, radius: 24)),
                       Positioned(left: 76, top: 20, child: Skeleton(width: 120, height: 14)),
                       Positioned(left: 76, top: 46, child: Skeleton(width: 90, height: 12)),
-                      Positioned(left: 276, top: 32, child: Skeleton(width: 50, height: 16)),
+                      Positioned(right: 16, top: 32, child: Skeleton(width: 50, height: 16)),
                     ],
                   ),
                 ),
@@ -485,7 +477,8 @@ class _EmptyBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 89),
+          // Mid-screen: a taller or shorter screen than the 844 frame moves it by half the difference.
+          SizedBox(height: 89 + (MediaQuery.sizeOf(context).height - 844) / 2),
           const Center(
             child: _StateCircle(
               glyph: LucideGlyph.phone,
@@ -532,7 +525,8 @@ class _ErrorBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 69),
+          // Mid-screen: a taller or shorter screen than the 844 frame moves it by half the difference.
+          SizedBox(height: 69 + (MediaQuery.sizeOf(context).height - 844) / 2),
           const Center(
             child: _StateCircle(
               glyph: LucideGlyph.refreshCw,

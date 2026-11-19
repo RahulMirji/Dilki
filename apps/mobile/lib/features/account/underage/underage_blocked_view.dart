@@ -7,6 +7,7 @@ import 'package:frndu_mobile/shared/art/art_image.dart';
 import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
 import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
+import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 06.1 Under-18 Blocked, drawn from its inputs (see `UnderageBlockedScreen` for the wiring):
@@ -41,42 +42,45 @@ class UnderageBlockedView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: MediaQuery.paddingOf(context).top + 40),
+          // The content runs on behind the actions to the bottom edge, ending 24 px above them.
           Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: UnderActionArea(
+              gap: 24,
+              actions: ActionArea(
                 children: [
-                  const HeroArt(ArtAssets.heroShield, height: 160),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: headingWidth),
-                      child: Semantics(
-                        header: true,
-                        child: FText(l.underageHeading, style: AppText.h1, align: TextAlign.center),
-                      ),
+                  FrnduButton(label: l.underageReadPolicy, kind: FrnduButtonKind.secondary, onPressed: onReadPolicy),
+                  if (onContactSupport != null)
+                    FrnduButton(
+                      label: l.underageContactSupport,
+                      kind: FrnduButtonKind.secondary,
+                      onPressed: onContactSupport,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  FText(message, style: AppText.body, align: TextAlign.center),
+                  FrnduButton(label: l.underageLogOut, kind: FrnduButtonKind.ghost, onPressed: onLogOut),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          ActionArea(
-            children: [
-              FrnduButton(label: l.underageReadPolicy, kind: FrnduButtonKind.secondary, onPressed: onReadPolicy),
-              if (onContactSupport != null)
-                FrnduButton(
-                  label: l.underageContactSupport,
-                  kind: FrnduButtonKind.secondary,
-                  onPressed: onContactSupport,
+              builder: (context, endPadding) => SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 0, 24, endPadding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const HeroArt(ArtAssets.heroShield, height: 160),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: headingWidth),
+                        child: Semantics(
+                          header: true,
+                          child: FText(l.underageHeading, style: AppText.h1, align: TextAlign.center),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FText(message, style: AppText.body, align: TextAlign.center),
+                  ],
                 ),
-              FrnduButton(label: l.underageLogOut, kind: FrnduButtonKind.ghost, onPressed: onLogOut),
-            ],
+              ),
+            ),
           ),
         ],
       ),

@@ -56,6 +56,12 @@ void main() {
     expect(go(profile, '/screen/04'), isNull);
     expect(go(profile, '/screen/13'), '/screen/06');
     expect(go(s(step: OnboardingStep.hostVerification, role: UserRole.host), '/screen/13'), isNull);
+    // The host app is for approved hosts only: a host under review stays a guest, a user never gets in.
+    for (final id in ['24', '25', '26', '32', '35']) {
+      expect(go(s(step: OnboardingStep.hostVerification, role: UserRole.host), '/screen/$id'), '/screen/07');
+      expect(go(s(), '/screen/$id'), '/screen/13');
+      expect(go(s(role: UserRole.host), '/screen/$id'), isNull);
+    }
     expect(go(s(), '/screen/40'), isNull);
   });
 }
