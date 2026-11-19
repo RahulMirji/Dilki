@@ -118,7 +118,7 @@ Every document starts with a header table (Status, Purpose, Related). A decision
 | Workflow, job | Runs | Protects |
 |---|---|---|
 | `checks`, `docs` | `make check-docs check-terms` | Rules 1, 2 and 6; links and anchors between documents |
-| `checks`, `scripts` | `make check-shell check-compose` | Rule 7; the Compose files still parse |
+| `checks`, `scripts` | `make check-shell`, and `tools/check-compose.sh --require` (it fails when Docker is missing, where `make check-compose` skips) | Rule 7; the Compose files still parse |
 | `checks`, `workflows` | `make check-workflows` | The workflow files themselves |
 | `checks`, `secrets` | `make check-secrets` | Rule 3, over the whole history |
 | `mobile` (only when `apps/mobile` changes) | pub get with the lock file enforced, localization freshness, analyze, content gate, tests | The app |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | v0.1, 19 Nov 2026. **Run on the local VM**: every command below was executed and checked, including a VM reboot, a password rotation, a full database reset and a move to a second blank host. Not yet run on Oracle |
+| Status | v0.1, 19 Nov 2026. **Run on the local VM**: every command below was executed and checked, including a VM reboot, a password rotation, a full database reset and a move to a second blank host. The scripts were then moved from `docs/infra/stack` to `infra/scripts` and `infra/stack`, and these were run again from the new paths: two deploys, `urls`, a dump, a restore with the privilege check, and a password change with `--push-env`. The second blank host, the reboot and the database reset were not repeated after the move. Not yet run on Oracle |
 | Purpose | Start PostgreSQL 18 and Valkey 8 on any host with one command, the same way on the local VM and on Oracle, and move data between hosts |
 | Needs | The VM from [`01-local-vm.md`](./01-local-vm.md). The reasons for every choice are in [`backend-and-portability.md`](../architecture/backend-and-portability.md) |
 | Files | [`infra/stack/`](../../infra/stack/): `compose.yaml`, `compose.local.yaml`, `env/`, `postgres/`, `valkey/`, `dc`. Scripts in [`infra/scripts/`](../../infra/scripts/): `deploy.sh`, `db.sh`, `common.sh` |
@@ -93,7 +93,7 @@ Changing the env file alone does **not** change a PostgreSQL role. The roles are
 1. Change the role inside the database: `dc exec -T postgres psql -U postgres -d dilki -v pw=NEWVALUE <<< "ALTER ROLE dilki_app PASSWORD :'pw';"`
 2. Put the same value in `infra/stack/env/local.env`, then `infra/scripts/deploy.sh lima:dilki-dev local --push-env`.
 
-For Valkey only step 2 is needed, because its password is applied at every start. Tested for both: the old password was refused and the new one accepted. **Any password change recreates both containers**, because Compose sees a changed environment. Do it when nothing is running.
+For Valkey only step 2 is needed, because its password is applied at every start. Tested for both: the old password was refused and the new one accepted. **A password change recreates the container that uses it**, because Compose sees a changed environment. Tested again on 19 Nov: changing only the Valkey password recreated only Valkey, and PostgreSQL kept running. Do it when nothing is using that service.
 
 ## 6. Move data to another host (db.sh)
 
