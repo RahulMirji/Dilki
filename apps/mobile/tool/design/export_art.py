@@ -2,7 +2,7 @@
 """Export the design set's illustrations as Flutter image assets.
 
 The artwork (logo mark, hero illustrations) is drawn by the design generator in
-`docs/design_tasks/frndu-design/design/_gen`. This tool calls the same generator
+`design/design/_gen`. This tool calls the same generator
 functions, so the assets are the exact art of the frames, then:
 
   1. renders each piece on a transparent 390x844 canvas (frame coordinates) at 1x, 2x, 3x
@@ -36,8 +36,8 @@ sys.dont_write_bytecode = True
 
 MOBILE = Path(__file__).resolve().parents[2]
 REPO = MOBILE.parents[1]
-GEN = REPO / 'docs/design_tasks/frndu-design/design/_gen'
-IMG = REPO / 'docs/design_tasks/frndu-design/img'
+GEN = REPO / 'design/design/_gen'
+IMG = REPO / 'design/img'
 RENDER = MOBILE / 'tool/design/render_frames.mjs'
 ASSETS = MOBILE / 'assets/art'
 DART_OUT = MOBILE / 'lib/shared/art/art_assets.g.dart'

@@ -1,7 +1,7 @@
 # Frndu mobile app
 
 Flutter app for Android and iOS. The UI is built in four phases from the design set in
-`docs/design_tasks/frndu-design/design`, see `docs/planning/ui_implementation_phases.md`.
+`design/design`, see `docs/planning/ui_implementation_phases.md`.
 
 Two rules shape the code:
 
@@ -24,8 +24,8 @@ Two rules shape the code:
 | Google Chrome | any recent | design renderer (reference PNGs, art export) |
 | Python | 3.12+ with Pillow 13.0.0, fonttools 4.67.0, uharfbuzz 0.56.3 | art export and icon generation only |
 
-The design tools read the design set from `docs/design_tasks/frndu-design` (a separate clone, see
-UD-3 in the plan).
+The design tools read the design set from the `design/` submodule at the repository root. Fetch it once
+with `git submodule update --init design` (UD-3 in the plan).
 
 ## Run on the Android emulator
 

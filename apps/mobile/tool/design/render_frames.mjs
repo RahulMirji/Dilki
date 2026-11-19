@@ -24,8 +24,9 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url)); // apps/mobile/
 const MOBILE_DIR = path.resolve(SCRIPT_DIR, '..', '..'); // apps/mobile
 
 const DEFAULTS = {
-  // "../../docs/..." is relative to apps/mobile (the Flutter project root), i.e. the repo-level docs/.
-  designDir: path.resolve(MOBILE_DIR, '../../docs/design_tasks/frndu-design/design'),
+  // "../../design" is relative to apps/mobile (the Flutter project root): the repo-level design/ submodule,
+  // which keeps its frames in its own design/ folder.
+  designDir: path.resolve(MOBILE_DIR, '../../design/design'),
   outDir: path.join(MOBILE_DIR, 'build', 'parity', 'expected'), // build/ is git-ignored
   fontsDir: path.join(MOBILE_DIR, 'assets', 'fonts'),
   scale: 3,
@@ -82,7 +83,7 @@ Renders the Frndu design SVG frames to PNG with headless Chrome (offline, determ
 
 Options:
   --design-dir DIR   folder with one sub-folder per screen
-                     (default: <repo>/docs/design_tasks/frndu-design/design)
+                     (default: <repo>/design/design)
   --out DIR          output folder, flat, <frame>.png   (default: apps/mobile/build/parity/expected)
   --scale N          device scale factor                (default: 3, so 390x844 -> 1170x2532)
   --jobs N           parallel Chrome processes          (default: 4)

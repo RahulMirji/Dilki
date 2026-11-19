@@ -4,7 +4,7 @@ This folder also holds `export_art.py` (art assets), `gen_icons.py` (icon geomet
 `audit_tokens.mjs` (token audit) and `region_offsets.py` (shift finder); each documents itself in
 its header, and `apps/mobile/README.md` lists them. This file covers `render_frames.mjs`.
 
-Renders the 512 SVG design frames in `docs/design_tasks/frndu-design/design/` to PNG with headless
+Renders the 512 SVG design frames in `design/design/` to PNG with headless
 Chrome. Offline, deterministic, zero npm dependencies. The PNGs are the "expected" images for the
 Flutter golden / parity tests.
 
@@ -28,7 +28,7 @@ The last line is always `rendered N, skipped N, failed N in T.Ts`.
 
 | Flag | Default | |
 |---|---|---|
-| `--design-dir DIR` | `<repo>/docs/design_tasks/frndu-design/design` | one sub-folder per screen; `_*` folders are ignored |
+| `--design-dir DIR` | `<repo>/design/design` | one sub-folder per screen; `_*` folders are ignored |
 | `--out DIR` | `apps/mobile/build/parity/expected` | |
 | `--scale N` | `3` | device scale factor, 0.25 to 8 |
 | `--jobs N` | `4` | parallel Chrome processes |

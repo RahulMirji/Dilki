@@ -9,7 +9,7 @@ and 2 first, then review PR #13. The language work has its own detailed handoff 
 | Repo | `https://github.com/RahulMirji/Frndu.git`. Work goes into `dev`; `main` is untouched |
 | App | `apps/mobile` (Flutter 3.44.4, Dart 3.12.2, pinned in `apps/mobile/.fvmrc`). Run every command below from there |
 | Plan | `docs/planning/ui_implementation_phases.md`: the four phases, the parity method, the content rules and the decisions UD-1 to UD-7 |
-| Design set | `docs/design_tasks/frndu-design/design` (512 SVG frames, generator in `_gen/`, click-through map `_gen/flow.js`). A nested clone, never committed |
+| Design set | `design/design` (512 SVG frames, generator in `_gen/`, click-through map `_gen/flow.js`). `design/` is a Git submodule: run `git submodule update --init design`. When this handoff was written it was an untracked nested clone at `docs/design_tasks/frndu-design` |
 | Architecture | `docs/architecture/architecture.md` (backend, API, WebSocket protocol §7.4) |
 
 Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.

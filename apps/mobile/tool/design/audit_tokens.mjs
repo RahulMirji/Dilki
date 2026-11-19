@@ -21,7 +21,7 @@ const MOBILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 
 const args = process.argv.slice(2);
 const check = args.includes('--check');
 const dirArg = args.indexOf('--design-dir');
-const designDir = dirArg >= 0 ? path.resolve(args[dirArg + 1]) : path.resolve(MOBILE, '../../docs/design_tasks/frndu-design/design');
+const designDir = dirArg >= 0 ? path.resolve(args[dirArg + 1]) : path.resolve(MOBILE, '../../design/design');
 
 if (!fs.existsSync(designDir)) {
   console.error(`design set not found: ${designDir}`);
