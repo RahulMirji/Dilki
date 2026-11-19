@@ -1,0 +1,37 @@
+# Repository-wide ignores. Each app keeps its own .gitignore for tool-specific files
+# (apps/mobile/.gitignore for Flutter). This file covers what applies everywhere.
+
+# --- Secrets and local configuration --------------------------------------------------
+# Real values never enter git. Commit a *.example template and document the variables.
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.jks
+*.keystore
+
+# Database dumps hold real user data (made by infra/scripts/db.sh).
+*.dump
+*.dump.acl
+
+# --- Operating system and editors -----------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# --- Node (apps/backend, packages/*) --------------------------------------------------
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+*.tsbuildinfo
+
+# --- Logs -----------------------------------------------------------------------------
+*.log
+npm-debug.log*
+pnpm-debug.log*

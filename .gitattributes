@@ -1,0 +1,28 @@
+# Line endings: LF in the repository and in every working tree, on every OS.
+* text=auto eol=lf
+
+# Windows batch files need CRLF to run (none today).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never convert, never diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.zip binary
+*.jks binary
+*.keystore binary
+
+# Generated files: GitHub collapses them in pull request diffs.
+*.g.dart linguist-generated=true
+**/lib/l10n/app_localizations*.dart linguist-generated=true
+**/pubspec.lock linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
