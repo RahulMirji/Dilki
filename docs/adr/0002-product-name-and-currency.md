@@ -19,7 +19,7 @@
 
 1. The product is called **Dilki**. One name, in code, copy, documents, infrastructure and store listings.
 2. The currency is called **diamonds**. One word, in the API, the database, code and copy. "Coins" is retired.
-3. **New code uses the new names from now on.** `tools/check-terms.sh` fails when "frndu" or "coins" appears in the code areas that are new (`apps/backend`, `packages`, `infra`, `tools`). It also reports how much "frndu" is left in the older areas.
+3. **New code uses the new names from now on.** `tools/check-terms.sh` fails when "frndu" or "coins" appears in the new code areas (`apps/backend`, `apps/admin`, `packages`, `infra`, `tools`), and when "coins" appears in the app's text files (`apps/mobile/lib/l10n/*.arb`). It also reports how much "frndu" is left in the older areas.
 4. **Renaming the existing code is a separate change**, not part of this decision. It waits for the conditions in "Consequences".
 
 ## Rationale

@@ -1,0 +1,46 @@
+name: mobile
+
+# The Flutter app: the same steps as `make mobile-check` (tools/check-mobile.sh). It runs only when the app or this
+# workflow changes. It does not fetch the design submodule: the parity tests skip themselves when there are no
+# reference images (apps/mobile/test/parity/README.md).
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'tools/check-mobile.sh'
+      - '.github/workflows/mobile.yml'
+  push:
+    branches: [main, dev]
+    paths:
+      - 'apps/mobile/**'
+      - 'tools/check-mobile.sh'
+      - '.github/workflows/mobile.yml'
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    name: mobile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          # The one place the Flutter version is written (README: pinned in apps/mobile/.fvmrc).
+          flutter-version-file: apps/mobile/.fvmrc
+          cache: true
+      - name: Check the app
+        run: make mobile-check
+        env:
+          # One test in the app's suite is timing-dependent and fails about 1 run in 10 (see tools/check-mobile.sh).
+          # A rerun is announced as a warning on the run. Remove this once that test is fixed.
+          MOBILE_TEST_RETRIES: "2"
