@@ -5,7 +5,7 @@
 | Status | Draft v0.1, created 2026-10-09 |
 | Purpose | A short, dated record of decisions and the reasons for them, so the reasoning does not live only in table cells or chat. Open work is tracked in `tasks.md`, not here |
 | Rules | Only decisions that were actually made or stated by the owner are recorded. A decision made by the owner is marked **Owner decision**. A documentation proposal that nobody has approved is marked **Proposed**. Nothing here means a service was bought, registered or deployed |
-| Related | `adr/0001-launch-date-and-phase-naming.md`, `launch_phase.md`, `architecture.md`, `env_setup.md`, `PRD.md`, `tasks.md` |
+| Related | `adr/0001-launch-date-and-phase-naming.md`, `adr/0002-product-name-and-currency.md`, `adr/0003-repository-structure.md`, `launch_phase.md`, `architecture.md`, `env_setup.md`, `PRD.md`, `tasks.md` |
 
 ## Current state (2026-10-09)
 
@@ -73,6 +73,28 @@ Format: date, decision, status, reason, where it is written.
 - **Decision:** The 51 Launch screens are divided into three journeys of 17, one per designer (Imtiyaz: onboarding and host side; Girish: discovery, calls, chat, recharge; Abid: wallet and payouts, safety, settings, system). Six new screens are **proposed** (00 App Shell, 00.1 Side Drawer, 01.1 Language Sheet, 06.1 Under-18 Blocked, 34.1 Re-authentication Sheet, 40.1 Edit Profile), giving 19 each. User bottom bar has 4 tabs (Explore 13, Messages 27, Wallet 30, Profile 40). A left side drawer opens from the avatar on the Home Feed.
 - **Status:** Split and tab/drawer structure follow the owner's request. The new screens, the layout constants and the drawer width are **Proposed** (T-38). The owner asked for a 25% drawer; the brief uses a 75% panel with a 25% scrim and flags why (97 px is too narrow for labels).
 - **Written in:** `design_tasks/` (shared file and three briefs). GitHub issues #4 to #7 hold the backlog entries.
+
+### 2026-11-19: Product name and currency
+- **Decision:** The product is called Dilki. The currency is called diamonds. "Coins" is retired.
+- **Status:** Owner decision. Client approval is not recorded. Renaming the existing code is not started.
+- **Reason:** One name per concept before the first API field and the first store upload. The app, the PRD and the REST map already say diamonds.
+- **Rejected:** Frndu as the product name; coins as the currency name; using both for a while.
+- **Open:** the domain, the application ids and the regenerated design set. The ids must be decided before the first TestFlight or Play upload (`env_setup.md` §1.3).
+- **Written in:** `adr/0002-product-name-and-currency.md`, `product/glossary.md`.
+
+### 2026-11-19: Backend stack and hosting for the first build
+- **Decision (proposed):** One modular NestJS codebase in two processes, on one VM running Docker Compose: the local Lima VM now and the Oracle Always Free VM later. PostgreSQL 18, Valkey 8.1, BullMQ, Prisma 7.10 on Node 24 LTS, pnpm. For the backend this replaces the choices of 2026-10-09 (Cloud Run, Cloud SQL on PostgreSQL 16, Upstash Redis, Drizzle, pg-boss).
+- **Status:** Proposed. The direction (one codebase, one VM, LiveKit) is from the Q1 architecture plan of 4 Nov 2026, which is not in this repository. The versions and the rules are the proposals of the review. Not approved by the client or the team. `architecture.md` has a pointer to the new document and nothing else changed.
+- **Reason:** PostgreSQL 16 stops getting fixes in Nov 2028. A move between hosts has to be a script, not a rewrite: it was rehearsed on a second blank VM, and the database and the queue were tested on the local VM.
+- **Rejected:** Redis 7 (source-available licence; Valkey has the same protocol), Drizzle and pg-boss (the older architecture), PostgreSQL 16, Prisma 8 (still a release candidate).
+- **Written in:** `backend-and-portability.md`, `01-local-vm.md`, `02-base-stack.md`, and the code in `infra/`.
+
+### 2026-11-19: Repository structure
+- **Decision (proposed):** One repository with `apps/`, `packages/`, `infra/`, `design/`, `docs/` and `tools/`. One backend package with two entrypoints. The API contract is generated from the backend and committed. `docs/` holds Markdown and images only. The design set is a pinned submodule. Repository rules are scripts that CI and `make` both run.
+- **Status:** Proposed. The owner delegated the layout and asked for the industry-standard shape. The team has not reviewed it.
+- **Reason:** See the ADR. In short: one history for changes that cross the app, the API and the contract, and a check that runs the same on a laptop and in CI.
+- **Rejected:** separate repositories; Nx or Turborepo; `apps/api` plus `apps/worker`; the mock API as the contract.
+- **Written in:** `adr/0003-repository-structure.md`, `engineering/repo-structure.md`.
 
 ## Items deliberately not decided
 

@@ -23,7 +23,7 @@ The shape is right for 1,000 users in three months, and I would not change it: o
 | 5 | **Three database roles, and the ledger is append-only by privilege** | A leaked app password cannot change the schema. `REVOKE UPDATE, DELETE` makes "never edit a ledger line" a database rule, not a code-review habit | The mechanism is tested on a stand-in table (section 7). The real ledger tables do not exist yet |
 | 6 | **Two backup layers** | Physical backups with point-in-time recovery for speed (document 03). A nightly logical dump for portability across versions and hosts. The second one is what `db.sh` already does | Dump and restore: tested. Physical: design |
 | 7 | **Billing timers are only a trigger. PostgreSQL decides** | A BullMQ delayed job fires the tick, and `UNIQUE (call, minute)` makes a late or repeated tick harmless. A reconciler re-creates a missing timer from the `calls` table. Losing the whole queue costs one minute of lateness, never a wrong balance | Queue behaviour: tested. Reconciler: design |
-| 8 | **Node 24 LTS, Prisma 7.10 (not 8), pnpm** | Node 22 ends in Apr 2027. Prisma 8 is still a release candidate. `env_setup.md` already names pnpm | Prisma on Node 22.23: tested. Node 24 not installed here yet |
+| 8 | **Node 24 LTS, Prisma 7.10 (not 8), pnpm** | Node 22 ends in Apr 2027. Prisma 8 is still a release candidate. `env_setup.md` already names pnpm | Prisma on Node 22.23: tested. Node 24.17 is installed on this Mac (`/usr/local/bin`) but is not the default, and nothing was run on it |
 
 What I deliberately did **not** change: BullMQ on Redis (Redis is needed for presence, locks and rate limits anyway, so the queue adds no new service), Prisma (section 4), the single VM, Caddy, LiveKit self-hosted.
 
@@ -152,7 +152,7 @@ Not tested: Node 24, NestJS, Socket.IO with the Redis adapter, LiveKit, pgBackRe
 | 6 | Valkey full means refused writes | Alert at 70% of `VALKEY_MAXMEMORY`. Document 03 |
 | 7 | The Prisma CLI's `latest` tag is a release candidate (8.0.0-rc.34) | Pin `7.10.x` in `package.json`. `npm i prisma` without a version installs the RC |
 | 8 | Oracle can reclaim or run out of free ARM capacity | Upgrade to pay-as-you-go early, and keep the rebuild script current. Plan §5 |
-| 9 | Node 24 is not installed on this Mac | Install it with a version manager before scaffolding. Node 22 works until Apr 2027 |
+| 9 | Node 24 is installed on this Mac but the shell uses Node 22 (`~/.local/bin` comes first on `PATH`) | Make 24 the default, and add a `.node-version` file, before scaffolding. Node 22 works until Apr 2027 |
 
 ## 9. Build order from here
 

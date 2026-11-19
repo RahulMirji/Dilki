@@ -4,6 +4,7 @@
 |---|---|
 | Status | Draft v0.3 for review (updated 2026-10-09: PR #3 review follow-up). Choices marked **Default** are proposals to confirm. Items marked **Open** are tracked in `tasks.md` |
 | Written | 2026-10-07 |
+| Partly replaced | The choices for the database, queue, ORM, hosting and repository layout in this file are partly replaced by [`backend-and-portability.md`](./backend-and-portability.md) (Proposed, 19 Nov 2026). Where the two disagree, read the newer file. Apart from the §4 layout block and this row, this file has not been edited |
 | Scope | Launch-phase build, with extension points for the Retain and Grow phases |
 | Inputs | `PRD.md` (features), `design.md` (visuals), `launch_phase.md` (phases) |
 | Environments | Local, staging, prod: see `env_setup.md` |
@@ -129,18 +130,21 @@ The `dev` Git branch deploys to staging (`frndu-stg`), the non-production cloud 
 
 Naming: `frndu-{env}-{resource}`. All GCP resources in `asia-south1`. Setup commands and the config matrix are in `env_setup.md`.
 
-Monorepo layout (branches `main`, `dev` already exist):
+Monorepo layout (branches `main`, `dev` already exist). The reasons for each folder are in [`repo-structure.md`](../engineering/repo-structure.md):
 
 ```text
-apps/mobile        Flutter app
-apps/api           NestJS REST + WebSocket
-apps/worker        NestJS standalone context running pg-boss jobs
-apps/moderation    Python service (LiveKit rtc + onnxruntime)
-apps/admin         React admin
-packages/contracts OpenAPI spec and generated clients (Dart, TypeScript)
-infra/             Terraform (added after launch), SQL migrations, runbooks
-docs/              PRD.md, design.md, launch_phase.md, architecture.md
+apps/mobile         Flutter app
+apps/backend        NestJS: REST + WebSocket (api) and queue jobs (worker). One package, two entrypoints
+apps/moderation     Python service (LiveKit rtc + onnxruntime), planned
+apps/admin          React admin, planned
+packages/contracts  OpenAPI spec and generated clients (Dart, TypeScript)
+infra/              Local VM, Compose stack, deploy scripts (Terraform after launch)
+design/             Design set (SVG frames): a Git submodule of the design repository
+docs/               Product, architecture, engineering, planning and decision records
+tools/              Repository checks and helper scripts
 ```
+
+This replaces the first version of this block, which listed `apps/api` and `apps/worker` as two packages and a pg-boss job runner. The backend is one package with two entrypoints, and jobs run on BullMQ.
 
 ---
 
