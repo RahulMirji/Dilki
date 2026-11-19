@@ -4,7 +4,7 @@ Development-only stand-in for screens 04 Gender, 05 Role Select and 12 Permissio
 gender and read it back, save the role, report the permissions. Every save answers with the next
 session, and the app opens the screen that session belongs on (`screenForSession`).
 
-`POST /v1/users/gender` and `GET /v1/users/me` are in the REST map (`docs/architecture.md` §7.3).
+`POST /v1/users/gender` and `GET /v1/users/me` are in the REST map (`docs/architecture/architecture.md` §7.3).
 `POST /v1/users/role` and `POST /v1/users/permissions` are proposals: the map has no call for the 05
 choice (stored as `intended_role`, §21) and none that closes the `PERMISSIONS` step (§21 calls 12
 "client only", but the server's `onboarding_step` has to move on).

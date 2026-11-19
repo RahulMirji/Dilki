@@ -3,7 +3,7 @@
 > Development only. `settings.mjs` serves sample data by design and must never be imported by the app.
 
 Draft contract. `GET /users/me`, `PATCH /users/me` and `POST /account/delete` ("OTP re-auth, sets
-DELETING") are in the REST map (`docs/architecture.md` §7.3). The OTP re-auth is the shared step-up of
+DELETING") are in the REST map (`docs/architecture/architecture.md` §7.3). The OTP re-auth is the shared step-up of
 `step_up.md` (purpose `ACCOUNT_DELETION`), the same contract as 34.1's withdrawal. The 42 deletion details
 (balance, pending payout) come from `GET /v1/account/deletion` of `account.md`.
 

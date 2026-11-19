@@ -200,7 +200,7 @@ The phone must be valid E.164 and the code must be exactly 6 digits, otherwise 4
 
 ## Scenarios and the UI states they trigger
 
-"Frames" are the names in `docs/ui_implementation_phases.md`. Frames not listed (Empty, Focused, Keyboard-Open,
+"Frames" are the names in `docs/planning/ui_implementation_phases.md`. Frames not listed (Empty, Focused, Keyboard-Open,
 Low-Power and similar) are pure UI and need no scenario. 02 Country-Picker is not built: sign-in is India only.
 
 ### 01 Splash & Welcome
@@ -241,7 +241,7 @@ Low-Power and similar) are pure UI and need no scenario. 02 Country-Picker is no
 ### Account gates (after OTP, and on launch with a stored login)
 
 After a successful verify the `session` in the response is routed by `user_kind`. On launch the app calls
-`GET /v1/auth/session` and is routed by the `session` scenario. Routing follows `docs/architecture.md` section 7.
+`GET /v1/auth/session` and is routed by the `session` scenario. Routing follows `docs/architecture/architecture.md` section 7.
 
 | UI state | After sign-in (`user_kind`) | On launch (`session`) |
 |---|---|---|
@@ -371,7 +371,7 @@ These are decisions made while building the mock. Change them here and in the te
 
 1. **`attempts_left` placement.** Inside the `error` object, next to `retry_after`.
 2. **When the lock starts.** The 5th wrong `111111` is itself the 429 `AUTH_OTP_LOCKED` response, so `attempts_left` is
-   4, 3, 2, 1 and never 0. This matches `docs/architecture.md` ("at 5 set the lock").
+   4, 3, 2, 1 and never 0. This matches `docs/architecture/architecture.md` ("at 5 set the lock").
 3. **Lock duration.** `retry_after` stays 900 on every later request (no countdown); only `POST /__mock/reset` or a
    server restart clears it.
 4. **Verify also validates the phone** (E.164) and returns `AUTH_PHONE_INVALID`, as send does.

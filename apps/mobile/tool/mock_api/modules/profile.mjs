@@ -2,7 +2,7 @@
  * Basic profile (screen 06): the form's reference data and limits, the nickname check and the save.
  * DEVELOPMENT ONLY: sample data by design, never shipped. Contract and scenarios in profile.md.
  *
- * `GET /v1/profile/options` is a proposal (docs/ui_implementation_phases.md Appendix B items 1 and 2:
+ * `GET /v1/profile/options` is a proposal (docs/planning/ui_implementation_phases.md Appendix B items 1 and 2:
  * the state list and the language list are not in the REST map), and so is
  * `POST /v1/users/nickname/check` (the 06 Nickname-Error frame shows the filter result before the
  * form is complete, so the check runs when the field is left).

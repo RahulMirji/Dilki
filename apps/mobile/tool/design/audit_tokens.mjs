@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Design token audit (docs/ui_implementation_phases.md §4, step 1).
+ * Design token audit (docs/planning/ui_implementation_phases.md §4, step 1).
  *
  * Reads every SVG frame of the design set and writes tool/design/tokens.json: every hex
  * color with its use count, every text size/weight pair, and every rect radius.

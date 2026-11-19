@@ -2,15 +2,15 @@
 
 Written 29 Oct 2026 for Rahul, who takes the project over from here, and updated 1 Nov 2026 after the app
 languages work. It covers what the UI build delivered, what is open, and how to work on it. Read sections 1
-and 2 first, then review PR #13. The language work has its own detailed handoff in `docs/handoff_languages.md`.
+and 2 first, then review PR #13. The language work has its own detailed handoff in `docs/engineering/handoffs/handoff_languages.md`.
 
 | | |
 |---|---|
 | Repo | `https://github.com/RahulMirji/Frndu.git`. Work goes into `dev`; `main` is untouched |
 | App | `apps/mobile` (Flutter 3.44.4, Dart 3.12.2, pinned in `apps/mobile/.fvmrc`). Run every command below from there |
-| Plan | `docs/ui_implementation_phases.md`: the four phases, the parity method, the content rules and the decisions UD-1 to UD-7 |
+| Plan | `docs/planning/ui_implementation_phases.md`: the four phases, the parity method, the content rules and the decisions UD-1 to UD-7 |
 | Design set | `docs/design_tasks/frndu-design/design` (512 SVG frames, generator in `_gen/`, click-through map `_gen/flow.js`). A nested clone, never committed |
-| Architecture | `docs/architecture.md` (backend, API, WebSocket protocol §7.4) |
+| Architecture | `docs/architecture/architecture.md` (backend, API, WebSocket protocol §7.4) |
 
 Never commit `docs/design_tasks/` or `.DS_Store`. No force pushes.
 
@@ -237,7 +237,7 @@ ring 17 and reach the call screens, but the calls mock always names the other pe
 ## 9. App languages (31 Oct to 1 Nov)
 
 The user can switch the app between Hindi, English, Kannada, Tamil and Telugu. The details, file by file, are
-in `docs/handoff_languages.md`. In short:
+in `docs/engineering/handoffs/handoff_languages.md`. In short:
 
 - **One source of truth.** `LocaleController` (`localeControllerProvider` in `lib/core/app_providers.dart`)
   drives `MaterialApp.router(locale:)`, the `Accept-Language` header, the legal and help language, and the

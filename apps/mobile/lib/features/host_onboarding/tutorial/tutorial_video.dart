@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The slot for the 11A tutorial video. There is no video plugin in the app yet; the player
-/// lands behind this interface later (`docs/ui_implementation_phases.md` §2: media surfaces are
+/// lands behind this interface later (`docs/planning/ui_implementation_phases.md` §2: media surfaces are
 /// slots). Until a player is registered in [tutorialVideoPlayerProvider], 11A hides the video
 /// card and unlocks the terms with the static rule (scrolled to the end).
 abstract interface class TutorialVideoPlayer {
