@@ -20,7 +20,8 @@
 1. The product is called **Dilki**. One name, in code, copy, documents, infrastructure and store listings.
 2. The currency is called **diamonds**. One word, in the API, the database, code and copy. "Coins" is retired.
 3. **New code uses the new names from now on.** `tools/check-terms.sh` fails when "frndu" or "coins" appears in the new code areas (`apps/backend`, `apps/admin`, `packages`, `infra`, `tools`), and when "coins" appears in the app's text files (`apps/mobile/lib/l10n/*.arb`). It also reports how much "frndu" is left in the older areas.
-4. **Renaming the existing code is a separate change**, not part of this decision. It waits for the conditions in "Consequences".
+4. **The domain is `dilki.in`** (bought; decided 2026-11-20). The API will be at `api.dilki.in` and staging at `api-stg.dilki.in`.
+5. **Renaming the existing code is a separate change**, not part of this decision. It waits for the conditions in "Consequences".
 
 ## Rationale
 
@@ -54,7 +55,7 @@
 **What the rename waits for.** Each item is outside the code:
 
 1. **The design set is regenerated** under the new name by its owner, so the frames the app is checked against match the app. The set lives in its own repository.
-2. **The domain is chosen**, because the API hosts are in the environment files.
+2. ~~**The domain is chosen**, because the API hosts are in the environment files.~~ **Done: `dilki.in`** (2026-11-20). The hosts in the environment files move to it in the rename change.
 3. **The application ids are fixed before the first store upload.** `env_setup.md` §1.3 already requires this before the first TestFlight or Play upload, planned for about 23 Nov, because an app id cannot be changed after a store release. This is the nearest deadline.
 4. **The GitHub repository is renamed** by its owner. GitHub redirects the old address.
 
@@ -68,4 +69,5 @@
 |---|---|
 | Decided by (owner) | 2026-11-19, in answer to the open questions of `backend-and-portability.md` §8 |
 | Approved by (client) | Not recorded |
-| Domain and application ids | Not decided |
+| Domain | `dilki.in`, decided 2026-11-20 by the project owner |
+| Application ids | Not decided. They are fixed in the rename change, before the first store upload |

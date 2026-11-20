@@ -96,6 +96,13 @@ Format: date, decision, status, reason, where it is written.
 - **Rejected:** separate repositories; Nx or Turborepo; `apps/api` plus `apps/worker`; the mock API as the contract.
 - **Written in:** `adr/0003-repository-structure.md`, `engineering/repo-structure.md`.
 
+### 2026-11-20: Domain
+- **Decision:** The product's domain is `dilki.in`. The API will be `api.dilki.in` and staging `api-stg.dilki.in`.
+- **Status:** Owner decision. The domain is bought. Nothing is configured on it yet: no DNS records, no certificates.
+- **Reason:** It was the first thing the rename of the app was waiting for (ADR-0002). The reviewer of PR 14 asked for it to be decided this week.
+- **Open:** the application ids (they must be fixed before the first TestFlight or Play upload), and the regenerated design set.
+- **Written in:** `adr/0002-product-name-and-currency.md`.
+
 ## Items deliberately not decided
 
 Tracked in `tasks.md`: Cloud SQL high availability vs the 99.9% target (T-15), Cloud Run max instances (T-16), domain routing (T-17), Auth Emulator in `make up` (T-18), bootstrap gaps (T-19), refresh-token grace (T-20), ledger hot accounts (T-21), cash-out fraud controls (T-22), jobs and admin service split (T-23, T-24), store-policy risk (T-25), financial model (T-13), legal and tax opinion (T-14), DPDP flows (T-09).
