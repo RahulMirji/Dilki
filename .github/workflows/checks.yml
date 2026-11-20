@@ -8,10 +8,11 @@ on:
   push:
     branches: [main, dev]
 
-# A newer push to the same branch makes the older run pointless.
+# A newer push to a pull request makes the older run pointless, so it is cancelled. A push to main or dev is never
+# cancelled or replaced: each gets its own group (the commit), so every merge commit ends with a result.
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -27,8 +28,9 @@ jobs:
           persist-credentials: false
       - name: Install lychee
         run: tools/install-ci-tools.sh lychee
+      # -k keeps going after a failure, so a broken link and a retired word are both reported in one run.
       - name: Documents and vocabulary
-        run: make check-docs check-terms
+        run: make -k check-docs check-terms
 
   scripts:
     name: scripts

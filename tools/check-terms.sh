@@ -15,15 +15,25 @@ cd "$(dirname "$0")/.."
 status=0
 
 # Print the matches for one rule, and fail if there are any.
+# git grep exits 0 when it finds a match, 1 when it finds none, and 2 or more when it could not search at all (a bad
+# pathspec or pattern, for example 128). Only 1 means clean. Any other code is an error, never a pass.
 # usage: strict <label> <git grep options...> -- <paths...>
 strict() {
   local label="$1"; shift
-  local out
-  if out="$(git grep -n "$@")"; then
-    printf 'FAIL  %s\n' "$label" >&2
-    printf '%s\n' "$out" | sed 's/^/        /' >&2
-    status=1
-  fi
+  local out code=0
+  out="$(git grep -n "$@")" || code=$?
+  case "$code" in
+    0)
+      printf 'FAIL  %s\n' "$label" >&2
+      printf '%s\n' "$out" | sed 's/^/        /' >&2
+      status=1
+      ;;
+    1) ;;
+    *)
+      printf 'ERROR  git grep could not search (exit %s) for the rule: %s\n' "$code" "$label" >&2
+      status=1
+      ;;
+  esac
 }
 
 new_areas="apps/backend apps/admin packages infra tools"

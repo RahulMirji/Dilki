@@ -16,9 +16,10 @@ on:
       - 'tools/check-mobile.sh'
       - '.github/workflows/mobile.yml'
 
+# Cancel an older run only for a pull request. Every push to main or dev keeps its own run (see checks.yml).
 concurrency:
-  group: mobile-${{ github.ref }}
-  cancel-in-progress: true
+  group: mobile-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -42,5 +43,7 @@ jobs:
         run: make mobile-check
         env:
           # One test in the app's suite is timing-dependent and fails about 1 run in 10 (see tools/check-mobile.sh).
-          # A rerun is announced as a warning on the run. Remove this once that test is fixed.
-          MOBILE_TEST_RETRIES: "2"
+          # A rerun is announced as a warning on the run. One rerun at most: the suite takes about 10 minutes, so
+          # two reruns could pass the 30 minute job limit and hide a real failure behind a timeout.
+          # Remove this once that test is fixed.
+          MOBILE_TEST_RETRIES: "1"
