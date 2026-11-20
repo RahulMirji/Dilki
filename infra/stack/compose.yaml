@@ -9,6 +9,14 @@
 # Images are pinned to an exact version on purpose: every host runs the same bits. Change a version in a PR.
 name: dilki
 
+# The Valkey password goes into a config file inside the container, not onto the command line. A command line is
+# readable by every user on the host (ps), a file inside the container is not. Compose writes the file when it starts
+# the container, so no copy of the password is left on the host's disk. Needs Compose 2.23 or newer.
+configs:
+  valkey_auth:
+    content: |
+      requirepass ${VALKEY_PASSWORD:?set VALKEY_PASSWORD in the env file}
+
 services:
   postgres:
     image: postgres:18.7-trixie
@@ -30,6 +38,8 @@ services:
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8 --locale-provider=builtin
       DILKI_OWNER_PASSWORD: ${DILKI_OWNER_PASSWORD:?set DILKI_OWNER_PASSWORD in the env file}
       DILKI_APP_PASSWORD: ${DILKI_APP_PASSWORD:?set DILKI_APP_PASSWORD in the env file}
+      # Read once, when the roles are created. true only on a developer's machine (see 10-roles.sh).
+      DILKI_OWNER_CREATEDB: ${DILKI_OWNER_CREATEDB:-false}
     command:
       - postgres
       - -c
@@ -70,10 +80,12 @@ services:
     command:
       - valkey-server
       - /etc/valkey/valkey.conf
-      - --requirepass
-      - ${VALKEY_PASSWORD}
       - --maxmemory
       - ${VALKEY_MAXMEMORY:-256mb}
+    configs:
+      - source: valkey_auth
+        target: /etc/valkey/auth.conf
+        mode: 0444
     volumes:
       - ${DATA_ROOT:-/opt/dilki/data}/valkey:/data
       - ./valkey/valkey.conf:/etc/valkey/valkey.conf:ro

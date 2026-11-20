@@ -23,6 +23,7 @@ Thumbs.db
 *.iml
 .vscode/
 *.swp
+*~
 
 # --- Node (apps/backend, packages/*) --------------------------------------------------
 node_modules/

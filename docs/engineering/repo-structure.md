@@ -108,7 +108,7 @@ Every document starts with a header table (Status, Purpose, Related). A decision
 
 `design/` is a Git submodule of the design repository, pinned to one commit, so every developer and CI see the same frames. The frames are in `design/design/`.
 
-- Fetch it: `git submodule update --init design` (or clone with `--recurse-submodules`).
+- Fetch it: `git submodule update --init design` (or clone with `--recurse-submodules`). If you already have a folder named `design/` that git does not track, for example a design clone you moved there, move it away first or the fetch fails.
 - Move the pin: `git -C design fetch && git -C design checkout <commit>`, then `git add design` and commit it with `chore(design): move the pin to <commit>`. Say in the PR why the frames changed.
 - Do not edit design files from this repository. Change them in the design repository, then move the pin.
 - CI does not fetch the submodule. Only the parity tools need it (`apps/mobile/test/parity/README.md`).

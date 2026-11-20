@@ -8,11 +8,21 @@
 #   dilki_app     what the api and worker connect as. Reads and writes rows, cannot change the schema
 set -euo pipefail
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
-  -v dbname="$POSTGRES_DB" -v owner_pw="$DILKI_OWNER_PASSWORD" -v app_pw="$DILKI_APP_PASSWORD" <<'EOSQL'
+# "prisma migrate dev" creates a shadow database, so the owner role needs CREATEDB, but only on a developer's machine.
+# DILKI_OWNER_CREATEDB=true is set in the local env file only. Any other host gets a migration role that cannot
+# create databases. The value is one of two fixed words, never text from outside, so it is safe to put in the SQL.
+case "${DILKI_OWNER_CREATEDB:-false}" in
+  true) owner_createdb=CREATEDB ;;
+  false) owner_createdb=NOCREATEDB ;;
+  *) echo "DILKI_OWNER_CREATEDB must be true or false, not '${DILKI_OWNER_CREATEDB}'" >&2; exit 1 ;;
+esac
 
--- Roles. CREATEDB on the owner lets "prisma migrate dev" create its shadow database. The app role gets nothing extra.
-CREATE ROLE dilki_owner LOGIN CREATEDB PASSWORD :'owner_pw';
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+  -v dbname="$POSTGRES_DB" -v owner_pw="$DILKI_OWNER_PASSWORD" -v app_pw="$DILKI_APP_PASSWORD" \
+  -v owner_createdb="$owner_createdb" <<'EOSQL'
+
+-- Roles. The app role gets nothing extra.
+CREATE ROLE dilki_owner LOGIN :owner_createdb PASSWORD :'owner_pw';
 CREATE ROLE dilki_app   LOGIN PASSWORD :'app_pw';
 
 -- The database

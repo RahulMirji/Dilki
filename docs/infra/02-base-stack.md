@@ -16,7 +16,7 @@
 | PostgreSQL 18.7 | `postgres:18.7-trixie` | `postgres:5432` | `127.0.0.1:5432` |
 | Valkey 8.1.12 | `valkey/valkey:8.1.12-trixie` | `valkey:6379` | `127.0.0.1:6379` |
 
-- **Roles.** `postgres` (superuser, only through `docker exec`), `dilki_owner` (runs migrations), `dilki_app` (what the api and worker use: reads and writes rows, cannot change the schema).
+- **Roles.** `postgres` (superuser, only through `docker exec`), `dilki_owner` (runs migrations; it can create databases only when `DILKI_OWNER_CREATEDB=true`, which is set in the local env file for Prisma's shadow database and is off everywhere else), `dilki_app` (what the api and worker use: reads and writes rows, cannot change the schema).
 - **Database** `dilki`, encoding UTF8, built-in `C.UTF-8` collation, checksums on, UTC.
 - **Data** is under `/opt/dilki/data/postgres` and `/opt/dilki/data/valkey` on the host. The files that start the stack are in `/opt/dilki/compose`, the env file is `/opt/dilki/env/stack.env` (mode 600).
 - **Idle cost** on the local VM: PostgreSQL 60 MB, Valkey 19 MB. The whole VM uses about 440 MB of its 2.9 GB.
@@ -29,7 +29,7 @@ From the repository root, with the VM running (`limactl list`):
 infra/scripts/deploy.sh lima:dilki-dev local
 ```
 
-The first run creates `infra/stack/env/local.env` with random passwords (ignored by git), copies everything to the VM, pulls the images (about 700 MB, once) and starts the services. It returns only when both report healthy. A repeat run changes nothing (it prints `Running`, not `Recreate`).
+The first run creates `infra/stack/env/local.env` with random passwords (ignored by git), copies everything to the VM, pulls the images (about 700 MB, once) and starts the services. It sends only what git does not ignore, so a `.DS_Store` or an editor file never reaches the host. It returns only when both report healthy. A repeat run changes nothing (it prints `Running`, not `Recreate`).
 
 Connection strings for the api on your Mac (this prints the passwords, so do not paste it anywhere):
 
@@ -93,7 +93,7 @@ Changing the env file alone does **not** change a PostgreSQL role. The roles are
 1. Change the role inside the database: `dc exec -T postgres psql -U postgres -d dilki -v pw=NEWVALUE <<< "ALTER ROLE dilki_app PASSWORD :'pw';"`
 2. Put the same value in `infra/stack/env/local.env`, then `infra/scripts/deploy.sh lima:dilki-dev local --push-env`.
 
-For Valkey only step 2 is needed, because its password is applied at every start. Tested for both: the old password was refused and the new one accepted. **A password change recreates the container that uses it**, because Compose sees a changed environment. Tested again on 19 Nov: changing only the Valkey password recreated only Valkey, and PostgreSQL kept running. Do it when nothing is using that service.
+For Valkey only step 2 is needed, because its password is applied at every start. Compose writes it into a config file inside the container (`/etc/valkey/auth.conf`), so it is never on the command line where `ps` would show it to every user on the host. This needs Compose 2.23 or newer. Tested for both: the old password was refused and the new one accepted. **A password change recreates the container that uses it**, because Compose sees a changed environment. Tested again on 19 Nov: changing only the Valkey password recreated only Valkey, and PostgreSQL kept running. Do it when nothing is using that service.
 
 ## 6. Move data to another host (db.sh)
 

@@ -67,9 +67,15 @@ remote "sudo install -d -m 755 -o \"\$(id -un)\" -g \"\$(id -gn)\" '$DILKI_HOME'
 # ---- 2. compose files and config ----------------------------------------------------------------------------
 echo "==> copying compose files and config"
 chmod +x "$STACK/postgres/init/"*.sh
+# Never ship what git ignores (.DS_Store, editor files, the real env files). The repository's .gitignore is the one list
+# of what counts as junk. --delete-excluded also removes such a file from the host if an earlier deploy put it there.
+IGNORED="$(mktemp)"
+trap 'rm -f "$IGNORED"' EXIT
+git -C "$STACK" ls-files --others --ignored --exclude-standard --directory | sed 's#^#/#' > "$IGNORED" \
+  || die "cannot list the ignored files: is $STACK inside a git checkout?"
 # env/ holds the real secrets and is sent separately in step 3, so it never goes with the config.
-rsync -a --delete -e "$RSH" \
-  --exclude='env/' --exclude='.gitignore' --exclude='*.md' \
+rsync -a --delete --delete-excluded -e "$RSH" \
+  --exclude-from="$IGNORED" --exclude='env/' --exclude='.gitignore' --exclude='*.md' \
   "$STACK/" "$HOSTSPEC:$DILKI_HOME/compose/"
 
 # ---- 3. env file --------------------------------------------------------------------------------------------
