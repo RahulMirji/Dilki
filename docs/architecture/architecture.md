@@ -227,7 +227,7 @@ Rules: one canonical widget per component (design.md consistency rules); tokens 
 
 | Item | Setting |
 |---|---|
-| DNS zone | `dilki.in` (placeholder; domain not purchased yet) |
+| DNS zone | `dilki.in`, bought on 12 Nov 2026 through BigRock. The nameservers are BigRock's today and are planned to move to Cloudflare when the edge is set up. DNS has no record for the API host yet |
 | `api.dilki.in` | Proxied → Cloud Run `dilki-api`. REST and `wss://api.dilki.in/ws` |
 | `cdn.dilki.in` | Cloudflare R2 public bucket via custom domain (avatars, host media, banners, Lottie) |
 | `admin.dilki.in` | Firebase Hosting (`dilki-admin`) |
@@ -1033,7 +1033,7 @@ Provider selection by Nov 15 (proposed): estimate monthly SMS volume (signups pl
 
 | Decision | Default |
 |---|---|
-| Domain name | `dilki.in` is a placeholder |
+| Domain name | **Decided and bought:** `dilki.in` (ADR-0002) |
 | Production SMS provider | **Open.** Direction decided (Indian provider; Firebase for development only). Select by Nov 15 (proposed) from quotes and test sends (`tasks.md` T-05) |
 | GCP free-trial credit | Planned activation Nov 23, subject to eligibility; prod project about Dec 7 |
 | Domain routing for Cloud Run | **Open** (`tasks.md` T-17) |
@@ -1087,7 +1087,7 @@ Naming: `dilki-{env}-{resource}`, region `asia-south1` unless stated. `{env}` = 
 | Sentry | Organization | `dilki` | Backend and admin errors |
 | GitHub | Repository and Actions | `dilki` | Source, CI/CD |
 | Google Workspace | Domain | `dilki.in` | Admin SSO, support mailbox |
-| Registrar | Domain | `dilki.in` (TBD) | Domain |
+| Registrar | Domain | `dilki.in` (BigRock) | Domain |
 | Tools | Fastlane, k6, LiveKit CLI | n/a | Release, load tests |
 
 ---

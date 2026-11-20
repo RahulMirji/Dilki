@@ -720,7 +720,7 @@ LiveKit's own benchmark (a c2-standard-16 running 150 publishers to 150 subscrib
 | Item | Used for | When | Cost | Notes |
 |---|---|---|---|---|
 | Registered company, GST, business PAN, current account | Gate for DLT, Apple/Google org accounts, RazorpayX, Start tier, startup programs | Now | CA fees (not infra) | The About screen in the design uses "Dilki Technologies Pvt Ltd" as a placeholder |
-| Domain (`dilki.in` is a placeholder) and a live landing page | Store links, legal pages, startup-program applications | This week | About ₹1.2K a year (Est.) | Needed before the programs below accept an application |
+| Domain (`dilki.in`, bought on 12 Nov 2026) and a live landing page | Store links, legal pages, startup-program applications | Domain done; landing page this week | About ₹1.2K a year (Est.) | Needed before the programs below accept an application |
 | Google Workspace | support@, grievance@, admin Google SSO | After the Start-tier application | Free 12 months via Start tier if eligible; else a few hundred ₹ per seat | Do not subscribe first |
 | Apple Developer Program | iOS distribution, APNs, IAP | Oct (started) | $99 a year, about ₹8.7K | Needs D-U-N-S for an organization |
 | Google Play Console | Android distribution, Play Billing, RTDN | Oct (started) | $25 once, about ₹2.2K | Organization accounts skip the 12-tester, 14-day rule |
@@ -1111,7 +1111,7 @@ Not tested: no restore, load test, call-quality test or portability drill has be
 1. Record the client's sign-off on the Q1 architecture (a VM with Cloud SQL) and name the ops owner and a deputy (T-29).
 2. Name the legal entity and confirm GST.
 3. Start DLT registration.
-4. Buy the domain and publish a landing page.
+4. Publish a landing page on `dilki.in` (the domain is bought).
 5. Apply to the LiveKit Startup Program.
 6. Apply to Cloudflare for Startups after the page is live.
 7. Ask 2factor.in and one backup vendor for written quotes and test credentials.

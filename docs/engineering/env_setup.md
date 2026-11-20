@@ -33,7 +33,7 @@ There is no shared cloud "development" environment: local Docker is the developm
 6. Staging builds install side by side with prod builds (different app IDs).
 7. A release goes local → staging → prod by promoting the same image digest (§8).
 
-### 1.3 Identifiers (placeholders until the domain is bought)
+### 1.3 Identifiers (the domain is bought; the cloud project names are still plans)
 
 | Item | Local (`dev`) | Staging | Prod |
 |---|---|---|---|
@@ -43,7 +43,7 @@ There is no shared cloud "development" environment: local Docker is the developm
 | Admin URL | `http://localhost:5173` | `https://admin-stg.dilki.in` | `https://admin.dilki.in` |
 | CDN base URL | `http://localhost:9000/dilki-local-public` | `https://cdn-stg.dilki.in` | `https://cdn.dilki.in` |
 
-**Decide the domain and bundle IDs before the first TestFlight or Play upload (about Nov 23).** App IDs cannot be changed after a store release.
+**The domain is `dilki.in`. Confirm the app IDs in this table before the first TestFlight or Play upload (about Nov 23).** App IDs cannot be changed after a store release. Nothing is set up on the domain for these hosts yet: DNS has no records for `api`, `api-stg`, `admin`, `cdn` or `links` (checked on 20 Nov). Mail for the domain is hosted at Titan; whether the `support@` and `grievance@` mailboxes exist has not been checked.
 
 ---
 

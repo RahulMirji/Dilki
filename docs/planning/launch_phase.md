@@ -253,7 +253,7 @@ From PRD §16 (use proposed defaults where noted):
 | GCP | Free-trial credit (about $300) planned Nov 23, then paid billing. Fixed run-rate estimate ₹10–13K/month | Not activated | Eligibility, upgrade and credit-retention policy (owner) |
 | Apple Developer Program | $99/year | Not started | Account type and D-U-N-S |
 | Google Play developer account | $25 one-time | Not started | Account type |
-| Domain | About ₹1K/year | Not purchased | Name and registrar |
+| Domain | About ₹1K/year | Bought: `dilki.in`, 12 Nov 2026 | DNS records, mail and the landing page |
 
 ### 2.13 Release engineering security (summary)
 The planned model is in `architecture.md` §16 and `env_setup.md` §8: the `dev` branch deploys only to the non-production environment, `main` deploys only to production through a protected GitHub Environment with approval, and cloud access is restricted by branch and environment claims with least-privilege service accounts. Nothing is configured yet.

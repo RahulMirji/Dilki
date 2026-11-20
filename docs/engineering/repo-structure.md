@@ -41,7 +41,7 @@ At the root: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `Makefile` (`make he
 3. **No secrets in git.** Real values live in files that `.gitignore` excludes (`infra/stack/env/local.env`). What is committed is a template with the same names and no values (`local.env.example`). CI scans the full history with gitleaks.
 4. **Configuration comes from the environment.** No host name, address or path in code (`backend-and-portability.md` §2).
 5. **Generated files are committed only when listed here, and the aim is that CI proves each one is current.** Today: the Flutter localization output (`lib/l10n/app_localizations*.dart`), which the `mobile` workflow regenerates and compares, and the icon data (`lucide_data.g.dart`), which needs Python 3.12 and the design set and is not checked yet. Planned: `openapi.yaml` and the generated clients. Never edit a generated file by hand.
-6. **One name per concept.** The product is Dilki and the currency is diamonds (`product/glossary.md`). New code areas fail the build on "dilki" or "coins".
+6. **One name per concept.** The product is Dilki and the currency is diamonds (`product/glossary.md`). The build fails on the old product name anywhere except the dated records and a few external names, and on "coins" in the new code areas and the app text. The list is in `tools/check-terms.sh`.
 7. **Scripts find their files relative to themselves**, so they run from any directory, and they pass ShellCheck.
 8. **A change that touches two areas says so in its PR**, and the PR title carries the scope (`CONTRIBUTING.md`).
 

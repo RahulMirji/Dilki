@@ -103,6 +103,15 @@ Format: date, decision, status, reason, where it is written.
 - **Open:** the application ids (they must be fixed before the first TestFlight or Play upload), and the regenerated design set.
 - **Written in:** `adr/0002-product-name-and-currency.md`.
 
+### 2026-11-20: The existing code is renamed from Frndu to Dilki
+- **Decision:** Every name in the code, the app, the configuration and the living documents is now Dilki, and the hosts use `dilki.in`. The application id is `app.dilki.mobile` on both platforms.
+- **Status:** Owner decision (the instruction was to use Dilki instead of Frndu everywhere, with `dilki.in` as the domain). The application ids are not yet confirmed. The Android and iOS builds were not run.
+- **Reason:** The domain was the last thing the rename waited for among the items this repository controls (ADR-0002).
+- **Rejected:** `in.dilki.mobile` for the ids. It follows the domain, but `in` is a Kotlin keyword and the builds could not be tested.
+- **Kept on purpose:** the design repository and the host that serves its images, this repository's own address, and the dated records.
+- **Open:** the regenerated design set, the GitHub repository names, mailboxes and DNS records on `dilki.in`, and confirming the application ids before the first store upload.
+- **Written in:** `adr/0002-product-name-and-currency.md`.
+
 ## Items deliberately not decided
 
 Tracked in `tasks.md`: Cloud SQL high availability vs the 99.9% target (T-15), Cloud Run max instances (T-16), domain routing (T-17), Auth Emulator in `make up` (T-18), bootstrap gaps (T-19), refresh-token grace (T-20), ledger hot accounts (T-21), cash-out fraud controls (T-22), jobs and admin service split (T-23, T-24), store-policy risk (T-25), financial model (T-13), legal and tax opinion (T-14), DPDP flows (T-09).

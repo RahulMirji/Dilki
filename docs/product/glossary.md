@@ -12,7 +12,7 @@
 
 | Term | Meaning | Source |
 |---|---|---|
-| Dilki | The name of the product. Use it in all new code, copy, folders, identifiers and documents. The app, its package names and older documents still say Frndu until the rename change lands | ADR-0002 |
+| Dilki | The name of the product. Use it in all code, copy, folders, identifiers and documents. The domain is `dilki.in`. The product was called Frndu until 20 Nov 2026 | ADR-0002 |
 | Diamond | The virtual currency. Users buy diamonds and are charged per minute of a call. Hosts earn diamonds, net of the platform's commission, and withdraw the value as money. Balances are whole numbers. In the API and the database the word is `diamonds` | PRD §1, §7.2; ADR-0002 |
 | Bundle | A purchasable amount of diamonds at a price, sometimes with bonus diamonds. Bundles are listed in the recharge store (screen 30) | PRD §7.9 |
 | Ledger | The append-only, double-entry record of every movement of diamonds and money. Balances are integers | PRD §7.2 |
@@ -49,6 +49,6 @@ Do not use these in new code, copy or documents.
 
 | Word | Use instead | Why |
 |---|---|---|
-| Frndu | Dilki | The former product name. It stays in the app's code, package names and older documents until the rename change (ADR-0002) |
+| Frndu | Dilki | The former product name. It stays only in dated records, in the design set until it is regenerated, and in the names of the two GitHub repositories until their owners rename them (ADR-0002) |
 | Coins, coin | Diamonds, diamond | The earlier backend plan said "coins". The app and the REST map already say diamonds. One word keeps API field names and database columns consistent (ADR-0002). The icon named `coins` in the app's icon set is an icon name, not the currency |
 | Hoster | Host | One word for one role (PRD §3) |
