@@ -1,23 +1,23 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_ops/widgets/host_switch.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
+import 'package:dilki_mobile/features/settings/notifications/notification_prefs_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_ops/widgets/host_switch.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
-import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 60 Notification Preferences (`s60()` in the design generator), drawn from one state: the OS
@@ -58,7 +58,7 @@ class NotificationPrefsView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final insets = MediaQuery.paddingOf(context);
     final toast = this.toast;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -97,7 +97,7 @@ class NotificationPrefsView extends StatelessWidget {
             left: 0,
             right: 0,
             top: insets.top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               title: l.notifPrefsTitle,
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
             ),
@@ -110,7 +110,7 @@ class NotificationPrefsView extends StatelessWidget {
               bottom: insets.bottom + 24,
               child: Semantics(
                 liveRegion: true,
-                child: FrnduToast(message: toast, glyph: LucideGlyph.alertCircle),
+                child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
               ),
             ),
         ],
@@ -304,7 +304,7 @@ class _SwitchRow extends StatelessWidget {
                   label: savingLabel,
                   child: const SizedBox.square(
                     dimension: 18,
-                    child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 7)),
+                    child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 7)),
                   ),
                 )
               else if (locked)
@@ -426,7 +426,7 @@ class _Failed extends StatelessWidget {
             Center(
               child: SizedBox(
                 width: 196,
-                child: FrnduButton(label: l.notifPrefsRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+                child: DilkiButton(label: l.notifPrefsRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
               ),
             ),
           ],

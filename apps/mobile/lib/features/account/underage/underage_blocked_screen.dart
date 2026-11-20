@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/account/restore/account_actions.dart';
+import 'package:dilki_mobile/features/account/underage/underage_blocked_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/account/restore/account_actions.dart';
-import 'package:frndu_mobile/features/account/underage/underage_blocked_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 
 /// 06.1 Under-18 Blocked (session status `UNDERAGE_BLOCKED`): not dismissible, no back.
 /// Read our policy opens 68, Contact Support the age verification help page from

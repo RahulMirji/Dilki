@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/payouts/kyc/kyc_controller.dart';
+import 'package:dilki_mobile/features/payouts/kyc/kyc_view.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/payouts/kyc/kyc_controller.dart';
-import 'package:frndu_mobile/features/payouts/kyc/kyc_view.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:go_router/go_router.dart';
 
 /// 51 KYC Status. Complete KYC and Re-upload details open 33 (`?from=51`); the status is read
@@ -30,7 +30,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: FrnduToast(message: message, glyph: LucideGlyph.alertCircle),
+          content: DilkiToast(message: message, glyph: LucideGlyph.alertCircle),
           backgroundColor: Colors.transparent,
           elevation: 0,
           behavior: SnackBarBehavior.floating,

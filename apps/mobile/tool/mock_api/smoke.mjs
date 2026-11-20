@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smoke test for the Frndu mock API. DEVELOPMENT ONLY.
+ * Smoke test for the Dilki mock API. DEVELOPMENT ONLY.
  *
  * Starts server.mjs as a child process on a random free port (PORT=0) with a
  * temporary scenario file, so a developer's own scenario.json is never touched.
@@ -61,13 +61,13 @@ const OK_CONFIG = {
   features: { live_photo: true, nearby: true },
   otp: { length: 6 },
   links: {
-    support: 'https://frndu.app/support',
-    age_verification: 'https://frndu.app/support/age-verification',
-    store_android: 'https://play.google.com/store/apps/details?id=app.frndu.mobile',
-    store_ios: 'https://apps.apple.com/app/frndu',
-    legal_terms: 'https://frndu.app/legal/terms',
-    legal_privacy: 'https://frndu.app/legal/privacy',
-    legal_community_guidelines: 'https://frndu.app/legal/community-guidelines',
+    support: 'https://dilki.in/support',
+    age_verification: 'https://dilki.in/support/age-verification',
+    store_android: 'https://play.google.com/store/apps/details?id=app.dilki.mobile',
+    store_ios: 'https://apps.apple.com/app/dilki',
+    legal_terms: 'https://dilki.in/legal/terms',
+    legal_privacy: 'https://dilki.in/legal/privacy',
+    legal_community_guidelines: 'https://dilki.in/legal/community-guidelines',
   },
   soft_update: { recommended_version: '1.0.0', remind_after: 259200 },
   region_available: true,
@@ -321,12 +321,12 @@ const verify = (server, phone, code) => call(server, 'POST', '/v1/auth/otp/verif
 // The checks
 // ---------------------------------------------------------------------------
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'frndu-mock-smoke-'));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dilki-mock-smoke-'));
 const stateFile = path.join(tmpDir, 'scenario.json');
 let main;
 
 try {
-  console.log(`Frndu mock API smoke test (server: ${SERVER})`);
+  console.log(`Dilki mock API smoke test (server: ${SERVER})`);
   main = await startServer({ stateFile });
 
   // ---------------------------------------------------------------- startup
@@ -560,7 +560,7 @@ try {
     const res = await call(main, 'GET', '/v1/config');
     assert.equal(res.status, 200);
     const { eta, ...maintenance } = res.json.maintenance;
-    assert.deepEqual(maintenance, { active: true, message: "We're making Frndu better", retry_after: 30 });
+    assert.deepEqual(maintenance, { active: true, message: "We're making Dilki better", retry_after: 30 });
     assert.match(eta, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     const minutesAhead = (Date.parse(eta) - Date.now()) / 60000;
     assert.ok(minutesAhead > 24 && minutesAhead < 26, `ETA is ${minutesAhead.toFixed(2)} min ahead`);

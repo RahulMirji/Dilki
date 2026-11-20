@@ -1,10 +1,10 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+
+import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:flutter/material.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-
-/// Opens a Frndu bottom sheet: Navy 32% scrim, swipe or scrim tap to dismiss.
-Future<T?> showFrnduSheet<T>(BuildContext context, {required WidgetBuilder builder, bool isDismissible = true}) {
+/// Opens a Dilki bottom sheet: Navy 32% scrim, swipe or scrim tap to dismiss.
+Future<T?> showDilkiSheet<T>(BuildContext context, {required WidgetBuilder builder, bool isDismissible = true}) {
   return showModalBottomSheet<T>(
     context: context,
     builder: builder,
@@ -24,8 +24,8 @@ Future<T?> showFrnduSheet<T>(BuildContext context, {required WidgetBuilder build
 /// The sheet surface (`sheet()` in the design generator): Cream with the `sh-lg` shadow, White
 /// at 72% and a White 1.2 px rim on top, top radius 24 and the 40 x 4 grab handle 8 px from
 /// the top. [child] is laid out from the sheet top.
-class FrnduSheet extends StatelessWidget {
-  const FrnduSheet({super.key, required this.child, this.handle = true});
+class DilkiSheet extends StatelessWidget {
+  const DilkiSheet({super.key, required this.child, this.handle = true});
 
   final Widget child;
   final bool handle;

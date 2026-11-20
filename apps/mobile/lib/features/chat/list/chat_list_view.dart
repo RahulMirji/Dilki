@@ -1,28 +1,28 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/chat/data/chat_models.dart';
-import 'package:frndu_mobile/features/chat/list/chat_list_controller.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 /// Resolves an API image URL (null when there is none).
@@ -92,7 +92,7 @@ class ChatListView extends StatelessWidget {
     final requests = state.requests;
     final pending = requests is RequestsLoaded ? requests.requests.items.length : 0;
     final number = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned(
@@ -121,7 +121,7 @@ class ChatListView extends StatelessWidget {
                     const SizedBox(height: 12),
                   ],
                   _pad(
-                    FrnduTextInput(
+                    DilkiTextInput(
                       controller: searchController,
                       focusNode: searchFocus,
                       hint: l.chatListSearchHint,
@@ -157,7 +157,7 @@ class ChatListView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(largeTitle: l.chatListTitle),
+            child: DilkiTopBar(largeTitle: l.chatListTitle),
           ),
         ],
       ),
@@ -194,9 +194,9 @@ class ChatListView extends StatelessWidget {
                   Center(
                     child: SizedBox(
                       width: 196,
-                      child: FrnduButton(
+                      child: DilkiButton(
                         label: l.chatListExplore,
-                        kind: FrnduButtonKind.secondary,
+                        kind: DilkiButtonKind.secondary,
                         onPressed: onExplore,
                       ),
                     ),
@@ -342,7 +342,7 @@ class _ErrorBlock extends StatelessWidget {
           Center(
             child: SizedBox(
               width: 196,
-              child: FrnduButton(label: l.chatListRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+              child: DilkiButton(label: l.chatListRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
             ),
           ),
         ],
@@ -379,7 +379,7 @@ class _Scroll extends StatelessWidget {
               label: l.chatListLoadingMore,
               child: const SizedBox(
                 height: 48,
-                child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
               ),
             ),
           // Room under the last row so it can scroll clear of the tab bar.
@@ -540,7 +540,7 @@ class _ChatRowState extends State<_ChatRow> {
             top: 12,
             // The user side shows hosts' photos edge to edge; the host side uses the avatar.
             child: widget.host
-                ? FrnduAvatar(size: 48, image: widget.image, initial: initial)
+                ? DilkiAvatar(size: 48, image: widget.image, initial: initial)
                 : ClipOval(
                     child: SizedBox.square(dimension: 48, child: HostPhoto(image: widget.image, iconSize: 24)),
                   ),
@@ -833,7 +833,7 @@ class _RequestCard extends StatelessWidget {
               Positioned(
                 left: 20,
                 top: 16,
-                child: FrnduAvatar(size: 40, image: image, initial: user.name.characters.first.toUpperCase()),
+                child: DilkiAvatar(size: 40, image: image, initial: user.name.characters.first.toUpperCase()),
               ),
               Positioned(
                 left: 72,
@@ -975,7 +975,7 @@ class _SmallButton extends StatelessWidget {
               border: primary ? null : Border.all(color: AppColors.border, strokeAlign: BorderSide.strokeAlignCenter),
             ),
             child: busy
-                ? const Center(child: FrnduSpinner(color: AppColors.white, radius: 7))
+                ? const Center(child: DilkiSpinner(color: AppColors.white, radius: 7))
                 : LineText(
                     label,
                     style: _smallButton,

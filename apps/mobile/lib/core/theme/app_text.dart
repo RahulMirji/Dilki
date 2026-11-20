@@ -1,7 +1,7 @@
-import 'package:flutter/painting.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_fonts.dart';
+import 'package:dilki_mobile/core/theme/app_fonts.dart';
+import 'package:flutter/painting.dart';
 
 /// A text style as the frames define it: size, weight, line height, letter spacing, color.
 ///

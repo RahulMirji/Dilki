@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/app/screen_registry.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_screen.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_screen.dart';
+import 'package:dilki_mobile/features/welcome/splash_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/app/screen_registry.dart';
-import 'package:frndu_mobile/core/routing/routes.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_routes.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_screen.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_screen.dart';
-import 'package:frndu_mobile/features/welcome/splash_screen.dart';
 import 'package:go_router/go_router.dart';
 
 /// The app router. One guard decides where an account may be ([sessionRedirect]); it runs

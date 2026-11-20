@@ -3,9 +3,9 @@
     <!-- Android 12+ system splash: Cream background. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowSplashScreenBackground">@color/frndu_cream</item>
+        <item name="android:windowSplashScreenBackground">@color/dilki_cream</item>
     </style>
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@color/frndu_cream</item>
+        <item name="android:windowBackground">@color/dilki_cream</item>
     </style>
 </resources>

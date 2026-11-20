@@ -215,11 +215,11 @@ const LEGAL_TITLES = {
 function appInfo(scenario, lang = 'en') {
   const info = {
     latest_version: scenario === 'update_available' ? '1.1.0' : '1.0.0',
-    company: { name: 'Frndu Technologies Pvt Ltd' },
-    grievance_officer: { email: 'grievance@frndu.app' },
-    support: { email: 'support@frndu.app' },
+    company: { name: 'Dilki Technologies Pvt Ltd' },
+    grievance_officer: { email: 'grievance@dilki.in' },
+    support: { email: 'support@dilki.in' },
     legal: Object.entries(LEGAL_TITLES).map(([type, title]) => ({ type, title: pick(title, lang) })),
-    licences_url: 'https://frndu.app/legal/open-source',
+    licences_url: 'https://dilki.in/legal/open-source',
   };
   if (scenario === 'contract_error') delete info.company;
   return info;

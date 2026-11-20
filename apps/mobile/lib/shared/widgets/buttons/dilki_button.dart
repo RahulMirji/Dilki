@@ -1,15 +1,15 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
-
 /// `ghostWhite` is the generator's `ghost-white`: no fill, White label (on dark screens).
-enum FrnduButtonKind { primary, coral, secondary, ghost, ghostWhite, destructive }
+enum DilkiButtonKind { primary, coral, secondary, ghost, ghostWhite, destructive }
 
 /// The button of the frames (`button()` in the design generator): 56 high, full pill,
 /// label 16/700 on the baseline 34 px from the top.
@@ -17,12 +17,12 @@ enum FrnduButtonKind { primary, coral, secondary, ghost, ghostWhite, destructive
 /// Primary and coral use the `g-blue` / `g-coral` gradient with a glow and a 10% white
 /// highlight on the top half; pressed is flat Blue Pressed; disabled is flat Disabled
 /// (when [onPressed] is null); loading keeps the fill and shows the spinner.
-class FrnduButton extends StatefulWidget {
-  const FrnduButton({
+class DilkiButton extends StatefulWidget {
+  const DilkiButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.kind = FrnduButtonKind.primary,
+    this.kind = DilkiButtonKind.primary,
     this.loading = false,
     this.iconRight,
     this.iconLeft,
@@ -31,17 +31,17 @@ class FrnduButton extends StatefulWidget {
 
   final String label;
   final VoidCallback? onPressed;
-  final FrnduButtonKind kind;
+  final DilkiButtonKind kind;
   final bool loading;
   final LucideGlyph? iconRight;
   final LucideGlyph? iconLeft;
   final double height;
 
   @override
-  State<FrnduButton> createState() => _FrnduButtonState();
+  State<DilkiButton> createState() => _DilkiButtonState();
 }
 
-class _FrnduButtonState extends State<FrnduButton> {
+class _DilkiButtonState extends State<DilkiButton> {
   bool _pressed = false;
 
   bool get _enabled => widget.onPressed != null && !widget.loading;
@@ -55,20 +55,20 @@ class _FrnduButtonState extends State<FrnduButton> {
     final kind = widget.kind;
     final disabled = widget.onPressed == null && !widget.loading;
     final Color labelColor = switch (kind) {
-      FrnduButtonKind.secondary || FrnduButtonKind.ghost => disabled ? AppColors.disabledText : AppColors.blue,
-      FrnduButtonKind.ghostWhite => disabled ? AppColors.disabledText : AppColors.white,
+      DilkiButtonKind.secondary || DilkiButtonKind.ghost => disabled ? AppColors.disabledText : AppColors.blue,
+      DilkiButtonKind.ghostWhite => disabled ? AppColors.disabledText : AppColors.white,
       _ => AppColors.white,
     };
 
     final Widget surface = switch (kind) {
-      FrnduButtonKind.secondary => Glass(radius: widget.height / 2),
-      FrnduButtonKind.ghost || FrnduButtonKind.ghostWhite => const SizedBox.expand(),
+      DilkiButtonKind.secondary => Glass(radius: widget.height / 2),
+      DilkiButtonKind.ghost || DilkiButtonKind.ghostWhite => const SizedBox.expand(),
       _ => CustomPaint(
         painter: _FilledButtonPainter(
           kind: kind,
           state: disabled
               ? _FillState.disabled
-              : _pressed && kind == FrnduButtonKind.primary
+              : _pressed && kind == DilkiButtonKind.primary
               ? _FillState.pressed
               : _FillState.normal,
         ),
@@ -78,8 +78,8 @@ class _FrnduButtonState extends State<FrnduButton> {
     final Widget content;
     if (widget.loading) {
       content = Center(
-        child: FrnduSpinner(
-          color: kind == FrnduButtonKind.secondary || kind == FrnduButtonKind.ghost ? labelColor : AppColors.white,
+        child: DilkiSpinner(
+          color: kind == DilkiButtonKind.secondary || kind == DilkiButtonKind.ghost ? labelColor : AppColors.white,
         ),
       );
     } else {
@@ -143,7 +143,7 @@ enum _FillState { normal, pressed, disabled }
 class _FilledButtonPainter extends CustomPainter {
   _FilledButtonPainter({required this.kind, required this.state});
 
-  final FrnduButtonKind kind;
+  final DilkiButtonKind kind;
   final _FillState state;
 
   @override
@@ -161,12 +161,12 @@ class _FilledButtonPainter extends CustomPainter {
       case _FillState.normal:
         break;
     }
-    if (kind == FrnduButtonKind.destructive) {
+    if (kind == DilkiButtonKind.destructive) {
       paintSvgShadow(canvas, rrect, AppShadows.glowRed);
       canvas.drawRRect(rrect, Paint()..color = AppColors.error);
     } else {
-      final gradient = kind == FrnduButtonKind.coral ? AppGradients.coral : AppGradients.blue;
-      final glow = kind == FrnduButtonKind.coral ? AppShadows.glowCoral : AppShadows.glowBlue;
+      final gradient = kind == DilkiButtonKind.coral ? AppGradients.coral : AppGradients.blue;
+      final glow = kind == DilkiButtonKind.coral ? AppShadows.glowCoral : AppShadows.glowBlue;
       paintSvgShadow(canvas, rrect, glow, alphaFrom: gradient);
       canvas.drawRRect(rrect, Paint()..shader = gradient.shader(rect));
     }

@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/safety/data/safety_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
 
 /// The helplines part of 59; the tips and protections are app copy and always shown.
 sealed class SafetyState {

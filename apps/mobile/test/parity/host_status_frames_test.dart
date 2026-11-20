@@ -1,10 +1,10 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/status/host_status_views.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_onboarding/data/host_status_repository.dart';
-import 'package:frndu_mobile/features/host_onboarding/status/host_status_views.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 import '../support/frame_harness.dart';
 

@@ -1,24 +1,24 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_controller.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_view.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_widgets.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_controller.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_view.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_widgets.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 28 Chat Conversation. Route params: `chat` (a thread, from 27) or `host` (from 16: the
@@ -63,7 +63,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: FrnduToast(message: message, glyph: glyph),
+          content: DilkiToast(message: message, glyph: glyph),
           backgroundColor: Colors.transparent,
           elevation: 0,
           behavior: SnackBarBehavior.floating,
@@ -124,7 +124,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (r == null) return;
     _focus.unfocus();
     final l = AppLocalizations.of(context);
-    final picked = await showFrnduSheet<ChatOverflowAction>(
+    final picked = await showDilkiSheet<ChatOverflowAction>(
       context,
       builder: (sheet) => ConversationOverflowSheet(
         hostView: r.meta.viewerIsHost,
@@ -137,7 +137,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       case ChatOverflowAction.profile:
         _profile();
       case ChatOverflowAction.mute:
-        final duration = await showFrnduSheet<MuteDuration>(
+        final duration = await showDilkiSheet<MuteDuration>(
           context,
           builder: (sheet) => MuteSheet(onPick: (d) => Navigator.of(sheet).pop(d)),
         );
@@ -147,7 +147,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       case ChatOverflowAction.report:
         unawaited(context.pushScreen<void>('39', params: {'host': r.meta.peer.id, 'chat': r.meta.id}));
       case ChatOverflowAction.block:
-        final ok = await showFrnduDialog<bool>(
+        final ok = await showDilkiDialog<bool>(
           context,
           builder: (d) => BlockDialog(
             name: r.meta.peer.name,
@@ -158,7 +158,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         );
         if (mounted && ok == true) await _act(_ctrl.block);
       case ChatOverflowAction.clear:
-        final ok = await showFrnduDialog<bool>(
+        final ok = await showDilkiDialog<bool>(
           context,
           builder: (d) =>
               ClearChatDialog(onConfirm: () => Navigator.of(d).pop(true), onCancel: () => Navigator.of(d).pop(false)),
@@ -175,12 +175,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
         child: Scaffold(
-          body: FrnduBackground(
+          body: DilkiBackground(
             child: CenterState(
               glyph: LucideGlyph.messageCircle,
               title: l.chatConvMissingTitle,
               body: l.chatConvMissingBody,
-              actions: [FrnduButton(label: l.chatConvGoBack, onPressed: _back)],
+              actions: [DilkiButton(label: l.chatConvGoBack, onPressed: _back)],
             ),
           ),
         ),
@@ -303,15 +303,15 @@ class BlockDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduDialog(
+    return DilkiDialog(
       icon: LucideGlyph.userX,
       iconColor: AppColors.error,
       iconBackground: AppColors.coralTint,
       title: l.chatConvBlockTitle(name),
       body: hostView ? l.chatConvBlockBodyHost : l.chatConvBlockBody,
       actions: [
-        FrnduButton(label: l.chatConvBlock, kind: FrnduButtonKind.destructive, onPressed: onConfirm),
-        FrnduButton(label: l.chatConvCancel, kind: FrnduButtonKind.ghost, onPressed: onCancel),
+        DilkiButton(label: l.chatConvBlock, kind: DilkiButtonKind.destructive, onPressed: onConfirm),
+        DilkiButton(label: l.chatConvCancel, kind: DilkiButtonKind.ghost, onPressed: onCancel),
       ],
     );
   }
@@ -326,15 +326,15 @@ class ClearChatDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduDialog(
+    return DilkiDialog(
       icon: LucideGlyph.trash2,
       iconColor: AppColors.error,
       iconBackground: AppColors.coralTint,
       title: l.chatConvClearTitle,
       body: l.chatConvClearBody,
       actions: [
-        FrnduButton(label: l.chatConvClear, kind: FrnduButtonKind.destructive, onPressed: onConfirm),
-        FrnduButton(label: l.chatConvCancel, kind: FrnduButtonKind.ghost, onPressed: onCancel),
+        DilkiButton(label: l.chatConvClear, kind: DilkiButtonKind.destructive, onPressed: onConfirm),
+        DilkiButton(label: l.chatConvCancel, kind: DilkiButtonKind.ghost, onPressed: onCancel),
       ],
     );
   }

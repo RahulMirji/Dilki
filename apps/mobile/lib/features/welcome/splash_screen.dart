@@ -1,15 +1,15 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
+import 'package:dilki_mobile/features/startup/startup.dart';
+import 'package:dilki_mobile/features/system/soft_update.dart';
+import 'package:dilki_mobile/features/welcome/language_sheet.dart';
+import 'package:dilki_mobile/features/welcome/splash_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/routes.dart';
-import 'package:frndu_mobile/features/startup/startup.dart';
-import 'package:frndu_mobile/features/system/soft_update.dart';
-import 'package:frndu_mobile/features/welcome/language_sheet.dart';
-import 'package:frndu_mobile/features/welcome/splash_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 /// 01 Splash & Welcome: runs the launch checks; shows Loading for at most 2 s, then Ready

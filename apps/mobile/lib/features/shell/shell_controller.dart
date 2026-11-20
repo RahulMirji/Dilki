@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
 
 /// The account summary behind the bottom bar badge and the drawer header.
 sealed class ShellState {
@@ -62,6 +62,6 @@ class ShellController extends Notifier<ShellState> {
 
 final shellControllerProvider = NotifierProvider<ShellController, ShellState>(ShellController.new);
 
-/// The app version shown in the drawer footer ("Frndu v1.0.0"). Overridden in `main()` with
+/// The app version shown in the drawer footer ("Dilki v1.0.0"). Overridden in `main()` with
 /// the platform version; the footer is hidden while it is null.
 final appVersionProvider = Provider<String?>((ref) => null);

@@ -1,6 +1,6 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
 
 /// `switch()` of the design generator: a 52 x 32 track (64 x 36 when [large]) with a White knob
 /// 6 px smaller than the track and `sh-sm`. Off is Disabled Button; [disabled] draws the whole

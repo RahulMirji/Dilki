@@ -1,14 +1,14 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/wallet/transactions/data/transactions_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// The sheet of one transaction (`receipt_sheet()`): Receipt for a completed recharge, Payment
@@ -103,17 +103,17 @@ class TransactionSheet extends StatelessWidget {
       final download = onDownload;
       final issue = onPaymentIssue;
       actions = pending
-          ? [FrnduButton(label: l.txCheckStatus, onPressed: onCheckStatus)]
+          ? [DilkiButton(label: l.txCheckStatus, onPressed: onCheckStatus)]
           : [
               if (download != null)
-                FrnduButton(label: l.txDownloadPdf, kind: FrnduButtonKind.secondary, onPressed: download),
+                DilkiButton(label: l.txDownloadPdf, kind: DilkiButtonKind.secondary, onPressed: download),
               if (issue != null) LinkRow(label: l.txPaymentIssue, onTap: issue),
             ];
     }
 
     // `receipt_sheet()`: the card starts 70 below the sheet top; the actions follow 18 (Receipt),
     // 74 (Payment pending) or 90 (Call details) below it and end above the home inset.
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(bottom: (bottom == 0 ? 34 : bottom) + (call || pending ? 0 : 12)),
         child: Column(

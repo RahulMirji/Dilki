@@ -4,19 +4,19 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/legal/data/legal_models.dart';
+import 'package:dilki_mobile/features/legal/legal_controller.dart';
+import 'package:dilki_mobile/features/legal/legal_view.dart';
+import 'package:dilki_mobile/features/system/soft_update.dart';
+import 'package:dilki_mobile/features/system/system_state_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/offline_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/legal/data/legal_models.dart';
-import 'package:frndu_mobile/features/legal/legal_controller.dart';
-import 'package:frndu_mobile/features/legal/legal_view.dart';
-import 'package:frndu_mobile/features/system/soft_update.dart';
-import 'package:frndu_mobile/features/system/system_state_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/offline_overlay.dart';
 
 import '../support/frame_harness.dart';
 
@@ -28,7 +28,7 @@ final _terms = _doc('terms_en');
 final _termsHindi = _doc('terms_hi');
 final _privacy = _doc('privacy_en');
 const _errorCode = 'E-5021';
-const _maintenanceMessage = "We're making Frndu better";
+const _maintenanceMessage = "We're making Dilki better";
 final _maintenanceEta = DateTime(2026, 10, 21, 14, 30);
 
 /// The frames draw the reading progress as `(scroll + 600) / 1300` of a nominal document
@@ -42,7 +42,7 @@ Widget _scaffold(Widget child) => Scaffold(resizeToAvoidBottomInset: false, body
 
 /// 13 Home (UI Phase 2) stands behind the Soft-Update-Sheet and the Offline-Banner in the
 /// frames; it is not built yet, so the background alone stands in and the feed is masked.
-const _homeBehind = SizedBox.expand(child: FrnduBackground());
+const _homeBehind = SizedBox.expand(child: DilkiBackground());
 
 Widget _legal({
   LegalContent? content,

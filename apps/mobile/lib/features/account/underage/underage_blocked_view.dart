@@ -1,14 +1,14 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
 
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 /// 06.1 Under-18 Blocked, drawn from its inputs (see `UnderageBlockedScreen` for the wiring):
 /// the shield 40 px under the status bar, the centred heading and text, and the actions
@@ -37,7 +37,7 @@ class UnderageBlockedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduBackground(
+    return DilkiBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -48,14 +48,14 @@ class UnderageBlockedView extends StatelessWidget {
               gap: 24,
               actions: ActionArea(
                 children: [
-                  FrnduButton(label: l.underageReadPolicy, kind: FrnduButtonKind.secondary, onPressed: onReadPolicy),
+                  DilkiButton(label: l.underageReadPolicy, kind: DilkiButtonKind.secondary, onPressed: onReadPolicy),
                   if (onContactSupport != null)
-                    FrnduButton(
+                    DilkiButton(
                       label: l.underageContactSupport,
-                      kind: FrnduButtonKind.secondary,
+                      kind: DilkiButtonKind.secondary,
                       onPressed: onContactSupport,
                     ),
-                  FrnduButton(label: l.underageLogOut, kind: FrnduButtonKind.ghost, onPressed: onLogOut),
+                  DilkiButton(label: l.underageLogOut, kind: DilkiButtonKind.ghost, onPressed: onLogOut),
                 ],
               ),
               builder: (context, endPadding) => SingleChildScrollView(

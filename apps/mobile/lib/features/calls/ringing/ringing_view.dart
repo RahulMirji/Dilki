@@ -1,19 +1,19 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/calls/ringing/ringing_controller.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_halo.dart';
+import 'package:dilki_mobile/features/calls/widgets/waveform.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/features/calls/ringing/ringing_controller.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_button.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_halo.dart';
-import 'package:frndu_mobile/features/calls/widgets/waveform.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 17 Outbound Ringing, drawn from its inputs (`ringing()` in `_gen/screens_f.py`).
 ///
@@ -54,7 +54,7 @@ class RingingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      FrnduBackground(child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))));
+      DilkiBackground(child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))));
 
   Widget _build(BuildContext context, CallFrame f) {
     final l = AppLocalizations.of(context);
@@ -112,7 +112,7 @@ class RingingView extends StatelessWidget {
           right: 0,
           bottom: 0,
           child: ActionArea(
-            children: [FrnduButton(label: l.ringBackToProfile, onPressed: onBackToProfile)],
+            children: [DilkiButton(label: l.ringBackToProfile, onPressed: onBackToProfile)],
           ),
         ),
       ]);

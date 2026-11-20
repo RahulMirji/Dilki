@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/safety/blocked/blocked_controller.dart';
+import 'package:dilki_mobile/features/safety/blocked/blocked_view.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/safety/blocked/blocked_controller.dart';
-import 'package:frndu_mobile/features/safety/blocked/blocked_view.dart';
-import 'package:frndu_mobile/features/safety/data/blocks_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:go_router/go_router.dart';
 
 /// 41 Blocked Users. Unblock asks first (Unblock-Dialog), then shows a toast with the result.
@@ -48,7 +48,7 @@ class _BlockedScreenState extends ConsumerState<BlockedScreen> {
     _dialogOpen = true;
     final bool? confirmed;
     try {
-      confirmed = await showFrnduDialog<bool>(
+      confirmed = await showDilkiDialog<bool>(
         context,
         builder: (ctx) => UnblockDialog(
           name: user.displayName,

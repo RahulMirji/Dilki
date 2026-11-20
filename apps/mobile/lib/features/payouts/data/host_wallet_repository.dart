@@ -1,10 +1,10 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
 /// `GET /v1/host/wallet`: what 32 Host Earnings Wallet shows. Amounts are diamonds.
 class HostWallet {
@@ -53,7 +53,7 @@ class HostWallet {
   /// Diamonds in withdrawals that have not been paid yet.
   final int pending;
 
-  /// Frndu's share of what callers spend, 0 to 100.
+  /// Dilki's share of what callers spend, 0 to 100.
   final int commissionPercent;
 
   /// The smallest withdrawal, in diamonds (server config).

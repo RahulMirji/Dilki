@@ -1,25 +1,25 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart';
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_view.dart';
+import 'package:dilki_mobile/features/onboarding/profile/camera/avatar_camera_screen.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/layout/keyboard_scroll.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/date_picker_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
-import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
-import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
-import 'package:frndu_mobile/features/onboarding/profile/camera/avatar_camera_screen.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 06 Basic Profile, for users and (since the 21 Oct update) hosts.

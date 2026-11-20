@@ -1,7 +1,7 @@
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
 
 /// Review M-02 / M-03: the shared controls expose their actions to screen readers.
 void main() {
@@ -9,12 +9,12 @@ void main() {
     home: Scaffold(body: Center(child: child)),
   );
 
-  testWidgets('FrnduButton is a button with a tap action', (t) async {
+  testWidgets('DilkiButton is a button with a tap action', (t) async {
     final handle = t.ensureSemantics();
     var taps = 0;
-    await t.pumpWidget(host(FrnduButton(label: 'Verify', onPressed: () => taps++)));
+    await t.pumpWidget(host(DilkiButton(label: 'Verify', onPressed: () => taps++)));
     expect(
-      t.getSemantics(find.byType(FrnduButton)),
+      t.getSemantics(find.byType(DilkiButton)),
       matchesSemantics(isButton: true, hasTapAction: true, hasEnabledState: true, isEnabled: true, label: 'Verify'),
     );
     await expectLater(t, meetsGuideline(androidTapTargetGuideline));
@@ -22,11 +22,11 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('disabled FrnduButton has no tap action', (t) async {
+  testWidgets('disabled DilkiButton has no tap action', (t) async {
     final handle = t.ensureSemantics();
-    await t.pumpWidget(host(const FrnduButton(label: 'Verify', onPressed: null)));
+    await t.pumpWidget(host(const DilkiButton(label: 'Verify', onPressed: null)));
     expect(
-      t.getSemantics(find.byType(FrnduButton)),
+      t.getSemantics(find.byType(DilkiButton)),
       matchesSemantics(isButton: true, hasEnabledState: true, isEnabled: false, label: 'Verify'),
     );
     handle.dispose();

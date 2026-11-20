@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
 
 /// A [LiveCamera] that records what is asked of it and hands back [shot] when the shutter is pressed.
 class FakeLiveCamera implements LiveCamera {

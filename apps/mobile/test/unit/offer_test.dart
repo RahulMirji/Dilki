@@ -2,19 +2,19 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/wallet/offer/data/offer_repository.dart';
+import 'package:dilki_mobile/features/wallet/offer/offer_controller.dart';
+import 'package:dilki_mobile/features/wallet/offer/offer_popup.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/wallet/offer/data/offer_repository.dart';
-import 'package:frndu_mobile/features/wallet/offer/offer_controller.dart';
-import 'package:frndu_mobile/features/wallet/offer/offer_popup.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 
 import '../support/frame_harness.dart';
 

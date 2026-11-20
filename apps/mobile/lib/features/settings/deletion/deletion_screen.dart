@@ -1,18 +1,18 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/settings/deletion/deletion_controller.dart';
+import 'package:dilki_mobile/features/settings/deletion/deletion_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/features/settings/deletion/deletion_controller.dart';
-import 'package:frndu_mobile/features/settings/deletion/deletion_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 42 Account Deletion, pushed from 40. The step-up code is entered in a sheet; once the
@@ -69,7 +69,7 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
       return;
     }
     if (ref.read(deletionControllerProvider) case DeletionReady(otp: _?)) {
-      await showFrnduSheet<void>(
+      await showDilkiSheet<void>(
         context,
         // A code being checked must not be dismissed by a stray swipe.
         isDismissible: false,

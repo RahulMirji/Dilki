@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/settings/data/my_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/settings/data/my_profile.dart';
 
 /// What the account card of 40 shows. Exclusive cases, drawn by the view.
 sealed class SettingsProfileState {

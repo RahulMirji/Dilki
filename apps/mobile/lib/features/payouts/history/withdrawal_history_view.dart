@@ -1,23 +1,23 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:intl/intl.dart';
 
 /// The pill of a withdrawal status, shared by the rows and the detail sheet.
@@ -58,7 +58,7 @@ class WithdrawalHistoryView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final s = state;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -102,7 +102,7 @@ class WithdrawalHistoryView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               title: l.wdHistoryTitle,
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
             ),
@@ -115,7 +115,7 @@ class WithdrawalHistoryView extends StatelessWidget {
   Widget _retry(AppLocalizations l) => Center(
     child: SizedBox(
       width: 196,
-      child: FrnduButton(label: l.wdHistoryRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+      child: DilkiButton(label: l.wdHistoryRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
     ),
   );
 
@@ -180,7 +180,7 @@ class _List extends StatelessWidget {
                 label: l.wdHistoryLoadingMore,
                 child: const SizedBox(
                   height: 56,
-                  child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                  child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
                 ),
               ),
           ],

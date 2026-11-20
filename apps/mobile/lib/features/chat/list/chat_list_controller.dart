@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart'
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart'
     show ChatResync, MessageArrived, chatEventsProvider;
-import 'package:frndu_mobile/features/chat/data/chat_models.dart';
-import 'package:frndu_mobile/features/chat/data/chat_repository.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The tabs of 27. Requests is host-only.
 enum ChatListTab { chats, requests, notices }

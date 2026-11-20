@@ -1,8 +1,8 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
 
 /// Where uncaught errors go (review M-05). Debug builds print them. Crashlytics or Sentry
 /// (plan §8.3, not in scope yet) implement this interface; the hooks stay as they are.

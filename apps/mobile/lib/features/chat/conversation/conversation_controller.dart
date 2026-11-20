@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart';
 
 sealed class ConvState {
   const ConvState();

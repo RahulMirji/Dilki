@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/shared/data/uploads_api.dart';
+import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/shared/data/uploads_api.dart';
-import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
 
 /// The profile photo of the form.
 sealed class AvatarState {

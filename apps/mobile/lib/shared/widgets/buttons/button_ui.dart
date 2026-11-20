@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 /// What a form's primary button shows. The screen decides it from its controller; the view
-/// draws it with `FrnduButton` (review L-04: shared by every onboarding form).
+/// draws it with `DilkiButton` (review L-04: shared by every onboarding form).
 enum ButtonUi {
   enabled,
   disabled,
@@ -14,7 +14,7 @@ enum ButtonUi {
   offline,
 }
 
-/// Gives a button drawn disabled ([child], a `FrnduButton` without `onPressed`) the action
+/// Gives a button drawn disabled ([child], a `DilkiButton` without `onPressed`) the action
 /// [onPressed], for [ButtonUi.offline]: taps and the semantics tap action both run it, and
 /// screen readers announce an enabled button named [label].
 class OfflineAction extends StatelessWidget {

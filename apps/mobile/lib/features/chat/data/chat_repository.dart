@@ -1,11 +1,11 @@
 import 'dart:convert';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/chat/data/chat_models.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The conversations, message requests and system notices of 27 Chat List
@@ -43,7 +43,7 @@ class ChatListCache {
 
   final Future<SharedPreferences> Function() _prefs;
 
-  static String _key(String scope) => 'frndu.chats.$scope';
+  static String _key(String scope) => 'dilki.chats.$scope';
 
   Future<Object?> read(String scope) async {
     final saved = (await _prefs()).getString(_key(scope));

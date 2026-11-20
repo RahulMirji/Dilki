@@ -1,19 +1,19 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/account/restricted/account_restricted_controller.dart';
+import 'package:dilki_mobile/features/account/restricted/data/restriction.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/account/restricted/account_restricted_controller.dart';
-import 'package:frndu_mobile/features/account/restricted/data/restriction.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// The countdown pill of a suspension: days and hours, then hours on the last day, then
@@ -56,7 +56,7 @@ class AccountRestrictedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final s = state;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -68,12 +68,12 @@ class AccountRestrictedView extends StatelessWidget {
               actions: ActionArea(
                 children: switch (s) {
                   RestrictedReady() => [
-                    if (onSupport != null) FrnduButton(label: l.restrictedContactSupport, onPressed: onSupport),
+                    if (onSupport != null) DilkiButton(label: l.restrictedContactSupport, onPressed: onSupport),
                     LinkRow(label: l.restrictedGuidelines, onTap: onGuidelines),
                     LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
                   ],
                   RestrictedError(:final busy) => [
-                    FrnduButton(label: l.restrictedRetry, onPressed: onRetry, loading: busy),
+                    DilkiButton(label: l.restrictedRetry, onPressed: onRetry, loading: busy),
                     LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
                   ],
                 },
@@ -144,7 +144,7 @@ class _Details extends StatelessWidget {
         if (left != null) ...[
           const SizedBox(height: 8),
           Center(
-            child: FrnduPill(
+            child: DilkiPill(
               label: left,
               background: AppColors.creamSurface,
               foreground: AppColors.navy,

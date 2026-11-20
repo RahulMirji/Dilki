@@ -2,18 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/features/wallet/spin/data/spin_repository.dart';
+import 'package:dilki_mobile/features/wallet/spin/spin_wheel_popup.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/prize_wheel.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/home/data/feed_repository.dart';
-import 'package:frndu_mobile/features/wallet/spin/data/spin_repository.dart';
-import 'package:frndu_mobile/features/wallet/spin/spin_wheel_popup.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/prize_wheel.dart';
 
 import '../support/frame_harness.dart';
 

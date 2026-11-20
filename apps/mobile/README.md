@@ -1,4 +1,4 @@
-# Frndu mobile app
+# Dilki mobile app
 
 Flutter app for Android and iOS. The UI is built in four phases from the design set in
 `design/design`, see `docs/planning/ui_implementation_phases.md`.
@@ -50,7 +50,7 @@ with `git submodule update --init design` (UD-3 in the plan).
    ```sh
    flutter build apk --debug --flavor dev --dart-define-from-file=env/dev.json
    adb install -r build/app/outputs/flutter-apk/app-dev-debug.apk
-   adb shell am start -n app.frndu.mobile.dev/app.frndu.mobile.MainActivity
+   adb shell am start -n app.dilki.mobile.dev/app.dilki.mobile.MainActivity
    ```
 
 To see the app at the frames' size (390 x 844 logical px at 3x), set the emulator display, and
@@ -67,9 +67,9 @@ A build without `--dart-define-from-file` has no API base URL; a debug build sto
 
 | Flavor | Env file | Android application ID | App name | API |
 |---|---|---|---|---|
-| `dev` | `env/dev.json` | `app.frndu.mobile.dev` | Frndu Dev | `http://10.0.2.2:8080/v1` (mock API or local backend) |
-| `staging` | `env/staging.json` | `app.frndu.mobile.stg` | Frndu Stg | `https://api-stg.frndu.app/v1` |
-| `prod` | `env/prod.json` | `app.frndu.mobile` | Frndu | `https://api.frndu.app/v1` |
+| `dev` | `env/dev.json` | `app.dilki.mobile.dev` | Dilki Dev | `http://10.0.2.2:8080/v1` (mock API or local backend) |
+| `staging` | `env/staging.json` | `app.dilki.mobile.stg` | Dilki Stg | `https://api-stg.dilki.in/v1` |
+| `prod` | `env/prod.json` | `app.dilki.mobile` | Dilki | `https://api.dilki.in/v1` |
 
 Values from `docs/engineering/env_setup.md` §1.3. Cleartext HTTP is allowed only in `dev`, and only for
 `10.0.2.2`, `localhost` and `127.0.0.1` (`android/app/src/dev/res/xml/network_security_config.xml`).

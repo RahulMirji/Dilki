@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
+import 'package:flutter/widgets.dart';
 
 /// `waveform()` of the design generator: 29 symmetric bars that fade into dots at both ends,
 /// [width] wide, centred in a box of [width] x [height]. When [live] the bars move (unless

@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The 19 shield sheet (`overflow_sheet()`): "Stay safe", then Report or block (39) and Safety
 /// tips (59), 56 px rows with a 24 px icon at x 24 and the label at x 60.
@@ -48,7 +48,7 @@ class SafetySheet extends StatelessWidget {
         ),
       ),
     );
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(top: 24, bottom: 24 + (bottom == 0 ? 34 : bottom)),
         child: Column(
@@ -112,7 +112,7 @@ class InCallChatDrawer extends StatelessWidget {
     final composerBottom = inset + 8;
     return SizedBox(
       height: heightOf(context) - 34 + inset,
-      child: FrnduSheet(
+      child: DilkiSheet(
         child: Stack(
           children: [
             Positioned(
@@ -152,7 +152,7 @@ class InCallChatDrawer extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: FrnduTextInput(
+                    child: DilkiTextInput(
                       controller: controller,
                       focusNode: focusNode ?? FocusNode(),
                       hint: l.inCallTypeMessage,

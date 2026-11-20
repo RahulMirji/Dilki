@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic, offline SVG -> PNG renderer for the Frndu design frames.
+// Deterministic, offline SVG -> PNG renderer for the Dilki design frames.
 //
 //   node tool/design/render_frames.mjs [--design-dir DIR] [--out DIR] [--scale N] [--jobs N]
 //                                      [--only SEL ...] [--list] [--force]
@@ -70,7 +70,7 @@ const FONT_REPORT_SCRIPT =
   'document.fonts.ready.then(function(){var l=[],e=[];document.fonts.forEach(function(f){' +
   "var k=String(f.family).replace(/[\"']/g,'').replace(/ /g,'_')+':'+f.weight;" +
   "if(f.status==='loaded')l.push(k);else if(f.status==='error')e.push(k);});" +
-  "console.log('FRNDU_FONTS loaded='+l.join(',')+' error='+e.join(','));});});";
+  "console.log('DILKI_FONTS loaded='+l.join(',')+' error='+e.join(','));});});";
 const FONT_REPORT_HASH = createHash('sha256').update(FONT_REPORT_SCRIPT).digest('base64');
 
 /** Console messages from the page that mean "a resource did not load / was blocked". */
@@ -79,7 +79,7 @@ const CONSOLE_PROBLEM_RE =
 
 const USAGE = `Usage: node tool/design/render_frames.mjs [options]
 
-Renders the Frndu design SVG frames to PNG with headless Chrome (offline, deterministic).
+Renders the Dilki design SVG frames to PNG with headless Chrome (offline, deterministic).
 
 Options:
   --design-dir DIR   folder with one sub-folder per screen
@@ -387,7 +387,7 @@ function buildHtml(svg, fontCss, selfcheck) {
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
-<title>frndu frame</title>
+<title>dilki frame</title>
 <style>
 ${fontCss}
 html,body{margin:0;padding:0;background:transparent;overflow:hidden}
@@ -574,11 +574,11 @@ function checkChromeLog(output, job, selfcheck) {
     if (m) consoleLines.push(m[1]);
   }
   for (const l of consoleLines) {
-    if (!l.includes('FRNDU_FONTS') && CONSOLE_PROBLEM_RE.test(l)) problems.push(`page error: ${l.slice(0, 300)}`);
+    if (!l.includes('DILKI_FONTS') && CONSOLE_PROBLEM_RE.test(l)) problems.push(`page error: ${l.slice(0, 300)}`);
   }
   if (selfcheck) {
-    const reportLine = consoleLines.find((l) => l.includes('FRNDU_FONTS'));
-    const m = reportLine && /FRNDU_FONTS loaded=(\S*) error=(\S*?)"/.exec(reportLine);
+    const reportLine = consoleLines.find((l) => l.includes('DILKI_FONTS'));
+    const m = reportLine && /DILKI_FONTS loaded=(\S*) error=(\S*?)"/.exec(reportLine);
     if (!m) {
       problems.push('font self-check did not report (retry, or use --no-selfcheck if Chrome stopped logging console messages)');
     } else {
@@ -618,7 +618,7 @@ const shellQuote = (argv) =>
 
 /** One Chrome run for one frame. Throws on any problem; leaves nothing in the out dir on failure. */
 async function renderOnce(ctx, job) {
-  const workDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'frndu-render-'));
+  const workDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dilki-render-'));
   ctx.tmpDirs.add(workDir);
   try {
     const htmlPath = path.join(workDir, 'frame.html');

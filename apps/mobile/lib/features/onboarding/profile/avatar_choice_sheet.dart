@@ -1,14 +1,14 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/theme/avatar_palette.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/core/theme/avatar_palette.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Renders a [PresetAvatarTheme] into PNG byte data for profile consumption.
 Future<Uint8List> renderPresetAvatarBytes(PresetAvatarTheme avatar, {int size = 512}) async {
@@ -72,7 +72,7 @@ class RemovePhotoAction extends AvatarSheetAction {
 
 /// Opens the avatar choice sheet: Camera, Gallery, or 20 preset avatars.
 Future<AvatarSheetAction?> showAvatarChoiceSheet(BuildContext context, {required bool hasAvatar}) {
-  return showFrnduSheet<AvatarSheetAction>(
+  return showDilkiSheet<AvatarSheetAction>(
     context,
     builder: (context) => AvatarChoiceSheet(hasAvatar: hasAvatar),
   );
@@ -91,7 +91,7 @@ class AvatarChoiceSheet extends StatelessWidget {
 
     return SizedBox(
       height: 540 + bottomInset,
-      child: FrnduSheet(
+      child: DilkiSheet(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -1,14 +1,14 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/onboarding/gender/gender_controller.dart';
+import 'package:dilki_mobile/features/onboarding/gender/gender_view.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/onboarding/gender/gender_controller.dart';
-import 'package:frndu_mobile/features/onboarding/gender/gender_view.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 
 /// 04 Gender.
 class GenderScreen extends ConsumerWidget {
@@ -25,7 +25,7 @@ class GenderScreen extends ConsumerWidget {
     } else {
       final gender = s.selected;
       if (gender == null) return;
-      final confirmed = await showFrnduDialog<bool>(
+      final confirmed = await showDilkiDialog<bool>(
         context,
         barrierDismissible: false,
         builder: (dialogContext) => GenderConfirmDialog(

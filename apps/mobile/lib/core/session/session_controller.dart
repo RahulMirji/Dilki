@@ -1,6 +1,6 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
 
 /// The account state the server last returned: from `GET /auth/session` at launch, from
 /// `POST /auth/otp/verify` at sign-in, and from every onboarding or gate call that answers

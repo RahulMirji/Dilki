@@ -1,14 +1,14 @@
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_view.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/payout_format.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_view.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/payout_format.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// The 35 detail sheet: title and status, the amount, payout, destination and reference, then the
@@ -36,7 +36,7 @@ class WithdrawalSheet extends StatelessWidget {
     final receipt = completed && w.receiptUrl != null;
     // The sheet keeps a free band above the home inset: smaller under the receipt link, which is a 44 px target itself.
     final band = receipt ? _bandUnderLink : _bandUnderCard;
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 0, 24, (inset == 0 ? 34 : inset) + band),
         child: Column(

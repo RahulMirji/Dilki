@@ -1,17 +1,17 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/host_ops/profile/data/host_profile_repository.dart';
+import 'package:dilki_mobile/features/host_ops/profile/host_profile_controller.dart';
+import 'package:dilki_mobile/features/host_ops/profile/host_profile_screen.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/host_ops/profile/data/host_profile_repository.dart';
-import 'package:frndu_mobile/features/host_ops/profile/host_profile_controller.dart';
-import 'package:frndu_mobile/features/host_ops/profile/host_profile_screen.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/frame_harness.dart';

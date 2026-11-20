@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/host_ops/profile/data/host_media_uploads.dart';
+import 'package:dilki_mobile/features/host_ops/profile/data/host_profile_repository.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/host_ops/profile/data/host_media_uploads.dart';
-import 'package:frndu_mobile/features/host_ops/profile/data/host_profile_repository.dart';
 
 /// What 26 shows. Exclusive cases, drawn by the view.
 sealed class HostProfileState {

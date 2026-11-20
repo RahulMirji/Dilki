@@ -1,15 +1,15 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/settings/help/data/help_repository.dart';
+import 'package:dilki_mobile/features/settings/help/help_controller.dart';
+import 'package:dilki_mobile/features/settings/help/help_view.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
-import 'package:frndu_mobile/features/settings/help/help_controller.dart';
-import 'package:frndu_mobile/features/settings/help/help_view.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 /// Opens an external link; replaceable in tests.

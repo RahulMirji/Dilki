@@ -1,13 +1,13 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 /// What 64 shows; `SystemStateScreen` builds it from the route reason and `GET /config`.
 sealed class SystemStateUi {
@@ -79,8 +79,8 @@ class SystemStateView extends StatelessWidget {
         title: l.systemNoInternetTitle,
         body: l.systemNoInternetBody,
         actions: [
-          FrnduButton(label: l.systemRetry, onPressed: onRetry, loading: retrying),
-          FrnduButton(label: l.systemOpenSettings, onPressed: onOpenSettings, kind: FrnduButtonKind.ghost),
+          DilkiButton(label: l.systemRetry, onPressed: onRetry, loading: retrying),
+          DilkiButton(label: l.systemOpenSettings, onPressed: onOpenSettings, kind: DilkiButtonKind.ghost),
         ],
       ),
       ServerErrorUi(:final code, :final retrying) => CenterState(
@@ -92,7 +92,7 @@ class SystemStateView extends StatelessWidget {
         extra: code == null
             ? null
             : _ErrorCodePill(label: l.systemErrorCode(code), copyHint: l.systemCopyErrorCode, onCopy: onCopyCode),
-        actions: [FrnduButton(label: l.systemRetry, onPressed: onRetry, loading: retrying)],
+        actions: [DilkiButton(label: l.systemRetry, onPressed: onRetry, loading: retrying)],
       ),
       MaintenanceUi(:final message, :final eta, :final retryEvery) => CenterState(
         glyph: LucideGlyph.wrench,
@@ -107,7 +107,7 @@ class SystemStateView extends StatelessWidget {
         glyph: LucideGlyph.download,
         title: l.systemForceUpdateTitle,
         body: l.systemForceUpdateBody,
-        actions: [if (onUpdate != null) FrnduButton(label: l.systemUpdateNow, onPressed: onUpdate)],
+        actions: [if (onUpdate != null) DilkiButton(label: l.systemUpdateNow, onPressed: onUpdate)],
       ),
       RegionUnavailableUi() => CenterState(
         glyph: LucideGlyph.globe,
@@ -115,7 +115,7 @@ class SystemStateView extends StatelessWidget {
         body: l.systemRegionBody,
         actions: [
           if (onContactSupport != null)
-            FrnduButton(label: l.systemContactSupport, onPressed: onContactSupport, kind: FrnduButtonKind.ghost),
+            DilkiButton(label: l.systemContactSupport, onPressed: onContactSupport, kind: DilkiButtonKind.ghost),
         ],
       ),
     };

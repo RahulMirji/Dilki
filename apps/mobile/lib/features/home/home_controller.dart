@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/home/data/feed_repository.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
 
 /// The filters applied from 14 (Filter & Search): 14 sets them, 13 reloads with them.
 class FeedFiltersController extends Notifier<FeedFilters> {

@@ -49,10 +49,10 @@ Conversation, so a block made there shows in 41 and Unblock in 28 uses the same 
 | `helplines[].kind` | yes | `EMERGENCY` (the number the emergency dialog offers to call) or `HELPLINE` |
 | `helplines[].label` | yes | Non-empty string in the request language |
 | `helplines[].number` | yes | Digits, optional leading `+`, spaces or dashes; the app dials it through a `tel:` link |
-| `note` | no | A disclaimer shown after "Frndu is for adults 18+ only." |
+| `note` | no | A disclaimer shown after "Dilki is for adults 18+ only." |
 
 The app treats a missing required field or an unknown `kind` as a contract error. The tips and the
-protections of 59 are app copy (ARB); the support page behind "Report to Frndu" and the Community
+protections of 59 are app copy (ARB); the support page behind "Report to Dilki" and the Community
 Guidelines are `GET /v1/config` links (`support`, `legal_community_guidelines`).
 
 ### Errors

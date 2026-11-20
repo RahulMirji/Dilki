@@ -25,7 +25,7 @@ abstract interface class ThemeChoiceStore {
 }
 
 class PrefsThemeChoiceStore implements ThemeChoiceStore {
-  static const key = 'frndu.theme';
+  static const key = 'dilki.theme';
 
   @override
   Future<String?> read() => SharedPreferencesAsync().getString(key);

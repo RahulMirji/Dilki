@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/auth/data/auth_models.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dio/dio.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 
 /// [AuthRepository] over the API client.
 class AuthRemote implements AuthRepository {

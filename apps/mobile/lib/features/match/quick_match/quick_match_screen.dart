@@ -1,17 +1,17 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/match/quick_match/quick_match_controller.dart';
+import 'package:dilki_mobile/features/match/quick_match/quick_match_view.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/match/quick_match/quick_match_controller.dart';
-import 'package:frndu_mobile/features/match/quick_match/quick_match_view.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 /// Opens 13.1 Quick Match Picker over 13. Start Matching opens 15 with the chosen mode;
 /// Recharge opens 30.
 Future<void> showQuickMatch(BuildContext context) =>
-    showFrnduSheet<void>(context, builder: (sheet) => const _QuickMatchSheet());
+    showDilkiSheet<void>(context, builder: (sheet) => const _QuickMatchSheet());
 
 class _QuickMatchSheet extends ConsumerWidget {
   const _QuickMatchSheet();

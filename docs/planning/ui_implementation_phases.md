@@ -1,4 +1,4 @@
-# Frndu: Flutter UI implementation plan (four phases)
+# Dilki: Flutter UI implementation plan (four phases)
 
 | Field | Value |
 |---|---|

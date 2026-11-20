@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Frndu mock API server. DEVELOPMENT ONLY.
+ * Dilki mock API server. DEVELOPMENT ONLY.
  *
  * This file holds sample data on purpose. The Flutter app itself contains no
  * hardcoded data; until the real NestJS backend exists the app talks to this
@@ -376,14 +376,14 @@ function buildConfig(scenario) {
     otp: { length: 6 },
     // External pages the app opens (support, age verification help, the store listing).
     links: {
-      support: 'https://frndu.app/support',
-      age_verification: 'https://frndu.app/support/age-verification',
-      store_android: 'https://play.google.com/store/apps/details?id=app.frndu.mobile',
-      store_ios: 'https://apps.apple.com/app/frndu',
+      support: 'https://dilki.in/support',
+      age_verification: 'https://dilki.in/support/age-verification',
+      store_android: 'https://play.google.com/store/apps/details?id=app.dilki.mobile',
+      store_ios: 'https://apps.apple.com/app/dilki',
       // "Open in browser" on 68, per document type of GET /v1/legal/:type.
-      legal_terms: 'https://frndu.app/legal/terms',
-      legal_privacy: 'https://frndu.app/legal/privacy',
-      legal_community_guidelines: 'https://frndu.app/legal/community-guidelines',
+      legal_terms: 'https://dilki.in/legal/terms',
+      legal_privacy: 'https://dilki.in/legal/privacy',
+      legal_community_guidelines: 'https://dilki.in/legal/community-guidelines',
     },
     // 64 Soft-Update-Sheet: offered below recommended_version, again after remind_after seconds.
     soft_update: { recommended_version: '1.0.0', remind_after: 259200 },
@@ -393,7 +393,7 @@ function buildConfig(scenario) {
   if (scenario === 'maintenance') {
     config.maintenance = {
       active: true,
-      message: "We're making Frndu better",
+      message: "We're making Dilki better",
       eta: new Date(Date.now() + 25 * 60 * 1000).toISOString(),
       retry_after: 30,
     };
@@ -643,7 +643,7 @@ function renderControlPage(nonce) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frndu mock API</title>
+<title>Dilki mock API</title>
 <style nonce="${nonce}">
 :root{color-scheme:light dark;--bg:#f5f6f8;--card:#fff;--fg:#15181d;--muted:#5d6675;--line:#c9cfd8;--accent:#2457d6;--warn-bg:#fff4d6;--warn-fg:#6b4a00;--err:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#101318;--card:#1a1f27;--fg:#e8ebf0;--muted:#98a2b3;--line:#3a4250;--accent:#7aa2ff;--warn-bg:#3a2f10;--warn-fg:#ffd98a;--err:#ff8a80}}
@@ -668,7 +668,7 @@ select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outlin
 </head>
 <body>
 <main>
-  <h1>Frndu mock API</h1>
+  <h1>Dilki mock API</h1>
   <p class="warn">Development only. This server serves sample data by design.</p>
   <p class="base">Android emulator base URL: <code id="base"></code></p>
   <div id="cards"></div>
@@ -1028,7 +1028,7 @@ async function main() {
   }
 
   const state = mock.app.store.get();
-  console.log('Frndu mock API (development only, serves sample data by design)');
+  console.log('Dilki mock API (development only, serves sample data by design)');
   console.log(`Listening on http://${host}:${address.port}`);
   console.log(`  Base URL (this machine)  http://localhost:${address.port}/v1`);
   console.log(`  Base URL (Android emu)   http://10.0.2.2:${address.port}/v1`);

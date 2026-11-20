@@ -1,6 +1,6 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/storage/token_pair.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/storage/token_pair.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -18,13 +18,13 @@ class SecureStore {
 
   final FlutterSecureStorage _storage;
 
-  static const _access = 'frndu.access_token';
-  static const _refresh = 'frndu.refresh_token';
-  static const _device = 'frndu.device_id';
+  static const _access = 'dilki.access_token';
+  static const _refresh = 'dilki.refresh_token';
+  static const _device = 'dilki.device_id';
 
   /// shared_preferences flag: set once this install has run. Unlike the Keychain, app
   /// preferences are removed with the app.
-  static const installMarkerKey = 'frndu.install_marker';
+  static const installMarkerKey = 'dilki.install_marker';
 
   String? _deviceId;
   TokenPair? _tokens;

@@ -1,4 +1,4 @@
-package app.frndu.mobile
+package app.dilki.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

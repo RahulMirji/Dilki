@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+
+import 'package:dilki_mobile/core/theme/app_fonts.dart';
 import 'package:flutter/material.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_fonts.dart';
-
-/// Material theme. Screens draw with the Frndu components; this only sets the defaults that
+/// Material theme. Screens draw with the Dilki components; this only sets the defaults that
 /// Material widgets (text fields, sheets, selection) would otherwise color on their own.
 ThemeData buildAppTheme() {
   const scheme = ColorScheme.light(

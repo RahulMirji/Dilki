@@ -1,17 +1,17 @@
+import 'package:dilki_mobile/app/router.dart';
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/storage/account_caches.dart';
+import 'package:dilki_mobile/core/theme/app_theme.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/app/router.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/storage/account_caches.dart';
-import 'package:frndu_mobile/core/theme/app_theme.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 
 /// Built once: the theme does not depend on the locale or anything else that rebuilds the app.
 final ThemeData _appTheme = buildAppTheme();
 
-class FrnduApp extends ConsumerWidget {
-  const FrnduApp({super.key});
+class DilkiApp extends ConsumerWidget {
+  const DilkiApp({super.key});
 
   static const localizationsDelegates = appLocalizationsDelegates;
 
@@ -23,7 +23,7 @@ class FrnduApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).brandName,
       debugShowCheckedModeBanner: false,
       // Restores the location (with the 03 arguments in its query) after process death.
-      restorationScopeId: 'frndu',
+      restorationScopeId: 'dilki',
       theme: _appTheme,
       locale: ref.watch(localeControllerProvider),
       supportedLocales: AppLocalizations.supportedLocales,

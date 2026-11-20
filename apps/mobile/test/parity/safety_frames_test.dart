@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/safety/blocked/blocked_controller.dart';
+import 'package:dilki_mobile/features/safety/blocked/blocked_view.dart';
+import 'package:dilki_mobile/features/safety/center/safety_controller.dart';
+import 'package:dilki_mobile/features/safety/center/safety_view.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
+import 'package:dilki_mobile/features/safety/data/safety_repository.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/safety/blocked/blocked_controller.dart';
-import 'package:frndu_mobile/features/safety/blocked/blocked_view.dart';
-import 'package:frndu_mobile/features/safety/center/safety_controller.dart';
-import 'package:frndu_mobile/features/safety/center/safety_view.dart';
-import 'package:frndu_mobile/features/safety/data/blocks_repository.dart';
-import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 import '../support/frame_harness.dart';
 
@@ -27,7 +27,7 @@ Widget _blocked(BlockedState s, {BlockedToast? toast, Widget? overlay}) => Scaff
   ),
 );
 
-/// What `showFrnduDialog` draws over the screen: the scrim and the dialog.
+/// What `showDilkiDialog` draws over the screen: the scrim and the dialog.
 Widget _scrimmed(Widget dialog) => Stack(
   fit: StackFit.expand,
   children: [

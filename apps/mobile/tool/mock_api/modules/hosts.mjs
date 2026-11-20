@@ -44,7 +44,7 @@ const LANGUAGES = {
   mr: 'Marathi',
   bn: 'Bengali',
 };
-const COUNTRIES = { IN: 'India' }; // Frndu launches in India only
+const COUNTRIES = { IN: 'India' }; // Dilki launches in India only
 
 // The names above in the other app languages, shown in the request's language (Accept-Language).
 const LANGUAGE_NAMES = {

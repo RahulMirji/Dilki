@@ -56,17 +56,17 @@ error state).
 ```json
 {
   "latest_version": "1.1.0",
-  "company": {"name": "Frndu Technologies Pvt Ltd"},
-  "grievance_officer": {"email": "grievance@frndu.app"},
-  "support": {"email": "support@frndu.app"},
+  "company": {"name": "Dilki Technologies Pvt Ltd"},
+  "grievance_officer": {"email": "grievance@dilki.in"},
+  "support": {"email": "support@dilki.in"},
   "legal": [{"type": "terms", "title": "Terms of Service"}, {"type": "refund", "title": "Refund Policy"}],
-  "licences_url": "https://frndu.app/legal/open-source"
+  "licences_url": "https://dilki.in/legal/open-source"
 }
 ```
 
 `company.name` and `legal` are required; `latest_version`, `grievance_officer`, `support` and
 `licences_url` are optional (absent hides the row or the update check). `legal[].type` is the type 68
-opens with `GET /v1/legal/:type`. The store links for "Update" and "Rate Frndu" come from
+opens with `GET /v1/legal/:type`. The store links for "Update" and "Rate Dilki" come from
 `GET /v1/config` (`links.store_android`, `links.store_ios`), the support link of 65 from `links.support`.
 
 ### Help articles (65)

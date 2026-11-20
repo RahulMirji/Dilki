@@ -1,7 +1,7 @@
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
 
 /// 00 App Shell: the tab root [child] with the floating bottom bar over its bottom edge. The
 /// bar is hidden while the keyboard is open (Keyboard-Bar-Hidden).
@@ -59,7 +59,7 @@ class AppShellView extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: FrnduBottomNav(
+            child: DilkiBottomNav(
               items: [
                 for (final t in tabs)
                   BottomNavItem(

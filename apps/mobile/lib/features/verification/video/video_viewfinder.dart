@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:path_drawing/path_drawing.dart';
 
 /// The 08 viewfinder (`viewfinder()` in `_gen/screens_c.py`), [size] px square around its

@@ -1,8 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:flutter/widgets.dart';
 
 /// Layout of the onboarding forms (02, 03, ...): the TopBar under the status bar, a
 /// scrolling body with 24 px side margins that runs under the bottom action area, and the
@@ -22,7 +22,7 @@ class OnboardingForm extends StatelessWidget {
     this.overlay,
   });
 
-  final FrnduTopBar topBar;
+  final DilkiTopBar topBar;
   final List<Widget> children;
   final Widget action;
   final Widget? legal;
@@ -82,7 +82,7 @@ class OnboardingForm extends StatelessWidget {
       ],
     );
 
-    return FrnduBackground(
+    return DilkiBackground(
       child: overlay == null
           ? form
           : Stack(fit: StackFit.expand, children: [form, overlay!(mq.size.height - bottomGap - actionHeight)]),

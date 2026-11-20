@@ -167,7 +167,7 @@ def main(names: list[str]) -> None:
     if unknown:
         sys.exit(f'unknown art name(s): {", ".join(sorted(unknown))}')
 
-    with tempfile.TemporaryDirectory(prefix='frndu-art-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='dilki-art-') as tmp:
         tmp = Path(tmp)
         # 1. full-canvas renders at every scale
         full = tmp / 'full' / 'art'

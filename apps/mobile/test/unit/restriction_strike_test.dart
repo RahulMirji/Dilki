@@ -1,30 +1,30 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/account/restricted/account_restricted_controller.dart';
+import 'package:dilki_mobile/features/account/restricted/account_restricted_screen.dart';
+import 'package:dilki_mobile/features/account/restricted/account_restricted_view.dart';
+import 'package:dilki_mobile/features/account/restricted/data/restriction.dart';
+import 'package:dilki_mobile/features/account/strike/data/strike_api.dart';
+import 'package:dilki_mobile/features/account/strike/data/strike_models.dart';
+import 'package:dilki_mobile/features/account/strike/strike_notice_controller.dart';
+import 'package:dilki_mobile/features/account/strike/strike_notice_screen.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/storage/secure_store.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/account/restricted/account_restricted_controller.dart';
-import 'package:frndu_mobile/features/account/restricted/account_restricted_screen.dart';
-import 'package:frndu_mobile/features/account/restricted/account_restricted_view.dart';
-import 'package:frndu_mobile/features/account/restricted/data/restriction.dart';
-import 'package:frndu_mobile/features/account/strike/data/strike_api.dart';
-import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
-import 'package:frndu_mobile/features/account/strike/strike_notice_controller.dart';
-import 'package:frndu_mobile/features/account/strike/strike_notice_screen.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -123,7 +123,7 @@ class _CannedAdapter implements HttpClientAdapter {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => FlutterSecureStorage.setMockInitialValues({'frndu.access_token': 'a', 'frndu.refresh_token': 'r'}));
+  setUp(() => FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'a', 'dilki.refresh_token': 'r'}));
 
   group('56 restriction contract', () {
     test('a suspension: reason, reference, dates; the host variant by role', () {

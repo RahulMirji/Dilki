@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
+import 'package:dilki_mobile/features/host_onboarding/tutorial/host_tutorial_view.dart';
+import 'package:dilki_mobile/features/host_onboarding/tutorial/tutorial_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
-import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_view.dart';
-import 'package:frndu_mobile/features/host_onboarding/tutorial/tutorial_video.dart';
 
 /// 11A Host Tutorial & Terms. Proceed records `POST /host/terms/accept`, reloads the session
 /// (now a host at DONE) and opens 24; the terms

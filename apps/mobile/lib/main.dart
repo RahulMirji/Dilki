@@ -1,11 +1,11 @@
+import 'package:dilki_mobile/app/app.dart';
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/env/app_environment.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/core/telemetry/error_reporter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/app/app.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/env/app_environment.dart';
-import 'package:frndu_mobile/core/storage/secure_store.dart';
-import 'package:frndu_mobile/core/telemetry/error_reporter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,7 +52,7 @@ Future<void> main() async {
         secureStoreProvider.overrideWithValue(store),
         errorReporterProvider.overrideWithValue(reporter),
       ],
-      child: const FrnduApp(),
+      child: const DilkiApp(),
     ),
   );
 }

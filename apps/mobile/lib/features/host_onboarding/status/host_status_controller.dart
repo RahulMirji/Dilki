@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/host_onboarding/data/host_status_repository.dart';
 
 /// 10 and 11: the latest verification status, polled while pending (the decision push
 /// arrives through the same endpoint until the WebSocket lands). Null until the first answer.

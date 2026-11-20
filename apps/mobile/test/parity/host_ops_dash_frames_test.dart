@@ -4,21 +4,21 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/before_online_sheet.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_view.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_controller.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_sheets.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_view.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/before_online_sheet.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_controller.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_view.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_controller.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_sheets.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_view.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
 
 import '../support/frame_harness.dart';
 

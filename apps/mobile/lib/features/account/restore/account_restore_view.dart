@@ -1,21 +1,21 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_deletion.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// The banner above the content: offline (no network) or error (the last request failed).
@@ -74,7 +74,7 @@ class AccountRestoreView extends StatelessWidget {
     final d = deletion;
     final top = MediaQuery.paddingOf(context).top;
 
-    return FrnduBackground(
+    return DilkiBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -92,10 +92,10 @@ class AccountRestoreView extends StatelessWidget {
               gap: 24,
               actions: ActionArea(
                 children: [
-                  FrnduButton(label: l.restoreButton, onPressed: onRestore, loading: restoring),
-                  FrnduButton(
+                  DilkiButton(label: l.restoreButton, onPressed: onRestore, loading: restoring),
+                  DilkiButton(
                     label: l.restoreContinueDeletion,
-                    kind: FrnduButtonKind.ghost,
+                    kind: DilkiButtonKind.ghost,
                     onPressed: onContinueDeletion,
                   ),
                   if (onContactSupport != null) LinkRow(label: l.restoreContactSupport, onTap: onContactSupport),
@@ -105,7 +105,7 @@ class AccountRestoreView extends StatelessWidget {
                   ? Padding(
                       padding: EdgeInsets.only(bottom: endPadding),
                       child: loading
-                          ? const Center(child: FrnduSpinner(color: AppColors.blue))
+                          ? const Center(child: DilkiSpinner(color: AppColors.blue))
                           : const SizedBox.shrink(),
                     )
                   : SingleChildScrollView(

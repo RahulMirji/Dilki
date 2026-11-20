@@ -3,38 +3,38 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_api.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_deletion.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
+import 'package:dilki_mobile/features/settings/data/deletion_repository.dart';
+import 'package:dilki_mobile/features/settings/data/my_profile.dart';
+import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
+import 'package:dilki_mobile/features/settings/deletion/deletion_controller.dart';
+import 'package:dilki_mobile/features/settings/deletion/deletion_screen.dart';
+import 'package:dilki_mobile/features/settings/edit/edit_profile_controller.dart';
+import 'package:dilki_mobile/features/settings/edit/edit_profile_screen.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_screen.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/data/uploads_api.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_api.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/payouts/reauth/data/step_up_repository.dart';
-import 'package:frndu_mobile/features/settings/data/deletion_repository.dart';
-import 'package:frndu_mobile/features/settings/data/my_profile.dart';
-import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
-import 'package:frndu_mobile/features/settings/deletion/deletion_controller.dart';
-import 'package:frndu_mobile/features/settings/deletion/deletion_screen.dart';
-import 'package:frndu_mobile/features/settings/edit/edit_profile_controller.dart';
-import 'package:frndu_mobile/features/settings/edit/edit_profile_screen.dart';
-import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
-import 'package:frndu_mobile/features/settings/profile/settings_profile_screen.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/data/uploads_api.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/frame_harness.dart';
@@ -380,7 +380,7 @@ void main() {
       await pump(t, overrides(_ProfileRepo(_me())));
       expect(find.text('Aarav'), findsOneWidget);
       expect(find.text('ID: 4821930'), findsOneWidget);
-      expect(find.text('Frndu v1.0.0'), findsOneWidget);
+      expect(find.text('Dilki v1.0.0'), findsOneWidget);
       expect(find.text('Theme'), findsNothing, reason: 'the theme_picker flag is off');
 
       await t.tap(find.text('Blocked users'));
@@ -435,10 +435,10 @@ void main() {
       await t.scrollUntilVisible(find.text('Log Out'), 200);
       await t.tap(find.text('Log Out'));
       await t.pumpAndSettle();
-      expect(find.text('Log out of Frndu?'), findsOneWidget);
+      expect(find.text('Log out of Dilki?'), findsOneWidget);
       await t.tap(find.text('Cancel'));
       await t.pumpAndSettle();
-      expect(find.text('Log out of Frndu?'), findsNothing);
+      expect(find.text('Log out of Dilki?'), findsNothing);
       expect(signOuts, 0);
 
       await t.tap(find.text('Log Out'));
@@ -649,8 +649,8 @@ void main() {
       return router;
     }
 
-    Finder save() => find.widgetWithText(FrnduButton, 'Save');
-    bool saveEnabled(WidgetTester t) => t.widget<FrnduButton>(save()).onPressed != null;
+    Finder save() => find.widgetWithText(DilkiButton, 'Save');
+    bool saveEnabled(WidgetTester t) => t.widget<DilkiButton>(save()).onPressed != null;
 
     testWidgets('shows the account; Save turns on with a change, saves, toasts and goes back', (t) async {
       final repo = _ProfileRepo(_me());
@@ -982,8 +982,8 @@ void main() {
       return router;
     }
 
-    Finder deleteButton() => find.widgetWithText(FrnduButton, 'Permanently Delete Account');
-    bool enabled(WidgetTester t, Finder f) => t.widget<FrnduButton>(f).onPressed != null;
+    Finder deleteButton() => find.widgetWithText(DilkiButton, 'Permanently Delete Account');
+    bool enabled(WidgetTester t, Finder f) => t.widget<DilkiButton>(f).onPressed != null;
 
     testWidgets('tick, code, delete, Deleted with the date, OK signs out', (t) async {
       var signOuts = 0;
@@ -1003,7 +1003,7 @@ void main() {
 
       await t.enterText(find.byType(EditableText).last, '482913');
       await t.pump();
-      await t.tap(find.widgetWithText(FrnduButton, 'Delete account'));
+      await t.tap(find.widgetWithText(DilkiButton, 'Delete account'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
       expect(repo.codes, ['482913']);
@@ -1028,7 +1028,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 500));
       await t.enterText(find.byType(EditableText).last, '111111');
       await t.pump();
-      await t.tap(find.widgetWithText(FrnduButton, 'Delete account'));
+      await t.tap(find.widgetWithText(DilkiButton, 'Delete account'));
       await t.pump();
       await t.pump();
       expect(find.text("That code isn't right. Try again."), findsOneWidget);

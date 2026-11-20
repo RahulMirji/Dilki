@@ -1,19 +1,19 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/before_online_sheet.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_view.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/before_online_sheet.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_controller.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_view.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 /// 24 Host Dashboard, the Dashboard tab root of the host shell.
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -33,7 +33,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Future<void> _showBeforeOnline() async {
-    await showFrnduSheet<void>(
+    await showDilkiSheet<void>(
       context,
       builder: (_) => Consumer(
         builder: (context, ref, _) {
@@ -63,7 +63,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       case BeforeOnlineItem.permissions:
         final blocked = await _ctrl.requestPermissions();
         if (!mounted || blocked == null || !sheetContext.mounted) return;
-        await showFrnduDialog<void>(
+        await showDilkiDialog<void>(
           sheetContext,
           barrierDismissible: false,
           builder: (ctx) => PermissionOffDialog(

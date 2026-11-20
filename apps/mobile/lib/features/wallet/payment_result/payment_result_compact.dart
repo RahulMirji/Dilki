@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 class PaymentResultCompact extends StatelessWidget {
@@ -70,7 +70,7 @@ class PaymentResultCompact extends StatelessWidget {
     // The sheet takes the screen's width; its rows are placed from both edges.
     return SizedBox(
       height: 300,
-      child: FrnduSheet(
+      child: DilkiSheet(
         handle: true,
         child: Stack(
           children: [
@@ -109,7 +109,7 @@ class PaymentResultCompact extends StatelessWidget {
               left: 24,
               right: 24,
               top: 120,
-              child: FrnduButton(label: primaryBtnLabel, onPressed: primaryAction),
+              child: DilkiButton(label: primaryBtnLabel, onPressed: primaryAction),
             ),
             if (order.status == PaymentOrderStatus.failed)
               Positioned(

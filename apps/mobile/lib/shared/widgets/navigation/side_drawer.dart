@@ -1,13 +1,13 @@
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_fonts.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_fonts.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// One row of the side drawer menu.
 class DrawerItem {
@@ -137,7 +137,7 @@ class SideDrawer extends StatelessWidget {
             left: 24,
             right: 24,
             bottom: pad.bottom + 88,
-            child: FrnduToast(message: toast!),
+            child: DilkiToast(message: toast!),
           ),
       ],
     );

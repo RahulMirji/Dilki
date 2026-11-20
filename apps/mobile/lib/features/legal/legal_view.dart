@@ -1,23 +1,23 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/legal/data/legal_models.dart';
+import 'package:dilki_mobile/features/legal/legal_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/legal/data/legal_models.dart';
-import 'package:frndu_mobile/features/legal/legal_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 68 Legal Viewer (`s68()` of `_gen/screens_h.py`), drawn from its inputs (see
 /// `LegalViewerScreen` for the wiring).
@@ -81,7 +81,7 @@ class LegalView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final toast = this.toast;
-    return FrnduBackground(
+    return DilkiBackground(
       // The viewer sets the document's size itself (the A buttons, which start from the
       // system text size), so the screen is drawn at the frames' size (68 Large-Text).
       child: MediaQuery.withNoTextScaling(
@@ -89,7 +89,7 @@ class LegalView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
-            FrnduTopBar(
+            DilkiTopBar(
               leading: blocking
                   ? null
                   : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
@@ -129,7 +129,7 @@ class LegalView extends StatelessWidget {
                         right: 24,
                         // 12 px above the actions.
                         bottom: endPadding + 12,
-                        child: FrnduToast(message: toast, glyph: LucideGlyph.alertCircle),
+                        child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
                       ),
                   ],
                 ),
@@ -195,7 +195,7 @@ class LegalView extends StatelessWidget {
     if (content is LegalFailed) {
       return ActionArea(
         children: [
-          FrnduButton(label: l.legalTryAgain, onPressed: onRetry),
+          DilkiButton(label: l.legalTryAgain, onPressed: onRetry),
           if (!blocking && open != null) LinkRow(label: l.legalOpenInBrowser, onTap: open),
         ],
       );
@@ -651,7 +651,7 @@ class _AcceptPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(width: 16),
-                  FrnduCheckbox(checked: agreed, onChanged: onAgree),
+                  DilkiCheckbox(checked: agreed, onChanged: onAgree),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 10, right: 36),
@@ -665,7 +665,7 @@ class _AcceptPanel extends StatelessWidget {
           const SizedBox(height: 22),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: FrnduButton(label: l.legalAcceptContinue, onPressed: onAccept, loading: accepting),
+            child: DilkiButton(label: l.legalAcceptContinue, onPressed: onAccept, loading: accepting),
           ),
         ],
       ),

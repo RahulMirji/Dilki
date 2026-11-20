@@ -1,19 +1,19 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
+import 'package:dilki_mobile/features/match/radar/radar_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/art/art_spec.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/match/data/match_repository.dart';
-import 'package:frndu_mobile/features/match/radar/radar_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/art/art_spec.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 15 Matching Radar, drawn from its inputs (`radar_body()` in `_gen/screens_e.py`).
 class RadarView extends StatelessWidget {
@@ -59,7 +59,7 @@ class RadarView extends StatelessWidget {
     final dy = top - 47;
     final mid = (top + size.height - pad.bottom - (47 + 810)) / 2;
     if (phase == RadarPhase.noHosts) {
-      return FrnduBackground(
+      return DilkiBackground(
         child: Stack(
           children: [
             Positioned(
@@ -92,8 +92,8 @@ class RadarView extends StatelessWidget {
               bottom: 0,
               child: ActionArea(
                 children: [
-                  FrnduButton(label: l.radarTryAgain, onPressed: offline ? null : onTryAgain),
-                  FrnduButton(label: l.radarBackHome, kind: FrnduButtonKind.ghost, onPressed: onBackHome),
+                  DilkiButton(label: l.radarTryAgain, onPressed: offline ? null : onTryAgain),
+                  DilkiButton(label: l.radarBackHome, kind: DilkiButtonKind.ghost, onPressed: onBackHome),
                 ],
               ),
             ),
@@ -117,7 +117,7 @@ class RadarView extends StatelessWidget {
     Widget at(ArtSpec spec, Widget child) =>
         Positioned(left: cx + spec.dx, top: _cy + mid + spec.dy, width: spec.width, height: spec.height, child: child);
 
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           if (offline)
@@ -176,9 +176,9 @@ class RadarView extends StatelessWidget {
             bottom: 0,
             child: ActionArea(
               children: [
-                FrnduButton(
+                DilkiButton(
                   label: l.radarCancel,
-                  kind: FrnduButtonKind.secondary,
+                  kind: DilkiButtonKind.secondary,
                   onPressed: cancelled ? null : onCancel,
                 ),
               ],

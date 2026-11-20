@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/match/data/match_repository.dart';
 
 /// What 15 Matching Radar shows.
 enum RadarPhase { searching, stillLooking, noHosts, cancelling, cancelled, matched }

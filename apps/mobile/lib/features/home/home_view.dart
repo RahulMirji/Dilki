@@ -1,28 +1,28 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/decor.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/banner_carousel.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/diamond_pill.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/host_list_card.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/features/home/data/feed_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/decor.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/banner_carousel.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/diamond_pill.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/host_list_card.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The banner above the search row.
 enum HomeNotice { offline, guestPending, error }
@@ -110,7 +110,7 @@ class HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final feed = this.feed;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned(
@@ -139,7 +139,7 @@ class HomeView extends StatelessWidget {
                 onTap: onAvatar,
                 child: Padding(
                   padding: const EdgeInsets.all(4),
-                  child: FrnduAvatar(size: 40, image: avatar, initial: initial),
+                  child: DilkiAvatar(size: 40, image: avatar, initial: initial),
                 ),
               ),
             ),
@@ -251,7 +251,7 @@ class _FeedBody extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 8 - 11.2,
-                child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
               ),
             ],
           ),
@@ -306,7 +306,7 @@ class _FeedBody extends StatelessWidget {
                   left: 0,
                   right: 0,
                   top: 12 - 11.2,
-                  child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                  child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
                 ),
               ],
             ),
@@ -368,7 +368,7 @@ class _SearchRow extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onSearch,
-                  child: FrnduInputBox(
+                  child: DilkiInputBox(
                     empty: true,
                     child: Stack(
                       children: [
@@ -378,11 +378,11 @@ class _SearchRow extends StatelessWidget {
                           child: LucideIcon(LucideGlyph.search, size: 20, color: AppColors.slate),
                         ),
                         Positioned(
-                          left: FrnduInputBox.textLeftAfterIcon,
+                          left: DilkiInputBox.textLeftAfterIcon,
                           right: 72,
                           top: 0,
                           child: BaselineBox(
-                            baseline: FrnduInputBox.baseline,
+                            baseline: DilkiInputBox.baseline,
                             style: AppText.inputHint,
                             child: FText(
                               l.homeSearchHint,
@@ -591,7 +591,7 @@ class _FailedBody extends StatelessWidget {
                       left: 0,
                       right: 0,
                       top: 8 - 11.2,
-                      child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                      child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
                     ),
                   ],
                 ),

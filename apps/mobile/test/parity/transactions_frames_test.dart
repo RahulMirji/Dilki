@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_controller.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_sheets.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_view.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
-import 'package:frndu_mobile/features/wallet/transactions/data/transactions_repository.dart';
-import 'package:frndu_mobile/features/wallet/transactions/transactions_controller.dart';
-import 'package:frndu_mobile/features/wallet/transactions/transactions_sheets.dart';
-import 'package:frndu_mobile/features/wallet/transactions/transactions_view.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 import '../support/frame_harness.dart';
 
@@ -187,7 +187,7 @@ void main() {
                 left: 24,
                 right: 24,
                 top: 738,
-                child: FrnduToast(message: 'Receipts sent to your email', glyph: LucideGlyph.mail),
+                child: DilkiToast(message: 'Receipts sent to your email', glyph: LucideGlyph.mail),
               ),
             ],
           ),

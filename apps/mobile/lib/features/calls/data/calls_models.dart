@@ -1,5 +1,5 @@
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 
 /// Video or voice. The wire value is the lower-case name (`video`, `voice`), the same value
 /// 15 Radar and 16 Host Profile pass to 17 in the `mode` route param.

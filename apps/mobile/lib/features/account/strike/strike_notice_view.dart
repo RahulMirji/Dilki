@@ -1,24 +1,24 @@
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/account/strike/data/strike_models.dart';
+import 'package:dilki_mobile/features/account/strike/strike_notice_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/decor.dart';
+import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
-import 'package:frndu_mobile/features/account/strike/strike_notice_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/decor.dart';
-import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 57 Strike Notice, drawn from its state (see `StrikeNoticeScreen` for the wiring).
@@ -51,16 +51,16 @@ class StrikeNoticeView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final s = state;
     if (s is StrikeLoading || s is StrikeCleared) {
-      return FrnduBackground(
+      return DilkiBackground(
         child: Center(
           child: Semantics(
             label: l.strikeLoading,
-            child: const FrnduSpinner(color: AppColors.blue),
+            child: const DilkiSpinner(color: AppColors.blue),
           ),
         ),
       );
     }
-    return FrnduBackground(
+    return DilkiBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -72,11 +72,11 @@ class StrikeNoticeView extends StatelessWidget {
               actions: ActionArea(
                 children: s is StrikeShown
                     ? [
-                        FrnduButton(label: l.strikeAcknowledge, onPressed: onAcknowledge, loading: s.acknowledging),
+                        DilkiButton(label: l.strikeAcknowledge, onPressed: onAcknowledge, loading: s.acknowledging),
                         LinkRow(label: l.strikeGuidelines, onTap: onGuidelines),
                         if (onAppeal != null) LinkRow(label: l.strikeAppeal, onTap: onAppeal),
                       ]
-                    : [FrnduButton(label: l.strikeRetry, onPressed: onRetry)],
+                    : [DilkiButton(label: l.strikeRetry, onPressed: onRetry)],
               ),
               builder: (context, endPadding) => SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),

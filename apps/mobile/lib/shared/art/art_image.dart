@@ -1,6 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/shared/art/art_spec.dart';
 
-import 'package:frndu_mobile/shared/art/art_spec.dart';
+import 'package:flutter/widgets.dart';
 
 /// An exported illustration at its exact logical size (decorative, excluded from semantics).
 class ArtImage extends StatelessWidget {

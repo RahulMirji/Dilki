@@ -1,18 +1,18 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/verification/video/script_widgets.dart';
+import 'package:dilki_mobile/features/verification/video/video_viewfinder.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/features/verification/video/script_widgets.dart';
-import 'package:frndu_mobile/features/verification/video/video_viewfinder.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The banner under the timer of 08 (in place of the prompt bar).
 enum VideoBanner { lowLight, offCentre, faceLost, dailyLimit, offline, uploadPaused, error }
@@ -179,7 +179,7 @@ class VideoView extends StatelessWidget {
       ),
     );
     final actionArea = ActionArea(children: _actions(l));
-    final page = FrnduBackground(
+    final page = DilkiBackground(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -187,7 +187,7 @@ class VideoView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(height: top),
-              FrnduTopBar(
+              DilkiTopBar(
                 leading: showBack
                     ? TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back)
                     : null,
@@ -332,16 +332,16 @@ class VideoView extends StatelessWidget {
   };
 
   List<Widget> _actions(AppLocalizations l) => switch (actions) {
-    VideoActionsStart(:final enabled) => [FrnduButton(label: l.verifyVideoStart, onPressed: enabled ? onStart : null)],
-    VideoActionsCancel() => [FrnduButton(label: l.verifyVideoCancel, kind: FrnduButtonKind.ghost, onPressed: onCancel)],
+    VideoActionsStart(:final enabled) => [DilkiButton(label: l.verifyVideoStart, onPressed: enabled ? onStart : null)],
+    VideoActionsCancel() => [DilkiButton(label: l.verifyVideoCancel, kind: DilkiButtonKind.ghost, onPressed: onCancel)],
     VideoActionsReview() => [
-      FrnduButton(label: l.verifyVideoSubmit, onPressed: onSubmit),
-      FrnduButton(label: l.verifyVideoRetake, kind: FrnduButtonKind.ghost, onPressed: onRetake),
+      DilkiButton(label: l.verifyVideoSubmit, onPressed: onSubmit),
+      DilkiButton(label: l.verifyVideoRetake, kind: DilkiButtonKind.ghost, onPressed: onRetake),
     ],
     VideoActionsProgress(:final fraction) => [
       UploadProgress(label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()), fraction: fraction),
     ],
-    VideoActionsTryAgain() => [FrnduButton(label: l.verifyVideoTryAgain, onPressed: onTryAgain)],
+    VideoActionsTryAgain() => [DilkiButton(label: l.verifyVideoTryAgain, onPressed: onTryAgain)],
   };
 }
 

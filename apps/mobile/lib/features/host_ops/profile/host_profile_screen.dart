@@ -1,23 +1,23 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/host_ops/profile/data/host_profile_repository.dart';
+import 'package:dilki_mobile/features/host_ops/profile/host_profile_controller.dart';
+import 'package:dilki_mobile/features/host_ops/profile/host_profile_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/host_ops/profile/data/host_profile_repository.dart';
-import 'package:frndu_mobile/features/host_ops/profile/host_profile_controller.dart';
-import 'package:frndu_mobile/features/host_ops/profile/host_profile_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
 
 /// 26 Host Profile, the "My profile" tab root of the host shell.
 class HostProfileScreen extends ConsumerStatefulWidget {
@@ -75,19 +75,19 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     final s = ref.read(hostProfileControllerProvider);
     if (s is! HostProfileLoaded || !s.dirty) return true;
     _dialogOpen = true;
-    final choice = await showFrnduDialog<bool>(
+    final choice = await showDilkiDialog<bool>(
       context,
       barrierDismissible: false,
       builder: (ctx) {
         final strings = AppLocalizations.of(ctx);
-        return FrnduDialog(
+        return DilkiDialog(
           title: strings.hostProfileUnsavedTitle,
           body: strings.hostProfileUnsavedBody,
           actions: [
-            FrnduButton(label: strings.hostProfileSave, onPressed: () => Navigator.of(ctx).pop(true)),
-            FrnduButton(
+            DilkiButton(label: strings.hostProfileSave, onPressed: () => Navigator.of(ctx).pop(true)),
+            DilkiButton(
               label: strings.hostProfileDiscard,
-              kind: FrnduButtonKind.ghost,
+              kind: DilkiButtonKind.ghost,
               onPressed: () => Navigator.of(ctx).pop(false),
             ),
           ],
@@ -130,10 +130,10 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     final online = isOnline(ref);
 
     final body = switch (s) {
-      HostProfileLoading() => const FrnduBackground(
-        child: Center(child: FrnduSpinner(color: AppColors.blue)),
+      HostProfileLoading() => const DilkiBackground(
+        child: Center(child: DilkiSpinner(color: AppColors.blue)),
       ),
-      HostProfileFailed() => FrnduBackground(
+      HostProfileFailed() => DilkiBackground(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -145,9 +145,9 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                 Center(
                   child: SizedBox(
                     width: 160,
-                    child: FrnduButton(
+                    child: DilkiButton(
                       label: strings.hostProfileRetry,
-                      kind: FrnduButtonKind.secondary,
+                      kind: DilkiButtonKind.secondary,
                       onPressed: () => unawaited(_ctrl.load()),
                     ),
                   ),
@@ -170,7 +170,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         save: loaded.saving ? HostSaveLook.loading : (loaded.dirty ? HostSaveLook.primary : HostSaveLook.hidden),
         banner: !online ? HostBannerLook.offline : (loaded.saveFailed ? HostBannerLook.error : HostBannerLook.none),
         toast: loaded.toast,
-        // The dialog is the real route (`showFrnduDialog`), not the overlay of the frame.
+        // The dialog is the real route (`showDilkiDialog`), not the overlay of the frame.
         unsavedDialog: false,
         scrollController: _scroll,
         // Media capture is not part of this build; the cover upload fails quietly (see controller).

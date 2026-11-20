@@ -1,20 +1,20 @@
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_onboarding/data/host_status_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The frames wrap headings with an estimated width table that runs wide; 330 keeps their
 /// line breaks with real glyphs (as on 06.1 and 03A).
@@ -63,7 +63,7 @@ class PendingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final top = MediaQuery.paddingOf(context).top;
-    return FrnduBackground(
+    return DilkiBackground(
       child: _behindActions(
         context,
         content: Column(
@@ -98,7 +98,7 @@ class PendingView extends StatelessWidget {
           ],
         ),
         actions: ActionArea(
-          children: [FrnduButton(label: l.pendingExploreGuest, kind: FrnduButtonKind.secondary, onPressed: onExplore)],
+          children: [DilkiButton(label: l.pendingExploreGuest, kind: DilkiButtonKind.secondary, onPressed: onExplore)],
         ),
       ),
     );
@@ -156,7 +156,7 @@ class ApprovedView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final dy = MediaQuery.paddingOf(context).top - 47;
     final art = ArtAssets.heroApproved;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -201,9 +201,9 @@ class ApprovedView extends StatelessWidget {
             bottom: 0,
             child: ActionArea(
               children: [
-                FrnduButton(
+                DilkiButton(
                   label: l.resultLaunchDashboard,
-                  kind: FrnduButtonKind.coral,
+                  kind: DilkiButtonKind.coral,
                   iconRight: LucideGlyph.arrowRight,
                   onPressed: onLaunch,
                 ),
@@ -275,7 +275,7 @@ class RejectedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final r = reason;
-    return FrnduBackground(
+    return DilkiBackground(
       child: _behindActions(
         context,
         actionsHeight: r != null ? 56 : 44,
@@ -304,7 +304,7 @@ class RejectedView extends StatelessWidget {
         actions: ActionArea(
           children: [
             if (r != null)
-              FrnduButton(label: l.resultReapply, onPressed: onReapply)
+              DilkiButton(label: l.resultReapply, onPressed: onReapply)
             else if (onContactSupport != null)
               LinkRow(label: l.resultContactSupport, onTap: onContactSupport),
           ],

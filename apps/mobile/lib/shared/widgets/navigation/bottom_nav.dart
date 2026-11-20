@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
-/// One tab of [FrnduBottomNav].
+/// One tab of [DilkiBottomNav].
 class BottomNavItem {
   const BottomNavItem({required this.label, required this.glyph, this.badge, this.semanticsLabel});
   final String label;
@@ -27,8 +27,8 @@ class BottomNavItem {
 /// safe area. Nothing is painted around it, so the screen's content scrolls under it. Each tab: the active tab's Blue Tint
 /// pill (`min(cell - 8, 72)` x 56, radius 22), the 24 px icon 12 px from the top and the
 /// 12/600 label (11/600 with five tabs) on the baseline 53, Blue when active, else Tertiary.
-class FrnduBottomNav extends StatefulWidget {
-  const FrnduBottomNav({super.key, required this.items, required this.active, required this.onTap, this.pressed});
+class DilkiBottomNav extends StatefulWidget {
+  const DilkiBottomNav({super.key, required this.items, required this.active, required this.onTap, this.pressed});
 
   final List<BottomNavItem> items;
   final int active;
@@ -46,21 +46,21 @@ class FrnduBottomNav extends StatefulWidget {
   static double occupiedHeight(double inset) => barHeight + bottomGap(inset);
 
   @override
-  State<FrnduBottomNav> createState() => _FrnduBottomNavState();
+  State<DilkiBottomNav> createState() => _DilkiBottomNavState();
 }
 
-class _FrnduBottomNavState extends State<FrnduBottomNav> {
+class _DilkiBottomNavState extends State<DilkiBottomNav> {
   int? _down;
 
   @override
   Widget build(BuildContext context) {
-    final gap = FrnduBottomNav.bottomGap(MediaQuery.paddingOf(context).bottom);
+    final gap = DilkiBottomNav.bottomGap(MediaQuery.paddingOf(context).bottom);
     final n = widget.items.length;
     final labelStyle = FStyle(size: n > 4 ? 11 : 12, weight: FontWeight.w600, lineHeight: 16);
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, gap),
       child: SizedBox(
-        height: FrnduBottomNav.barHeight,
+        height: DilkiBottomNav.barHeight,
         child: RepaintBoundary(
           child: CustomPaint(
             painter: const _BarPainter(),

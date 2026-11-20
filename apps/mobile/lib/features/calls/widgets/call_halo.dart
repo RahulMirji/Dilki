@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:flutter/widgets.dart';
 
 /// `call_halo()` of the design generator (`_gen/lib2.py`): the other person's photo in a
 /// White rim with a soft Blue halo, optional glowing rings, orbit dots, a Cream veil ([dim])

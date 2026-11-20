@@ -1,8 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:flutter/widgets.dart';
 
 /// Checkbox (`checkbox()` in the design generator): a 24 px box with radius 8 in the middle of
 /// a 48 x 48 touch area. Unchecked: White with a 1.5 px Placeholder border; checked: Blue
@@ -14,8 +14,8 @@ import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 /// [locked]: the unchecked box in Skeleton with a Disabled border and a 12 px Tertiary lock
 /// (11A until the guidelines are done). [highlight]: the 48 px touch area tinted Blue Tint
 /// (radius 12), the short highlight when the box unlocks.
-class FrnduCheckbox extends StatelessWidget {
-  const FrnduCheckbox({
+class DilkiCheckbox extends StatelessWidget {
+  const DilkiCheckbox({
     super.key,
     required this.checked,
     required this.onChanged,

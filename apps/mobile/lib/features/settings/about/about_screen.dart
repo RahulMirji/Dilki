@@ -1,22 +1,22 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/settings/about/about_controller.dart';
+import 'package:dilki_mobile/features/settings/about/about_view.dart';
+import 'package:dilki_mobile/features/settings/about/data/app_info_repository.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/settings/about/about_controller.dart';
-import 'package:frndu_mobile/features/settings/about/about_view.dart';
-import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 /// Opens an external link; replaceable in tests.
 final aboutOpenLinkProvider = Provider<Future<void> Function(String link)>((ref) => openExternalLink);
 
 /// 63 About & App Info, pushed from 40. Legal rows open 68 with the document type; Update and
-/// Rate Frndu open the store listing from the config; Copy diagnostic ID copies this install's id.
+/// Rate Dilki open the store listing from the config; Copy diagnostic ID copies this install's id.
 class AboutScreen extends ConsumerStatefulWidget {
   const AboutScreen({super.key});
 

@@ -1,27 +1,27 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/settings/help/data/help_repository.dart';
+import 'package:dilki_mobile/features/settings/help/help_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/icon_box.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
-import 'package:frndu_mobile/features/settings/help/help_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/icon_box.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 65 Help Center (`s65()` in the design generator), drawn from one state: the search field,
 /// the topic grid and top questions (home), one category's questions, search results, the empty
@@ -66,7 +66,7 @@ class HelpView extends StatelessWidget {
     final toast = this.toast;
     final contact = onContact;
     final buttonTop = insets.bottom + ActionArea.bottomGap + 56;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -89,7 +89,7 @@ class HelpView extends StatelessWidget {
                       PersistentBanner(message: l.helpOfflineCached, variant: BannerVariant.offline),
                       const SizedBox(height: 12),
                     ],
-                    FrnduTextInput(
+                    DilkiTextInput(
                       controller: searchController,
                       focusNode: searchFocus,
                       hint: l.helpSearchHint,
@@ -112,7 +112,7 @@ class HelpView extends StatelessWidget {
               right: 0,
               bottom: 0,
               child: ActionArea(
-                children: [FrnduButton(label: l.helpContact, kind: FrnduButtonKind.secondary, onPressed: contact)],
+                children: [DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact)],
               ),
             ),
           if (toast != null)
@@ -121,13 +121,13 @@ class HelpView extends StatelessWidget {
               right: 24,
               // `toast(666)`: its bottom (714) is 24 px above the button (738).
               bottom: buttonTop + 24,
-              child: FrnduToast(message: toast),
+              child: DilkiToast(message: toast),
             ),
           Positioned(
             left: 0,
             right: 0,
             top: insets.top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               title: l.helpTitle,
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
             ),
@@ -157,7 +157,7 @@ class HelpView extends StatelessWidget {
                   Center(
                     child: SizedBox(
                       width: 196,
-                      child: FrnduButton(label: l.helpRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+                      child: DilkiButton(label: l.helpRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
                     ),
                   ),
                 ],
@@ -381,21 +381,21 @@ class _Accordion extends StatelessWidget {
                 Positioned(left: 0, top: 0, child: LineText(l.helpWasHelpful, style: _ask, baseline: 22)),
                 Positioned(
                   left: 160 - 24,
-                  // FrnduChip pads its 32 px pill to the 40 px touch row plus [FrnduChip.touchPadding].
-                  top: 4 - FrnduChip.touchPadding - (FrnduChip.height - 32) / 2,
+                  // DilkiChip pads its 32 px pill to the 40 px touch row plus [DilkiChip.touchPadding].
+                  top: 4 - DilkiChip.touchPadding - (DilkiChip.height - 32) / 2,
                   child: Row(
                     children: [
-                      FrnduChip(
+                      DilkiChip(
                         label: l.helpYes,
                         chipHeight: 32,
-                        state: helpful == true ? FrnduChipState.selected : FrnduChipState.unselected,
+                        state: helpful == true ? DilkiChipState.selected : DilkiChipState.unselected,
                         onTap: () => onFeedback(true),
                       ),
                       const SizedBox(width: 8),
-                      FrnduChip(
+                      DilkiChip(
                         label: l.helpNo,
                         chipHeight: 32,
-                        state: helpful == false ? FrnduChipState.selected : FrnduChipState.unselected,
+                        state: helpful == false ? DilkiChipState.selected : DilkiChipState.unselected,
                         onTap: () => onFeedback(false),
                       ),
                     ],

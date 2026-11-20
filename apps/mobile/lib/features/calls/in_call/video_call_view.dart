@@ -1,21 +1,21 @@
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_video_scene.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
-import 'package:frndu_mobile/features/calls/low_balance/low_balance_widgets.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_video_scene.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// What 19 draws in the middle of the call, besides the banners.
 enum VideoCenter { none, reconnecting, weak }
@@ -176,7 +176,7 @@ class VideoCallView extends StatelessWidget {
               excludeSemantics: true,
               child: Column(
                 children: [
-                  const FrnduSpinner(color: AppColors.white, radius: 18),
+                  const DilkiSpinner(color: AppColors.white, radius: 18),
                   // The label's baseline is at y 450, 50 px under the spinner's centre (400).
                   SizedBox(
                     height: 40,
@@ -336,7 +336,7 @@ class _Pip extends StatelessWidget {
     if (cameraOff) {
       content = ColoredBox(
         color: AppColors.navy,
-        child: Center(child: FrnduAvatar(size: 48, initial: initial)),
+        child: Center(child: DilkiAvatar(size: 48, initial: initial)),
       );
     } else {
       final picture =
@@ -404,7 +404,7 @@ class _RemoteCameraOff extends StatelessWidget {
                 right: 0,
                 top: 380 - 36 + dy,
                 child: Center(
-                  child: FrnduAvatar(size: 72, image: photo, initial: name.isEmpty ? null : name.characters.first),
+                  child: DilkiAvatar(size: 72, image: photo, initial: name.isEmpty ? null : name.characters.first),
                 ),
               ),
               Positioned(
@@ -495,7 +495,7 @@ class _WeakCard extends StatelessWidget {
             children: [
               Semantics(liveRegion: true, child: FText(l.inCallWeakTitle, style: AppText.h4)),
               const Spacer(),
-              FrnduButton(label: l.inCallWeakOk, kind: FrnduButtonKind.secondary, onPressed: onDismiss),
+              DilkiButton(label: l.inCallWeakOk, kind: DilkiButtonKind.secondary, onPressed: onDismiss),
               const SizedBox(height: 16),
             ],
           ),
@@ -631,7 +631,7 @@ class _Controls extends StatelessWidget {
                           dimension: 68,
                           child: Center(
                             child: ending
-                                ? const FrnduSpinner(color: AppColors.white)
+                                ? const DilkiSpinner(color: AppColors.white)
                                 : const LucideIcon(LucideGlyph.phoneOff, size: 28, color: AppColors.white),
                           ),
                         ),

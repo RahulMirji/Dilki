@@ -13,7 +13,7 @@ val releaseKeyProperties = Properties().apply {
 }
 
 android {
-    namespace = "app.frndu.mobile"
+    namespace = "app.dilki.mobile"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -24,7 +24,7 @@ android {
 
     defaultConfig {
         // Application IDs per environment: env_setup.md §1.3.
-        applicationId = "app.frndu.mobile"
+        applicationId = "app.dilki.mobile"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -41,16 +41,16 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Frndu Dev")
+            resValue("string", "app_name", "Dilki Dev")
         }
         create("staging") {
             dimension = "env"
             applicationIdSuffix = ".stg"
-            resValue("string", "app_name", "Frndu Stg")
+            resValue("string", "app_name", "Dilki Stg")
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "Frndu")
+            resValue("string", "app_name", "Dilki")
         }
     }
 

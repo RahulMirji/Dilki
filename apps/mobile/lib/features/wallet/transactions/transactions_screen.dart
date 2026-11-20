@@ -1,19 +1,19 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_controller.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_sheets.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/features/wallet/transactions/data/transactions_repository.dart';
-import 'package:frndu_mobile/features/wallet/transactions/transactions_controller.dart';
-import 'package:frndu_mobile/features/wallet/transactions/transactions_sheets.dart';
-import 'package:frndu_mobile/features/wallet/transactions/transactions_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 31 Transaction History. Param `tab=purchases` opens the Purchases tab (48 View receipt).
@@ -39,7 +39,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: FrnduToast(message: message, glyph: glyph),
+          content: DilkiToast(message: message, glyph: glyph),
           backgroundColor: Colors.transparent,
           elevation: 0,
           behavior: SnackBarBehavior.floating,
@@ -73,7 +73,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final receipts = links?['receipts'];
       final support = links?['support'];
       final invoice = detail.invoiceId;
-      await showFrnduSheet<void>(
+      await showDilkiSheet<void>(
         context,
         builder: (sheetContext) => TransactionSheet(
           detail: detail,

@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
 
 // 26 Host Profile. Endpoints: `GET /v1/host/profile` and `PATCH /v1/host/profile`
 // (contract in tool/mock_api/modules/host_ops.md).

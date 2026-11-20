@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
-import 'package:frndu_mobile/features/hosts/data/hosts_repository.dart';
 
 /// The filter options of 14.
 sealed class FiltersLoad {

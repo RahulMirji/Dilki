@@ -1,4 +1,4 @@
-import 'package:frndu_mobile/features/host_onboarding/data/host_terms_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_terms_repository.dart';
 
 // The guideline cards of the 11A frames (GUIDES / PLACEHOLDER in _gen/screens_c.py). Test-only data.
 

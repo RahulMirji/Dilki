@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
+import 'package:dilki_mobile/features/startup/startup.dart';
+import 'package:dilki_mobile/features/system/soft_update.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/routes.dart';
-import 'package:frndu_mobile/features/startup/startup.dart';
-import 'package:frndu_mobile/features/system/soft_update.dart';
 import 'package:go_router/go_router.dart';
 
 /// The frame state 64 shows, from its route `reason` (the names `startup.dart` uses).

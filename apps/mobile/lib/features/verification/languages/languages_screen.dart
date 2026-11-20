@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/features/verification/languages/languages_controller.dart';
+import 'package:dilki_mobile/features/verification/languages/languages_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/features/verification/languages/languages_controller.dart';
-import 'package:frndu_mobile/features/verification/languages/languages_view.dart';
 import 'package:go_router/go_router.dart';
 
 /// 09A Host Languages. In the flow (after 06) Continue opens 07 (for host) or 06A (for user);

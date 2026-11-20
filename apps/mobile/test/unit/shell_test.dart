@@ -1,22 +1,22 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/storage/account_caches.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/shell/side_drawer_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations_en.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/storage/account_caches.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/features/shell/side_drawer_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations_en.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -141,14 +141,14 @@ void main() {
   group('account caches', () {
     test('clearAccountCaches removes the per-account copies only', () async {
       SharedPreferences.setMockInitialValues({
-        'frndu.chats.4821930': '{}',
-        'frndu.hostcalls.4821930.all': '{}',
-        'frndu.locale': 'hi',
-        'frndu.theme': 'light',
+        'dilki.chats.4821930': '{}',
+        'dilki.hostcalls.4821930.all': '{}',
+        'dilki.locale': 'hi',
+        'dilki.theme': 'light',
       });
       await clearAccountCaches(SharedPreferences.getInstance);
       final keys = (await SharedPreferences.getInstance()).getKeys();
-      expect(keys, {'frndu.locale', 'frndu.theme'});
+      expect(keys, {'dilki.locale', 'dilki.theme'});
     });
 
     test('the guard clears them when the session ends, not when it starts', () async {
@@ -197,10 +197,10 @@ void main() {
     );
     await t.pumpWidget(app(0));
     await t.pump();
-    expect(find.byType(FrnduBottomNav), findsOneWidget);
+    expect(find.byType(DilkiBottomNav), findsOneWidget);
     await t.pumpWidget(app(300));
     await t.pump();
-    expect(find.byType(FrnduBottomNav), findsNothing);
+    expect(find.byType(DilkiBottomNav), findsNothing);
   });
 
   testWidgets('a tab tap reports the tab', (t) async {
@@ -268,7 +268,7 @@ void main() {
       await t.pumpAndSettle();
       expect(asked, 1);
       expect(find.text('screen 30'), findsNothing);
-      expect(find.byType(FrnduBottomNav), findsOneWidget);
+      expect(find.byType(DilkiBottomNav), findsOneWidget);
     });
 
     testWidgets('a tab tap leaves when the answer is yes', (t) async {

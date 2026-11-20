@@ -1,9 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/data/permissions_api.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/data/permissions_api.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The two buttons of 12.
 enum PermissionsChoice { grant, notNow }

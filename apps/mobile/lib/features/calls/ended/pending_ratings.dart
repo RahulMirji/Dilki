@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
 
 /// Ratings that could not be sent because the device was offline, by call id. They outlive the
 /// 23 Call Ended screen (leaving it must not lose a rating the user submitted) and are sent as

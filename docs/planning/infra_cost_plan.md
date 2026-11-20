@@ -1,4 +1,4 @@
-# Frndu: Infrastructure, Third-Party Services and Cost Plan (24 months)
+# Dilki: Infrastructure, Third-Party Services and Cost Plan (24 months)
 
 | Field | Value |
 |---|---|
@@ -42,11 +42,11 @@ On the original question, "rely on GCP for everything, or a VPS from day 1?": ne
       |                    | tokens, webhooks, hidden moderator
       | origin pull        |
       v                    |
-  +----------------- GCE VM frndu-prod (asia-south1) -----------------+
+  +----------------- GCE VM dilki-prod (asia-south1) -----------------+
   |  Docker Compose                                                   |
-  |    caddy --> frndu-api (NestJS, ROLE=all)                         |
+  |    caddy --> dilki-api (NestJS, ROLE=all)                         |
   |              REST, WebSocket, 1-second billing tick, pg-boss      |
-  |              frndu-moderation (Python + ONNX, CPU-limited)        |
+  |              dilki-moderation (Python + ONNX, CPU-limited)        |
   |              redis (ephemeral data only)                          |
   |              dump job: nightly pg_dump, encrypted, to R2          |
   +----------------------------------|--------------------------------+
@@ -65,18 +65,18 @@ What is locked for the Launch and Retain phases:
 
 | Layer | Decision | Launch size | Changes when |
 |---|---|---|---|
-| Application | NestJS modular monolith in one container, `frndu-api`, `ROLE=all`: REST, the WebSocket gateway, the 1-second billing tick and the pg-boss workers (`architecture.md` §13). Flutter app | 1 container | Split `frndu-worker` out when the billing tick lags above 3 s (about month 6) |
-| Compute | Compute Engine VM `frndu-prod` in asia-south1 under Docker Compose, built from an instance template, reserved external IP, automatic restart and live migration on | e2-standard-2 (2 vCPU / 8 GB), 40 GB boot disk | e2-standard-4 when CPU p95 is above 60% for a week; a second VM for moderation near month 6 |
+| Application | NestJS modular monolith in one container, `dilki-api`, `ROLE=all`: REST, the WebSocket gateway, the 1-second billing tick and the pg-boss workers (`architecture.md` §13). Flutter app | 1 container | Split `dilki-worker` out when the billing tick lags above 3 s (about month 6) |
+| Compute | Compute Engine VM `dilki-prod` in asia-south1 under Docker Compose, built from an instance template, reserved external IP, automatic restart and live migration on | e2-standard-2 (2 vCPU / 8 GB), 40 GB boot disk | e2-standard-4 when CPU p95 is above 60% for a week; a second VM for moderation near month 6 |
 | Database | Cloud SQL for PostgreSQL 16, private IP and TLS only, automated backups with point-in-time recovery (7 days), non-HA. Plain Postgres: no Cloud SQL-only features | db-custom-1-3840 (1 vCPU / 3.75 GB), 20 GB | 2 vCPU / 50 GB at month 3; HA on the triggers in section 9.4 |
 | Cache | Redis in Compose, ephemeral data only (presence, rate limits, locks, cache). Nothing in Redis is the only copy of anything | 256 MB | 1 GB at month 6 |
 | Queue | `pg-boss` on the same Postgres, with its own small connection pool (section 9.7) | n/a | Revisit only if queue depth grows |
 | Edge | Cloudflare Free (DNS, proxy, basic WAF) to Caddy on the VM. The firewall opens 80 and 443 to Cloudflare ranges; `X-Edge-Secret` check. Cloudflare Tunnel is tried in staging. No GCP load balancer | n/a | A load balancer only when a second API VM exists (Year 2) |
 | Calls | LiveKit Cloud behind the `RtcProvider` interface: Build in dev and staging, Ship in prod. Video capped at 540p / 800 kbps. A fake RTC provider for load tests | Ship, $50 | Scale on the trigger in section 9.4; own media nodes on the trigger in section 4.4 |
-| Files and keys | GCS (Mumbai) for quarantine, private and KYC files; R2 for public images behind the Cloudflare CDN. Secret Manager, Cloud KMS `frndu-pii`, Artifact Registry, Pub/Sub for Play notifications, Vision SafeSearch | Buckets with lifecycle rules | n/a |
+| Files and keys | GCS (Mumbai) for quarantine, private and KYC files; R2 for public images behind the Cloudflare CDN. Secret Manager, Cloud KMS `dilki-pii`, Artifact Registry, Pub/Sub for Play notifications, Vision SafeSearch | Buckets with lifecycle rules | n/a |
 | Backups | Cloud SQL automated backups and PITR for recovery. A nightly encrypted `pg_dump` to R2 as the off-Google, portable copy. Both are tested: a weekly restore of the dump and a monthly PITR clone (gate 1) | n/a | n/a |
 | Auth and abuse | Firebase Phone Auth in dev only. 2factor.in send-only route in prod and a second SMS vendor, Firebase App Check, a daily SMS cap, per-phone and per-device limits in the app | n/a | n/a |
 | Observability | Cloud Logging and Monitoring through the Ops Agent, uptime checks, Sentry, Crashlytics, Docker log rotation | Free quotas | n/a |
-| Environments | Local Docker. Staging in project `frndu-stg`: an e2-small VM and a Cloud SQL db-g1-small, both stopped when idle. Prod in project `frndu-prod` | Staging about $17 a month at launch (Est.) | Staging VM full time from month 6 |
+| Environments | Local Docker. Staging in project `dilki-stg`: an e2-small VM and a Cloud SQL db-g1-small, both stopped when idle. Prod in project `dilki-prod` | Staging about $17 a month at launch (Est.) | Staging VM full time from month 6 |
 | Money rules | Server-authoritative billing, an append-only ledger, idempotency keys, daily reconciliation, manual payouts at launch with a hold period and caps (section 9.6) | n/a | Payout automation in Grow |
 
 Not in Q1: a second API VM, a load balancer, an HA database, a read replica, self-hosted LiveKit, Cloudflare Realtime, Kubernetes, a message broker. Each has a trigger in section 9.4 or a reason in section 2.6.
@@ -173,7 +173,7 @@ Do not build before its trigger: Kubernetes, multi-region, read replicas, self-h
 | 21 | LiveKit quotas: when a quota is reached, new operations of that kind fail. Build is a hard cap; paid plans bill overage. The server API allows 1,000 requests a minute ([LiveKit](https://docs.livekit.io/home/cloud/quotas-and-limits/)). No spend cap was found | A traffic spike is limited by connections (Ship 1,000, Scale 5,000), not by money, and the bill rises instead of calls stopping. Move to Scale before about 800 connections; set a maximum call duration (section 9.5) |
 | 22 | Cloudflare WebSockets work on all plans. Idle connections are closed, so an app heartbeat is needed; a release can restart servers and drop sockets; the WAF inspects only the upgrade request ([Cloudflare](https://developers.cloudflare.com/network/websockets/)). Free rate limiting allows 1 rule, matching on IP only, with a 10-second period and block ([Cloudflare](https://developers.cloudflare.com/waf/rate-limiting-rules/)) | The 15-second heartbeat stays (gate 6). Per-phone, per-device and per-user limits belong in the app, not at the edge (section 9.5) |
 | 23 | Google spend-cap budgets exist only for the Gemini API, Vertex AI (now Agent Platform), Cloud Run and Cloud Run functions. Compute Engine, Cloud SQL and Vision are not eligible, and caps do not pause fixed usage such as compute and storage ([Google](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)) | Budget alerts on this stack notify but do not stop spend. Pair them with a runbook and quota caps where they exist (Vision) |
-| 24 | LiveKit's own benchmark on a c2-standard-16 ran 150 publishers to 150 subscribers at 720p at 85% CPU, about 51K packets a second in and 763K out ([LiveKit](https://docs.livekit.io/home/self-hosting/benchmark/)) | Suggests the 120 video-call equivalents per 8 vCPU node used in section 4.4 is conservative. It is not a Frndu measurement. Run the LiveKit CLI load test before sizing nodes |
+| 24 | LiveKit's own benchmark on a c2-standard-16 ran 150 publishers to 150 subscribers at 720p at 85% CPU, about 51K packets a second in and 763K out ([LiveKit](https://docs.livekit.io/home/self-hosting/benchmark/)) | Suggests the 120 video-call equivalents per 8 vCPU node used in section 4.4 is conservative. It is not a Dilki measurement. Run the LiveKit CLI load test before sizing nodes |
 | 25 | pg-boss uses `SKIP LOCKED` and provides retries, dead-letter queues, scheduling and singleton jobs. It needs PostgreSQL 13 or later and Node 22.12 or later, and is maintained by one person ([pg-boss](https://github.com/timgit/pg-boss)) | A good fit for the queue on the same Postgres. Rules in section 9.7; wrap it behind an interface so it can be replaced |
 | 26 | DigitalOcean bundled plans bill per second up to a 672-hour monthly cap; the per-resource v5 plans bill hourly with no cap. The $48 plan (4 vCPU / 8 GiB / 160 GiB / 5,000 GiB) is $0.07143 an hour ([DigitalOcean](https://docs.digitalocean.com/products/droplets/details/pricing/)) | A 2-hour portability drill on a $48 droplet costs about ₹13 (section 2.10) |
 
@@ -705,9 +705,9 @@ Trigger, whichever comes first:
 | Safety | Keep LiveKit Cloud behind `RtcProvider` as overflow and fallback |
 | Ops | +10 to +14 engineer-hours a month and an on-call owner |
 
-Before self-hosting, ask LiveKit for an Enterprise quote. A 30% volume discount changes the break-even. If the Startup Program accepts Frndu ($10K credits and the Scale fee waived for a year), most Year-1 media is covered and the trigger moves later.
+Before self-hosting, ask LiveKit for an Enterprise quote. A 30% volume discount changes the break-even. If the Startup Program accepts Dilki ($10K credits and the Scale fee waived for a year), most Year-1 media is covered and the trigger moves later.
 
-LiveKit's own benchmark (a c2-standard-16 running 150 publishers to 150 subscribers at 720p at 85% CPU) suggests that 120 video-call equivalents per 8 vCPU node is conservative ([LiveKit](https://docs.livekit.io/home/self-hosting/benchmark/)). It is not a Frndu measurement. Run the `lk load-test` tool on a staging node before choosing node counts.
+LiveKit's own benchmark (a c2-standard-16 running 150 publishers to 150 subscribers at 720p at 85% CPU) suggests that 120 video-call equivalents per 8 vCPU node is conservative ([LiveKit](https://docs.livekit.io/home/self-hosting/benchmark/)). It is not a Dilki measurement. Run the `lk load-test` tool on a staging node before choosing node counts.
 
 ---
 
@@ -719,8 +719,8 @@ LiveKit's own benchmark (a c2-standard-16 running 150 publishers to 150 subscrib
 
 | Item | Used for | When | Cost | Notes |
 |---|---|---|---|---|
-| Registered company, GST, business PAN, current account | Gate for DLT, Apple/Google org accounts, RazorpayX, Start tier, startup programs | Now | CA fees (not infra) | The About screen in the design uses "Frndu Technologies Pvt Ltd" as a placeholder |
-| Domain (`frndu.app` is a placeholder) and a live landing page | Store links, legal pages, startup-program applications | This week | About ₹1.2K a year (Est.) | Needed before the programs below accept an application |
+| Registered company, GST, business PAN, current account | Gate for DLT, Apple/Google org accounts, RazorpayX, Start tier, startup programs | Now | CA fees (not infra) | The About screen in the design uses "Dilki Technologies Pvt Ltd" as a placeholder |
+| Domain (`dilki.in` is a placeholder) and a live landing page | Store links, legal pages, startup-program applications | This week | About ₹1.2K a year (Est.) | Needed before the programs below accept an application |
 | Google Workspace | support@, grievance@, admin Google SSO | After the Start-tier application | Free 12 months via Start tier if eligible; else a few hundred ₹ per seat | Do not subscribe first |
 | Apple Developer Program | iOS distribution, APNs, IAP | Oct (started) | $99 a year, about ₹8.7K | Needs D-U-N-S for an organization |
 | Google Play Console | Android distribution, Play Billing, RTDN | Oct (started) | $25 once, about ₹2.2K | Organization accounts skip the 12-tester, 14-day rule |
@@ -777,8 +777,8 @@ LiveKit's own benchmark (a c2-standard-16 running 150 publishers to 150 subscrib
 
 | Item | Used for | When | Cost | Notes |
 |---|---|---|---|---|
-| GCP projects `frndu-stg`, `frndu-prod` | Everything in section 6 | Nov 23 and Dec 7 | See section 2 | Credit-funded |
-| Compute Engine VMs | `frndu-stg` (e2-small, stopped when idle) and `frndu-prod` (e2-standard-2, later e2-standard-4), both built from an instance template | Nov 23 (staging), Dec 7 (prod) | e2-small $14.69, e2-standard-2 $58.75 a month on-demand; 1-year commitment on e2-standard-2 $37.01 (third-party mirror) | Credit-funded. Temporary prod-sized VM for load tests, about $0.08 to 0.16 an hour |
+| GCP projects `dilki-stg`, `dilki-prod` | Everything in section 6 | Nov 23 and Dec 7 | See section 2 | Credit-funded |
+| Compute Engine VMs | `dilki-stg` (e2-small, stopped when idle) and `dilki-prod` (e2-standard-2, later e2-standard-4), both built from an instance template | Nov 23 (staging), Dec 7 (prod) | e2-small $14.69, e2-standard-2 $58.75 a month on-demand; 1-year commitment on e2-standard-2 $37.01 (third-party mirror) | Credit-funded. Temporary prod-sized VM for load tests, about $0.08 to 0.16 an hour |
 | Cloud SQL for PostgreSQL, prod | Money, ledger, pg-boss queue | Dec 7 | db-custom-1-3840, 20 GB, PITR 7 days: about $65 a month, ₹5.7K (Est., with the 20% Mumbai uplift) | Credit-funded. Non-HA; HA adds about $63 at this size when a trigger fires |
 | Cloud SQL, staging | Staging database | Nov 23 | db-g1-small, stopped when idle: about $8 a month (Est.) | Credit-funded |
 | Boot disks and the R2 dump bucket | VM boot disks (40 GB) and the nightly encrypted dump | Dec 7 | Boot disk about $5 a month ($0.12 per GB-month); R2 about $1 ($0.015 per GB-month, free egress); about $6 to 7 in all | The dump protects against a Google account or billing suspension. In the Postgres-on-VM variant add snapshots at $0.031 per GB-month |
@@ -805,7 +805,7 @@ Verification reviewers with 1 to 2 hour SLA coverage, moderators, support agents
 | Domain | About ₹1.2K |
 | DLT | About ₹7K |
 | SMS wallet top-up for tests and launch | ₹2K to 5K |
-| LiveKit Ship (by Dec 10), or $0 if the Startup Program accepts Frndu | ₹4.4K |
+| LiveKit Ship (by Dec 10), or $0 if the Startup Program accepts Dilki | ₹4.4K |
 | GCP trial, Firebase, Cloudflare, Sentry free tiers | ₹0 |
 | Total, excluding company, CA and legal set-up | About ₹26K to 29K |
 
@@ -817,16 +817,16 @@ Verification reviewers with 1 to 2 hour SLA coverage, moderators, support agents
 
 | Layer | Choice | Launch size | Next step and trigger |
 |---|---|---|---|
-| Host | Compute Engine VM `frndu-prod` in asia-south1, built from an instance template, automatic restart on, live migration on host maintenance, reserved external IP, a dedicated least-privilege service account | e2-standard-2, 2 vCPU / 8 GB, 40 GB boot disk | Resize to e2-standard-4 when CPU p95 is above 60% for a week or RAM above 75% (stop, change machine type, start: a few minutes). A second VM for moderation near month 6. The Linux image (Ubuntu LTS or Debian with unattended security upgrades, or Container-Optimized OS) is decided at build |
+| Host | Compute Engine VM `dilki-prod` in asia-south1, built from an instance template, automatic restart on, live migration on host maintenance, reserved external IP, a dedicated least-privilege service account | e2-standard-2, 2 vCPU / 8 GB, 40 GB boot disk | Resize to e2-standard-4 when CPU p95 is above 60% for a week or RAM above 75% (stop, change machine type, start: a few minutes). A second VM for moderation near month 6. The Linux image (Ubuntu LTS or Debian with unattended security upgrades, or Container-Optimized OS) is decided at build |
 | Edge and TLS | Cloudflare proxy (Free) to Caddy on the VM. Firewall opens 80 and 443 to Cloudflare ranges. `X-Edge-Secret` header check (`architecture.md` §6). WAF skip for `/v1/webhooks/*` | n/a | Evaluate Cloudflare Tunnel in the staging phase (WebSockets are supported and it is outbound-only; price not verified) |
-| API + WebSocket + job loops | Container `frndu-api`, `ROLE=all` (`architecture.md` §13) | 1 container | Split `frndu-worker` as a second container when the billing tick lags above 3 s, about month 6. Move the gateway to dedicated VMs behind a load balancer near 5K concurrent sockets |
-| Moderation | Container `frndu-moderation` (Python + ONNX) with a CPU limit | 1 container | Second VM when moderation or worker CPU raises API p95 latency. Autoscaled instances in Year 2 (section 2.3) |
+| API + WebSocket + job loops | Container `dilki-api`, `ROLE=all` (`architecture.md` §13) | 1 container | Split `dilki-worker` as a second container when the billing tick lags above 3 s, about month 6. Move the gateway to dedicated VMs behind a load balancer near 5K concurrent sockets |
+| Moderation | Container `dilki-moderation` (Python + ONNX) with a CPU limit | 1 container | Second VM when moderation or worker CPU raises API p95 latency. Autoscaled instances in Year 2 (section 2.3) |
 | Postgres 16 | Cloud SQL Enterprise, private IP and TLS only (no public IP, no authorised networks), automated daily backups with PITR for 7 days, automatic storage increase on, non-HA, maintenance window in a low-traffic hour. The VM reaches it over the VPC | db-custom-1-3840 (1 vCPU / 3.75 GB), 20 GB SSD | 2 vCPU / 7.5 GB / 50 GB at month 3; HA when a trigger in section 9.4 fires; a read replica near month 12. Weekly automated restore test of the R2 dump and a monthly PITR clone drill |
 | Redis | Container with `maxmemory` and an eviction policy set per use. Ephemeral and coordination data only; Postgres stays the system of record (`architecture.md` §10) | 256 MB | 1 GB at month 6 |
 | Job queue | `pg-boss` on the same Postgres, with its own small connection pool (section 9.7) | n/a | Revisit only if queue depth grows |
 | Object storage | GCS quarantine and private (Mumbai); R2 public behind Cloudflare CDN | Buckets with lifecycle rules | Weekly R2 sync to a Nearline bucket is optional (T-34) |
 | Backups | Cloud SQL automated backups and PITR. A nightly `pg_dump` in custom format from the VM, encrypted with a key held outside the VM (age or gpg), uploaded to an R2 bucket with a lifecycle rule using R2 credentials scoped to that bucket only; the job reports success to monitoring | n/a | Alerts on Cloud SQL backup failure and on a missing or failed dump |
-| Secrets, keys | Secret Manager, Cloud KMS `frndu-pii`; secrets reach containers as environment variables at deploy | About $5 | n/a |
+| Secrets, keys | Secret Manager, Cloud KMS `dilki-pii`; secrets reach containers as environment variables at deploy | About $5 | n/a |
 | Events | Pub/Sub topic for Play notifications | Free tier | n/a |
 | Registry and CI | Artifact Registry, GitHub Actions + Workload Identity Federation (T-10) | Free tiers | The deploy step pushes an image and the VM pulls and restarts (IAP SSH or a pull-based updater, decided at build) |
 | Observability | Cloud Logging and Monitoring through the Ops Agent, uptime checks, Sentry, Crashlytics; Docker log rotation | Free quotas | Logging above 50 GiB a month costs $0.50 per GiB |
@@ -834,8 +834,8 @@ Verification reviewers with 1 to 2 hour SLA coverage, moderators, support agents
 | Admin | React on Firebase Hosting | Free | n/a |
 | Analytics | Firebase Analytics, BigQuery export, Looker Studio | Free tier | Money events stay in Postgres |
 | Calls | LiveKit Cloud: Build in dev and staging, Ship in prod, video capped at 540p / 800 kbps, behind `RtcProvider` | Ship | Section 4 |
-| Staging | Project `frndu-stg`: an e2-small VM and a Cloud SQL db-g1-small, both stopped when idle, same Compose file. A temporary prod-sized VM for load tests | About $17 a month at launch (Est.) | e2-medium ($29.38) if the moderation container does not fit in 2 GB |
-| Naming | `frndu-{env}-{resource}` (`architecture.md` §20) | | |
+| Staging | Project `dilki-stg`: an e2-small VM and a Cloud SQL db-g1-small, both stopped when idle, same Compose file. A temporary prod-sized VM for load tests | About $17 a month at launch (Est.) | e2-medium ($29.38) if the moderation container does not fit in 2 GB |
+| Naming | `dilki-{env}-{resource}` (`architecture.md` §20) | | |
 
 Postgres-on-VM variant (stack B). If the client prefers the lowest cost and names an owner, Postgres runs as a container with data on the persistent disk. WAL-G archives WAL to GCS (archive timeout of 60 seconds, so the RPO should be about a minute in normal operation; a design target to be measured), with a daily base backup, a daily disk snapshot and a nightly copy to R2, all encrypted. A weekly automated restore test and a monthly human drill are launch gates. The core cost falls by about ₹6K a month at launch (₹6.3K at month 6). Moving to Cloud SQL later is a dump and restore, because both are plain Postgres.
 
@@ -843,14 +843,14 @@ Postgres-on-VM variant (stack B). If the client prefers the lowest cost and name
 
 | Layer | Choice | Launch size | Next step and trigger |
 |---|---|---|---|
-| API + WebSocket + job loops | Cloud Run `frndu-api`, `ROLE=all`, instance billing, min 1 | 1 vCPU / 1 GiB, max 5 | Split `frndu-worker` at about month 6 (billing tick lag above 3 s); raise socket concurrency after a load test; move the gateway to VMs or GKE near 5K sockets |
+| API + WebSocket + job loops | Cloud Run `dilki-api`, `ROLE=all`, instance billing, min 1 | 1 vCPU / 1 GiB, max 5 | Split `dilki-worker` at about month 6 (billing tick lag above 3 s); raise socket concurrency after a load test; move the gateway to VMs or GKE near 5K sockets |
 | Moderation | Cloud Run Python + ONNX, min 0, pre-warm on ring | 1 vCPU / 2 GiB | Min 1 once video calls are steady; concurrency from spike 1 |
 | Postgres 16 | Cloud SQL Enterprise, PITR 7 days | 1 vCPU / 3.75 GB, 20 GB | 2 vCPU HA by month 3 to 6 (decision T-15); read replica around month 12; 1-year commitment (-25%) once stable |
 | Redis | Upstash Fixed | 250 MB | 1 GB at month 6; Prod Pack around month 12 |
 | Job queue | `pg-boss` on Postgres | n/a | Revisit only if queue depth grows |
 | Object storage | GCS quarantine and private (Mumbai); R2 public behind Cloudflare CDN | Buckets with lifecycle rules | Backup sync is optional (T-34) |
 | Edge | Cloudflare proxy to Cloud Run; load balancer or origin rules (T-17) | Free plan | Test the free origin-rule route in spike 6 first (its plan entitlement is unverified); if it works it avoids about $18 to 20 a month, and the run.app bypass is covered by `X-Edge-Secret` |
-| Secrets, keys | Secret Manager, Cloud KMS `frndu-pii` | About $5 | n/a |
+| Secrets, keys | Secret Manager, Cloud KMS `dilki-pii` | About $5 | n/a |
 | Events | Pub/Sub topic for Play notifications | Free tier | n/a |
 | Registry and CI | Artifact Registry, GitHub Actions + Workload Identity Federation | Free tiers | Implement T-10 before first deploy |
 | Observability | Cloud Logging, Monitoring, Trace; Sentry; Crashlytics | Free quotas | Logging above 50 GiB a month costs $0.50 per GiB |
@@ -899,7 +899,7 @@ Postgres-on-VM variant (stack B). If the client prefers the lowest cost and name
 | Oracle Always Free | 2 OCPU / 12 GB Arm VM and 200 GB block storage, no time limit | Section 2.6; one account per person; idle accounts can be suspended | Optional: dev, staging, restore target |
 
 Traps:
-- Before Nov 23, do not upgrade any Firebase project to Blaze or attach billing to any GCP project using the Google account that will take the trial. That can make the account ineligible. The plan to keep `frndu-dev` on Spark is right.
+- Before Nov 23, do not upgrade any Firebase project to Blaze or attach billing to any GCP project using the Google account that will take the trial. That can make the account ineligible. The plan to keep `dilki-dev` on Spark is right.
 - Do not take other Google Cloud credits first; the Start tier requires none beyond the trial.
 - Credits cover GCP only. LiveKit, Upstash, SMS, Apple and Google fees, and the R2 dump copy are cash.
 - Credits are consumed soonest-expiring first: trial, then Start.
@@ -945,8 +945,8 @@ The client's Q1, Q2 and Q3 are the Launch, Retain and Grow phases (ADR-0001). La
 | Phase | Dates | Build and do | Shape | Cost per month (agreed stack B2) |
 |---|---|---|---|---|
 | 0. Dev | Oct 14 to Nov 22 | Local Docker for everything (as `architecture.md` §4): Postgres 16, Redis, API, worker, moderation, Firebase emulators with test phone numbers, LiveKit Build. Write the production Compose file, Caddy config, the dump-and-restore scripts, the instance template and a fake RTC provider for load tests now. Long-lead paperwork: legal entity and GST, DLT, domain, LiveKit and Cloudflare startup applications, 2factor.in quote, RazorpayX Current Account application once the entity exists. Record the client's sign-off and name the ops owner | Laptops | ₹0 a month; one-time about ₹26K to 29K (store accounts, domain, DLT, SMS wallet, LiveKit Ship) |
-| 1. Prove it | Nov 23 to Dec 6 | Start the GCP trial on a Google account that was never a paying Google Cloud or Firebase customer. `frndu-stg` small VM and Cloud SQL (private IP), deploy from CI. The spike acceptance test (gate 10) on a temporary prod-sized VM, call tests at 540p / 800 kbps on mid-range phones, restore drill from the R2 dump, the portability drill on a throwaway VPS (gate 9), budget and uptime alerts. Apply to the Start tier once the beta is live | 1 small VM + small Cloud SQL | ₹0 cash (trial) |
-| Launch | Dec 7 to Dec 27 | `frndu-prod` e2-standard-2 and Cloud SQL in Mumbai from Dec 7, Cloudflare in front, store submission and LiveKit Ship by Dec 10, 2factor.in live, daily SMS cap, go/no-go on Dec 22, public availability Dec 27 | 1 VM + Cloud SQL + edges | About ₹21K all-in at month 1; about ₹6K to 7K of it cash while credits last |
+| 1. Prove it | Nov 23 to Dec 6 | Start the GCP trial on a Google account that was never a paying Google Cloud or Firebase customer. `dilki-stg` small VM and Cloud SQL (private IP), deploy from CI. The spike acceptance test (gate 10) on a temporary prod-sized VM, call tests at 540p / 800 kbps on mid-range phones, restore drill from the R2 dump, the portability drill on a throwaway VPS (gate 9), budget and uptime alerts. Apply to the Start tier once the beta is live | 1 small VM + small Cloud SQL | ₹0 cash (trial) |
+| Launch | Dec 7 to Dec 27 | `dilki-prod` e2-standard-2 and Cloud SQL in Mumbai from Dec 7, Cloudflare in front, store submission and LiveKit Ship by Dec 10, 2factor.in live, daily SMS cap, go/no-go on Dec 22, public availability Dec 27 | 1 VM + Cloud SQL + edges | About ₹21K all-in at month 1; about ₹6K to 7K of it cash while credits last |
 | Retain | Dec 28 to Mar 31 | Operate and measure. Replace the section 3.3 assumptions with real data. Upgrade GCP to paid by about Jan 15; Start-tier decision and stay-or-go checkpoint on Jan 20. Cloud SQL to 2 vCPU / 50 GB at month 3 with real DAU. Resize the VM on CPU p95. Weekly restore test, monthly PITR clone | Same | About ₹49K a month at month 3 |
 | Grow | Apr 1 to Jun 30 | Move moderation to a second VM. Cloud SQL 2 vCPU / 100 GB (HA if triggered). LiveKit Ship to Scale (month 5 in Base). Razorpay gateway and payout automation when the Grow screens need them. Stay-or-go decision in June | 2 VMs + Cloud SQL | About ₹99K a month at month 6 |
 | After Grow | Jul to Dec 2027 (months 7 to 12) | Start credit ends about Jul 11. Resize and split on the triggers in section 9.4. Buy 1-year commitments in months 9 to 12 only if staying. Watch the self-hosting trigger (first met in month 13 in Base). Ask LiveKit for an Enterprise quote | 3 or more VMs | About ₹1.28L at month 7 rising to ₹3.2L at month 12 |
@@ -958,9 +958,9 @@ Do not build before its trigger: Kubernetes, multi-region, read replicas, self-h
 
 | When | Do |
 |---|---|
-| Oct 14 to 31 | Confirm legal entity and GST. Start DLT. Buy domain and publish a landing page. Apply to LiveKit and Cloudflare programs. Get 2factor.in and a second SMS vendor quote. Create `frndu-dev` Firebase (Spark) and LiveKit Build projects. Local Docker only (₹0). Get the client's answers to the decisions in section 0. Start the production Compose file, Caddy config, dump-and-restore scripts, instance template and fake RTC provider |
+| Oct 14 to 31 | Confirm legal entity and GST. Start DLT. Buy domain and publish a landing page. Apply to LiveKit and Cloudflare programs. Get 2factor.in and a second SMS vendor quote. Create `dilki-dev` Firebase (Spark) and LiveKit Build projects. Local Docker only (₹0). Get the client's answers to the decisions in section 0. Start the production Compose file, Caddy config, dump-and-restore scripts, instance template and fake RTC provider |
 | Nov | Card check by Nov 10. DLT templates approved and tested. Request the Play Integrity quota raise. Client sign-off and the named ops owner by Nov 20. Beta on staging from Nov 23 (trial starts): spike acceptance test, restore drill, portability drill, 540p call tests |
-| Dec | Portability drill passed by Dec 6. `frndu-prod` and Cloud SQL on Dec 7. Apply to the Start tier. Buy LiveKit Ship by Dec 10 if no program credit. Set budget alerts (GCP and LiveKit), a daily SMS cap and a Vision quota cap. Restore drill and the go/no-go gates (Dec 22). Launch Dec 27 |
+| Dec | Portability drill passed by Dec 6. `dilki-prod` and Cloud SQL on Dec 7. Apply to the Start tier. Buy LiveKit Ship by Dec 10 if no program credit. Set budget alerts (GCP and LiveKit), a daily SMS cap and a Vision quota cap. Restore drill and the go/no-go gates (Dec 22). Launch Dec 27 |
 | Jan 2027 | Upgrade GCP to paid by about Jan 15. Start-tier decision and stay-or-go checkpoint on Jan 20. Trial credit spent about Jan 31. Review actual numbers against this model and the section 3.3 list. Apply for the RazorpayX Current Account if not already done. Log operating hours |
 | Feb | If the Start tier was declined, GCP cash starts (about ₹20K). Weekly restore tests and the monthly PITR clone continue |
 | Mar | Cloud SQL resize with real DAU. Mar 28 is 90 days since launch, the earliest move date if the stay-or-go rule says go. Measure LiveKit connections, GB per call-minute, API CPU per 1,000 sockets and operating hours |
@@ -991,7 +991,7 @@ Scale triggers beyond `architecture.md` §17.5:
 | VM CPU p95 above 60% for a week, or RAM above 75% | e2-standard-2 to e2-standard-4 (stop, change machine type, start) | About +$59 a month |
 | Cloud SQL CPU p95 above 60% for a week, memory or connections near the limit, or storage above 70% | Reduce pool sizes, then resize Cloud SQL (1 to 2 vCPU) | About +$68 a month at the sizes in section 1.2 |
 | DAU above about 2K to 5K, wallet balances above the figure the client agrees, a zonal-outage scare, or any data-loss scare | Add Cloud SQL HA | About +$63 at launch size, +$128.5 at 2 vCPU / 50 GB, +$139 at 2 vCPU / 100 GB (Est.) |
-| Billing tick lag above 3 s | Split `frndu-worker` into its own container | None |
+| Billing tick lag above 3 s | Split `dilki-worker` into its own container | None |
 | WebSocket gateway near 5K concurrent sockets | Dedicated gateway VMs behind a load balancer | One e2-standard-4 per about 3,200 sockets at 800 per vCPU (an assumption) |
 | Moderation or worker CPU raises API p95 latency | Move them to a second VM | About +$59 to 117 |
 | LiveKit connections above 800, or above about 270K call-minutes a month, or downstream data above about 1.8 TB a month (2.5 TB at 1.5 Mbps) | Ship to Scale | $500 base |
@@ -1098,7 +1098,7 @@ Verified from the vendor's own page on 2026-10-14: GCP trial and upgrade rules, 
 
 Third-party mirrors: Compute Engine Mumbai prices (gcloud-compute.com), Cloud SQL Mumbai uplift (cloudprice.net).
 
-Estimated or from secondary sources: Cloud SQL Mumbai uplift, persistent disk rates used in the model, the static external IP rate ($3.65, matching the NAT per-IP rate), the staging database cost (about $8, Est.), Vultr details, Sentry and Workspace prices, SMS per-message prices (vendor blogs), DLT fees (a vendor guide; GST treatment differs between sources), the 2factor.in rate card (page blocked), bank/UPI and PAN verification fees, Stream chat pricing (third-party figure), the Lightsail managed database price, whether the Azure free PostgreSQL offer is still current, Oracle's older note of 5 volume backups (a 2019 post), whether Frndu qualifies for the LiveKit and Start programs.
+Estimated or from secondary sources: Cloud SQL Mumbai uplift, persistent disk rates used in the model, the static external IP rate ($3.65, matching the NAT per-IP rate), the staging database cost (about $8, Est.), Vultr details, Sentry and Workspace prices, SMS per-message prices (vendor blogs), DLT fees (a vendor guide; GST treatment differs between sources), the 2factor.in rate card (page blocked), bank/UPI and PAN verification fees, Stream chat pricing (third-party figure), the Lightsail managed database price, whether the Azure free PostgreSQL offer is still current, Oracle's older note of 5 volume backups (a 2019 post), whether Dilki qualifies for the LiveKit and Start programs.
 
 Not verified: Cloudflare Load Balancing's current price (an older article says $5 a month for 2 origins), Cloudflare Tunnel's price, whether Google's load balancer keeps WebSockets open by default (a community post says 30 seconds; the docs say it depends on the load balancer type, and the agreed plan has none), the date of the RealtimeKit Flutter discontinuation (not visible on the release-notes page), and whether the Start credit can be attached while the billing account is still on the free trial (the plan upgrades to paid by about Jan 15 either way).
 
@@ -1180,7 +1180,7 @@ At High engagement v2 found the media bill already ₹1.8L a month at month 6, s
 | 4: v2 recommended | ₹16.4L | ₹1.6L | ₹18.0L | ₹44.1L | ₹4.1L | ₹48.2L |
 
 - Credits came off Year 1 for options 1, 2 and 4: about ₹2.0L ($2,300). Option 4 netted to about ₹16.0L; Option 3 got none.
-- If the LiveKit Startup Program accepted Frndu, up to about ₹5L more came off Option 4's Year 1.
+- If the LiveKit Startup Program accepted Dilki, up to about ₹5L more came off Option 4's Year 1.
 - Option 1's Year 2 was about ₹51L higher than the others, almost entirely LiveKit Cloud per-GB pricing at 1.5 Mbps with no self-hosting.
 - v2 concluded that moving the core between GCP and a VPS changed the total by under ₹1L once the time was counted. At High engagement the VPS core won Year 2 by about ₹8L (₹55.3L vs ₹63.4L). At Low engagement Option 4 was cheapest in both years (₹14.8L, ₹41.5L).
 

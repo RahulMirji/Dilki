@@ -1,4 +1,4 @@
 {
-  "FRNDU_FLAVOR": "staging",
-  "FRNDU_API_BASE_URL": "https://api-stg.frndu.app/v1"
+  "DILKI_FLAVOR": "staging",
+  "DILKI_API_BASE_URL": "https://api-stg.dilki.in/v1"
 }

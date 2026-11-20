@@ -1,24 +1,24 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/payout_format.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/withdraw_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/caret.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/payout_format.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/withdraw_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 34 Withdrawal Confirm, drawn from one [WithdrawState]. The amount field's controller and focus
@@ -82,7 +82,7 @@ class WithdrawView extends StatelessWidget {
         title: l.withdrawBlockedTitle,
         body: l.withdrawBlockedBody,
         actions: [
-          FrnduButton(label: l.withdrawGoToKyc, onPressed: onGoToKyc),
+          DilkiButton(label: l.withdrawGoToKyc, onPressed: onGoToKyc),
           LinkRow(label: l.withdrawBackToWallet, onTap: onBackToWallet),
         ],
       ),
@@ -91,7 +91,7 @@ class WithdrawView extends StatelessWidget {
         title: l.withdrawErrorTitle,
         body: l.withdrawErrorBody,
         actions: [
-          FrnduButton(label: l.withdrawTryAgain, onPressed: onRetry),
+          DilkiButton(label: l.withdrawTryAgain, onPressed: onRetry),
           LinkRow(label: l.withdrawBackToWallet, onTap: onBackToWallet),
         ],
       ),
@@ -104,7 +104,7 @@ class WithdrawView extends StatelessWidget {
           payoutDestinationLabel(l, withdrawal.destination),
         ),
         actions: [
-          FrnduButton(label: l.withdrawViewWithdrawal, onPressed: onViewWithdrawal),
+          DilkiButton(label: l.withdrawViewWithdrawal, onPressed: onViewWithdrawal),
           LinkRow(label: l.withdrawBackToWallet, onTap: onBackToWallet),
         ],
       ),
@@ -116,7 +116,7 @@ class WithdrawView extends StatelessWidget {
     final ready = s is WithdrawReady ? s : null;
     final showAction = !keyboardOpen;
     final canConfirm = ready != null && ready.canConfirm && deviceOnline;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -169,7 +169,7 @@ class WithdrawView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               title: l.withdrawTitle,
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
             ),
@@ -181,7 +181,7 @@ class WithdrawView extends StatelessWidget {
               bottom: 0,
               child: ActionArea(
                 children: [
-                  FrnduButton(
+                  DilkiButton(
                     label: l.withdrawConfirm,
                     loading: ready?.submitting ?? false,
                     onPressed: canConfirm ? onConfirm : null,
@@ -348,15 +348,15 @@ class _AmountInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final textTop = FrnduInputBox.baseline - AppText.input.baselineInLine;
+    final textTop = DilkiInputBox.baseline - AppText.input.baselineInLine;
     return ListenableBuilder(
       listenable: Listenable.merge([controller, focusNode]),
       builder: (context, _) {
         final empty = controller.text.isEmpty;
-        return FrnduInputBox(
+        return DilkiInputBox(
           empty: empty,
           focused: focusNode.hasFocus,
-          look: error ? FrnduInputLook.error : FrnduInputLook.normal,
+          look: error ? DilkiInputLook.error : DilkiInputLook.normal,
           child: Stack(
             children: [
               const Positioned(left: 16, top: 16, child: LucideIcon(LucideGlyph.gem, size: 24, color: AppColors.blue)),
@@ -369,7 +369,7 @@ class _AmountInput extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: [
                     if (empty) IgnorePointer(child: FText(l.withdrawAmountHint, style: AppText.inputHint, maxLines: 1)),
-                    // Paint-only shift onto the frame baseline, as FrnduTextInput does.
+                    // Paint-only shift onto the frame baseline, as DilkiTextInput does.
                     Transform.translate(
                       offset: Offset(0, AppText.input.paintShift),
                       child: Semantics(
@@ -395,7 +395,7 @@ class _AmountInput extends StatelessWidget {
                         controller: controller,
                         focusNode: focusNode,
                         style: AppText.input,
-                        top: FrnduInputBox.height / 2 - BlinkingCaret.height / 2 - textTop,
+                        top: DilkiInputBox.height / 2 - BlinkingCaret.height / 2 - textTop,
                       ),
                     ),
                   ],

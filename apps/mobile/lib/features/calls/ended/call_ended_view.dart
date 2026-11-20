@@ -1,21 +1,21 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/calls/ended/call_ended_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/features/calls/ended/call_ended_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 23 Call Ended, drawn from one loaded summary (see `CallEndedScreen` for the wiring).
@@ -73,10 +73,10 @@ class CallEndedView extends StatelessWidget {
     final host = summary.role == CallRole.host;
     final rateable = !host && summary.rateable;
     final actions = host || !rateable
-        ? [FrnduButton(label: l.endedDone, onPressed: onClose)]
+        ? [DilkiButton(label: l.endedDone, onPressed: onClose)]
         : [
-            FrnduButton(label: l.endedSubmit, loading: submitting, onPressed: onSubmit),
-            FrnduButton(label: l.endedSkip, kind: FrnduButtonKind.ghost, onPressed: submitting ? null : onSkip),
+            DilkiButton(label: l.endedSubmit, loading: submitting, onPressed: onSubmit),
+            DilkiButton(label: l.endedSkip, kind: DilkiButtonKind.ghost, onPressed: submitting ? null : onSkip),
           ];
     // The content runs under the actions to the bottom edge (`clip=(103, 844)`); its end scrolls
     // to 16 px above the first action.
@@ -85,7 +85,7 @@ class CallEndedView extends StatelessWidget {
         (actions.length - 1) * ActionArea.gap +
         ActionArea.bottomGap +
         MediaQuery.paddingOf(context).bottom;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -104,7 +104,7 @@ class CallEndedView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               trailing: TopBarButton(glyph: LucideGlyph.x, semanticLabel: l.endedClose, onTap: onClose),
             ),
           ),
@@ -164,19 +164,19 @@ class CallEndedView extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (rating > 0 && rating <= 2) ...[_ReportRow(onReport: onReport), const SizedBox(height: 16)],
-          // FrnduChipWrap pads its chips by 4 px above and below (touch targets).
+          // DilkiChipWrap pads its chips by 4 px above and below (touch targets).
           Transform.translate(
             offset: const Offset(0, -4),
-            child: FrnduChipWrap(
+            child: DilkiChipWrap(
               children: [
                 for (final tag in CallTag.values)
-                  FrnduChip(
+                  DilkiChip(
                     label: switch (tag) {
                       CallTag.friendly => l.endedTagFriendly,
                       CallTag.greatVoice => l.endedTagGreatVoice,
                       CallTag.polite => l.endedTagPolite,
                     },
-                    state: selectedTags.contains(tag) ? FrnduChipState.selected : FrnduChipState.unselected,
+                    state: selectedTags.contains(tag) ? DilkiChipState.selected : DilkiChipState.unselected,
                     onTap: () => onTagToggled(tag),
                   ),
               ],
@@ -255,7 +255,7 @@ class _Peer extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      FrnduAvatar(size: 56, image: photo, initial: name.isEmpty ? null : name.characters.first.toUpperCase()),
+      DilkiAvatar(size: 56, image: photo, initial: name.isEmpty ? null : name.characters.first.toUpperCase()),
       SizedBox(height: nameGap),
       SizedBox(
         height: 26,

@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_api.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_deletion.dart';
+import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
+import 'package:dilki_mobile/features/settings/data/deletion_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_api.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
-import 'package:frndu_mobile/features/payouts/reauth/data/step_up_repository.dart';
-import 'package:frndu_mobile/features/settings/data/deletion_repository.dart';
 
 /// Why the code in the OTP sheet was not taken.
 sealed class DeletionOtpProblem {

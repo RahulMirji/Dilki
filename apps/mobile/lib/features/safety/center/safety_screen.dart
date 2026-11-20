@@ -1,22 +1,22 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/safety/center/safety_controller.dart';
+import 'package:dilki_mobile/features/safety/center/safety_view.dart';
+import 'package:dilki_mobile/features/safety/data/safety_repository.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/safety/center/safety_controller.dart';
-import 'package:frndu_mobile/features/safety/center/safety_view.dart';
-import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 import 'package:go_router/go_router.dart';
 
 /// Opens a `tel:` or web link outside the app; replaced in tests.
 final safetyLinkLauncherProvider = Provider<Future<void> Function(String link)>((ref) => openExternalLink);
 
 /// 59 Safety Center. The helplines come from `GET /safety` and dial through a `tel:` link; the
-/// support page behind "Report to Frndu" is the `support` link of `GET /config`. Helplines that
+/// support page behind "Report to Dilki" is the `support` link of `GET /config`. Helplines that
 /// failed for lack of a connection load again when the device is back online.
 class SafetyScreen extends ConsumerStatefulWidget {
   const SafetyScreen({super.key});
@@ -39,7 +39,7 @@ class _SafetyScreenState extends ConsumerState<SafetyScreen> {
       final s = ref.read(safetyControllerProvider);
       final emergency = s is SafetyLoaded ? s.resources.emergency : null;
       final support = ref.read(remoteConfigProvider).value?.links['support'];
-      final link = await showFrnduDialog<String>(
+      final link = await showDilkiDialog<String>(
         context,
         builder: (ctx) => EmergencyDialog(
           emergency: emergency,

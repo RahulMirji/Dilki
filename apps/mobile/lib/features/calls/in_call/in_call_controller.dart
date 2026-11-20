@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
-import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
 
 sealed class InCallState {
   const InCallState();

@@ -1,10 +1,10 @@
 import 'dart:io';
 
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
+import 'package:dilki_mobile/features/match/radar/radar_controller.dart';
+import 'package:dilki_mobile/features/match/radar/radar_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/match/data/match_repository.dart';
-import 'package:frndu_mobile/features/match/radar/radar_controller.dart';
-import 'package:frndu_mobile/features/match/radar/radar_view.dart';
 
 import '../support/frame_harness.dart';
 

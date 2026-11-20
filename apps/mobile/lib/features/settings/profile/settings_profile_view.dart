@@ -1,23 +1,23 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/option_card.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
-import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/option_card.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Where 40 opens to a row's destination.
 enum SettingsDestination {
@@ -80,7 +80,7 @@ class SettingsProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -106,11 +106,11 @@ class SettingsProfileView extends StatelessWidget {
             right: 0,
             top: MediaQuery.paddingOf(context).top,
             child: host
-                ? FrnduTopBar(
+                ? DilkiTopBar(
                     title: l.settingsHostTitle,
                     leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
                   )
-                : FrnduTopBar(largeTitle: l.settingsTitle),
+                : DilkiTopBar(largeTitle: l.settingsTitle),
           ),
         ],
       ),
@@ -226,7 +226,7 @@ class _MeCard extends StatelessWidget {
             Positioned(
               left: 20,
               top: 20,
-              child: FrnduAvatar(size: 56, image: image, initial: image == null ? initial : null),
+              child: DilkiAvatar(size: 56, image: image, initial: image == null ? initial : null),
             ),
             Positioned(
               left: 88,
@@ -487,7 +487,7 @@ class SettingsIdCopiedToast extends StatelessWidget {
       left: 24,
       right: 24,
       bottom: MediaQuery.paddingOf(context).bottom + (host ? 0 : 64) + 32,
-      child: FrnduToast(message: l.settingsIdCopied),
+      child: DilkiToast(message: l.settingsIdCopied),
     );
   }
 }
@@ -504,13 +504,13 @@ class SettingsLogOutDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduDialog(
+    return DilkiDialog(
       icon: LucideGlyph.logOut,
       title: l.settingsLogOutTitle,
       body: l.settingsLogOutBody,
       actions: [
-        FrnduButton(label: l.settingsLogOut, loading: busy, onPressed: onConfirm),
-        FrnduButton(label: l.settingsCancel, kind: FrnduButtonKind.ghost, onPressed: onCancel),
+        DilkiButton(label: l.settingsLogOut, loading: busy, onPressed: onConfirm),
+        DilkiButton(label: l.settingsCancel, kind: DilkiButtonKind.ghost, onPressed: onCancel),
       ],
     );
   }
@@ -532,7 +532,7 @@ class ThemeSheet extends StatelessWidget {
       (ThemeChoice.light, l.settingsThemeLight),
       (ThemeChoice.dark, l.settingsThemeDark),
     ];
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(top: 24, bottom: 24 + MediaQuery.paddingOf(context).bottom),
         child: Column(
@@ -559,7 +559,7 @@ class ThemeSheet extends StatelessWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(left: 30, top: 16),
-                          child: FrnduRadio(selected: choice == selected),
+                          child: DilkiRadio(selected: choice == selected),
                         ),
                         const SizedBox(width: 12),
                         Expanded(child: LineText(label, style: AppText.bodyMedium, baseline: 33)),

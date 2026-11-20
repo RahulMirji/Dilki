@@ -1,18 +1,18 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/host_ops/host_ops_format.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/date_picker_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
-import 'package:frndu_mobile/features/host_ops/host_ops_format.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 /// The dates chosen in the date range sheet; both null clears the range.
@@ -85,7 +85,7 @@ class _DateRangeSheetState extends State<DateRangeSheet> {
       children: [
         SizedBox(height: 20, child: LineText(label, style: AppText.label, baseline: 15)),
         const SizedBox(height: 8),
-        FrnduPickerField(
+        DilkiPickerField(
           value: value == null ? null : format.format(value),
           hint: l.callHistoryDateHint,
           glyph: LucideGlyph.calendar,
@@ -94,7 +94,7 @@ class _DateRangeSheetState extends State<DateRangeSheet> {
         ),
       ],
     );
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         // The frame ends Reset 18 px above the sheet bottom, inside the 34 px home indicator inset.
         padding: EdgeInsets.fromLTRB(24, 24, 24, bottom > 34 ? bottom - 16 : 18),
@@ -106,16 +106,16 @@ class _DateRangeSheetState extends State<DateRangeSheet> {
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
-              child: FrnduChipWrap(
+              child: DilkiChipWrap(
                 children: [
-                  FrnduChip(
+                  DilkiChip(
                     label: l.callHistoryQuick7,
-                    state: _isQuick(7) ? FrnduChipState.selected : FrnduChipState.unselected,
+                    state: _isQuick(7) ? DilkiChipState.selected : DilkiChipState.unselected,
                     onTap: () => _quick(7),
                   ),
-                  FrnduChip(
+                  DilkiChip(
                     label: l.callHistoryQuick30,
-                    state: _isQuick(30) ? FrnduChipState.selected : FrnduChipState.unselected,
+                    state: _isQuick(30) ? DilkiChipState.selected : DilkiChipState.unselected,
                     onTap: () => _quick(30),
                   ),
                 ],
@@ -126,14 +126,14 @@ class _DateRangeSheetState extends State<DateRangeSheet> {
             const SizedBox(height: 16),
             field(l.callHistoryTo, _to, false),
             const SizedBox(height: 40),
-            FrnduButton(
+            DilkiButton(
               label: l.callHistoryApply,
               onPressed: _valid ? () => Navigator.of(context).pop(HistoryDateRange(from: _from, to: _to)) : null,
             ),
             const SizedBox(height: 12),
-            FrnduButton(
+            DilkiButton(
               label: l.callHistoryReset,
-              kind: FrnduButtonKind.ghost,
+              kind: DilkiButtonKind.ghost,
               onPressed: () => Navigator.of(context).pop(const HistoryDateRange()),
             ),
           ],
@@ -187,7 +187,7 @@ class CallDetailSheet extends StatelessWidget {
           call.status == HostCallStatus.missed ? l.callHistoryFilterMissed : l.callHistoryFilterRejected,
         ),
     ];
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(top: 24, bottom: 24 + (bottom == 0 ? 34 : bottom)),
         child: Column(
@@ -201,7 +201,7 @@ class CallDetailSheet extends StatelessWidget {
                   Positioned(
                     left: 24,
                     top: 0,
-                    child: FrnduAvatar(
+                    child: DilkiAvatar(
                       size: 56,
                       image: image,
                       initial: name.isEmpty ? null : name.characters.first.toUpperCase(),

@@ -1,8 +1,8 @@
-# Frndu: Product Requirements (Compact)
+# Dilki: Product Requirements (Compact)
 
 | Field | Value |
 |---|---|
-| Product | Frndu |
+| Product | Dilki |
 | Source date / status | 2026-10-05 / Under Review |
 | Target release | **Proposed** public launch: December 27, 2026 (Launch phase), pending client approval. Retain phase: Dec 28, 2026 – Mar 31, 2027. Grow phase: Apr 1 – Jun 30, 2027. Phase names are not calendar quarters. See `launch_phase.md` and `adr/0001-launch-date-and-phase-naming.md` |
 | Platforms | Android, iOS; backend REST + WebSocket + WebRTC |
@@ -50,7 +50,7 @@ Conventions: `[OPEN #n]` = unresolved, see §16 (use "Proposed default" until re
 
 ## 2. Core User Loop
 
-- **Product idea (from original design doc):** "You came here because you feel something. Frndu helps you find someone who understands it."
+- **Product idea (from original design doc):** "You came here because you feel something. Dilki helps you find someone who understands it."
 - **Brief loop:** FEEL → DISCOVER → TALK → CONNECT → RETURN.
 - **Loop in this PRD:** Discover (feed / Quick Match / favorites push) → Call → Rate → Add Friend / Favorite → Presence push when host online → Return.
 - No mapping between the two is defined in source. [OPEN D4]

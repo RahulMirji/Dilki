@@ -88,7 +88,7 @@
   "@reauthExpired": {"description": "34.1: the code expired."},
   "reauthLocked": "Too many tries. Try again later.",
   "@reauthLocked": {"description": "34.1: too many wrong codes."},
-  "reauthNetwork": "Couldn't reach Frndu. Check your connection and try again.",
+  "reauthNetwork": "Couldn't reach Dilki. Check your connection and try again.",
   "@reauthNetwork": {"description": "34.1: no connection while sending or checking a code."},
   "reauthFailed": "Something went wrong. Try again.",
   "@reauthFailed": {"description": "34.1: any other error."},

@@ -1,10 +1,10 @@
 import 'dart:convert';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum HelplineKind {
@@ -95,12 +95,12 @@ abstract interface class SafetyRepository {
   Future<SafetyResources?> saved();
 }
 
-/// The body of the last good `GET /safety`, kept for the session (`frndu.safety.last`: the
+/// The body of the last good `GET /safety`, kept for the session (`dilki.safety.last`: the
 /// account country's numbers, so it goes with the session like the other per-account copies).
 class SafetyCache {
   SafetyCache(this._prefs);
 
-  static const key = 'frndu.safety.last';
+  static const key = 'dilki.safety.last';
 
   final Future<SharedPreferences> Function() _prefs;
 

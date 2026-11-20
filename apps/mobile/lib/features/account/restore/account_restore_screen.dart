@@ -1,14 +1,14 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/account/restore/account_actions.dart';
+
+import 'package:dilki_mobile/features/account/restore/account_restore_controller.dart';
+import 'package:dilki_mobile/features/account/restore/account_restore_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/account/restore/account_actions.dart';
-import 'package:frndu_mobile/features/account/restore/account_restore_controller.dart';
-import 'package:frndu_mobile/features/account/restore/account_restore_view.dart';
 
 /// 03A Account Restore: shown while the account is in its deletion grace period. No back:
 /// the user restores the account (next session: 13, or 24 for a host) or keeps the deletion

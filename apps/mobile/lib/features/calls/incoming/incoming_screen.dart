@@ -1,17 +1,17 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/calls/incoming/incoming_controller.dart';
+import 'package:dilki_mobile/features/calls/incoming/incoming_countdown.dart';
+import 'package:dilki_mobile/features/calls/incoming/incoming_view.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
-import 'package:frndu_mobile/features/calls/incoming/incoming_controller.dart';
-import 'package:frndu_mobile/features/calls/incoming/incoming_countdown.dart';
-import 'package:frndu_mobile/features/calls/incoming/incoming_view.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:go_router/go_router.dart';
 
 /// 18 Incoming Call (host side). Route param: `call` (the id from the `call.incoming` event or
@@ -99,7 +99,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
       case IncomingLoading() || IncomingGone() || IncomingDeclined() || IncomingAccepted():
         body = const ColoredBox(
           color: AppColors.navy,
-          child: Center(child: FrnduSpinner(color: AppColors.white, radius: 14)),
+          child: Center(child: DilkiSpinner(color: AppColors.white, radius: 14)),
         );
       case IncomingMissed(:final call):
         body = _view(

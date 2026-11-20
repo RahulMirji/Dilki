@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 
 /// Money in the current locale, with the currency's own number of decimals (`$70.00`, `₹5,800.00`).

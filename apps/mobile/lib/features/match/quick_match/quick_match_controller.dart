@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/match/data/match_repository.dart';
 
 /// 13.1 Quick Match Picker. [quote] is null while the prices load (Loading-Prices) or when
 /// they failed ([failed]); the mode cards stay selectable meanwhile.

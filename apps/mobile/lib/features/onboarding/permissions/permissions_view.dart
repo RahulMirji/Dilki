@@ -1,19 +1,19 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 12 Permissions Primer, drawn from its inputs (see `PermissionsPrimerScreen` for the
 /// wiring): a full-height sheet 12 px under the status bar over the dimmed background, no back.
@@ -44,15 +44,15 @@ class PermissionsView extends StatelessWidget {
     final idle = sending == null;
     final actions = ActionArea(
       children: [
-        FrnduButton(
+        DilkiButton(
           label: l.permissionsGrant,
           onPressed: idle ? onGrant : null,
           loading: sending == PermissionsChoice.grant,
           iconRight: idle ? LucideGlyph.arrowRight : null,
         ),
-        FrnduButton(
+        DilkiButton(
           label: l.permissionsNotNow,
-          kind: FrnduButtonKind.ghost,
+          kind: DilkiButtonKind.ghost,
           onPressed: idle ? onNotNow : null,
           loading: sending == PermissionsChoice.notNow,
         ),
@@ -77,7 +77,7 @@ class PermissionsView extends StatelessWidget {
       ),
     ];
 
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -88,7 +88,7 @@ class PermissionsView extends StatelessWidget {
             right: 0,
             top: mq.padding.top + 12,
             bottom: 0,
-            child: FrnduSheet(
+            child: DilkiSheet(
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -142,7 +142,7 @@ class PermissionsView extends StatelessWidget {
               right: 24,
               // Above the two buttons, as the 03 toast sits above its button.
               bottom: mq.padding.bottom + ActionArea.bottomGap + _actionsHeight + 24,
-              child: FrnduToast(message: message!, glyph: LucideGlyph.alertCircle),
+              child: DilkiToast(message: message!, glyph: LucideGlyph.alertCircle),
             ),
         ],
       ),
@@ -254,13 +254,13 @@ class PermissionOffDialog extends StatelessWidget {
         l.permissionsNotificationsOffBody,
       ),
     };
-    return FrnduDialog(
+    return DilkiDialog(
       icon: glyph,
       title: title,
       body: body,
       actions: [
-        FrnduButton(label: l.permissionsOpenSettings, onPressed: onOpenSettings),
-        FrnduButton(label: l.permissionsNotNow, kind: FrnduButtonKind.ghost, onPressed: onNotNow),
+        DilkiButton(label: l.permissionsOpenSettings, onPressed: onOpenSettings),
+        DilkiButton(label: l.permissionsNotNow, kind: DilkiButtonKind.ghost, onPressed: onNotNow),
       ],
     );
   }

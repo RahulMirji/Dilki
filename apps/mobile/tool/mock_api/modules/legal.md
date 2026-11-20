@@ -22,8 +22,8 @@ Document (every field required; a missing one is a contract error and 68 shows i
   "version": "3.2",
   "effective_date": "2026-10-01",
   "blocks": [
-    {"type": "heading", "text": "1. Who can use Frndu"},
-    {"type": "paragraph", "text": "You must be 18 or older to use Frndu. ..."},
+    {"type": "heading", "text": "1. Who can use Dilki"},
+    {"type": "paragraph", "text": "You must be 18 or older to use Dilki. ..."},
     {"type": "list", "items": ["Nudity or sexual content", "Fraud or scams"]}
   ]
 }

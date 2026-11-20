@@ -1,4 +1,4 @@
-# Frndu: Task and follow-up register
+# Dilki: Task and follow-up register
 
 | Field | Value |
 |---|---|
@@ -40,9 +40,9 @@ Status values: `Not Started`, `In Progress`, `Open` (decision needed), `Blocked`
 |---|---|---|---|---|---|---|
 | T-06 | Verify the local object-storage replacement (`fake-gcs-server` proposed) on a clean machine: resumable upload, signed URLs, the Flutter upload path. Pin image digests (placeholders `<PIN_AT_SETUP>` today) | F-02, F-14 | TBD (engineer doing the local setup) | Oct 19 (proposed, matches M2) | Not Started | No digest has been invented. MinIO is not selected. The `s3` driver stays covered by unit tests and staging R2 |
 | T-18 | Add the Firebase Auth Emulator to the compose file and `make up`; document the macOS UDP caveat for LiveKit | F-14 | TBD | Oct 19 (proposed) | Open | Part of the local setup |
-| T-19 | Fix bootstrap gaps: APIs needed for WIF and budgets, the org-policy route for public Cloud Run, `sa-worker`, the restore step that repoints the Cloud SQL attachment | F-15 | TBD | Before `frndu-stg` is created (proposed: Nov 20) | Open | Not executed or tested |
+| T-19 | Fix bootstrap gaps: APIs needed for WIF and budgets, the org-policy route for public Cloud Run, `sa-worker`, the restore step that repoints the Cloud SQL attachment | F-15 | TBD | Before `dilki-stg` is created (proposed: Nov 20) | Open | Not executed or tested |
 | T-10 | Implement the CI/CD security model: WIF per project restricted to repository and branch/environment, `sa-deploy-stg` / `sa-deploy-prod` with least-privilege roles, GitHub Environments with required reviewers, branch protection, CODEOWNERS, actions pinned by SHA | F-10 | TBD | After the repo exists and before the first deploy (proposed: Nov 20) | Not Started | **Documented only** (`architecture.md` §16.1, `env_setup.md` §5.2). Nothing is configured |
-| T-12 | Naming: the `dev` branch deploys to the environment called "staging" (`frndu-stg`) in these documents. Confirm that this is what the owner means by "development environment", or rename | F-10 | Project owner | Oct 16 (proposed) | Open | Affects workflow and variable names |
+| T-12 | Naming: the `dev` branch deploys to the environment called "staging" (`dilki-stg`) in these documents. Confirm that this is what the owner means by "development environment", or rename | F-10 | Project owner | Oct 16 (proposed) | Open | Affects workflow and variable names |
 | T-17 | Domain routing for Cloud Run in `asia-south1` (Cloud Run domain mapping is Preview and not available in that region; global external Application Load Balancer or another route) | F-13 | TBD | Oct 25 (proposed) | Open | Spike 6. Facts checked on 2026-10-09, in `architecture.md` §6 |
 | T-27 | Redis (Upstash) plan and failure behavior per use; a prod-sized temporary stack for the 2x load test | F-24 | TBD | Nov 20 (proposed) | Open | Free-tier command limits were not re-priced here |
 

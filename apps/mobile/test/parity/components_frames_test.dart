@@ -5,39 +5,39 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/match/quick_match/quick_match_view.dart' show DilkiSwitch;
+import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
+import 'package:dilki_mobile/features/onboarding/gender/gender_view.dart';
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart' show nicknameLength;
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_view.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/verification/video/video_view.dart';
+import 'package:dilki_mobile/features/welcome/language_sheet.dart';
+import 'package:dilki_mobile/features/welcome/splash_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart';
+import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/date_picker_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/match/quick_match/quick_match_view.dart' show FrnduSwitch;
-import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
-import 'package:frndu_mobile/features/onboarding/gender/gender_view.dart';
-import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart' show nicknameLength;
-import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/features/verification/video/video_view.dart';
-import 'package:frndu_mobile/features/welcome/language_sheet.dart';
-import 'package:frndu_mobile/features/welcome/splash_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart';
-import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 import '../support/frame_harness.dart';
 
@@ -100,12 +100,12 @@ TextEditingController _text(String value) => TextEditingController(text: value);
 Widget _input({
   required String hint,
   String value = '',
-  FrnduInputLook look = FrnduInputLook.normal,
+  DilkiInputLook look = DilkiInputLook.normal,
   bool focused = false,
 }) {
   return SizedBox(
     width: 342,
-    child: FrnduTextInput(
+    child: DilkiTextInput(
       controller: _text(value),
       focusNode: focused ? _ShownFocus() : FocusNode(),
       hint: hint,
@@ -140,12 +140,12 @@ Widget _otp(String digits, {bool focused = false, OtpFieldState state = OtpField
   ),
 );
 
-Widget _button(double x, double y, FrnduButtonKind kind, {bool disabled = false, bool loading = false}) => _at(
+Widget _button(double x, double y, DilkiButtonKind kind, {bool disabled = false, bool loading = false}) => _at(
   x,
   y,
   SizedBox(
     width: 230,
-    child: FrnduButton(label: 'Continue', kind: kind, loading: loading, onPressed: disabled ? null : _noop),
+    child: DilkiButton(label: 'Continue', kind: kind, loading: loading, onPressed: disabled ? null : _noop),
   ),
 );
 
@@ -153,11 +153,11 @@ List<Widget> _buttonsInputsOtp() {
   const states = ['Default', 'Pressed', 'Disabled', 'Loading'];
   const variants = ['Primary', 'Primary (Coral, emotional)', 'Secondary', 'Ghost', 'Destructive'];
   const kinds = [
-    FrnduButtonKind.primary,
-    FrnduButtonKind.coral,
-    FrnduButtonKind.secondary,
-    FrnduButtonKind.ghost,
-    FrnduButtonKind.destructive,
+    DilkiButtonKind.primary,
+    DilkiButtonKind.coral,
+    DilkiButtonKind.secondary,
+    DilkiButtonKind.ghost,
+    DilkiButtonKind.destructive,
   ];
   final out = <Widget>[
     _t(40, 64, 'Buttons, inputs, OTP', AppText.h1),
@@ -176,8 +176,8 @@ List<Widget> _buttonsInputsOtp() {
       if (c == 1) {
         // The sheet's pressed column: primary is the real pressed state (a held pointer, see the
         // test body); the others are the generator's overlays (Navy 10% / Blue Tint, radius 16).
-        final overlayUnder = kind == FrnduButtonKind.secondary || kind == FrnduButtonKind.ghost;
-        final overlayOver = kind == FrnduButtonKind.coral || kind == FrnduButtonKind.destructive;
+        final overlayUnder = kind == DilkiButtonKind.secondary || kind == DilkiButtonKind.ghost;
+        final overlayOver = kind == DilkiButtonKind.coral || kind == DilkiButtonKind.destructive;
         if (overlayUnder) {
           out.add(
             _at(
@@ -219,8 +219,8 @@ List<Widget> _buttonsInputsOtp() {
     ('Empty', _input(hint: 'Your nickname')),
     ('Focused', _input(hint: 'Your nickname', value: 'Aarav', focused: true)),
     ('Filled', _input(hint: 'Your nickname', value: 'Aarav_22')),
-    ('Error', _input(hint: 'Your nickname', value: 'Aarav 98765', look: FrnduInputLook.error)),
-    ('Disabled', _input(hint: 'Your nickname', value: '12 / 03 / 1998', look: FrnduInputLook.disabled)),
+    ('Error', _input(hint: 'Your nickname', value: 'Aarav 98765', look: DilkiInputLook.error)),
+    ('Disabled', _input(hint: 'Your nickname', value: '12 / 03 / 1998', look: DilkiInputLook.disabled)),
   ];
   for (var i = 0; i < inputs.length; i++) {
     final x = 40 + (i % 3) * 400.0;
@@ -357,7 +357,7 @@ Widget _roleCard(String title, String desc, LucideGlyph glyph, bool selected) =>
   ),
 );
 
-/// `switch()` at its large size (64 x 36), which FrnduSwitch (52 x 32) does not draw.
+/// `switch()` at its large size (64 x 36), which DilkiSwitch (52 x 32) does not draw.
 class _LargeSwitch extends StatelessWidget {
   const _LargeSwitch({required this.on});
 
@@ -445,7 +445,7 @@ class _SliderPainter extends CustomPainter {
 }
 
 /// The pressed chip of the sheet (`chip(..., 'pressed')`): flat Blue Pressed, White label.
-/// FrnduChip has no pressed state (it is the 1-frame hold of a tap).
+/// DilkiChip has no pressed state (it is the 1-frame hold of a tap).
 Widget _pressedChip(String label, double width) => Container(
   width: width,
   height: 40,
@@ -515,7 +515,7 @@ List<Widget> _cardsSelectionControls() {
         _at(
           x - 12,
           648,
-          FrnduCheckbox(
+          DilkiCheckbox(
             checked: i == 1,
             onChanged: i == 2 ? null : (_) {},
             locked: i == 2,
@@ -531,9 +531,9 @@ List<Widget> _cardsSelectionControls() {
   for (var i = 0; i < 5; i++) {
     final x = 660 + i * 110.0;
     final Widget sw = switch (i) {
-      0 => FrnduSwitch(on: false, label: 'Off', onChanged: (_) {}),
-      1 => FrnduSwitch(on: true, label: 'On', onChanged: (_) {}),
-      2 => Opacity(opacity: 0.45, child: const FrnduSwitch(on: true, label: 'Disabled', onChanged: null)),
+      0 => DilkiSwitch(on: false, label: 'Off', onChanged: (_) {}),
+      1 => DilkiSwitch(on: true, label: 'On', onChanged: (_) {}),
+      2 => Opacity(opacity: 0.45, child: const DilkiSwitch(on: true, label: 'Disabled', onChanged: null)),
       3 => const _LargeSwitch(on: false),
       _ => const _LargeSwitch(on: true),
     };
@@ -561,12 +561,12 @@ List<Widget> _cardsSelectionControls() {
         : _at(
             chipX[i],
             940,
-            FrnduChip(
+            DilkiChip(
               label: chipLabel[i],
               state: switch (i) {
-                0 => FrnduChipState.selected,
-                1 => FrnduChipState.unselected,
-                _ => FrnduChipState.disabled,
+                0 => DilkiChipState.selected,
+                1 => DilkiChipState.unselected,
+                _ => DilkiChipState.disabled,
               },
               onTap: _noop,
             ),
@@ -579,12 +579,12 @@ List<Widget> _cardsSelectionControls() {
   out.add(_heading(660, 920, 'Avatar 40 / 48 / 56 / 72 + fallback'));
   var ax = 680.0;
   for (final d in [40.0, 48.0, 56.0, 72.0]) {
-    out.add(_at(ax, 980 - d / 2, FrnduAvatar(size: d, image: _photo)));
+    out.add(_at(ax, 980 - d / 2, DilkiAvatar(size: d, image: _photo)));
     ax += d + 24;
   }
   out
-    ..add(_at(ax, 980 - 36, const FrnduAvatar(size: 72, initial: 'A')))
-    ..add(_at(ax + 96, 980 - 36, const FrnduAvatar(size: 72)))
+    ..add(_at(ax, 980 - 36, const DilkiAvatar(size: 72, initial: 'A')))
+    ..add(_at(ax + 96, 980 - 36, const DilkiAvatar(size: 72)))
     ..add(_caption(ax, 1036, 'Fallback: initial / no name'))
     ..add(_heading(40, 1080, 'PersistentBanner'));
   const banners = [
@@ -607,8 +607,8 @@ List<Widget> _cardsSelectionControls() {
   }
   out
     ..add(_heading(40, 1280, 'Toast'))
-    ..add(_at(40, 1304, const FrnduToast(message: 'Saved'), width: 342))
-    ..add(_at(440, 1304, const FrnduToast(message: 'Code sent again'), width: 342))
+    ..add(_at(40, 1304, const DilkiToast(message: 'Saved'), width: 342))
+    ..add(_at(440, 1304, const DilkiToast(message: 'Code sent again'), width: 342))
     ..add(_heading(816, 1280, 'Diamond glyph (owner: Girish)'))
     ..add(_at(816, 1310, const LucideIcon(LucideGlyph.gem, size: 24, color: AppColors.blue)))
     ..add(_t(848, 1330, '480', AppText.h2));
@@ -823,7 +823,7 @@ List<Widget> _overlays(ui.Image crop) {
         onRetake: _noop,
         onTryAgain: _noop,
         script: const VideoScript(
-          sentences: ['Hello, I want to host on Frndu.', 'I like meeting new people.', 'Today is a good day for me.'],
+          sentences: ['Hello, I want to host on Dilki.', 'I like meeting new people.', 'Today is a good day for me.'],
           current: 1,
         ),
         language: const ScriptLanguage(code: 'en', name: 'English', nativeName: 'English'),

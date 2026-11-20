@@ -1,4 +1,4 @@
-# Frndu: System Architecture
+# Dilki: System Architecture
 
 | Field | Value |
 |---|---|
@@ -83,25 +83,25 @@ Load-test at 2× the 6-month target before scaling decisions.
                          │          proxied)           direct to GCS)       │
                          ▼             ▼                    ▼              ▼
               Cloudflare (DNS, WAF,  LiveKit Cloud     GCS quarantine   Cloudflare CDN
-              rate limit, proxy)     (SFU + TURN)      (private)        cdn.frndu.app → R2
-                         │             │ webhooks (to api.frndu.app, through Cloudflare)
+              rate limit, proxy)     (SFU + TURN)      (private)        cdn.dilki.in → R2
+                         │             │ webhooks (to api.dilki.in, through Cloudflare)
                          ▼             ▼
-         ┌──────── Cloud Run: frndu-api (REST + WS) ───────┐
+         ┌──────── Cloud Run: dilki-api (REST + WS) ───────┐
          │ auth · users · hosts · feed · match · calls     │
          │ wallet · chat · reports · admin · uploads       │
          └───┬──────────────┬───────────────┬──────────────┘
              │              │               │
              ▼              ▼               ▼
       Cloud SQL Postgres  Upstash Redis   GCS (private) / R2 (public) / Secret Manager
-      (frndu-pg)          presence, locks
+      (dilki-pg)          presence, locks
              ▲
              │ jobs, ticks, timers
-      Cloud Run: frndu-worker (pg-boss)  ──►  FCM · APNs VoIP · SMS provider (prod OTP) · Vision API
-      Cloud Run: frndu-moderation (Python) ──► joins calls as hidden subscriber, scores frames
-      Firebase Hosting: frndu-admin (React) ──► frndu-api /admin/v1
+      Cloud Run: dilki-worker (pg-boss)  ──►  FCM · APNs VoIP · SMS provider (prod OTP) · Vision API
+      Cloud Run: dilki-moderation (Python) ──► joins calls as hidden subscriber, scores frames
+      Firebase Hosting: dilki-admin (React) ──► dilki-api /admin/v1
 ```
 
-Only the control plane (REST, WebSocket, webhooks) passes through Cloudflare. WebRTC media goes directly between the app and LiveKit, uploads go directly to storage by signed URL, and public images are read through the Cloudflare CDN. At launch the worker loops run inside `frndu-api` (`ROLE=all`); `frndu-worker` is deployed separately when load requires. `frndu-moderation` scales to zero.
+Only the control plane (REST, WebSocket, webhooks) passes through Cloudflare. WebRTC media goes directly between the app and LiveKit, uploads go directly to storage by signed URL, and public images are read through the Cloudflare CDN. At launch the worker loops run inside `dilki-api` (`ROLE=all`); `dilki-worker` is deployed separately when load requires. `dilki-moderation` scales to zero.
 
 ### Layer map
 
@@ -123,12 +123,12 @@ Only the control plane (REST, WebSocket, webhooks) passes through Cloudflare. We
 | Env | Purpose | GCP project |
 |---|---|---|
 | local | Docker Compose: Postgres, Redis, local object storage (MinIO replacement pending, `tasks.md` T-06), `livekit-server` (dev mode), optional moderation. Firebase dev project (Spark) with test phone numbers. Used by the `dev` Flutter flavor | none (₹0) |
-| staging | Beta, IAP sandbox, TestFlight and Play testing, store review accounts. Created about Nov 23 on the GCP trial; Cloud Run scales to zero | `frndu-stg` |
-| prod | Production. Created about Dec 7, so the store-review build has a live backend | `frndu-prod` |
+| staging | Beta, IAP sandbox, TestFlight and Play testing, store review accounts. Created about Nov 23 on the GCP trial; Cloud Run scales to zero | `dilki-stg` |
+| prod | Production. Created about Dec 7, so the store-review build has a live backend | `dilki-prod` |
 
-The `dev` Git branch deploys to staging (`frndu-stg`), the non-production cloud environment. There is no separate shared cloud "development" environment; local Docker is the development environment. The project owner's brief calls the `dev` target the "development environment", so this naming is **Open** until confirmed (`tasks.md` T-12).
+The `dev` Git branch deploys to staging (`dilki-stg`), the non-production cloud environment. There is no separate shared cloud "development" environment; local Docker is the development environment. The project owner's brief calls the `dev` target the "development environment", so this naming is **Open** until confirmed (`tasks.md` T-12).
 
-Naming: `frndu-{env}-{resource}`. All GCP resources in `asia-south1`. Setup commands and the config matrix are in `env_setup.md`.
+Naming: `dilki-{env}-{resource}`. All GCP resources in `asia-south1`. Setup commands and the config matrix are in `env_setup.md`.
 
 Monorepo layout (branches `main`, `dev` already exist). The reasons for each folder are in [`repo-structure.md`](../engineering/repo-structure.md):
 
@@ -227,17 +227,17 @@ Rules: one canonical widget per component (design.md consistency rules); tokens 
 
 | Item | Setting |
 |---|---|
-| DNS zone | `frndu.app` (placeholder; domain not purchased yet) |
-| `api.frndu.app` | Proxied → Cloud Run `frndu-api`. REST and `wss://api.frndu.app/ws` |
-| `cdn.frndu.app` | Cloudflare R2 public bucket via custom domain (avatars, host media, banners, Lottie) |
-| `admin.frndu.app` | Firebase Hosting (`frndu-admin`) |
-| `links.frndu.app` | Serves `/.well-known/assetlinks.json` and `apple-app-site-association` for app links |
+| DNS zone | `dilki.in` (placeholder; domain not purchased yet) |
+| `api.dilki.in` | Proxied → Cloud Run `dilki-api`. REST and `wss://api.dilki.in/ws` |
+| `cdn.dilki.in` | Cloudflare R2 public bucket via custom domain (avatars, host media, banners, Lottie) |
+| `admin.dilki.in` | Firebase Hosting (`dilki-admin`) |
+| `links.dilki.in` | Serves `/.well-known/assetlinks.json` and `apple-app-site-association` for app links |
 | TLS | Full (strict), TLS 1.2+, HSTS |
 | WAF / bots | Managed rules, Bot Fight Mode, rate-limit rule on `/v1/auth/*` |
 | WebSockets | Allowed. App heartbeat (15 s) keeps connections alive through the proxy |
 | Origin protection | Cloudflare adds secret header `X-Edge-Secret`; API rejects requests without it (except health checks) |
 | Webhook paths | `/v1/webhooks/*` skip bot challenges; each handler verifies provider signatures |
-| CORS | Only `https://admin.frndu.app` for browser calls |
+| CORS | Only `https://admin.dilki.in` for browser calls |
 | Cloud Run mapping | Checked against Google's documentation on 2026-10-09: Cloud Run domain mapping is Preview, "not recommended for production", and `asia-south1` is **not** in its supported-region list. Google recommends a global external Application Load Balancer (a fixed monthly cost not yet in §17); Firebase Hosting in front of Cloud Run is a documented alternative whose WebSocket and timeout behavior is unverified; Cloudflare origin rules are another option whose plan entitlement is unverified. The choice is **Open** (`tasks.md` T-17, spike 6). The default `run.app` URL stays reachable around Cloudflare unless it can be disabled (verify), so the `X-Edge-Secret` check is mandatory |
 
 ---
@@ -248,7 +248,7 @@ Rules: one canonical widget per component (design.md consistency rules); tokens 
 
 | Item | Rule |
 |---|---|
-| Base URLs | REST `https://api.frndu.app/v1`; Admin `https://api.frndu.app/admin/v1`; WS `wss://api.frndu.app/ws` |
+| Base URLs | REST `https://api.dilki.in/v1`; Admin `https://api.dilki.in/admin/v1`; WS `wss://api.dilki.in/ws` |
 | Auth | `Authorization: Bearer <access JWT>`; admin tokens use a different audience |
 | Headers | `X-Device-Id`, `X-App-Version`, `X-App-Check`, `Accept-Language` (`en`/`hi`), `Idempotency-Key` on money/call POSTs |
 | IDs and time | UUIDv7 ids; ISO 8601 UTC timestamps |
@@ -297,7 +297,7 @@ Retain and Grow endpoints (PRD §15) are added by module without changing existi
 
 ### 7.4 WebSocket protocol
 
-- Connect `wss://api.frndu.app/ws`; first frame `{ "type": "auth", "token": "<access JWT>" }`; server replies `auth.ok` or closes.
+- Connect `wss://api.dilki.in/ws`; first frame `{ "type": "auth", "token": "<access JWT>" }`; server replies `auth.ok` or closes.
 - Envelope: `{ "id": "uuid", "type": "string", "seq": 123, "ts": "ISO8601", "payload": {} }`.
 - Heartbeat: client `ping` every 15 s; the gateway tracks liveness in process (see §12).
 - Server events (Launch): `presence.update`, `call.incoming`, `call.accepted`, `call.ended`, `billing.tick`, `balance.update`, `message.new`, `message.delivered`, `message.read`, `chat.typing`, `verification.result`, `moderation.warning`, `match.found`, `media.status`, `account.restricted`. (`call.upgrade_request` arrives with Retain.)
@@ -315,7 +315,7 @@ Retain and Grow endpoints (PRD §15) are added by module without changing existi
 | `FeatureFlagGuard` | Kill switches and phase gating (e.g. gateway payments) |
 | `IdempotencyInterceptor` | Replays stored responses |
 
-Admin API: separate JWT audience `frndu-admin`, Google SSO + TOTP 2FA, IP allow-list, role-based access per PRD §9.1, and a maker-checker table `approvals` for wallet adjustments, payout approvals and gender overrides.
+Admin API: separate JWT audience `dilki-admin`, Google SSO + TOTP 2FA, IP allow-list, role-based access per PRD §9.1, and a maker-checker table `approvals` for wallet adjustments, payout approvals and gender overrides.
 
 ---
 
@@ -439,12 +439,12 @@ Comparison for planning: 6,500 SMS in a launch month cost about $455 (about ₹4
 
 1. App: `image_picker` → `image_cropper` (1:1) → `flutter_image_compress` (≤ 500 KB, max 1080 px, EXIF stripped).
 2. `POST /uploads/sign {purpose:"avatar", content_type, size}`. API checks the purpose table in §11, rate limit, then creates `media_assets` (`PENDING_UPLOAD`, quarantine key) and returns a GCS V4 signed PUT URL (10 min) bound to content type and size range.
-3. App PUTs the bytes straight to `frndu-{env}-quarantine` (progress via `dio`).
+3. App PUTs the bytes straight to `dilki-{env}-quarantine` (progress via `dio`).
 4. `POST /uploads/{id}/complete`: API confirms the object exists and its size/type match, sets `UPLOADED`, enqueues `media.process`.
 5. Worker `media.process`:
    - Verify magic bytes. Decode and re-encode with `sharp` (strips metadata, caps 1080 px, outputs WebP, a 320 px thumbnail and a blurhash).
    - Moderation with Cloud Vision SafeSearch. Result `APPROVED`, `REJECTED`, or `NEEDS_REVIEW` (borderline goes to the admin queue A5).
-6. `APPROVED`: copy to R2 `frndu-{env}-public` at `avatars/{user_id}/{asset_id}.webp`, set `users.avatar_url` (`cdn.frndu.app`) and blurhash, delete the quarantine object, send WS `media.status`. `REJECTED`: delete the object, keep default avatar, app prompts re-upload (Screen 06).
+6. `APPROVED`: copy to R2 `dilki-{env}-public` at `avatars/{user_id}/{asset_id}.webp`, set `users.avatar_url` (`cdn.dilki.in`) and blurhash, delete the quarantine object, send WS `media.status`. `REJECTED`: delete the object, keep default avatar, app prompts re-upload (Screen 06).
 7. Others never see an avatar before approval; the owner sees a local preview.
 
 ### 9.3 Host verification video (Screens 07–11)
@@ -454,7 +454,7 @@ Comparison for planning: 6,500 SMS in a launch month cost about $455 (about ₹4
 3. App uploads in chunks with `Content-Range` and resumes after failures by querying the session status.
 4. `POST /host/verification {asset_id, method:"VIDEO", liveness_meta}` creates `host_verifications` `PENDING`, sets `sla_due_at` (2 h), enforces 5 attempts/day and 3 rejections/30 days.
 5. Worker `verification.process`: `ffprobe` checks duration, codec and resolution; creates a private poster frame; schedules SLA alerts at 75%.
-6. Admin A2: API issues a 5-minute signed GET URL for the object in `frndu-{env}-private`; every view is written to `audit_log`. Decision via `POST /admin/v1/verifications/{id}/decision`.
+6. Admin A2: API issues a 5-minute signed GET URL for the object in `dilki-{env}-private`; every view is written to `audit_log`. Decision via `POST /admin/v1/verifications/{id}/decision`.
 7. Approve: create/update `host_profiles`, `role = HOST`, WS `verification.result` plus push. Reject: reason code mapped to Screen 11 copy; permanent reject blocks re-apply.
 8. Job `media.purge` deletes verification media 90 days after the decision. A bucket lifecycle rule at 120 days is the backstop.
 9. Launch duplicate-face/voice checks are manual review (A2). Automated checks come later.
@@ -465,7 +465,7 @@ Comparison for planning: 6,500 SMS in a launch month cost about $455 (about ₹4
 |---|---|
 | Host cover photo | Same as 9.2, purpose `host_cover`, published to R2 after approval |
 | Host intro audio (snippet) | Uploaded to private bucket, human review in A5 before publish (PRD: all media moderated). Published to R2 when approved |
-| KYC documents (Launch manual review) | Purpose `kyc_document` to `frndu-{env}-private` under `kyc/`; Finance role views via signed URL; PAN and bank numbers encrypted with envelope encryption using Cloud KMS key `frndu-pii`, masked in UI |
+| KYC documents (Launch manual review) | Purpose `kyc_document` to `dilki-{env}-private` under `kyc/`; Finance role views via signed URL; PAN and bank numbers encrypted with envelope encryption using Cloud KMS key `dilki-pii`, masked in UI |
 | Chat images, voice notes, appeal and ticket evidence, data exports (Grow) | Same sign → upload → process → publish pipeline with new purposes |
 
 ### 9.5 Presence and feed (Screens 13, 14, 24)
@@ -502,7 +502,7 @@ State machine: `RINGING → CONNECTED → ENDED`, or `MISSED`, `DECLINED`, `FAIL
    - debit `USER_SPEND(caller)` for `rate`
    - credit `HOST_EARNINGS(host)` for host share
    - credit `PLATFORM_COMMISSION` for the remainder
-3. **Tick worker** (`frndu-worker`, loop every second): `SELECT ... FROM call_sessions WHERE status='CONNECTED' AND next_tick_at <= now() FOR UPDATE SKIP LOCKED LIMIT 50`. For each call:
+3. **Tick worker** (`dilki-worker`, loop every second): `SELECT ... FROM call_sessions WHERE status='CONNECTED' AND next_tick_at <= now() FOR UPDATE SKIP LOCKED LIMIT 50`. For each call:
    - Enough balance: insert the next tick (unique `(session_id, minute_index)` makes retries harmless), post to the ledger, advance `next_tick_at` by 60 s, emit WS `billing.tick` and `balance.update`.
    - After the tick, if `floor(balance / rate) < 2`, emit `balance.low` once (drives Screen 22).
    - Not enough balance: set `grace_until = now() + 15 s` and keep retrying each second. A top-up clears the grace by letting the tick succeed.
@@ -513,9 +513,9 @@ State machine: `RINGING → CONNECTED → ENDED`, or `MISSED`, `DECLINED`, `FAIL
 
 ### 9.8 In-call moderation (Screen 38)
 
-1. When a video call becomes `CONNECTED`, the API enqueues `moderation.attach`. `frndu-moderation` (Python) joins the room as a **hidden subscriber** (`identity = mod-{call_id}`, `canSubscribe` only, no publish) and subscribes to the lowest-resolution video layer.
+1. When a video call becomes `CONNECTED`, the API enqueues `moderation.attach`. `dilki-moderation` (Python) joins the room as a **hidden subscriber** (`identity = mod-{call_id}`, `canSubscribe` only, no publish) and subscribes to the lowest-resolution video layer.
 2. Every N seconds (remote config, default within the PRD's 5–10 s), it grabs a frame, resizes it, and scores it with an ONNX NSFW classifier on CPU. Scores above the high threshold are violations; middle scores go to Vision SafeSearch or the review queue.
-3. Flagged frames are stored privately for evidence (`frndu-{env}-private/moderation/{call_id}/`) with a retention period.
+3. Flagged frames are stored privately for evidence (`dilki-{env}-private/moderation/{call_id}/`) with a retention period.
 4. The service posts to `POST /internal/moderation/events` (Cloud Run service-to-service OIDC auth). `SafetyModule` then:
    - 1st detection: WS `moderation.warning` to the violator (`role:"violator"`) and to the viewer (`role:"viewer"`, `action:"blur"`) so the viewer's client blurs the remote video.
    - Repeat in the same session: end the call (LiveKit `removeParticipant`/`deleteRoom`) and create an automatic strike.
@@ -548,7 +548,7 @@ The moderator is a hidden participant. Webhook handlers and the reconnect-window
 4. If valid and not yet credited, in one transaction mark the order `SUCCESS` and post: debit `STORE_CLEARING`, credit `USER_SPEND` for diamonds, and bonus diamonds from `PROMO`. Send WS `balance.update`.
 5. Pending purchases (Play pending, delayed UPI) stay `PENDING`; the app polls `GET /wallet/orders/{id}`; completion arrives via store notifications and a push. Pending > 30 minutes raises an admin alert.
 6. After crediting, acknowledge/consume on Android (server acknowledge as a safety net before the 3-day deadline) and finish the transaction on iOS.
-7. Refunds and chargebacks: Google Play voided-purchase notifications via Pub/Sub topic `frndu-play-rtdn` pushing to `/webhooks/google-play`; Apple `REFUND`/`REVOKE` notifications to `/webhooks/apple`. The ledger reverses the credit; a negative balance blocks calls until cleared (PRD Screen 30).
+7. Refunds and chargebacks: Google Play voided-purchase notifications via Pub/Sub topic `dilki-play-rtdn` pushing to `/webhooks/google-play`; Apple `REFUND`/`REVOKE` notifications to `/webhooks/apple`. The ledger reverses the credit; a negative balance blocks calls until cleared (PRD Screen 30).
 8. UPI/card gateway (if enabled): the same order states; signature-verified webhook at `/webhooks/gateway`. iOS never uses it. Off by default until store policy review.
 9. A daily job compares store records with `payment_orders`. Velocity and device-linkage checks run on new-account purchases.
 
@@ -571,7 +571,7 @@ The moderator is a hidden participant. Webhook handlers and the reconnect-window
 
 ### 9.12 Withdrawal (manual in Launch; Screens 32–35, 51)
 
-1. `POST /host/payout-method`: account and PAN fields are encrypted (envelope encryption with Cloud KMS `frndu-pii`) and shown masked. A 7-day edit cooldown applies before withdrawal.
+1. `POST /host/payout-method`: account and PAN fields are encrypted (envelope encryption with Cloud KMS `dilki-pii`) and shown masked. A 7-day edit cooldown applies before withdrawal.
 2. `POST /host/kyc` with document assets in the private bucket. Admin A7 reviews, then `VERIFIED` or `REJECTED` with a reason (max 3 retries).
 3. `POST /host/withdrawals {amount_diamonds}` with OTP re-auth. Requires KYC `VERIFIED`, balance ≥ minimum, and the payout hold if configured. One transaction posts debit `HOST_EARNINGS`, credit `PAYOUT_CLEARING`, stores a snapshot of fiat amount, fee and net, and sets `PENDING`.
 4. A7 approves with maker-checker (second admin) → `PROCESSING`. Finance exports a CSV batch and transfers manually, then marks `COMPLETED` with the bank reference. `FAILED` reverses the ledger entry.
@@ -599,7 +599,7 @@ The moderator is a hidden participant. Webhook handlers and the reconnect-window
 
 ## 10. Layer 5: Data
 
-### 10.1 PostgreSQL (`frndu-pg`, Cloud SQL, PostgreSQL 16, `asia-south1`)
+### 10.1 PostgreSQL (`dilki-pg`, Cloud SQL, PostgreSQL 16, `asia-south1`)
 
 | Item | Decision |
 |---|---|
@@ -609,7 +609,7 @@ The moderator is a hidden participant. Webhook handlers and the reconnect-window
 | Time | `timestamptz` UTC everywhere. Day boundaries (UTC for chat quota, IST for leaderboard/analytics) are computed in code from stored UTC |
 | IDs | UUIDv7 generated in the app |
 | Money | `bigint` diamonds; fiat as integer paise with currency |
-| PII | PAN and bank numbers: envelope-encrypted columns (Cloud KMS `frndu-pii`); phone stored as E.164 plus an HMAC hash for lookups and logs |
+| PII | PAN and bank numbers: envelope-encrypted columns (Cloud KMS `dilki-pii`); phone stored as E.164 plus an HMAC hash for lookups and logs |
 
 ### 10.2 Tables and key constraints (Launch)
 
@@ -690,9 +690,9 @@ Cost control: heartbeats are tracked in process and never written to Redis. Writ
 
 | Bucket | Provider and location | Access | Contents | Lifecycle |
 |---|---|---|---|---|
-| `frndu-{env}-quarantine` | GCS, `asia-south1` | Private. Clients write only through short-lived signed URLs; worker reads | Raw uploads awaiting processing | Delete after 1 day |
-| `frndu-{env}-private` | GCS, `asia-south1` | Private, uniform access, public access prevention on. API and worker only; admin views via signed GET (5 min) | Verification video/audio, KYC documents, moderation frames, report evidence, exports | Per prefix: `verification/` 120 d, `moderation/` 90 d, `exports/` 7 d; `kyc/` per Legal |
-| `frndu-{env}-public` | Cloudflare R2 (APAC hint), served at `cdn.frndu.app` | Public read via CDN; worker writes with S3 API keys | Approved avatars, host media, banners, Lottie | Immutable random keys, `Cache-Control: public, max-age=31536000, immutable` |
+| `dilki-{env}-quarantine` | GCS, `asia-south1` | Private. Clients write only through short-lived signed URLs; worker reads | Raw uploads awaiting processing | Delete after 1 day |
+| `dilki-{env}-private` | GCS, `asia-south1` | Private, uniform access, public access prevention on. API and worker only; admin views via signed GET (5 min) | Verification video/audio, KYC documents, moderation frames, report evidence, exports | Per prefix: `verification/` 120 d, `moderation/` 90 d, `exports/` 7 d; `kyc/` per Legal |
+| `dilki-{env}-public` | Cloudflare R2 (APAC hint), served at `cdn.dilki.in` | Public read via CDN; worker writes with S3 API keys | Approved avatars, host media, banners, Lottie | Immutable random keys, `Cache-Control: public, max-age=31536000, immutable` |
 
 Why this split: sensitive media stays in India under Google-managed AES-256 encryption at rest and strict IAM. Public images are served from R2 behind Cloudflare so image traffic has no egress cost. Free tiers: R2 has a free monthly allowance (about 10 GB) and no egress fees; GCS "Always Free" storage applies only to US regions, so Mumbai storage costs a few rupees at this scale; Firebase Storage default buckets now need the Blaze plan, so we use GCS directly. Verify limits at setup.
 
@@ -727,7 +727,7 @@ Server limits are enforced by the signed URL (content type and size range) and r
 
 ## 12. Realtime and calls
 
-### 12.1 WebSocket gateway (inside `frndu-api`)
+### 12.1 WebSocket gateway (inside `dilki-api`)
 
 | Item | Setting |
 |---|---|
@@ -746,7 +746,7 @@ Server limits are enforced by the signed URL (content type and size range) and r
 
 | Item | Setting |
 |---|---|
-| Project | `frndu-prod` and `frndu-stg` (separate API keys in Secret Manager) |
+| Project | `dilki-prod` and `dilki-stg` (separate API keys in Secret Manager) |
 | Plan | Development and staging: Build. Launch: paid Ship plan (about $50/month), approved as a planned expense, **not purchased**. See §12.3 |
 | Room | `call_{call_id}`, created on accept, deleted on end |
 | Token | `livekit-server-sdk` `AccessToken`: identity = user id; grants `roomJoin`, `room`, `canSubscribe`; `canPublish` limited to microphone for voice calls (camera added server-side on Retain upgrade acceptance); no data publishing; TTL 10 min to join |
@@ -785,9 +785,9 @@ Plan limits below were read from LiveKit's pricing page on 2026-10-09. Confirm c
 
 ---
 
-## 13. Background jobs (`frndu-worker`)
+## 13. Background jobs (`dilki-worker`)
 
-`pg-boss` on Postgres (schema `pgboss`). At launch these loops run inside `frndu-api` (`ROLE=all`) to save one always-on service. When load requires, deploy `frndu-worker` separately on Cloud Run with CPU always allocated, min 1 instance, and a `/healthz` endpoint. Multiple worker instances are safe because claims use `SKIP LOCKED` and schedules are singletons.
+`pg-boss` on Postgres (schema `pgboss`). At launch these loops run inside `dilki-api` (`ROLE=all`) to save one always-on service. When load requires, deploy `dilki-worker` separately on Cloud Run with CPU always allocated, min 1 instance, and a `/healthz` endpoint. Multiple worker instances are safe because claims use `SKIP LOCKED` and schedules are singletons.
 
 | Job | Trigger | Notes |
 |---|---|---|
@@ -822,7 +822,7 @@ Jobs use idempotent handlers and a retry policy with a dead-letter queue visible
 | Transport | TLS 1.2+ at Cloudflare (Full strict), HSTS; service-to-service calls use Cloud Run IAM and OIDC identity tokens |
 | Identity | OTP rules from §9.1; ES256 JWT, 15-minute access; rotating refresh with reuse detection; device binding; App Check on auth and sensitive routes; ban/suspend revokes sessions and kicks sockets within 10 s |
 | Authorization | RBAC (`USER`, `HOST`, admin roles); ownership checks on every resource; admin API uses a separate audience |
-| Data at rest | Cloud SQL and GCS encrypted by default; PAN and bank details also envelope-encrypted with KMS `frndu-pii`; phone numbers hashed (HMAC) for lookups and logs |
+| Data at rest | Cloud SQL and GCS encrypted by default; PAN and bank details also envelope-encrypted with KMS `dilki-pii`; phone numbers hashed (HMAC) for lookups and logs |
 | Secrets | Secret Manager only. No secrets in the repo or the app. No service account key files |
 | Input | DTO validation, parameterized queries, upload magic-byte checks and re-encoding, escaped output in the admin UI |
 | Abuse | Rate limits (Redis + Cloudflare), WAF, device/IP linkage records, root/jailbreak and emulator signals (`safe_device`), App Check (Play Integrity, App Attest) |
@@ -866,7 +866,7 @@ Uptime checks: `/healthz` for `api` and `worker`, `GET /config` through Cloudfla
 
 **Backups and recovery**
 - Cloud SQL: daily automated backups plus point-in-time recovery (7 days). Target RPO of minutes, RTO of 1–2 hours (restore to a new instance, repoint). Restore drill every month.
-- GCS: object soft-delete enabled. R2 public assets: weekly sync to a Nearline GCS bucket `frndu-{env}-public-backup`, because originals are deleted after processing.
+- GCS: object soft-delete enabled. R2 public assets: weekly sync to a Nearline GCS bucket `dilki-{env}-public-backup`, because originals are deleted after processing.
 - Config and code: in Git; secrets recreated from Secret Manager.
 
 **Kill switches (feature flags):** `signups.enabled`, `calls.enabled`, `chat.enabled`, `moderation.sampling_enabled`, `payments.gateway_enabled`, `maintenance.mode`.
@@ -882,7 +882,7 @@ Uptime checks: `/healthz` for `api` and `worker`, `GET /config` through Cloudfla
 | Item | Design |
 |---|---|
 | Source | GitHub monorepo (§4). A merge to `dev` deploys to the non-production environment (staging) and a merge to `main` deploys to production, each through its own GitHub Environment (§16.1). Documented, not implemented |
-| Backend pipeline | Lint → unit and integration tests → Docker build (multi-stage) → push to Artifact Registry `asia-south1-docker.pkg.dev/frndu-{env}/frndu` → run migrations (Cloud Run Job `frndu-migrate`) → deploy `frndu-api` and `frndu-worker` with a gradual traffic shift |
+| Backend pipeline | Lint → unit and integration tests → Docker build (multi-stage) → push to Artifact Registry `asia-south1-docker.pkg.dev/dilki-{env}/dilki` → run migrations (Cloud Run Job `dilki-migrate`) → deploy `dilki-api` and `dilki-worker` with a gradual traffic shift |
 | Auth to GCP | GitHub Actions OIDC with Workload Identity Federation, one pool per project and a distinct deploy service account per environment (`sa-deploy-stg`, `sa-deploy-prod`). Conditions restrict by branch and environment (§16.1). No keys |
 | Moderation service | Python image with the ONNX model baked in and versioned |
 | Admin | Build → Firebase Hosting deploy; preview channel per pull request |
@@ -898,13 +898,13 @@ Uptime checks: `/healthz` for `api` and `worker`, `GET /config` through Cloudfla
 | Trigger | May deploy to | Cloud identity | Approval |
 |---|---|---|---|
 | Pull request, feature branch, fork | Nothing. Build and test only, with no cloud credentials | None | n/a |
-| Merge to `dev` | Non-production environment only (`frndu-stg`; naming **Open**, `tasks.md` T-12) | `sa-deploy-stg` through the staging project's WIF provider. GitHub Environment `staging`, limited to branch `dev` | Not required |
-| Merge to `main` | Production only (`frndu-prod`) | `sa-deploy-prod` through the production project's WIF provider. GitHub Environment `production`, limited to branch `main` | Required reviewer(s); self-approval prevented |
+| Merge to `dev` | Non-production environment only (`dilki-stg`; naming **Open**, `tasks.md` T-12) | `sa-deploy-stg` through the staging project's WIF provider. GitHub Environment `staging`, limited to branch `dev` | Not required |
+| Merge to `main` | Production only (`dilki-prod`) | `sa-deploy-prod` through the production project's WIF provider. GitHub Environment `production`, limited to branch `main` | Required reviewer(s); self-approval prevented |
 
 **Workload Identity Federation rules**
 - Separate pool and provider in each project. Production credentials never exist in the staging project.
-- Attribute conditions check the repository **and** the branch or environment claim. Staging: repository equals `ORG/frndu` and `ref` equals `refs/heads/dev`. Production: repository equals `ORG/frndu`, `ref` equals `refs/heads/main` and `environment` equals `production`. Optionally pin the workflow with the `job_workflow_ref` claim.
-- The service-account binding names the specific subject (for example `repo:ORG/frndu:environment:production`), not the whole repository.
+- Attribute conditions check the repository **and** the branch or environment claim. Staging: repository equals `ORG/dilki` and `ref` equals `refs/heads/dev`. Production: repository equals `ORG/dilki`, `ref` equals `refs/heads/main` and `environment` equals `production`. Optionally pin the workflow with the `job_workflow_ref` claim.
+- The service-account binding names the specific subject (for example `repo:ORG/dilki:environment:production`), not the whole repository.
 
 **Least privilege**
 - The deploy account gets only: Cloud Run deploy and job execution (`roles/run.developer` or narrower, not `run.admin`), write access to the one Artifact Registry repository, and `iam.serviceAccountUser` on the runtime service accounts only.
@@ -928,8 +928,8 @@ Planning estimates only. Re-check prices when provisioning.
 | Period | Where | Cost |
 |---|---|---|
 | Oct 7 – about Nov 22 | Local Docker, Firebase dev project (Spark), local `livekit-server` | ₹0 (plus store accounts and domain) |
-| About Nov 23 – Dec 6 | `frndu-stg` on the GCP free-trial credit (planned activation Nov 23, subject to eligibility): API scales to zero, small Cloud SQL, Upstash and LiveKit free tiers, Firebase test numbers | About $15–30/month, paid from trial credit |
-| About Dec 7 onward | `frndu-prod` (consolidated, §17.2), created before the Dec 10 store submission (proposed), plus staging | About $115–150/month for prod plus $15–30 for staging, from credit |
+| About Nov 23 – Dec 6 | `dilki-stg` on the GCP free-trial credit (planned activation Nov 23, subject to eligibility): API scales to zero, small Cloud SQL, Upstash and LiveKit free tiers, Firebase test numbers | About $15–30/month, paid from trial credit |
+| About Dec 7 onward | `dilki-prod` (consolidated, §17.2), created before the Dec 10 store submission (proposed), plus staging | About $115–150/month for prod plus $15–30 for staging, from credit |
 | After the trial | Paid billing account | About ₹10–13K/month fixed |
 
 Google's free trial offers about $300 in credit for about 90 days ([signup FAQ](https://cloud.google.com/signup-faqs?hl=en)). Planned activation: Nov 23, 2026, subject to eligibility and successful activation. Estimate only: at roughly $130–180/month for both environments, the credit could be used up before the trial period ends. The project owner will verify Google's upgrade and credit-retention policy and decide the upgrade timing (`tasks.md` T-08). This document makes no assumption about unused credit after an upgrade. Not covered by the credit: LiveKit, Upstash, SMS, Apple and Google fees, domain.
@@ -938,8 +938,8 @@ Google's free trial offers about $300 in credit for about 90 days ([signup FAQ](
 
 | Item | Monthly (₹) | Notes |
 |---|---|---|
-| `frndu-api` with worker loops (1 vCPU / 1 GiB, always on) | 4–5K | `ROLE=all` at launch |
-| `frndu-moderation` | 0–3K | Min 0; pre-warm when a call starts ringing so cold start overlaps call setup. Min 1 once video calls are common |
+| `dilki-api` with worker loops (1 vCPU / 1 GiB, always on) | 4–5K | `ROLE=all` at launch |
+| `dilki-moderation` | 0–3K | Min 0; pre-warm when a call starts ringing so cold start overlaps call setup. Min 1 once video calls are common |
 | Cloud SQL (1 vCPU, ~3.75 GB, backups) | 4–6K | HA roughly doubles it, from month 3 |
 | Upstash Redis | 0.5–2K | Presence writes on change only |
 | GCS, R2, Secret Manager, KMS, logging | 0.5–1.5K | |
@@ -974,7 +974,7 @@ Provider selection by Nov 15 (proposed): estimate monthly SMS volume (signups pl
 | Sockets above ~1.5k per API instance group | Add instances; plan gateway split |
 | Sockets ~5k | Move the WebSocket gateway to VMs or GKE |
 | DB CPU above 60% sustained | Larger instance, HA, then read replica for feed and history |
-| Billing tick lag above 3 s | Split out `frndu-worker` and add instances |
+| Billing tick lag above 3 s | Split out `dilki-worker` and add instances |
 | LiveKit plan limit reached (connections or transfer), or cost per call-minute above the Finance-approved share of net revenue (threshold **Open**, `tasks.md` T-13) | Move to the next plan or request an Enterprise quote; evaluate self-hosting with measured data |
 | Moderation cost rising | Tune the self-hosted classifier; reduce vendor calls |
 
@@ -1033,7 +1033,7 @@ Provider selection by Nov 15 (proposed): estimate monthly SMS volume (signups pl
 
 | Decision | Default |
 |---|---|
-| Domain name | `frndu.app` is a placeholder |
+| Domain name | `dilki.in` is a placeholder |
 | Production SMS provider | **Open.** Direction decided (Indian provider; Firebase for development only). Select by Nov 15 (proposed) from quotes and test sends (`tasks.md` T-05) |
 | GCP free-trial credit | Planned activation Nov 23, subject to eligibility; prod project about Dec 7 |
 | Domain routing for Cloud Run | **Open** (`tasks.md` T-17) |
@@ -1059,35 +1059,35 @@ Provider selection by Nov 15 (proposed): estimate monthly SMS volume (signups pl
 
 ## 20. Resource inventory
 
-Naming: `frndu-{env}-{resource}`, region `asia-south1` unless stated. `{env}` = `stg` or `prod`.
+Naming: `dilki-{env}-{resource}`, region `asia-south1` unless stated. `{env}` = `stg` or `prod`.
 
 | Provider | Resource | Name | Purpose |
 |---|---|---|---|
-| GCP | Projects | `frndu-stg`, `frndu-prod` | Isolation of environments |
+| GCP | Projects | `dilki-stg`, `dilki-prod` | Isolation of environments |
 | GCP | Billing account and budgets | one account for both projects | Free-trial credit (about $300) planned for Nov 23, subject to eligibility; alerts at $50, $150, $250 |
-| GCP | Cloud Run services | `frndu-api` (with worker loops at launch), `frndu-worker` (later), `frndu-moderation` | REST + WebSocket; jobs and ticks; frame moderation |
-| GCP | Cloud Run job | `frndu-migrate` | Database migrations |
-| GCP | Cloud SQL | `frndu-pg` (PostgreSQL 16) | System of record |
-| GCP | Artifact Registry | `frndu` | Container images |
-| GCP | Cloud Storage | `frndu-{env}-quarantine`, `frndu-{env}-private`, `frndu-{env}-public-backup` | Uploads, sensitive media, backup of public assets |
+| GCP | Cloud Run services | `dilki-api` (with worker loops at launch), `dilki-worker` (later), `dilki-moderation` | REST + WebSocket; jobs and ticks; frame moderation |
+| GCP | Cloud Run job | `dilki-migrate` | Database migrations |
+| GCP | Cloud SQL | `dilki-pg` (PostgreSQL 16) | System of record |
+| GCP | Artifact Registry | `dilki` | Container images |
+| GCP | Cloud Storage | `dilki-{env}-quarantine`, `dilki-{env}-private`, `dilki-{env}-public-backup` | Uploads, sensitive media, backup of public assets |
 | GCP | Secret Manager | `db-url`, `jwt-signing-key`, `otp-pepper`, `sms-api-key`, `livekit-key`, `livekit-secret`, `apns-key`, `r2-keys`, `edge-secret` | Secrets |
-| GCP | Cloud KMS | key ring `frndu`, key `frndu-pii` | Field-level encryption |
-| GCP | Pub/Sub | topic `frndu-play-rtdn`, push subscription to `/webhooks/google-play` | Play purchase notifications |
+| GCP | Cloud KMS | key ring `dilki`, key `dilki-pii` | Field-level encryption |
+| GCP | Pub/Sub | topic `dilki-play-rtdn`, push subscription to `/webhooks/google-play` | Play purchase notifications |
 | GCP | Service accounts | `sa-api`, `sa-worker` (when split), `sa-moderation`, `sa-deploy-stg`, `sa-deploy-prod` | Least-privilege identities |
 | GCP | APIs | Cloud Vision, IAM Credentials, Cloud Logging/Monitoring/Trace | Moderation, signed URLs, observability |
-| Firebase | Project (on the GCP project) | `frndu-{env}` (plus `frndu-dev` on Spark for local work) | FCM, App Check, Crashlytics, Analytics (BigQuery export), App Distribution. Phone Auth: development only (Auth Emulator, test numbers) |
-| Firebase | Hosting site | `frndu-admin` | Admin web app |
-| Cloudflare | Zone, R2 bucket | `frndu.app`, `frndu-{env}-public` | DNS, WAF, CDN, public assets |
-| LiveKit | Cloud projects | `frndu-stg`, `frndu-prod` | SFU, TURN. Paid Ship plan planned (approved as an expense, not purchased) |
-| Upstash | Redis databases | `frndu-{env}-redis` (Mumbai if offered) | Presence, locks, fan-out |
+| Firebase | Project (on the GCP project) | `dilki-{env}` (plus `dilki-dev` on Spark for local work) | FCM, App Check, Crashlytics, Analytics (BigQuery export), App Distribution. Phone Auth: development only (Auth Emulator, test numbers) |
+| Firebase | Hosting site | `dilki-admin` | Admin web app |
+| Cloudflare | Zone, R2 bucket | `dilki.in`, `dilki-{env}-public` | DNS, WAF, CDN, public assets |
+| LiveKit | Cloud projects | `dilki-stg`, `dilki-prod` | SFU, TURN. Paid Ship plan planned (approved as an expense, not purchased) |
+| Upstash | Redis databases | `dilki-{env}-redis` (Mumbai if offered) | Presence, locks, fan-out |
 | Indian SMS provider (to be selected; Fast2SMS, MSG91 and others are candidates) + secondary if required | Account, DLT Principal Entity, header and templates (registration Not Started) | n/a | Production OTP and critical SMS |
 | Local | Docker Compose services | see `env_setup.md` | Postgres, Redis, local object storage (MinIO replacement pending, T-06), `livekit-server` |
 | Apple | Developer org, App ID, auth key (`.p8`) for APNs standard and VoIP, IAP products, App Store Server API key | n/a | iOS distribution, push, purchases |
 | Google Play | Developer org account, app, API access linked to `sa-api`, IAP products, Data safety form | n/a | Android distribution and purchase verification |
-| Sentry | Organization | `frndu` | Backend and admin errors |
-| GitHub | Repository and Actions | `frndu` | Source, CI/CD |
-| Google Workspace | Domain | `frndu.app` | Admin SSO, support mailbox |
-| Registrar | Domain | `frndu.app` (TBD) | Domain |
+| Sentry | Organization | `dilki` | Backend and admin errors |
+| GitHub | Repository and Actions | `dilki` | Source, CI/CD |
+| Google Workspace | Domain | `dilki.in` | Admin SSO, support mailbox |
+| Registrar | Domain | `dilki.in` (TBD) | Domain |
 | Tools | Fastlane, k6, LiveKit CLI | n/a | Release, load tests |
 
 ---
@@ -1108,9 +1108,9 @@ Every Launch screen (`launch_phase.md` §5) and the services behind it.
 | 18, 19, 20, 22, 23 | Call, Billing, Safety, Notification | LiveKit rooms and webhooks, tick worker, APNs VoIP and FCM, `moderation` service, ratings and favorites |
 | 24, 25, 26 | Host, Presence, Media | `/host/availability`, `/host/calls`, `/host/profile`, `host_cover` upload, intro audio review |
 | 27, 28 | Chat, Notification | Chat tables, quota counter, `ContactMasker`, `CHAT_ESCROW`, WS `message.*` |
-| 30, 31, 48 | Wallet, Billing | Play Developer API, App Store Server API, Pub/Sub `frndu-play-rtdn`, ledger, `payment_orders` |
-| 32, 33, 34, 35, 51 | Payout, Admin A7 | `withdrawal_methods`, `kyc_records`, `withdrawals`, KMS `frndu-pii`, maker-checker, CSV export |
-| 38, 39, 41, 56, 57, 59 | Safety, Users, Admin A5 | `frndu-moderation`, `reports`, `strikes`, `AccountStatusService`, static Safety Center content |
+| 30, 31, 48 | Wallet, Billing | Play Developer API, App Store Server API, Pub/Sub `dilki-play-rtdn`, ledger, `payment_orders` |
+| 32, 33, 34, 35, 51 | Payout, Admin A7 | `withdrawal_methods`, `kyc_records`, `withdrawals`, KMS `dilki-pii`, maker-checker, CSV export |
+| 38, 39, 41, 56, 57, 59 | Safety, Users, Admin A5 | `dilki-moderation`, `reports`, `strikes`, `AccountStatusService`, static Safety Center content |
 | 40, 60, 63, 64, 65, 68 | Users, Config, Notification | `/notification-preferences`, `/legal/*`, `/config`, `/help/articles` (static FAQ) |
 | Admin (A1, A2, A4, A5, A7, A9, A13) | AdminModule | `/admin/v1/*`, Google SSO + TOTP, `approvals`, `audit_log` |
 

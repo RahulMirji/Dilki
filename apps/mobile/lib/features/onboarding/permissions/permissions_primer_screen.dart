@@ -1,12 +1,12 @@
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_controller.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_controller.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 
 /// 12 Permissions Primer. No back: the system back gesture leaves the app as on any first
 /// screen of the stack.
@@ -30,7 +30,7 @@ class PermissionsPrimerScreen extends ConsumerWidget {
   /// The Dialog-*-Off frame for [permission]; true when the user chose Open Settings.
   Future<bool> _askOpenSettings(BuildContext context, AppPermission permission) async {
     if (!context.mounted) return false;
-    final open = await showFrnduDialog<bool>(
+    final open = await showDilkiDialog<bool>(
       context,
       barrierDismissible: false,
       builder: (dialogContext) => PermissionOffDialog(

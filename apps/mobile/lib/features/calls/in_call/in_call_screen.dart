@@ -1,32 +1,32 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
+import 'package:dilki_mobile/features/calls/in_call/in_call_sheets.dart';
+import 'package:dilki_mobile/features/calls/in_call/video_call_view.dart';
+import 'package:dilki_mobile/features/calls/in_call/video_upgrade_widgets.dart';
+import 'package:dilki_mobile/features/calls/in_call/voice_call_view.dart';
+import 'package:dilki_mobile/features/calls/low_balance/low_balance_controller.dart';
+import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
+import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_routes.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
-import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
-import 'package:frndu_mobile/features/calls/in_call/in_call_controller.dart';
-import 'package:frndu_mobile/features/calls/in_call/in_call_sheets.dart';
-import 'package:frndu_mobile/features/calls/in_call/video_call_view.dart';
-import 'package:frndu_mobile/features/calls/in_call/video_upgrade_widgets.dart';
-import 'package:frndu_mobile/features/calls/in_call/voice_call_view.dart';
-import 'package:frndu_mobile/features/calls/low_balance/low_balance_controller.dart';
-import 'package:frndu_mobile/features/calls/low_balance/low_balance_widgets.dart';
-import 'package:frndu_mobile/features/calls/moderation/moderation_overlay.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 /// 19 Video Call and 20 Voice Call (the call's mode picks the view). Route param `call`
 /// (required; missing -> Home 13). When the call ends the screen replaces itself with 23.
@@ -82,7 +82,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     if (_sheetOpen) return;
     _sheetOpen = true;
     final l = AppLocalizations.of(context);
-    await showFrnduSheet<void>(
+    await showDilkiSheet<void>(
       context,
       builder: (sheetContext) => Consumer(
         builder: (context, ref, _) {
@@ -106,14 +106,14 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                 unawaited(context.pushScreen('30', params: const {'from': '22'}));
               },
             ),
-            LowBalanceUnavailable() => FrnduSheet(
+            LowBalanceUnavailable() => DilkiSheet(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    FrnduButton(
+                    DilkiButton(
                       label: l.storeRetry,
                       onPressed: () => unawaited(ref.read(lowBalanceControllerProvider.notifier).load()),
                     ),
@@ -128,10 +128,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
                 ),
               ),
             ),
-            LowBalanceLoading() => const FrnduSheet(
+            LowBalanceLoading() => const DilkiSheet(
               child: SizedBox(
                 height: 200,
-                child: Center(child: FrnduSpinner(color: AppColors.blue)),
+                child: Center(child: DilkiSpinner(color: AppColors.blue)),
               ),
             ),
           };
@@ -146,7 +146,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: FrnduToast(message: message, glyph: glyph),
+          content: DilkiToast(message: message, glyph: glyph),
           backgroundColor: Colors.transparent,
           elevation: 0,
           behavior: SnackBarBehavior.floating,
@@ -174,7 +174,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     }
   }
 
-  Future<void> _openSafety() => showFrnduSheet<void>(
+  Future<void> _openSafety() => showDilkiSheet<void>(
     context,
     builder: (sheetContext) => SafetySheet(
       onReport: () {
@@ -188,7 +188,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     ),
   );
 
-  Future<void> _openChat(String name) => showFrnduSheet<void>(
+  Future<void> _openChat(String name) => showDilkiSheet<void>(
     context,
     builder: (sheetContext) => StatefulBuilder(
       builder: (context, setSheet) => InCallChatDrawer(
@@ -234,17 +234,17 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
           child: Semantics(
             label: l.inCallLoading,
             liveRegion: true,
-            child: const FrnduSpinner(color: AppColors.white),
+            child: const DilkiSpinner(color: AppColors.white),
           ),
         ),
       ),
-      InCallFailed() => FrnduBackground(
+      InCallFailed() => DilkiBackground(
         child: CenterState(
           glyph: LucideGlyph.cloudOff,
           title: l.inCallLoadFailedTitle,
           body: l.inCallLoadFailedBody,
           actions: [
-            FrnduButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
+            DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
             LinkRow(label: l.inCallLeave, onTap: _toEnded),
           ],
         ),

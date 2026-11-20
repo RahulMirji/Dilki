@@ -1,18 +1,18 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/shell/side_drawer_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/features/shell/side_drawer_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 
 /// 00 App Shell around a tab-root screen: `AppShell(tab: ShellTab.explore, child: HomeScreen())`.
 ///
@@ -126,20 +126,20 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
 
   Future<void> _onLogOut() async {
     final l = AppLocalizations.of(context);
-    final confirmed = await showFrnduDialog<bool>(
+    final confirmed = await showDilkiDialog<bool>(
       context,
-      builder: (ctx) => FrnduDialog(
+      builder: (ctx) => DilkiDialog(
         title: l.drawerLogOutTitle,
         body: l.drawerLogOutBody,
         actions: [
-          FrnduButton(
+          DilkiButton(
             label: l.drawerLogOut,
-            kind: FrnduButtonKind.destructive,
+            kind: DilkiButtonKind.destructive,
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
-          FrnduButton(
+          DilkiButton(
             label: l.drawerCancel,
-            kind: FrnduButtonKind.ghost,
+            kind: DilkiButtonKind.ghost,
             onPressed: () => Navigator.of(ctx).pop(false),
           ),
         ],

@@ -1,21 +1,21 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/wallet/offer/data/offer_repository.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/gem.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/diamond_pill.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/wallet/offer/data/offer_repository.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/gem.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/diamond_pill.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 // The Explore offer popup (no design frame yet). Laid out after the reference the client sent:
@@ -199,9 +199,9 @@ class _OfferPopupState extends ConsumerState<OfferPopup> {
                       Center(
                         child: SizedBox(
                           width: 220,
-                          child: FrnduButton(
+                          child: DilkiButton(
                             label: l.offerBuyNow,
-                            kind: FrnduButtonKind.coral,
+                            kind: DilkiButtonKind.coral,
                             loading: _buying,
                             onPressed: _buy,
                           ),

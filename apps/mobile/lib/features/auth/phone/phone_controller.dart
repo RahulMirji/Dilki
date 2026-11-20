@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
+import 'package:dilki_mobile/features/auth/phone/sign_in_country.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
-import 'package:frndu_mobile/features/auth/phone/sign_in_country.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 
 /// Why the last send did not go through.

@@ -1,16 +1,16 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/payouts/data/kyc_repository.dart' show KycStatus;
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart' show PayoutMethodType;
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart' show KycStatus;
-import 'package:frndu_mobile/features/payouts/data/payout_models.dart' show PayoutMethodType;
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
 // One KycStatus (51's `GET /host/kyc`, which 34 reads too) and one PayoutMethodType for every
 // payouts screen.
-export 'package:frndu_mobile/features/payouts/data/kyc_repository.dart' show KycStatus;
-export 'package:frndu_mobile/features/payouts/data/payout_models.dart' show PayoutMethodType;
+export 'package:dilki_mobile/features/payouts/data/kyc_repository.dart' show KycStatus;
+export 'package:dilki_mobile/features/payouts/data/payout_models.dart' show PayoutMethodType;
 
 /// Where the payout goes: the method and the account as the server masks it (`••• 1234`).
 class PayoutDestination {

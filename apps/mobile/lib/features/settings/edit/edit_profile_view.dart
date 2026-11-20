@@ -1,29 +1,29 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// What the page body shows.
 enum EditProfileBody { loading, failed, form }
@@ -122,7 +122,7 @@ class EditProfileView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final mq = MediaQuery.of(context);
     final form = this.form;
-    final topBar = FrnduTopBar(
+    final topBar = DilkiTopBar(
       title: l.editProfileTitle,
       leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
     );
@@ -130,7 +130,7 @@ class EditProfileView extends StatelessWidget {
         ? const SizedBox.shrink()
         : ActionArea(
             children: [
-              FrnduButton(
+              DilkiButton(
                 label: l.editProfileSave,
                 loading: form.saving,
                 onPressed: form.canSave && online ? onSave : null,
@@ -141,7 +141,7 @@ class EditProfileView extends StatelessWidget {
       EditProfileBody.loading => Center(
         child: Semantics(
           label: l.settingsLoading,
-          child: const FrnduSpinner(color: AppColors.blue),
+          child: const DilkiSpinner(color: AppColors.blue),
         ),
       ),
       EditProfileBody.failed => Center(
@@ -152,8 +152,8 @@ class EditProfileView extends StatelessWidget {
             title: l.editProfileLoadError,
             actionGap: 20,
             actions: [
-              FrnduButton(label: l.editProfileRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
-              FrnduButton(label: l.editProfileGoBack, kind: FrnduButtonKind.ghost, onPressed: onBack),
+              DilkiButton(label: l.editProfileRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
+              DilkiButton(label: l.editProfileGoBack, kind: DilkiButtonKind.ghost, onPressed: onBack),
             ],
           ),
         ),
@@ -172,7 +172,7 @@ class EditProfileView extends StatelessWidget {
       ),
     };
     final toast = this.toast;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Column(
@@ -189,7 +189,7 @@ class EditProfileView extends StatelessWidget {
               right: 24,
               // `toast(666)`: 24 px above the 56 px button that ends 16 px above the home inset.
               bottom: mq.padding.bottom + ActionArea.bottomGap + 56 + 24,
-              child: FrnduToast(
+              child: DilkiToast(
                 message: switch (toast) {
                   EditProfileToast.dobLocked => l.editProfileDobLocked,
                   EditProfileToast.genderLocked => l.editProfileGenderLocked,
@@ -243,12 +243,12 @@ class _Form extends StatelessWidget {
           counter: l.profileNicknameCount(form.nicknameCount, form.nicknameMax),
         ),
         const SizedBox(height: 4),
-        FrnduTextInput(
+        DilkiTextInput(
           controller: form.nicknameController,
           focusNode: form.nicknameFocus,
           hint: l.profileNicknameHint,
           semanticLabel: l.profileNicknameLabel,
-          look: error == null ? FrnduInputLook.normal : FrnduInputLook.error,
+          look: error == null ? DilkiInputLook.normal : DilkiInputLook.error,
           onChanged: host.onNicknameChanged,
           inputFormatters: [LengthLimitingTextInputFormatter(form.nicknameMax)],
           textInputAction: TextInputAction.done,
@@ -263,7 +263,7 @@ class _Form extends StatelessWidget {
           const SizedBox(height: 16),
         _FieldLabel(label: l.profileStateLabel),
         const SizedBox(height: 4),
-        FrnduPickerField(
+        DilkiPickerField(
           value: form.stateName,
           hint: l.profileStateHint,
           glyph: LucideGlyph.chevronDown,
@@ -297,22 +297,22 @@ class _Form extends StatelessWidget {
         FText(l.editProfileLockedNote, style: AppText.notice),
         const SizedBox(height: 16),
         _FieldLabel(label: l.profileLanguagesLabel),
-        const SizedBox(height: 8 - FrnduChip.touchPadding),
-        FrnduChipWrap(
+        const SizedBox(height: 8 - DilkiChip.touchPadding),
+        DilkiChipWrap(
           children: [
             for (final lang in form.languages)
-              FrnduChip(
+              DilkiChip(
                 label: lang.name,
                 state: form.selectedLanguages.contains(lang.code)
-                    ? FrnduChipState.selected
+                    ? DilkiChipState.selected
                     : atLimit
-                    ? FrnduChipState.disabled
-                    : FrnduChipState.unselected,
+                    ? DilkiChipState.disabled
+                    : DilkiChipState.unselected,
                 onTap: () => host.onLanguage?.call(lang.code),
               ),
           ],
         ),
-        const SizedBox(height: 24 - FrnduChip.touchPadding),
+        const SizedBox(height: 24 - DilkiChip.touchPadding),
       ],
     );
   }
@@ -355,7 +355,7 @@ class _AvatarBlock extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    FrnduAvatar(size: size, image: image, initial: initial, busy: uploading),
+                    DilkiAvatar(size: size, image: image, initial: initial, busy: uploading),
                     // Camera badge: Cream ring r 14 and Blue r 12 at (+62, +62), camera 14 White.
                     Positioned(
                       left: 48,
@@ -501,7 +501,7 @@ class _MutedPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: FrnduPickerField.accessoryHeight,
+      height: DilkiPickerField.accessoryHeight,
       decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(13)),
       child: IntrinsicWidth(
         stepWidth: 1,
@@ -548,7 +548,7 @@ class EditPhotoSheet extends StatelessWidget {
         ),
       ),
     );
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(top: 24, bottom: 24 + MediaQuery.paddingOf(context).bottom),
         child: Column(

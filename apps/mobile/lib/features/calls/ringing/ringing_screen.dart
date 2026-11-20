@@ -1,13 +1,13 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/calls/ringing/ringing_controller.dart';
+import 'package:dilki_mobile/features/calls/ringing/ringing_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/calls/data/calls_repository.dart';
-import 'package:frndu_mobile/features/calls/ringing/ringing_controller.dart';
-import 'package:frndu_mobile/features/calls/ringing/ringing_view.dart';
 import 'package:go_router/go_router.dart';
 
 /// 17 Outbound Ringing. Route params: `mode` (`video` / `voice`) and either `call` (a call that

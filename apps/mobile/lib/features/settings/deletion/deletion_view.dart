@@ -1,26 +1,26 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// What the 42 page body shows.
 enum DeletionBody { loading, failed, form }
@@ -85,20 +85,20 @@ class DeletionView extends StatelessWidget {
         ? const SizedBox.shrink()
         : ActionArea(
             children: [
-              FrnduButton(
+              DilkiButton(
                 label: l.deletionDelete,
-                kind: FrnduButtonKind.destructive,
+                kind: DilkiButtonKind.destructive,
                 loading: form.sendingCode,
                 onPressed: form.canDelete && online ? onDelete : null,
               ),
-              FrnduButton(label: l.deletionKeep, kind: FrnduButtonKind.ghost, onPressed: onBack),
+              DilkiButton(label: l.deletionKeep, kind: DilkiButtonKind.ghost, onPressed: onBack),
             ],
           );
     final Widget content = switch (body) {
       DeletionBody.loading => Center(
         child: Semantics(
           label: l.settingsLoading,
-          child: const FrnduSpinner(color: AppColors.blue),
+          child: const DilkiSpinner(color: AppColors.blue),
         ),
       ),
       DeletionBody.failed => Center(
@@ -109,8 +109,8 @@ class DeletionView extends StatelessWidget {
             title: l.deletionLoadError,
             actionGap: 20,
             actions: [
-              FrnduButton(label: l.deletionRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
-              FrnduButton(label: l.deletionGoBack, kind: FrnduButtonKind.ghost, onPressed: onBack),
+              DilkiButton(label: l.deletionRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
+              DilkiButton(label: l.deletionGoBack, kind: DilkiButtonKind.ghost, onPressed: onBack),
             ],
           ),
         ),
@@ -129,14 +129,14 @@ class DeletionView extends StatelessWidget {
       ),
     };
     final toast = this.toast;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(height: mq.padding.top),
-              FrnduTopBar(
+              DilkiTopBar(
                 title: l.deletionTitle,
                 leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
               ),
@@ -149,7 +149,7 @@ class DeletionView extends StatelessWidget {
               right: 24,
               // 24 px above the two buttons of the action area.
               bottom: mq.padding.bottom + ActionArea.bottomGap + 56 * 2 + ActionArea.gap + 24,
-              child: FrnduToast(message: toast, glyph: LucideGlyph.alertCircle),
+              child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
             ),
         ],
       ),
@@ -212,9 +212,9 @@ class _Form extends StatelessWidget {
                   child: FText(l.deletionUnderstand, style: AppText.body, color: AppColors.navy),
                 ),
                 Positioned(
-                  left: 4 - (FrnduCheckbox.size - 24) / 2,
-                  top: 2 - (FrnduCheckbox.size - 24) / 2,
-                  child: FrnduCheckbox(checked: form.checked, onChanged: onChecked),
+                  left: 4 - (DilkiCheckbox.size - 24) / 2,
+                  top: 2 - (DilkiCheckbox.size - 24) / 2,
+                  child: DilkiCheckbox(checked: form.checked, onChanged: onChecked),
                 ),
               ],
             ),
@@ -383,7 +383,7 @@ class DeletionOtpSheet extends StatelessWidget {
     };
     return SizedBox(
       height: height - 34 + bottom,
-      child: FrnduSheet(
+      child: DilkiSheet(
         child: Stack(
           children: [
             Padding(
@@ -411,9 +411,9 @@ class DeletionOtpSheet extends StatelessWidget {
                   const Spacer(),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: controller,
-                    builder: (context, value, _) => FrnduButton(
+                    builder: (context, value, _) => DilkiButton(
                       label: l.deletionOtpButton,
-                      kind: FrnduButtonKind.destructive,
+                      kind: DilkiButtonKind.destructive,
                       loading: deleting,
                       onPressed: value.text.length == length && fieldState != OtpFieldState.disabled ? onConfirm : null,
                     ),
@@ -460,7 +460,7 @@ class DeletionDoneView extends StatelessWidget {
       background: AppColors.cardBorder,
       title: l.deletionDoneTitle,
       body: l.deletionDoneBody(deleteAt),
-      actions: [FrnduButton(label: l.deletionOk, loading: busy, onPressed: onOk)],
+      actions: [DilkiButton(label: l.deletionOk, loading: busy, onPressed: onOk)],
     );
   }
 }

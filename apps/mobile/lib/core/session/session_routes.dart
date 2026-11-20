@@ -1,5 +1,5 @@
-import 'package:frndu_mobile/core/routing/routes.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 
 /// The screen a signed-in account belongs on: account gates first, then the open onboarding
 /// step, then home by role (`architecture.md` §5.3).

@@ -1,11 +1,11 @@
 import 'dart:convert';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Host operations: 24 Host Dashboard and 25 Host Call History (UI Phase 3).
@@ -310,7 +310,7 @@ class HostCallsCache {
 
   static String _key(String scope, HostCallsQuery q) {
     final parts = q.firstPage().toQuery().entries.map((e) => '${e.key}=${e.value}').join('&');
-    return 'frndu.hostcalls.$scope.$parts';
+    return 'dilki.hostcalls.$scope.$parts';
   }
 
   Future<Object?> read(String scope, HostCallsQuery q) async {

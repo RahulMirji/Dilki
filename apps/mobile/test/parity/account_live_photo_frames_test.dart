@@ -3,17 +3,17 @@ library;
 
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/account/restore/account_restore_view.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_deletion.dart';
+import 'package:dilki_mobile/features/account/underage/underage_blocked_view.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_controller.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/account/restore/account_restore_view.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
-import 'package:frndu_mobile/features/account/underage/underage_blocked_view.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_controller.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 
 import '../support/frame_harness.dart';
 
@@ -219,7 +219,7 @@ void main() {
       (t) => live(
         t,
         '06A_Live-Photo_Permission-Denied',
-        // The dialog route over the camera step: scrim, then the dialog (as showFrnduDialog draws it).
+        // The dialog route over the camera step: scrim, then the dialog (as showDilkiDialog draws it).
         Stack(
           fit: StackFit.expand,
           children: [

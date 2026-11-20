@@ -1,5 +1,5 @@
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 
 /// A tab root of the app shell and the design screen it opens.
 enum ShellTab {

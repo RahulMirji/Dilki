@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/startup/startup.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/startup/startup.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// When the Soft-Update-Sheet was last offered, and for which recommended version.
@@ -42,7 +42,7 @@ class SoftUpdateReminder {
 
   final Future<SharedPreferences> Function() _prefs;
 
-  static const _key = 'frndu.soft_update.last_offer';
+  static const _key = 'dilki.soft_update.last_offer';
 
   Future<SoftUpdateOffer?> lastOffer() async {
     final saved = (await _prefs()).getString(_key);
@@ -94,7 +94,7 @@ Future<void> offerSoftUpdate(BuildContext context, StartupDecision decision) asy
   await reminder.remember(SoftUpdateOffer(version: policy.recommendedVersion, at: now));
   if (!navigator.mounted) return;
   unawaited(
-    showFrnduSheet<void>(
+    showDilkiSheet<void>(
       navigator.context,
       builder: (sheet) => SoftUpdateSheetView(
         onUpdate: () {
@@ -118,7 +118,7 @@ class SoftUpdateSheetView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.paddingOf(context).bottom),
         child: Column(
@@ -129,9 +129,9 @@ class SoftUpdateSheetView extends StatelessWidget {
             const SizedBox(height: 8),
             FText(l.systemSoftUpdateBody, style: AppText.body),
             const SizedBox(height: 58),
-            FrnduButton(label: l.systemSoftUpdateUpdate, onPressed: onUpdate),
+            DilkiButton(label: l.systemSoftUpdateUpdate, onPressed: onUpdate),
             const SizedBox(height: 12),
-            FrnduButton(label: l.systemSoftUpdateNotNow, onPressed: onNotNow, kind: FrnduButtonKind.ghost),
+            DilkiButton(label: l.systemSoftUpdateNotNow, onPressed: onNotNow, kind: DilkiButtonKind.ghost),
           ],
         ),
       ),

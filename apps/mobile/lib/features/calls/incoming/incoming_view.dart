@@ -1,20 +1,20 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/calls/incoming/incoming_countdown.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_video_scene.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/features/calls/incoming/incoming_countdown.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_button.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_video_scene.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 18 Incoming Call, drawn from its inputs (`incoming()` in `_gen/screens_f.py`).
 ///
@@ -122,7 +122,7 @@ class IncomingView extends StatelessWidget {
           right: 0,
           top: 578 + by,
           child: Center(
-            child: FrnduPill(
+            child: DilkiPill(
               label: badge,
               background: AppColors.white,
               foreground: AppColors.coral,
@@ -157,7 +157,7 @@ class IncomingView extends StatelessWidget {
           right: 0,
           bottom: 0,
           child: ActionArea(
-            children: [FrnduButton(label: l.incomingBackToDashboard, onPressed: onBackToDashboard)],
+            children: [DilkiButton(label: l.incomingBackToDashboard, onPressed: onBackToDashboard)],
           ),
         ),
       ]);
@@ -217,7 +217,7 @@ class IncomingView extends StatelessWidget {
           left: 24,
           right: 24,
           top: 640 + by,
-          child: FrnduToast(message: l.incomingActionFailed, glyph: LucideGlyph.alertCircle),
+          child: DilkiToast(message: l.incomingActionFailed, glyph: LucideGlyph.alertCircle),
         ),
     ]);
     return Stack(children: children);

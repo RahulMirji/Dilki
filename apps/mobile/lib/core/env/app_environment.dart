@@ -6,8 +6,8 @@ class AppEnvironment {
   const AppEnvironment({required this.flavor, required this.apiBaseUrl});
 
   static const fromDefines = AppEnvironment(
-    flavor: String.fromEnvironment('FRNDU_FLAVOR'),
-    apiBaseUrl: String.fromEnvironment('FRNDU_API_BASE_URL'),
+    flavor: String.fromEnvironment('DILKI_FLAVOR'),
+    apiBaseUrl: String.fromEnvironment('DILKI_API_BASE_URL'),
   );
 
   final String flavor;

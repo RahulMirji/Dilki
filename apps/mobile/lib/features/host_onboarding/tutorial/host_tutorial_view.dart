@@ -1,22 +1,22 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_terms_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_onboarding/data/host_terms_repository.dart';
-import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/checkbox.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 11A Host Tutorial & Terms, drawn from one [TutorialState] (`s11a_body()` in
 /// `_gen/screens_c.py`). No back: it is the first-time gate after 11 Approved.
@@ -55,7 +55,7 @@ class HostTutorialView extends StatelessWidget {
       24 + 56 + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom;
 
   /// Bottom of the top bar (status bar 47 + bar 56 in the frames).
-  static double contentTop(BuildContext context) => MediaQuery.paddingOf(context).top + FrnduTopBar.height;
+  static double contentTop(BuildContext context) => MediaQuery.paddingOf(context).top + DilkiTopBar.height;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +92,7 @@ class HostTutorialView extends StatelessWidget {
     };
     final mq = MediaQuery.of(context);
     final top = contentTop(context);
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -100,7 +100,7 @@ class HostTutorialView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(height: mq.padding.top),
-              FrnduTopBar(title: l.tutorialTitle),
+              DilkiTopBar(title: l.tutorialTitle),
               Expanded(child: body),
             ],
           ),
@@ -110,7 +110,7 @@ class HostTutorialView extends StatelessWidget {
             bottom: 0,
             child: ActionArea(
               children: [
-                FrnduButton(
+                DilkiButton(
                   label: l.tutorialProceed,
                   onPressed: online && (ready?.canAccept ?? false) ? onAccept : null,
                   loading: ready?.saving ?? false,
@@ -377,7 +377,7 @@ class _AcceptRowState extends State<_AcceptRow> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FrnduCheckbox(
+        DilkiCheckbox(
           checked: s.checked,
           onChanged: onChanged,
           locked: locked,
@@ -449,7 +449,7 @@ class _FailedContent extends StatelessWidget {
         const SizedBox(height: 16),
         SizedBox(
           width: 160,
-          child: FrnduButton(label: l.tutorialTryAgain, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+          child: DilkiButton(label: l.tutorialTryAgain, kind: DilkiButtonKind.secondary, onPressed: onRetry),
         ),
       ],
     ),

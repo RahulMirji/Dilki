@@ -3,41 +3,41 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/chat_socket.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
+import 'package:dilki_mobile/features/host_ops/leaderboard/data/leaderboard_repository.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/onboarding/role/data/role_api.dart';
+import 'package:dilki_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/kyc_repository.dart' as kyc51;
+import 'package:dilki_mobile/features/payouts/data/payout_method_repository.dart';
+import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
+import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
+import 'package:dilki_mobile/features/safety/data/safety_repository.dart';
+import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
+import 'package:dilki_mobile/features/settings/about/data/app_info_repository.dart';
+import 'package:dilki_mobile/features/settings/data/deletion_repository.dart';
+import 'package:dilki_mobile/features/settings/data/my_profile.dart';
+import 'package:dilki_mobile/features/settings/help/data/help_repository.dart';
+import 'package:dilki_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/wallet/offer/data/offer_repository.dart';
+import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/chat_socket.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart';
-import 'package:frndu_mobile/features/chat/data/chat_repository.dart';
-import 'package:frndu_mobile/features/home/data/feed_repository.dart';
-import 'package:frndu_mobile/features/host_onboarding/data/host_status_repository.dart';
-import 'package:frndu_mobile/features/host_ops/leaderboard/data/leaderboard_repository.dart';
-import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
-import 'package:frndu_mobile/features/hosts/data/hosts_repository.dart';
-import 'package:frndu_mobile/features/match/data/match_repository.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_api.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
-import 'package:frndu_mobile/features/onboarding/role/data/role_api.dart';
-import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
-import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart' as kyc51;
-import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
-import 'package:frndu_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
-import 'package:frndu_mobile/features/payouts/reauth/data/step_up_repository.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
-import 'package:frndu_mobile/features/safety/data/blocks_repository.dart';
-import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
-import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
-import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
-import 'package:frndu_mobile/features/settings/data/deletion_repository.dart';
-import 'package:frndu_mobile/features/settings/data/my_profile.dart';
-import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
-import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/features/wallet/offer/data/offer_repository.dart';
-import 'package:frndu_mobile/shared/data/uploads_api.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,7 +48,7 @@ class _FakePrefs extends Mock implements SharedPreferencesAsync {}
 /// Unit tests fake each repository's HTTP answer; this checks the app's parsers and the mock's
 /// answers agree, so no screen fails on the mock because the two drifted apart.
 void main() {
-  final node = Platform.environment['FRNDU_NODE'] ?? 'node';
+  final node = Platform.environment['DILKI_NODE'] ?? 'node';
   final hasNode = () {
     try {
       return Process.runSync(node, ['--version']).exitCode == 0;
@@ -57,7 +57,7 @@ void main() {
     }
   }();
   if (!hasNode) {
-    test('mock contract', () {}, skip: 'needs Node 22: put node on the PATH or set FRNDU_NODE');
+    test('mock contract', () {}, skip: 'needs Node 22: put node on the PATH or set DILKI_NODE');
     return;
   }
 
@@ -67,7 +67,7 @@ void main() {
   late String mockRoot;
 
   setUpAll(() async {
-    final state = File('${Directory.systemTemp.createTempSync('frndu_mock').path}/scenario.json');
+    final state = File('${Directory.systemTemp.createTempSync('dilki_mock').path}/scenario.json');
     server = await Process.start(
       node,
       ['tool/mock_api/server.mjs'],

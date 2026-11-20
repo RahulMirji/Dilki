@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
 
 /// What the list of 25 shows. Exclusive cases, drawn by `HistoryView`.
 sealed class HistoryBody {

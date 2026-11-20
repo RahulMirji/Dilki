@@ -3,14 +3,14 @@ library;
 
 import 'dart:io';
 
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/shell/side_drawer_view.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/features/shell/side_drawer_view.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
 
 import '../support/frame_harness.dart';
 
@@ -42,7 +42,7 @@ const _host = ShellSummary(
 
 void _noop() {}
 
-const _behind = FrnduBackground(child: SizedBox.expand());
+const _behind = DilkiBackground(child: SizedBox.expand());
 
 /// Content of the tab root around the floating bar (another screen's), masked: above it, at
 /// its sides, below it and in the corners its rounded ends leave open. The bar is an island

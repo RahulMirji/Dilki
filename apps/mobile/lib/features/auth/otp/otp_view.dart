@@ -1,21 +1,21 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:frndu_mobile/shared/widgets/layout/onboarding_form.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 sealed class ResendUi {
   const ResendUi();
@@ -102,11 +102,11 @@ class OtpView extends StatelessWidget {
 
     return OnboardingForm(
       scrollController: scrollController,
-      topBar: FrnduTopBar(
+      topBar: DilkiTopBar(
         leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
         center: StepProgress(step: 2, total: 7, semanticLabel: l.stepOf(2, 7)),
       ),
-      action: FrnduButton(
+      action: DilkiButton(
         label: l.verify,
         onPressed: button == ButtonUi.disabled ? null : onVerify,
         loading: button == ButtonUi.loading,
@@ -118,7 +118,7 @@ class OtpView extends StatelessWidget {
               left: 24,
               right: 24,
               top: actionTop - 24 - 48,
-              child: FrnduToast(message: toast!),
+              child: DilkiToast(message: toast!),
             ),
       children: [
         if (offline) ...[
@@ -188,7 +188,7 @@ class OtpView extends StatelessWidget {
           children: [
             const Padding(
               padding: EdgeInsets.only(top: 21 - 8.2),
-              child: FrnduSpinner(color: AppColors.blue, radius: 7),
+              child: DilkiSpinner(color: AppColors.blue, radius: 7),
             ),
             const SizedBox(width: 16 - 8.2),
             BaselineBox(

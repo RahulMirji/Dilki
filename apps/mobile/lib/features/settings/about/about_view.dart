@@ -1,25 +1,25 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/settings/about/about_controller.dart';
+import 'package:dilki_mobile/features/settings/about/data/app_info_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/settings/about/about_controller.dart';
-import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 63 About & App Info (`s63()` in the design generator): the logo, the version and the update
 /// check, the Legal and More cards, and the Company card. Everything except the version comes
@@ -47,7 +47,7 @@ class AboutView extends StatelessWidget {
   final String version;
   final String? buildNumber;
 
-  /// False hides Rate Frndu (no store link in the config).
+  /// False hides Rate Dilki (no store link in the config).
   final bool canRate;
   final String? toast;
   final VoidCallback onBack;
@@ -67,7 +67,7 @@ class AboutView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final insets = MediaQuery.paddingOf(context);
     final toast = this.toast;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -96,7 +96,7 @@ class AboutView extends StatelessWidget {
             left: 0,
             right: 0,
             top: insets.top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               title: l.aboutTitle,
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
             ),
@@ -106,7 +106,7 @@ class AboutView extends StatelessWidget {
               left: 24,
               right: 24,
               bottom: insets.bottom + 24,
-              child: FrnduToast(message: toast),
+              child: DilkiToast(message: toast),
             ),
         ],
       ),
@@ -126,13 +126,13 @@ class AboutView extends StatelessWidget {
           height: 36,
           decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(18)),
           alignment: Alignment.center,
-          child: const FrnduSpinner(color: AppColors.blue, radius: 8),
+          child: const DilkiSpinner(color: AppColors.blue, radius: 8),
         ),
       ),
       UpdateAvailable(:final version) => Tap(
         label: l.aboutUpdateAvailable(version),
         onTap: onUpdate,
-        child: FrnduPill(
+        child: DilkiPill(
           label: l.aboutUpdateAvailable(version),
           background: AppColors.coralTint,
           foreground: AppColors.coral,
@@ -142,7 +142,7 @@ class AboutView extends StatelessWidget {
       ),
       UpdateLatest() => Semantics(
         liveRegion: true,
-        child: FrnduPill(
+        child: DilkiPill(
           label: l.aboutLatest,
           background: AppColors.blueTint,
           foreground: AppColors.success,
@@ -196,7 +196,7 @@ class AboutView extends StatelessWidget {
   };
 }
 
-/// The logo (96 wide, no sparks) centered on y 175, "Frndu" on the baseline 250, the version on
+/// The logo (96 wide, no sparks) centered on y 175, "Dilki" on the baseline 250, the version on
 /// 274, and the update control at 296 (all frame y, so 103 less inside the scroll view).
 class _Header extends StatelessWidget {
   const _Header({required this.version, required this.buildNumber, required this.update});
@@ -430,7 +430,7 @@ class _Failed extends StatelessWidget {
             Center(
               child: SizedBox(
                 width: 196,
-                child: FrnduButton(label: l.aboutRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+                child: DilkiButton(label: l.aboutRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
               ),
             ),
           ],

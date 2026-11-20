@@ -1,7 +1,7 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:flutter/widgets.dart';
 
 /// The banner under the top bar of 04 and 05 (`top_msg()` in the design generator).
 enum TopNotice { error, offline }

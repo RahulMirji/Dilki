@@ -3,12 +3,12 @@ library;
 
 import 'dart:io';
 
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/features/home/home_view.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/home/data/feed_repository.dart';
-import 'package:frndu_mobile/features/home/home_view.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
 
 import '../support/frame_harness.dart';
 

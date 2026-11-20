@@ -1,15 +1,15 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 38 Moderation Overlay (`moderation()` in `_gen/screens_f.py`), driven by a
 /// `moderation.warning` event's [level].
@@ -17,7 +17,7 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 /// [ModerationLevel.warning] and [ModerationLevel.ownCameraFlagged] are a frosted card centered
 /// over the call (19 draws the blurred video, header and controls behind it); "I understand"
 /// calls [onUnderstand] and the call carries on with the video blurred.
-/// [ModerationLevel.terminated] is a full screen on the Frndu background; OK calls [onOk]
+/// [ModerationLevel.terminated] is a full screen on the Dilki background; OK calls [onOk]
 /// (the call summary, 23).
 class ModerationOverlay extends StatelessWidget {
   const ModerationOverlay({super.key, required this.level, required this.onUnderstand, required this.onOk});
@@ -57,7 +57,7 @@ class ModerationOverlay extends StatelessWidget {
                   const SizedBox(height: 8),
                   FText(body, style: AppText.body, align: TextAlign.center),
                   const SizedBox(height: 24),
-                  FrnduButton(label: l.moderationUnderstand, onPressed: onUnderstand),
+                  DilkiButton(label: l.moderationUnderstand, onPressed: onUnderstand),
                 ],
               ),
             ),
@@ -77,7 +77,7 @@ class _Terminated extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduBackground(
+    return DilkiBackground(
       child: LayoutBuilder(
         builder: (context, c) {
           final shift = (c.maxHeight - 844) / 2;
@@ -117,7 +117,7 @@ class _Terminated extends StatelessWidget {
                 right: 0,
                 bottom: 0,
                 child: ActionArea(
-                  children: [FrnduButton(label: l.moderationOk, onPressed: onOk)],
+                  children: [DilkiButton(label: l.moderationOk, onPressed: onOk)],
                 ),
               ),
             ],

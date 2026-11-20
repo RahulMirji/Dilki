@@ -1,14 +1,14 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dilki_mobile/core/config/config_repository.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/env/app_environment.dart';
+import 'package:dilki_mobile/core/network/api_client.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/config/config_repository.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/env/app_environment.dart';
-import 'package:frndu_mobile/core/network/api_client.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/storage/secure_store.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Overridden in `main.dart` (and in tests).
@@ -50,7 +50,7 @@ final savedLocaleCodeProvider = Provider<String?>((ref) => null);
 /// the template language of the ARB files.
 class LocaleController extends Notifier<Locale> {
   /// The shared_preferences key of the saved choice.
-  static const prefsKey = 'frndu.locale';
+  static const prefsKey = 'dilki.locale';
 
   /// Reads the saved choice for [savedLocaleCodeProvider]. A storage error counts as "nothing
   /// saved": the app then follows the device language.

@@ -1,4 +1,4 @@
 {
-  "FRNDU_FLAVOR": "dev",
-  "FRNDU_API_BASE_URL": "http://10.0.2.2:8080/v1"
+  "DILKI_FLAVOR": "dev",
+  "DILKI_API_BASE_URL": "http://10.0.2.2:8080/v1"
 }

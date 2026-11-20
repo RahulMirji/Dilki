@@ -1,21 +1,21 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/payment_result_controller.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/payment_result_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/payment_result_controller.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/payment_result_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
 import 'package:go_router/go_router.dart';
 
 class PaymentResultScreen extends ConsumerWidget {
@@ -45,22 +45,22 @@ class PaymentResultScreen extends ConsumerWidget {
     }
 
     final Widget body = switch (state) {
-      PaymentResultInitial() => FrnduBackground(
+      PaymentResultInitial() => DilkiBackground(
         child: Center(
           child: Semantics(
             label: AppLocalizations.of(context).paymentLoading,
             liveRegion: true,
-            child: const FrnduSpinner(color: AppColors.blue),
+            child: const DilkiSpinner(color: AppColors.blue),
           ),
         ),
       ),
-      PaymentResultError() => FrnduBackground(
+      PaymentResultError() => DilkiBackground(
         child: CenterState(
           glyph: LucideGlyph.cloudOff,
           title: AppLocalizations.of(context).paymentLoadErrorTitle,
           body: AppLocalizations.of(context).paymentLoadErrorBody,
           actions: [
-            FrnduButton(
+            DilkiButton(
               label: AppLocalizations.of(context).paymentTryAgain,
               onPressed: () => ref.read(paymentResultControllerProvider(orderId).notifier).retry(),
             ),

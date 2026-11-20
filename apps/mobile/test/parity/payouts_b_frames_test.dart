@@ -1,15 +1,15 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_controller.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_view.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_sheet.dart';
+import 'package:dilki_mobile/features/payouts/reauth/step_up_sheet.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/withdraw_controller.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/withdraw_view.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_controller.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_view.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_sheet.dart';
-import 'package:frndu_mobile/features/payouts/reauth/step_up_sheet.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/withdraw_controller.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/withdraw_view.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
 import '../support/frame_harness.dart';
 
@@ -160,7 +160,7 @@ Withdrawal _wd(
 final _rows = [
   _wd('WD-30215', 10000, '2026-10-09', WithdrawalStatus.pending, 6900),
   _wd('WD-30102', 8000, '2026-10-01', WithdrawalStatus.processing, 5500),
-  _wd('WD-29870', 12500, '2026-09-15', WithdrawalStatus.completed, 8650, receipt: 'https://frndu.app/r/WD-29870.pdf'),
+  _wd('WD-29870', 12500, '2026-09-15', WithdrawalStatus.completed, 8650, receipt: 'https://dilki.in/r/WD-29870.pdf'),
   _wd('WD-29711', 6000, '2026-09-02', WithdrawalStatus.failed, 4100, reason: 'The bank rejected this payout.'),
 ];
 

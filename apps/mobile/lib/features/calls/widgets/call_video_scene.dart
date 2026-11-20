@@ -1,9 +1,9 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
+import 'package:flutter/widgets.dart';
 
 /// `video_scene()` of the design generator (`_gen/lib2.py`): the other person full-bleed
 /// (a photo now, the remote video track later via [video]), the Navy shades at the top

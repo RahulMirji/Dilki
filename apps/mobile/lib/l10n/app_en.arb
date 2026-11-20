@@ -8,7 +8,7 @@
   "@languageEnglishName": {
     "description": "This language's name in English. Shown under the native name when the two differ (01.1)."
   },
-  "brandName": "Frndu",
+  "brandName": "Dilki",
   "@brandName": {
     "description": "The wordmark under the logo (01)."
   },
@@ -178,7 +178,7 @@
   "@genderGoBack": {
     "description": "04 Gender confirm dialog second button: closes the dialog."
   },
-  "roleTitle": "How would you like to use Frndu?",
+  "roleTitle": "How would you like to use Dilki?",
   "@roleTitle": {
     "description": "05 Role Select heading."
   },
@@ -448,7 +448,7 @@
   "@underageTitle": {
     "description": "06.1 heading"
   },
-  "underageBody": "Frndu is for adults only. If you think this is a mistake, contact support and we'll look into it.",
+  "underageBody": "Dilki is for adults only. If you think this is a mistake, contact support and we'll look into it.",
   "@underageBody": {
     "description": "06.1 text under the heading"
   },
@@ -543,7 +543,7 @@
   "@restrictedSuspendedHostInfo": {
     "description": "56 what a suspension means for a host."
   },
-  "restrictedBannedInfo": "You can no longer use Frndu. Contact support if you think this is a mistake.",
+  "restrictedBannedInfo": "You can no longer use Dilki. Contact support if you think this is a mistake.",
   "@restrictedBannedInfo": {
     "description": "56 what a permanent ban means."
   },
@@ -669,7 +669,7 @@
   "@underageHeading": {
     "description": "06.1 heading. Hindi keeps the line breaks drawn in the 06.1 Hindi frame (draft translation)"
   },
-  "underageMessage": "Frndu is for adults only. If you think this is a mistake, contact support and we'll look into it.",
+  "underageMessage": "Dilki is for adults only. If you think this is a mistake, contact support and we'll look into it.",
   "@underageMessage": {
     "description": "06.1 text under the heading. Hindi keeps the line breaks drawn in the 06.1 Hindi frame (draft translation)"
   },
@@ -739,7 +739,7 @@
   "@systemForceUpdateTitle": {
     "description": "64 Force-Update: heading"
   },
-  "systemForceUpdateBody": "This version of Frndu is no longer supported. Update to keep using the app.",
+  "systemForceUpdateBody": "This version of Dilki is no longer supported. Update to keep using the app.",
   "@systemForceUpdateBody": {
     "description": "64 Force-Update: text under the heading"
   },
@@ -747,7 +747,7 @@
   "@systemUpdateNow": {
     "description": "64 Force-Update: primary button, opens the store listing"
   },
-  "systemRegionTitle": "Frndu isn't available in your country",
+  "systemRegionTitle": "Dilki isn't available in your country",
   "@systemRegionTitle": {
     "description": "64 Region-Unavailable: heading"
   },
@@ -791,7 +791,7 @@
   "@legalUpdatedTitle": {
     "description": "68 Blocking: top bar title"
   },
-  "legalUpdatedBanner": "We've updated our Terms. Please read and accept to keep using Frndu.",
+  "legalUpdatedBanner": "We've updated our Terms. Please read and accept to keep using Dilki.",
   "@legalUpdatedBanner": {
     "description": "68 Blocking: banner above the document"
   },
@@ -1178,7 +1178,7 @@
   "@drawerHelp": {
     "description": "00.1 drawer row (opens 65)."
   },
-  "drawerAbout": "About Frndu",
+  "drawerAbout": "About Dilki",
   "@drawerAbout": {
     "description": "00.1 drawer row (opens 63)."
   },
@@ -1202,7 +1202,7 @@
   "@drawerLogOut": {
     "description": "00.1 drawer: pinned Log Out row."
   },
-  "drawerVersion": "Frndu v{version}",
+  "drawerVersion": "Dilki v{version}",
   "@drawerVersion": {
     "description": "00.1 drawer: app version footer.",
     "placeholders": {
@@ -1211,7 +1211,7 @@
       }
     }
   },
-  "drawerLogOutTitle": "Log out of Frndu?",
+  "drawerLogOutTitle": "Log out of Dilki?",
   "@drawerLogOutTitle": {
     "description": "00.1 drawer: Log Out confirm dialog title."
   },
@@ -2012,7 +2012,7 @@
   "@resultVerified": {
     "description": "11 Approved heading"
   },
-  "resultWelcome": "Welcome to Frndu hosting.",
+  "resultWelcome": "Welcome to Dilki hosting.",
   "@resultWelcome": {
     "description": "11 Approved body"
   },
@@ -2249,11 +2249,11 @@
   },
   "incomingVideoCall": "Incoming Video Call…",
   "@incomingVideoCall": {
-    "description": "18 Incoming Call: line under the Frndu mark for a video call."
+    "description": "18 Incoming Call: line under the Dilki mark for a video call."
   },
   "incomingVoiceCall": "Incoming Voice Call…",
   "@incomingVoiceCall": {
-    "description": "18 Incoming Call: line under the Frndu mark for a voice call."
+    "description": "18 Incoming Call: line under the Dilki mark for a voice call."
   },
   "incomingRecharged": "Recharged {amount}+",
   "@incomingRecharged": {
@@ -3784,7 +3784,7 @@
   "@inCallBluetooth": {
     "description": "20: audio route pill"
   },
-  "inCallBrand": "Frndu",
+  "inCallBrand": "Dilki",
   "@inCallBrand": {
     "description": "20: brand next to the logo"
   },
@@ -4034,11 +4034,11 @@
   "@safetyTipMoneyTitle": {
     "description": "59: tip title"
   },
-  "safetyTipMoneyBody": "Frndu staff and hosts will never ask you for money or gift cards.",
+  "safetyTipMoneyBody": "Dilki staff and hosts will never ask you for money or gift cards.",
   "@safetyTipMoneyBody": {
     "description": "59: tip body"
   },
-  "safetyTipStayTitle": "Stay on Frndu",
+  "safetyTipStayTitle": "Stay on Dilki",
   "@safetyTipStayTitle": {
     "description": "59: tip title"
   },
@@ -4122,7 +4122,7 @@
       }
     }
   },
-  "safetyAdultsOnly": "Frndu is for adults 18+ only.",
+  "safetyAdultsOnly": "Dilki is for adults 18+ only.",
   "@safetyAdultsOnly": {
     "description": "59: note under the helplines (the API may add its own disclaimer after it)"
   },
@@ -4174,8 +4174,8 @@
       }
     }
   },
-  "safetyReportToFrndu": "Report to Frndu",
-  "@safetyReportToFrndu": {
+  "safetyReportToDilki": "Report to Dilki",
+  "@safetyReportToDilki": {
     "description": "59 Emergency-Dialog: button that opens the support page"
   },
   "safetyCancel": "Cancel",
@@ -4186,7 +4186,7 @@
   "@safetyEmergencyLabelPlain": {
     "description": "59 Safety Center: the emergency section label while the account country's helplines are loading or failed to load."
   },
-  "safetyAdultsOnlyWithNote": "Frndu is for adults 18+ only. {note}",
+  "safetyAdultsOnlyWithNote": "Dilki is for adults 18+ only. {note}",
   "@safetyAdultsOnlyWithNote": {
     "description": "59 Safety Center: the line under the helplines with the server's disclaimer.",
     "placeholders": {
@@ -4200,7 +4200,7 @@
   "@notifPrefsTitle": {
     "description": "60 Notification Preferences: top bar title."
   },
-  "notifPrefsOsOff": "Notifications are off for Frndu on this phone.",
+  "notifPrefsOsOff": "Notifications are off for Dilki on this phone.",
   "@notifPrefsOsOff": {
     "description": "60 Notification Preferences: banner when the OS notification permission is off."
   },
@@ -4372,11 +4372,11 @@
   "@notifPrefsRetry": {
     "description": "60 Notification Preferences: error state button."
   },
-  "aboutTitle": "About Frndu",
+  "aboutTitle": "About Dilki",
   "@aboutTitle": {
     "description": "63 About & App Info: top bar title."
   },
-  "aboutAppName": "Frndu",
+  "aboutAppName": "Dilki",
   "@aboutAppName": {
     "description": "63 About & App Info: the app name under the logo (the brand, not translated)."
   },
@@ -4442,7 +4442,7 @@
   "@aboutLicences": {
     "description": "63 About & App Info: row opening the open-source licences page."
   },
-  "aboutRate": "Rate Frndu",
+  "aboutRate": "Rate Dilki",
   "@aboutRate": {
     "description": "63 About & App Info: row opening the store listing."
   },
@@ -4622,7 +4622,7 @@
   },
   "hostWalletCommission": "Commission",
   "@hostWalletCommission": {
-    "description": "32: row label, Frndu's share"
+    "description": "32: row label, Dilki's share"
   },
   "hostWalletPercent": "{percent}%",
   "@hostWalletPercent": {
@@ -4742,7 +4742,7 @@
   "@hostWalletSheetTitle": {
     "description": "32: commission sheet title"
   },
-  "hostWalletSheetBody": "You keep {keep}% of what callers spend. Frndu keeps {fee}% to run the app, payments and safety.",
+  "hostWalletSheetBody": "You keep {keep}% of what callers spend. Dilki keeps {fee}% to run the app, payments and safety.",
   "@hostWalletSheetBody": {
     "description": "32: commission sheet body",
     "placeholders": {
@@ -5404,7 +5404,7 @@
   "@reauthLocked": {
     "description": "34.1: too many wrong codes."
   },
-  "reauthNetwork": "Couldn't reach Frndu. Check your connection and try again.",
+  "reauthNetwork": "Couldn't reach Dilki. Check your connection and try again.",
   "@reauthNetwork": {
     "description": "34.1: no connection while sending or checking a code."
   },
@@ -5927,7 +5927,7 @@
   "@settingsSafety": {
     "description": "40 menu row to 59"
   },
-  "settingsAbout": "About Frndu",
+  "settingsAbout": "About Dilki",
   "@settingsAbout": {
     "description": "40 menu row to 63"
   },
@@ -5947,7 +5947,7 @@
   "@settingsDelete": {
     "description": "40 menu row to 42 Account Deletion"
   },
-  "settingsVersion": "Frndu v{version}",
+  "settingsVersion": "Dilki v{version}",
   "@settingsVersion": {
     "description": "40 footer: the app version",
     "placeholders": {
@@ -5956,7 +5956,7 @@
       }
     }
   },
-  "settingsLogOutTitle": "Log out of Frndu?",
+  "settingsLogOutTitle": "Log out of Dilki?",
   "@settingsLogOutTitle": {
     "description": "40 log-out dialog title"
   },

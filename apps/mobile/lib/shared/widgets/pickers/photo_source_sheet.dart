@@ -1,11 +1,11 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/icon_box.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/icon_box.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 enum PhotoSourceChoice { camera, gallery, remove }
 
@@ -17,7 +17,7 @@ Future<PhotoSourceChoice?> showPhotoSourceSheet(
   required String galleryLabel,
   required String removeLabel,
 }) {
-  return showFrnduSheet<PhotoSourceChoice>(
+  return showDilkiSheet<PhotoSourceChoice>(
     context,
     builder: (context) => PhotoSourceSheet(
       title: title,
@@ -60,7 +60,7 @@ class PhotoSourceSheet extends StatelessWidget {
     ];
     return SizedBox(
       height: 70 + rows.length * rowHeight + 24 + bottom,
-      child: FrnduSheet(
+      child: DilkiSheet(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

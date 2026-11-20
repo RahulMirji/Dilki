@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/account/strike/data/strike_api.dart';
+import 'package:dilki_mobile/features/account/strike/data/strike_models.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/account/strike/data/strike_api.dart';
-import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 
 /// What 57 shows.
 sealed class StrikeNoticeState {
