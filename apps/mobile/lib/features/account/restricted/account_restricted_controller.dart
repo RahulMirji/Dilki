@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/account/restricted/data/restriction.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/account/restricted/data/restriction.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
 
 /// What 56 shows. [busy] is true while the session is read again.
 sealed class RestrictedState {

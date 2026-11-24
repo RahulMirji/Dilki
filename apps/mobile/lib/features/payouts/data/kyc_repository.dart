@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
+import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
-import 'package:frndu_mobile/shared/data/uploads_api.dart';
 
 T _parse<T extends Enum>(List<T> values, String Function(T) wire, String value, String what) =>
     values.firstWhere((v) => wire(v) == value, orElse: () => throw ContractFailure('unknown $what "$value"'));

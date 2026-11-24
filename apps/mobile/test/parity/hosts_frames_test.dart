@@ -3,16 +3,16 @@ library;
 
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
+import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
+import 'package:dilki_mobile/features/hosts/profile/host_profile_view.dart';
+import 'package:dilki_mobile/features/hosts/search/filter_search_controller.dart';
+import 'package:dilki_mobile/features/hosts/search/filter_search_view.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
-import 'package:frndu_mobile/features/hosts/profile/host_profile_controller.dart';
-import 'package:frndu_mobile/features/hosts/profile/host_profile_view.dart';
-import 'package:frndu_mobile/features/hosts/search/filter_search_controller.dart';
-import 'package:frndu_mobile/features/hosts/search/filter_search_view.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 import '../fixtures/hosts/hosts_fixtures.dart';
 import '../support/frame_harness.dart';
@@ -47,7 +47,7 @@ Future<void> _search(
   await pumpFrame(
     t,
     _scaffold(
-      FrnduBackground(
+      DilkiBackground(
         child: FilterSearchView(
           state: state,
           online: online,
@@ -75,7 +75,7 @@ Future<void> _search(
     await t.pump();
   }
   // Behind the sheet the frames draw 13 Home (another worker's screen): masked.
-  final sheetTop = t.getTopLeft(find.byType(FrnduSheet)).dy;
+  final sheetTop = t.getTopLeft(find.byType(DilkiSheet)).dy;
   // Declared chip deviation (as 06 and 09A, test/parity/README.md): the generator sizes chips
   // with estimated text widths, so chips and their labels sit a few px off. The recent-search
   // row is compared up to its first chip; the language chips are masked.

@@ -1,17 +1,17 @@
 @Tags(['parity'])
 library;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
+import 'package:dilki_mobile/features/onboarding/gender/gender_view.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
+import 'package:dilki_mobile/features/onboarding/role/data/role_api.dart';
+import 'package:dilki_mobile/features/onboarding/role/role_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart';
-import 'package:frndu_mobile/features/onboarding/gender/gender_view.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_view.dart';
-import 'package:frndu_mobile/features/onboarding/role/data/role_api.dart';
-import 'package:frndu_mobile/features/onboarding/role/role_view.dart';
 
 import '../support/frame_harness.dart';
 
@@ -22,7 +22,7 @@ Widget _scaffold(Widget child) => Scaffold(resizeToAvoidBottomInset: false, body
 
 void _noop() {}
 
-/// A dialog over its screen, as the route of `showFrnduDialog` draws it: scrim, then the
+/// A dialog over its screen, as the route of `showDilkiDialog` draws it: scrim, then the
 /// dialog centered on the screen.
 Widget _withDialog(Widget screen, Widget dialog) => Stack(
   fit: StackFit.expand,

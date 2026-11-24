@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The call mode whose rate a [HostCard] shows.
 enum HostCardMode { video, voice }

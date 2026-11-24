@@ -1,11 +1,11 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// What the host still has to do before going online.
 enum BeforeOnlineItem { permissions, languages, terms }
@@ -33,7 +33,7 @@ class BeforeOnlineSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(top: 24, bottom: 24 + (bottom == 0 ? 34 : bottom)),
         child: Column(

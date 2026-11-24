@@ -1,23 +1,23 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/wallet/transactions/data/transactions_repository.dart';
-import 'package:frndu_mobile/features/wallet/transactions/transactions_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:intl/intl.dart';
 
 /// 31 Transaction History, drawn from one state: tabs, chip filter, rows grouped by month,
@@ -70,7 +70,7 @@ class TransactionsView extends StatelessWidget {
       const SizedBox(height: 12 - 6),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: FrnduChipWrap(
+        child: DilkiChipWrap(
           chipHeight: 36,
           children: q.tab == TxTab.all
               ? [
@@ -89,7 +89,7 @@ class TransactionsView extends StatelessWidget {
       ),
       const SizedBox(height: 8 - 6),
     ];
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -123,9 +123,9 @@ class TransactionsView extends StatelessWidget {
                               Center(
                                 child: SizedBox(
                                   width: 196,
-                                  child: FrnduButton(
+                                  child: DilkiButton(
                                     label: l.txRetry,
-                                    kind: FrnduButtonKind.secondary,
+                                    kind: DilkiButtonKind.secondary,
                                     onPressed: onRetry,
                                   ),
                                 ),
@@ -148,7 +148,7 @@ class TransactionsView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               title: l.txTitle,
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
               trailing: TopBarButton(glyph: LucideGlyph.mail, onTap: onExport, semanticLabel: l.txExport),
@@ -159,9 +159,9 @@ class TransactionsView extends StatelessWidget {
     );
   }
 
-  static FrnduChip _chip(String label, bool on, VoidCallback onTap) => FrnduChip(
+  static DilkiChip _chip(String label, bool on, VoidCallback onTap) => DilkiChip(
     label: label,
-    state: on ? FrnduChipState.selected : FrnduChipState.unselected,
+    state: on ? DilkiChipState.selected : DilkiChipState.unselected,
     onTap: onTap,
     chipHeight: 36,
   );
@@ -209,7 +209,7 @@ class _List extends StatelessWidget {
           label: l.txLoadingMore,
           child: const SizedBox(
             height: 48,
-            child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+            child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
           ),
         ),
       );

@@ -1,22 +1,22 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_halo.dart';
+import 'package:dilki_mobile/features/calls/widgets/waveform.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
-import 'package:frndu_mobile/features/calls/low_balance/low_balance_widgets.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_button.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_frame.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_halo.dart';
-import 'package:frndu_mobile/features/calls/widgets/waveform.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
-/// 20 Voice Call, drawn from one state (`voice_call()` in the design generator): the Frndu mark
+/// 20 Voice Call, drawn from one state (`voice_call()` in the design generator): the Dilki mark
 /// and name, the frosted per-minute pill, an optional banner at y 111, the photo in its halo at
 /// y 318, the name, the timer (or the reconnecting or host-muted line), the Bluetooth pill, the
 /// waveform and Mute / End Call / Speaker.
@@ -76,7 +76,7 @@ class VoiceCallView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      FrnduBackground(child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))));
+      DilkiBackground(child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))));
 
   Widget _build(BuildContext context, CallFrame f) {
     final l = AppLocalizations.of(context);
@@ -157,7 +157,7 @@ class VoiceCallView extends StatelessWidget {
               width: 168,
               height: 168,
               decoration: BoxDecoration(color: AppColors.navy.withValues(alpha: 0.35), shape: BoxShape.circle),
-              child: const Center(child: FrnduSpinner(color: AppColors.white, radius: 16)),
+              child: const Center(child: DilkiSpinner(color: AppColors.white, radius: 16)),
             ),
           ),
         // The frame centres the name on x 184 (11 px left of the centre) and puts the 26 px badge

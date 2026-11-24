@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/side_drawer.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/side_drawer.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
 /// A row of the 00.1 menu and the screen it opens.
@@ -191,7 +191,7 @@ class SideDrawerView extends StatelessWidget {
         ? null
         : summary.nickname.characters.first.toUpperCase();
     return DrawerAccountCard(
-      avatar: FrnduAvatar(size: 72, image: summary == null ? null : avatarImage, initial: initial),
+      avatar: DilkiAvatar(size: 72, image: summary == null ? null : avatarImage, initial: initial),
       avatarLabel: l.drawerProfileSettings,
       onAvatar: summary == null ? null : onProfile,
       name: name,

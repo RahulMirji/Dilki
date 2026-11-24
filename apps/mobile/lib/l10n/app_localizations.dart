@@ -116,7 +116,7 @@ abstract class AppLocalizations {
   /// The wordmark under the logo (01).
   ///
   /// In en, this message translates to:
-  /// **'Frndu'**
+  /// **'Dilki'**
   String get brandName;
 
   /// No description provided for @splashHeadline.
@@ -416,7 +416,7 @@ abstract class AppLocalizations {
   /// 05 Role Select heading.
   ///
   /// In en, this message translates to:
-  /// **'How would you like to use Frndu?'**
+  /// **'How would you like to use Dilki?'**
   String get roleTitle;
 
   /// 05 Role Select text under the heading. Proposed copy, needs owner confirmation (design note).
@@ -794,7 +794,7 @@ abstract class AppLocalizations {
   /// 06.1 text under the heading
   ///
   /// In en, this message translates to:
-  /// **'Frndu is for adults only. If you think this is a mistake, contact support and we\'ll look into it.'**
+  /// **'Dilki is for adults only. If you think this is a mistake, contact support and we\'ll look into it.'**
   String get underageBody;
 
   /// 06.1 first button: opens the legal viewer (68)
@@ -902,7 +902,7 @@ abstract class AppLocalizations {
   /// 56 what a permanent ban means.
   ///
   /// In en, this message translates to:
-  /// **'You can no longer use Frndu. Contact support if you think this is a mistake.'**
+  /// **'You can no longer use Dilki. Contact support if you think this is a mistake.'**
   String get restrictedBannedInfo;
 
   /// 56 main button, opens the support page.
@@ -1064,7 +1064,7 @@ abstract class AppLocalizations {
   /// 06.1 text under the heading. Hindi keeps the line breaks drawn in the 06.1 Hindi frame (draft translation)
   ///
   /// In en, this message translates to:
-  /// **'Frndu is for adults only. If you think this is a mistake, contact support and we\'ll look into it.'**
+  /// **'Dilki is for adults only. If you think this is a mistake, contact support and we\'ll look into it.'**
   String get underageMessage;
 
   /// 64 No-Internet and Retrying: heading
@@ -1142,7 +1142,7 @@ abstract class AppLocalizations {
   /// 64 Force-Update: text under the heading
   ///
   /// In en, this message translates to:
-  /// **'This version of Frndu is no longer supported. Update to keep using the app.'**
+  /// **'This version of Dilki is no longer supported. Update to keep using the app.'**
   String get systemForceUpdateBody;
 
   /// 64 Force-Update: primary button, opens the store listing
@@ -1154,7 +1154,7 @@ abstract class AppLocalizations {
   /// 64 Region-Unavailable: heading
   ///
   /// In en, this message translates to:
-  /// **'Frndu isn\'t available in your country'**
+  /// **'Dilki isn\'t available in your country'**
   String get systemRegionTitle;
 
   /// 64 Region-Unavailable: text under the heading
@@ -1220,7 +1220,7 @@ abstract class AppLocalizations {
   /// 68 Blocking: banner above the document
   ///
   /// In en, this message translates to:
-  /// **'We\'ve updated our Terms. Please read and accept to keep using Frndu.'**
+  /// **'We\'ve updated our Terms. Please read and accept to keep using Dilki.'**
   String get legalUpdatedBanner;
 
   /// 68 Blocking: checkbox label
@@ -1688,7 +1688,7 @@ abstract class AppLocalizations {
   /// 00.1 drawer row (opens 63).
   ///
   /// In en, this message translates to:
-  /// **'About Frndu'**
+  /// **'About Dilki'**
   String get drawerAbout;
 
   /// 00.1 drawer row for an approved host in the user view (opens 24).
@@ -1724,13 +1724,13 @@ abstract class AppLocalizations {
   /// 00.1 drawer: app version footer.
   ///
   /// In en, this message translates to:
-  /// **'Frndu v{version}'**
+  /// **'Dilki v{version}'**
   String drawerVersion(String version);
 
   /// 00.1 drawer: Log Out confirm dialog title.
   ///
   /// In en, this message translates to:
-  /// **'Log out of Frndu?'**
+  /// **'Log out of Dilki?'**
   String get drawerLogOutTitle;
 
   /// 00.1 drawer: Log Out confirm dialog body.
@@ -2732,7 +2732,7 @@ abstract class AppLocalizations {
   /// 11 Approved body
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Frndu hosting.'**
+  /// **'Welcome to Dilki hosting.'**
   String get resultWelcome;
 
   /// 11 Approved button: 11A first time, else 24
@@ -2999,13 +2999,13 @@ abstract class AppLocalizations {
   /// **'Photo of {name}'**
   String callPhotoOf(String name);
 
-  /// 18 Incoming Call: line under the Frndu mark for a video call.
+  /// 18 Incoming Call: line under the Dilki mark for a video call.
   ///
   /// In en, this message translates to:
   /// **'Incoming Video Call…'**
   String get incomingVideoCall;
 
-  /// 18 Incoming Call: line under the Frndu mark for a voice call.
+  /// 18 Incoming Call: line under the Dilki mark for a voice call.
   ///
   /// In en, this message translates to:
   /// **'Incoming Voice Call…'**
@@ -4880,7 +4880,7 @@ abstract class AppLocalizations {
   /// 20: brand next to the logo
   ///
   /// In en, this message translates to:
-  /// **'Frndu'**
+  /// **'Dilki'**
   String get inCallBrand;
 
   /// 19/20: screen reader label while the call ends
@@ -5186,13 +5186,13 @@ abstract class AppLocalizations {
   /// 59: tip body
   ///
   /// In en, this message translates to:
-  /// **'Frndu staff and hosts will never ask you for money or gift cards.'**
+  /// **'Dilki staff and hosts will never ask you for money or gift cards.'**
   String get safetyTipMoneyBody;
 
   /// 59: tip title
   ///
   /// In en, this message translates to:
-  /// **'Stay on Frndu'**
+  /// **'Stay on Dilki'**
   String get safetyTipStayTitle;
 
   /// 59: tip body
@@ -5294,7 +5294,7 @@ abstract class AppLocalizations {
   /// 59: note under the helplines (the API may add its own disclaimer after it)
   ///
   /// In en, this message translates to:
-  /// **'Frndu is for adults 18+ only.'**
+  /// **'Dilki is for adults 18+ only.'**
   String get safetyAdultsOnly;
 
   /// 59: screen reader label of the helpline placeholder
@@ -5354,8 +5354,8 @@ abstract class AppLocalizations {
   /// 59 Emergency-Dialog: button that opens the support page
   ///
   /// In en, this message translates to:
-  /// **'Report to Frndu'**
-  String get safetyReportToFrndu;
+  /// **'Report to Dilki'**
+  String get safetyReportToDilki;
 
   /// 59 Emergency-Dialog: closes the dialog
   ///
@@ -5372,7 +5372,7 @@ abstract class AppLocalizations {
   /// 59 Safety Center: the line under the helplines with the server's disclaimer.
   ///
   /// In en, this message translates to:
-  /// **'Frndu is for adults 18+ only. {note}'**
+  /// **'Dilki is for adults 18+ only. {note}'**
   String safetyAdultsOnlyWithNote(String note);
 
   /// 60 Notification Preferences: top bar title.
@@ -5384,7 +5384,7 @@ abstract class AppLocalizations {
   /// 60 Notification Preferences: banner when the OS notification permission is off.
   ///
   /// In en, this message translates to:
-  /// **'Notifications are off for Frndu on this phone.'**
+  /// **'Notifications are off for Dilki on this phone.'**
   String get notifPrefsOsOff;
 
   /// 60 Notification Preferences: banner action that opens the system settings.
@@ -5630,13 +5630,13 @@ abstract class AppLocalizations {
   /// 63 About & App Info: top bar title.
   ///
   /// In en, this message translates to:
-  /// **'About Frndu'**
+  /// **'About Dilki'**
   String get aboutTitle;
 
   /// 63 About & App Info: the app name under the logo (the brand, not translated).
   ///
   /// In en, this message translates to:
-  /// **'Frndu'**
+  /// **'Dilki'**
   String get aboutAppName;
 
   /// 63 About & App Info: the installed version.
@@ -5708,7 +5708,7 @@ abstract class AppLocalizations {
   /// 63 About & App Info: row opening the store listing.
   ///
   /// In en, this message translates to:
-  /// **'Rate Frndu'**
+  /// **'Rate Dilki'**
   String get aboutRate;
 
   /// 63 About & App Info: row copying this install's id for support.
@@ -5945,7 +5945,7 @@ abstract class AppLocalizations {
   /// **'Lifetime earned'**
   String get hostWalletLifetime;
 
-  /// 32: row label, Frndu's share
+  /// 32: row label, Dilki's share
   ///
   /// In en, this message translates to:
   /// **'Commission'**
@@ -6104,7 +6104,7 @@ abstract class AppLocalizations {
   /// 32: commission sheet body
   ///
   /// In en, this message translates to:
-  /// **'You keep {keep}% of what callers spend. Frndu keeps {fee}% to run the app, payments and safety.'**
+  /// **'You keep {keep}% of what callers spend. Dilki keeps {fee}% to run the app, payments and safety.'**
   String hostWalletSheetBody(int keep, int fee);
 
   /// 32: commission sheet example row
@@ -6932,7 +6932,7 @@ abstract class AppLocalizations {
   /// 34.1: no connection while sending or checking a code.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t reach Frndu. Check your connection and try again.'**
+  /// **'Couldn\'t reach Dilki. Check your connection and try again.'**
   String get reauthNetwork;
 
   /// 34.1: any other error.
@@ -7592,7 +7592,7 @@ abstract class AppLocalizations {
   /// 40 menu row to 63
   ///
   /// In en, this message translates to:
-  /// **'About Frndu'**
+  /// **'About Dilki'**
   String get settingsAbout;
 
   /// 40 menu row to 68 (terms)
@@ -7622,13 +7622,13 @@ abstract class AppLocalizations {
   /// 40 footer: the app version
   ///
   /// In en, this message translates to:
-  /// **'Frndu v{version}'**
+  /// **'Dilki v{version}'**
   String settingsVersion(String version);
 
   /// 40 log-out dialog title
   ///
   /// In en, this message translates to:
-  /// **'Log out of Frndu?'**
+  /// **'Log out of Dilki?'**
   String get settingsLogOutTitle;
 
   /// 40 log-out dialog body

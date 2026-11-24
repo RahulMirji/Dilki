@@ -1,18 +1,18 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_controller.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_view.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:dilki_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_controller.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_view.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:go_router/go_router.dart';
 
 /// 03 SMS OTP.

@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
 sealed class LowBalanceState {
   const LowBalanceState();

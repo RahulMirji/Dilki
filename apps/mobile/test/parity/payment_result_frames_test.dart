@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/payment_result_compact.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/payment_result_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/payment_result_compact.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/payment_result_view.dart';
 
 import '../support/frame_harness.dart';
 

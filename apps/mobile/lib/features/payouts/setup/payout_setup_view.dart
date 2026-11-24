@@ -1,23 +1,23 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_method_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
+import 'package:dilki_mobile/features/payouts/setup/payout_setup_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/option_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
-import 'package:frndu_mobile/features/payouts/setup/payout_setup_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/option_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// What the body of 33 shows.
@@ -74,11 +74,11 @@ class PayoutSetupView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final mq = MediaQuery.of(context);
     final action = switch (body) {
-      PayoutSetupBody.list => FrnduButton(
+      PayoutSetupBody.list => DilkiButton(
         label: l.payoutSetupContinue,
         onPressed: selected != null ? onContinue : null,
       ),
-      PayoutSetupBody.form => FrnduButton(
+      PayoutSetupBody.form => DilkiButton(
         label: l.payoutSetupSubmit,
         onPressed: canSubmit && deviceOnline && !submitting ? onSubmit : null,
         loading: submitting,
@@ -88,11 +88,11 @@ class PayoutSetupView extends StatelessWidget {
     // The content runs on behind the action to the bottom edge; its end scrolls 24 px above it
     // (the 56 px button and the area's 16 px under it, above the home indicator).
     final endRoom = action == null ? mq.padding.bottom : 56 + ActionArea.bottomGap + mq.padding.bottom;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
-            top: mq.padding.top + FrnduTopBar.height,
+            top: mq.padding.top + DilkiTopBar.height,
             child: ClipRect(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -118,9 +118,9 @@ class PayoutSetupView extends StatelessWidget {
                               Center(
                                 child: SizedBox(
                                   width: 196,
-                                  child: FrnduButton(
+                                  child: DilkiButton(
                                     label: l.payoutSetupRetry,
-                                    kind: FrnduButtonKind.secondary,
+                                    kind: DilkiButtonKind.secondary,
                                     onPressed: onRetry,
                                   ),
                                 ),
@@ -141,7 +141,7 @@ class PayoutSetupView extends StatelessWidget {
             left: 0,
             right: 0,
             top: mq.padding.top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
               title: l.payoutSetupTitle,
             ),
@@ -218,12 +218,12 @@ class PayoutSetupView extends StatelessWidget {
       SizedBox(height: gap),
       _FieldLabel(label),
       const SizedBox(height: 4),
-      FrnduTextInput(
+      DilkiTextInput(
         controller: ui.controller,
         focusNode: ui.focusNode,
         hint: hint,
         semanticLabel: label,
-        look: ui.error ? FrnduInputLook.error : FrnduInputLook.normal,
+        look: ui.error ? DilkiInputLook.error : DilkiInputLook.normal,
         onChanged: (_) => onEdited(field),
         textInputAction: field == PayoutField.pan ? TextInputAction.done : TextInputAction.next,
         keyboardType: switch (field) {

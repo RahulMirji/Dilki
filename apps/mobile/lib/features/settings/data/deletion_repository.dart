@@ -1,8 +1,8 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
 
 // 42 Account Deletion: `POST /account/delete` with OTP re-auth (`architecture.md` §9.13). The re-auth
 // is the shared step-up of 34.1 (`StepUpApi`, purpose `ACCOUNT_DELETION`; tool/mock_api/modules/step_up.md),

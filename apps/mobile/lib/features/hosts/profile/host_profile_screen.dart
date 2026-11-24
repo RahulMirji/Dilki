@@ -1,13 +1,13 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
+import 'package:dilki_mobile/features/hosts/profile/host_profile_view.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/hosts/profile/host_profile_controller.dart';
-import 'package:frndu_mobile/features/hosts/profile/host_profile_view.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 16 Host Profile. `params['id']` is the host ID (survives process death in the query).
@@ -41,7 +41,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
   }
 
   Future<void> _more() async {
-    await showFrnduSheet<void>(
+    await showDilkiSheet<void>(
       context,
       builder: (sheetContext) => HostOverflowSheet(
         onReport: () {

@@ -1,17 +1,17 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_controller.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_sheets.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_controller.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_sheets.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 /// 25 Host Call History, opened from the dashboard's Call history link. It keeps the host bar
 /// with Dashboard active (the bar has no Calls tab; Leaderboard took its place).
@@ -37,7 +37,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   Future<void> _dates() async {
     final filters = ref.read(historyControllerProvider).filters;
-    final range = await showFrnduSheet<HistoryDateRange>(
+    final range = await showDilkiSheet<HistoryDateRange>(
       context,
       builder: (_) => DateRangeSheet(now: ref.read(clockProvider)(), from: filters.from, to: filters.to),
     );
@@ -45,7 +45,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     await _ctrl.setDates(from: range.from, to: range.to);
   }
 
-  Future<void> _detail(HostCall call) => showFrnduSheet<void>(
+  Future<void> _detail(HostCall call) => showDilkiSheet<void>(
     context,
     builder: (_) => CallDetailSheet(call: call, image: _image(call.callerPhotoUrl)),
   );

@@ -1,11 +1,11 @@
 import 'dart:convert';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Feed category (`POPULAR`, `NEW`, `VIDEO`, `AUDIO`, `NEARBY` on the wire). The server lists
@@ -264,8 +264,8 @@ class FeedRemote implements FeedRepository {
   final Dio _dio;
   final SharedPreferencesAsync _prefs;
 
-  static const _homeKey = 'frndu.feed.home';
-  static const _hostsKey = 'frndu.feed.hosts';
+  static const _homeKey = 'dilki.feed.home';
+  static const _hostsKey = 'dilki.feed.hosts';
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {

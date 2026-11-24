@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dilki_mobile/core/env/app_environment.dart';
+import 'package:dilki_mobile/core/network/api_client.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/env/app_environment.dart';
-import 'package:frndu_mobile/core/network/api_client.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/storage/secure_store.dart';
 
 // The API client of `architecture.md` §5.3 against a fake transport (review M-08). These are
 // the tests that would have caught the refresh deadlock (M-01): every request is bounded by
@@ -18,7 +18,7 @@ const _deadline = Duration(seconds: 5);
 const _env = AppEnvironment(flavor: 'test', apiBaseUrl: 'https://api.test/v1');
 const _appVersion = '1.4.2';
 
-const _signedIn = {'frndu.access_token': 'a1', 'frndu.refresh_token': 'r1'};
+const _signedIn = {'dilki.access_token': 'a1', 'dilki.refresh_token': 'r1'};
 const _expiredToken = {
   'error': {'code': 'AUTH_TOKEN_EXPIRED', 'message': 'Token expired'},
 };
@@ -325,7 +325,7 @@ void main() {
       final api = _Api(_expiredSession(() => _json(200, _newPair)), store: store);
       expect(await _failure(api.get('/me')), _apiFailure(401, 'AUTH_TOKEN_EXPIRED'));
       expect(await store.readTokens(), isNull);
-      expect(storage.values.keys, isNot(contains('frndu.access_token')));
+      expect(storage.values.keys, isNot(contains('dilki.access_token')));
       expect(api.expired, 1);
     });
 

@@ -85,7 +85,7 @@ const THREADS = {
   empty: [],
   masked: [DEFAULT[0], DEFAULT[1], msg('M-3', false, 'My number is XXXXXXXX, message me there', 3, 'READ', TODAY, { masked: true })],
   long: [
-    msg('M-1', false, 'Long words and links wrap inside the bubble: frndu.app/help/calls-and-billing', 1),
+    msg('M-1', false, 'Long words and links wrap inside the bubble: dilki.in/help/calls-and-billing', 1),
     msg('M-2', true, 'And then a long message about my whole day, from the morning walk to the late dinner with my cousins.', 2),
     msg('M-3', false, 'Wow, that is a long one!', 3),
   ],

@@ -1,4 +1,4 @@
-import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 
 // The sample hosts of the design generator (HOSTS in _gen/lib2.py). Test-only data.
 

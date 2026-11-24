@@ -3,13 +3,13 @@ library;
 
 import 'dart:io';
 
+import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
+import 'package:dilki_mobile/features/chat/list/chat_list_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/chat/data/chat_models.dart';
-import 'package:frndu_mobile/features/chat/list/chat_list_controller.dart';
-import 'package:frndu_mobile/features/chat/list/chat_list_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
 
 import '../support/frame_harness.dart';
 
@@ -100,7 +100,7 @@ final _userNotices = [
     id: 'n2',
     kind: NoticeKind.safety,
     title: 'Safety reminder',
-    body: 'Never share your phone number, OTPs or money with anyone on Frndu.',
+    body: 'Never share your phone number, OTPs or money with anyone on Dilki.',
     createdAt: _at(2, 12, 0),
   ),
 ];

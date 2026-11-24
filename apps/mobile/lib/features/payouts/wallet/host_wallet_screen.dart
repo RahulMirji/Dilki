@@ -1,15 +1,15 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_wallet_controller.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_wallet_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
-import 'package:frndu_mobile/features/payouts/wallet/host_wallet_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 /// 32 Host Earnings Wallet, the Earnings tab root of the host shell.
 class HostWalletScreen extends ConsumerStatefulWidget {
@@ -44,7 +44,7 @@ class _HostWalletScreenState extends ConsumerState<HostWalletScreen> {
     final s = ref.read(hostWalletControllerProvider);
     if (s is! HostWalletLoaded) return;
     unawaited(
-      showFrnduSheet<void>(context, builder: (_) => CommissionSheet(commissionPercent: s.wallet.commissionPercent)),
+      showDilkiSheet<void>(context, builder: (_) => CommissionSheet(commissionPercent: s.wallet.commissionPercent)),
     );
   }
 

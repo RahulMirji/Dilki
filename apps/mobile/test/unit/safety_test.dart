@@ -2,23 +2,23 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/safety/blocked/blocked_controller.dart';
+import 'package:dilki_mobile/features/safety/blocked/blocked_screen.dart';
+import 'package:dilki_mobile/features/safety/center/safety_controller.dart';
+import 'package:dilki_mobile/features/safety/center/safety_screen.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
+import 'package:dilki_mobile/features/safety/data/safety_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/safety/blocked/blocked_controller.dart';
-import 'package:frndu_mobile/features/safety/blocked/blocked_screen.dart';
-import 'package:frndu_mobile/features/safety/center/safety_controller.dart';
-import 'package:frndu_mobile/features/safety/center/safety_screen.dart';
-import 'package:frndu_mobile/features/safety/data/blocks_repository.dart';
-import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -127,8 +127,8 @@ ProviderContainer _container(_FakeBlocks repo) {
   return c;
 }
 
-/// The dialog's primary button (the row pills are not FrnduButtons).
-final _confirmButton = find.byWidgetPredicate((w) => w is FrnduButton && w.label == 'Unblock');
+/// The dialog's primary button (the row pills are not DilkiButtons).
+final _confirmButton = find.byWidgetPredicate((w) => w is DilkiButton && w.label == 'Unblock');
 
 void main() {
   group('BlocksRemote', () {
@@ -643,7 +643,7 @@ void main() {
       await scrollTo(t, cyber);
       expect(find.text('Emergency help (India)'), findsOneWidget);
       expect(
-        find.text('Frndu is for adults 18+ only. Numbers to be confirmed by Legal before launch.'),
+        find.text('Dilki is for adults 18+ only. Numbers to be confirmed by Legal before launch.'),
         findsOneWidget,
       );
       await t.tap(cyber);
@@ -651,7 +651,7 @@ void main() {
       expect(opened, ['tel:1930', 'tel:112']);
     });
 
-    testWidgets('emergency dialog: Call dials, Report to Frndu opens support, Cancel does nothing', (t) async {
+    testWidgets('emergency dialog: Call dials, Report to Dilki opens support, Cancel does nothing', (t) async {
       await pumpScreen(t, _FakeSafety(), links: {'support': 'https://help.test/safety'});
       await t.tap(find.text('Report an emergency'));
       await t.pumpAndSettle();
@@ -662,7 +662,7 @@ void main() {
 
       await t.tap(find.text('Report an emergency'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Report to Frndu'));
+      await t.tap(find.text('Report to Dilki'));
       await t.pumpAndSettle();
       expect(opened, ['tel:112', 'https://help.test/safety']);
 
@@ -688,7 +688,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('Call your local emergency number first.'), findsOneWidget);
       expect(find.textContaining(RegExp(r'^Call \d')), findsNothing);
-      expect(find.text('Report to Frndu'), findsNothing);
+      expect(find.text('Report to Dilki'), findsNothing);
       await t.tap(find.text('Cancel'));
       await t.pumpAndSettle();
       expect(opened, isEmpty);

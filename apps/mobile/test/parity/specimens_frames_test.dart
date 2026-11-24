@@ -3,18 +3,18 @@ library;
 
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:path_drawing/path_drawing.dart';
 
 import '../support/frame_harness.dart';
 
-// 00 App Shell TopBar specimens (`gen_00` in _gen/screens_e.py): galleries of FrnduTopBar,
+// 00 App Shell TopBar specimens (`gen_00` in _gen/screens_e.py): galleries of DilkiTopBar,
 // TopBarButton and SheetTopBar in each variant. Test-only; the copy is the frames' sample text.
 // The spec note under each bar ("T1 Standard · back only", 12/600 Tertiary at y 139) is
 // annotation, not app UI: it is masked (`_note`).
@@ -27,7 +27,7 @@ final _priya = MemoryImage(File('test/fixtures/hosts/priya_full.jpg').readAsByte
 
 TopBarButton _back() => const TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: _noop, semanticLabel: 'Back');
 
-Widget _page(FrnduTopBar bar) => FrnduBackground(
+Widget _page(DilkiTopBar bar) => DilkiBackground(
   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const SizedBox(height: 47), bar]),
 );
 
@@ -119,10 +119,10 @@ class _RulerPainter extends CustomPainter {
 
 void main() {
   group('00 TopBar specimens', () {
-    testWidgets('T1-No-Title', (t) => _expect(t, 'T1-No-Title', _page(FrnduTopBar(leading: _back()))));
+    testWidgets('T1-No-Title', (t) => _expect(t, 'T1-No-Title', _page(DilkiTopBar(leading: _back()))));
     testWidgets(
       'T1-Title',
-      (t) => _expect(t, 'T1-Title', _page(FrnduTopBar(leading: _back(), title: 'Notifications'))),
+      (t) => _expect(t, 'T1-Title', _page(DilkiTopBar(leading: _back(), title: 'Notifications'))),
     );
     testWidgets(
       'T1-One-Action',
@@ -130,7 +130,7 @@ void main() {
         t,
         'T1-One-Action',
         _page(
-          FrnduTopBar(
+          DilkiTopBar(
             leading: _back(),
             title: 'Transaction history',
             trailing: const TopBarButton(glyph: LucideGlyph.mail, onTap: _noop, semanticLabel: 'Mail'),
@@ -144,7 +144,7 @@ void main() {
         t,
         'T1-Two-Actions',
         _page(
-          FrnduTopBar(
+          DilkiTopBar(
             leading: _back(),
             trailing: const TopBarButton(glyph: LucideGlyph.moreVertical, onTap: _noop, semanticLabel: 'More'),
             trailing2: const TopBarButton(
@@ -163,7 +163,7 @@ void main() {
         t,
         'T2-Tab-Root',
         _page(
-          const FrnduTopBar(
+          const DilkiTopBar(
             largeTitle: 'Messages',
             trailing: TopBarButton(
               glyph: LucideGlyph.search,
@@ -189,7 +189,7 @@ void main() {
               left: 0,
               right: 0,
               top: 47,
-              child: FrnduTopBar(
+              child: DilkiTopBar(
                 leading: TopBarButton(
                   glyph: LucideGlyph.arrowLeft,
                   onTap: _noop,
@@ -225,14 +225,14 @@ void main() {
         Stack(
           fit: StackFit.expand,
           children: [
-            const FrnduBackground(),
+            const DilkiBackground(),
             ColoredBox(color: AppColors.scrim),
             const Positioned(
               left: 0,
               right: 0,
               top: 180,
               bottom: 0,
-              child: FrnduSheet(
+              child: DilkiSheet(
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: SheetTopBar(title: 'Sheet title', onClose: _noop, closeLabel: 'Close'),
@@ -255,7 +255,7 @@ void main() {
           fit: StackFit.expand,
           children: [
             _page(
-              FrnduTopBar(
+              DilkiTopBar(
                 leading: _back(),
                 title: 'Title',
                 trailing: const TopBarButton(glyph: LucideGlyph.moreVertical, onTap: _noop, semanticLabel: 'More'),

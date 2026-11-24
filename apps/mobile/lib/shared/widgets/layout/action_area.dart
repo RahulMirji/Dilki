@@ -1,8 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 /// The bottom action area of the frames (`action_area()` in the design generator): the
 /// [children] (buttons 56 high, link rows 44, notes, an [UploadProgress]) stacked with 12 px

@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// The `/ws` address next to the REST base URL (`architecture.md` §7.4): `https://h/v1` is

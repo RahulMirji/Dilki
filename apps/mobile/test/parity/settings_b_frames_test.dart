@@ -1,16 +1,16 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/settings/about/about_controller.dart';
+import 'package:dilki_mobile/features/settings/about/about_view.dart';
+import 'package:dilki_mobile/features/settings/about/data/app_info_repository.dart';
+import 'package:dilki_mobile/features/settings/help/data/help_repository.dart';
+import 'package:dilki_mobile/features/settings/help/help_controller.dart';
+import 'package:dilki_mobile/features/settings/help/help_view.dart';
+import 'package:dilki_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
+import 'package:dilki_mobile/features/settings/notifications/notification_prefs_controller.dart';
+import 'package:dilki_mobile/features/settings/notifications/notification_prefs_view.dart';
+import 'package:dilki_mobile/features/settings/notifications/quiet_hours_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/settings/about/about_controller.dart';
-import 'package:frndu_mobile/features/settings/about/about_view.dart';
-import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
-import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
-import 'package:frndu_mobile/features/settings/help/help_controller.dart';
-import 'package:frndu_mobile/features/settings/help/help_view.dart';
-import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
-import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
-import 'package:frndu_mobile/features/settings/notifications/notification_prefs_view.dart';
-import 'package:frndu_mobile/features/settings/notifications/quiet_hours_sheet.dart';
 
 import '../support/frame_harness.dart';
 
@@ -77,16 +77,16 @@ Future<void> _frame(WidgetTester t, String frame, Widget body, {List<Rect> masks
 
 const _info = AppInfo(
   latestVersion: '1.0.0',
-  companyName: 'Frndu Technologies Pvt Ltd',
-  grievanceEmail: 'grievance@frndu.app',
-  supportEmail: 'support@frndu.app',
+  companyName: 'Dilki Technologies Pvt Ltd',
+  grievanceEmail: 'grievance@dilki.in',
+  supportEmail: 'support@dilki.in',
   legal: [
     LegalLink(type: 'terms', title: 'Terms of Service'),
     LegalLink(type: 'privacy', title: 'Privacy Policy'),
     LegalLink(type: 'community_guidelines', title: 'Community Guidelines'),
     LegalLink(type: 'refund', title: 'Refund Policy'),
   ],
-  licencesUrl: 'https://frndu.app/legal/open-source',
+  licencesUrl: 'https://dilki.in/legal/open-source',
 );
 
 Widget _about(UpdateCheck update, {String? toast, ScrollController? scroll}) => AboutView(

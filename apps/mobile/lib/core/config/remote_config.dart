@@ -1,5 +1,5 @@
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 
 /// `GET /config` (`architecture.md` §7.3, draft contract in `tool/mock_api/README.md`).
 class RemoteConfig {

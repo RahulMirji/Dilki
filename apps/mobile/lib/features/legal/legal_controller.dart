@@ -1,14 +1,14 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/legal/data/legal_api.dart';
+import 'package:dilki_mobile/features/legal/data/legal_cache.dart';
+import 'package:dilki_mobile/features/legal/data/legal_models.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/legal/data/legal_api.dart';
-import 'package:frndu_mobile/features/legal/data/legal_cache.dart';
-import 'package:frndu_mobile/features/legal/data/legal_models.dart';
 
 /// Which document 68 shows, and whether it is the blocking variant (new terms to accept).
 class LegalArgs {

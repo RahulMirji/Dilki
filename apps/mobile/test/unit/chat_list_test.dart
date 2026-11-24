@@ -2,26 +2,26 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart'
+    show ChatEventBus, ChatEvents, ChatResync, NoChatEvents, chatEventsProvider;
+import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
+import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
+import 'package:dilki_mobile/features/chat/list/chat_list_screen.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_repository.dart'
-    show ChatEventBus, ChatEvents, ChatResync, NoChatEvents, chatEventsProvider;
-import 'package:frndu_mobile/features/chat/data/chat_models.dart';
-import 'package:frndu_mobile/features/chat/data/chat_repository.dart';
-import 'package:frndu_mobile/features/chat/list/chat_list_controller.dart';
-import 'package:frndu_mobile/features/chat/list/chat_list_screen.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

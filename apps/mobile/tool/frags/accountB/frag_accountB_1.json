@@ -3,7 +3,7 @@
  "@notifPrefsTitle": {
   "description": "60 Notification Preferences: top bar title."
  },
- "notifPrefsOsOff": "Notifications are off for Frndu on this phone.",
+ "notifPrefsOsOff": "Notifications are off for Dilki on this phone.",
  "@notifPrefsOsOff": {
   "description": "60 Notification Preferences: banner when the OS notification permission is off."
  },

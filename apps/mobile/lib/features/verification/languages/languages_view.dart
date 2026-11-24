@@ -1,22 +1,22 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/onboarding_form.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// What the list area of 09A shows.
 sealed class LanguagesBody {
@@ -74,7 +74,7 @@ class LanguagesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final button = FrnduButton(
+    final button = DilkiButton(
       label: asSheet ? l.verifyLanguagesSave : l.verifyLanguagesContinue,
       onPressed: buttonEnabled && !saving ? onSave : null,
       loading: saving,
@@ -82,7 +82,7 @@ class LanguagesView extends StatelessWidget {
     );
     if (!asSheet) {
       return OnboardingForm(
-        topBar: FrnduTopBar(
+        topBar: DilkiTopBar(
           leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
           center: StepProgress(step: 7, total: 7, semanticLabel: l.stepOf(7, 7)),
         ),
@@ -100,7 +100,7 @@ class LanguagesView extends StatelessWidget {
     }
     final top = MediaQuery.paddingOf(context).top + 12;
     // Over 24 / 26 the frame draws the app background under the scrim (`s09a_sheet_body`).
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -110,7 +110,7 @@ class LanguagesView extends StatelessWidget {
             right: 0,
             top: top,
             bottom: 0,
-            child: FrnduSheet(
+            child: DilkiSheet(
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -147,13 +147,13 @@ class LanguagesView extends StatelessWidget {
       // The limit comes with the list; until then the description waits for it.
       FText(max == null ? '' : l.verifyLanguagesDescription(max), style: AppText.body),
       const SizedBox(height: 24),
-      FrnduTextInput(
+      DilkiTextInput(
         controller: search,
         focusNode: searchFocus,
         hint: l.verifyLanguagesSearch,
         semanticLabel: l.verifyLanguagesSearch,
         leadingGlyph: LucideGlyph.search,
-        look: b is LanguagesBodyList ? FrnduInputLook.normal : FrnduInputLook.disabled,
+        look: b is LanguagesBodyList ? DilkiInputLook.normal : DilkiInputLook.disabled,
         onChanged: onSearch,
         textInputAction: TextInputAction.search,
       ),
@@ -175,25 +175,25 @@ class LanguagesView extends StatelessWidget {
             const SizedBox(height: 16),
             SizedBox(
               width: 160,
-              child: FrnduButton(label: l.verifyLanguagesRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+              child: DilkiButton(label: l.verifyLanguagesRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
             ),
           ],
         ),
         LanguagesBodyList(visible: final v) when v.isEmpty => _NoResult(l),
         LanguagesBodyList(:final visible, :final selected, :final atLimit) => Transform.translate(
-          offset: const Offset(0, -FrnduChip.touchPadding),
+          offset: const Offset(0, -DilkiChip.touchPadding),
           child: Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
               for (final lang in visible)
-                FrnduChip(
+                DilkiChip(
                   label: lang.name,
                   state: selected.contains(lang.code)
-                      ? FrnduChipState.selected
+                      ? DilkiChipState.selected
                       : atLimit
-                      ? FrnduChipState.disabled
-                      : FrnduChipState.unselected,
+                      ? DilkiChipState.disabled
+                      : DilkiChipState.unselected,
                   onTap: () => onToggle(lang.code),
                 ),
             ],

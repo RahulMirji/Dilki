@@ -1,5 +1,5 @@
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 
 /// Where a message is. [sending] and [failed] exist only on this phone (not sent yet, or the
 /// send failed); the server answers [sent], [delivered] or [read].

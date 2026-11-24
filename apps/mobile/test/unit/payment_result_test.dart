@@ -1,19 +1,19 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/config_repository.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/payment_result_controller.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/payment_result_screen.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/config_repository.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/payment_result_controller.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/payment_result_screen.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
 
 class FakePaymentRepo extends Mock implements PaymentOrderRepository {}

@@ -12,7 +12,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// ```dart
 /// UnderActionArea(
-///   actions: ActionArea(children: [FrnduButton(label: l.save, onPressed: onSave)]),
+///   actions: ActionArea(children: [DilkiButton(label: l.save, onPressed: onSave)]),
 ///   builder: (context, endPadding) => SingleChildScrollView(
 ///     padding: EdgeInsets.fromLTRB(24, 12, 24, endPadding),
 ///     child: form,

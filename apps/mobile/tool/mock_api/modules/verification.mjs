@@ -36,7 +36,7 @@ const SENTENCES = {
   ],
   en: [
     'Hello, the name on my profile is my own.',
-    'I would like to become a host on Frndu.',
+    'I would like to become a host on Dilki.',
     'Today is a good day to start something new.',
     'I enjoy talking with new people.',
     'I am recording this video by my own choice.',

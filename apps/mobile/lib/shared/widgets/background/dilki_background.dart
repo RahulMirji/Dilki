@@ -1,18 +1,18 @@
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+
+import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-
-/// The Frndu canvas: Cream with the blurred Blue cloud (top right) and Coral cloud
+/// The Dilki canvas: Cream with the blurred Blue cloud (top right) and Coral cloud
 /// (bottom left), as `blobs()` draws them in every Cream frame. Client update 21 Oct:
 /// Blue 50% (soft shape 30%), Coral 35% (soft shape 17%).
 ///
 /// Geometry is in the 390 x 844 frame space; the Blue cloud is anchored to the right edge and
 /// the Coral cloud to the bottom edge, so other screen sizes keep the same corners.
-class FrnduBackground extends StatelessWidget {
-  const FrnduBackground({super.key, this.child});
+class DilkiBackground extends StatelessWidget {
+  const DilkiBackground({super.key, this.child});
 
   final Widget? child;
 

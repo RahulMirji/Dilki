@@ -1,10 +1,10 @@
 @Tags(['parity'])
 library;
 
+import 'package:dilki_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
+import 'package:dilki_mobile/features/host_onboarding/tutorial/host_tutorial_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
-import 'package:frndu_mobile/features/host_onboarding/tutorial/host_tutorial_view.dart';
 
 import '../fixtures/host_tutorial/host_tutorial_fixtures.dart';
 import '../support/frame_harness.dart';

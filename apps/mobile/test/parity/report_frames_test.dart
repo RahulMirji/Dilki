@@ -4,15 +4,15 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
+import 'package:dilki_mobile/features/hosts/profile/host_profile_view.dart';
+import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
+import 'package:dilki_mobile/features/safety/report/report_controller.dart';
+import 'package:dilki_mobile/features/safety/report/report_sheet_view.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/hosts/profile/host_profile_controller.dart';
-import 'package:frndu_mobile/features/hosts/profile/host_profile_view.dart';
-import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
-import 'package:frndu_mobile/features/safety/report/report_controller.dart';
-import 'package:frndu_mobile/features/safety/report/report_sheet_view.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 import '../fixtures/hosts/hosts_fixtures.dart';
 import '../support/frame_harness.dart';
@@ -82,7 +82,7 @@ Future<void> _frame(WidgetTester t, String frame, ReportState s, {bool online = 
   );
   // Behind the scrim the frames draw 16 Host Profile (compared on its own frames): masked above
   // the sheet so only the scrim's tint over it and the sheet are compared.
-  final sheetTop = t.getTopLeft(find.byType(FrnduSheet)).dy;
+  final sheetTop = t.getTopLeft(find.byType(DilkiSheet)).dy;
   await expectParity(t, frame, masks: [Rect.fromLTWH(0, 0, 390, sheetTop)]);
 }
 

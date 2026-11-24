@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/account/strike/strike_notice_controller.dart';
+import 'package:dilki_mobile/features/account/strike/strike_notice_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/account/strike/strike_notice_controller.dart';
-import 'package:frndu_mobile/features/account/strike/strike_notice_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// 57 Strike Notice: a pending strike or warning the user must acknowledge before going on.

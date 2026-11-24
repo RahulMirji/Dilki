@@ -1,8 +1,8 @@
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 import '../support/frame_harness.dart';
 

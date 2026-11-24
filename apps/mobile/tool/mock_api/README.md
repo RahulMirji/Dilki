@@ -1,4 +1,4 @@
-# Frndu mock API
+# Dilki mock API
 
 > **This server holds sample data by design. It is development-only and must never be imported by the app.**
 > The app contains no hardcoded data: every value comes from an API. This server stands in for that API until the
@@ -63,7 +63,7 @@ Base path `/v1`. JSON only. Timestamps are ISO 8601 UTC. Request headers such as
 
 | # | Method and path | Auth | Request body | Success response |
 |---|---|---|---|---|
-| 1 | `GET /v1/config` | none | none | `200 {"min_supported_version":"1.0.0","maintenance":{"active":false,"message":null,"eta":null},"features":{"live_photo":true,"nearby":true},"otp":{"length":6},"links":{"support":"https://frndu.app/support","age_verification":"https://frndu.app/support/age-verification","store_android":"...","store_ios":"...","legal_terms":"...","legal_privacy":"...","legal_community_guidelines":"..."},"soft_update":{"recommended_version":"1.0.0","remind_after":259200},"region_available":true}`. There is no `phone` object: sign-in is India only (+91), so 02 has no country to preselect or list. `links` is optional: a link that is missing hides the button that opens it (`legal_*`: "Open in browser" on 68). While `maintenance.active` is true, `maintenance.retry_after` (seconds between the app's automatic checks) is required; `message` (the 64 heading) and `eta` are optional. `soft_update` is optional (none: no update sheet): below `recommended_version` the app offers the update, again after `remind_after` seconds. `region_available` is optional; `false` opens 64 Region-Unavailable |
+| 1 | `GET /v1/config` | none | none | `200 {"min_supported_version":"1.0.0","maintenance":{"active":false,"message":null,"eta":null},"features":{"live_photo":true,"nearby":true},"otp":{"length":6},"links":{"support":"https://dilki.in/support","age_verification":"https://dilki.in/support/age-verification","store_android":"...","store_ios":"...","legal_terms":"...","legal_privacy":"...","legal_community_guidelines":"..."},"soft_update":{"recommended_version":"1.0.0","remind_after":259200},"region_available":true}`. There is no `phone` object: sign-in is India only (+91), so 02 has no country to preselect or list. `links` is optional: a link that is missing hides the button that opens it (`legal_*`: "Open in browser" on 68). While `maintenance.active` is true, `maintenance.retry_after` (seconds between the app's automatic checks) is required; `message` (the 64 heading) and `eta` are optional. `soft_update` is optional (none: no update sheet): below `recommended_version` the app offers the update, again after `remind_after` seconds. `region_available` is optional; `false` opens 64 Region-Unavailable |
 | 2 | `GET /v1/auth/session` | `Authorization: Bearer <any token>` | none | `200 {"status":"ACTIVE","role":"USER","onboarding_step":"DONE","legal_acceptance_required":false,"strike_pending":false}` (shaped by the `session` scenario). A SUSPENDED or BANNED session adds `restriction` (below). No bearer header: `401 AUTH_UNAUTHENTICATED`. |
 | 3 | `POST /v1/auth/otp/send` | none | `{"phone":"+919876543210"}` (E.164, `^\+[1-9]\d{6,14}$`) | `200 {"resend_after":60,"expires_in":300}`. Bad phone: `400 AUTH_PHONE_INVALID`. |
 | 4 | `POST /v1/auth/otp/verify` | none | `{"phone":"+919876543210","code":"482913"}` | `200 {"access_token":"mock-access-<random>","refresh_token":"mock-refresh-<random>","expires_in":900,"is_new_user":true,"session":{...}}` (shaped by `user_kind`, outcome by the magic codes below) |
@@ -123,7 +123,7 @@ socket without any response, so the client sees a connection failure like a real
 | Value | Result |
 |---|---|
 | `ok` | 200 normal config |
-| `maintenance` | 200 with `maintenance.active=true`, message "We're making Frndu better", `eta` = now + 25 minutes, `retry_after` 30 |
+| `maintenance` | 200 with `maintenance.active=true`, message "We're making Dilki better", `eta` = now + 25 minutes, `retry_after` 30 |
 | `force_update` | 200 with `min_supported_version` `99.0.0` |
 | `soft_update` | 200 with `soft_update.recommended_version` `99.0.0` (`remind_after` 259200 s = 3 days) |
 | `region_unavailable` | 200 with `region_available` false |
@@ -310,7 +310,7 @@ event to every authenticated socket with `publish(type, payload)` from `../ws.mj
 uses it for `message.new`, `message.delivered`, `message.read` and `chat.typing` (`chat_messages.md`).
 
 `test/unit/mock_contract_test.dart` starts this server and runs the Phase 4 repositories of the app
-against it, so a parser and its mock cannot drift apart. It needs `node` on the PATH or `FRNDU_NODE`.
+against it, so a parser and its mock cannot drift apart. It needs `node` on the PATH or `DILKI_NODE`.
 
 ```js
 // modules/<area>.mjs

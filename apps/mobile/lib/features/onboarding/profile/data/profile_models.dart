@@ -1,5 +1,5 @@
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 
 /// One choice of a list the server sends (a language, a state): a stable [code] and the [name]
 /// to show (localized by the server).

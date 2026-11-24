@@ -1,22 +1,22 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/safety/center/safety_controller.dart';
+import 'package:dilki_mobile/features/safety/data/safety_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/decor.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/safety/center/safety_controller.dart';
-import 'package:frndu_mobile/features/safety/data/safety_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/decor.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 59 Safety Center: the hero, the tips and protections (app copy), the report and block
 /// links, the account country's helplines from `GET /safety`, and "Report an emergency".
@@ -98,12 +98,12 @@ class SafetyView extends StatelessWidget {
         ],
       ),
     );
-    return FrnduBackground(
+    return DilkiBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: MediaQuery.paddingOf(context).top),
-          FrnduTopBar(
+          DilkiTopBar(
             title: l.safetyTitle,
             leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
           ),
@@ -112,9 +112,9 @@ class SafetyView extends StatelessWidget {
               child: UnderActionArea(
                 actions: ActionArea(
                   children: [
-                    FrnduButton(
+                    DilkiButton(
                       label: l.safetyReportEmergency,
-                      kind: FrnduButtonKind.destructive,
+                      kind: DilkiButtonKind.destructive,
                       onPressed: onEmergency,
                     ),
                   ],
@@ -431,7 +431,7 @@ class _HelplineCard extends StatelessWidget {
 }
 
 /// The Emergency-Dialog: call the emergency number first (when the country has one), then
-/// report to Frndu's support page (when the config has it), or cancel.
+/// report to Dilki's support page (when the config has it), or cancel.
 class EmergencyDialog extends StatelessWidget {
   const EmergencyDialog({
     super.key,
@@ -445,7 +445,7 @@ class EmergencyDialog extends StatelessWidget {
   final Helpline? emergency;
   final VoidCallback onCall;
 
-  /// Null hides "Report to Frndu" (no support link in the config).
+  /// Null hides "Report to Dilki" (no support link in the config).
   final VoidCallback? onReport;
   final VoidCallback onCancel;
 
@@ -454,7 +454,7 @@ class EmergencyDialog extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final emergency = this.emergency;
     final onReport = this.onReport;
-    return FrnduDialog(
+    return DilkiDialog(
       icon: LucideGlyph.alertTriangle,
       iconColor: AppColors.error,
       iconBackground: AppColors.coralTint,
@@ -462,14 +462,14 @@ class EmergencyDialog extends StatelessWidget {
       body: emergency == null ? l.safetyDangerBodyNoNumber : l.safetyDangerBody(emergency.number),
       actions: [
         if (emergency != null)
-          FrnduButton(
+          DilkiButton(
             label: l.safetyCallNumber(emergency.number),
-            kind: FrnduButtonKind.destructive,
+            kind: DilkiButtonKind.destructive,
             onPressed: onCall,
           ),
         if (onReport != null)
-          FrnduButton(label: l.safetyReportToFrndu, kind: FrnduButtonKind.secondary, onPressed: onReport),
-        FrnduButton(label: l.safetyCancel, kind: FrnduButtonKind.ghost, onPressed: onCancel),
+          DilkiButton(label: l.safetyReportToDilki, kind: DilkiButtonKind.secondary, onPressed: onReport),
+        DilkiButton(label: l.safetyCancel, kind: DilkiButtonKind.ghost, onPressed: onCancel),
       ],
     );
   }

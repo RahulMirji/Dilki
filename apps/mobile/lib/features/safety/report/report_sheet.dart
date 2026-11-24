@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
+import 'package:dilki_mobile/features/safety/report/report_controller.dart';
+import 'package:dilki_mobile/features/safety/report/report_sheet_view.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
-import 'package:frndu_mobile/features/safety/report/report_controller.dart';
-import 'package:frndu_mobile/features/safety/report/report_sheet_view.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 
 /// Opens 39 as a sheet over the current screen. Completes with true once the report was filed
 /// (the person is blocked then), false or null when it was closed without one.
-Future<bool?> showReportSheet(BuildContext context, ReportSubject subject) => showFrnduSheet<bool>(
+Future<bool?> showReportSheet(BuildContext context, ReportSubject subject) => showDilkiSheet<bool>(
   context,
   builder: (sheetContext) => ReportSheet(
     subject: subject,

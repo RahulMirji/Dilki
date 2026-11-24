@@ -53,7 +53,7 @@ const DOCS = {
     en: {
       title: 'Terms of Service',
       blocks: [
-        ...section('1. Who can use Frndu', 'You must be 18 or older to use Frndu. We verify hosts with a video check before they can take calls.'),
+        ...section('1. Who can use Dilki', 'You must be 18 or older to use Dilki. We verify hosts with a video check before they can take calls.'),
         ...section('2. Your account', 'Keep your phone number up to date. You are responsible for activity on your account.'),
         ...section(
           '3. Diamonds and payments',
@@ -76,21 +76,21 @@ const DOCS = {
     kn: {
       title: 'ಸೇವಾ ನಿಯಮಗಳು',
       blocks: [
-        ...section('1. Frndu ಅನ್ನು ಯಾರು ಬಳಸಬಹುದು', 'Frndu ಬಳಸಲು ನಿಮಗೆ 18 ಅಥವಾ ಅದಕ್ಕಿಂತ ಹೆಚ್ಚು ವಯಸ್ಸಾಗಿರಬೇಕು.'),
+        ...section('1. Dilki ಅನ್ನು ಯಾರು ಬಳಸಬಹುದು', 'Dilki ಬಳಸಲು ನಿಮಗೆ 18 ಅಥವಾ ಅದಕ್ಕಿಂತ ಹೆಚ್ಚು ವಯಸ್ಸಾಗಿರಬೇಕು.'),
         ...section('2. ನಿಮ್ಮ ಖಾತೆ', 'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ನವೀಕರಿಸಿಡಿ. ನಿಮ್ಮ ಖಾತೆಯ ಎಲ್ಲಾ ಚಟುವಟಿಕೆಗೆ ನೀವೇ ಜವಾಬ್ದಾರರು.'),
       ],
     },
     ta: {
       title: 'சேவை விதிமுறைகள்',
       blocks: [
-        ...section('1. Frndu-வை யார் பயன்படுத்தலாம்', 'Frndu-வைப் பயன்படுத்த உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் இருக்க வேண்டும்.'),
+        ...section('1. Dilki-வை யார் பயன்படுத்தலாம்', 'Dilki-வைப் பயன்படுத்த உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் இருக்க வேண்டும்.'),
         ...section('2. உங்கள் கணக்கு', 'உங்கள் தொலைபேசி எண்ணைப் புதுப்பித்து வைத்திருங்கள். உங்கள் கணக்கில் நடக்கும் அனைத்துச் செயல்பாடுகளுக்கும் நீங்களே பொறுப்பு.'),
       ],
     },
     te: {
       title: 'సేవా నిబంధనలు',
       blocks: [
-        ...section('1. Frndu ను ఎవరు ఉపయోగించవచ్చు', 'Frndu ఉపయోగించడానికి మీకు 18 ఏళ్లు లేదా అంతకంటే ఎక్కువ వయస్సు ఉండాలి.'),
+        ...section('1. Dilki ను ఎవరు ఉపయోగించవచ్చు', 'Dilki ఉపయోగించడానికి మీకు 18 ఏళ్లు లేదా అంతకంటే ఎక్కువ వయస్సు ఉండాలి.'),
         ...section('2. మీ ఖాతా', 'మీ ఫోన్ నంబర్‌ను అప్‌డేట్‌గా ఉంచండి. మీ ఖాతాలో జరిగే ప్రతి కార్యకలాపానికి మీరే బాధ్యులు.'),
       ],
     },
@@ -101,8 +101,8 @@ const DOCS = {
     en: {
       title: 'Privacy Policy',
       blocks: [
-        ...section('1. What we collect', 'Your phone number, your profile, and how you use Frndu. Hosts also share the documents needed for KYC.'),
-        ...section('2. How we use it', 'To run your account, connect calls, process payments, and keep Frndu safe.', [
+        ...section('1. What we collect', 'Your phone number, your profile, and how you use Dilki. Hosts also share the documents needed for KYC.'),
+        ...section('2. How we use it', 'To run your account, connect calls, process payments, and keep Dilki safe.', [
           'We never sell your data.',
           'Call content is not recorded.',
         ]),
@@ -119,22 +119,22 @@ const DOCS = {
     kn: {
       title: 'ಗೌಪ್ಯತಾ ನೀತಿ',
       blocks: [
-        ...section('1. ನಾವು ಏನನ್ನು ಸಂಗ್ರಹಿಸುತ್ತೇವೆ', 'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ, ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ನೀವು Frndu ಅನ್ನು ಹೇಗೆ ಬಳಸುತ್ತೀರಿ.'),
-        ...section('2. ನಾವು ಅದನ್ನು ಹೇಗೆ ಬಳಸುತ್ತೇವೆ', 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ನಡೆಸಲು, ಕರೆಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಮತ್ತು Frndu ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡಲು.'),
+        ...section('1. ನಾವು ಏನನ್ನು ಸಂಗ್ರಹಿಸುತ್ತೇವೆ', 'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ, ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ನೀವು Dilki ಅನ್ನು ಹೇಗೆ ಬಳಸುತ್ತೀರಿ.'),
+        ...section('2. ನಾವು ಅದನ್ನು ಹೇಗೆ ಬಳಸುತ್ತೇವೆ', 'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ನಡೆಸಲು, ಕರೆಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಮತ್ತು Dilki ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡಲು.'),
       ],
     },
     ta: {
       title: 'தனியுரிமைக் கொள்கை',
       blocks: [
-        ...section('1. நாங்கள் எதைச் சேகரிக்கிறோம்', 'உங்கள் தொலைபேசி எண், உங்கள் சுயவிவரம் மற்றும் நீங்கள் Frndu-வை எப்படிப் பயன்படுத்துகிறீர்கள் என்பது.'),
-        ...section('2. அதை எப்படிப் பயன்படுத்துகிறோம்', 'உங்கள் கணக்கை இயக்க, அழைப்புகளை இணைக்க மற்றும் Frndu-வைப் பாதுகாப்பாக வைத்திருக்க.'),
+        ...section('1. நாங்கள் எதைச் சேகரிக்கிறோம்', 'உங்கள் தொலைபேசி எண், உங்கள் சுயவிவரம் மற்றும் நீங்கள் Dilki-வை எப்படிப் பயன்படுத்துகிறீர்கள் என்பது.'),
+        ...section('2. அதை எப்படிப் பயன்படுத்துகிறோம்', 'உங்கள் கணக்கை இயக்க, அழைப்புகளை இணைக்க மற்றும் Dilki-வைப் பாதுகாப்பாக வைத்திருக்க.'),
       ],
     },
     te: {
       title: 'గోప్యతా విధానం',
       blocks: [
-        ...section('1. మేము ఏమి సేకరిస్తాము', 'మీ ఫోన్ నంబర్, మీ ప్రొఫైల్ మరియు మీరు Frndu ను ఎలా ఉపయోగిస్తారు.'),
-        ...section('2. మేము దాన్ని ఎలా ఉపయోగిస్తాము', 'మీ ఖాతాను నడపడానికి, కాల్‌లను కనెక్ట్ చేయడానికి మరియు Frndu ను సురక్షితంగా ఉంచడానికి.'),
+        ...section('1. మేము ఏమి సేకరిస్తాము', 'మీ ఫోన్ నంబర్, మీ ప్రొఫైల్ మరియు మీరు Dilki ను ఎలా ఉపయోగిస్తారు.'),
+        ...section('2. మేము దాన్ని ఎలా ఉపయోగిస్తాము', 'మీ ఖాతాను నడపడానికి, కాల్‌లను కనెక్ట్ చేయడానికి మరియు Dilki ను సురక్షితంగా ఉంచడానికి.'),
       ],
     },
   },

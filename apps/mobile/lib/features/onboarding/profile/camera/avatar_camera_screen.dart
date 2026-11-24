@@ -1,13 +1,13 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_view.dart';
+import 'package:dilki_mobile/features/onboarding/profile/camera/avatar_camera_controller.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_view.dart';
-import 'package:frndu_mobile/features/onboarding/profile/camera/avatar_camera_controller.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
 
 /// Opens the avatar camera over 06. Resolves to the JPEG of the photo taken, or null when the
 /// person went back or the camera could not open. It is the only way to give 06 a photo, and the
@@ -66,7 +66,7 @@ class _AvatarCameraScreenState extends ConsumerState<AvatarCameraScreen> {
   /// and closes it. Not now closes the screen.
   Future<void> _showCameraOff() async {
     _dialogOpen = true;
-    await showFrnduDialog<void>(
+    await showDilkiDialog<void>(
       context,
       barrierDismissible: false,
       builder: (dialog) => CameraOffDialog(

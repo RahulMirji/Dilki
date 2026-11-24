@@ -1,20 +1,20 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/onboarding/profile/profile_form_layout.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/onboarding/profile/profile_form_layout.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// The banner pinned under the TopBar.
 enum ProfileBanner { error, offline }
@@ -152,7 +152,7 @@ class BasicProfileView extends StatelessWidget {
 
     return ProfileFormLayout(
       scrollController: scrollController,
-      topBar: FrnduTopBar(
+      topBar: DilkiTopBar(
         leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
         center: StepProgress(step: 5, total: 7, semanticLabel: l.stepOf(5, 7)),
       ),
@@ -161,7 +161,7 @@ class BasicProfileView extends StatelessWidget {
         ProfileBanner.offline => PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
         null => null,
       },
-      action: FrnduButton(
+      action: DilkiButton(
         label: host ? l.profileContinue : l.profileCompleteSetup,
         onPressed: button == ButtonUi.disabled ? null : onSave,
         loading: button == ButtonUi.loading,
@@ -196,12 +196,12 @@ class BasicProfileView extends StatelessWidget {
         const SizedBox(height: 8),
         KeyedSubtree(
           key: nicknameKey,
-          child: FrnduTextInput(
+          child: DilkiTextInput(
             controller: nicknameController,
             focusNode: nicknameFocus,
             hint: l.profileNicknameHint,
             semanticLabel: l.profileNicknameLabel,
-            look: nicknameError == null ? FrnduInputLook.normal : FrnduInputLook.error,
+            look: nicknameError == null ? DilkiInputLook.normal : DilkiInputLook.error,
             onChanged: onNicknameChanged,
             inputFormatters: nicknameFormatters,
             textInputAction: TextInputAction.done,
@@ -217,7 +217,7 @@ class BasicProfileView extends StatelessWidget {
         const SizedBox(height: 24),
         _FieldLabel(label: l.profileDobLabel),
         const SizedBox(height: 8),
-        FrnduPickerField(
+        DilkiPickerField(
           value: dateOfBirth,
           hint: l.profileDobHint,
           glyph: LucideGlyph.calendar,
@@ -231,7 +231,7 @@ class BasicProfileView extends StatelessWidget {
         const SizedBox(height: 24),
         _FieldLabel(label: l.profileStateLabel),
         const SizedBox(height: 8),
-        FrnduPickerField(
+        DilkiPickerField(
           value: stateName,
           hint: l.profileStateHint,
           glyph: LucideGlyph.chevronDown,
@@ -248,12 +248,12 @@ class BasicProfileView extends StatelessWidget {
             const SizedBox(height: 8),
             KeyedSubtree(
               key: referralKey,
-              child: FrnduTextInput(
+              child: DilkiTextInput(
                 controller: referralController,
                 focusNode: referralFocus,
                 hint: l.profileReferralHint,
                 semanticLabel: l.profileReferralToggle,
-                look: referralInvalid ? FrnduInputLook.error : FrnduInputLook.normal,
+                look: referralInvalid ? DilkiInputLook.error : DilkiInputLook.normal,
                 onChanged: onReferralChanged,
                 inputFormatters: referralFormatters,
                 textCapitalization: TextCapitalization.characters,
@@ -284,7 +284,7 @@ class _AvatarBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final linkLabel = avatar.accepted ? l.profileChangePhoto : l.profileAddPhoto;
-    final face = FrnduAvatar(
+    final face = DilkiAvatar(
       size: size,
       image: avatar.rejected ? null : avatar.photo,
       initial: avatar.rejected ? null : avatar.initial,
@@ -405,7 +405,7 @@ class _AgePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: FrnduPickerField.accessoryHeight,
+      height: DilkiPickerField.accessoryHeight,
       decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(13)),
       // A whole-pixel width with the label centered, as the generator rounds the pill.
       child: IntrinsicWidth(

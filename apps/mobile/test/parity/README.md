@@ -25,6 +25,9 @@ checkout every parity test skips (`~512` in the counter) and `flutter test` stil
 "All tests passed!"; run with `PARITY_REQUIRED=1` (a merge check, CI) to make a missing reference
 fail instead.
 
+## Known: the brand name and the logo
+The design set is pinned to a commit that still carries the old product name (78 of its 512 frames draw it in a text element) and still uses the older logo art. Until the set is regenerated, frames that draw either one differ from the app. Measured on the pilot frames (2026-11-20): the three 01 Splash frames and the four 01.1 Language Sheet frames are over the limit, with or without the rename, and the rename moves them by 0.1 to 0.44 percentage points. Do not tune the threshold or the app to hide this. Regenerate the design set (ADR-0002).
+
 ## The frozen threshold
 
 Frozen at Checkpoint A from the 30 pilot frames (01, 01.1, 02, 03). It holds for all four UI phases.

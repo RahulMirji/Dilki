@@ -1,25 +1,25 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/core/storage/token_pair.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/auth/data/auth_models.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_controller.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_controller.dart';
+import 'package:dilki_mobile/features/auth/phone/sign_in_country.dart';
+import 'package:dilki_mobile/features/startup/startup.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/session/session_routes.dart';
-import 'package:frndu_mobile/core/storage/secure_store.dart';
-import 'package:frndu_mobile/core/storage/token_pair.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_args.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_controller.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_controller.dart';
-import 'package:frndu_mobile/features/auth/phone/sign_in_country.dart';
-import 'package:frndu_mobile/features/startup/startup.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 
@@ -161,7 +161,7 @@ void main() {
       final api = _FakeApi();
       expect(await _container(api).read(startupProvider.future), isA<ShowWelcome>());
 
-      FlutterSecureStorage.setMockInitialValues({'frndu.access_token': 'a', 'frndu.refresh_token': 'r'});
+      FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'a', 'dilki.refresh_token': 'r'});
       when(api.getSession).thenAnswer((_) async => _session);
       expect(await _container(api).read(startupProvider.future), const OpenScreen('13'));
     });
@@ -182,13 +182,13 @@ void main() {
         const OpenScreen('64', reason: 'Force-Update'),
       );
 
-      FlutterSecureStorage.setMockInitialValues({'frndu.access_token': 'a', 'frndu.refresh_token': 'r'});
+      FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'a', 'dilki.refresh_token': 'r'});
       when(api.getSession).thenThrow(const ApiFailure(status: 401, code: 'AUTH_TOKEN_EXPIRED'));
       final c = _container(api);
       expect(await c.read(startupProvider.future), isA<ShowWelcome>());
       expect(await c.read(secureStoreProvider).readTokens(), isNull, reason: 'a rejected session is cleared');
 
-      FlutterSecureStorage.setMockInitialValues({'frndu.access_token': 'a', 'frndu.refresh_token': 'r'});
+      FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'a', 'dilki.refresh_token': 'r'});
       when(api.getSession).thenThrow(const NetworkFailure());
       expect(await _container(api).read(startupProvider.future), const OpenScreen('64', reason: 'No-Internet'));
     });

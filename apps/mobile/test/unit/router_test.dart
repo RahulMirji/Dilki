@@ -1,6 +1,6 @@
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/session/session_routes.dart';
 
 /// Review M-10: the route guard for every session outcome.
 void main() {

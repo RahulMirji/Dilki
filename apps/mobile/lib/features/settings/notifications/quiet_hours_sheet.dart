@@ -1,17 +1,17 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 60 Quiet-Hours-Sheet (`quiet_sheet()`): the H3 title 24 px from the sheet top, the Body line
@@ -98,7 +98,7 @@ class _QuietHoursSheetState extends State<QuietHoursSheet> {
             child: FText(label, style: AppText.label, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
         ),
-        FrnduPickerField(
+        DilkiPickerField(
           value: show(value),
           hint: l.notifPrefsQuietPick,
           glyph: LucideGlyph.clock,
@@ -108,7 +108,7 @@ class _QuietHoursSheetState extends State<QuietHoursSheet> {
       ],
     );
 
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
         child: Column(
@@ -128,7 +128,7 @@ class _QuietHoursSheetState extends State<QuietHoursSheet> {
             ),
             if (_failed) ...[const SizedBox(height: 12), InlineMessage(message: l.notifPrefsSaveFailed)],
             SizedBox(height: _failed ? 86 - 12 - 19 : 86),
-            FrnduButton(
+            DilkiButton(
               label: l.notifPrefsQuietSave,
               loading: _saving,
               onPressed: _from == null || _to == null ? null : () => unawaited(_save()),
@@ -143,7 +143,7 @@ class _QuietHoursSheetState extends State<QuietHoursSheet> {
 }
 
 /// Opens the hour and minute wheels; answers "HH:MM", or null when dismissed.
-Future<String?> showTimeWheelSheet(BuildContext context, String? current, String title) => showFrnduSheet<String>(
+Future<String?> showTimeWheelSheet(BuildContext context, String? current, String title) => showDilkiSheet<String>(
   context,
   builder: (context) => _TimeWheelSheet(title: title, current: current),
 );
@@ -201,7 +201,7 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.paddingOf(context).bottom),
         child: Column(
@@ -228,7 +228,7 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
               ],
             ),
             const SizedBox(height: 24),
-            FrnduButton(
+            DilkiButton(
               label: l.notifPrefsQuietDone,
               onPressed: () => Navigator.of(context).pop('${_two(_hours.selectedItem)}:${_two(_minutes.selectedItem)}'),
             ),

@@ -52,7 +52,7 @@ The pull request title follows the same form, because a squash merge uses it as 
 | Rule | Check |
 |---|---|
 | `docs/` holds Markdown and images only, file names are unique, links resolve | `make check-docs` |
-| New code says Dilki and diamonds, not Frndu and coins | `make check-terms` |
+| The retired product and currency names stay out of the code and the text (`docs/product/glossary.md`) | `make check-terms` |
 | Shell scripts pass ShellCheck, and the Compose files parse | `make check-shell`, `make check-compose` |
 | Workflow files are valid | `make check-workflows` |
 | No secrets in the history | `make check-secrets` |

@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_button.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 // Switching a voice call to video (PRD 20.1 and 18.1). There are no design frames for these
 // states yet; they reuse the frames' parts: the frosted pill and card (`glass()`), the round call
@@ -119,7 +119,7 @@ class VideoAskCard extends StatelessWidget {
                   SizedBox.square(
                     dimension: 56,
                     child: deadline == null
-                        ? const Center(child: FrnduSpinner(color: AppColors.blue, radius: 12))
+                        ? const Center(child: DilkiSpinner(color: AppColors.blue, radius: 12))
                         : VideoRing(deadline: deadline, total: total, diameter: 56),
                   ),
                   const SizedBox(width: 12),
@@ -138,7 +138,7 @@ class VideoAskCard extends StatelessWidget {
               const SizedBox(height: 8),
               FText(l.videoAskBilling(name), style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
-              FrnduButton(label: l.videoAskCancel, kind: FrnduButtonKind.ghost, height: 44, onPressed: onCancel),
+              DilkiButton(label: l.videoAskCancel, kind: DilkiButtonKind.ghost, height: 44, onPressed: onCancel),
             ],
           ),
         ),
@@ -241,11 +241,11 @@ class VideoOfferModal extends StatelessWidget {
                           const SizedBox(height: 12),
                           FText(l.videoOfferCameraBody, style: AppText.body, align: TextAlign.center),
                           const SizedBox(height: 12),
-                          FrnduButton(label: l.videoOfferOpenSettings, onPressed: onOpenSettings),
+                          DilkiButton(label: l.videoOfferOpenSettings, onPressed: onOpenSettings),
                           const SizedBox(height: 4),
-                          FrnduButton(
+                          DilkiButton(
                             label: l.videoOfferDecline,
-                            kind: FrnduButtonKind.ghost,
+                            kind: DilkiButtonKind.ghost,
                             height: 44,
                             onPressed: onDecline,
                           ),

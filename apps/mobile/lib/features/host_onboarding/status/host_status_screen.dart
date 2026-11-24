@@ -1,14 +1,14 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/status/host_status_controller.dart';
+import 'package:dilki_mobile/features/host_onboarding/status/host_status_views.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/host_onboarding/data/host_status_repository.dart';
-import 'package:frndu_mobile/features/host_onboarding/status/host_status_controller.dart';
-import 'package:frndu_mobile/features/host_onboarding/status/host_status_views.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
 
 /// 10 Verification Pending and 11 Verification Result, one route each: both follow
 /// `GET /host/verification/status`, so a decision on 10 moves to 11 and a pending

@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/features/legal/data/legal_models.dart';
+import 'package:dilki_mobile/features/legal/legal_controller.dart';
+import 'package:dilki_mobile/features/legal/legal_view.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/features/legal/data/legal_models.dart';
-import 'package:frndu_mobile/features/legal/legal_controller.dart';
-import 'package:frndu_mobile/features/legal/legal_view.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 /// 68 Legal Viewer. Route parameters: `type` (terms, privacy, community_guidelines), or the

@@ -1,7 +1,7 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:flutter/widgets.dart';
 
 /// The layout of the 06 frames (`s06_body()`), the pilot's `OnboardingForm` with the geometry
 /// 06 draws: the TopBar under the status bar; an optional [banner] pinned 4 px under it, the form
@@ -22,7 +22,7 @@ class ProfileFormLayout extends StatelessWidget {
     this.banner,
   });
 
-  final FrnduTopBar topBar;
+  final DilkiTopBar topBar;
   final Widget? banner;
   final List<Widget> children;
   final Widget action;
@@ -44,7 +44,7 @@ class ProfileFormLayout extends StatelessWidget {
     final actionArea = Padding(padding: EdgeInsets.fromLTRB(24, 0, 24, bottomGap), child: action);
     final endRoom = actionGap + actionHeight + bottomGap;
 
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         fit: StackFit.expand,
         children: [

@@ -2,29 +2,29 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/features/account/restore/account_actions.dart';
+import 'package:dilki_mobile/features/account/restore/account_restore_controller.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_api.dart';
+import 'package:dilki_mobile/features/account/restore/data/account_deletion.dart';
+import 'package:dilki_mobile/features/account/underage/underage_blocked_screen.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/data/live_photo_api.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_controller.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_screen.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/storage/secure_store.dart';
-import 'package:frndu_mobile/features/account/restore/account_actions.dart';
-import 'package:frndu_mobile/features/account/restore/account_restore_controller.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_api.dart';
-import 'package:frndu_mobile/features/account/restore/data/account_deletion.dart';
-import 'package:frndu_mobile/features/account/underage/underage_blocked_screen.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/data/live_photo_api.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_controller.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_screen.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/data/uploads_api.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -518,7 +518,7 @@ void main() {
   });
 
   group('06.1 and sign-out', () {
-    setUp(() => FlutterSecureStorage.setMockInitialValues({'frndu.access_token': 'a', 'frndu.refresh_token': 'r'}));
+    setUp(() => FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'a', 'dilki.refresh_token': 'r'}));
 
     final en = lookupAppLocalizations(const Locale('en'));
 

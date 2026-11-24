@@ -1,20 +1,20 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/calls/ended/call_ended_controller.dart';
+import 'package:dilki_mobile/features/calls/ended/call_ended_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/features/calls/ended/call_ended_controller.dart';
-import 'package:frndu_mobile/features/calls/ended/call_ended_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/center_state.dart';
 
 /// 23 Call Ended. Route param `call` (required; missing -> Home 13). Users leave to 13, hosts to 24;
 /// back does the same, so the ended call never returns.
@@ -57,7 +57,7 @@ class _CallEndedScreenState extends ConsumerState<CallEndedScreen> {
   @override
   Widget build(BuildContext context) {
     final id = _callId;
-    if (id == null) return const FrnduBackground(child: SizedBox.expand());
+    if (id == null) return const DilkiBackground(child: SizedBox.expand());
     final l = AppLocalizations.of(context);
     final provider = callEndedControllerProvider(id);
     final state = ref.watch(provider);
@@ -77,22 +77,22 @@ class _CallEndedScreenState extends ConsumerState<CallEndedScreen> {
         child: Scaffold(
           resizeToAvoidBottomInset: true,
           body: switch (state) {
-            CallEndedLoading() => FrnduBackground(
+            CallEndedLoading() => DilkiBackground(
               child: Center(
                 child: Semantics(
                   label: l.endedLoading,
                   liveRegion: true,
-                  child: const FrnduSpinner(color: AppColors.blue),
+                  child: const DilkiSpinner(color: AppColors.blue),
                 ),
               ),
             ),
-            CallEndedFailed() => FrnduBackground(
+            CallEndedFailed() => DilkiBackground(
               child: CenterState(
                 glyph: LucideGlyph.cloudOff,
                 title: l.endedLoadErrorTitle,
                 body: l.endedLoadErrorBody,
                 actions: [
-                  FrnduButton(label: l.endedRetry, onPressed: () => unawaited(ctrl.load())),
+                  DilkiButton(label: l.endedRetry, onPressed: () => unawaited(ctrl.load())),
                   LinkRow(label: l.endedDone, onTap: () => _leave(null)),
                 ],
               ),

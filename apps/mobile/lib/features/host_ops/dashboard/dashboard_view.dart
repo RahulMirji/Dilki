@@ -1,23 +1,23 @@
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/host_ops/host_ops_format.dart';
+import 'package:dilki_mobile/features/host_ops/widgets/host_switch.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_controller.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
-import 'package:frndu_mobile/features/host_ops/host_ops_format.dart';
-import 'package:frndu_mobile/features/host_ops/widgets/host_switch.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
 /// 24 Host Dashboard (`s24_body` in `_gen/screens_d.py`): the T2 header (avatar and greeting),
@@ -68,7 +68,7 @@ class DashboardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final name = this.name;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned(
@@ -97,7 +97,7 @@ class DashboardView extends StatelessWidget {
                 onTap: onAvatar,
                 child: Padding(
                   padding: const EdgeInsets.all(4),
-                  child: FrnduAvatar(size: 40, image: avatar, initial: initial),
+                  child: DilkiAvatar(size: 40, image: avatar, initial: initial),
                 ),
               ),
             ),
@@ -719,7 +719,7 @@ class _ErrorBody extends StatelessWidget {
           Center(
             child: SizedBox(
               width: 160,
-              child: FrnduButton(label: l.dashRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+              child: DilkiButton(label: l.dashRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
             ),
           ),
         ],

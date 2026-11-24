@@ -137,7 +137,7 @@ async function createWithdrawal(ctx) {
 const HISTORY = [
   { id: 'W-6', reference: 'WD-30215', amount_diamonds: 10000, created_at: '2026-10-09T06:30:00Z', status: 'PENDING', payout: USD(6900), destination: UPI },
   { id: 'W-5', reference: 'WD-30102', amount_diamonds: 8000, created_at: '2026-10-01T06:30:00Z', status: 'PROCESSING', payout: USD(5500), destination: UPI },
-  { id: 'W-4', reference: 'WD-29870', amount_diamonds: 12500, created_at: '2026-09-15T06:30:00Z', status: 'COMPLETED', payout: USD(8650), destination: UPI, receipt_url: 'https://frndu.app/receipts/WD-29870.pdf' },
+  { id: 'W-4', reference: 'WD-29870', amount_diamonds: 12500, created_at: '2026-09-15T06:30:00Z', status: 'COMPLETED', payout: USD(8650), destination: UPI, receipt_url: 'https://dilki.in/receipts/WD-29870.pdf' },
   { id: 'W-3', reference: 'WD-29711', amount_diamonds: 6000, created_at: '2026-09-02T06:30:00Z', status: 'FAILED', payout: USD(4100), destination: UPI, failure_reason: 'The bank rejected this payout.' },
   { id: 'W-2', reference: 'WD-29104', amount_diamonds: 7000, created_at: '2026-08-12T06:30:00Z', status: 'COMPLETED', payout: USD(4800), destination: BANK },
   { id: 'W-1', reference: 'WD-28630', amount_diamonds: 5000, created_at: '2026-07-28T06:30:00Z', status: 'COMPLETED', payout: USD(3400), destination: BANK },

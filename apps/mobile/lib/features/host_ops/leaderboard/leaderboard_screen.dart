@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controller.dart';
+import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/features/host_ops/leaderboard/leaderboard_controller.dart';
-import 'package:frndu_mobile/features/host_ops/leaderboard/leaderboard_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
 
 /// 69 Host Leaderboard, the Leaderboard tab root of the host shell.
 class LeaderboardScreen extends ConsumerStatefulWidget {

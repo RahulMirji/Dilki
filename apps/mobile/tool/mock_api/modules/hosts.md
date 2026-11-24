@@ -52,7 +52,7 @@ New by the day the host joined, Nearby keeps the hosts near the viewer. Each hos
 `{id, name, photo_url, presence, country, state, age, languages, rating, followers, voice_rate, video_rate}`. `photo_url` may be `null`,
 standard rates are the same for all hosts (`voice_rate: 40`, `video_rate: 80`), `languages` are display names. `state` is the Indian state the host
 is from, as a display name (`"Karnataka"`, `"Tamil Nadu"`); it is optional (absent or `null` hides it on the card).
-Frndu launches in India only, so 13 shows the state instead of a country flag; every sample host has `country: "IN"`.
+Dilki launches in India only, so 13 shows the state instead of a country flag; every sample host has `country: "IN"`.
 13 lists `featured` first, then `items`, as one single-column list (a host is in one of the two only).
 
 ### Filters and search

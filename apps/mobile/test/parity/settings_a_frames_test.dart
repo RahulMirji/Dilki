@@ -4,20 +4,20 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/settings/data/my_profile.dart';
+import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
+import 'package:dilki_mobile/features/settings/deletion/deletion_view.dart';
+import 'package:dilki_mobile/features/settings/edit/edit_profile_view.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/l10n/app_localizations_en.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/settings/data/my_profile.dart';
-import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
-import 'package:frndu_mobile/features/settings/deletion/deletion_view.dart';
-import 'package:frndu_mobile/features/settings/edit/edit_profile_view.dart';
-import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
-import 'package:frndu_mobile/features/settings/profile/settings_profile_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/l10n/app_localizations_en.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 
 import '../support/frame_harness.dart';
 

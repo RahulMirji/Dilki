@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 /// The avatar of the frames (`avatar()` in the design generator), [size] 40, 48, 56 or 72.
 ///
@@ -17,8 +17,8 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 ///
 /// [busy] (an upload in progress) dims the photo with Navy 35% and turns a White quarter arc on a
 /// White 40% ring.
-class FrnduAvatar extends StatelessWidget {
-  const FrnduAvatar({super.key, required this.size, this.image, this.initial, this.busy = false});
+class DilkiAvatar extends StatelessWidget {
+  const DilkiAvatar({super.key, required this.size, this.image, this.initial, this.busy = false});
 
   final double size;
   final ImageProvider? image;

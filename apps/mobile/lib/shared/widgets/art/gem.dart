@@ -1,7 +1,7 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 /// A decorative gem (the offer popup's pile, the offer banner): the Lucide gem filled Cream to
 /// Warning top to bottom, a White facet on its left and the White outline on top. Decoration

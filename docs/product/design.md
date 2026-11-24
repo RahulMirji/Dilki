@@ -1,4 +1,4 @@
-# Frndu Design System (Compact)
+# Dilki Design System (Compact)
 
 Version 1.0 · Scope: visual design system only (how the app looks and behaves visually). Product scope, logic, flows and decisions live in `PRD.md`. Full original: `docs/archive/design.full.md`
 
@@ -6,7 +6,7 @@ Version 1.0 · Scope: visual design system only (how the app looks and behaves v
 
 | Item | Value |
 |---|---|
-| Brand | Frndu |
+| Brand | Dilki |
 | Direction | Warm, expressive, modern, human, social |
 | Not | Generic chat app, dating app, social feed |
 | Must communicate | Human connection, emotion, conversation, safety, playfulness (not childish), modern consumer quality, Indian-first accessibility with global polish |
@@ -23,8 +23,8 @@ Do / Don't: Do use generous whitespace, obvious hierarchy, cream canvas, rounded
 
 | Token | HEX | Usage |
 |---|---|---|
-| `colors.primary` Frndu Blue | #5B7CFA | Connection/interaction: primary actions, selected, links, active nav, focus, verification actions, key icons, progress. Info semantic |
-| `colors.secondary` Frndu Coral | #E94B4B | Emotion/action: emotional or high-attention CTA, mood indicators, notifications, highlights, brand accents. Not for every button |
+| `colors.primary` Dilki Blue | #5B7CFA | Connection/interaction: primary actions, selected, links, active nav, focus, verification actions, key icons, progress. Info semantic |
+| `colors.secondary` Dilki Coral | #E94B4B | Emotion/action: emotional or high-attention CTA, mood indicators, notifications, highlights, brand accents. Not for every button |
 | `colors.background` Cream | #FFF4D6 | Main canvas: auth, onboarding, empty states, mood screens, large surfaces |
 | `colors.textPrimary` Navy | #10233F | Headings, labels, user names, nav text. Never pure black `#000000` |
 | `colors.textSecondary` Slate | #66758A | Descriptions, helper text, metadata, subtitles, timestamps |
@@ -220,7 +220,7 @@ Microcopy: conversational, human. Prefer "How are you feeling?", "Who do you wan
 
 ## 14. Design Review Checklist
 
-- Brand: looks like Frndu; colors correct; logo treatment consistent.
+- Brand: looks like Dilki; colors correct; logo treatment consistent.
 - Typography: family, size, weight, hierarchy, line height.
 - Components: existing reused; variants documented; dimensions consistent; states covered.
 - Layout: margins, spacing tokens, alignment, rhythm, no clutter.

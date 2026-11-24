@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
 
 enum AvatarCameraStatus {
   /// Asking for the camera, opening it, or released while the app is in the background.

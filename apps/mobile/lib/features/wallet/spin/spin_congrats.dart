@@ -2,14 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/spin/data/spin_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/wallet/spin/data/spin_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 final _scrim = AppColors.navy.withValues(alpha: 0.64);
@@ -145,11 +145,11 @@ class _SpinCongratsState extends State<SpinCongrats> with SingleTickerProviderSt
                               maxLines: 2,
                             ),
                             const SizedBox(height: 20),
-                            FrnduButton(label: l.spinCongratsRecharge, onPressed: widget.onRecharge),
+                            DilkiButton(label: l.spinCongratsRecharge, onPressed: widget.onRecharge),
                             const SizedBox(height: 4),
-                            FrnduButton(
+                            DilkiButton(
                               label: l.spinCongratsLater,
-                              kind: FrnduButtonKind.ghost,
+                              kind: DilkiButtonKind.ghost,
                               height: 44,
                               onPressed: widget.onClose,
                             ),

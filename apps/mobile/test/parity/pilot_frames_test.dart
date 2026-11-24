@@ -1,17 +1,17 @@
 @Tags(['parity'])
 library;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/auth/otp/otp_view.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart';
+import 'package:dilki_mobile/features/auth/phone/sign_in_country.dart';
+import 'package:dilki_mobile/features/welcome/language_sheet.dart';
+import 'package:dilki_mobile/features/welcome/splash_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:dilki_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/auth/otp/otp_view.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart';
-import 'package:frndu_mobile/features/auth/phone/sign_in_country.dart';
-import 'package:frndu_mobile/features/welcome/language_sheet.dart';
-import 'package:frndu_mobile/features/welcome/splash_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
 
 import '../support/frame_harness.dart';
 

@@ -1,4 +1,4 @@
-import 'package:frndu_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 
 /// A host call length or talk time as the frames show it: "12m 30s" under an hour, "1h 20m" from
 /// one hour on.

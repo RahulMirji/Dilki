@@ -1,23 +1,23 @@
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_controller.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_viewfinder.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/decor.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/icon_box.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_controller.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/live_photo_viewfinder.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/decor.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/icon_box.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 06A Live Photo, drawn from its inputs (see `LivePhotoScreen` for the wiring). Positions
 /// follow the frames (`s06a()` in `_gen/screens_i.py`): the content hangs from the top bar,
@@ -92,7 +92,7 @@ class LivePhotoView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final padding = MediaQuery.paddingOf(context);
-    return FrnduBackground(
+    return DilkiBackground(
       child: LayoutBuilder(
         builder: (context, c) {
           final cx = c.maxWidth / 2;
@@ -103,7 +103,7 @@ class LivePhotoView extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: padding.top,
-                child: FrnduTopBar(
+                child: DilkiTopBar(
                   leading: onBack == null
                       ? null
                       : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
@@ -121,7 +121,7 @@ class LivePhotoView extends StatelessWidget {
   List<Widget> _intro(AppLocalizations l, EdgeInsets padding, double cx) {
     final example = introPhoto;
     // Frame y of the content under the top bar (status bar 47 + bar 56 = 103 on the frame).
-    const y0 = FrnduTopBar.height;
+    const y0 = DilkiTopBar.height;
     const actionsHeight = 56 + ActionArea.gap + 56;
     return [
       Positioned(
@@ -206,8 +206,8 @@ class LivePhotoView extends StatelessWidget {
         bottom: 0,
         child: ActionArea(
           children: [
-            FrnduButton(label: l.livePhotoTake, onPressed: onTakeLivePhoto),
-            FrnduButton(label: l.livePhotoSkip, kind: FrnduButtonKind.ghost, onPressed: onSkip, loading: skipping),
+            DilkiButton(label: l.livePhotoTake, onPressed: onTakeLivePhoto),
+            DilkiButton(label: l.livePhotoSkip, kind: DilkiButtonKind.ghost, onPressed: onSkip, loading: skipping),
           ],
         ),
       ),
@@ -227,8 +227,8 @@ class LivePhotoView extends StatelessWidget {
     final Widget? actions = switch (step) {
       LivePhotoStep.review => ActionArea(
         children: [
-          FrnduButton(label: l.livePhotoUse, onPressed: onUsePhoto),
-          FrnduButton(label: l.livePhotoRetake, kind: FrnduButtonKind.ghost, onPressed: onRetake),
+          DilkiButton(label: l.livePhotoUse, onPressed: onUsePhoto),
+          DilkiButton(label: l.livePhotoRetake, kind: DilkiButtonKind.ghost, onPressed: onRetake),
         ],
       ),
       LivePhotoStep.uploading => ActionArea(
@@ -236,8 +236,8 @@ class LivePhotoView extends StatelessWidget {
       ),
       LivePhotoStep.failed => ActionArea(
         children: [
-          FrnduButton(label: l.livePhotoTryAgain, onPressed: onTryAgain),
-          FrnduButton(label: l.livePhotoRetake, kind: FrnduButtonKind.ghost, onPressed: onRetake),
+          DilkiButton(label: l.livePhotoTryAgain, onPressed: onTryAgain),
+          DilkiButton(label: l.livePhotoRetake, kind: DilkiButtonKind.ghost, onPressed: onRetake),
         ],
       ),
       LivePhotoStep.camera || LivePhotoStep.intro => null,

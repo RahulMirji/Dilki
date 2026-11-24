@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/auth/data/auth_models.dart';
+import 'package:dilki_mobile/features/auth/data/auth_remote.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/auth/data/auth_models.dart';
-import 'package:frndu_mobile/features/auth/data/auth_remote.dart';
 
 /// The sign-in and session endpoints of `architecture.md` §7.3 used by UI Phase 1.
 /// Every method throws only [AppFailure]s.

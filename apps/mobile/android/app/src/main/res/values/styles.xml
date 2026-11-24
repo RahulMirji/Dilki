@@ -6,6 +6,6 @@
     </style>
     <!-- Window theme behind the Flutter UI once it is running. -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@color/frndu_cream</item>
+        <item name="android:windowBackground">@color/dilki_cream</item>
     </style>
 </resources>

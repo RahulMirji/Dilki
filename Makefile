@@ -22,7 +22,7 @@ check: check-docs check-terms check-shell check-compose check-workflows check-se
 check-docs: ## docs/ holds Markdown and images only, names are unique, links resolve
 	@tools/check-docs.sh
 
-check-terms: ## New code says Dilki and diamonds, not Frndu and coins
+check-terms: ## New code says Dilki and diamonds, not Dilki and coins
 	@tools/check-terms.sh
 
 check-shell: ## ShellCheck every shell script

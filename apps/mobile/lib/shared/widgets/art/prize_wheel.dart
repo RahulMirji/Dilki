@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_fonts.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_fonts.dart';
 
 /// The fills of the wheel's segments, in turn: Blue, Cream, Coral, Blue Tint. Each pairs with
 /// the label color at the same index of [_labelColors].

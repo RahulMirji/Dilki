@@ -1,5 +1,5 @@
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 
 /// A host's presence (`ONLINE` / `BUSY` / `OFFLINE` on the wire).
 enum HostStatus {

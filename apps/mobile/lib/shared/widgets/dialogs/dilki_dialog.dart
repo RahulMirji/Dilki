@@ -1,16 +1,16 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/icon_box.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/icon_box.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
-
-/// Opens a Frndu dialog over the Navy 32% scrim. With [barrierDismissible] false a tap on the
+/// Opens a Dilki dialog over the Navy 32% scrim. With [barrierDismissible] false a tap on the
 /// scrim does nothing (the frames' "scrim tap does not dismiss" dialogs); the system back
 /// gesture still closes the dialog with a null result.
-Future<T?> showFrnduDialog<T>(BuildContext context, {required WidgetBuilder builder, bool barrierDismissible = true}) {
+Future<T?> showDilkiDialog<T>(BuildContext context, {required WidgetBuilder builder, bool barrierDismissible = true}) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
@@ -28,9 +28,9 @@ Future<T?> showFrnduDialog<T>(BuildContext context, {required WidgetBuilder buil
 /// The dialog of the frames (`dialog()` in the design generator), centered on the screen with
 /// 24 px side margins: radius 24, Cream with the `sh-lg` shadow under White at 75% and a White
 /// 1.2 px rim, 24 px padding. An optional 48 px [icon] box and 16 px gap, the H3 [title],
-/// 8 px, the Body [body], 24 px, then the [actions] (FrnduButtons) stacked 12 px apart.
-class FrnduDialog extends StatelessWidget {
-  const FrnduDialog({
+/// 8 px, the Body [body], 24 px, then the [actions] (DilkiButtons) stacked 12 px apart.
+class DilkiDialog extends StatelessWidget {
+  const DilkiDialog({
     super.key,
     required this.title,
     required this.body,

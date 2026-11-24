@@ -1,16 +1,16 @@
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart' show FacePresence;
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/verification/video/video_camera.dart';
+import 'package:dilki_mobile/features/verification/video/video_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart' show FacePresence;
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/features/verification/video/video_camera.dart';
-import 'package:frndu_mobile/features/verification/video/video_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/camera_fakes.dart';

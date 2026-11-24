@@ -1,5 +1,5 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
 
 /// Picks and uploads the cover photo of 26. The device side is not
 /// built yet, so the default implementation answers [MediaUnavailableFailure]. Tests fake it.

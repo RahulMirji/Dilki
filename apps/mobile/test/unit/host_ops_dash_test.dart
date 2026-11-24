@@ -3,23 +3,23 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_screen.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_controller.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_screen.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_controller.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_screen.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_controller.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_screen.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/shell/data/shell_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -441,7 +441,7 @@ void main() {
     });
 
     test('a saved copy that cannot be read counts as none', () async {
-      SharedPreferences.setMockInitialValues({'frndu.hostcalls.4821930.': 'not json'});
+      SharedPreferences.setMockInitialValues({'dilki.hostcalls.4821930.': 'not json'});
       expect(await repo.cachedCalls(const HostCallsQuery()), isNull);
     });
   });

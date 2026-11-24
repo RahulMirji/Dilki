@@ -145,7 +145,7 @@ Not tested: Node 24, NestJS, Socket.IO with the Redis adapter, LiveKit, pgBackRe
 | # | Item | Recommendation |
 |---|---|---|
 | 1 | ~~Name of the currency: diamonds or coins~~ | **Closed. Owner decision, 19 Nov 2026: diamonds**, everywhere (ADR-0002) |
-| 2 | ~~The product name: Dilki or Frndu~~ | **Closed. Owner decision, 19 Nov 2026: Dilki.** The Flutter app, its bundle ids and the older documents still say Frndu until the rename change lands. That change waits for three things: the design set is regenerated with the new name, the domain is chosen, and the app ids are fixed before the first store upload (ADR-0002) |
+| 2 | ~~Which product name~~ | **Closed. Owner decision, 19 Nov 2026: Dilki.** The app, its ids and the documents were renamed on 20 Nov 2026, with the domain `dilki.in`. The design set still carries the old name until it is regenerated (ADR-0002) |
 | 3 | `architecture.md` still says Drizzle, pg-boss and Cloud Run | Update it after sign-off. This document is the newer source |
 | 4 | T-21, platform ledger accounts | Section 5. Needs a named owner |
 | 5 | One VM is a single point of failure | The plan accepts it. The mitigation is real backups, a monthly restore drill and a rebuild that is a script |

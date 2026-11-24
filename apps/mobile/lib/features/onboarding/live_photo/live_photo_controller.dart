@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/data/live_photo_api.dart';
+import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/live_camera.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/data/live_photo_api.dart';
-import 'package:frndu_mobile/shared/data/uploads_api.dart';
 
 enum LivePhotoStep { intro, camera, review, uploading, failed }
 

@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/settings/notifications/notification_prefs_controller.dart';
+import 'package:dilki_mobile/features/settings/notifications/notification_prefs_view.dart';
+import 'package:dilki_mobile/features/settings/notifications/quiet_hours_sheet.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
-import 'package:frndu_mobile/features/settings/notifications/notification_prefs_view.dart';
-import 'package:frndu_mobile/features/settings/notifications/quiet_hours_sheet.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 60 Notification Preferences, pushed from 40. Every change is saved at once; a failed save
@@ -69,7 +69,7 @@ class _NotificationPrefsScreenState extends ConsumerState<NotificationPrefsScree
   Future<void> _quietHours() async {
     final s = ref.read(notifPrefsControllerProvider);
     if (s is! NotifPrefsLoaded) return;
-    await showFrnduSheet<void>(
+    await showDilkiSheet<void>(
       context,
       builder: (_) => QuietHoursSheet(initial: s.prefs.quietHours, onSave: _ctrl.setQuietHours),
     );

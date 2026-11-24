@@ -1,23 +1,23 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/payouts/data/kyc_repository.dart';
+import 'package:dilki_mobile/features/payouts/kyc/kyc_controller.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_wallet_view.dart' show payoutTypeShort;
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart';
-import 'package:frndu_mobile/features/payouts/kyc/kyc_controller.dart';
-import 'package:frndu_mobile/features/payouts/wallet/host_wallet_view.dart' show payoutTypeShort;
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 51 KYC Status, drawn from one state.
@@ -52,17 +52,17 @@ class KycView extends StatelessWidget {
     final actions = <Widget?>[
       if (info != null)
         switch (kycCtaOf(info)) {
-          KycCta.start => FrnduButton(
+          KycCta.start => DilkiButton(
             label: l.kycComplete,
             onPressed: deviceOnline && !acting ? onAct : null,
             loading: acting,
           ),
-          KycCta.resubmit => FrnduButton(
+          KycCta.resubmit => DilkiButton(
             label: l.kycReupload,
             onPressed: deviceOnline && !acting ? onAct : null,
             loading: acting,
           ),
-          KycCta.cashOut => FrnduButton(label: l.kycCashOut, onPressed: deviceOnline ? onCashOut : null),
+          KycCta.cashOut => DilkiButton(label: l.kycCashOut, onPressed: deviceOnline ? onCashOut : null),
           KycCta.none => null,
         },
       if (info != null && kycShowsSupport(info) && onSupport != null)
@@ -76,11 +76,11 @@ class KycView extends StatelessWidget {
     for (final (i, a) in actions.indexed) {
       endRoom += (a is LinkRow ? 44 : 56) + (i == 0 ? ActionArea.bottomGap : ActionArea.gap);
     }
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
-            top: pad.top + FrnduTopBar.height,
+            top: pad.top + DilkiTopBar.height,
             child: ClipRect(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -117,9 +117,9 @@ class KycView extends StatelessWidget {
                             Center(
                               child: SizedBox(
                                 width: 196,
-                                child: FrnduButton(
+                                child: DilkiButton(
                                   label: l.kycRetry,
-                                  kind: FrnduButtonKind.secondary,
+                                  kind: DilkiButtonKind.secondary,
                                   onPressed: onRetry,
                                 ),
                               ),
@@ -138,7 +138,7 @@ class KycView extends StatelessWidget {
             left: 0,
             right: 0,
             top: pad.top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
               title: l.kycTitle,
             ),

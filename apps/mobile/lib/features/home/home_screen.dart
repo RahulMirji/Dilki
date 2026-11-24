@@ -1,21 +1,21 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/features/home/home_controller.dart';
+import 'package:dilki_mobile/features/home/home_view.dart';
+import 'package:dilki_mobile/features/match/quick_match/quick_match_screen.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/wallet/offer/data/offer_repository.dart';
+import 'package:dilki_mobile/features/wallet/offer/offer_controller.dart';
+import 'package:dilki_mobile/features/wallet/offer/offer_popup.dart';
+import 'package:dilki_mobile/features/wallet/spin/spin_wheel_popup.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/home/data/feed_repository.dart';
-import 'package:frndu_mobile/features/home/home_controller.dart';
-import 'package:frndu_mobile/features/home/home_view.dart';
-import 'package:frndu_mobile/features/match/quick_match/quick_match_screen.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/features/wallet/offer/data/offer_repository.dart';
-import 'package:frndu_mobile/features/wallet/offer/offer_controller.dart';
-import 'package:frndu_mobile/features/wallet/offer/offer_popup.dart';
-import 'package:frndu_mobile/features/wallet/spin/spin_wheel_popup.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:intl/intl.dart';
 
 /// 13 Home Feed, the Explore tab root of the user shell.

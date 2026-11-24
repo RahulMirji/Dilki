@@ -5,20 +5,20 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart';
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_view.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/layout/keyboard_scroll.dart';
+import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/date_picker_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart';
-import 'package:frndu_mobile/features/onboarding/profile/basic_profile_view.dart';
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/layout/keyboard_scroll.dart';
-import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/date_picker_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 
 import '../support/frame_harness.dart';
 

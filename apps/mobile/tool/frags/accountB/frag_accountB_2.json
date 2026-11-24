@@ -1,9 +1,9 @@
 {
- "aboutTitle": "About Frndu",
+ "aboutTitle": "About Dilki",
  "@aboutTitle": {
   "description": "63 About & App Info: top bar title."
  },
- "aboutAppName": "Frndu",
+ "aboutAppName": "Dilki",
  "@aboutAppName": {
   "description": "63 About & App Info: the app name under the logo (the brand, not translated)."
  },
@@ -69,7 +69,7 @@
  "@aboutLicences": {
   "description": "63 About & App Info: row opening the open-source licences page."
  },
- "aboutRate": "Rate Frndu",
+ "aboutRate": "Rate Dilki",
  "@aboutRate": {
   "description": "63 About & App Info: row opening the store listing."
  },

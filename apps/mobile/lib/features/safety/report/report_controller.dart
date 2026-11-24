@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
+import 'package:dilki_mobile/shared/data/uploads_api.dart';
+import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
-import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
-import 'package:frndu_mobile/shared/data/uploads_api.dart';
-import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
 import 'package:uuid/uuid.dart';
 
 /// Who the report is about. Exclusive cases.

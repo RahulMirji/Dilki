@@ -1,14 +1,14 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
 
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 /// `pill()` of the design generator: [height] high (default 32), fully rounded, 12 px side
 /// padding, an optional 18 px icon then 6 px, and a 14/600 label on the baseline
 /// `height / 2 + 5`. The width follows the label.
-class FrnduPill extends StatelessWidget {
-  const FrnduPill({
+class DilkiPill extends StatelessWidget {
+  const DilkiPill({
     super.key,
     required this.label,
     required this.background,

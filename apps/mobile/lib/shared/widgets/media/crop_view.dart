@@ -2,18 +2,18 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Decodes a picked photo for [CropView].
 Future<ui.Image> decodePhoto(Uint8List bytes) async {
@@ -283,7 +283,7 @@ class _CropViewState extends State<CropView> {
             left: 0,
             right: 0,
             top: mq.padding.top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               leading: TopBarButton(
                 glyph: LucideGlyph.x,
                 onDark: true,
@@ -298,14 +298,14 @@ class _CropViewState extends State<CropView> {
             bottom: 0,
             child: ActionArea(
               children: [
-                FrnduButton(
+                DilkiButton(
                   label: widget.labels.usePhoto,
                   loading: widget.busy,
                   onPressed: () => widget.onUse(_source),
                 ),
-                FrnduButton(
+                DilkiButton(
                   label: widget.labels.chooseAnother,
-                  kind: FrnduButtonKind.ghostWhite,
+                  kind: DilkiButtonKind.ghostWhite,
                   onPressed: widget.busy ? null : widget.onChooseAnother,
                 ),
               ],

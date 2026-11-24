@@ -1,10 +1,10 @@
 import 'dart:convert';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The icons a help category may name (`categories[].icon`); [help] for any other value.
@@ -190,7 +190,7 @@ class HelpCache {
   final Future<SharedPreferences> Function() _prefs;
   final String Function() _language;
 
-  String _key(String key) => 'frndu.help.${_language()}.$key';
+  String _key(String key) => 'dilki.help.${_language()}.$key';
 
   Future<HelpPage?> read(String key) async {
     if (key.isEmpty) return null;

@@ -1,25 +1,25 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/legal/data/legal_models.dart';
+import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart' hide appVersionProvider;
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/welcome/language_sheet.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_routes.dart';
-import 'package:frndu_mobile/features/auth/data/auth_repository.dart';
-import 'package:frndu_mobile/features/legal/data/legal_models.dart';
-import 'package:frndu_mobile/features/settings/data/theme_choice.dart';
-import 'package:frndu_mobile/features/settings/profile/settings_profile_controller.dart';
-import 'package:frndu_mobile/features/settings/profile/settings_profile_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_controller.dart' hide appVersionProvider;
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/features/welcome/language_sheet.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 40 Profile & Settings. The Profile tab root of the user bar; a host opens it from 26
@@ -92,7 +92,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
     }
   }
 
-  Future<void> _theme() => showFrnduSheet<void>(
+  Future<void> _theme() => showDilkiSheet<void>(
     context,
     builder: (ctx) => Consumer(
       builder: (ctx, ref, _) => ThemeSheet(
@@ -106,7 +106,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
   );
 
   Future<void> _logOut() async {
-    await showFrnduDialog<void>(
+    await showDilkiDialog<void>(
       context,
       barrierDismissible: false,
       builder: (ctx) => ValueListenableBuilder<bool>(

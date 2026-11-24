@@ -4,17 +4,17 @@ import 'package:flutter/widgets.dart';
 
 /// The frames' spinner: a ring at 35% with a quarter arc, stroke 2.4, turning once a second.
 /// [radius] is the ring radius (9 in buttons, 7 inline).
-class FrnduSpinner extends StatefulWidget {
-  const FrnduSpinner({super.key, required this.color, this.radius = 9});
+class DilkiSpinner extends StatefulWidget {
+  const DilkiSpinner({super.key, required this.color, this.radius = 9});
 
   final Color color;
   final double radius;
 
   @override
-  State<FrnduSpinner> createState() => _FrnduSpinnerState();
+  State<DilkiSpinner> createState() => _DilkiSpinnerState();
 }
 
-class _FrnduSpinnerState extends State<FrnduSpinner> with SingleTickerProviderStateMixin {
+class _DilkiSpinnerState extends State<DilkiSpinner> with SingleTickerProviderStateMixin {
   late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(seconds: 1))
     ..repeat();
 

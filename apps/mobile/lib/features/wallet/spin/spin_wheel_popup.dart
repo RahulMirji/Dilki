@@ -2,20 +2,20 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/spin/data/spin_repository.dart';
+import 'package:dilki_mobile/features/wallet/spin/spin_congrats.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/prize_wheel.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/wallet/spin/data/spin_repository.dart';
-import 'package:frndu_mobile/features/wallet/spin/spin_congrats.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/prize_wheel.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 // Spin & win (no design frame yet): the Explore banner opens a prize wheel over a blurred Navy
 // scrim. Spin (or a tap on the wheel) asks the server for the prize, the wheel turns for about
@@ -240,7 +240,7 @@ class _SpinWheelPopupState extends ConsumerState<SpinWheelPopup> with SingleTick
                         AspectRatio(
                           aspectRatio: 1,
                           child: switch (load) {
-                            _Loading() => const Center(child: FrnduSpinner(color: AppColors.white, radius: 14)),
+                            _Loading() => const Center(child: DilkiSpinner(color: AppColors.white, radius: 14)),
                             _Failed() => Center(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
@@ -254,9 +254,9 @@ class _SpinWheelPopupState extends ConsumerState<SpinWheelPopup> with SingleTick
                                   const SizedBox(height: 16),
                                   SizedBox(
                                     width: 180,
-                                    child: FrnduButton(
+                                    child: DilkiButton(
                                       label: l.spinRetry,
-                                      kind: FrnduButtonKind.secondary,
+                                      kind: DilkiButtonKind.secondary,
                                       onPressed: _fetch,
                                     ),
                                   ),
@@ -276,9 +276,9 @@ class _SpinWheelPopupState extends ConsumerState<SpinWheelPopup> with SingleTick
                           Center(
                             child: SizedBox(
                               width: 220,
-                              child: FrnduButton(
+                              child: DilkiButton(
                                 label: _spinning ? l.spinSpinning : l.spinButton,
-                                kind: FrnduButtonKind.coral,
+                                kind: DilkiButtonKind.coral,
                                 loading: _asking,
                                 onPressed: _spinsLeft > 0 && !_spinning ? _spin : null,
                               ),

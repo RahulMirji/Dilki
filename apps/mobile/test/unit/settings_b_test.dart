@@ -2,28 +2,28 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show Tristate;
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/settings/about/about_controller.dart';
+import 'package:dilki_mobile/features/settings/about/about_screen.dart';
+import 'package:dilki_mobile/features/settings/about/data/app_info_repository.dart';
+import 'package:dilki_mobile/features/settings/help/data/help_repository.dart';
+import 'package:dilki_mobile/features/settings/help/help_controller.dart';
+import 'package:dilki_mobile/features/settings/help/help_screen.dart';
+import 'package:dilki_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
+import 'package:dilki_mobile/features/settings/notifications/notification_prefs_controller.dart';
+import 'package:dilki_mobile/features/settings/notifications/notification_prefs_screen.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/settings/about/about_controller.dart';
-import 'package:frndu_mobile/features/settings/about/about_screen.dart';
-import 'package:frndu_mobile/features/settings/about/data/app_info_repository.dart';
-import 'package:frndu_mobile/features/settings/help/data/help_repository.dart';
-import 'package:frndu_mobile/features/settings/help/help_controller.dart';
-import 'package:frndu_mobile/features/settings/help/help_screen.dart';
-import 'package:frndu_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
-import 'package:frndu_mobile/features/settings/notifications/notification_prefs_controller.dart';
-import 'package:frndu_mobile/features/settings/notifications/notification_prefs_screen.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -182,14 +182,14 @@ ProviderContainer _prefsContainer(_FakePrefs repo) {
 
 Map<String, Object?> _infoJson({String? latest = '1.0.0'}) => {
   'latest_version': latest,
-  'company': {'name': 'Frndu Technologies Pvt Ltd'},
-  'grievance_officer': {'email': 'grievance@frndu.app'},
-  'support': {'email': 'support@frndu.app'},
+  'company': {'name': 'Dilki Technologies Pvt Ltd'},
+  'grievance_officer': {'email': 'grievance@dilki.in'},
+  'support': {'email': 'support@dilki.in'},
   'legal': [
     {'type': 'terms', 'title': 'Terms of Service'},
     {'type': 'refund', 'title': 'Refund Policy'},
   ],
-  'licences_url': 'https://frndu.app/legal/open-source',
+  'licences_url': 'https://dilki.in/legal/open-source',
 };
 
 class _FakeInfo implements AppInfoRepository {
@@ -222,8 +222,8 @@ RemoteConfig _config({bool store = true}) => RemoteConfig.fromJson({
   'features': <String, Object?>{},
   'otp': {'length': 6},
   'links': {
-    if (store) 'store_android': 'https://play.example/frndu',
-    if (store) 'store_ios': 'https://apps.example/frndu',
+    if (store) 'store_android': 'https://play.example/dilki',
+    if (store) 'store_ios': 'https://apps.example/dilki',
   },
 });
 
@@ -517,7 +517,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Offers & promotions'), findsOneWidget);
       expect(find.text('22:00 – 08:00 · presence and promotions'), findsOneWidget);
-      expect(find.text('Notifications are off for Frndu on this phone.'), findsNothing);
+      expect(find.text('Notifications are off for Dilki on this phone.'), findsNothing);
 
       final offers = find.bySemanticsLabel('Offers & promotions');
       bool toggled() => t.getSemantics(offers).flagsCollection.isToggled == Tristate.isTrue;
@@ -542,12 +542,12 @@ void main() {
       await _pumpApp(t, router, overrides(_FakePrefs(), perms));
       unawaited(router.push('/screen/60'));
       await t.pumpAndSettle();
-      expect(find.text('Notifications are off for Frndu on this phone.'), findsOneWidget);
+      expect(find.text('Notifications are off for Dilki on this phone.'), findsOneWidget);
       perms.answer = PermissionAnswer.granted;
       await t.tap(find.text('Open Settings'));
       await t.pumpAndSettle();
       expect(perms.opened, 1);
-      expect(find.text('Notifications are off for Frndu on this phone.'), findsNothing);
+      expect(find.text('Notifications are off for Dilki on this phone.'), findsNothing);
     });
 
     testWidgets('offline: switches are disabled and the banner says why; load error has Try again', (t) async {
@@ -601,13 +601,13 @@ void main() {
       final server = _Server(200, _infoJson(latest: '1.1.0'));
       final info = await AppInfoRemote(_dio(server)).load();
       expect(server.last!.path, '/app-info');
-      expect(info.companyName, 'Frndu Technologies Pvt Ltd');
-      expect(info.grievanceEmail, 'grievance@frndu.app');
-      expect(info.supportEmail, 'support@frndu.app');
+      expect(info.companyName, 'Dilki Technologies Pvt Ltd');
+      expect(info.grievanceEmail, 'grievance@dilki.in');
+      expect(info.supportEmail, 'support@dilki.in');
       expect(info.legal.map((d) => d.type), ['terms', 'refund']);
       expect(info.legal.last.title, 'Refund Policy');
       expect(info.latestVersion, '1.1.0');
-      expect(info.licencesUrl, 'https://frndu.app/legal/open-source');
+      expect(info.licencesUrl, 'https://dilki.in/legal/open-source');
     });
 
     test('optional fields may be missing or empty; a relative licences URL is dropped', () async {
@@ -695,7 +695,7 @@ void main() {
       expect(await c.read(aboutControllerProvider.notifier).checkForUpdate(), isFalse);
       final s = c.read(aboutControllerProvider) as AboutLoaded;
       expect(s.update, isA<UpdateIdle>());
-      expect(s.info.companyName, 'Frndu Technologies Pvt Ltd');
+      expect(s.info.companyName, 'Dilki Technologies Pvt Ltd');
     });
   });
 
@@ -718,15 +718,15 @@ void main() {
       unawaited(router.push('/screen/63'));
       await t.pumpAndSettle();
       expect(find.text('Version 1.0.0 (build 112)'), findsOneWidget);
-      expect(find.text('Frndu Technologies Pvt Ltd'), findsOneWidget);
-      expect(find.text('grievance@frndu.app'), findsOneWidget);
+      expect(find.text('Dilki Technologies Pvt Ltd'), findsOneWidget);
+      expect(find.text('grievance@dilki.in'), findsOneWidget);
 
-      await t.tap(find.bySemanticsLabel('Rate Frndu'));
+      await t.tap(find.bySemanticsLabel('Rate Dilki'));
       await t.tap(find.bySemanticsLabel('Open-source licences'));
       await t.pump();
       expect(opened, [
-        defaultTargetPlatform == TargetPlatform.iOS ? 'https://apps.example/frndu' : 'https://play.example/frndu',
-        'https://frndu.app/legal/open-source',
+        defaultTargetPlatform == TargetPlatform.iOS ? 'https://apps.example/dilki' : 'https://play.example/dilki',
+        'https://dilki.in/legal/open-source',
       ]);
 
       await t.tap(find.bySemanticsLabel('Refund Policy'));
@@ -772,7 +772,7 @@ void main() {
       await t.pump(const Duration(seconds: 4));
     });
 
-    testWidgets('no store link hides Rate Frndu; a load error has Try again', (t) async {
+    testWidgets('no store link hides Rate Dilki; a load error has Try again', (t) async {
       await _phone(t);
       final repo = _FakeInfo(failure: const NetworkFailure());
       final router = _router('63', (_) => const AboutScreen());
@@ -784,8 +784,8 @@ void main() {
       repo.failure = null;
       await t.tap(find.text('Try again'));
       await t.pumpAndSettle();
-      expect(find.text('Frndu Technologies Pvt Ltd'), findsOneWidget);
-      expect(find.text('Rate Frndu'), findsNothing);
+      expect(find.text('Dilki Technologies Pvt Ltd'), findsOneWidget);
+      expect(find.text('Rate Dilki'), findsNothing);
     });
   });
 
@@ -821,7 +821,7 @@ void main() {
     });
 
     test('a broken saved copy reads as no copy', () async {
-      SharedPreferences.setMockInitialValues({'frndu.help.en.home': '{"categories": 3}'});
+      SharedPreferences.setMockInitialValues({'dilki.help.en.home': '{"categories": 3}'});
       expect(await HelpCache(SharedPreferences.getInstance, () => 'en').read('home'), isNull);
     });
 
@@ -968,7 +968,7 @@ void main() {
           'maintenance': {'active': false},
           'features': <String, Object?>{},
           'otp': {'length': 6},
-          'links': {if (support) 'support': 'https://frndu.app/support'},
+          'links': {if (support) 'support': 'https://dilki.in/support'},
         }),
       ),
       helpOpenLinkProvider.overrideWithValue((link) async => opened.add(link)),
@@ -1028,7 +1028,7 @@ void main() {
       expect(find.text('No articles found.'), findsOneWidget);
       await t.tap(find.text('Contact Support'));
       await t.pump();
-      expect(opened, ['https://frndu.app/support']);
+      expect(opened, ['https://dilki.in/support']);
     });
 
     testWidgets('offline with a saved copy shows the banner; no support link hides the button', (t) async {

@@ -1,9 +1,9 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:flutter/widgets.dart';
 
 /// "Camera access is off" (06A Permission-Denied, the camera dialog of 12): Open Settings
 /// or Not now. A scrim tap does not dismiss it.
@@ -16,13 +16,13 @@ class CameraOffDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduDialog(
+    return DilkiDialog(
       icon: LucideGlyph.camera,
       title: l.livePhotoCameraOffTitle,
       body: l.livePhotoCameraOffBody,
       actions: [
-        FrnduButton(label: l.livePhotoOpenSettings, onPressed: onOpenSettings),
-        FrnduButton(label: l.livePhotoNotNow, kind: FrnduButtonKind.ghost, onPressed: onNotNow),
+        DilkiButton(label: l.livePhotoOpenSettings, onPressed: onOpenSettings),
+        DilkiButton(label: l.livePhotoNotNow, kind: DilkiButtonKind.ghost, onPressed: onNotNow),
       ],
     );
   }

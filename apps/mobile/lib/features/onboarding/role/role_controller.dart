@@ -1,8 +1,8 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/features/onboarding/role/data/role_api.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/onboarding/role/data/role_api.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class RoleState {
   const RoleState({this.selected, this.saving = false, this.failed = false});

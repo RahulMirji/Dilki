@@ -4,14 +4,14 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dilki_mobile/features/account/restricted/account_restricted_controller.dart';
+import 'package:dilki_mobile/features/account/restricted/account_restricted_view.dart';
+import 'package:dilki_mobile/features/account/restricted/data/restriction.dart';
+import 'package:dilki_mobile/features/account/strike/data/strike_models.dart';
+import 'package:dilki_mobile/features/account/strike/strike_notice_controller.dart';
+import 'package:dilki_mobile/features/account/strike/strike_notice_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/account/restricted/account_restricted_controller.dart';
-import 'package:frndu_mobile/features/account/restricted/account_restricted_view.dart';
-import 'package:frndu_mobile/features/account/restricted/data/restriction.dart';
-import 'package:frndu_mobile/features/account/strike/data/strike_models.dart';
-import 'package:frndu_mobile/features/account/strike/strike_notice_controller.dart';
-import 'package:frndu_mobile/features/account/strike/strike_notice_view.dart';
 
 import '../support/frame_harness.dart';
 

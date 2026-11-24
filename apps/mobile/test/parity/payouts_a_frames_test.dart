@@ -1,21 +1,21 @@
 @Tags(['parity'])
 library;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/kyc_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_method_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
+import 'package:dilki_mobile/features/payouts/kyc/kyc_controller.dart';
+import 'package:dilki_mobile/features/payouts/kyc/kyc_view.dart';
+import 'package:dilki_mobile/features/payouts/setup/payout_setup_view.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_wallet_controller.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_wallet_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
-import 'package:frndu_mobile/features/payouts/data/kyc_repository.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
-import 'package:frndu_mobile/features/payouts/kyc/kyc_controller.dart';
-import 'package:frndu_mobile/features/payouts/kyc/kyc_view.dart';
-import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
-import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
-import 'package:frndu_mobile/features/payouts/wallet/host_wallet_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
 
 import '../support/frame_harness.dart';
 

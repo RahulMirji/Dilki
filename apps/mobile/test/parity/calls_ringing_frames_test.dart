@@ -1,18 +1,18 @@
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/calls/incoming/incoming_countdown.dart';
+import 'package:dilki_mobile/features/calls/incoming/incoming_view.dart';
+import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
+import 'package:dilki_mobile/features/calls/ringing/ringing_controller.dart';
+import 'package:dilki_mobile/features/calls/ringing/ringing_view.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_video_scene.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/features/calls/incoming/incoming_countdown.dart';
-import 'package:frndu_mobile/features/calls/incoming/incoming_view.dart';
-import 'package:frndu_mobile/features/calls/moderation/moderation_overlay.dart';
-import 'package:frndu_mobile/features/calls/ringing/ringing_controller.dart';
-import 'package:frndu_mobile/features/calls/ringing/ringing_view.dart';
-import 'package:frndu_mobile/features/calls/widgets/call_video_scene.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/permissions_view.dart';
 
 import '../support/frame_harness.dart';
 

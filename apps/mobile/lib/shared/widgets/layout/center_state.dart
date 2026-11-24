@@ -1,13 +1,13 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
-/// A full-screen state (`center_state()` in `_gen/screens_h.py`): the Frndu background, the
+/// A full-screen state (`center_state()` in `_gen/screens_h.py`): the Dilki background, the
 /// [IconHero] centered 250 px from the top, the H2 [title] centered in 320 px from 338, the
 /// Body [body] 8 px under it, an optional [extra] 24 px under the body, and the bottom
 /// [actions] in the [ActionArea].
@@ -46,7 +46,7 @@ class CenterState extends StatelessWidget {
     final title = this.title;
     final body = this.body;
     final extra = this.extra;
-    return FrnduBackground(
+    return DilkiBackground(
       child: LayoutBuilder(
         builder: (context, c) {
           final shift = (c.maxHeight - 844) / 2;

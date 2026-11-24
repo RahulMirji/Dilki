@@ -1,15 +1,15 @@
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/in_call/in_call_sheets.dart';
+import 'package:dilki_mobile/features/calls/in_call/video_call_view.dart';
+import 'package:dilki_mobile/features/calls/in_call/voice_call_view.dart';
+import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/calls/in_call/call_media.dart';
-import 'package:frndu_mobile/features/calls/in_call/in_call_sheets.dart';
-import 'package:frndu_mobile/features/calls/in_call/video_call_view.dart';
-import 'package:frndu_mobile/features/calls/in_call/voice_call_view.dart';
-import 'package:frndu_mobile/features/calls/low_balance/low_balance_widgets.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
 
 import '../support/frame_harness.dart';
 
@@ -281,7 +281,7 @@ void main() {
               left: 24,
               right: 24,
               bottom: 844 - 660 - 48,
-              child: FrnduToast(message: '+50 diamonds added'),
+              child: DilkiToast(message: '+50 diamonds added'),
             ),
           ],
         ),

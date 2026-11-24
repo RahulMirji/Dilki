@@ -1,4 +1,4 @@
-# Frndu: Environment Setup (Local, Staging, Prod)
+# Dilki: Environment Setup (Local, Staging, Prod)
 
 | Field | Value |
 |---|---|
@@ -16,7 +16,7 @@
 | | Local | Staging | Prod |
 |---|---|---|---|
 | Purpose | Daily development, tests | Beta, store review accounts, sandbox payments, rehearsal of releases | Real users |
-| Runs on | Docker Compose on your Mac | GCP project `frndu-stg` | GCP project `frndu-prod` |
+| Runs on | Docker Compose on your Mac | GCP project `dilki-stg` | GCP project `dilki-prod` |
 | Cost | ₹0 | Paid from the GCP trial credit, about $15–30/month | Paid from trial credit, then about ₹10–13K/month |
 | Exists from | Now | About Nov 23 (planned) | About Dec 7 (before the proposed Dec 10 store submission) |
 | Data | Seed data, disposable | Fake hosts and test users, resettable | Real, backed up |
@@ -33,17 +33,17 @@ There is no shared cloud "development" environment: local Docker is the developm
 6. Staging builds install side by side with prod builds (different app IDs).
 7. A release goes local → staging → prod by promoting the same image digest (§8).
 
-### 1.3 Identifiers (placeholders until the domain is bought)
+### 1.3 Identifiers (the domain is bought; the cloud project names are still plans)
 
 | Item | Local (`dev`) | Staging | Prod |
 |---|---|---|---|
-| Android `applicationId` / iOS bundle ID | `app.frndu.mobile.dev` | `app.frndu.mobile.stg` | `app.frndu.mobile` |
-| Firebase project | `frndu-dev` (Spark) plus Auth Emulator | `frndu-stg` (Blaze) | `frndu-prod` (Blaze) |
-| API base URL | `http://localhost:8080` (Android emulator `http://10.0.2.2:8080`) | `https://api-stg.frndu.app` | `https://api.frndu.app` |
-| Admin URL | `http://localhost:5173` | `https://admin-stg.frndu.app` | `https://admin.frndu.app` |
-| CDN base URL | `http://localhost:9000/frndu-local-public` | `https://cdn-stg.frndu.app` | `https://cdn.frndu.app` |
+| Android `applicationId` / iOS bundle ID | `in.dilki.mobile.dev` | `in.dilki.mobile.stg` | `in.dilki.mobile` |
+| Firebase project | `dilki-dev` (Spark) plus Auth Emulator | `dilki-stg` (Blaze) | `dilki-prod` (Blaze) |
+| API base URL | `http://localhost:8080` (Android emulator `http://10.0.2.2:8080`) | `https://api-stg.dilki.in` | `https://api.dilki.in` |
+| Admin URL | `http://localhost:5173` | `https://admin-stg.dilki.in` | `https://admin.dilki.in` |
+| CDN base URL | `http://localhost:9000/dilki-local-public` | `https://cdn-stg.dilki.in` | `https://cdn.dilki.in` |
 
-**Decide the domain and bundle IDs before the first TestFlight or Play upload (about Nov 23).** App IDs cannot be changed after a store release.
+**The domain is `dilki.in`. Confirm the app IDs in this table before the first TestFlight or Play upload (about Nov 23).** App IDs cannot be changed after a store release. Nothing is set up on the domain for these hosts yet: DNS has no records for `api`, `api-stg`, `admin`, `cdn` or `links` (checked on 20 Nov). Mail for the domain is hosted at Titan; whether the `support@` and `grievance@` mailboxes exist has not been checked.
 
 ---
 
@@ -51,13 +51,13 @@ There is no shared cloud "development" environment: local Docker is the developm
 
 | Date | Action |
 |---|---|
-| Oct 9 | Create Firebase project `frndu-dev` (Spark). Start Apple and Google developer accounts. Start production OTP registration on the Indian DLT system (**Not Started** until someone initiates it, `tasks.md` T-04) |
+| Oct 9 | Create Firebase project `dilki-dev` (Spark). Start Apple and Google developer accounts. Start production OTP registration on the Indian DLT system (**Not Started** until someone initiates it, `tasks.md` T-04) |
 | Oct 19 (proposed) | Local stack running for everyone (`make up`), after the local storage replacement is verified (`tasks.md` T-06) |
 | By Nov 10 | Confirm the payment card works for international online payments. **Do not sign up for the GCP free trial yet: signing up starts the trial clock (about 90 days)** |
 | Nov 15 (proposed) | Select the production SMS provider (Indian provider; Firebase Phone Auth is development-only) from quotes and test sends |
 | Nov 16 (proposed) | Project owner verifies Google's upgrade and credit-retention policy (`tasks.md` T-08) |
-| Nov 23 (planned) | Activate the GCP free-trial credit (about $300), subject to eligibility and successful activation. Create `frndu-stg`, run the bootstrap (§5), deploy, create Firebase `frndu-stg`, ship first beta builds |
-| Dec 7 | Create `frndu-prod` (§6) so the store-review build has a live backend before the proposed Dec 10 submission |
+| Nov 23 (planned) | Activate the GCP free-trial credit (about $300), subject to eligibility and successful activation. Create `dilki-stg`, run the bootstrap (§5), deploy, create Firebase `dilki-stg`, ship first beta builds |
+| Dec 7 | Create `dilki-prod` (§6) so the store-review build has a live backend before the proposed Dec 10 submission |
 | Jan 15 | Review credit remaining in Billing. Decide the post-trial plan after the policy in T-08 is verified |
 | Trial end | The trial period is about 90 days from activation. Upgrade timing is decided after T-08; this document assumes nothing about unused credit after an upgrade |
 
@@ -120,7 +120,7 @@ docker version && node -v && pnpm -v && uv --version
 ### 3.4 First run
 
 ```bash
-git clone GIT_URL frndu && cd frndu
+git clone GIT_URL dilki && cd dilki
 pnpm install
 cp .env.example .env.local        # fill the few non-default values
 make up                           # starts Docker services
@@ -137,9 +137,9 @@ cd apps/mobile && fvm flutter pub get && fvm flutter run --flavor dev --dart-def
 
 | Service | Image | Ports | Purpose |
 |---|---|---|---|
-| `postgres` | `postgres:16` | 5432 | Database `frndu`; volume `pgdata` |
+| `postgres` | `postgres:16` | 5432 | Database `dilki`; volume `pgdata` |
 | `redis` | `redis:7` | 6379 | Locks, presence, rate limits, pub/sub |
-| `fake-gcs` (proposed, pending verification) | `fsouza/fake-gcs-server` | 4443 | Local object storage emulating Google Cloud Storage; buckets `frndu-local-quarantine`, `frndu-local-private`, `frndu-local-public`. Replaces the unavailable MinIO images (§4.1.1) |
+| `fake-gcs` (proposed, pending verification) | `fsouza/fake-gcs-server` | 4443 | Local object storage emulating Google Cloud Storage; buckets `dilki-local-quarantine`, `dilki-local-private`, `dilki-local-public`. Replaces the unavailable MinIO images (§4.1.1) |
 | `livekit` | `livekit/livekit-server` | 7880 (ws), 7881 (tcp), 7882/udp | SFU in dev mode (keys `devkey` / `secret`) |
 | `auth-emulator` | Firebase Emulator Suite (run with `firebase emulators:start --only auth`) | 9099 | Phone auth with local test codes, no SMS. **Not yet part of the compose file or `make up`** (Open, `tasks.md` T-18) |
 | `moderation` (profile) | built from `apps/moderation` | 8090 | Frame scoring; optional |
@@ -153,13 +153,13 @@ services:
   postgres:
     image: postgres:16@sha256:<PIN_AT_SETUP>
     environment:
-      POSTGRES_USER: frndu
-      POSTGRES_PASSWORD: frndu
-      POSTGRES_DB: frndu
+      POSTGRES_USER: dilki
+      POSTGRES_PASSWORD: dilki
+      POSTGRES_DB: dilki
     ports: ["5432:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U frndu"]
+      test: ["CMD-SHELL", "pg_isready -U dilki"]
       interval: 5s
       retries: 10
   redis:
@@ -170,7 +170,7 @@ services:
     # Flags below are a starting point; verify against the image documentation at setup.
     command: ["-scheme", "http", "-port", "4443", "-external-url", "http://localhost:4443", "-backend", "filesystem", "-filesystem-root", "/data"]
     ports: ["4443:4443"]
-    volumes: ["./infra/local/gcs:/data"]   # each sub-folder is a bucket: frndu-local-quarantine, frndu-local-private, frndu-local-public
+    volumes: ["./infra/local/gcs:/data"]   # each sub-folder is a bucket: dilki-local-quarantine, dilki-local-private, dilki-local-public
   livekit:
     image: livekit/livekit-server@sha256:<PIN_AT_SETUP>
     command: --dev --bind 0.0.0.0
@@ -214,13 +214,13 @@ For a real phone on the same Wi-Fi, add `--node-ip YOUR_LAN_IP` to the LiveKit c
 |---|---|---|
 | `APP_ENV` | `local` | |
 | `ROLE` | `all` | API + worker loops in one process |
-| `DATABASE_URL` | `postgresql://frndu:frndu@localhost:5432/frndu` | |
+| `DATABASE_URL` | `postgresql://dilki:dilki@localhost:5432/dilki` | |
 | `REDIS_URL` | `redis://localhost:6379` | |
 | `STORAGE_DRIVER` | `gcs` (against the emulator) | Proposed, pending T-06. Staging/prod: `gcs` for private buckets |
 | `STORAGE_DRIVER_PUBLIC` | `gcs` (emulator) | Staging/prod: `s3` (Cloudflare R2) |
 | `STORAGE_EMULATOR_HOST` | `http://localhost:4443` | Honored by Google's storage client libraries |
-| `BUCKET_QUARANTINE` / `BUCKET_PRIVATE` / `BUCKET_PUBLIC` | `frndu-local-quarantine` / `-private` / `-public` | |
-| `CDN_BASE_URL` | `http://localhost:4443/storage/v1/b/frndu-local-public/o` | Objects are read with `?alt=media` (proposed; built by the storage driver) |
+| `BUCKET_QUARANTINE` / `BUCKET_PRIVATE` / `BUCKET_PUBLIC` | `dilki-local-quarantine` / `-private` / `-public` | |
+| `CDN_BASE_URL` | `http://localhost:4443/storage/v1/b/dilki-local-public/o` | Objects are read with `?alt=media` (proposed; built by the storage driver) |
 | `LIVEKIT_URL` | `ws://localhost:7880` (phones: `ws://LAN_IP:7880`) | |
 | `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `devkey` / `secret` | Dev-mode defaults |
 | `OTP_PROVIDER` | `firebase` | Development only; uses the Auth Emulator. Production uses `sms` |
@@ -265,45 +265,45 @@ Cleartext HTTP is allowed only in the `dev` flavor manifest and iOS ATS exceptio
 | Works locally | Needs staging or real services |
 |---|---|
 | OTP login (Auth Emulator), profile, uploads (GCS emulator, once verified), feed, ranking, matching, calls (local LiveKit), billing ticks and ledger, chat, reports, admin | Real SMS delivery, App Check attestation, store purchases (StoreKit sandbox, Play test tracks), iOS CallKit/VoIP push (real iPhone + APNs key), fidelity of GCS signed URLs and resumable uploads (unverified against the emulator, T-06), Cloud Vision moderation, KMS, Cloudflare behavior, load tests |
-| FCM push to a real phone using the `frndu-dev` project (free) | Store notifications to `/webhooks/apple` and `/webhooks/google-play` (use scripted fake webhooks locally) |
+| FCM push to a real phone using the `dilki-dev` project (free) | Store notifications to `/webhooks/apple` and `/webhooks/google-play` (use scripted fake webhooks locally) |
 
 ---
 
-## 5. Staging (`frndu-stg`)
+## 5. Staging (`dilki-stg`)
 
 ### 5.1 Resources
 
 | Resource | Name | Setting |
 |---|---|---|
-| GCP project | `frndu-stg` | Linked to the trial billing account |
-| Cloud Run `frndu-api` | `ROLE=all` | 1 vCPU / 1 GiB, concurrency 250, timeout 3600 s, CPU always allocated, **min 0**, max 2 |
-| Cloud Run `frndu-moderation` | private | 1 vCPU / 2 GiB, min 0, max 2 |
-| Cloud Run job `frndu-migrate` | runs migrations | |
-| Cloud SQL `frndu-pg` | PostgreSQL 16, Enterprise edition | `db-g1-small`, 10 GB SSD, daily backups; stop when idle |
-| Artifact Registry | `frndu` | Docker repo |
-| Cloud Storage | `frndu-stg-quarantine`, `frndu-stg-private` | Private, uniform access, public access prevention |
-| Cloud KMS | key ring `frndu`, key `frndu-pii` | |
-| Pub/Sub | topic `frndu-play-rtdn` | For Play purchase notifications |
+| GCP project | `dilki-stg` | Linked to the trial billing account |
+| Cloud Run `dilki-api` | `ROLE=all` | 1 vCPU / 1 GiB, concurrency 250, timeout 3600 s, CPU always allocated, **min 0**, max 2 |
+| Cloud Run `dilki-moderation` | private | 1 vCPU / 2 GiB, min 0, max 2 |
+| Cloud Run job `dilki-migrate` | runs migrations | |
+| Cloud SQL `dilki-pg` | PostgreSQL 16, Enterprise edition | `db-g1-small`, 10 GB SSD, daily backups; stop when idle |
+| Artifact Registry | `dilki` | Docker repo |
+| Cloud Storage | `dilki-stg-quarantine`, `dilki-stg-private` | Private, uniform access, public access prevention |
+| Cloud KMS | key ring `dilki`, key `dilki-pii` | |
+| Pub/Sub | topic `dilki-play-rtdn` | For Play purchase notifications |
 | Secret Manager | see §7 | |
-| Cloudflare | `api-stg`, `cdn-stg`, `admin-stg` records; R2 bucket `frndu-stg-public` | |
-| Firebase | `frndu-stg` (Blaze) | App Check, FCM, Crashlytics, Analytics, App Distribution; hosting site `frndu-admin-stg`. Phone Auth only with fictional test numbers; the staging OTP provider is Open (`tasks.md` T-05) |
-| LiveKit Cloud | project `frndu-stg` | Free Build plan (hard limit of 100 concurrent connections; development and small tests only) |
-| Upstash | `frndu-stg-redis` | Free tier |
-| Sentry | project `frndu-stg` | |
+| Cloudflare | `api-stg`, `cdn-stg`, `admin-stg` records; R2 bucket `dilki-stg-public` | |
+| Firebase | `dilki-stg` (Blaze) | App Check, FCM, Crashlytics, Analytics, App Distribution; hosting site `dilki-admin-stg`. Phone Auth only with fictional test numbers; the staging OTP provider is Open (`tasks.md` T-05) |
+| LiveKit Cloud | project `dilki-stg` | Free Build plan (hard limit of 100 concurrent connections; development and small tests only) |
+| Upstash | `dilki-stg-redis` | Free tier |
+| Sentry | project `dilki-stg` | |
 
 ### 5.2 Bootstrap commands
 
 Run once. Keep the commands in `infra/bootstrap-gcp.sh`, parameterized by `PROJECT_ID`, so prod uses the same script.
 
 ```bash
-export PROJECT_ID=frndu-stg
+export PROJECT_ID=dilki-stg
 export REGION=asia-south1
 export BILLING_ACCOUNT_ID=XXXXXX-XXXXXX-XXXXXX      # from: gcloud billing accounts list
 export ENV_SHORT=stg                               # stg or prod
-export GH_REPO=ORG/frndu
+export GH_REPO=ORG/dilki
 
 # Project and billing
-gcloud projects create $PROJECT_ID --name="Frndu Staging"
+gcloud projects create $PROJECT_ID --name="Dilki Staging"
 gcloud billing projects link $PROJECT_ID --billing-account=$BILLING_ACCOUNT_ID
 gcloud config set project $PROJECT_ID
 
@@ -313,7 +313,7 @@ gcloud services enable run.googleapis.com sqladmin.googleapis.com artifactregist
   iamcredentials.googleapis.com monitoring.googleapis.com logging.googleapis.com cloudtrace.googleapis.com
 
 # Artifact Registry
-gcloud artifacts repositories create frndu --repository-format=docker --location=$REGION
+gcloud artifacts repositories create dilki --repository-format=docker --location=$REGION
 
 # Service accounts
 for SA in sa-api sa-moderation sa-deploy-$ENV_SHORT; do
@@ -328,20 +328,20 @@ gcloud iam service-accounts add-iam-policy-binding sa-api@$PROJECT_ID.iam.gservi
 # deploy identity for CI: least privilege (no Secret Manager, no Cloud SQL, no run.admin)
 DEPLOY_SA="sa-deploy-$ENV_SHORT@$PROJECT_ID.iam.gserviceaccount.com"
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:$DEPLOY_SA" --role=roles/run.developer
-gcloud artifacts repositories add-iam-policy-binding frndu --location=$REGION \
+gcloud artifacts repositories add-iam-policy-binding dilki --location=$REGION \
   --member="serviceAccount:$DEPLOY_SA" --role=roles/artifactregistry.writer
 gcloud iam service-accounts add-iam-policy-binding sa-api@$PROJECT_ID.iam.gserviceaccount.com \
   --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
 gcloud iam service-accounts add-iam-policy-binding sa-moderation@$PROJECT_ID.iam.gserviceaccount.com \
   --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
 # Cloud SQL (staging: small and stoppable; prod uses db-custom-1-3840 + PITR + deletion protection)
-gcloud sql instances create frndu-pg --database-version=POSTGRES_16 --edition=ENTERPRISE \
+gcloud sql instances create dilki-pg --database-version=POSTGRES_16 --edition=ENTERPRISE \
   --tier=db-g1-small --region=$REGION --storage-type=SSD --storage-size=10 --storage-auto-increase \
   --backup-start-time=21:00 --availability-type=zonal
-gcloud sql databases create frndu --instance=frndu-pg
+gcloud sql databases create dilki --instance=dilki-pg
 DB_PASS="$(openssl rand -base64 24 | tr -d '/+=')"
-gcloud sql users create frndu_app --instance=frndu-pg --password="$DB_PASS"
-printf 'postgresql://frndu_app:%s@/frndu?host=/cloudsql/%s:%s:frndu-pg' "$DB_PASS" "$PROJECT_ID" "$REGION" \
+gcloud sql users create dilki_app --instance=dilki-pg --password="$DB_PASS"
+printf 'postgresql://dilki_app:%s@/dilki?host=/cloudsql/%s:%s:dilki-pg' "$DB_PASS" "$PROJECT_ID" "$REGION" \
   | gcloud secrets create db-url --data-file=-
 unset DB_PASS
 
@@ -358,14 +358,14 @@ gcloud storage buckets add-iam-policy-binding gs://$PROJECT_ID-private \
   --member="serviceAccount:sa-moderation@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/storage.objectCreator
 
 # KMS for PAN / bank encryption
-gcloud kms keyrings create frndu --location=$REGION
-gcloud kms keys create frndu-pii --keyring=frndu --location=$REGION --purpose=encryption
-gcloud kms keys add-iam-policy-binding frndu-pii --keyring=frndu --location=$REGION \
+gcloud kms keyrings create dilki --location=$REGION
+gcloud kms keys create dilki-pii --keyring=dilki --location=$REGION --purpose=encryption
+gcloud kms keys add-iam-policy-binding dilki-pii --keyring=dilki --location=$REGION \
   --member="serviceAccount:sa-api@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/cloudkms.cryptoKeyEncrypterDecrypter
 
 # Pub/Sub for Google Play real-time notifications
-gcloud pubsub topics create frndu-play-rtdn
-gcloud pubsub topics add-iam-policy-binding frndu-play-rtdn \
+gcloud pubsub topics create dilki-play-rtdn
+gcloud pubsub topics add-iam-policy-binding dilki-play-rtdn \
   --member="serviceAccount:google-play-developer-notifications@system.gserviceaccount.com" --role=roles/pubsub.publisher
 ```
 
@@ -407,90 +407,90 @@ gcloud iam service-accounts add-iam-policy-binding $DEPLOY_SA \
   --member="principal://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/subject/repo:$GH_REPO:environment:staging"
 ```
 
-Production repeats these commands in `frndu-prod` with the condition `assertion.repository=='$GH_REPO' && assertion.ref=='refs/heads/main' && assertion.environment=='production'` and the subject `repo:$GH_REPO:environment:production`. Optionally pin the deploy workflow with the `job_workflow_ref` claim. On the GitHub side: Environments `staging` (limited to branch `dev`) and `production` (limited to branch `main`, required reviewers, self-approval prevented), branch protection on both branches, `CODEOWNERS` on `.github/workflows/` and `infra/`, third-party actions pinned by commit SHA, and no cloud credentials for pull requests or forks. The production deploy identity must not exist in the staging project, and the reverse.
+Production repeats these commands in `dilki-prod` with the condition `assertion.repository=='$GH_REPO' && assertion.ref=='refs/heads/main' && assertion.environment=='production'` and the subject `repo:$GH_REPO:environment:production`. Optionally pin the deploy workflow with the `job_workflow_ref` claim. On the GitHub side: Environments `staging` (limited to branch `dev`) and `production` (limited to branch `main`, required reviewers, self-approval prevented), branch protection on both branches, `CODEOWNERS` on `.github/workflows/` and `infra/`, third-party actions pinned by commit SHA, and no cloud credentials for pull requests or forks. The production deploy identity must not exist in the staging project, and the reverse.
 
 Budget alerts on the billing account (thresholds 17%, 50%, 83% of $300 are about $50, $150, $250):
 
 ```bash
-gcloud billing budgets create --billing-account=$BILLING_ACCOUNT_ID --display-name="frndu-trial" \
+gcloud billing budgets create --billing-account=$BILLING_ACCOUNT_ID --display-name="dilki-trial" \
   --budget-amount=300USD --threshold-rule=percent=0.17 --threshold-rule=percent=0.5 --threshold-rule=percent=0.83
 ```
 
 ### 5.3 First deploy
 
 ```bash
-IMAGE=asia-south1-docker.pkg.dev/$PROJECT_ID/frndu/api:GIT_SHA
+IMAGE=asia-south1-docker.pkg.dev/$PROJECT_ID/dilki/api:GIT_SHA
 
 # Migrations
-gcloud run jobs create frndu-migrate --image=$IMAGE --region=$REGION \
+gcloud run jobs create dilki-migrate --image=$IMAGE --region=$REGION \
   --service-account=sa-api@$PROJECT_ID.iam.gserviceaccount.com \
-  --set-cloudsql-instances=$PROJECT_ID:$REGION:frndu-pg --set-secrets=DATABASE_URL=db-url:latest \
+  --set-cloudsql-instances=$PROJECT_ID:$REGION:dilki-pg --set-secrets=DATABASE_URL=db-url:latest \
   --command=node --args=dist/migrate.js
-gcloud run jobs execute frndu-migrate --region=$REGION --wait
+gcloud run jobs execute dilki-migrate --region=$REGION --wait
 
 # API (with worker loops)
-gcloud run deploy frndu-api --image=$IMAGE --region=$REGION --allow-unauthenticated \
+gcloud run deploy dilki-api --image=$IMAGE --region=$REGION --allow-unauthenticated \
   --service-account=sa-api@$PROJECT_ID.iam.gserviceaccount.com \
   --cpu=1 --memory=1Gi --concurrency=250 --timeout=3600 --no-cpu-throttling \
   --min-instances=0 --max-instances=2 \
-  --add-cloudsql-instances=$PROJECT_ID:$REGION:frndu-pg \
+  --add-cloudsql-instances=$PROJECT_ID:$REGION:dilki-pg \
   --set-env-vars=APP_ENV=staging,ROLE=all,OTP_PROVIDER=firebase,STORAGE_DRIVER=gcs,STORAGE_DRIVER_PUBLIC=s3 \
   --set-secrets=DATABASE_URL=db-url:latest,JWT_SIGNING_KEY=jwt-signing-key:latest,REDIS_URL=redis-url:latest
 
 # Moderation (private; the API calls it with an identity token).
 # MOD_CONCURRENCY (calls per instance) must come from spike 1 (Open, tasks.md T-35); no value is assumed. All flags are proposals.
-gcloud run deploy frndu-moderation --image=asia-south1-docker.pkg.dev/$PROJECT_ID/frndu/moderation:GIT_SHA \
+gcloud run deploy dilki-moderation --image=asia-south1-docker.pkg.dev/$PROJECT_ID/dilki/moderation:GIT_SHA \
   --region=$REGION --no-allow-unauthenticated --service-account=sa-moderation@$PROJECT_ID.iam.gserviceaccount.com \
   --cpu=1 --memory=2Gi --no-cpu-throttling --timeout=3600 --concurrency=$MOD_CONCURRENCY \
   --min-instances=0 --max-instances=2
-gcloud run services add-iam-policy-binding frndu-moderation --region=$REGION \
+gcloud run services add-iam-policy-binding dilki-moderation --region=$REGION \
   --member="serviceAccount:sa-api@$PROJECT_ID.iam.gserviceaccount.com" --role=roles/run.invoker
 ```
 
 The remaining env vars and secrets follow the matrix in §7. Add the Pub/Sub push subscription after the API URL is final:
 
 ```bash
-gcloud pubsub subscriptions create frndu-play-rtdn-push --topic=frndu-play-rtdn \
-  --push-endpoint=https://api-stg.frndu.app/v1/webhooks/google-play \
+gcloud pubsub subscriptions create dilki-play-rtdn-push --topic=dilki-play-rtdn \
+  --push-endpoint=https://api-stg.dilki.in/v1/webhooks/google-play \
   --push-auth-service-account=sa-api@$PROJECT_ID.iam.gserviceaccount.com \
-  --push-auth-token-audience=https://api-stg.frndu.app
+  --push-auth-token-audience=https://api-stg.dilki.in
 ```
 
 ### 5.4 Other staging setup
-- **Cloudflare:** `api-stg.frndu.app` proxied to Cloud Run. The routing option is **Open**: Cloud Run domain mapping is not supported in `asia-south1` (see `architecture.md` §6 and `tasks.md` T-17); `X-Edge-Secret` transform rule; WAF skip for `/v1/webhooks/*`; R2 bucket `frndu-stg-public` on `cdn-stg.frndu.app`.
-- **Firebase `frndu-stg`:** add Android and iOS apps (`app.frndu.mobile.stg`); run `flutterfire configure`; enable App Check (Play Integrity, App Attest); use Phone Auth only with fictional test numbers. If real SMS is ever enabled in a Firebase project, set the SMS region policy to `IN` only, enforce App Check and turn on reCAPTCHA SMS defense. Production OTP does not use Firebase Phone Auth. Upload the APNs auth key (one `.p8` serves normal and VoIP topics).
+- **Cloudflare:** `api-stg.dilki.in` proxied to Cloud Run. The routing option is **Open**: Cloud Run domain mapping is not supported in `asia-south1` (see `architecture.md` §6 and `tasks.md` T-17); `X-Edge-Secret` transform rule; WAF skip for `/v1/webhooks/*`; R2 bucket `dilki-stg-public` on `cdn-stg.dilki.in`.
+- **Firebase `dilki-stg`:** add Android and iOS apps (`in.dilki.mobile.stg`); run `flutterfire configure`; enable App Check (Play Integrity, App Attest); use Phone Auth only with fictional test numbers. If real SMS is ever enabled in a Firebase project, set the SMS region policy to `IN` only, enforce App Check and turn on reCAPTCHA SMS defense. Production OTP does not use Firebase Phone Auth. Upload the APNs auth key (one `.p8` serves normal and VoIP topics).
 - **Stores:** TestFlight internal group; Play internal testing track then closed test. StoreKit sandbox testers and Play license testers for purchases.
-- **Webhooks:** LiveKit Cloud webhook URL `https://api-stg.frndu.app/v1/webhooks/livekit`; App Store Server Notifications (sandbox URL); Play RTDN topic set in Play Console.
+- **Webhooks:** LiveKit Cloud webhook URL `https://api-stg.dilki.in/v1/webhooks/livekit`; App Store Server Notifications (sandbox URL); Play RTDN topic set in Play Console.
 - **Reset:** `make staging-reset` (guarded by `APP_ENV=staging`) wipes and reseeds fake data. Never run it against prod.
-- **Save credit:** stop the database when idle with `gcloud sql instances patch frndu-pg --activation-policy=NEVER` (start again with `ALWAYS`); Cloud Run already scales to zero.
+- **Save credit:** stop the database when idle with `gcloud sql instances patch dilki-pg --activation-policy=NEVER` (start again with `ALWAYS`); Cloud Run already scales to zero.
 
 ---
 
-## 6. Prod (`frndu-prod`)
+## 6. Prod (`dilki-prod`)
 
-Create about Dec 7 with the same `infra/bootstrap-gcp.sh` (`PROJECT_ID=frndu-prod`), then deploy the same image digest that passed staging.
+Create about Dec 7 with the same `infra/bootstrap-gcp.sh` (`PROJECT_ID=dilki-prod`), then deploy the same image digest that passed staging.
 
 ### 6.1 Differences from staging
 
 | Item | Staging | Prod |
 |---|---|---|
 | Cloud SQL tier | `db-g1-small`, no PITR | `db-custom-1-3840`, `--enable-point-in-time-recovery`, `--retained-backups-count=7`, `--deletion-protection` |
-| Cloud SQL HA | off | **Open** (`tasks.md` T-15): HA at launch, or formally revise the 99.9% target. Current draft: off at launch; `gcloud sql instances patch frndu-pg --availability-type=REGIONAL` by month 3 |
-| `frndu-api` | min 0, max 2 | **min 1** (worker loops must keep running for billing); max instances **Open** (5 here vs 10 in `architecture.md`, against socket targets, `tasks.md` T-16) |
-| `frndu-moderation` | min 0 | min 0, pre-warmed when a call starts ringing; min 1 once video calls are common |
-| Domain | `api-stg.frndu.app` | `api.frndu.app` (+ `cdn`, `admin`, `links`) |
+| Cloud SQL HA | off | **Open** (`tasks.md` T-15): HA at launch, or formally revise the 99.9% target. Current draft: off at launch; `gcloud sql instances patch dilki-pg --availability-type=REGIONAL` by month 3 |
+| `dilki-api` | min 0, max 2 | **min 1** (worker loops must keep running for billing); max instances **Open** (5 here vs 10 in `architecture.md`, against socket targets, `tasks.md` T-16) |
+| `dilki-moderation` | min 0 | min 0, pre-warmed when a call starts ringing; min 1 once video calls are common |
+| Domain | `api-stg.dilki.in` | `api.dilki.in` (+ `cdn`, `admin`, `links`) |
 | Firebase | Test numbers, sandbox | Live FCM, App Check enforced, Crashlytics. Phone Auth not used for production OTP |
-| LiveKit | `frndu-stg` Build plan | `frndu-prod` paid Ship plan (about $50/month; approved as a planned expense, **not purchased**; verify pricing and limits before purchase, `architecture.md` §12.3) |
+| LiveKit | `dilki-stg` Build plan | `dilki-prod` paid Ship plan (about $50/month; approved as a planned expense, **not purchased**; verify pricing and limits before purchase, `architecture.md` §12.3) |
 | Redis | Upstash free | Upstash pay-as-you-go or fixed plan |
 | Stores | Test tracks | Production tracks, live IAP products |
-| Backups | Daily | Daily + PITR; weekly sync of R2 public assets to a Nearline bucket `frndu-prod-public-backup`; monthly restore drill |
+| Backups | Daily | Daily + PITR; weekly sync of R2 public assets to a Nearline bucket `dilki-prod-public-backup`; monthly restore drill |
 | Access | Team | Two owners, MFA on all accounts, no standing admin on laptops |
 | Alerts | Basic | Full set from `architecture.md` §15 |
 
 Prod Cloud SQL create (replaces the staging command):
 
 ```bash
-gcloud sql instances create frndu-pg --database-version=POSTGRES_16 --edition=ENTERPRISE \
+gcloud sql instances create dilki-pg --database-version=POSTGRES_16 --edition=ENTERPRISE \
   --tier=db-custom-1-3840 --region=$REGION --storage-type=SSD --storage-size=20 --storage-auto-increase \
   --backup-start-time=21:00 --enable-point-in-time-recovery --retained-backups-count=7 \
   --availability-type=zonal --deletion-protection
@@ -529,9 +529,9 @@ Behavior differences between environments are driver choices, never `if (env ===
 | `IAP_MODE` | `mock` | `sandbox` | `live` |
 | `APP_CHECK_ENFORCE` | `false` | `true` | `true` |
 | `EDGE_SECRET_REQUIRED` | `false` | `true` | `true` |
-| `LIVEKIT_URL` | `ws://localhost:7880` | LiveKit Cloud `frndu-stg` | LiveKit Cloud `frndu-prod` |
-| Redis | local container | Upstash `frndu-stg-redis` | Upstash `frndu-prod-redis` |
-| Sentry | off | `frndu-stg` | `frndu-prod` |
+| `LIVEKIT_URL` | `ws://localhost:7880` | LiveKit Cloud `dilki-stg` | LiveKit Cloud `dilki-prod` |
+| Redis | local container | Upstash `dilki-stg-redis` | Upstash `dilki-prod-redis` |
+| Sentry | off | `dilki-stg` | `dilki-prod` |
 
 ### 7.2 Secrets
 
@@ -556,22 +556,22 @@ Flutter flavors read non-secret values from `apps/mobile/env/{dev,staging,prod}.
 
 ### 8.1 Backend
 
-1. Merge to `dev`: CI lints, tests, builds the image, pushes to Artifact Registry, runs `frndu-migrate`, and deploys to the non-production environment (staging) through the GitHub Environment `staging`. Pull requests and feature branches deploy nothing.
+1. Merge to `dev`: CI lints, tests, builds the image, pushes to Artifact Registry, runs `dilki-migrate`, and deploys to the non-production environment (staging) through the GitHub Environment `staging`. Pull requests and feature branches deploy nothing.
 2. Smoke tests and manual checks on staging (signup, call, purchase in sandbox).
 3. Promote to prod: a merge to `main` starts the GitHub Environment `production`, which requires reviewer approval. CI then deploys the **same image digest** without traffic, then shifts traffic (security model: `architecture.md` §16.1; not yet implemented):
 
 ```bash
-gcloud run deploy frndu-api --image=$IMAGE_DIGEST --region=$REGION --no-traffic --tag=candidate
+gcloud run deploy dilki-api --image=$IMAGE_DIGEST --region=$REGION --no-traffic --tag=candidate
 # smoke test the candidate URL, then:
-gcloud run services update-traffic frndu-api --region=$REGION --to-revisions=NEW_REVISION=10
-gcloud run services update-traffic frndu-api --region=$REGION --to-revisions=NEW_REVISION=100
+gcloud run services update-traffic dilki-api --region=$REGION --to-revisions=NEW_REVISION=10
+gcloud run services update-traffic dilki-api --region=$REGION --to-revisions=NEW_REVISION=100
 ```
 
-4. Rollback: `gcloud run services update-traffic frndu-api --region=$REGION --to-revisions=PREVIOUS_REVISION=100`.
+4. Rollback: `gcloud run services update-traffic dilki-api --region=$REGION --to-revisions=PREVIOUS_REVISION=100`.
 5. Migrations are forward-only and backward compatible (expand, deploy, contract). Data problems are fixed forward. A bad data event uses point-in-time recovery:
 
 ```bash
-gcloud sql instances clone frndu-pg frndu-pg-restore --point-in-time=TIMESTAMP_UTC
+gcloud sql instances clone dilki-pg dilki-pg-restore --point-in-time=TIMESTAMP_UTC
 # verify, then repoint the DATABASE_URL secret and redeploy
 ```
 
@@ -592,11 +592,11 @@ gcloud sql instances clone frndu-pg frndu-pg-restore --point-in-time=TIMESTAMP_U
 | Task | How |
 |---|---|
 | Rotate a secret | `gcloud secrets versions add NAME --data-file=-`, redeploy the service |
-| Run a migration by hand | `gcloud run jobs execute frndu-migrate --region=$REGION --wait` |
-| Connect to the database | `gcloud sql connect frndu-pg --user=frndu_app --database=frndu` (allow-list your IP temporarily) or the Cloud SQL Auth Proxy |
-| Tail logs | `gcloud run services logs read frndu-api --region=$REGION --limit=100` |
+| Run a migration by hand | `gcloud run jobs execute dilki-migrate --region=$REGION --wait` |
+| Connect to the database | `gcloud sql connect dilki-pg --user=dilki_app --database=dilki` (allow-list your IP temporarily) or the Cloud SQL Auth Proxy |
+| Tail logs | `gcloud run services logs read dilki-api --region=$REGION --limit=100` |
 | Restore drill (monthly) | Clone to a scratch instance with a point-in-time, run a read check, delete the clone |
-| Tear down staging | Stop Cloud SQL, or delete the project after launch if prod is stable: `gcloud projects delete frndu-stg` |
+| Tear down staging | Stop Cloud SQL, or delete the project after launch if prod is stable: `gcloud projects delete dilki-stg` |
 | Reset local | `make reset` |
 
 Common local problems:

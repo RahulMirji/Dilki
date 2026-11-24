@@ -1,17 +1,17 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/action_area.dart';
-import 'package:frndu_mobile/shared/widgets/layout/under_action_area.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 class PaymentResultView extends StatelessWidget {
@@ -161,20 +161,20 @@ class PaymentResultView extends StatelessWidget {
           child: FText(l.paymentFailureNote, style: AppText.notice, align: TextAlign.center),
         ),
       if (order.status == PaymentOrderStatus.succeeded) ...[
-        FrnduButton(label: l.paymentContinue, onPressed: onContinue),
+        DilkiButton(label: l.paymentContinue, onPressed: onContinue),
         LinkRow(label: l.paymentViewReceipt, onTap: onViewReceipt),
       ] else if (order.status == PaymentOrderStatus.pending) ...[
-        FrnduButton(label: l.paymentCheckStatus, loading: isChecking, onPressed: onCheckStatus),
+        DilkiButton(label: l.paymentCheckStatus, loading: isChecking, onPressed: onCheckStatus),
         LinkRow(label: l.paymentBackToApp, onTap: onBackToApp),
       ] else if (order.status == PaymentOrderStatus.failed) ...[
-        FrnduButton(label: l.paymentTryAgain, onPressed: onTryAgain),
+        DilkiButton(label: l.paymentTryAgain, onPressed: onTryAgain),
         LinkRow(label: l.paymentChooseAnotherBundle, onTap: onChooseAnotherBundle),
         if (onContactSupport != null) LinkRow(label: l.paymentContactSupport, onTap: onContactSupport),
       ],
     ];
 
     // Hero centre 230 and content top 318 on the 844 frame: 183 / 271 below the 47 px status bar.
-    return FrnduBackground(
+    return DilkiBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

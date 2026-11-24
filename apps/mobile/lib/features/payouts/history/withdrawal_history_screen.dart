@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_controller.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_view.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_sheet.dart';
+import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_controller.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_view.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_sheet.dart';
-import 'package:frndu_mobile/features/system/external_links.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 35 Withdrawal History. A row opens its detail sheet; back returns to 32 Host Wallet.
@@ -22,7 +22,7 @@ class WithdrawalHistoryScreen extends ConsumerWidget {
   void _open(BuildContext context, Withdrawal w) {
     final receipt = w.receiptUrl;
     unawaited(
-      showFrnduSheet<void>(
+      showDilkiSheet<void>(
         context,
         builder: (_) => WithdrawalSheet(
           withdrawal: w,

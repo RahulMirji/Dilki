@@ -1,17 +1,17 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/features/home/home_controller.dart';
+import 'package:dilki_mobile/features/home/home_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/host_list_card.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/home/data/feed_repository.dart';
-import 'package:frndu_mobile/features/home/home_controller.dart';
-import 'package:frndu_mobile/features/home/home_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/host_list_card.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -333,7 +333,7 @@ void main() {
     testWidgets('while a pull is trying again a spinner shows under the banner', (tester) async {
       await pump(tester, notice: HomeNotice.error, retrying: true);
       expect(find.text(en.homeLoadError), findsOneWidget);
-      expect(find.byType(FrnduSpinner), findsOneWidget);
+      expect(find.byType(DilkiSpinner), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 100));
     });
 

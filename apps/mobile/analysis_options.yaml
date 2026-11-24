@@ -1,4 +1,4 @@
-# Analyzer and lint settings for the Frndu app (PR #8 review M-07).
+# Analyzer and lint settings for the Dilki app (PR #8 review M-07).
 #
 # Strict modes and the async / error-handling lints below are the bar for every phase.
 # Every `// ignore:` needs a reason on the same line. Run `flutter analyze` (CI does the same).

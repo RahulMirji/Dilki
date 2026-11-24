@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// Opens the date picker (06 Date-Picker). Resolves to the chosen date, or null when dismissed.
@@ -20,7 +20,7 @@ Future<DateTime?> showDatePickerSheet(
   required DateTime first,
   required DateTime last,
 }) {
-  return showFrnduSheet<DateTime>(
+  return showDilkiSheet<DateTime>(
     context,
     builder: (context) => DatePickerSheet(
       title: title,
@@ -135,7 +135,7 @@ class _DatePickerSheetState extends State<DatePickerSheet> {
 
     return SizedBox(
       height: wheelTop + DatePickerSheet.windowHeight + 24 + 56 + 24 + bottom,
-      child: FrnduSheet(
+      child: DilkiSheet(
         child: Stack(
           children: [
             Positioned(
@@ -172,7 +172,7 @@ class _DatePickerSheetState extends State<DatePickerSheet> {
               left: 24,
               right: 24,
               top: wheelTop + DatePickerSheet.windowHeight + 24,
-              child: FrnduButton(label: widget.doneLabel, onPressed: () => widget.onDone(_date)),
+              child: DilkiButton(label: widget.doneLabel, onPressed: () => widget.onDone(_date)),
             ),
           ],
         ),

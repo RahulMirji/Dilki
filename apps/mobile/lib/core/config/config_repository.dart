@@ -1,6 +1,6 @@
+import 'package:dilki_mobile/core/config/remote_config.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dio/dio.dart';
-import 'package:frndu_mobile/core/config/remote_config.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
 
 /// `GET /config`: the configuration every launch starts with (`architecture.md` §7.3).
 abstract interface class ConfigRepository {

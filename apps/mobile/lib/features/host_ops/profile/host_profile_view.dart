@@ -1,19 +1,19 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/caret.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Cover photo states (`cover()` in `_gen/screens_d.py`).
 enum HostCoverLook { empty, photo, uploading, review, rejected }
@@ -91,7 +91,7 @@ class HostProfileView extends StatelessWidget {
   /// The frames' `BAR_TOP` (746 of 844) above the screen's bottom edge: 4 px above the floating
   /// host bar. The Save button and the toast end 16 px above it.
   static double _barTop(BuildContext context) =>
-      FrnduBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 4;
+      DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 4;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +105,7 @@ class HostProfileView extends StatelessWidget {
       HostBannerLook.offline => PersistentBanner(message: l.storeOffline, variant: BannerVariant.offline),
       HostBannerLook.error => PersistentBanner(message: l.hostProfileSaveError, variant: BannerVariant.error),
     };
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           // The content keeps its place (from y 119); a banner at y 107 covers its top, and the
@@ -132,14 +132,14 @@ class HostProfileView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(largeTitle: l.hostProfileTitle),
+            child: DilkiTopBar(largeTitle: l.hostProfileTitle),
           ),
           if (saveShown)
             Positioned(
               left: 24,
               right: 24,
               bottom: _barTop(context) + 16,
-              child: FrnduButton(label: l.hostProfileSave, loading: save == HostSaveLook.loading, onPressed: onSave),
+              child: DilkiButton(label: l.hostProfileSave, loading: save == HostSaveLook.loading, onPressed: onSave),
             ),
         ],
       ),
@@ -160,17 +160,17 @@ class HostProfileView extends StatelessWidget {
             right: 24,
             // `toast(BAR_TOP - 16 - 48)`: its bottom 16 px above the frame's bar top.
             bottom: _barTop(context) + 16,
-            child: Semantics(liveRegion: true, child: FrnduToast(message: l.hostProfileSaved)),
+            child: Semantics(liveRegion: true, child: DilkiToast(message: l.hostProfileSaved)),
           ),
         if (unsavedDialog) ...[
           Positioned.fill(child: ColoredBox(color: AppColors.scrim)),
           Center(
-            child: FrnduDialog(
+            child: DilkiDialog(
               title: l.hostProfileUnsavedTitle,
               body: l.hostProfileUnsavedBody,
               actions: [
-                FrnduButton(label: l.hostProfileSave, onPressed: onDialogSave ?? onSave),
-                FrnduButton(label: l.hostProfileDiscard, kind: FrnduButtonKind.ghost, onPressed: onDialogDiscard),
+                DilkiButton(label: l.hostProfileSave, onPressed: onDialogSave ?? onSave),
+                DilkiButton(label: l.hostProfileDiscard, kind: DilkiButtonKind.ghost, onPressed: onDialogDiscard),
               ],
             ),
           ),

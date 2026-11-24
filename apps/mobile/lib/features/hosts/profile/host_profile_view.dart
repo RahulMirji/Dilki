@@ -1,24 +1,24 @@
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
+import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
-import 'package:frndu_mobile/features/hosts/profile/host_profile_controller.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/pill.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 16 Host Profile, drawn from its inputs: the gallery, the profile panel (stats, bio,
 /// languages, rates) scrolling to the bottom edge under the call bar, and the media
@@ -144,7 +144,7 @@ class HostProfileView extends StatelessWidget {
               left: 24,
               right: 24,
               bottom: _toastBottom,
-              child: FrnduToast(
+              child: DilkiToast(
                 message: switch (toast) {
                   ProfileToast.chatOff => l.hostsChatOff,
                   ProfileToast.lowBalance => l.hostsRechargeToCall,
@@ -189,7 +189,7 @@ class HostOverflowSheet extends StatelessWidget {
         ),
       ),
     );
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 58),
         child: Column(
@@ -356,7 +356,7 @@ class _Content extends StatelessWidget {
               onTap: onPlayIntro,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
-                child: FrnduPill(
+                child: DilkiPill(
                   label: l.hostsPlayIntro,
                   background: AppColors.navy,
                   foreground: AppColors.white,
@@ -790,7 +790,7 @@ class _Bar extends StatelessWidget {
     return Stack(
       children: [
         IgnorePointer(child: ExcludeSemantics(child: row)),
-        FrnduButton(label: label, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+        DilkiButton(label: label, kind: DilkiButtonKind.secondary, onPressed: onRetry),
       ],
     );
   }
@@ -799,7 +799,7 @@ class _Bar extends StatelessWidget {
     final p = profile;
     // While loading the buttons look ready but do nothing (the frames draw them enabled).
     final enabled = p == null || (!unavailable && rate != null);
-    return FrnduButton(
+    return DilkiButton(
       label: label,
       iconLeft: glyph,
       onPressed: enabled ? () => p == null ? null : onCall?.call(mode) : null,

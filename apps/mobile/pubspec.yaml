@@ -1,5 +1,5 @@
-name: frndu_mobile
-description: "Frndu mobile app (Android and iOS)."
+name: dilki_mobile
+description: "Dilki mobile app (Android and iOS)."
 publish_to: 'none'
 
 version: 1.0.0+1

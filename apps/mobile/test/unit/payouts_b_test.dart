@@ -2,27 +2,27 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_controller.dart';
+import 'package:dilki_mobile/features/payouts/history/withdrawal_history_screen.dart';
+import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
+import 'package:dilki_mobile/features/payouts/reauth/step_up_sheet.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/payout_format.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/withdraw_controller.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/withdraw_screen.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/l10n_delegates.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_controller.dart';
-import 'package:frndu_mobile/features/payouts/history/withdrawal_history_screen.dart';
-import 'package:frndu_mobile/features/payouts/reauth/data/step_up_repository.dart';
-import 'package:frndu_mobile/features/payouts/reauth/step_up_sheet.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/payout_format.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/withdraw_controller.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/withdraw_screen.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
 import 'package:go_router/go_router.dart';
 
 import '../support/frame_harness.dart';
@@ -379,7 +379,7 @@ void main() {
     test('maps a page, keeps the reason only on FAILED and the receipt only on COMPLETED', () async {
       final server = _Server(200, {
         'items': [
-          _historyItem(extra: {'receipt_url': 'https://frndu.app/r.pdf'}),
+          _historyItem(extra: {'receipt_url': 'https://dilki.in/r.pdf'}),
           _historyItem(status: 'FAILED', extra: {'failure_reason': 'The bank rejected this payout.'}),
           _historyItem(status: 'PENDING', extra: {'failure_reason': 'ignored', 'receipt_url': 'https://x.y/z'}),
         ],
@@ -388,7 +388,7 @@ void main() {
       final page = await WithdrawalHistoryRemote(_dio(server)).list(cursor: 'c1');
       expect(server.last!.queryParameters, {'cursor': 'c1'});
       expect(page.nextCursor, 'wd-page-2');
-      expect(page.items[0].receiptUrl, 'https://frndu.app/r.pdf');
+      expect(page.items[0].receiptUrl, 'https://dilki.in/r.pdf');
       expect(page.items[1].failureReason, 'The bank rejected this payout.');
       expect((page.items[2].failureReason, page.items[2].receiptUrl), (null, null));
     });
@@ -774,7 +774,7 @@ void main() {
       await t.pumpAndSettle(const Duration(milliseconds: 400));
       FocusManager.instance.primaryFocus?.unfocus();
       await t.pumpAndSettle();
-      final button = t.widget<FrnduButton>(find.widgetWithText(FrnduButton, 'Confirm Withdrawal'));
+      final button = t.widget<DilkiButton>(find.widgetWithText(DilkiButton, 'Confirm Withdrawal'));
       expect(button.onPressed, isNull);
     });
 
@@ -881,7 +881,7 @@ void main() {
       final repo = _FakeHistory()
         ..pages[null] = WithdrawalPage(
           items: [
-            _wd('WD-1', WithdrawalStatus.completed, receipt: 'https://frndu.app/r.pdf'),
+            _wd('WD-1', WithdrawalStatus.completed, receipt: 'https://dilki.in/r.pdf'),
             _wd('WD-2', WithdrawalStatus.failed, reason: 'The bank rejected this payout.'),
           ],
           nextCursor: null,

@@ -1,25 +1,25 @@
 import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
+import 'package:dilki_mobile/features/safety/report/report_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/option_card.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/safety/report/data/report_repository.dart';
-import 'package:frndu_mobile/features/safety/report/report_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/art/icon_hero.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/option_card.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 String reportReasonLabel(AppLocalizations l, ReportReason r) => switch (r) {
   ReportReason.nudity => l.reportReasonNudity,
@@ -69,7 +69,7 @@ class ReportSheetView extends StatelessWidget {
   Widget build(BuildContext context) {
     final inset = math.max(MediaQuery.paddingOf(context).bottom, 16.0);
     if (state.phase == ReportPhase.done) {
-      return FrnduSheet(
+      return DilkiSheet(
         child: _Done(state: state, inset: inset, onDone: onDone),
       );
     }
@@ -80,7 +80,7 @@ class ReportSheetView extends StatelessWidget {
       padding: EdgeInsets.only(bottom: keyboard),
       child: SizedBox(
         height: height,
-        child: FrnduSheet(
+        child: DilkiSheet(
           child: _Form(view: this, inset: keyboard > 0 ? 16 : inset),
         ),
       ),
@@ -182,9 +182,9 @@ class _Form extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, inset),
-          child: FrnduButton(
+          child: DilkiButton(
             label: l.reportSubmit,
-            kind: FrnduButtonKind.destructive,
+            kind: DilkiButtonKind.destructive,
             loading: busy,
             onPressed: s.canSubmit && view.deviceOnline ? view.onSubmit : null,
           ),
@@ -223,7 +223,7 @@ class _ReasonRow extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(left: 6, top: 10),
-                child: FrnduRadio(selected: selected),
+                child: DilkiRadio(selected: selected),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -274,7 +274,7 @@ class _ScreenshotTile extends StatelessWidget {
                 height: size,
                 decoration: BoxDecoration(color: AppColors.skeleton, borderRadius: BorderRadius.circular(12)),
                 alignment: Alignment.center,
-                child: const FrnduSpinner(color: AppColors.blue, radius: 10),
+                child: const DilkiSpinner(color: AppColors.blue, radius: 10),
               ),
               Positioned(
                 left: 0,
@@ -530,7 +530,7 @@ class _Done extends StatelessWidget {
             left: 24,
             right: 24,
             bottom: inset,
-            child: FrnduButton(label: l.reportDone, onPressed: onDone),
+            child: DilkiButton(label: l.reportDone, onPressed: onDone),
           ),
         ],
       ),

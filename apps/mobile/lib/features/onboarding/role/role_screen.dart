@@ -1,11 +1,11 @@
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/onboarding/role/role_controller.dart';
+
+import 'package:dilki_mobile/features/onboarding/role/role_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/onboarding/role/role_controller.dart';
-import 'package:frndu_mobile/features/onboarding/role/role_view.dart';
 
 /// 05 Role Select. Back (the button and the system gesture) opens 04, which shows the saved
 /// gender locked.

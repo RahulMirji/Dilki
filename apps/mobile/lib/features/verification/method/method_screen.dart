@@ -1,11 +1,11 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/features/verification/method/method_controller.dart';
+import 'package:dilki_mobile/features/verification/method/method_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/features/verification/method/method_controller.dart';
-import 'package:frndu_mobile/features/verification/method/method_view.dart';
 import 'package:go_router/go_router.dart';
 
 /// 07 Verification Method. Back returns to the host profile (06); Proceed opens 08.

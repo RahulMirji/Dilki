@@ -1,14 +1,14 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
 import 'package:uuid/uuid.dart';
 
-export 'package:frndu_mobile/features/calls/data/calls_models.dart';
+export 'package:dilki_mobile/features/calls/data/calls_models.dart';
 
 /// Calls (draft contract in `tool/mock_api/modules/calls.md`, `architecture.md` §7). Shared by
 /// 17 and 18 (worker ring), 19 and 20 (incall) and the billing screens. Every method throws an

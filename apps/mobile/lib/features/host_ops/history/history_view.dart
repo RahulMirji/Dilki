@@ -1,26 +1,26 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_controller.dart';
+import 'package:dilki_mobile/features/host_ops/host_ops_format.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_ops/data/host_ops_repository.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_controller.dart';
-import 'package:frndu_mobile/features/host_ops/host_ops_format.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 
 /// Resolves an API image URL (null when there is none).
@@ -73,7 +73,7 @@ class HistoryView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final body = state.body;
     final cached = body is HistoryLoaded && body.cached;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned(
@@ -116,7 +116,7 @@ class HistoryView extends StatelessWidget {
             left: 0,
             right: 0,
             top: 47,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               largeTitle: l.callHistoryTitle,
               trailing: TopBarButton(glyph: LucideGlyph.calendar, semanticLabel: l.callHistoryDates, onTap: onDates),
             ),
@@ -152,9 +152,9 @@ class _Filters extends StatelessWidget {
           children: [
             for (final (i, (status, label)) in items.indexed) ...[
               if (i > 0) const SizedBox(width: 8),
-              FrnduChip(
+              DilkiChip(
                 label: label,
-                state: status == selected ? FrnduChipState.selected : FrnduChipState.unselected,
+                state: status == selected ? DilkiChipState.selected : DilkiChipState.unselected,
                 onTap: () => onSelect(status),
               ),
             ],
@@ -310,7 +310,7 @@ class _CallRow extends StatelessWidget {
               Positioned(
                 left: 16,
                 top: 16,
-                child: FrnduAvatar(
+                child: DilkiAvatar(
                   size: 48,
                   image: image,
                   initial: name.isEmpty ? null : name.characters.first.toUpperCase(),
@@ -388,7 +388,7 @@ class _LoadingMore extends StatelessWidget {
               left: 0,
               right: 0,
               top: 20 - 11.2,
-              child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+              child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
             ),
             Positioned(
               left: 24,
@@ -546,7 +546,7 @@ class _ErrorBlock extends StatelessWidget {
           Center(
             child: SizedBox(
               width: 160,
-              child: FrnduButton(label: l.callHistoryRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+              child: DilkiButton(label: l.callHistoryRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
             ),
           ),
         ],

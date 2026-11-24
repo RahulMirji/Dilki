@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Launch window: the Cream canvas, so there is no white flash before the first Flutter frame. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/frndu_cream" />
+    <item android:drawable="@color/dilki_cream" />
 </layer-list>

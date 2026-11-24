@@ -1,12 +1,12 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/art/art_spec.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/art/art_spec.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 enum OptionCardState { unselected, selected, disabled }
 
@@ -15,7 +15,7 @@ enum OptionCardState { unselected, selected, disabled }
 ///
 /// The 56 px [leading] circle sits 16 px from the left edge. The title (16/700, on the
 /// baseline 18 of a 24 px line) and the optional [description] (Notice, 200 wide, 2 px below
-/// that line) start 88 px from the left edge. A [FrnduRadio] is centered 24 px from the right
+/// that line) start 88 px from the left edge. A [DilkiRadio] is centered 24 px from the right
 /// edge. All three are centered on the card's height; text that needs more room (large text
 /// scale, longer translations) makes the card taller, keeping 8 px above and below.
 ///
@@ -104,7 +104,7 @@ class OptionCard extends StatelessWidget {
                       child: SizedBox(width: 200, child: texts),
                     ),
                   ),
-                  if (!disabled) FrnduRadio(selected: selected),
+                  if (!disabled) DilkiRadio(selected: selected),
                 ],
               ),
             ),
@@ -151,8 +151,8 @@ class _OptionCardPainter extends CustomPainter {
 /// The radio of the option cards (`radio()`): a 22 px circle, White at 85% with a 2 px border
 /// (Blue when [selected], Disabled Text otherwise) and a 12 px Blue dot when [selected].
 /// Decorative: the card carries the semantics.
-class FrnduRadio extends StatelessWidget {
-  const FrnduRadio({super.key, required this.selected});
+class DilkiRadio extends StatelessWidget {
+  const DilkiRadio({super.key, required this.selected});
 
   final bool selected;
 

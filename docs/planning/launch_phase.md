@@ -1,4 +1,4 @@
-# Frndu: Launch Phases (Launch / Retain / Grow)
+# Dilki: Launch Phases (Launch / Retain / Grow)
 
 | Field | Value |
 |---|---|
@@ -159,9 +159,9 @@ Open item for Legal: confirm whether any deferred item is required at launch (da
 | Oct 26 / Nov 2 | Verification flow and A2, profile, feed + ranking, presence | |
 | Nov 9 / 16 | Quick Match, calls, RTC, billing ledger, IAP recharge | **Nov 20: call + billing works end to end on real devices** |
 | Nov 15 | Production SMS provider selected from DLT-capable Indian providers, using quotes and test sends | Decision |
-| Nov 23 | Start the GCP $300 trial and create `frndu-stg`. First beta builds (TestFlight, Play internal/closed). Start Play 14-day clock if a personal account is used | Beta live |
+| Nov 23 | Start the GCP $300 trial and create `dilki-stg`. First beta builds (TestFlight, Play internal/closed). Start Play 14-day clock if a personal account is used | Beta live |
 | Nov 30 | Chat, moderation, report/block, host wallet, settings, deletion. **Dec 1: Launch feature freeze** | Freeze |
-| Dec 7 | Create `frndu-prod` (store-review build needs a live backend). Beta fixes, load test, security pass, legal docs live, store listing + review notes | |
+| Dec 7 | Create `dilki-prod` (store-review build needs a live backend). Beta fixes, load test, security pass, legal docs live, store listing + review notes | |
 | Dec 10 | **Submit to Apple and Google** (proposed; the earlier plan said Dec 14) | Submitted |
 | Dec 10–22 | Review responses, rejection fixes, resubmission, staged rollout preparation, host seeding. Code freeze Dec 18 except blockers | Buffer window |
 | Dec 22 | Go / no-go (§2.8) | Go / No-go |
@@ -179,11 +179,11 @@ Dates are calendar dates. Oct 7, 2026 is a Wednesday, so ranges are not Monday-a
 | IAP products on both stores | Must be approved with the build | Nov 2 |
 | Production OTP registration on the Indian DLT system: Principal Entity, sender header, OTP content templates, and binding with the chosen SMS provider. **Status: Not Started** (`tasks.md` T-04) | Days to weeks; approvals are external | Start Oct 9 |
 | Production SMS provider evaluation and selection (Fast2SMS and other candidates). **Status: Not Started** (`tasks.md` T-05) | Needs quotes and test sends | Select by Nov 15 (proposed) |
-| Firebase projects: `frndu-dev` (Spark, Auth Emulator, test numbers) for development; `frndu-stg` and `frndu-prod` for FCM, App Check and Crashlytics. Firebase Phone Auth is for development only and is not planned for production OTP | Blaze needs a billing account | `frndu-dev` Oct 9; `frndu-stg` Nov 23 |
+| Firebase projects: `dilki-dev` (Spark, Auth Emulator, test numbers) for development; `dilki-stg` and `dilki-prod` for FCM, App Check and Crashlytics. Firebase Phone Auth is for development only and is not planned for production OTP | Blaze needs a billing account | `dilki-dev` Oct 9; `dilki-stg` Nov 23 |
 | GCP free-trial credit (about $300), planned activation **Nov 23, 2026**, subject to eligibility and successful activation. Budget alerts at $50, $150, $250. The Project owner will verify the upgrade and credit-retention policy before upgrading. Until verified, this document assumes nothing about unused credit after an upgrade (`tasks.md` T-08) | Signing up starts the trial clock. Check beforehand that the card allows international online payments | Card check by Nov 10; policy check by Nov 16 (proposed); activate Nov 23 |
 | LiveKit Cloud paid plan (Ship, about $50/month; verify current pricing before purchase). Approved by the owner as a planned launch expense. **Not purchased** (`tasks.md` T-07) | Build plan limits apply until purchase | Purchase no later than store submission, Dec 10 (proposed) |
 | CI/CD for non-production and production (`architecture.md` §16, `env_setup.md` §8). Planned, **not implemented** (`tasks.md` T-10) | Needs GitHub environments and cloud identity after local setup | After M2 (proposed) |
-| Prod GCP project `frndu-prod` created, so the store-review build has a live backend | After staging is stable | Dec 7 |
+| Prod GCP project `dilki-prod` created, so the store-review build has a live backend | After staging is stable | Dec 7 |
 | Payment gateway (UPI/card) merchant onboarding | KYC / business verification | Oct 12 |
 | RTC vendor account and moderation vendor | Frame-capture support must be tested early | Oct 12 |
 | PAN / bank KYC and liveness vendor | Contract + integration | Oct 19 |
@@ -253,7 +253,7 @@ From PRD §16 (use proposed defaults where noted):
 | GCP | Free-trial credit (about $300) planned Nov 23, then paid billing. Fixed run-rate estimate ₹10–13K/month | Not activated | Eligibility, upgrade and credit-retention policy (owner) |
 | Apple Developer Program | $99/year | Not started | Account type and D-U-N-S |
 | Google Play developer account | $25 one-time | Not started | Account type |
-| Domain | About ₹1K/year | Not purchased | Name and registrar |
+| Domain | About ₹1K/year | Bought: `dilki.in`, 12 Nov 2026 | DNS records, mail and the landing page |
 
 ### 2.13 Release engineering security (summary)
 The planned model is in `architecture.md` §16 and `env_setup.md` §8: the `dev` branch deploys only to the non-production environment, `main` deploys only to production through a protected GitHub Environment with approval, and cloud access is restricted by branch and environment claims with least-privilege service accounts. Nothing is configured yet.

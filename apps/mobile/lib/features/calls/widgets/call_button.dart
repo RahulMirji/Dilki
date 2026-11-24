@@ -1,11 +1,11 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 /// The looks of a round call control (`call_btn()` and `dark_btn()` of the design generator).
 enum CallButtonKind {
@@ -88,7 +88,7 @@ class CallButton extends StatelessWidget {
         painter: _CallButtonPainter(kind),
         child: Center(
           child: loading
-              ? const FrnduSpinner(color: AppColors.white, radius: 12)
+              ? const DilkiSpinner(color: AppColors.white, radius: 12)
               : LucideIcon(glyph, size: _iconSize, color: _iconColor),
         ),
       ),

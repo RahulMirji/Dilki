@@ -1,22 +1,22 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
+import 'package:dilki_mobile/features/hosts/search/filter_search_controller.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/data/hosts_models.dart';
-import 'package:frndu_mobile/features/hosts/search/filter_search_controller.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
-import 'package:frndu_mobile/shared/widgets/hosts/status_badge.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/selection/chips.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 14 Filter & Search: the sheet over the scrim, drawn from its inputs. The sheet is as tall
 /// as its content; search results open it to 84 px from the top.
@@ -89,7 +89,7 @@ class FilterSearchView extends StatelessWidget {
       ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: FrnduTextInput(
+        child: DilkiTextInput(
           controller: queryController,
           focusNode: queryFocus,
           hint: l.hostsSearchHint,
@@ -142,7 +142,7 @@ class FilterSearchView extends StatelessWidget {
             right: 0,
             top: _resultsTop,
             bottom: 0,
-            child: FrnduSheet(child: sheet),
+            child: DilkiSheet(child: sheet),
           )
         else
           Positioned(
@@ -152,7 +152,7 @@ class FilterSearchView extends StatelessWidget {
             bottom: 0,
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: FrnduSheet(child: sheet),
+              child: DilkiSheet(child: sheet),
             ),
           ),
       ],
@@ -172,7 +172,7 @@ class FilterSearchView extends StatelessWidget {
         const SizedBox(height: 24),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: FrnduButton(label: l.hostsTryAgain, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+          child: DilkiButton(label: l.hostsTryAgain, kind: DilkiButtonKind.secondary, onPressed: onRetry),
         ),
       ];
     }
@@ -221,11 +221,11 @@ class FilterSearchView extends StatelessWidget {
               _chips(ages, state.ageGroups, onAgeGroup),
             ],
             const SizedBox(height: 20),
-            FrnduButton(label: l.hostsApplyFilters, onPressed: onApply),
+            DilkiButton(label: l.hostsApplyFilters, onPressed: onApply),
             const SizedBox(height: 12),
-            FrnduButton(
+            DilkiButton(
               label: l.hostsResetFilters,
-              kind: FrnduButtonKind.ghost,
+              kind: DilkiButtonKind.ghost,
               onPressed: state.changed ? onReset : null,
             ),
           ],
@@ -238,9 +238,9 @@ class FilterSearchView extends StatelessWidget {
     spacing: 8,
     children: [
       for (final o in options)
-        FrnduChip(
+        DilkiChip(
           label: o.label,
-          state: selected.contains(o.code) ? FrnduChipState.selected : FrnduChipState.unselected,
+          state: selected.contains(o.code) ? DilkiChipState.selected : DilkiChipState.unselected,
           onTap: () => onTap(o.code),
         ),
     ],
@@ -270,9 +270,9 @@ class FilterSearchView extends StatelessWidget {
                 ? PersistentBanner(message: l.genericError, variant: BannerVariant.error)
                 : PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
             const SizedBox(height: 24),
-            FrnduButton(
+            DilkiButton(
               label: l.hostsTryAgain,
-              kind: FrnduButtonKind.secondary,
+              kind: DilkiButtonKind.secondary,
               onPressed: () => onRecent(queryController.text),
             ),
           ],

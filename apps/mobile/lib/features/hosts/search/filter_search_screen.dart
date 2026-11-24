@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/hosts/search/filter_search_controller.dart';
+import 'package:dilki_mobile/features/hosts/search/filter_search_view.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/hosts/search/filter_search_controller.dart';
-import 'package:frndu_mobile/features/hosts/search/filter_search_view.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
 import 'package:go_router/go_router.dart';
 
 /// 14 Filter & Search.
@@ -44,7 +44,7 @@ class _FilterSearchScreenState extends ConsumerState<FilterSearchScreen> {
     final ctrl = ref.read(filterSearchControllerProvider.notifier);
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: FrnduBackground(
+      body: DilkiBackground(
         child: FilterSearchView(
           state: s,
           online: isOnline(ref),

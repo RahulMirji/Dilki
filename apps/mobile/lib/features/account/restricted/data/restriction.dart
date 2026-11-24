@@ -1,6 +1,6 @@
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 
 /// Why the account was restricted: the closed list of `restriction.reason` codes.
 enum RestrictionReason { inappropriateContent, harassment, fraud, impersonation }

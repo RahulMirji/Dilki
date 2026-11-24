@@ -1,30 +1,30 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/caret.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/caret.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// How an input looks besides its focus and content.
-enum FrnduInputLook { normal, error, disabled }
+enum DilkiInputLook { normal, error, disabled }
 
 /// The input box of the frames (`input_box()` in the design generator): 56 high, fully rounded,
 /// frosted. It casts the `sh-card` shadow only while it is empty and idle; focused it has a 2 px
 /// Blue rim, on error a 2 px Error rim; disabled it is White 35% with a White 60% outline.
-class FrnduInputBox extends StatelessWidget {
-  const FrnduInputBox({
+class DilkiInputBox extends StatelessWidget {
+  const DilkiInputBox({
     super.key,
     required this.empty,
     this.focused = false,
-    this.look = FrnduInputLook.normal,
+    this.look = DilkiInputLook.normal,
     required this.child,
   });
 
   final bool empty;
   final bool focused;
-  final FrnduInputLook look;
+  final DilkiInputLook look;
   final Widget child;
 
   static const double height = 56;
@@ -38,13 +38,13 @@ class FrnduInputBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final error = look == FrnduInputLook.error;
-    final disabled = look == FrnduInputLook.disabled;
+    final error = look == DilkiInputLook.error;
+    final disabled = look == DilkiInputLook.disabled;
     return SizedBox(
       height: height,
       child: CustomPaint(
         painter: _InputPainter(
-          shadow: empty && !focused && look == FrnduInputLook.normal,
+          shadow: empty && !focused && look == DilkiInputLook.normal,
           rim: error ? AppColors.error : (focused && !disabled ? AppColors.blue : null),
           disabled: disabled,
         ),
@@ -91,17 +91,17 @@ class _InputPainter extends CustomPainter {
   bool shouldRepaint(_InputPainter old) => old.shadow != shadow || old.rim != rim || old.disabled != disabled;
 }
 
-/// A single-line text input in the [FrnduInputBox]: the value (16/500 Navy) or the hint (16/400
+/// A single-line text input in the [DilkiInputBox]: the value (16/500 Navy) or the hint (16/400
 /// Placeholder) on the baseline 34, an optional 20 px leading icon, and the frames' caret
 /// ([FieldCaret]) instead of Flutter's.
-class FrnduTextInput extends StatelessWidget {
-  const FrnduTextInput({
+class DilkiTextInput extends StatelessWidget {
+  const DilkiTextInput({
     super.key,
     required this.controller,
     required this.focusNode,
     required this.hint,
     required this.semanticLabel,
-    this.look = FrnduInputLook.normal,
+    this.look = DilkiInputLook.normal,
     this.leadingGlyph,
     this.onChanged,
     this.onSubmitted,
@@ -119,7 +119,7 @@ class FrnduTextInput extends StatelessWidget {
   final FocusNode focusNode;
   final String hint;
   final String semanticLabel;
-  final FrnduInputLook look;
+  final DilkiInputLook look;
   final LucideGlyph? leadingGlyph;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -143,15 +143,15 @@ class FrnduTextInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = look == FrnduInputLook.disabled;
-    final textTop = FrnduInputBox.baseline - AppText.input.baselineInLine;
+    final disabled = look == DilkiInputLook.disabled;
+    final textTop = DilkiInputBox.baseline - AppText.input.baselineInLine;
     return ListenableBuilder(
       listenable: Listenable.merge([controller, focusNode]),
       builder: (context, _) {
         final empty = controller.text.isEmpty;
         final display = empty || focusNode.hasFocus ? null : unfocusedDisplay?.call(controller.text);
         final valueColor = disabled ? AppColors.disabledText : AppColors.navy;
-        return FrnduInputBox(
+        return DilkiInputBox(
           empty: empty,
           focused: focusNode.hasFocus,
           look: look,
@@ -160,12 +160,12 @@ class FrnduTextInput extends StatelessWidget {
             children: [
               if (leadingGlyph != null) ...[
                 Padding(
-                  padding: const EdgeInsets.only(left: 16, top: (FrnduInputBox.height - 20) / 2),
+                  padding: const EdgeInsets.only(left: 16, top: (DilkiInputBox.height - 20) / 2),
                   child: LucideIcon(leadingGlyph!, size: 20, color: AppColors.slate),
                 ),
-                const SizedBox(width: FrnduInputBox.textLeftAfterIcon - 36),
+                const SizedBox(width: DilkiInputBox.textLeftAfterIcon - 36),
               ] else
-                const SizedBox(width: FrnduInputBox.textLeft),
+                const SizedBox(width: DilkiInputBox.textLeft),
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(top: textTop, right: 16),
@@ -228,7 +228,7 @@ class FrnduTextInput extends StatelessWidget {
                           controller: controller,
                           focusNode: focusNode,
                           style: AppText.input,
-                          top: FrnduInputBox.height / 2 - BlinkingCaret.height / 2 - textTop,
+                          top: DilkiInputBox.height / 2 - BlinkingCaret.height / 2 - textTop,
                         ),
                       ),
                     ],
@@ -247,8 +247,8 @@ class FrnduTextInput extends StatelessWidget {
 /// `right_icon`): the value or the hint on the baseline 34, a 20 px Slate icon 16 px from the right
 /// edge, and an optional [accessory] (the age pill) ending 8 px before the icon. [focused] gives it
 /// the Blue rim while its picker is open.
-class FrnduPickerField extends StatelessWidget {
-  const FrnduPickerField({
+class DilkiPickerField extends StatelessWidget {
+  const DilkiPickerField({
     super.key,
     required this.value,
     required this.hint,
@@ -256,7 +256,7 @@ class FrnduPickerField extends StatelessWidget {
     required this.semanticLabel,
     required this.onTap,
     this.focused = false,
-    this.look = FrnduInputLook.normal,
+    this.look = DilkiInputLook.normal,
     this.accessory,
   });
 
@@ -266,7 +266,7 @@ class FrnduPickerField extends StatelessWidget {
   final String semanticLabel;
   final VoidCallback? onTap;
   final bool focused;
-  final FrnduInputLook look;
+  final DilkiInputLook look;
 
   /// Vertically centered, right edge 44 px from the field's right edge.
   final Widget? accessory;
@@ -276,7 +276,7 @@ class FrnduPickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = look == FrnduInputLook.disabled;
+    final disabled = look == DilkiInputLook.disabled;
     final style = value == null ? AppText.inputHint : AppText.input;
     return Semantics(
       button: true,
@@ -288,7 +288,7 @@ class FrnduPickerField extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: disabled ? null : onTap,
-        child: FrnduInputBox(
+        child: DilkiInputBox(
           empty: value == null,
           focused: focused,
           look: look,
@@ -296,11 +296,11 @@ class FrnduPickerField extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned(
-                left: FrnduInputBox.textLeft,
+                left: DilkiInputBox.textLeft,
                 right: 44,
                 top: 0,
                 child: BaselineBox(
-                  baseline: FrnduInputBox.baseline,
+                  baseline: DilkiInputBox.baseline,
                   style: style,
                   child: FText(
                     value ?? hint,
@@ -312,10 +312,10 @@ class FrnduPickerField extends StatelessWidget {
                 ),
               ),
               if (accessory != null)
-                Positioned(right: 44, top: (FrnduInputBox.height - accessoryHeight) / 2, child: accessory!),
+                Positioned(right: 44, top: (DilkiInputBox.height - accessoryHeight) / 2, child: accessory!),
               Positioned(
                 right: 16,
-                top: (FrnduInputBox.height - 20) / 2,
+                top: (DilkiInputBox.height - 20) / 2,
                 child: LucideIcon(glyph, size: 20, color: AppColors.slate),
               ),
             ],

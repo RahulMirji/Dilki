@@ -1,20 +1,20 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
-
 /// Opens 01.1 Language Sheet (from 01, 40 and 00.1).
 Future<void> showLanguageSheet(BuildContext context) =>
-    showFrnduSheet<void>(context, builder: (_) => const LanguageSheet());
+    showDilkiSheet<void>(context, builder: (_) => const LanguageSheet());
 
 /// 01.1: choosing a language applies it (the row shows a spinner while it does) and closes
 /// the sheet. Each language is named in itself, with its English name under it when that is
@@ -83,7 +83,7 @@ class LanguageSheetView extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final selected = switching ?? current;
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottom),
         child: Column(
@@ -177,7 +177,7 @@ class _LanguageRow extends StatelessWidget {
                 const Positioned(
                   right: 28 - 10.2,
                   top: 32 - 10.2,
-                  child: FrnduSpinner(color: AppColors.blue),
+                  child: DilkiSpinner(color: AppColors.blue),
                 )
               else if (selected)
                 const Positioned(right: 16, top: 20, child: LucideIcon(LucideGlyph.check, color: AppColors.blue)),

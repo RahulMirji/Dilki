@@ -3,11 +3,11 @@ library;
 
 import 'dart:io';
 
+import 'package:dilki_mobile/features/host_ops/profile/host_profile_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/host_ops/profile/host_profile_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell_view.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
 
 import '../support/frame_harness.dart';
 

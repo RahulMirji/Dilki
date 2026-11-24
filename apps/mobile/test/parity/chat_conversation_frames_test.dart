@@ -1,14 +1,14 @@
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_controller.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_screen.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_view.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_widgets.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_controller.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_screen.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_view.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_widgets.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_models.dart';
 
 import '../support/frame_harness.dart';
 
@@ -222,7 +222,7 @@ void main() {
         '28_Chat-Conversation_Long-Message',
         extraMasks: const [Rect.fromLTWH(24, 247, 230, 46)],
         _ready([
-          _m('Long words and links wrap inside the bubble: frndu.app/help/calls-and-billing'),
+          _m('Long words and links wrap inside the bubble: dilki.in/help/calls-and-billing'),
           _m(
             'And then a long message about my whole day, from the morning walk to the late dinner with my cousins.',
             me: true,

@@ -1,15 +1,15 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/chat_socket.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/chat_socket.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_models.dart';
 import 'package:uuid/uuid.dart';
 
-export 'package:frndu_mobile/features/chat/conversation/data/conversation_models.dart';
+export 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
 
 /// 28 Chat Conversation (draft contract in `tool/mock_api/modules/chat_messages.md`,
 /// `architecture.md` §9.10). Every method throws an [AppFailure]; a send can fail with

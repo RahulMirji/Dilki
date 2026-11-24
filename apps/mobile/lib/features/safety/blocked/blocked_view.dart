@@ -1,22 +1,22 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/safety/blocked/blocked_controller.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/safety/blocked/blocked_controller.dart';
-import 'package:frndu_mobile/features/safety/data/blocks_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// A toast over the list: [message] with [glyph].
@@ -53,7 +53,7 @@ class BlockedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final toast = this.toast;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -85,9 +85,9 @@ class BlockedView extends StatelessWidget {
                       Center(
                         child: SizedBox(
                           width: 196,
-                          child: FrnduButton(
+                          child: DilkiButton(
                             label: l.blockedRetry,
-                            kind: FrnduButtonKind.secondary,
+                            kind: DilkiButtonKind.secondary,
                             onPressed: onRetry,
                           ),
                         ),
@@ -102,7 +102,7 @@ class BlockedView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(
+            child: DilkiTopBar(
               title: l.blockedTitle,
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
             ),
@@ -112,7 +112,7 @@ class BlockedView extends StatelessWidget {
               left: 24,
               right: 24,
               top: _toastTop,
-              child: FrnduToast(message: toast.message, glyph: toast.glyph),
+              child: DilkiToast(message: toast.message, glyph: toast.glyph),
             ),
         ],
       ),
@@ -161,7 +161,7 @@ class _List extends StatelessWidget {
               label: l.blockedLoading,
               child: const SizedBox(
                 height: 48,
-                child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+                child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
               ),
             ),
           // `text(24, y + 16, ..., 'notice')` under the last row. The frame's first line is 345 px
@@ -207,7 +207,7 @@ class _Row extends StatelessWidget {
           Positioned(
             left: 24,
             top: 12,
-            child: FrnduAvatar(size: 48, initial: initial, image: avatar == null ? null : NetworkImage(avatar)),
+            child: DilkiAvatar(size: 48, initial: initial, image: avatar == null ? null : NetworkImage(avatar)),
           ),
           // The name and the date read as one item; the Unblock button stays its own target.
           Positioned(
@@ -280,7 +280,7 @@ class _UnblockPill extends StatelessWidget {
             ),
             if (busy)
               const Positioned.fill(
-                child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 7)),
+                child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 7)),
               ),
           ],
         ),
@@ -348,13 +348,13 @@ class UnblockDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduDialog(
+    return DilkiDialog(
       icon: LucideGlyph.userX,
       title: l.blockedConfirmTitle(name),
       body: l.blockedConfirmBody,
       actions: [
-        FrnduButton(label: l.blockedUnblock, onPressed: onConfirm),
-        FrnduButton(label: l.blockedCancel, kind: FrnduButtonKind.ghost, onPressed: onCancel),
+        DilkiButton(label: l.blockedUnblock, onPressed: onConfirm),
+        DilkiButton(label: l.blockedCancel, kind: DilkiButtonKind.ghost, onPressed: onCancel),
       ],
     );
   }

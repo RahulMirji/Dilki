@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/env/app_environment.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/core/storage/token_pair.dart';
 import 'package:dio/dio.dart';
-import 'package:frndu_mobile/core/env/app_environment.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/storage/secure_store.dart';
-import 'package:frndu_mobile/core/storage/token_pair.dart';
 
 /// Builds the API client (`architecture.md` §5.3): base URL from the environment, the
 /// standard headers on every request, and one shared token refresh on a 401.

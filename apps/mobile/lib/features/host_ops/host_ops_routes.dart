@@ -1,8 +1,8 @@
-import 'package:frndu_mobile/core/routing/routes.dart';
-import 'package:frndu_mobile/features/host_ops/dashboard/dashboard_screen.dart';
-import 'package:frndu_mobile/features/host_ops/history/history_screen.dart';
-import 'package:frndu_mobile/features/host_ops/leaderboard/leaderboard_screen.dart';
-import 'package:frndu_mobile/features/host_ops/profile/host_profile_screen.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_screen.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_screen.dart';
+import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_screen.dart';
+import 'package:dilki_mobile/features/host_ops/profile/host_profile_screen.dart';
 
 /// UI Phase 3: 24, 25, 26; 69 Host Leaderboard. Screen builders by design ID, merged into `screenBuilders`.
 final Map<String, ScreenBuilder> hostOpsScreens = {

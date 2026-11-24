@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
 
 /// The caret the frames draw: 2 x 22, radius 1, Blue. It blinks every 500 ms and starts
 /// visible, so give it a new key when the text or the caret moves to restart the blink.

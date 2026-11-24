@@ -1,6 +1,6 @@
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/core/session/session_info.dart';
-import 'package:frndu_mobile/core/storage/token_pair.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/storage/token_pair.dart';
 
 /// `POST /auth/otp/send` success.
 class OtpSent {

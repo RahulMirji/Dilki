@@ -1,21 +1,21 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/features/wallet/store/store_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/wallet/store/data/store_repository.dart';
-import 'package:frndu_mobile/features/wallet/store/store_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 30 Recharge Store content, drawn from one state. As the Wallet tab root it sits in the app
@@ -52,7 +52,7 @@ class StoreView extends StatelessWidget {
     final s = state;
     final purchasing = s is StoreLoaded && s.purchasing != null;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -78,11 +78,11 @@ class StoreView extends StatelessWidget {
             right: 0,
             top: MediaQuery.paddingOf(context).top,
             child: pushed
-                ? FrnduTopBar(
+                ? DilkiTopBar(
                     title: l.storePushedTitle,
                     leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
                   )
-                : FrnduTopBar(largeTitle: l.storeTabTitle),
+                : DilkiTopBar(largeTitle: l.storeTabTitle),
           ),
           if (purchasing)
             Positioned(
@@ -92,7 +92,7 @@ class StoreView extends StatelessWidget {
               bottom: pushed ? 844 - 738 - 48 : 844 - 722 + 8,
               child: Semantics(
                 liveRegion: true,
-                child: FrnduToast(message: l.storeProcessing, glyph: LucideGlyph.clock),
+                child: DilkiToast(message: l.storeProcessing, glyph: LucideGlyph.clock),
               ),
             ),
         ],
@@ -165,7 +165,7 @@ class _Content extends StatelessWidget {
                 Center(
                   child: SizedBox(
                     width: 196,
-                    child: FrnduButton(label: l.storeRetry, kind: FrnduButtonKind.secondary, onPressed: onRetry),
+                    child: DilkiButton(label: l.storeRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
                   ),
                 ),
               ],
@@ -475,7 +475,7 @@ class _BundleCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: state == _CardState.processing
-                      ? const Center(child: FrnduSpinner(color: AppColors.white, radius: 8))
+                      ? const Center(child: DilkiSpinner(color: AppColors.white, radius: 8))
                       : BaselineBox(
                           baseline: 23,
                           style: _price,

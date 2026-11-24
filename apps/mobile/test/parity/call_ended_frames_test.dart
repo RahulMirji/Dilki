@@ -1,10 +1,10 @@
 import 'dart:io';
 
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/calls/ended/call_ended_controller.dart';
+import 'package:dilki_mobile/features/calls/ended/call_ended_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/calls/data/calls_models.dart';
-import 'package:frndu_mobile/features/calls/ended/call_ended_controller.dart';
-import 'package:frndu_mobile/features/calls/ended/call_ended_view.dart';
 
 import '../support/frame_harness.dart';
 

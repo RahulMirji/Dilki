@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_method_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
 
 /// The methods `POST /v1/host/payout-method` accepts; the others are listed but have no form yet.
 const formMethods = {PayoutMethodType.upi, PayoutMethodType.bank};

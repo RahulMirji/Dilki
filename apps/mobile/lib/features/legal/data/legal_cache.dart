@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:dilki_mobile/features/legal/data/legal_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/features/legal/data/legal_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The last copy of each document the API returned, per type and language, for 68
@@ -12,7 +12,7 @@ class LegalCache {
 
   final Future<SharedPreferences> Function() _prefs;
 
-  static String _key(String type, String language) => 'frndu.legal.$type.$language';
+  static String _key(String type, String language) => 'dilki.legal.$type.$language';
 
   Future<LegalDocument?> read(String type, String language) async {
     final saved = (await _prefs()).getString(_key(type, language));

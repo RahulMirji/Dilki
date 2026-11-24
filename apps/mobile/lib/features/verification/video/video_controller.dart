@@ -1,13 +1,13 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/verification/video/video_camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:frndu_mobile/features/onboarding/permissions/device_permissions.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/features/verification/video/video_camera.dart';
 
 /// Why Start is blocked before recording (the pre-check chips and banner of 08).
 /// Face and light checks need on-device detection (not built): only [faceLost] after a

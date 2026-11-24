@@ -1,26 +1,26 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/hosts/widgets/host_bits.dart';
-import 'package:frndu_mobile/features/payouts/reauth/data/step_up_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// Opens the step-up sheet (34.1) over [context] and completes with the step-up token, or null
 /// when the person closes it. [api] is bound to the protected action (`stepUpApiProvider(purpose)`);
 /// with a [biometric] check the sheet asks for it first and falls back to the code.
 Future<String?> showStepUp(BuildContext context, {required StepUpApi api, BiometricStepUp? biometric}) {
-  return showFrnduSheet<String>(
+  return showDilkiSheet<String>(
     context,
     builder: (sheetContext) => StepUpSheet(
       api: api,
@@ -306,7 +306,7 @@ class StepUpCodeView extends StatelessWidget {
       _ => OtpFieldState.normal,
     };
     final showResend = problem == null || problem == StepUpProblem.expired;
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(bottom: _bottomGap(context)),
         child: Column(
@@ -347,7 +347,7 @@ class StepUpCodeView extends StatelessWidget {
             const SizedBox(height: _actionGap),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: FrnduButton(
+              child: DilkiButton(
                 label: l.reauthConfirm,
                 loading: confirming,
                 onPressed: complete && !locked ? onConfirm : null,
@@ -408,7 +408,7 @@ class StepUpStatusView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final retry = onRetry;
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(bottom: _bottomGap(context)),
         child: Column(
@@ -426,13 +426,13 @@ class StepUpStatusView extends StatelessWidget {
             const SizedBox(height: 14),
             SizedBox(
               height: 56,
-              child: retry == null ? const Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)) : null,
+              child: retry == null ? const Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)) : null,
             ),
             const SizedBox(height: 24),
             if (retry != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: FrnduButton(label: l.reauthTryAgain, kind: FrnduButtonKind.secondary, onPressed: retry),
+                child: DilkiButton(label: l.reauthTryAgain, kind: DilkiButtonKind.secondary, onPressed: retry),
               ),
           ],
         ),
@@ -452,7 +452,7 @@ class StepUpBiometricView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.only(bottom: _bottomGap(context)),
         child: Column(
@@ -478,7 +478,7 @@ class StepUpBiometricView extends StatelessWidget {
             const SizedBox(height: 60),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: FrnduButton(label: l.reauthUseCode, kind: FrnduButtonKind.ghost, onPressed: onUseCode),
+              child: DilkiButton(label: l.reauthUseCode, kind: DilkiButtonKind.ghost, onPressed: onUseCode),
             ),
           ],
         ),

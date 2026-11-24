@@ -1,16 +1,16 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_method_repository.dart';
+import 'package:dilki_mobile/features/payouts/setup/payout_setup_controller.dart';
+import 'package:dilki_mobile/features/payouts/setup/payout_setup_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_method_repository.dart';
-import 'package:frndu_mobile/features/payouts/setup/payout_setup_controller.dart';
-import 'package:frndu_mobile/features/payouts/setup/payout_setup_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:go_router/go_router.dart';
 
 /// 33 Withdrawal Method Setup. Opened from 32 (rows and "Add payout method") and from 51
@@ -72,7 +72,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: FrnduToast(message: message, glyph: LucideGlyph.alertCircle),
+          content: DilkiToast(message: message, glyph: LucideGlyph.alertCircle),
           backgroundColor: Colors.transparent,
           elevation: 0,
           behavior: SnackBarBehavior.floating,

@@ -1,4 +1,4 @@
-import 'package:frndu_mobile/core/routing/routes.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
 
 /// What 02 hands to 03 after the server accepted the number. It travels in the query of
 /// the `/otp` location (review M-11), so a restored route after process death (the user

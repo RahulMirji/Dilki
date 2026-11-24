@@ -1,9 +1,9 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
-import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
 
 // 40 Profile & Settings and 40.1 Edit Profile: `GET /users/me` and `PATCH /users/me`
 // (`architecture.md` §7.3; draft contract in tool/mock_api/modules/settings.md).

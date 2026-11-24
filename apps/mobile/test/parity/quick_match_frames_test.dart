@@ -1,8 +1,8 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
+import 'package:dilki_mobile/features/match/quick_match/quick_match_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/match/data/match_repository.dart';
-import 'package:frndu_mobile/features/match/quick_match/quick_match_view.dart';
 
 import '../support/frame_harness.dart';
 

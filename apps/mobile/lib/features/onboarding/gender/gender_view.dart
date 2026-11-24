@@ -1,19 +1,19 @@
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/selection/option_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
-import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/onboarding_form.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/selection/option_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 04 Gender, drawn from its inputs (see `GenderScreen` for the wiring). No back button: the
 /// phone is verified and there is nothing to go back to.
@@ -46,8 +46,8 @@ class GenderView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return OnboardingForm(
-      topBar: FrnduTopBar(center: StepProgress(step: 3, total: 7, semanticLabel: l.stepOf(3, 7))),
-      action: FrnduButton(
+      topBar: DilkiTopBar(center: StepProgress(step: 3, total: 7, semanticLabel: l.stepOf(3, 7))),
+      action: DilkiButton(
         label: l.genderContinue,
         onPressed: button == ButtonUi.disabled ? null : onContinue,
         loading: button == ButtonUi.loading,
@@ -105,15 +105,15 @@ class GenderConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FrnduDialog(
+    return DilkiDialog(
       title: switch (gender) {
         Gender.female => l.genderConfirmFemale,
         Gender.male => l.genderConfirmMale,
       },
       body: l.genderConfirmBody,
       actions: [
-        FrnduButton(label: l.genderConfirm, onPressed: onConfirm),
-        FrnduButton(label: l.genderGoBack, kind: FrnduButtonKind.ghost, onPressed: onGoBack),
+        DilkiButton(label: l.genderConfirm, onPressed: onConfirm),
+        DilkiButton(label: l.genderGoBack, kind: DilkiButtonKind.ghost, onPressed: onGoBack),
       ],
     );
   }

@@ -1,16 +1,16 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/art/art_assets.g.dart';
-import 'package:frndu_mobile/shared/art/art_image.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/language_pill.dart';
-import 'package:frndu_mobile/shared/widgets/legal_line.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/art_assets.g.dart';
+import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/language_pill.dart';
+import 'package:dilki_mobile/shared/widgets/legal_line.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 enum SplashPhase { loading, ready }
 
@@ -49,7 +49,7 @@ class SplashView extends StatelessWidget {
     final mq = MediaQuery.of(context);
     final ready = phase == SplashPhase.ready;
 
-    return FrnduBackground(
+    return DilkiBackground(
       child: LayoutBuilder(
         builder: (context, c) {
           final w = c.maxWidth;
@@ -116,7 +116,7 @@ class SplashView extends StatelessWidget {
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      FrnduButton(label: l.getStarted, onPressed: onGetStarted, iconRight: LucideGlyph.arrowRight),
+                      DilkiButton(label: l.getStarted, onPressed: onGetStarted, iconRight: LucideGlyph.arrowRight),
                       const SizedBox(height: 14),
                       LegalLine(
                         template: l.legalAgreement(LegalLine.termsToken, LegalLine.privacyToken),

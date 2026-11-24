@@ -1,24 +1,24 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_wallet_controller.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/payout_format.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/payouts/data/host_wallet_repository.dart';
-import 'package:frndu_mobile/features/payouts/data/payout_models.dart';
-import 'package:frndu_mobile/features/payouts/wallet/host_wallet_controller.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/payout_format.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/status_pill.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/kv_card.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 32 Host Earnings Wallet content, drawn from one state. The host shell (tab title, bottom
@@ -59,11 +59,11 @@ class HostWalletView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final s = state;
     final inset = MediaQuery.paddingOf(context).bottom;
-    final barTop = FrnduBottomNav.occupiedHeight(inset);
+    final barTop = DilkiBottomNav.occupiedHeight(inset);
     final wallet = s is HostWalletLoaded ? s.wallet : null;
     // Room at the content's end: up to 4 px above the action area, or 4 px above the bar.
     final endRoom = wallet == null ? barTop + 4 : barTop + _actionGap + 56 + _coverAbove + 4;
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
@@ -104,9 +104,9 @@ class HostWalletView extends StatelessWidget {
                             Center(
                               child: SizedBox(
                                 width: 196,
-                                child: FrnduButton(
+                                child: DilkiButton(
                                   label: l.hostWalletRetry,
-                                  kind: FrnduButtonKind.secondary,
+                                  kind: DilkiButtonKind.secondary,
                                   onPressed: onRetry,
                                 ),
                               ),
@@ -138,7 +138,7 @@ class HostWalletView extends StatelessWidget {
             left: 0,
             right: 0,
             top: MediaQuery.paddingOf(context).top,
-            child: FrnduTopBar(largeTitle: l.hostWalletTitle),
+            child: DilkiTopBar(largeTitle: l.hostWalletTitle),
           ),
         ],
       ),
@@ -419,8 +419,8 @@ class _Action extends StatelessWidget {
       WalletAction.addMethod || WalletAction.cashOut => null,
     };
     final button = action == WalletAction.addMethod
-        ? FrnduButton(label: l.hostWalletAddMethod, onPressed: enabled ? onAddMethod : null)
-        : FrnduButton(
+        ? DilkiButton(label: l.hostWalletAddMethod, onPressed: enabled ? onAddMethod : null)
+        : DilkiButton(
             label: l.hostWalletCashOut,
             onPressed: enabled && action == WalletAction.cashOut ? onCashOut : null,
           );
@@ -459,7 +459,7 @@ class CommissionSheet extends StatelessWidget {
     final number = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
     final fee = exampleSpend * commissionPercent ~/ 100;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 24, 16, (bottom == 0 ? 34 : bottom) + 36),
         child: Column(

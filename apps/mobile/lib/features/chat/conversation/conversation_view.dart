@@ -1,18 +1,18 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_controller.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_widgets.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_controller.dart';
-import 'package:frndu_mobile/features/chat/conversation/conversation_widgets.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_models.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart';
 
 /// 28 Chat Conversation, drawn from one [ConvState]: the header, the banners (quota, quota used
@@ -83,7 +83,7 @@ class ConversationView extends StatelessWidget {
             Center(
               child: SizedBox(
                 width: 196,
-                child: FrnduButton(label: l.chatConvRetry, kind: FrnduButtonKind.secondary, onPressed: onRetryLoad),
+                child: DilkiButton(label: l.chatConvRetry, kind: DilkiButtonKind.secondary, onPressed: onRetryLoad),
               ),
             ),
           ],
@@ -100,7 +100,7 @@ class ConversationView extends StatelessWidget {
       ),
     };
     final composerHeight = ready == null ? 0.0 : Composer.heightOf(context, _mode(ready));
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           // The thread runs on behind the composer to the bottom edge (it is clipped only under
@@ -270,7 +270,7 @@ class _Thread extends StatelessWidget {
           label: l.chatConvLoading,
           child: const SizedBox(
             height: 40,
-            child: Center(child: FrnduSpinner(color: AppColors.blue, radius: 10)),
+            child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
           ),
         ),
       );

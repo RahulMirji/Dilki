@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/host_onboarding/data/host_terms_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/tutorial/tutorial_video.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/host_onboarding/data/host_terms_repository.dart';
-import 'package:frndu_mobile/features/host_onboarding/tutorial/tutorial_video.dart';
 
 /// 11A Host Tutorial & Terms.
 sealed class TutorialState {

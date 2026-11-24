@@ -1,18 +1,18 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/button_ui.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/match/data/match_repository.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/button_ui.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/persistent_banner.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 
 /// 13.1 Quick Match Picker (`qm_sheet()`): title, the Voice and Video cards, the balance line,
 /// "Match my languages first" and Start Matching (or Recharge when the balance is too low).
@@ -48,7 +48,7 @@ class QuickMatchSheetView extends StatelessWidget {
     final mq = q != null && sel != null ? q.of(sel) : null;
     final low = mq != null && mq.coversMinutes < 1;
     final start = !offline && mq != null ? onStart : null;
-    return FrnduSheet(
+    return DilkiSheet(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 24, 24, 34 + MediaQuery.paddingOf(context).bottom - 34),
         child: Column(
@@ -122,7 +122,7 @@ class QuickMatchSheetView extends StatelessWidget {
                   Positioned(
                     right: 0,
                     top: 6,
-                    child: FrnduSwitch(
+                    child: DilkiSwitch(
                       on: matchLanguages ?? false,
                       label: l.qmMatchLanguages,
                       onChanged: matchLanguages == null ? null : onMatchLanguages,
@@ -133,15 +133,15 @@ class QuickMatchSheetView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             if (low)
-              FrnduButton(label: l.qmRecharge, onPressed: onRecharge)
+              DilkiButton(label: l.qmRecharge, onPressed: onRecharge)
             else if (offline && mq != null)
               OfflineAction(
                 label: l.qmStart,
                 onPressed: onStart,
-                child: FrnduButton(label: l.qmStart, onPressed: null),
+                child: DilkiButton(label: l.qmStart, onPressed: null),
               )
             else
-              FrnduButton(label: l.qmStart, onPressed: start),
+              DilkiButton(label: l.qmStart, onPressed: start),
           ],
         ),
       ),
@@ -301,8 +301,8 @@ class _SelectedPainter extends CustomPainter {
 
 /// Switch (`switch()` of the generator): 52 x 32 track (Blue on, Disabled Button off), 26 px
 /// White knob with `sh-sm`, in a 48 px tall touch area.
-class FrnduSwitch extends StatelessWidget {
-  const FrnduSwitch({super.key, required this.on, required this.label, required this.onChanged});
+class DilkiSwitch extends StatelessWidget {
+  const DilkiSwitch({super.key, required this.on, required this.label, required this.onChanged});
 
   final bool on;
   final String label;

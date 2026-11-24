@@ -1,4 +1,4 @@
 {
-  "FRNDU_FLAVOR": "prod",
-  "FRNDU_API_BASE_URL": "https://api.frndu.app/v1"
+  "DILKI_FLAVOR": "prod",
+  "DILKI_API_BASE_URL": "https://api.dilki.in/v1"
 }

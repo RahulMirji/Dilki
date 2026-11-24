@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/features/payouts/withdraw/data/withdraw_repository.dart';
 import 'package:uuid/uuid.dart';
 
 /// The fee estimate for the amount in the field.

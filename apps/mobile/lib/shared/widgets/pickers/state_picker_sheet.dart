@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/inputs/frndu_input.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/material.dart';
 
 /// One row of a single-select list sheet: a stable [id] and the [label] to show.
 class PickerOption {
@@ -26,7 +26,7 @@ Future<PickerOption?> showStatePickerSheet(
   String? selectedId,
   double initialScrollOffset = 0,
 }) {
-  return showFrnduSheet<PickerOption>(
+  return showDilkiSheet<PickerOption>(
     context,
     builder: (context) => StatePickerSheet(
       title: title,
@@ -105,7 +105,7 @@ class _StatePickerSheetState extends State<StatePickerSheet> {
 
     return SizedBox(
       height: mq.size.height - StatePickerSheet.top,
-      child: FrnduSheet(
+      child: DilkiSheet(
         child: Stack(
           children: [
             Positioned(
@@ -139,7 +139,7 @@ class _StatePickerSheetState extends State<StatePickerSheet> {
               left: 24,
               right: 24,
               top: 70,
-              child: FrnduTextInput(
+              child: DilkiTextInput(
                 controller: _query,
                 focusNode: _focus,
                 hint: widget.searchHint,
@@ -151,7 +151,7 @@ class _StatePickerSheetState extends State<StatePickerSheet> {
             Positioned(
               left: 0,
               right: 0,
-              top: 70 + FrnduInputBox.height + 12,
+              top: 70 + DilkiInputBox.height + 12,
               bottom: bottom,
               child: MediaQuery.removePadding(
                 context: context,

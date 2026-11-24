@@ -30,7 +30,7 @@
 | Network | Lima's private user-mode network. Ports published inside the VM appear on the Mac's `127.0.0.1` only | Nothing is reachable from the Wi-Fi or from other VMs (tested, section 11). Phones need an extra step (section 11) |
 | Mounts | None | The stock Ubuntu template mounts your whole home folder into the VM. This VM must not see the Mac's files, keys or other projects |
 | Login user | Your Mac login name | Lima copies it. The checks in this doc use whatever `whoami` prints in the VM |
-| Hostnames | `api.dilki.test`, `admin.dilki.test`, `rtc.dilki.test` | Placeholders until the domain is bought. `.test` is reserved, so it never clashes with a real domain |
+| Hostnames | `api.dilki.test`, `admin.dilki.test`, `rtc.dilki.test` | Local names for the VM only. `.test` is reserved, so it never clashes with the real domain `dilki.in` |
 | Where services run | PostgreSQL 18 and Valkey 8 (Compose, document 02) in the VM, later Caddy and LiveKit. The NestJS api and worker on the Mac, with hot reload | Keeps the VM small. Running the whole stack inside the VM is for deploy rehearsals |
 
 ---

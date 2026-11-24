@@ -1,17 +1,17 @@
 import 'dart:io';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/verification/languages/languages_view.dart';
+import 'package:dilki_mobile/features/verification/method/method_view.dart';
+import 'package:dilki_mobile/features/verification/video/video_view.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/features/verification/languages/languages_view.dart';
-import 'package:frndu_mobile/features/verification/method/method_view.dart';
-import 'package:frndu_mobile/features/verification/video/video_view.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 import '../support/frame_harness.dart';
 
@@ -103,13 +103,13 @@ Future<void> _video(
           if (micDialog) ...[
             ColoredBox(color: AppColors.scrim),
             Center(
-              child: FrnduDialog(
+              child: DilkiDialog(
                 icon: LucideGlyph.micOff,
                 title: 'Microphone access is off',
                 body: 'Turn it on in Settings so our team can hear you read the script.',
                 actions: [
-                  FrnduButton(label: 'Open Settings', onPressed: _noop),
-                  FrnduButton(label: 'Not now', kind: FrnduButtonKind.ghost, onPressed: _noop),
+                  DilkiButton(label: 'Open Settings', onPressed: _noop),
+                  DilkiButton(label: 'Not now', kind: DilkiButtonKind.ghost, onPressed: _noop),
                 ],
               ),
             ),
@@ -131,7 +131,7 @@ const _english = ScriptLanguage(code: 'en', name: 'English', nativeName: 'Englis
 const _hindi = ScriptLanguage(code: 'hi', name: 'Hindi', nativeName: 'हिन्दी');
 
 /// The sample script of the frames (`SCRIPT` in `_gen/screens_c.py`).
-const _script = ['Hello, I want to host on Frndu.', 'I like meeting new people.', 'Today is a good day for me.'];
+const _script = ['Hello, I want to host on Dilki.', 'I like meeting new people.', 'Today is a good day for me.'];
 
 const _langs = [
   HostLanguage(code: 'hi', name: 'Hindi'),

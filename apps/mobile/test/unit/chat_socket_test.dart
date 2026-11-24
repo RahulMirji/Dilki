@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dilki_mobile/features/chat/conversation/data/chat_socket.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/chat_socket.dart';
-import 'package:frndu_mobile/features/chat/conversation/data/conversation_models.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// A local WebSocket server; [onSocket] decides what each connection does.
@@ -67,7 +67,7 @@ Future<void> _until(bool Function() done, {Duration max = const Duration(seconds
 
 void main() {
   test('socketUriFor puts /ws next to /v1', () {
-    expect(socketUriFor('https://api.frndu.app/v1').toString(), 'wss://api.frndu.app/ws');
+    expect(socketUriFor('https://api.dilki.in/v1').toString(), 'wss://api.dilki.in/ws');
     expect(socketUriFor('http://10.0.2.2:8080/v1/').toString(), 'ws://10.0.2.2:8080/ws');
   });
 

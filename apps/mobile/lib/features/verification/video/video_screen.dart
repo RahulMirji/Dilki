@@ -1,19 +1,19 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/verification/video/video_camera.dart';
+import 'package:dilki_mobile/features/verification/video/video_controller.dart';
+import 'package:dilki_mobile/features/verification/video/video_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:frndu_mobile/features/verification/data/verification_repository.dart';
-import 'package:frndu_mobile/features/verification/video/video_camera.dart';
-import 'package:frndu_mobile/features/verification/video/video_controller.dart';
-import 'package:frndu_mobile/features/verification/video/video_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:go_router/go_router.dart';
 
 /// 08 Video Verification: wires [VideoController] to [VideoView]. The language sheet first (when
@@ -49,15 +49,15 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     final open = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialog) => FrnduDialog(
+      builder: (dialog) => DilkiDialog(
         icon: mic ? LucideGlyph.micOff : LucideGlyph.camera,
         title: mic ? l.verifyMicOffTitle : l.verifyCameraOffTitle,
         body: mic ? l.verifyMicOffBody : l.verifyCameraOffBody,
         actions: [
-          FrnduButton(label: l.verifyOpenSettings, onPressed: () => Navigator.of(dialog).pop(true)),
-          FrnduButton(
+          DilkiButton(label: l.verifyOpenSettings, onPressed: () => Navigator.of(dialog).pop(true)),
+          DilkiButton(
             label: l.verifyNotNow,
-            kind: FrnduButtonKind.ghost,
+            kind: DilkiButtonKind.ghost,
             onPressed: () => Navigator.of(dialog).pop(false),
           ),
         ],

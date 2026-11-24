@@ -1,23 +1,23 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/host_ops/leaderboard/data/leaderboard_repository.dart';
+import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controller.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_effects.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/features/host_ops/leaderboard/data/leaderboard_repository.dart';
-import 'package:frndu_mobile/features/host_ops/leaderboard/leaderboard_controller.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:frndu_mobile/shared/widgets/background/frndu_background.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/skeleton.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:frndu_mobile/shared/widgets/layout/pull_to_refresh.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/bottom_nav.dart';
-import 'package:frndu_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
 /// Resolves an API image URL (null when there is none).
@@ -49,15 +49,15 @@ class LeaderboardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final top = MediaQuery.paddingOf(context).top;
-    final barTop = FrnduBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom);
+    final barTop = DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom);
     final s = state;
     final me = s is LeaderboardLoaded ? s.board.me : null;
     final endRoom = barTop + 12 + (me == null ? 0 : youHeight + 12);
-    return FrnduBackground(
+    return DilkiBackground(
       child: Stack(
         children: [
           Positioned.fill(
-            top: top + FrnduTopBar.height,
+            top: top + DilkiTopBar.height,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -88,9 +88,9 @@ class LeaderboardView extends StatelessWidget {
                               Center(
                                 child: SizedBox(
                                   width: 196,
-                                  child: FrnduButton(
+                                  child: DilkiButton(
                                     label: l.leaderboardRetry,
-                                    kind: FrnduButtonKind.secondary,
+                                    kind: DilkiButtonKind.secondary,
                                     onPressed: onRetry,
                                   ),
                                 ),
@@ -144,7 +144,7 @@ class LeaderboardView extends StatelessWidget {
             left: 0,
             right: 0,
             top: top,
-            child: FrnduTopBar(largeTitle: l.leaderboardTitle),
+            child: DilkiTopBar(largeTitle: l.leaderboardTitle),
           ),
         ],
       ),
@@ -290,7 +290,7 @@ class _PodiumColumn extends StatelessWidget {
               padding: EdgeInsets.only(bottom: 4),
               child: LucideIcon(LucideGlyph.crown, key: Podium.crownKey, size: 28, color: AppColors.warning),
             ),
-          FrnduAvatar(size: first ? 72 : 56, image: image, initial: _initial(entry.name)),
+          DilkiAvatar(size: first ? 72 : 56, image: image, initial: _initial(entry.name)),
           const SizedBox(height: 8),
           FText(
             entry.name,
@@ -406,7 +406,7 @@ class _RankRow extends StatelessWidget {
                   width: 28,
                   child: FText('${entry.rank}', style: AppText.label, color: AppColors.slate),
                 ),
-                FrnduAvatar(size: 40, image: image, initial: _initial(entry.name)),
+                DilkiAvatar(size: 40, image: image, initial: _initial(entry.name)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FText(entry.name, style: AppText.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),

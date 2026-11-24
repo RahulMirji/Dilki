@@ -1,10 +1,10 @@
-import 'package:flutter/widgets.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 
-import 'package:frndu_mobile/core/theme/app_colors.dart';
-import 'package:frndu_mobile/core/theme/app_text.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:frndu_mobile/shared/widgets/surfaces/glass.dart';
-import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
+import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/widgets.dart';
 
 /// The TopBar (T1 Standard) of the frames: 56 high under the status bar, a 48 x 48 back or
 /// close target at x 12 with a 44 px frosted circle and a 24 px Navy icon at x 24, an optional
@@ -13,8 +13,8 @@ import 'package:frndu_mobile/shared/widgets/text/ftext.dart';
 /// [trailing2] is the second right action, its 48 px target ending at x 330 (`topbar1(right2=)`).
 /// [largeTitle] is the T2 tab-root title: H2 (26/700) at x 24 on the frame baseline 86 (39 in the
 /// bar). T3 Media uses [TopBarButtonLook.media] buttons; T4 (sheet header) is [SheetTopBar].
-class FrnduTopBar extends StatelessWidget {
-  const FrnduTopBar({
+class DilkiTopBar extends StatelessWidget {
+  const DilkiTopBar({
     super.key,
     this.leading,
     this.center,

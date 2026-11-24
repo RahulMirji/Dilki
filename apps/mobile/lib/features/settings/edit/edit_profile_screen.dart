@@ -1,24 +1,24 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart' show ageOn;
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/settings/edit/edit_profile_controller.dart';
+import 'package:dilki_mobile/features/settings/edit/edit_profile_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/pickers/state_picker_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/onboarding/gender/data/gender_api.dart';
-import 'package:frndu_mobile/features/onboarding/profile/basic_profile_controller.dart' show ageOn;
-import 'package:frndu_mobile/features/onboarding/profile/data/profile_models.dart';
-import 'package:frndu_mobile/features/onboarding/profile/photo_picker.dart';
-import 'package:frndu_mobile/features/settings/edit/edit_profile_controller.dart';
-import 'package:frndu_mobile/features/settings/edit/edit_profile_view.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/media/crop_view.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/photo_source_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/pickers/state_picker_sheet.dart';
-import 'package:frndu_mobile/shared/widgets/sheets/frndu_sheet.dart';
 import 'package:go_router/go_router.dart';
 
 /// 40.1 Edit Profile, pushed from 40. Saves the changed fields with `PATCH /users/me`, shows
@@ -88,23 +88,23 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final s = ref.read(editProfileControllerProvider);
     if (s is! EditProfileReady || !s.dirty) return true;
     _dialogOpen = true;
-    final discard = await showFrnduDialog<bool>(
+    final discard = await showDilkiDialog<bool>(
       context,
       barrierDismissible: false,
       builder: (ctx) {
         final l = AppLocalizations.of(ctx);
-        return FrnduDialog(
+        return DilkiDialog(
           title: l.editProfileUnsavedTitle,
           body: l.editProfileUnsavedBody,
           actions: [
-            FrnduButton(
+            DilkiButton(
               label: l.editProfileDiscard,
-              kind: FrnduButtonKind.destructive,
+              kind: DilkiButtonKind.destructive,
               onPressed: () => Navigator.of(ctx).pop(true),
             ),
-            FrnduButton(
+            DilkiButton(
               label: l.editProfileKeepEditing,
-              kind: FrnduButtonKind.ghost,
+              kind: DilkiButtonKind.ghost,
               onPressed: () => Navigator.of(ctx).pop(false),
             ),
           ],
@@ -131,7 +131,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (_photoBusy) return;
     _unfocus();
     final l = AppLocalizations.of(context);
-    final choice = await showFrnduSheet<PhotoSourceChoice>(
+    final choice = await showDilkiSheet<PhotoSourceChoice>(
       context,
       builder: (sheetContext) => EditPhotoSheet(onSelect: (c) => Navigator.of(sheetContext).pop(c)),
     );

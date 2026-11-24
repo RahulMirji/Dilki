@@ -1,8 +1,8 @@
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/network/app_failure.dart';
-import 'package:frndu_mobile/core/network/json.dart';
 
 /// A store price in minor units (paise for INR).
 class Money {
@@ -93,7 +93,7 @@ class StoreRemote implements StoreRepository {
 final storeRepositoryProvider = Provider<StoreRepository>((ref) => StoreRemote(ref.watch(dioProvider)));
 
 /// The platform store (App Store / Google Play). [purchase] runs the store sheet and returns the
-/// Frndu order id to follow on 48 Payment Result.
+/// Dilki order id to follow on 48 Payment Result.
 abstract interface class StorePurchases {
   Future<String> purchase(String bundleId);
 }

@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageEnglishName => 'English';
 
   @override
-  String get brandName => 'Frndu';
+  String get brandName => 'Dilki';
 
   @override
   String get splashHeadline => 'Talk to someone who gets you.';
@@ -179,7 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genderGoBack => 'Go back';
 
   @override
-  String get roleTitle => 'How would you like to use Frndu?';
+  String get roleTitle => 'How would you like to use Dilki?';
 
   @override
   String get roleDescription => 'You can change this later.';
@@ -376,7 +376,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get underageBody =>
-      'Frndu is for adults only. If you think this is a mistake, contact support and we\'ll look into it.';
+      'Dilki is for adults only. If you think this is a mistake, contact support and we\'ll look into it.';
 
   @override
   String get underageReadPolicy => 'Read our policy';
@@ -449,7 +449,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can’t go online until then. Your pending earnings are on hold while we review.';
 
   @override
-  String get restrictedBannedInfo => 'You can no longer use Frndu. Contact support if you think this is a mistake.';
+  String get restrictedBannedInfo => 'You can no longer use Dilki. Contact support if you think this is a mistake.';
 
   @override
   String get restrictedContactSupport => 'Contact Support';
@@ -549,7 +549,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get underageMessage =>
-      'Frndu is for adults only. If you think this is a mistake, contact support and we\'ll look into it.';
+      'Dilki is for adults only. If you think this is a mistake, contact support and we\'ll look into it.';
 
   @override
   String get systemNoInternetTitle => 'No internet connection';
@@ -603,13 +603,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get systemForceUpdateTitle => 'Update required';
 
   @override
-  String get systemForceUpdateBody => 'This version of Frndu is no longer supported. Update to keep using the app.';
+  String get systemForceUpdateBody => 'This version of Dilki is no longer supported. Update to keep using the app.';
 
   @override
   String get systemUpdateNow => 'Update Now';
 
   @override
-  String get systemRegionTitle => 'Frndu isn\'t available in your country';
+  String get systemRegionTitle => 'Dilki isn\'t available in your country';
 
   @override
   String get systemRegionBody => 'We hope to be there soon.';
@@ -642,7 +642,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalUpdatedTitle => 'Updated Terms';
 
   @override
-  String get legalUpdatedBanner => 'We\'ve updated our Terms. Please read and accept to keep using Frndu.';
+  String get legalUpdatedBanner => 'We\'ve updated our Terms. Please read and accept to keep using Dilki.';
 
   @override
   String get legalAgreeUpdated => 'I have read and agree to the updated Terms of Service.';
@@ -904,7 +904,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerHelp => 'Help Center';
 
   @override
-  String get drawerAbout => 'About Frndu';
+  String get drawerAbout => 'About Dilki';
 
   @override
   String get drawerSwitchToHost => 'Switch to Host mode';
@@ -923,11 +923,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String drawerVersion(String version) {
-    return 'Frndu v$version';
+    return 'Dilki v$version';
   }
 
   @override
-  String get drawerLogOutTitle => 'Log out of Frndu?';
+  String get drawerLogOutTitle => 'Log out of Dilki?';
 
   @override
   String get drawerLogOutBody => 'You can log in again with your phone number.';
@@ -1478,7 +1478,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resultVerified => 'You\'re verified!';
 
   @override
-  String get resultWelcome => 'Welcome to Frndu hosting.';
+  String get resultWelcome => 'Welcome to Dilki hosting.';
 
   @override
   String get resultLaunchDashboard => 'Launch Host Dashboard';
@@ -2682,7 +2682,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inCallBluetooth => 'Bluetooth headset';
 
   @override
-  String get inCallBrand => 'Frndu';
+  String get inCallBrand => 'Dilki';
 
   @override
   String get inCallEnding => 'Ending the call…';
@@ -2851,10 +2851,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safetyTipMoneyTitle => 'Never send money';
 
   @override
-  String get safetyTipMoneyBody => 'Frndu staff and hosts will never ask you for money or gift cards.';
+  String get safetyTipMoneyBody => 'Dilki staff and hosts will never ask you for money or gift cards.';
 
   @override
-  String get safetyTipStayTitle => 'Stay on Frndu';
+  String get safetyTipStayTitle => 'Stay on Dilki';
 
   @override
   String get safetyTipStayBody => 'Don\'t move to other apps. We can only protect you here.';
@@ -2909,7 +2909,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get safetyAdultsOnly => 'Frndu is for adults 18+ only.';
+  String get safetyAdultsOnly => 'Dilki is for adults 18+ only.';
 
   @override
   String get safetyHelplinesLoading => 'Loading helplines';
@@ -2944,7 +2944,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get safetyReportToFrndu => 'Report to Frndu';
+  String get safetyReportToDilki => 'Report to Dilki';
 
   @override
   String get safetyCancel => 'Cancel';
@@ -2954,14 +2954,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String safetyAdultsOnlyWithNote(String note) {
-    return 'Frndu is for adults 18+ only. $note';
+    return 'Dilki is for adults 18+ only. $note';
   }
 
   @override
   String get notifPrefsTitle => 'Notifications';
 
   @override
-  String get notifPrefsOsOff => 'Notifications are off for Frndu on this phone.';
+  String get notifPrefsOsOff => 'Notifications are off for Dilki on this phone.';
 
   @override
   String get notifPrefsOpenSettings => 'Open Settings';
@@ -3086,10 +3086,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefsRetry => 'Try again';
 
   @override
-  String get aboutTitle => 'About Frndu';
+  String get aboutTitle => 'About Dilki';
 
   @override
-  String get aboutAppName => 'Frndu';
+  String get aboutAppName => 'Dilki';
 
   @override
   String aboutVersion(String version) {
@@ -3131,7 +3131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutLicences => 'Open-source licences';
 
   @override
-  String get aboutRate => 'Rate Frndu';
+  String get aboutRate => 'Rate Dilki';
 
   @override
   String get aboutCopyDiagnostic => 'Copy diagnostic ID';
@@ -3348,7 +3348,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hostWalletSheetBody(int keep, int fee) {
-    return 'You keep $keep% of what callers spend. Frndu keeps $fee% to run the app, payments and safety.';
+    return 'You keep $keep% of what callers spend. Dilki keeps $fee% to run the app, payments and safety.';
   }
 
   @override
@@ -3794,7 +3794,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reauthLocked => 'Too many tries. Try again later.';
 
   @override
-  String get reauthNetwork => 'Couldn\'t reach Frndu. Check your connection and try again.';
+  String get reauthNetwork => 'Couldn\'t reach Dilki. Check your connection and try again.';
 
   @override
   String get reauthFailed => 'Something went wrong. Try again.';
@@ -4156,7 +4156,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSafety => 'Safety Center';
 
   @override
-  String get settingsAbout => 'About Frndu';
+  String get settingsAbout => 'About Dilki';
 
   @override
   String get settingsTerms => 'Terms of Service';
@@ -4172,11 +4172,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsVersion(String version) {
-    return 'Frndu v$version';
+    return 'Dilki v$version';
   }
 
   @override
-  String get settingsLogOutTitle => 'Log out of Frndu?';
+  String get settingsLogOutTitle => 'Log out of Dilki?';
 
   @override
   String get settingsLogOutBody => 'You can log back in with your phone number.';

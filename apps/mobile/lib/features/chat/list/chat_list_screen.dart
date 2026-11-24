@@ -1,23 +1,23 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
+import 'package:dilki_mobile/features/chat/list/chat_list_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:frndu_mobile/core/app_providers.dart';
-import 'package:frndu_mobile/core/routing/navigation.dart';
-import 'package:frndu_mobile/core/session/session_controller.dart';
-import 'package:frndu_mobile/core/session/session_routes.dart';
-import 'package:frndu_mobile/core/time.dart';
-import 'package:frndu_mobile/features/chat/data/chat_models.dart';
-import 'package:frndu_mobile/features/chat/list/chat_list_controller.dart';
-import 'package:frndu_mobile/features/chat/list/chat_list_view.dart';
-import 'package:frndu_mobile/features/shell/app_shell.dart';
-import 'package:frndu_mobile/features/shell/shell_tab.dart';
-import 'package:frndu_mobile/l10n/app_localizations.dart';
-import 'package:frndu_mobile/shared/widgets/buttons/frndu_button.dart';
-import 'package:frndu_mobile/shared/widgets/dialogs/frndu_dialog.dart';
-import 'package:frndu_mobile/shared/widgets/feedback/frndu_toast.dart';
-import 'package:frndu_mobile/shared/widgets/icons/lucide_icon.dart';
 
 /// 27 Chat List, the Messages tab root of both bars. The host bar (with Requests) shows while
 /// the account is a host; param `tab=requests` or `tab=notices` opens that tab. Param `peer`
@@ -100,7 +100,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: FrnduToast(message: message, glyph: LucideGlyph.alertCircle),
+          content: DilkiToast(message: message, glyph: LucideGlyph.alertCircle),
           backgroundColor: Colors.transparent,
           elevation: 0,
           behavior: SnackBarBehavior.floating,
@@ -116,20 +116,20 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   Future<void> _delete(ChatSummary chat) async {
     final l = AppLocalizations.of(context);
-    final confirmed = await showFrnduDialog<bool>(
+    final confirmed = await showDilkiDialog<bool>(
       context,
-      builder: (ctx) => FrnduDialog(
+      builder: (ctx) => DilkiDialog(
         title: l.chatListDeleteTitle,
         body: l.chatListDeleteBody,
         actions: [
-          FrnduButton(
+          DilkiButton(
             label: l.chatListDelete,
-            kind: FrnduButtonKind.destructive,
+            kind: DilkiButtonKind.destructive,
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
-          FrnduButton(
+          DilkiButton(
             label: l.chatListCancel,
-            kind: FrnduButtonKind.ghost,
+            kind: DilkiButtonKind.ghost,
             onPressed: () => Navigator.of(ctx).pop(false),
           ),
         ],
