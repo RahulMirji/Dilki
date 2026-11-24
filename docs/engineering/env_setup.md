@@ -37,7 +37,7 @@ There is no shared cloud "development" environment: local Docker is the developm
 
 | Item | Local (`dev`) | Staging | Prod |
 |---|---|---|---|
-| Android `applicationId` / iOS bundle ID | `app.dilki.mobile.dev` | `app.dilki.mobile.stg` | `app.dilki.mobile` |
+| Android `applicationId` / iOS bundle ID | `in.dilki.mobile.dev` | `in.dilki.mobile.stg` | `in.dilki.mobile` |
 | Firebase project | `dilki-dev` (Spark) plus Auth Emulator | `dilki-stg` (Blaze) | `dilki-prod` (Blaze) |
 | API base URL | `http://localhost:8080` (Android emulator `http://10.0.2.2:8080`) | `https://api-stg.dilki.in` | `https://api.dilki.in` |
 | Admin URL | `http://localhost:5173` | `https://admin-stg.dilki.in` | `https://admin.dilki.in` |
@@ -458,7 +458,7 @@ gcloud pubsub subscriptions create dilki-play-rtdn-push --topic=dilki-play-rtdn 
 
 ### 5.4 Other staging setup
 - **Cloudflare:** `api-stg.dilki.in` proxied to Cloud Run. The routing option is **Open**: Cloud Run domain mapping is not supported in `asia-south1` (see `architecture.md` §6 and `tasks.md` T-17); `X-Edge-Secret` transform rule; WAF skip for `/v1/webhooks/*`; R2 bucket `dilki-stg-public` on `cdn-stg.dilki.in`.
-- **Firebase `dilki-stg`:** add Android and iOS apps (`app.dilki.mobile.stg`); run `flutterfire configure`; enable App Check (Play Integrity, App Attest); use Phone Auth only with fictional test numbers. If real SMS is ever enabled in a Firebase project, set the SMS region policy to `IN` only, enforce App Check and turn on reCAPTCHA SMS defense. Production OTP does not use Firebase Phone Auth. Upload the APNs auth key (one `.p8` serves normal and VoIP topics).
+- **Firebase `dilki-stg`:** add Android and iOS apps (`in.dilki.mobile.stg`); run `flutterfire configure`; enable App Check (Play Integrity, App Attest); use Phone Auth only with fictional test numbers. If real SMS is ever enabled in a Firebase project, set the SMS region policy to `IN` only, enforce App Check and turn on reCAPTCHA SMS defense. Production OTP does not use Firebase Phone Auth. Upload the APNs auth key (one `.p8` serves normal and VoIP topics).
 - **Stores:** TestFlight internal group; Play internal testing track then closed test. StoreKit sandbox testers and Play license testers for purchases.
 - **Webhooks:** LiveKit Cloud webhook URL `https://api-stg.dilki.in/v1/webhooks/livekit`; App Store Server Notifications (sandbox URL); Play RTDN topic set in Play Console.
 - **Reset:** `make staging-reset` (guarded by `APP_ENV=staging`) wipes and reseeds fake data. Never run it against prod.

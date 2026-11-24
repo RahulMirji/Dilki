@@ -63,7 +63,7 @@ const OK_CONFIG = {
   links: {
     support: 'https://dilki.in/support',
     age_verification: 'https://dilki.in/support/age-verification',
-    store_android: 'https://play.google.com/store/apps/details?id=app.dilki.mobile',
+    store_android: 'https://play.google.com/store/apps/details?id=in.dilki.mobile',
     store_ios: 'https://apps.apple.com/app/dilki',
     legal_terms: 'https://dilki.in/legal/terms',
     legal_privacy: 'https://dilki.in/legal/privacy',

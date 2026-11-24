@@ -104,10 +104,10 @@ Format: date, decision, status, reason, where it is written.
 - **Written in:** `adr/0002-product-name-and-currency.md`.
 
 ### 2026-11-20: The existing code is renamed from Frndu to Dilki
-- **Decision:** Every name in the code, the app, the configuration and the living documents is now Dilki, and the hosts use `dilki.in`. The application id is `app.dilki.mobile` on both platforms.
-- **Status:** Owner decision (the instruction was to use Dilki instead of Frndu everywhere, with `dilki.in` as the domain). The application ids are not yet confirmed. The Android and iOS builds were not run.
+- **Decision:** Every name in the code, the app, the configuration and the living documents is now Dilki, and the hosts use `dilki.in`. The application id is `in.dilki.mobile` on both platforms.
+- **Status:** Owner decision on the rename and the domain (the instruction was to use Dilki instead of Frndu everywhere, with `dilki.in` as the domain). The application id follows the domain. That is a reading of the owner's reply "all I need is dilki.in", and it is not yet confirmed in so many words. Android: debug builds of all three flavors ran and were inspected. iOS was not built.
 - **Reason:** The domain was the last thing the rename waited for among the items this repository controls (ADR-0002).
-- **Rejected:** `in.dilki.mobile` for the ids. It follows the domain, but `in` is a Kotlin keyword and the builds could not be tested.
+- **Rejected:** `app.dilki.mobile` for the ids (the shape of the old id), which the first version of the rename used. `in` being a Kotlin keyword is handled with backticks, as `flutter create` does.
 - **Kept on purpose:** the design repository and the host that serves its images, this repository's own address, and the dated records.
 - **Open:** the regenerated design set, the GitHub repository names, mailboxes and DNS records on `dilki.in`, and confirming the application ids before the first store upload.
 - **Written in:** `adr/0002-product-name-and-currency.md`.

@@ -13,7 +13,7 @@ val releaseKeyProperties = Properties().apply {
 }
 
 android {
-    namespace = "app.dilki.mobile"
+    namespace = "in.dilki.mobile"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -24,7 +24,7 @@ android {
 
     defaultConfig {
         // Application IDs per environment: env_setup.md §1.3.
-        applicationId = "app.dilki.mobile"
+        applicationId = "in.dilki.mobile"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
