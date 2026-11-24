@@ -1,0 +1,97 @@
+# Dilki base stack: PostgreSQL and Valkey.
+#
+# This one file runs unchanged on every host: the local Lima VM, the Oracle VM, staging.
+# What differs between hosts lives in exactly two places:
+#   env/<env>.env          sizes, data path and passwords
+#   compose.<env>.yaml     published ports and memory limits for that host
+# Do not put host-specific values in this file.
+#
+# Images are pinned to an exact version on purpose: every host runs the same bits. Change a version in a PR.
+name: dilki
+
+# The Valkey password goes into a config file inside the container, not onto the command line. A command line is
+# readable by every user on the host (ps), a file inside the container is not. Compose writes the file when it starts
+# the container, so no copy of the password is left on the host's disk. Needs Compose 2.23 or newer.
+configs:
+  valkey_auth:
+    content: |
+      requirepass ${VALKEY_PASSWORD:?set VALKEY_PASSWORD in the env file}
+
+services:
+  postgres:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    stop_grace_period: 60s            # lets PostgreSQL finish a clean checkpoint on shutdown
+    shm_size: 128mb
+    labels:
+      dilki.env: ${APP_ENV:?set APP_ENV in the env file}
+      # dc sets this to a hash of this service's config files. A changed config recreates only this container,
+      # because Compose does not notice a changed file inside a bind mount.
+      dilki.config-hash: ${PG_CONFIG_HASH:-unset}
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in the env file}
+      POSTGRES_DB: ${POSTGRES_DB:-dilki}
+      # initdb runs once, on an empty data directory. The builtin C.UTF-8 collation does not depend on the OS libc or
+      # on ICU, so a physical restore onto another host or image cannot silently corrupt text indexes. PostgreSQL 18
+      # enables data checksums by default.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8 --locale-provider=builtin
+      DILKI_OWNER_PASSWORD: ${DILKI_OWNER_PASSWORD:?set DILKI_OWNER_PASSWORD in the env file}
+      DILKI_APP_PASSWORD: ${DILKI_APP_PASSWORD:?set DILKI_APP_PASSWORD in the env file}
+      # Read once, when the roles are created. true only on a developer's machine (see 10-roles.sh).
+      DILKI_OWNER_CREATEDB: ${DILKI_OWNER_CREATEDB:-false}
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-60}
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-256MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-768MB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-8MB}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-64MB}
+    volumes:
+      # PostgreSQL 18 images keep the data in /var/lib/postgresql/18/docker, so the mount is the parent directory.
+      - ${DATA_ROOT:-/opt/dilki/data}/postgres:/var/lib/postgresql
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U dilki_app -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  valkey:
+    image: valkey/valkey:8.1.12-trixie
+    restart: unless-stopped
+    labels:
+      dilki.env: ${APP_ENV:?set APP_ENV in the env file}
+      dilki.config-hash: ${VALKEY_CONFIG_HASH:-unset}
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?set VALKEY_PASSWORD in the env file}
+    command:
+      - valkey-server
+      - /etc/valkey/valkey.conf
+      - --maxmemory
+      - ${VALKEY_MAXMEMORY:-256mb}
+    configs:
+      - source: valkey_auth
+        target: /etc/valkey/auth.conf
+        mode: 0444
+    volumes:
+      - ${DATA_ROOT:-/opt/dilki/data}/valkey:/data
+      - ./valkey/valkey.conf:/etc/valkey/valkey.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${VALKEY_PASSWORD}\" valkey-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s

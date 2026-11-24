@@ -1,0 +1,16 @@
+# Who is asked to review which part of the repository. The last matching line wins.
+# GitHub applies this file to pull requests. It becomes a hard rule only when branch protection requires a code
+# owner review (docs/engineering/repo-structure.md §8). Every owner needs write access to the repository.
+#
+# ASSUMPTION to confirm: the repository owner reviews everything, and the app and the design pin are shared with
+# the contributor who built the UI. Change a line when that is not so.
+
+*                       @RahulMirji
+
+/apps/mobile/           @imtiyazakiwat @RahulMirji
+/design                 @imtiyazakiwat @RahulMirji
+
+# Anything that can leak a secret or change how code reaches a server needs the owner.
+/.github/               @RahulMirji
+/infra/                 @RahulMirji
+/SECURITY.md            @RahulMirji

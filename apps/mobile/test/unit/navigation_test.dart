@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frndu_mobile/app/screen_registry.dart';
 import 'package:frndu_mobile/core/routing/screens.dart';
 
-/// UI Phase 4 exit check (`docs/ui_implementation_phases.md` §6.4): every screen of the design set
+/// UI Phase 4 exit check (`docs/planning/ui_implementation_phases.md` §6.4): every screen of the design set
 /// is built, and no link in the app leads to a screen that is not.
 void main() {
   test('every design screen has a builder or its own route', () {

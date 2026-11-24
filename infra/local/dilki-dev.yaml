@@ -1,0 +1,33 @@
+# Lima definition of the Dilki local VM. Read docs/infra/01-local-vm.md first. It holds the full steps,
+# including the image download and checksum that come before this command.
+#
+#   limactl start --tty=false --name dilki-dev infra/local/dilki-dev.yaml   (from the repository root)
+#
+# Ubuntu 24.04 LTS server cloud image. The base template pins a dated release
+# with its SHA-256 (arm64 and x86_64) and falls back to the latest release.
+minimumLimaVersion: 2.0.0
+base:
+- template:_images/ubuntu-24.04
+
+# Apple Virtualization framework: runs as your user, needs no root daemon and
+# does not use the shared vmnet network that other VM tools create.
+vmType: vz
+
+cpus: 2
+memory: 3GiB     # a ceiling. Raise it later with: limactl edit dilki-dev --memory 4
+disk: 25GiB      # a ceiling. The disk file on the Mac grows as the VM writes. It can only grow.
+
+timezone: Etc/UTC
+
+# Nothing from the Mac is shared with the VM. The stock Ubuntu template mounts
+# the whole home folder read-only, so this file leaves that base out on purpose.
+mounts: []
+
+# No containerd or nerdctl. Docker Engine is installed by the setup steps.
+containerd:
+  system: false
+  user: false
+
+ssh:
+  loadDotSSHPubKeys: false   # do not copy the keys in ~/.ssh into the VM
+  forwardAgent: false

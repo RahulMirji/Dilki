@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# docker compose for the Dilki stack, with the right env file, the right override and the config hash.
+# Runs on the host (it is copied to /opt/dilki/compose/dc by deploy.sh). Use it instead of plain `docker compose`:
+# plain compose does not know the config hash, so it would recreate the containers.
+#
+#   /opt/dilki/compose/dc ps
+#   /opt/dilki/compose/dc logs --tail 50 postgres
+#   /opt/dilki/compose/dc up -d --wait
+#
+# The override file is chosen from APP_ENV in the host's own env file, so the host decides what it is, not the caller.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ENV_FILE="${DILKI_ENV_FILE:-$HERE/../env/stack.env}"
+[ -f "$ENV_FILE" ] || { echo "error: no env file at $ENV_FILE" >&2; exit 1; }
+
+APP_ENV="$(sed -n 's/^APP_ENV=//p' "$ENV_FILE" | head -1)"
+FILES=(-f "$HERE/compose.yaml")
+[ -f "$HERE/compose.${APP_ENV}.yaml" ] && FILES+=(-f "$HERE/compose.${APP_ENV}.yaml")
+
+# A changed config file recreates that service's container, because Compose does not notice a changed file inside a
+# bind mount. One hash per service, so editing valkey.conf never restarts PostgreSQL.
+PG_CONFIG_HASH="$(cat "$HERE/postgres/postgresql.conf" "$HERE/postgres/pg_hba.conf" | sha256sum | cut -c1-12)"
+VALKEY_CONFIG_HASH="$(sha256sum < "$HERE/valkey/valkey.conf" | cut -c1-12)"
+export PG_CONFIG_HASH VALKEY_CONFIG_HASH
+
+exec docker compose --project-directory "$HERE" --env-file "$ENV_FILE" "${FILES[@]}" "$@"

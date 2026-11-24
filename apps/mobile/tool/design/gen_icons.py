@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the Lucide icon data used by the app from the design generator's icon set.
 
-The frames draw icons from the `I` dictionary in docs/design_tasks/frndu-design/design/_gen/lib.py
+The frames draw icons from the `I` dictionary in design/design/_gen/lib.py
 (Lucide outline icons, ISC license). This writes the same geometry to
 lib/shared/widgets/icons/lucide_data.g.dart so the app draws exactly the icons the frames use.
 
@@ -16,7 +16,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 MOBILE = Path(__file__).resolve().parents[2]
-GEN = MOBILE.parents[1] / 'docs/design_tasks/frndu-design/design/_gen'
+GEN = MOBILE.parents[1] / 'design/design/_gen'
 OUT = MOBILE / 'lib/shared/widgets/icons/lucide_data.g.dart'
 
 if sys.version_info < (3, 12):

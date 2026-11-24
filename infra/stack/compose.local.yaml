@@ -1,0 +1,15 @@
+# Local VM only.
+#
+# Publishes the data services on the VM's loopback. Lima forwards a port that listens on the VM's 127.0.0.1 to the
+# same port on the Mac's 127.0.0.1, where the api and worker run during development. Nothing is reachable from the
+# Wi-Fi or from other VMs. On Oracle nothing is published: the api and worker reach the services by name on the
+# Compose network.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
+    mem_limit: 768m
+  valkey:
+    ports:
+      - "127.0.0.1:6379:6379"
+    mem_limit: 384m

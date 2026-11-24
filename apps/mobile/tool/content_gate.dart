@@ -1,4 +1,4 @@
-// Content gate (docs/ui_implementation_phases.md §5.4). Fails when lib/ contains:
+// Content gate (docs/planning/ui_implementation_phases.md §5.4). Fails when lib/ contains:
 //   1. a string literal with words passed as visible text (Text, FText, TextSpan text,
 //      label, hintText, semanticLabel, semanticsLabel, message, tooltip, title);
 //   2. a `??` fallback to a string literal (an invented value when data is missing);

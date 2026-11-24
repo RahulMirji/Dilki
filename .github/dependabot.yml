@@ -1,0 +1,50 @@
+# Weekly dependency updates, one grouped pull request per ecosystem so the review queue stays small.
+# Majors are left out where a major bump is a planned migration and not a routine update.
+# The design submodule is not listed on purpose: its pin moves by decision (docs/engineering/repo-structure.md §6).
+version: 2
+updates:
+  # The actions in .github/workflows are pinned to a commit. Dependabot proposes the new commit and keeps the
+  # version comment next to it up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(repo)"
+
+  # The Flutter app pins exact package versions, and its policy is to re-check each package before it moves
+  # (apps/mobile/pubspec.yaml). A pull request here is the prompt to do that check.
+  - package-ecosystem: pub
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(mobile)"
+
+  # The images in the Compose stack are pinned to an exact version. A new patch release of PostgreSQL or Valkey
+  # arrives as a pull request. A new major version is a data migration, so it is not proposed.
+  - package-ecosystem: docker-compose
+    directory: /infra/stack
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "chore(infra)"

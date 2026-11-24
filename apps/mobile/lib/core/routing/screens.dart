@@ -1,4 +1,4 @@
-/// Every screen of the design set by design ID (`docs/ui_implementation_phases.md` §1).
+/// Every screen of the design set by design ID (`docs/planning/ui_implementation_phases.md` §1).
 /// test/unit/navigation_test.dart checks each one is reachable.
 abstract final class ScreenIds {
   static const all = <String>{

@@ -4,7 +4,7 @@
  * DEVELOPMENT ONLY: sample data by design, never shipped. Contract and scenarios in onboarding.md.
  *
  * `POST /v1/users/role` and `POST /v1/users/permissions` are proposals: the REST map
- * (docs/architecture.md §7.3) has `POST /users/gender` and `GET /users/me` but no call for the 05
+ * (docs/architecture/architecture.md §7.3) has `POST /users/gender` and `GET /users/me` but no call for the 05
  * choice (stored as `intended_role`, §21) or for closing the PERMISSIONS step.
  */
 // The helpers of server.mjs, loaded by `ready()` at the start of every handler. A static import

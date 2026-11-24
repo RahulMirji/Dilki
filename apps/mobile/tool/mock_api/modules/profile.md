@@ -5,7 +5,7 @@ needs, the nickname check, and `POST /v1/users/profile`. The avatar upload itsel
 `uploads.md`.
 
 `GET /v1/profile/options` and `POST /v1/users/nickname/check` are proposals: the state list and the
-language list are not in the REST map (`docs/ui_implementation_phases.md` Appendix B items 1 and 2),
+language list are not in the REST map (`docs/planning/ui_implementation_phases.md` Appendix B items 1 and 2),
 and the 06 Nickname-Error frame shows the filter's verdict while the form is still incomplete, so
 the app checks the nickname when the field is left, not only on save.
 
