@@ -9,6 +9,7 @@ import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_screen.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_screen.dart';
+import 'package:dilki_mobile/features/startup/startup.dart';
 import 'package:dilki_mobile/features/welcome/splash_screen.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -29,8 +30,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     sessionChanged.value++;
   });
 
+  ref.listen(startupProvider, (_, _) => sessionChanged.value++);
+
   late final GoRouter router;
   void navigateBack(String? fallback) {
+    if (AppRoutes.screenIdOf(router.routerDelegate.currentConfiguration.uri) == '64') return;
     if (router.canPop()) {
       router.pop();
       return;
@@ -91,6 +95,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     onBack: () {
       final session = ref.read(sessionProvider);
       final location = router.routerDelegate.currentConfiguration.uri;
+      if (AppRoutes.screenIdOf(location) == '64') return null;
       final enabled =
           router.canPop() ||
           history.previous(session) != null ||
@@ -105,7 +110,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.splash,
     restorationScopeId: 'router',
     refreshListenable: sessionChanged,
-    redirect: (context, state) => sessionRedirect(ref.read(sessionProvider), state.uri),
+    redirect: (context, state) =>
+        startupRedirect(ref.read(startupProvider).value, state.uri) ??
+        sessionRedirect(ref.read(sessionProvider), state.uri),
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (context, state) => page(context, const SplashScreen())),
       GoRoute(path: AppRoutes.phone, builder: (context, state) => page(context, const PhoneScreen())),

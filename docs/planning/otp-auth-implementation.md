@@ -67,8 +67,8 @@ Verify migration application from an empty test database, a second deploy with z
 ## OTP send behavior
 
 1. Validate headers and a normalized Indian mobile number. Check attestation according to the environment setting.
-2. Apply independent IP and device limits before the phone budget. Count provider attempts against hourly and daily spend caps. Return the documented `Retry-After` on a limit.
-3. In Valkey, atomically reserve the phone cooldown and a send lease. Generate a six-digit cryptographic code and store its HMAC with a random challenge ID and a five-minute TTL. Phone and IP identifiers in keys are keyed hashes.
+2. Apply independent IP, device and subnet limits before the phone budget. Subnets use /24 for IPv4 and /48 for IPv6. Count provider attempts against hourly and daily spend caps. Emit a sanitized warning at 50% of either cap. Return the documented `Retry-After` on a limit.
+3. In Valkey, atomically reserve the phone cooldown and a send lease. Generate a six-digit cryptographic code and store its HMAC with a random challenge ID and a five-minute TTL. Challenges, failed guesses and locks are scoped to the phone hash and device ID; cooldowns and phone send caps remain shared. Phone and IP identifiers in keys are keyed hashes.
 4. Call the provider outside any database transaction with a bounded timeout. A second request cannot replace a challenge while its send lease is held.
 5. A confirmed rejection clears only the challenge belonging to this send. An ambiguous timeout keeps its code valid until expiry because the SMS may already have been delivered. It returns a retryable send error and retains the cooldown and spend counters. Automatically repeating an uncertain SMS request could send and charge twice, so the adapter does not retry an ambiguous timeout.
 6. Record the delivery attempt and sanitized audit result. Audit persistence failing after provider acceptance must not invalidate a delivered code. Emit a metric for that failure.
@@ -94,7 +94,9 @@ All token-family mutations lock the session row first. Re-read the presented tok
 
 Reusing an ancestor after another rotation revokes the family. Commit that revocation and its audit record before returning 401. The error handler must not roll back a security revocation. Test the family after parent/current races and after errors, not only the HTTP response.
 
-Logout commits session revocation and clears the device's push tokens. JWT authorization checks session revocation and current account status. The current guard reads PostgreSQL on every authenticated request, so cache loss cannot revive a revoked session. Database failures return 503. A future revocation cache must pass the same tests before replacing that live check. Return restricted accounts' session information through the explicit status allow-list.
+Logout accepts the saved refresh token and matching device header, even after access expiry. It commits family revocation and clears the device's push tokens. Legacy empty-body logout still requires a valid bearer token. JWT authorization checks session revocation and current account status. The current guard reads PostgreSQL on every authenticated request, so cache loss cannot revive a revoked session. Connection failures return 503; other database errors return a sanitized 500. A future revocation cache must pass the same tests before replacing that live check. Return restricted accounts' session information through the explicit status allow-list.
+
+Refresh attempts are limited per session. The worker drains dead families in bounded individual transactions, retaining live ancestry for reuse checks. Owner-only retention removes old audit and delivery rows without granting mutation rights to the API. See the backend README for scheduler cadence, limits and migration rollback behavior.
 
 ## Contract and Flutter integration
 

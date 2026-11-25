@@ -990,6 +990,7 @@
     },
     "/v1/auth/logout": {
       "post": {
+        "description": "Supply refresh_token and the matching X-Device-Id to revoke even after access expiry. An empty body requires a valid bearer token for compatibility. Refresh-token logout is idempotent.",
         "operationId": "authLogout",
         "parameters": [
           {
@@ -1018,6 +1019,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": ""
@@ -1133,15 +1144,11 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
         "summary": "",
         "tags": [
           "auth"
-        ]
+        ],
+        "security": []
       }
     },
     "/v1/auth/session": {
@@ -1599,6 +1606,18 @@
           "token_type",
           "expires_in"
         ]
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 512,
+            "description": "Revokes the token family even when the access token has expired. Older clients may use a valid bearer token instead."
+          }
+        },
+        "unevaluatedProperties": false
       },
       "SessionUserResponse": {
         "type": "object",

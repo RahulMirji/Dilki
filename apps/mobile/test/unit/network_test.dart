@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/env/app_environment.dart';
 import 'package:dilki_mobile/core/network/api_client.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/core/storage/token_pair.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -79,6 +80,8 @@ class _MemoryStorage extends Fake implements FlutterSecureStorage {
 
   final Map<String, String> values;
   bool failWrites = false;
+  Completer<void>? writeStarted;
+  Completer<void>? resumeWrite;
 
   @override
   Future<String?> read({
@@ -103,6 +106,10 @@ class _MemoryStorage extends Fake implements FlutterSecureStorage {
     WindowsOptions? wOptions,
   }) async {
     if (failWrites) throw PlatformException(code: 'KeyStoreException', message: 'write failed');
+    if (key == 'dilki.access_token' && resumeWrite != null) {
+      writeStarted!.complete();
+      await resumeWrite!.future;
+    }
     if (value == null) {
       values.remove(key);
     } else {
@@ -237,6 +244,67 @@ void main() {
   });
 
   group('token refresh (M-01)', () {
+    test('a refresh response arriving after sign-out cannot restore tokens', () async {
+      _signIn();
+      final started = Completer<void>();
+      final response = Completer<ResponseBody>();
+      final api = _Api(
+        _expiredSession(() {
+          started.complete();
+          return response.future;
+        }),
+      );
+      final failure = _failure(api.get('/me'));
+      await started.future;
+      await api.store.clearTokens();
+      response.complete(_json(200, _newPair));
+      expect(await failure, _apiFailure(401, 'AUTH_TOKEN_EXPIRED'));
+      await _expectTokens(api.store, null);
+      expect(api.expired, 0);
+      expect(api.adapter.calls('/me'), 1);
+    });
+
+    for (final status in [200, 401]) {
+      test('a stale refresh $status cannot overwrite or clear a newly signed-in session', () async {
+        _signIn();
+        final started = Completer<void>();
+        final response = Completer<ResponseBody>();
+        final api = _Api(
+          _expiredSession(() {
+            started.complete();
+            return response.future;
+          }),
+        );
+        final failure = _failure(api.get('/me'));
+        await started.future;
+        await api.store.clearTokens();
+        await api.store.writeTokens(
+          const TokenPair(accessToken: 'new-login-access', refreshToken: 'new-login-refresh'),
+        );
+        response.complete(_json(status, status == 200 ? _newPair : _expiredToken));
+        expect(await failure, _apiFailure(401, 'AUTH_TOKEN_EXPIRED'));
+        await _expectTokens(api.store, ('new-login-access', 'new-login-refresh'));
+        expect(api.expired, 0);
+      });
+    }
+
+    test('sign-out during a refresh storage write also removes the persisted tokens', () async {
+      final storage = _MemoryStorage(_signedIn)
+        ..writeStarted = Completer<void>()
+        ..resumeWrite = Completer<void>();
+      final store = SecureStore(storage);
+      final api = _Api(_expiredSession(() => _json(200, _newPair)), store: store);
+      final failure = _failure(api.get('/me'));
+      await storage.writeStarted!.future;
+      final signedOut = store.clearTokens();
+      storage.resumeWrite!.complete();
+      await signedOut;
+      expect(await failure, _apiFailure(401, 'AUTH_TOKEN_EXPIRED'));
+      expect(await store.readTokens(), isNull);
+      expect(await SecureStore(storage).readTokens(), isNull);
+      expect(api.expired, 0);
+    });
+
     test('refresh 200: saves the new pair and sends the call again with the new token', () async {
       _signIn();
       final api = _Api(_expiredSession(() => _json(200, _newPair)));
@@ -263,7 +331,7 @@ void main() {
       expect(api.expired, 0);
     });
 
-    for (final status in [400, 401, 403]) {
+    for (final status in [401]) {
       test('refresh rejected ($status): tokens cleared, session ended once, the original 401 surfaces', () async {
         _signIn();
         final api = _Api(_expiredSession(() => _error(status, 'AUTH_REFRESH_INVALID')));
@@ -299,7 +367,7 @@ void main() {
       expect(api.expired, 0);
     });
 
-    for (final status in [408, 429, 500, 503]) {
+    for (final status in [400, 403, 408, 422, 429, 500, 503]) {
       test('refresh $status is not a rejection: tokens kept, the original 401 surfaces', () async {
         _signIn();
         final api = _Api(_expiredSession(() => _error(status, 'SERVER_BUSY')));

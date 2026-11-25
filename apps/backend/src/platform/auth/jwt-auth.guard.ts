@@ -18,12 +18,15 @@ export class JwtAuthGuard implements CanActivate {
     const route = `${request.method} ${request.routeOptions.url}`;
     if (
       this.reflector.getAllAndOverride('public', [context.getHandler(), context.getClass()]) &&
-      publicRoutes.has(route)
+      publicRoutes.has(route) &&
+      (route !== 'POST /v1/auth/logout' ||
+        (request.body as { refresh_token?: unknown } | null)?.refresh_token !== undefined)
     )
       return true;
     const ctx = clientContext(request);
     const auth = request.headers.authorization;
-    if (!auth?.startsWith('Bearer ') || auth.length > 8192) throw new ApiError('AUTH_UNAUTHENTICATED', 401);
+    if (!auth?.startsWith('Bearer ') || auth.length > 8192)
+      throw new ApiError('AUTH_UNAUTHENTICATED', 401);
     const token = await this.signer.verify(auth.slice(7));
     if (
       typeof token.sid !== 'string' ||

@@ -17,7 +17,7 @@ export class RateLimitGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const user = request.principal?.user;
     if ((this.scope === 'user') !== Boolean(user)) return true;
-    if (!user && !request.url.startsWith('/v1/auth/')) return true;
+    if (!user && request.routeOptions.url === '/v1/health/live') return true;
     const identity = user ? `user:${user.id}` : `ip:${this.policy.hashIp(request.ip)}`;
     const limit = user
       ? this.env.number('AUTH_REQUESTS_PER_USER_PER_MIN', 120)

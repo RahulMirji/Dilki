@@ -41,8 +41,8 @@ class AuthRemote implements AuthRepository {
   });
 
   @override
-  Future<void> logout(String accessToken) => _call(() async {
+  Future<void> logout(String accessToken, {String? refreshToken}) => _call(() async {
     // `auth: false`: the header interceptor leaves this explicit token alone.
-    await _client.authLogout(headers: {'Authorization': 'Bearer $accessToken'});
+    await _client.authLogout({'refresh_token': ?refreshToken}, headers: {'Authorization': 'Bearer $accessToken'});
   });
 }

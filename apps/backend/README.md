@@ -22,7 +22,9 @@ The developer's ignored `apps/backend/.env` already contains local database URLs
 
 Use `OTP_PROVIDER=two_factor` with `TWOFACTOR_API_KEY` for SMS. The template name is optional. The adapter uses the custom-code operation documented by 2Factor and validates codes in Dilki. It makes one provider request for each accepted send action. An uncertain timeout preserves the code and cooldown so a delivered code can still be verified.
 
-For local development without SMS, select `OTP_PROVIDER=fake`. The fake provider exposes sent codes only to the in-process test harness. Developers can explicitly list their local test numbers in `OTP_TEST_NUMBERS` to use code `000000`. Production rejects that configuration.
+For local development without SMS, select `OTP_PROVIDER=fake`. The fake provider exposes sent codes only to the in-process test harness. Developers can explicitly list their local test numbers in `OTP_TEST_NUMBERS` to use code `000000`. Fake SMS, test numbers and App Check off are accepted only with an explicit `APP_ENV=local` or `test`. There is no default environment.
+
+Staging and production must set `TRUSTED_PROXY_CIDRS` to the actual ingress proxy networks, including prefix lengths. Empty lists, malformed CIDRs and `/0` fail startup outside development. Trusting arbitrary forwarders would let callers choose the IP used for limits. Migrations require `MIGRATE_DATABASE_URL`; they never fall back to the runtime URL. Startup rejects a runtime role with UPDATE, DELETE or TRUNCATE access to `auth_events`.
 
 ## Implemented operations
 
@@ -40,13 +42,27 @@ For local development without SMS, select `OTP_PROVIDER=fake`. The fake provider
 
 App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. The next feature slices implement the gated legal and profile endpoints.
 
-Authenticated requests read live session and account state from PostgreSQL. This makes logout and family revocation independent of a cache entry. Both rotation and revocation serialize on the session row. The worker retains refresh history until the absolute session lifetime ends.
+Authenticated requests read live session and account state from PostgreSQL. This makes logout and family revocation independent of a cache entry. Both rotation and revocation serialize on the session row. `POST /auth/logout` accepts `{ "refresh_token": "…" }` and the matching device header, including after access-token expiry. It revokes the entire family and clears push registrations. Unknown or already revoked refresh tokens return 204. Empty-body logout remains compatible with a valid bearer token.
+
+OTP challenges, failed guesses and locks belong to a phone hash and device ID. The phone cooldown and send cap remain shared across devices. Independent IP, device and /24 IPv4 or /48 IPv6 subnet limits precede the send budget. No raw phone or IP is stored in Valkey keys. The API logs `OTP_BUDGET_HALF_USED` once per hourly/daily window at 50% of its cap; connect that event to deployment monitoring. Limits reduce abuse but do not replace app attestation.
+
+All matched routes except liveness share the public IP limit, including config, readiness and encoded auth paths. Readiness coalesces probes and caches the result for two seconds. Each session also has a separate refresh-attempt limit of six per minute by default. Mobile keeps tokens on 403/422, and only a rejected refresh (401) ends the session. A response arriving after sign-out or a new sign-in cannot replace the current tokens.
 
 Run the separate worker process for expired-session cleanup.
 
 ```sh
 pnpm --filter @dilki/backend worker
 ```
+
+The worker removes up to 1,000 dead session families per hourly run, with a separate 30-second transaction per family. It retains all ancestor tokens while a family can still authenticate, including ancestors whose individual expiry has passed. Deleting only expired ancestors would break the rotation foreign key and erase reuse evidence. Dead families become eligible after a one-day safety period; indexes cover expiry and parent/session lookups.
+
+Schedule the owner-only history command hourly in the deployment scheduler, using a separate maintenance environment containing the migration URL. It removes up to 10,000 rows per table per run, in 1,000-row batches, after 180 days for audit events or 30 days for SMS deliveries. Monitor backlog and increase its frequency if ingestion exceeds cleanup capacity. The API runtime never receives history deletion permission.
+
+```sh
+pnpm --filter @dilki/backend retention
+```
+
+Apply migration `202611250004_auth_hardening` before starting the updated API/worker. It adds expiry/parent indexes and unique non-null push/VoIP ownership. Ambiguous legacy push destinations are cleared so the app can register them again; user, session and refresh history remain intact. Application rollback can leave these additive indexes and audit revocations in place. Do not roll back by deleting token-family history. Phone-hash rotation preserves account identity through the unique normalized phone; outstanding OTPs and phone-budget hashes reset, so rotate during a controlled window.
 
 ## Verification
 
@@ -74,4 +90,4 @@ pnpm --filter @dilki/backend smoke:sms
 
 Verified on 25 Nov 2026: one real 2Factor SMS reached the configured handset, and its code passed verification, session retrieval, refresh and logout. This check exercised the backend routes in process; Flutter handset sign-in and relaunch remain to be verified separately.
 
-App Check is off for loopback development. The Flutter HTTP client accepts its token provider through `appCheckTokenProvider`. Configure the Firebase project and initialize the platform's App Check SDK before enabling enforcement for a public deployment. Sensitive backend routes enforce attestation when `APP_CHECK_MODE=enforce`.
+App Check is off for loopback development. OTP delivery and verification use 2Factor, Valkey and PostgreSQL without Firebase. Firebase is proposed only for app attestation, which helps reject unauthorized clients before they spend SMS credits. The Flutter HTTP client accepts its token provider through `appCheckTokenProvider`; its platform SDK and project are not configured yet. Public deployment remains blocked until an attestation approach is selected, configured and tested. If Firebase is selected, integrate limited-use tokens with server consumption on sensitive operations and verify legitimate retry behavior before enabling replay protection. Current server verification does not consume tokens. Do not enable enforcement against an app build that cannot provide attestation.

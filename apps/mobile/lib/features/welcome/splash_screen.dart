@@ -30,6 +30,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    ref.listenManual<AsyncValue<StartupDecision>>(startupProvider, (_, next) {
+      final decision = next.value;
+      if (decision != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _route(decision);
+        });
+      }
+    }, fireImmediately: true);
     _timer = Timer(_maxLoading, () {
       if (mounted) setState(() => _timedOut = true);
     });
@@ -51,12 +59,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<AsyncValue<StartupDecision>>(startupProvider, (_, next) {
-      final decision = next.value;
-      if (decision != null) _route(decision);
-    });
     final startup = ref.watch(startupProvider);
-    final showWelcome = startup.value is ShowWelcome || _timedOut;
+    final showWelcome = startup.value is ShowWelcome || (_timedOut && startup.value is! OpenScreen);
     final locale = ref.watch(localeControllerProvider);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -67,6 +71,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           phase: showWelcome ? SplashPhase.ready : SplashPhase.loading,
           languageLabel: lookupAppLocalizations(locale).languageNativeName,
           onGetStarted: () {
+            final decision = ref.read(startupProvider).value;
+            if (decision is OpenScreen) {
+              _route(decision);
+              return;
+            }
             _leftWelcome = true;
             unawaited(context.push(AppRoutes.phone).whenComplete(() => _leftWelcome = false));
           },

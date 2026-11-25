@@ -43,6 +43,15 @@ class _Adapter implements HttpClientAdapter {
 }
 
 void main() {
+  test('logout sends the saved refresh token without starting a refresh request', () async {
+    final adapter = _Adapter(null);
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.test/v1'))..httpClientAdapter = adapter;
+    await AuthRemote(dio).logout('expired-access', refreshToken: 'saved-refresh');
+    expect(adapter.sent!.path, '/auth/logout');
+    expect(adapter.sent!.data, {'refresh_token': 'saved-refresh'});
+    expect(adapter.sent!.extra['auth'], isFalse);
+  });
+
   test('real verification submits device metadata and parses the nested session', () async {
     final adapter = _Adapter({
       'access_token': 'test-access',

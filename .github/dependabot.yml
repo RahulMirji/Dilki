@@ -48,3 +48,17 @@ updates:
         update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore(infra)"
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
+    groups:
+      backend-minor-patch:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "chore(backend)"

@@ -11,14 +11,23 @@ export class OtpPolicy {
     return value;
   }
   code(phone: string): string {
-    return this.testNumbers.has(phone) ? '000000' : randomInt(0, 1000000).toString().padStart(6, '0');
+    return this.testNumbers.has(phone)
+      ? '000000'
+      : randomInt(0, 1000000).toString().padStart(6, '0');
   }
   hashPhone(phone: string): string {
     return this.hash(this.keys.phone, phone);
   }
   hashIp(ip: string): string {
+    return this.hash(this.keys.ip, this.network(ip, 64));
+  }
+  hashSubnet(ip: string): string {
+    return this.hash(this.keys.ip, this.network(ip, 48));
+  }
+  private network(ip: string, prefix: 48 | 64): string {
     // Canonicalize IPv6 before aggregating by /64. IPv4-mapped addresses count as IPv4.
-    if (!ip.includes(':')) return this.hash(this.keys.ip, ip);
+    if (!ip.includes(':'))
+      return prefix === 64 ? ip : ip.split('.').slice(0, 3).join('.') + '.0/24';
     const canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
     const [left, right = ''] = canonical.split('::');
     const before = left ? left.split(':') : [];
@@ -29,10 +38,12 @@ export class OtpPolicy {
       ...after,
     ].map((x) => x.padStart(4, '0'));
     if (groups.slice(0, 5).every((x) => x === '0000') && groups[5] === 'ffff') {
-      const bytes = groups.slice(6).flatMap((x) => [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2), 16)]);
-      return this.hash(this.keys.ip, bytes.join('.'));
+      const bytes = groups
+        .slice(6)
+        .flatMap((x) => [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2), 16)]);
+      return this.network(bytes.join('.'), prefix);
     }
-    return this.hash(this.keys.ip, groups.slice(0, 4).join(':') + '/64');
+    return groups.slice(0, prefix === 64 ? 4 : 3).join(':') + '/' + prefix;
   }
   hmac(phone: string, code: string): string {
     return this.hash(this.keys.otp, `${phone}:${code}`);

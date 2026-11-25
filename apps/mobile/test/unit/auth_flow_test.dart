@@ -284,6 +284,17 @@ void main() {
       expect(ctrl(c2).canSend(online: false), isFalse, reason: 'offline disables Send');
     });
 
+    test('global RATE_LIMITED uses the server countdown on phone send', () async {
+      final api = _FakeApi();
+      when(
+        () => api.sendOtp(any()),
+      ).thenThrow(const ApiFailure(status: 429, code: 'RATE_LIMITED', retryAfter: Duration(seconds: 12)));
+      final c = _container(api);
+      ctrl(c).edit('9876543210');
+      await ctrl(c).send(online: true);
+      expect((c.read(phoneControllerProvider).error! as SendRateLimited).until, _now.add(const Duration(seconds: 12)));
+    });
+
     test('a rate limit without retry_after is a failed send, not an invented wait', () async {
       final api = _FakeApi();
       when(() => api.sendOtp(any())).thenThrow(const ApiFailure(status: 429, code: 'AUTH_OTP_RATE_LIMITED'));
@@ -380,6 +391,24 @@ void main() {
       expect(s.sentAgain, 1);
       expect(s.digits, isEmpty);
       expect(s.resendAt, _now.add(const Duration(seconds: 60)));
+    });
+
+    test('global RATE_LIMITED uses the server countdown on verify and resend', () async {
+      final api = _FakeApi();
+      const failure = ApiFailure(status: 429, code: 'RATE_LIMITED', retryAfter: Duration(seconds: 18));
+      when(() => api.verifyOtp(any(), any())).thenThrow(failure);
+      when(() => api.sendOtp(any())).thenThrow(failure);
+      final c = _container(api);
+      ctrl(c).edit('123456');
+      await ctrl(c).verify(online: true, length: 6);
+      expect((state(c).problem! as OtpLocked).until, _now.add(const Duration(seconds: 18)));
+      final early = OtpArgs(e164: args.e164, display: args.display, resendAt: _now);
+      c.listen(otpControllerProvider(early), (_, _) {});
+      await c.read(otpControllerProvider(early).notifier).resend();
+      expect(
+        (c.read(otpControllerProvider(early)).problem! as OtpResendLimited).until,
+        _now.add(const Duration(seconds: 18)),
+      );
     });
 
     test('formatCountdown', () {

@@ -55,6 +55,7 @@ model Session {
   user           User @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   device         Device @relation(fields: [user_id, device_id], references: [user_id, device_id], onDelete: NoAction, onUpdate: NoAction)
   tokens         RefreshToken[]
+  @@index([expires_at])
   @@map("sessions")
 }
 
@@ -73,6 +74,8 @@ model RefreshToken {
   children      RefreshToken[] @relation("rotation")
   @@unique([id, session_id])
   @@index([session_id])
+  @@index([expires_at])
+  @@index([parent_id, session_id])
   @@map("refresh_tokens")
 }
 

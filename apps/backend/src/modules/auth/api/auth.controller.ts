@@ -1,5 +1,11 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
 import { Public, RestrictedAllowed } from '../../../platform/auth/public-routes.js';
 import { clientContext, type AuthenticatedRequest } from '../../../platform/http/client-context.js';
@@ -10,6 +16,7 @@ import { LogoutUseCase } from '../application/logout.use-case.js';
 import { GetSessionUseCase } from '../application/get-session.use-case.js';
 import { SendOtpRequest } from './dto/send-otp.request.js';
 import { VerifyOtpRequest } from './dto/verify-otp.request.js';
+import { LogoutRequest } from './dto/logout.request.js';
 import { RefreshRequest } from './dto/refresh.request.js';
 import { SendOtpResponse } from './dto/send-otp.response.js';
 import { VerifyOtpResponse } from './dto/verify-otp.response.js';
@@ -22,7 +29,8 @@ export class AuthController {
   constructor(
     @Inject(SendOtpUseCase) private readonly sendOtp: SendOtpUseCase,
     @Inject(VerifyOtpUseCase) private readonly verifyOtp: VerifyOtpUseCase,
-    @Inject(RefreshSessionUseCase) private readonly refreshSession: RefreshSessionUseCase,
+    @Inject(RefreshSessionUseCase)
+    private readonly refreshSession: RefreshSessionUseCase,
     @Inject(LogoutUseCase) private readonly logoutSession: LogoutUseCase,
     @Inject(GetSessionUseCase) private readonly getSession: GetSessionUseCase,
   ) {}
@@ -53,13 +61,21 @@ export class AuthController {
     return this.refreshSession.execute(body.refresh_token, clientContext(request));
   }
 
+  @Public()
   @RestrictedAllowed()
   @Post('logout')
   @HttpCode(204)
-  @ApiBearerAuth()
-  @ApiOperation({ operationId: 'authLogout' })
+  @ApiOperation({
+    operationId: 'authLogout',
+    description:
+      'Supply refresh_token and the matching X-Device-Id to revoke even after access expiry. An empty body requires a valid bearer token for compatibility. Refresh-token logout is idempotent.',
+  })
   @ApiNoContentResponse()
-  async logout(@Req() request: AuthenticatedRequest) {
+  async logout(@Body() body: LogoutRequest, @Req() request: AuthenticatedRequest) {
+    if (body.refresh_token) {
+      await this.logoutSession.byRefresh(body.refresh_token, clientContext(request));
+      return;
+    }
     await this.logoutSession.execute(
       request.principal.session,
       request.principal.user,

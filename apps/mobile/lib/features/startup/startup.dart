@@ -1,5 +1,6 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
@@ -83,3 +84,10 @@ final startupProvider = FutureProvider<StartupDecision>((ref) async {
     return const OpenScreen('64', reason: 'Server-Error');
   }
 });
+
+/// Mandatory startup decisions apply to navigation even when their provider value is cached.
+String? startupRedirect(StartupDecision? decision, Uri location) {
+  if (decision is! OpenScreen || decision.screenId != '64') return null;
+  if (AppRoutes.screenIdOf(location) == '68' || AppRoutes.screenIdOf(location) == '64') return null;
+  return AppRoutes.screen('64', reason: decision.reason, params: decision.params);
+}

@@ -68,11 +68,11 @@ class DilkiAuthClient {
     return response.data;
   }
 
-  Future<void> authLogout({Map<String, String> headers = const {}}) async {
+  Future<void> authLogout(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
     await _dio.request<Object?>(
       '/auth/logout',
-
-      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': false}),
     );
 
   }

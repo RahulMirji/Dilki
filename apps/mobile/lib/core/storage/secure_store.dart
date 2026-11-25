@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/storage/token_pair.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -14,7 +16,10 @@ import 'package:uuid/uuid.dart';
 /// The tokens are cached in memory, so requests do not cross the platform channel twice
 /// each (review L-11).
 class SecureStore {
-  SecureStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  SecureStore([FlutterSecureStorage? storage])
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device));
 
   final FlutterSecureStorage _storage;
 
@@ -29,37 +34,80 @@ class SecureStore {
   String? _deviceId;
   TokenPair? _tokens;
   bool _tokensLoaded = false;
+  int _tokenRevision = 0;
+  Future<void> _writes = Future.value();
 
-  Future<TokenPair?> readTokens() async {
+  /// Changes synchronously when sign-in, rotation or sign-out starts.
+  int get tokenRevision => _tokenRevision;
+
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final result = _writes.then((_) => operation());
+    _writes = result.then<void>((_) {}, onError: (Object error, StackTrace stack) {});
+    return result;
+  }
+
+  Future<TokenPair?> readTokens() => _serialize(() async {
     if (_tokensLoaded) return _tokens;
+    final revision = _tokenRevision;
     try {
       final access = await _storage.read(key: _access);
       final refresh = await _storage.read(key: _refresh);
+      if (revision != _tokenRevision) return _tokens;
       _tokens = access == null || refresh == null ? null : TokenPair(accessToken: access, refreshToken: refresh);
     } on Exception {
-      await _wipeTokens();
+      if (revision != _tokenRevision) return _tokens;
+      ++_tokenRevision;
       _tokens = null;
+      await _wipeTokens();
     }
     _tokensLoaded = true;
     return _tokens;
+  });
+
+  Future<void> writeTokens(TokenPair tokens) {
+    final revision = ++_tokenRevision;
+    return _serialize(() async {
+      if (revision != _tokenRevision) return;
+      await _writeTokens(tokens, revision);
+    });
   }
 
-  Future<void> writeTokens(TokenPair tokens) async {
+  Future<void> _writeTokens(TokenPair tokens, int revision) async {
     try {
       await _storage.write(key: _access, value: tokens.accessToken);
       await _storage.write(key: _refresh, value: tokens.refreshToken);
     } on Exception catch (e) {
       await _wipeTokens();
+      _tokens = null;
+      _tokensLoaded = true;
       throw StorageFailure('write tokens: ${e.runtimeType}');
     }
+    if (revision != _tokenRevision) return;
     _tokens = tokens;
     _tokensLoaded = true;
   }
 
-  Future<void> clearTokens() async {
+  Future<bool> replaceTokensIfCurrent(String refreshToken, int revision, TokenPair tokens) => _serialize(() async {
+    if (revision != _tokenRevision || _tokens?.refreshToken != refreshToken) return false;
+    final nextRevision = ++_tokenRevision;
+    await _writeTokens(tokens, nextRevision);
+    return nextRevision == _tokenRevision;
+  });
+
+  Future<bool> clearTokensIfCurrent(String refreshToken, int revision) => _serialize(() async {
+    if (revision != _tokenRevision || _tokens?.refreshToken != refreshToken) return false;
+    final nextRevision = ++_tokenRevision;
     _tokens = null;
     _tokensLoaded = true;
     await _wipeTokens();
+    return nextRevision == _tokenRevision;
+  });
+
+  Future<void> clearTokens() {
+    ++_tokenRevision;
+    _tokens = null;
+    _tokensLoaded = true;
+    return _serialize(_wipeTokens);
   }
 
   Future<void> _wipeTokens() async {

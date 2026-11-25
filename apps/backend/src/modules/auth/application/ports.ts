@@ -51,9 +51,15 @@ export abstract class OtpStore {
     hmac: string,
     ctx: ClientContext,
     ipHash: string,
+    subnetHash?: string,
   ): Promise<{ resendAfter: number; sentAt: number; challengeId: string }>;
-  abstract reject(phoneHash: string, challengeId: string): Promise<void>;
-  abstract verify(phoneHash: string, hmac: string, ctx: ClientContext, ipHash: string): Promise<void>;
+  abstract reject(phoneHash: string, challengeId: string, ctx: ClientContext): Promise<void>;
+  abstract verify(
+    phoneHash: string,
+    hmac: string,
+    ctx: ClientContext,
+    ipHash: string,
+  ): Promise<void>;
 }
 
 export interface DeviceRegistrationInput {
@@ -69,7 +75,17 @@ export interface DeviceRegistrationInput {
 export abstract class SessionRepository {
   abstract login(phone: string, device: DeviceInput, ctx: ClientContext): Promise<Credentials>;
   abstract refresh(raw: string, ctx: ClientContext): Promise<Credentials>;
-  abstract active(id: string, userId: string): Promise<{ session: SessionRecord; user: UserRecord }>;
+  abstract active(
+    id: string,
+    userId: string,
+  ): Promise<{ session: SessionRecord; user: UserRecord }>;
+  abstract logoutByRefresh(raw: string, ctx: ClientContext): Promise<void>;
+  abstract audit(
+    type: string,
+    result: string,
+    ctx: ClientContext,
+    phoneHash?: string,
+  ): Promise<void>;
   abstract logout(session: SessionRecord, user: UserRecord, ctx: ClientContext): Promise<void>;
   abstract delivery(
     phoneHash: string,
@@ -86,7 +102,10 @@ export abstract class SessionRepository {
 }
 
 export abstract class TokenIssuer {
-  abstract pair(
-    credentials: Credentials,
-  ): Promise<{ access_token: string; refresh_token: string; token_type: string; expires_in: number }>;
+  abstract pair(credentials: Credentials): Promise<{
+    access_token: string;
+    refresh_token: string;
+    token_type: string;
+    expires_in: number;
+  }>;
 }

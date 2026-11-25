@@ -13,7 +13,6 @@ import 'package:dilki_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 03 SMS OTP.
 class OtpScreen extends ConsumerStatefulWidget {
@@ -131,7 +130,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           button: button,
           toast: _toastVisible ? l.otpCodeSent : null,
           onBack: () => context.backToPrevious(),
-          onChangeNumber: () => context.pop(),
+          onChangeNumber: () => context.backToPrevious(),
           onChanged: _ctrl.edit,
           onResend: () => unawaited(_ctrl.resend()),
           onVerify: length == null ? null : () => unawaited(_verify(length)),

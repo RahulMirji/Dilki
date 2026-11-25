@@ -26,22 +26,46 @@ export class ApiExceptionFilter implements ExceptionFilter {
           : new ApiError('SERVER_ERROR', 500);
     const databaseError = error as { code?: string; name?: string };
     if (
-      databaseError?.name?.startsWith('PrismaClient') ||
-      ['ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET'].includes(databaseError?.code ?? '')
+      [
+        'P1001',
+        'P1002',
+        'P1008',
+        'P1017',
+        'P2024',
+        'ECONNREFUSED',
+        'ETIMEDOUT',
+        'ECONNRESET',
+      ].includes(databaseError?.code ?? '')
     ) {
       failure = new ApiError('SERVICE_UNAVAILABLE', 503, null, 5);
     }
     if (error instanceof HttpException)
-      failure = new ApiError(error.getStatus() === 404 ? 'NOT_FOUND' : 'BAD_REQUEST', error.getStatus());
+      failure = new ApiError(
+        error.getStatus() === 404 ? 'NOT_FOUND' : 'BAD_REQUEST',
+        error.getStatus(),
+      );
     const status = (error as { statusCode?: number })?.statusCode;
     if (!(error instanceof ApiError) && [400, 413, 415].includes(status ?? 0)) {
       failure = new ApiError(
-        status === 413 ? 'PAYLOAD_TOO_LARGE' : status === 415 ? 'UNSUPPORTED_MEDIA_TYPE' : 'BAD_REQUEST',
+        status === 413
+          ? 'PAYLOAD_TOO_LARGE'
+          : status === 415
+            ? 'UNSUPPORTED_MEDIA_TYPE'
+            : 'BAD_REQUEST',
         status,
       );
     }
     if (failure.status >= 500)
-      request.log.error({ code: failure.code, request_id: request.id }, 'Request failed');
+      request.log.error(
+        {
+          code: failure.code,
+          database_code: /^P\d{4}$/.test(databaseError?.code ?? '')
+            ? databaseError.code
+            : undefined,
+          request_id: request.id,
+        },
+        'Request failed',
+      );
     if (failure.retryAfter !== null) reply.header('Retry-After', failure.retryAfter);
     reply.code(failure.status).send({
       error: {
@@ -58,8 +82,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
 const messages: Record<string, [string, string]> = {
   AUTH_OTP_INVALID: ['That code is not correct. Try again.', 'कोड सही नहीं है। फिर से कोशिश करें।'],
   AUTH_OTP_EXPIRED: ['Request a new code.', 'नया कोड मँगाएँ।'],
-  AUTH_OTP_LOCKED: ['Too many wrong codes. Try again later.', 'बहुत अधिक गलत कोड। बाद में कोशिश करें।'],
-  AUTH_OTP_RATE_LIMITED: ['Please wait before trying again.', 'फिर कोशिश करने से पहले प्रतीक्षा करें।'],
+  AUTH_OTP_LOCKED: [
+    'Too many wrong codes. Try again later.',
+    'बहुत अधिक गलत कोड। बाद में कोशिश करें।',
+  ],
+  AUTH_OTP_RATE_LIMITED: [
+    'Please wait before trying again.',
+    'फिर कोशिश करने से पहले प्रतीक्षा करें।',
+  ],
   AUTH_OTP_SEND_FAILED: [
     'We could not confirm your SMS. Please try again later.',
     'SMS की पुष्टि नहीं हो सकी। बाद में कोशिश करें।',

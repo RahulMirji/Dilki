@@ -14,7 +14,8 @@
     "smoke:sms": "pnpm build && node dist/scripts/smoke-sms.js",
     "migrate": "prisma migrate deploy",
     "test": "pnpm build && node --test --test-concurrency=1 dist/test/*.test.js",
-    "contract": "pnpm build && node dist/scripts/openapi.js"
+    "contract": "pnpm build && node dist/scripts/openapi.js",
+    "retention": "node dist/scripts/retention.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.0",

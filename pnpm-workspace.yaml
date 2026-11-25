@@ -6,3 +6,5 @@ allowBuilds:
   '@firebase/util': false
   '@scarf/scarf': false
   protobufjs: false
+overrides:
+  effect: 3.22.1

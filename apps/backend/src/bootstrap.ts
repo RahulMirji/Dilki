@@ -15,7 +15,7 @@ export async function createApp(logging = true): Promise<NestFastifyApplication>
     bodyLimit: 100 * 1024,
     requestTimeout: 15000,
     connectionTimeout: 10000,
-    trustProxy: env.values.TRUSTED_PROXY_CIDRS?.split(',').filter(Boolean) ?? false,
+    trustProxy: env.trustedProxies.length ? env.trustedProxies : false,
     logger: logging ? { level: 'info' } : false,
     logController: new LogController({ disableRequestLogging: true }),
     genReqId: (request: IncomingMessage) => {

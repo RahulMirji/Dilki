@@ -46,8 +46,8 @@ class _PageBackFrameState extends State<PageBackFrame> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_controls, widget.navigation]),
     builder: (context, _) {
-      final addHeader = _checked && !_controls.hasControl;
       final back = widget.onBack();
+      final addHeader = _checked && !_controls.hasControl && back != null;
       final page = KeyedSubtree(
         key: _pageKey,
         child: PageBackScope(controls: _controls, onBack: back, navigateBack: widget.navigateBack, child: widget.child),

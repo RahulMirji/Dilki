@@ -23,7 +23,7 @@ abstract interface class AuthRepository {
 
   /// `POST /auth/logout` with [accessToken]: revokes the session on the server. The token is
   /// passed in because the device signs out locally at the same moment.
-  Future<void> logout(String accessToken);
+  Future<void> logout(String accessToken, {String? refreshToken});
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
@@ -49,7 +49,7 @@ final signOutProvider = Provider<Future<void> Function()>((ref) {
     if (tokens == null) return;
     Future<void> revoke() async {
       try {
-        await ref.read(authRepositoryProvider).logout(tokens.accessToken);
+        await ref.read(authRepositoryProvider).logout(tokens.accessToken, refreshToken: tokens.refreshToken);
       } on Object {
         // Best effort (see above).
       }

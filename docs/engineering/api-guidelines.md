@@ -123,7 +123,7 @@ Full specifications of the first five are in section 6.
 | `POST /auth/otp/send` | C | public | Launch | 02 | Body `{ "phone": "+919876543210" }`. Sends a 6-digit code by SMS through 2Factor. 200 `{ "resend_after": 60, "expires_in": 300, "resend_at": "...", "expires_at": "..." }`. The two timestamps let the app count down from server time (PRD screen 03). The same answer for new, existing and banned numbers. App Check required |
 | `POST /auth/otp/verify` | C | public | Launch | 03 | Body `{ phone, code, device }`. Checks the code, finds or creates the user, creates the session. 200 returns the token pair, `is_new_user` and `session`. App Check required |
 | `POST /auth/refresh` | C | public | Launch | 01 | Body `{ "refresh_token": "..." }`. Rotates the refresh token. 200 `{ access_token, refresh_token, expires_in }`. The direct predecessor of the current refresh token may receive one retry under §6.9. Other reuse of a rotated token revokes the session. App Check required |
-| `POST /auth/logout` | C | any status | Launch | 03A, 40, 56 | Revokes the current session, clears this device's push tokens, closes the socket. 204. A repeat with the same token answers 401, which the app treats as done |
+| `POST /auth/logout` | C | any status | Launch | 03A, 40, 56 | Body `{ "refresh_token": "…" }` with matching device header revokes the family and clears push tokens, including after access expiry. Idempotent 204. Empty body remains compatible with valid bearer auth. Socket closure belongs to the later socket slice |
 | `GET /auth/session` | R | any status | Launch | 01, 03A, 56 | Called on every launch after refresh. Returns `{ user, session }`. `session` holds `status`, `role`, `onboarding_step`, `legal_acceptance_required`, `strike_pending`, `restriction` (reason category, reference id, until date: UI-B12) and `deletion` (`scheduled_for`, `restores_left` and a `summary` of balance, host status and pending withdrawals for screen 03A, only while DELETING). The app routes on it (`architecture.md` §5.3) |
 | `POST /auth/step-up/send` | C | user+host | Launch | 34, 42 (55, 62 in Grow) | **Proposed.** Body `{ "purpose": "WITHDRAWAL" }`. Purposes: `ACCOUNT_DELETE`, `WITHDRAWAL`, `HOST_REVERT`, `PHONE_CHANGE`. Sends a code to the phone on the session and never to a phone in the body. 200 `{ resend_after, expires_in }` |
 | `POST /auth/step-up/verify` | C | user+host | Launch | 34, 42 (55, 62 in Grow) | **Proposed.** Body `{ purpose, code }`. 200 `{ "step_up_token": "...", "expires_in": 300 }`. The sensitive route then takes the token in `X-Step-Up-Token`. Single use |
@@ -1090,7 +1090,7 @@ Adapters: `TwoFactorOtpProvider` (staging and production), `FakeOtpProvider` (lo
 
 Both error classes reach the app as 503 `AUTH_OTP_SEND_FAILED`. Inside, the adapter sorts a rejection by the `Details` text, using the list that section 6.3 asks to confirm. A rejection that means a bad number counts as a plain failure. A rejection that means a bad key, no balance or a template mismatch is a configuration failure, and the on-call is paged after 3 of them in 10 minutes (config). Until the list exists, every rejection counts as a configuration failure.
 
-`FakeOtpProvider` sends nothing and never logs a code. It keeps what it would have sent in an in-memory outbox that tests read. For local work with the real app, `OTP_TEST_NUMBERS` lists numbers whose code is always `000000`. `OtpPolicy.newCode(phone)` returns that code for those numbers, so the stored hash matches. Outside production only. This replaces the Firebase test numbers that `backend-and-portability.md` §2 rule 4 mentions, so no Firebase project is needed for this slice.
+`FakeOtpProvider` sends nothing and never logs a code. It keeps what it would have sent in an in-memory outbox that tests read. For local work with the real app, `OTP_TEST_NUMBERS` lists numbers whose code is always `000000`. `OtpPolicy.newCode(phone)` returns that code for those numbers, so the stored hash matches. Local and test environments only. This replaces the Firebase test numbers that `backend-and-portability.md` §2 rule 4 mentions, so no Firebase project is needed for this slice.
 
 Configuration, all from the environment (`backend-and-portability.md` §2 rule 1):
 
@@ -1121,24 +1121,27 @@ Configuration, all from the environment (`backend-and-portability.md` §2 rule 1
 | `SESSION_MAX_AGE_S` | 15552000 | Absolute session limit, 180 days (**Proposed**, section 9 row 10) |
 | `REFRESH_GRACE_S` | 30 | Section 6.9 |
 
-The API refuses to start when `OTP_PROVIDER=fake` or `OTP_TEST_NUMBERS` is set in production, when `two_factor` is chosen without a key or with a base URL that is not `https`, when a send cap is missing in production, or when `APP_CHECK_MODE` is `off` in production. A test proves it.
+The API requires an explicit `APP_ENV`. Only local and test allow fake SMS, test numbers or App Check off. Staging and production require validated, explicit proxy CIDRs; `/0` is rejected. Live SMS requires a key and HTTPS provider URL. Production requires enforced app attestation, and send caps are mandatory in every environment. Tests cover unsafe configurations.
 
 ### 6.5 Valkey keys
 
-`architecture.md` §10.4 names `otp:{phoneHash}`, `otp:lock` and `otp:cooldown`. The others are **Proposed**. Every phone is hashed with `PHONE_HASH_KEY` and every IP with `IP_HASH_KEY` before it reaches a key or a log.
+The implemented login keys below are prefixed by the environment namespace (`dilki:` by default). Version 2 binds challenges, failed guesses and locks to a phone hash and install ID. Phone cooldowns and send caps remain shared across devices. Every phone is hashed with `PHONE_HASH_KEY` and every IP/subnet with `IP_HASH_KEY` before it reaches a key or a log. Step-up, prefix monitoring and revocation/status caches remain **Proposed**.
 
 | Key | Type | TTL | Holds |
 |---|---|---|---|
-| `otp:{phone_hash}` | hash | 300 s | `hmac`, `sent_at` |
-| `otp:fail:{phone_hash}` | counter | 900 s | Wrong codes. A new code does not reset it. The fifth sets the lock |
-| `otp:lock:{phone_hash}` | string | 900 s | The lock |
+| `otp:v2:{phone_hash}:{device_id}` | hash | 300 s | `hmac`, `sent_at`, `challenge_id` |
+| `otp:v2:fail:{phone_hash}:{device_id}` | counter | 900 s | Wrong codes. A new code does not reset it. The fifth sets the lock |
+| `otp:v2:lock:{phone_hash}:{device_id}` | string | 900 s | The lock |
 | `otp:cooldown:{phone_hash}` | string | 60 to 480 s | The resend cooldown |
-| `rl:otp:send:phone:{phone_hash}` | counter | 3600 s | Sends this hour |
-| `rl:otp:send:ip:{ip_hash}` | counter | 3600 s | Sends from this IP |
-| `rl:otp:send:dev:{device_id}` | counter | 3600 s | Sends from this device |
-| `rl:otp:verify:{ip_hash}:{device_id}` | counter | 60 s | Verify requests |
-| `otp:spend:{yyyymmdd}` | counter | 2 days | Sends this UTC day |
-| `otp:spend:h:{yyyymmddhh}` | counter | 2 hours | Sends this UTC hour |
+| `rl:send:phone:{phone_hash}` | counter | 3600 s | Sends this hour |
+| `rl:send:ip:{ip_hash}` | counter | 3600 s | Sends from this IP |
+| `rl:send:dev:{device_id}` | counter | 3600 s | Sends from this device |
+| `rl:verify:ip:{ip_hash}`, `rl:verify:dev:{device_id}` | counters | 60 s | Independent verify limits |
+| `rl:send:subnet:{subnet_hash}` | counter | 3600 s | Sends per /24 IPv4 or /48 IPv6 subnet |
+| `rl:requests:ip:{ip_hash}` | counter | 60 s | Every matched route except liveness |
+| `rl:refresh:{session_id}` | counter | 60 s | Refresh attempts for an existing family |
+| `spend:d:{epoch_day}` | counter | Until next UTC day | Sends reserved this day |
+| `spend:h:{epoch_hour}` | counter | Until next UTC hour | Sends reserved this hour |
 | `otp:prefix:{prefix6}:{yyyymmddhh}` | counter | 2 hours | Sends per number prefix |
 | `otp:stepup:{user_id}:{purpose}` | hash | 300 s | Step-up code state |
 | `otp:stepup:cooldown:{user_id}:{purpose}` | string | 60 s | Step-up resend cooldown |
@@ -1208,7 +1211,7 @@ Steps:
 
 1. Guards: App Check. The edge applies its burst limit before the request arrives.
 2. Parse and normalize the phone. Compute `phone_hash`.
-3. If `otp:lock:{phone_hash}` exists, answer `AUTH_OTP_LOCKED`.
+3. If `otp:v2:lock:{phone_hash}:{device_id}` exists, answer `AUTH_OTP_LOCKED`.
 4. Count the send against the IP and the device (one script). Over a limit: `AUTH_OTP_RATE_LIMITED`.
 5. Count the send against the global hourly cap, the daily cap and the number prefix (the first 6 digits). Over a cap: `AUTH_OTP_SEND_FAILED` and an alert. A number whose prefix is on the config deny-list, or over its automatic threshold (section 6.13), is handled as a deny-listed number in step 7. A real user on a blocked prefix gets no SMS, so support must be able to lift a prefix block.
 6. Last, in one script: set `otp:cooldown:{phone_hash}` with `NX` and a life of `60 x 2^(n-1)` seconds, capped at 480, where `n` is the number of this phone's sends in the hour, counting this one. In the same script count the send against the per-phone limit of 5. A set cooldown or a full counter answers `AUTH_OTP_RATE_LIMITED` with the remaining time. The phone goes last so that a blocked IP cannot spend a victim's budget. The doubling cooldown follows the "exponential backoff" of PRD screen 02. `architecture.md` §9.1.1 says a fixed 60 s. This is **Proposed**.
@@ -1282,11 +1285,11 @@ Steps:
 1. Guards: App Check, then the verify request limit.
 2. Check that `device.id` equals `X-Device-Id`.
 3. Parse the phone and compute `phone_hash`.
-4. If `otp:lock:{phone_hash}` exists, answer `AUTH_OTP_LOCKED` with the remaining TTL.
+4. If `otp:v2:lock:{phone_hash}:{device_id}` exists, answer `AUTH_OTP_LOCKED` with the remaining TTL.
 5. Check the code in one Valkey script, so two requests cannot both pass. Node computes `HMAC-SHA256(OTP_HMAC_KEY, phone_e164 + ":" + code)` and passes it in. The script then:
    - No `otp:{phone_hash}`: returns `AUTH_OTP_EXPIRED`.
-   - The two values are equal: deletes the code (single use) and `otp:fail:{phone_hash}`, and continues.
-   - They differ: increments `otp:fail:{phone_hash}` (900 s from the first wrong code). Below 5: returns `AUTH_OTP_INVALID` with `attempts_left = 5 - count`. At 5: deletes the code, sets `otp:lock:{phone_hash}` for 900 s and returns `AUTH_OTP_LOCKED`.
+   - The two values are equal: deletes the code (single use) and `otp:v2:fail:{phone_hash}:{device_id}`, and continues.
+   - They differ: increments `otp:v2:fail:{phone_hash}:{device_id}` (900 s from the first wrong code). Below 5: returns `AUTH_OTP_INVALID` with `attempts_left = 5 - count`. At 5: deletes the code, sets `otp:v2:lock:{phone_hash}:{device_id}` for 900 s and returns `AUTH_OTP_LOCKED`.
 6. In one database transaction:
    - Find the user by `phone_hash`, or create one with `INSERT ... ON CONFLICT`: status ACTIVE, role USER, `onboarding_step` GENDER. `is_new_user` is true only when this call created the row.
    - Upsert `devices` on `(user_id, device_id)`.
@@ -1319,7 +1322,7 @@ The absolute limit on `sessions.expires_at` is **Proposed**. The documents say o
 
 ### 6.10 `POST /v1/auth/logout` and `GET /v1/auth/session`
 
-Logout calls `revokeSession(sid, 'LOGOUT')`. That one function sets `sessions.revoked_at` and `refresh_tokens.revoked_at`, writes `revoked:sid:{sid}` (TTL `ACCESS_TOKEN_TTL_S`) so the access token stops working at once, closes the socket and writes the audit event. Logout also clears the push tokens of this device. Answer 204. A repeat with the same access token answers 401, because the session is already revoked, and the app treats that as done. A limited token may log out.
+Logout accepts `{ "refresh_token": "…" }` with the matching `X-Device-Id`. Resolve its hash to a family, lock the session, revoke the session and every refresh token, clear the device's push tokens and append the audit event. Return 204 for unknown or already revoked refresh tokens as well. This works when the access token has expired. An empty body still requires a valid bearer token; a repeated legacy bearer logout returns 401. Restricted accounts may log out. The current guard checks revocation directly in PostgreSQL; a revocation cache and socket closure are future integrations.
 
 Refresh reuse, a new login on the same device, a ban, account deletion and an admin force-logout call the same `revokeSession`, so every path ends the access token at once.
 
@@ -1485,7 +1488,7 @@ This table lists every change, with the reason. Nothing here is final until the 
 | 16 | `GET /banners` is Grow | Banners come inside `GET /config` at Launch | Screen 13 shows a carousel and the banner admin module is Grow |
 | 17 | The moderation service posts with Cloud Run OIDC (`architecture.md` §9.8) | A service credential, to be decided once T-35 settles where the service runs | `backend-and-portability.md` replaces Cloud Run for the backend. Moderation hosting is still open |
 | 18 | `architecture.md` names Drizzle, pg-boss and Redis | Prisma, BullMQ and Valkey, from the newer document | `backend-and-portability.md` §1 and §4. `architecture.md` says the newer document replaces it in part |
-| 19 | The attempt count sits inside `otp:{phoneHash}` (`architecture.md` §10.4) | Wrong codes are counted in `otp:fail:{phone_hash}`, which a new code does not reset | A resend replaces the code, so a count kept inside it would reset and "send, try 4, send again" would get around the lock |
+| 19 | The attempt count sits inside `otp:{phoneHash}` (`architecture.md` §10.4) | Wrong codes are counted in `otp:v2:fail:{phone_hash}:{device_id}`, which a new code does not reset | A resend replaces the code, so a count kept inside it would reset and "send, try 4, send again" would get around the lock |
 | 20 | A constant-time HMAC comparison (`architecture.md` §9.1.1) | The comparison runs inside the Valkey script, on a value the caller cannot choose | The check, the count and the delete must be one atomic step. A script cannot call Node's `timingSafeEqual`, and an HMAC the caller cannot choose leaks nothing to a timing attack |
 | 21 | A fixed 60 s resend cooldown (`architecture.md` §9.1.1). "Exponential backoff" (PRD screen 02) | A cooldown that starts at 60 s and doubles with each send in the hour | Meets both texts. The first resend is 60 s |
 | 22 | Refresh tokens last 30 days and rotate (`architecture.md` §9.1) | The same, with an absolute session limit (180 days, **Proposed**) | A stolen token that keeps rotating would never expire |
