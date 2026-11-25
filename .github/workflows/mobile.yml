@@ -7,12 +7,14 @@ on:
   pull_request:
     paths:
       - 'apps/mobile/**'
+      - 'packages/contracts/clients/dart/**'
       - 'tools/check-mobile.sh'
       - '.github/workflows/mobile.yml'
   push:
     branches: [main, dev]
     paths:
       - 'apps/mobile/**'
+      - 'packages/contracts/clients/dart/**'
       - 'tools/check-mobile.sh'
       - '.github/workflows/mobile.yml'
 

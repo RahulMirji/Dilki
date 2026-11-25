@@ -35,10 +35,12 @@ class Restriction {
     if (referenceId.isEmpty) throw const ContractFailure('"reference_id" is empty');
     return Restriction(
       kind: kind,
-      reason: _reason(j.str('reason')),
+      reason: _reason(j.raw.containsKey('reason_category') ? j.str('reason_category') : j.str('reason')),
       referenceId: referenceId,
       restrictedAt: _date(j, 'restricted_at'),
-      suspendedUntil: kind == RestrictionKind.banned ? null : _date(j, 'suspended_until'),
+      suspendedUntil: kind == RestrictionKind.banned
+          ? null
+          : _date(j, j.raw.containsKey('until') ? 'until' : 'suspended_until'),
     );
   }
 

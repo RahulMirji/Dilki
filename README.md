@@ -9,8 +9,8 @@ A marketplace for one-to-one live voice and video calls with verified hosts, bui
 | Folder | What | State |
 |---|---|---|
 | [`apps/mobile`](apps/mobile) | Flutter app for Android and iOS | Built, on a mock API |
-| `apps/backend` | NestJS api and worker | Planned |
-| `packages/contracts` | The API contract and generated clients | Planned |
+| [`apps/backend`](apps/backend) | NestJS api and worker | OTP auth slice implemented |
+| [`packages/contracts`](packages/contracts) | The API contract and generated clients | Auth OpenAPI and Dart transport |
 | [`infra`](infra) | Local VM, PostgreSQL and Valkey stack, deploy scripts | Local VM and stack run |
 | `design` | The design set (SVG frames), a Git submodule | Pinned |
 | [`docs`](docs) | Product, architecture, engineering, planning, decisions | See [`docs/README.md`](docs/README.md) |

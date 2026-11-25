@@ -112,14 +112,10 @@ class OtpView extends StatelessWidget {
         loading: button == ButtonUi.loading,
         iconRight: button == ButtonUi.enabled ? LucideGlyph.arrowRight : null,
       ),
-      overlay: toast == null
-          ? null
-          : (actionTop) => Positioned(
-              left: 24,
-              right: 24,
-              top: actionTop - 24 - 48,
-              child: DilkiToast(message: toast!),
-            ),
+      afterAction: [
+        SizedBox(height: 44, child: _resend(l)),
+        if (toast != null) DilkiToast(message: toast!),
+      ],
       children: [
         if (offline) ...[
           const SizedBox(height: 4),
@@ -152,19 +148,10 @@ class OtpView extends StatelessWidget {
           )
         else
           const SizedBox(height: 56),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 19,
-          child: message == null
-              ? null
-              : OverflowBox(
-                  maxHeight: double.infinity,
-                  alignment: Alignment.topCenter,
-                  child: Center(child: InlineMessage(message: message!, shrinkWrap: true)),
-                ),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(height: 44, child: _resend(l)),
+        if (message != null) ...[
+          const SizedBox(height: 8),
+          Center(child: InlineMessage(message: message!, shrinkWrap: true)),
+        ],
       ],
     );
   }

@@ -283,8 +283,8 @@ class StepUpCodeView extends StatelessWidget {
   final VoidCallback onClose;
   final bool autofocus;
 
-  /// The empty band between the resend line and Confirm, so the sheet is 420 high as drawn.
-  static const _actionGap = 122.0;
+  /// Standard gap between code feedback and Confirm.
+  static const _actionGap = 16.0;
 
   @override
   Widget build(BuildContext context) {

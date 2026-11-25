@@ -1,0 +1,74 @@
+import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { randomUUID } from 'node:crypto';
+import { LogController } from 'fastify';
+import type { IncomingMessage } from 'node:http';
+import { AppModule } from './app.module.js';
+import { Environment, loadEnvironment } from './platform/config/environment.js';
+import { ApiError, ApiExceptionFilter } from './platform/http/api-exception.filter.js';
+
+export async function createApp(logging = true): Promise<NestFastifyApplication> {
+  const env = loadEnvironment();
+  const adapter = new FastifyAdapter({
+    bodyLimit: 100 * 1024,
+    requestTimeout: 15000,
+    connectionTimeout: 10000,
+    trustProxy: env.trustedProxies.length ? env.trustedProxies : false,
+    logger: logging ? { level: 'info' } : false,
+    logController: new LogController({ disableRequestLogging: true }),
+    genReqId: (request: IncomingMessage) => {
+      const id = request.headers['x-request-id'];
+      return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id) ? id : randomUUID();
+    },
+  });
+  adapter.getInstance().addHook('onRequest', async (request, reply) => {
+    reply
+      .header('X-Request-Id', request.id)
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff');
+  });
+  adapter.getInstance().addHook('onResponse', async (request, reply) => {
+    request.log.info(
+      {
+        request_id: request.id,
+        method: request.method,
+        route: request.routeOptions.url,
+        status: reply.statusCode,
+      },
+      'Request complete',
+    );
+  });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
+    logger: logging ? ['error', 'warn', 'log'] : false,
+  });
+  app.setGlobalPrefix('v1');
+  app.useGlobalFilters(new ApiExceptionFilter());
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      exceptionFactory: (errors) =>
+        new ApiError('VALIDATION_FAILED', 422, {
+          fields: errors.map((e) => ({ path: e.property, code: 'INVALID' })),
+        }),
+    }),
+  );
+  app.enableCors({
+    origin: ['https://admin.dilki.in'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Device-Id',
+      'X-App-Version',
+      'Accept-Language',
+      'X-App-Check',
+    ],
+  });
+  app.enableShutdownHooks();
+  await app.init();
+  await adapter.getInstance().ready();
+  return app;
+}

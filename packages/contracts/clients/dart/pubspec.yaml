@@ -1,0 +1,8 @@
+name: dilki_api
+description: Generated Dilki API transport for Flutter repositories.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.12.2
+dependencies:
+  dio: 5.11.1

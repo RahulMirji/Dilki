@@ -14,7 +14,6 @@ import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 31 Transaction History. Param `tab=purchases` opens the Purchases tab (48 View receipt).
 /// A row opens its sheet; a pending purchase's "Check status" opens 48 for its order.
@@ -102,7 +101,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       child: Scaffold(
         body: TransactionsView(
           state: ref.watch(transactionsControllerProvider(_initialTab)),
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('30'),
+          onBack: () => context.backOrScreen('30'),
           onExport: () => unawaited(_export()),
           onTab: (t) => unawaited(_ctrl.setTab(t)),
           onType: (k) => unawaited(_ctrl.setType(k)),

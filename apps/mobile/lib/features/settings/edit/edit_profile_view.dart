@@ -15,7 +15,6 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
@@ -76,7 +75,7 @@ class EditProfileForm {
 
 /// 40.1 Edit Profile (`s401()` in `_gen/screens_h.py`): the avatar with "Change photo", the
 /// nickname, the State picker, the locked date of birth and gender, the languages, and Save
-/// pinned at the bottom.
+/// directly after the form.
 class EditProfileView extends StatelessWidget {
   const EditProfileView({
     super.key,
@@ -113,8 +112,7 @@ class EditProfileView extends StatelessWidget {
   final ValueChanged<String>? onLanguage;
   final VoidCallback? onSave;
 
-  /// The form runs on behind the Save button to the bottom edge; scrolled to its end it stops
-  /// 16 px above the button (`page(bottom=top - 16)` of the frames).
+  /// Space between the profile fields and Save.
   static const double formGap = 16;
 
   @override
@@ -129,6 +127,7 @@ class EditProfileView extends StatelessWidget {
     final actions = form == null
         ? const SizedBox.shrink()
         : ActionArea(
+            inline: true,
             children: [
               DilkiButton(
                 label: l.editProfileSave,
@@ -158,16 +157,16 @@ class EditProfileView extends StatelessWidget {
           ),
         ),
       ),
-      EditProfileBody.form => ClipRect(
-        child: UnderActionArea(
-          gap: formGap,
-          actions: actions,
-          builder: (context, endPadding) => SingleChildScrollView(
-            controller: scrollController,
-            physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(24, 20, 24, endPadding),
-            child: _Form(form: form!, online: online, host: this),
-          ),
+      EditProfileBody.form => SingleChildScrollView(
+        controller: scrollController,
+        physics: const ClampingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(24, 16, 24, mq.viewInsets.bottom + mq.padding.bottom + 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Form(form: form!, online: online, host: this),
+            actions,
+          ],
         ),
       ),
     };

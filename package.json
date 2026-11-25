@@ -1,0 +1,10 @@
+{
+  "name": "dilki",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "backend:build": "pnpm --filter @dilki/backend build",
+    "backend:test": "pnpm --filter @dilki/backend test",
+    "backend:dev": "pnpm --filter @dilki/backend dev"
+  }
+}

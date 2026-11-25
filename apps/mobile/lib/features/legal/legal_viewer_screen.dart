@@ -11,12 +11,11 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 68 Legal Viewer. Route parameters: `type` (terms, privacy, community_guidelines), or the
 /// frame `reason` (Default, Privacy-Policy). Opened by the session with neither (new terms to
-/// accept) it is the blocking variant: no back, Accept & Continue records the acceptance and
-/// goes where the next session belongs.
+/// accept) it is the blocking variant. Accept & Continue records acceptance; Back offers
+/// sign-out without bypassing the account's required acceptance.
 class LegalViewerScreen extends ConsumerStatefulWidget {
   const LegalViewerScreen({super.key, this.params = const {}});
 
@@ -101,7 +100,7 @@ class _LegalViewerScreenState extends ConsumerState<LegalViewerScreen> {
                   LegalAcceptError.failed => l.genericError,
                   null => null,
                 },
-                onBack: () => context.pop(),
+                onBack: () => context.backToPrevious(),
                 onLanguage: _ctrl.selectLanguage,
                 onTextSize: _ctrl.setLarge,
                 onRetry: _ctrl.retry,

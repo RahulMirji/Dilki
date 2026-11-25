@@ -11,6 +11,8 @@ environment:
 
 # Versions are pinned exactly (architecture.md §5). Re-check each package before bumping it.
 dependencies:
+  dilki_api:
+    path: ../../packages/contracts/clients/dart
   flutter:
     sdk: flutter
   flutter_localizations:

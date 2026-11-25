@@ -111,25 +111,21 @@ class LanguagesView extends StatelessWidget {
             top: top,
             bottom: 0,
             child: DilkiSheet(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // The list runs to the bottom of the sheet behind Save and ends 24 px above it.
-                  SingleChildScrollView(
-                    physics: const ClampingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      24,
-                      0,
-                      24,
-                      24 + 56 + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [const SizedBox(height: 24), ..._content(l)],
-                    ),
-                  ),
-                  Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: [button])),
-                ],
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  24,
+                  24,
+                  24 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ..._content(l),
+                    ActionArea(inline: true, children: [button]),
+                  ],
+                ),
               ),
             ),
           ),

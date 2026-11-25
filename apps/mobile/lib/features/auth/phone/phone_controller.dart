@@ -99,10 +99,10 @@ class PhoneController extends Notifier<PhoneFormState> {
     try {
       final sent = await ref.read(authRepositoryProvider).sendOtp(e164);
       state = state.copyWith(sending: false);
-      return OtpArgs(e164: e164, display: display, resendAt: _now.add(sent.resendAfter));
+      return OtpArgs(e164: e164, display: display, resendAt: sent.resendDeadline(_now));
     } on ApiFailure catch (f) {
       switch (f.code) {
-        case 'AUTH_OTP_RATE_LIMITED' when f.retryAfter != null:
+        case 'AUTH_OTP_RATE_LIMITED' || 'RATE_LIMITED' when f.retryAfter != null:
           state = state.copyWith(sending: false, error: () => SendRateLimited(_now.add(f.retryAfter!)));
         case 'AUTH_PHONE_BLOCKED':
           state = state.copyWith(sending: false, error: () => const NumberBlocked());

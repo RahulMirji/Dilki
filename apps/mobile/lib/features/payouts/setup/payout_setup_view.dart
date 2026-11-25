@@ -85,9 +85,8 @@ class PayoutSetupView extends StatelessWidget {
       ),
       _ => null,
     };
-    // The content runs on behind the action to the bottom edge; its end scrolls 24 px above it
-    // (the 56 px button and the area's 16 px under it, above the home indicator).
-    final endRoom = action == null ? mq.padding.bottom : 56 + ActionArea.bottomGap + mq.padding.bottom;
+    // Keep the fields and their submit action in one keyboard-aware scroll view.
+    final endRoom = mq.viewInsets.bottom + mq.padding.bottom;
     return DilkiBackground(
       child: Stack(
         children: [
@@ -132,6 +131,7 @@ class PayoutSetupView extends StatelessWidget {
                       PayoutSetupBody.list => _list(context, l),
                       PayoutSetupBody.form => _form(l),
                     },
+                    if (action != null) ActionArea(inline: true, children: [action]),
                   ],
                 ),
               ),
@@ -146,7 +146,6 @@ class PayoutSetupView extends StatelessWidget {
               title: l.payoutSetupTitle,
             ),
           ),
-          if (action != null) Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: [action])),
         ],
       ),
     );

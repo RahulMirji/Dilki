@@ -1,5 +1,4 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
-
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -11,9 +10,12 @@ import 'package:flutter/widgets.dart';
 /// Nothing is painted behind the actions: they sit on the app background like every other
 /// component, and a screen keeps its scroll content above them.
 class ActionArea extends StatelessWidget {
-  const ActionArea({super.key, required this.children});
+  const ActionArea({super.key, required this.children, this.inline = false});
 
   final List<Widget> children;
+
+  /// Form actions follow their fields with a 16 px gap inside the same scroll view.
+  final bool inline;
 
   static const double gap = 12;
   static const double bottomGap = 16;
@@ -21,7 +23,9 @@ class ActionArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, MediaQuery.paddingOf(context).bottom + bottomGap),
+      padding: inline
+          ? const EdgeInsets.only(top: 16)
+          : EdgeInsets.fromLTRB(24, 0, 24, MediaQuery.paddingOf(context).bottom + bottomGap),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

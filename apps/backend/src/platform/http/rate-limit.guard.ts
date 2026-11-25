@@ -1,0 +1,44 @@
+import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import { Environment } from '../config/environment.js';
+import { ValkeyClient } from '../cache/valkey.client.js';
+import { OtpPolicy } from '../../modules/auth/index.js';
+import { ApiError } from './api-exception.filter.js';
+import type { AuthenticatedRequest } from './client-context.js';
+
+@Injectable()
+export class RateLimitGuard implements CanActivate {
+  protected readonly scope: 'ip' | 'user' = 'ip';
+  constructor(
+    @Inject(Environment) private readonly env: Environment,
+    @Inject(ValkeyClient) private readonly client: ValkeyClient,
+    @Inject(OtpPolicy) private readonly policy: OtpPolicy,
+  ) {}
+  async canActivate(context: ExecutionContext) {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const user = request.principal?.user;
+    if ((this.scope === 'user') !== Boolean(user)) return true;
+    if (!user && request.routeOptions.url === '/v1/health/live') return true;
+    const identity = user ? `user:${user.id}` : `ip:${this.policy.hashIp(request.ip)}`;
+    const limit = user
+      ? this.env.number('AUTH_REQUESTS_PER_USER_PER_MIN', 120)
+      : this.env.number('PUBLIC_REQUESTS_PER_IP_PER_MIN', 60);
+    let result: number[];
+    try {
+      await this.client.connect();
+      result = (await this.client.redis.eval(
+        `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return {n,redis.call('TTL',KEYS[1])}`,
+        1,
+        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:requests:${identity}`,
+      )) as number[];
+    } catch {
+      throw new ApiError('SERVICE_UNAVAILABLE', 503, null, 5);
+    }
+    if (result[0] > limit) throw new ApiError('RATE_LIMITED', 429, null, Math.max(1, result[1]));
+    return true;
+  }
+}
+
+@Injectable()
+export class UserRateLimitGuard extends RateLimitGuard {
+  protected override readonly scope = 'user' as const;
+}

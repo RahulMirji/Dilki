@@ -18,8 +18,22 @@ class DilkiBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: const CloudPainter(), child: child);
+    // A page inside the shared back frame uses that frame's full-screen canvas.
+    // Painting another cloud here would restart its geometry below the header.
+    if (context.dependOnInheritedWidgetOfExactType<_DilkiCanvas>() != null) {
+      return child ?? const SizedBox.shrink();
+    }
+    return _DilkiCanvas(
+      child: CustomPaint(painter: const CloudPainter(), child: child),
+    );
   }
+}
+
+class _DilkiCanvas extends InheritedWidget {
+  const _DilkiCanvas({required super.child});
+
+  @override
+  bool updateShouldNotify(_DilkiCanvas oldWidget) => false;
 }
 
 class CloudPainter extends CustomPainter {

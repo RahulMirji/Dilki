@@ -11,7 +11,6 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 41 Blocked Users. Unblock asks first (Unblock-Dialog), then shows a toast with the result.
 /// A list that failed for lack of a connection loads again when the device is back online.
@@ -94,7 +93,7 @@ class _BlockedScreenState extends ConsumerState<BlockedScreen> {
         body: BlockedView(
           state: ref.watch(blockedControllerProvider),
           toast: _toast,
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('40'),
+          onBack: () => context.backOrScreen('40'),
           onNearEnd: () => unawaited(ref.read(blockedControllerProvider.notifier).loadMore()),
           onUnblock: (user) => unawaited(_confirm(user)),
           onRetry: () => unawaited(_ctrl.load()),

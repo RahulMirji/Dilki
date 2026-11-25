@@ -130,6 +130,7 @@ class OtpController extends Notifier<OtpFormState> {
         'AUTH_OTP_INVALID' => const OtpWrong(),
         'AUTH_OTP_EXPIRED' => const OtpExpired(),
         'AUTH_OTP_LOCKED' when f.retryAfter != null => OtpLocked(_now.add(f.retryAfter!)),
+        'AUTH_OTP_RATE_LIMITED' || 'RATE_LIMITED' when f.retryAfter != null => OtpLocked(_now.add(f.retryAfter!)),
         _ => const OtpRequestFailed(),
       };
       state = state.copyWith(
@@ -154,11 +155,11 @@ class OtpController extends Notifier<OtpFormState> {
         resending: false,
         digits: '',
         problem: () => null,
-        resendAt: _now.add(sent.resendAfter),
+        resendAt: sent.resendDeadline(_now),
         sentAgain: state.sentAgain + 1,
       );
     } on ApiFailure catch (f) {
-      final problem = f.code == 'AUTH_OTP_RATE_LIMITED' && f.retryAfter != null
+      final problem = (f.code == 'AUTH_OTP_RATE_LIMITED' || f.code == 'RATE_LIMITED') && f.retryAfter != null
           ? OtpResendLimited(_now.add(f.retryAfter!))
           : const OtpRequestFailed();
       state = state.copyWith(resending: false, problem: () => problem);

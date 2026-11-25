@@ -1,6 +1,5 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
-
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/art_assets.g.dart';
 import 'package:dilki_mobile/shared/art/art_image.dart';
@@ -78,6 +77,25 @@ class PhoneView extends StatelessWidget {
         loading: button == ButtonUi.loading,
         iconRight: button == ButtonUi.enabled ? LucideGlyph.arrowRight : null,
       ),
+      afterAction: [
+        Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LucideIcon(LucideGlyph.lock, size: 20, color: AppColors.slate),
+              const SizedBox(width: 8),
+              Flexible(
+                child: BaselineBox(
+                  baseline: 15,
+                  style: AppText.notice,
+                  child: FText(l.phonePrivacy, style: AppText.notice),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
       legal: LegalLine(
         template: l.legalAgreement(LegalLine.termsToken, LegalLine.privacyToken),
         termsLabel: l.termsLink,
@@ -118,35 +136,7 @@ class PhoneView extends StatelessWidget {
             inputFormatters: inputFormatters,
           ),
         ),
-        const SizedBox(height: 8),
-        // The message slot keeps two lines of height, so nothing moves when a message appears.
-        SizedBox(
-          height: 38,
-          child: message == null
-              ? null
-              : Align(
-                  alignment: Alignment.topLeft,
-                  child: InlineMessage(message: message!),
-                ),
-        ),
-        const SizedBox(height: 4),
-        Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const LucideIcon(LucideGlyph.lock, size: 20, color: AppColors.slate),
-              const SizedBox(width: 8),
-              Flexible(
-                child: BaselineBox(
-                  baseline: 15,
-                  style: AppText.notice,
-                  child: FText(l.phonePrivacy, style: AppText.notice),
-                ),
-              ),
-            ],
-          ),
-        ),
+        if (message != null) ...[const SizedBox(height: 8), InlineMessage(message: message!)],
       ],
     );
   }
