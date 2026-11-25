@@ -11,7 +11,6 @@ import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 35 Withdrawal History. A row opens its detail sheet; back returns to 32 Host Wallet.
 class WithdrawalHistoryScreen extends ConsumerWidget {
@@ -43,7 +42,7 @@ class WithdrawalHistoryScreen extends ConsumerWidget {
         body: WithdrawalHistoryView(
           state: ref.watch(withdrawalHistoryControllerProvider),
           deviceOnline: isOnline(ref),
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('32'),
+          onBack: () => context.backOrScreen('32'),
           onRow: (w) => _open(context, w),
           onRetry: () => unawaited(ctrl.retry()),
           onRefresh: ctrl.refresh,

@@ -264,7 +264,6 @@ class BasicProfileView extends StatelessWidget {
             if (referralInvalid) InlineMessage(message: l.profileReferralInvalid) else const SizedBox(height: 19),
           ],
         ],
-        const SizedBox(height: tailSpace),
       ],
     );
   }

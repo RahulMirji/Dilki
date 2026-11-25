@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/auth/data/auth_models.dart';
 import 'package:dilki_mobile/features/auth/data/auth_remote.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The sign-in and session endpoints of `architecture.md` §7.3 used by UI Phase 1.
@@ -25,7 +26,16 @@ abstract interface class AuthRepository {
   Future<void> logout(String accessToken);
 }
 
-final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRemote(ref.watch(dioProvider)));
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => AuthRemote(
+    ref.watch(dioProvider),
+    device: () async => {
+      'id': await ref.read(secureStoreProvider).deviceId(),
+      'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'IOS' : 'ANDROID',
+      'app_version': ref.read(appVersionProvider),
+    },
+  ),
+);
 
 /// Log Out (56, 06.1, 03A Continue with Deletion): the device is signed out at once and the
 /// router guard opens 01; the server-side revoke is sent at the same time and nobody waits

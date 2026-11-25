@@ -14,7 +14,6 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 08 Video Verification: wires [VideoController] to [VideoView]. The language sheet first (when
 /// there is a choice), then the camera with the script; Submit goes on to 09A.
@@ -76,7 +75,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
   void _back() {
     // A sheet reopened from Ready closes back to its script; otherwise 08 closes.
     if (_ctrl.dismissLanguage()) return;
-    context.canPop() ? context.pop() : context.goScreen('07');
+    context.backOrScreen('07');
   }
 
   static ScriptLanguage? _languageOf(ScriptLanguages languages, String code) {

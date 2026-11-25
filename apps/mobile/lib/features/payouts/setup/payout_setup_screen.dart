@@ -88,7 +88,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
       return;
     }
     if (ref.read(payoutSetupControllerProvider).submitting) return;
-    context.canPop() ? context.pop() : context.goScreen('32');
+    context.backOrScreen('32');
   }
 
   void _continue() {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/routing/routes.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_controller.dart';
@@ -110,7 +111,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
           fieldError: s.showInvalid,
           offline: !online,
           button: button,
-          onBack: () => context.pop(),
+          onBack: () => context.backToPrevious(),
           onChanged: (v) => _ctrl.edit(NationalNumberFormatter.digitsOf(v)),
           onSend: _send,
           onTerms: () => context.push(AppRoutes.screen('68', reason: 'Default')),

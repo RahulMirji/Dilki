@@ -51,7 +51,8 @@ class ApiFailure extends AppFailure {
       final err = data['error'] as Map;
       final code = err['code'];
       final retry = err['retry_after'];
-      final attempts = err['attempts_left'];
+      final details = err['details'];
+      final attempts = details is Map ? details['attempts_left'] : err['attempts_left'];
       return ApiFailure(
         status: status,
         code: code is String && code.isNotEmpty ? code : 'HTTP_${status ?? 0}',

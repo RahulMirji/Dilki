@@ -13,6 +13,16 @@ Two rules shape the code:
   with the frame's SVG rendered by Chrome (`test/parity/README.md`). Colors and text styles exist
   only if the frames use them (`node tool/design/audit_tokens.mjs --check`).
 
+## Navigation and form actions
+
+The 25 Nov 2026 product update adds a top-left Back control across routed screens. Existing back controls and their unsaved-change or call-cleanup behavior are retained. Screens without one receive a shared header. Back also follows permitted previous routes reached with `go`. The first screen has no previous route. Leaving a mandatory account gate offers sign-out and returns to phone entry; the account's gate remains enforced on the next login.
+
+The welcome illustration and copy sit toward the top, with Get Started 16 px after the description. Back and language share one header. Headers and page content reuse one full-screen background canvas.
+
+Primary form actions follow their fields and validation with a 16 px gap in the same scroll view. This covers phone, OTP, onboarding, profile, language selection, payout setup, withdrawal, reporting, call feedback, host guidelines, deletion and step-up verification. Privacy and resend links follow the primary action. Legal retry and acceptance actions follow their content. Call controls, camera controls and list navigation keep their dedicated layouts.
+
+These requested changes supersede the original SVG frame positions for the affected controls. The SVG parity references still describe the older layout; the unit checks cover the new spacing, keyboard scrolling and back navigation.
+
 ## Requirements
 
 | Tool | Version | For |
@@ -29,7 +39,9 @@ with `git submodule update --init design` (UD-3 in the plan).
 
 ## Run on the Android emulator
 
-1. Start the mock API (dev only; it stands in for the backend until it is ready):
+For real OTP authentication, start the [backend](../backend/README.md). The following mock workflow supports the remaining UI slices. Both use port 8080.
+
+1. Start the mock API for UI development:
 
    ```sh
    HOST=127.0.0.1 node tool/mock_api/server.mjs

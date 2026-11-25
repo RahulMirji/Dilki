@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { PlatformModule } from './platform/platform.module.js';
+import { HealthController } from './platform/health/api/health.controller.js';
+import { GetLivenessUseCase } from './platform/health/application/get-liveness.use-case.js';
+import { GetReadinessUseCase } from './platform/health/application/get-readiness.use-case.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { ConfigController } from './modules/config/api/config.controller.js';
+import { GetPublicConfigUseCase } from './modules/config/application/get-public-config.use-case.js';
+import { DevicesController } from './modules/devices/api/devices.controller.js';
+import { UpsertDeviceUseCase } from './modules/devices/application/upsert-device.use-case.js';
+
+@Module({
+  imports: [PlatformModule, AuthModule],
+  controllers: [HealthController, ConfigController, DevicesController],
+  providers: [GetLivenessUseCase, GetReadinessUseCase, GetPublicConfigUseCase, UpsertDeviceUseCase],
+})
+export class AppModule {}

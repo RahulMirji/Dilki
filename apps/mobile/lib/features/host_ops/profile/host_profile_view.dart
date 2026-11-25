@@ -96,10 +96,9 @@ class HostProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final saveShown = save != HostSaveLook.hidden;
     // The content runs on behind the bar and Save to the bottom edge; its end scrolls clear of
     // them, to 24 px above the bar (or above Save).
-    final endRoom = _barTop(context) + 24 + (saveShown ? 16 + 56 : 0);
+    final endRoom = _barTop(context) + 24;
     final banner = switch (this.banner) {
       HostBannerLook.none => null,
       HostBannerLook.offline => PersistentBanner(message: l.storeOffline, variant: BannerVariant.offline),
@@ -134,13 +133,6 @@ class HostProfileView extends StatelessWidget {
             top: MediaQuery.paddingOf(context).top,
             child: DilkiTopBar(largeTitle: l.hostProfileTitle),
           ),
-          if (saveShown)
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: _barTop(context) + 16,
-              child: DilkiButton(label: l.hostProfileSave, loading: save == HostSaveLook.loading, onPressed: onSave),
-            ),
         ],
       ),
     );
@@ -215,6 +207,10 @@ class HostProfileView extends StatelessWidget {
           ],
         ),
       ),
+      if (save != HostSaveLook.hidden) ...[
+        const SizedBox(height: 16),
+        DilkiButton(label: l.hostProfileSave, loading: save == HostSaveLook.loading, onPressed: onSave),
+      ],
       const SizedBox(height: 24),
       SizedBox(
         height: 20,

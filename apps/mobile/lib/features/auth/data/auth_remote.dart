@@ -1,3 +1,4 @@
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
@@ -7,9 +8,10 @@ import 'package:dio/dio.dart';
 
 /// [AuthRepository] over the API client.
 class AuthRemote implements AuthRepository {
-  AuthRemote(this._dio);
+  AuthRemote(Dio dio, {this.device}) : _client = DilkiAuthClient(dio);
 
-  final Dio _dio;
+  final DilkiAuthClient _client;
+  final Future<Map<String, Object?>> Function()? device;
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
@@ -21,36 +23,26 @@ class AuthRemote implements AuthRepository {
 
   @override
   Future<SessionInfo> getSession() => _call(() async {
-    final res = await _dio.get<Object?>('/auth/session');
-    return SessionInfo.fromJson(Json.of(res.data));
+    final body = await _client.authGetSession();
+    final json = Json.of(body);
+    return SessionInfo.fromJson(json.objOrNull('session') ?? json);
   });
 
   @override
   Future<OtpSent> sendOtp(String e164) => _call(() async {
-    final res = await _dio.post<Object?>(
-      '/auth/otp/send',
-      data: {'phone': e164},
-      options: Options(extra: {'auth': false}),
-    );
-    return OtpSent.fromJson(res.data);
+    return OtpSent.fromJson(await _client.authSendOtp({'phone': e164}));
   });
 
   @override
   Future<OtpVerified> verifyOtp(String e164, String code) => _call(() async {
-    final res = await _dio.post<Object?>(
-      '/auth/otp/verify',
-      data: {'phone': e164, 'code': code},
-      options: Options(extra: {'auth': false}),
+    return OtpVerified.fromJson(
+      await _client.authVerifyOtp({'phone': e164, 'code': code, if (device != null) 'device': await device!()}),
     );
-    return OtpVerified.fromJson(res.data);
   });
 
   @override
   Future<void> logout(String accessToken) => _call(() async {
-    await _dio.post<Object?>(
-      '/auth/logout',
-      // `auth: false`: the header interceptor leaves this explicit token alone.
-      options: Options(headers: {'Authorization': 'Bearer $accessToken'}, extra: {'auth': false}),
-    );
+    // `auth: false`: the header interceptor leaves this explicit token alone.
+    await _client.authLogout(headers: {'Authorization': 'Bearer $accessToken'});
   });
 }

@@ -1,0 +1,8 @@
+packages:
+  - apps/backend
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  '@firebase/util': false
+  '@scarf/scarf': false
+  protobufjs: false

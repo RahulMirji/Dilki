@@ -12,7 +12,6 @@ import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
-import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -25,7 +24,7 @@ import 'package:flutter/widgets.dart';
 /// Under the top bar the 3 px reading progress, then the scrolling document: banners, the
 /// header (title, version line, language tabs, text size buttons) and the body. At the bottom
 /// "Open in browser", or in the blocking variant the "I have read and agree" box and Accept &
-/// Continue, straight on the app background (the document scrolls on behind them).
+/// Continue, follow the document in the same scroll view.
 class LegalView extends StatelessWidget {
   const LegalView({
     super.key,
@@ -96,39 +95,22 @@ class LegalView extends StatelessWidget {
               title: title,
             ),
             _ProgressLine(progress: progress),
-            // The document runs on behind the bottom actions to the screen's bottom edge.
             Expanded(
-              child: UnderActionArea(
-                gap: 0,
-                actions: _bottom(l),
-                builder: (context, endPadding) => Stack(
+              child: SingleChildScrollView(
+                controller: scrollController,
+                physics: const ClampingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Positioned.fill(
-                      child: LayoutBuilder(
-                        builder: (context, c) => SingleChildScrollView(
-                          controller: scrollController,
-                          physics: const ClampingScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const SizedBox(height: 9),
-                              ..._document(l),
-                              // One viewport of space after the document, so its end can be read
-                              // at the top of the screen (Scrolled shows the reader past the end);
-                              // it also takes the document's end out from under the actions.
-                              SizedBox(height: c.maxHeight),
-                            ],
-                          ),
-                        ),
-                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 9, 24, 0),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _document(l)),
                     ),
+                    const SizedBox(height: 16),
+                    _bottom(l),
                     if (toast != null)
-                      Positioned(
-                        left: 24,
-                        right: 24,
-                        // 12 px above the actions.
-                        bottom: endPadding + 12,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
                         child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
                       ),
                   ],
@@ -662,7 +644,7 @@ class _AcceptPanel extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: DilkiButton(label: l.legalAcceptContinue, onPressed: onAccept, loading: accepting),

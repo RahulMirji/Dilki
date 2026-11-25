@@ -6,7 +6,6 @@ import 'package:dilki_mobile/features/verification/method/method_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 07 Verification Method. Back returns to the host profile (06); Proceed opens 08.
 class MethodScreen extends ConsumerWidget {
@@ -37,7 +36,7 @@ class MethodScreen extends ConsumerWidget {
               ? TopNotice.error
               : null,
           canProceed: online && !loading && selected,
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('09A'),
+          onBack: () => context.backOrScreen('09A'),
           onSelect: ctrl.select,
           onProceed: () => context.pushScreen<void>('08'),
         ),

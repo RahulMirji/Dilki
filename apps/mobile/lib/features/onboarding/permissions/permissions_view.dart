@@ -43,6 +43,7 @@ class PermissionsView extends StatelessWidget {
     final mq = MediaQuery.of(context);
     final idle = sending == null;
     final actions = ActionArea(
+      inline: true,
       children: [
         DilkiButton(
           label: l.permissionsGrant,
@@ -96,12 +97,7 @@ class PermissionsView extends StatelessWidget {
                   // 24 px above them.
                   SingleChildScrollView(
                     physics: const ClampingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      24,
-                      0,
-                      24,
-                      24 + _actionsHeight + ActionArea.bottomGap + mq.padding.bottom,
-                    ),
+                    padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + mq.padding.bottom),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -128,10 +124,10 @@ class PermissionsView extends StatelessWidget {
                             description: description,
                           ),
                         ],
+                        actions,
                       ],
                     ),
                   ),
-                  Positioned(left: 0, right: 0, bottom: 0, child: actions),
                 ],
               ),
             ),

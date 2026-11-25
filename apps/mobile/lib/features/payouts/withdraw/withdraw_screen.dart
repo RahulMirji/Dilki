@@ -10,7 +10,6 @@ import 'package:dilki_mobile/features/payouts/withdraw/withdraw_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 34 Withdrawal Confirm; route 34.1 lands here too, since the step-up sheet needs an amount and
 /// opens from Confirm. KYC is checked by the controller on every entry, so no route shows the form
@@ -66,7 +65,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     await _ctrl.submit(token);
   }
 
-  void _back() => context.canPop() ? context.pop() : context.goScreen('32');
+  void _back() => context.backOrScreen('32');
 
   /// 51 opens above 34 (the way back stays 34, then 32); KYC is checked again on return.
   Future<void> _openKyc() async {

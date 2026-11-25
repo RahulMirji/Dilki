@@ -11,7 +11,6 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 51 KYC Status. Complete KYC and Re-upload details open 33 (`?from=51`); the status is read
 /// again when 33 comes back. Verified offers Cash Out (34).
@@ -76,7 +75,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           state: ref.watch(kycControllerProvider),
           deviceOnline: online,
           // 51 can be the only page (a link, or a stack replaced elsewhere): the wallet is the way back.
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('32'),
+          onBack: () => context.backOrScreen('32'),
           onAct: () => unawaited(_act()),
           onCashOut: () => unawaited(_open('34')),
           onSupport: support == null ? null : () => unawaited(openExternalLink(support)),

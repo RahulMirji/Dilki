@@ -10,7 +10,6 @@ import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// Opens a `tel:` or web link outside the app; replaced in tests.
 final safetyLinkLauncherProvider = Provider<Future<void> Function(String link)>((ref) => openExternalLink);
@@ -69,7 +68,7 @@ class _SafetyScreenState extends ConsumerState<SafetyScreen> {
         resizeToAvoidBottomInset: false,
         body: SafetyView(
           state: ref.watch(safetyControllerProvider),
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('40'),
+          onBack: () => context.backOrScreen('40'),
           onHowToReport: () => unawaited(context.pushScreen('39')),
           onBlockedUsers: () => unawaited(context.pushScreen('41')),
           onGuidelines: () => unawaited(context.pushScreen('68', params: const {'type': 'community_guidelines'})),

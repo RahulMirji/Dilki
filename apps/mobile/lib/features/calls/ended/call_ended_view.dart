@@ -78,13 +78,6 @@ class CallEndedView extends StatelessWidget {
             DilkiButton(label: l.endedSubmit, loading: submitting, onPressed: onSubmit),
             DilkiButton(label: l.endedSkip, kind: DilkiButtonKind.ghost, onPressed: submitting ? null : onSkip),
           ];
-    // The content runs under the actions to the bottom edge (`clip=(103, 844)`); its end scrolls
-    // to 16 px above the first action.
-    final actionsHeight =
-        actions.length * 56 +
-        (actions.length - 1) * ActionArea.gap +
-        ActionArea.bottomGap +
-        MediaQuery.paddingOf(context).bottom;
     return DilkiBackground(
       child: Stack(
         children: [
@@ -94,12 +87,22 @@ class CallEndedView extends StatelessWidget {
             child: ClipRect(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(24, 8, 24, 16 + actionsHeight),
-                child: host ? _HostSummary(summary: summary, photo: photo) : _userContent(context, rateable),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  8,
+                  24,
+                  24 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    host ? _HostSummary(summary: summary, photo: photo) : _userContent(context, rateable),
+                    ActionArea(inline: true, children: actions),
+                  ],
+                ),
               ),
             ),
           ),
-          Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: actions)),
           Positioned(
             left: 0,
             right: 0,

@@ -912,6 +912,7 @@ void main() {
       expect(find.text(en.profileSubtitle), findsOneWidget);
       expect(find.text(en.profileReferralToggle), findsNothing);
       when(api.options).thenAnswer((_) async => _options);
+      await tester.ensureVisible(find.text(en.profileCompleteSetup));
       await tester.tap(find.text(en.profileCompleteSetup));
       await tester.pump();
       await tester.pump();

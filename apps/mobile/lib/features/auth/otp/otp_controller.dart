@@ -154,7 +154,7 @@ class OtpController extends Notifier<OtpFormState> {
         resending: false,
         digits: '',
         problem: () => null,
-        resendAt: _now.add(sent.resendAfter),
+        resendAt: sent.resendDeadline(_now),
         sentAgain: state.sentAgain + 1,
       );
     } on ApiFailure catch (f) {

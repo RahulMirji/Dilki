@@ -85,7 +85,22 @@ class HostTutorialView extends StatelessWidget {
             controller: scrollController,
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.fromLTRB(24, 8, 24, endRoom),
-            child: _Content(state: r, onPlayVideo: onPlayVideo, onToggle: onToggle, onTerms: onTerms),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Content(state: r, onPlayVideo: onPlayVideo, onToggle: onToggle, onTerms: onTerms),
+                ActionArea(
+                  inline: true,
+                  children: [
+                    DilkiButton(
+                      label: l.tutorialProceed,
+                      onPressed: online && (ready?.canAccept ?? false) ? onAccept : null,
+                      loading: ready?.saving ?? false,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -103,20 +118,6 @@ class HostTutorialView extends StatelessWidget {
               DilkiTopBar(title: l.tutorialTitle),
               Expanded(child: body),
             ],
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ActionArea(
-              children: [
-                DilkiButton(
-                  label: l.tutorialProceed,
-                  onPressed: online && (ready?.canAccept ?? false) ? onAccept : null,
-                  loading: ready?.saving ?? false,
-                ),
-              ],
-            ),
           ),
           // The error / offline banner covers the top of the guidelines without moving them
           // (`s11a_body`: the clip starts 4 px under the banner, the content stays in place).

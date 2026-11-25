@@ -192,9 +192,8 @@ final legalControllerProvider = NotifierProvider.autoDispose.family<LegalControl
 );
 
 /// Share of the document that has been on screen (the 3 px line under the top bar). The
-/// reader keeps one viewport of space after the document, so the document itself is
-/// [ScrollMetrics.maxScrollExtent] long.
+/// scroll extent includes the document and its inline acceptance controls.
 double readingProgress(ScrollMetrics m) {
   if (m.maxScrollExtent <= 0) return 1;
-  return ((m.pixels + m.viewportDimension) / m.maxScrollExtent).clamp(0.0, 1.0);
+  return ((m.pixels + m.viewportDimension) / (m.maxScrollExtent + m.viewportDimension)).clamp(0.0, 1.0);
 }

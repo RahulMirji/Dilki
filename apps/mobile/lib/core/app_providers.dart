@@ -19,10 +19,14 @@ final appVersionProvider = Provider<String>((ref) => throw UnimplementedError('a
 
 final secureStoreProvider = Provider<SecureStore>((ref) => SecureStore());
 
+/// Override after App Check is initialized for the selected environment.
+final appCheckTokenProvider = Provider<Future<String?> Function()?>((ref) => null);
+
 final dioProvider = Provider<Dio>((ref) {
   return buildApiClient(
     env: ref.watch(appEnvironmentProvider),
     store: ref.watch(secureStoreProvider),
+    appCheckToken: ref.watch(appCheckTokenProvider),
     appVersion: ref.watch(appVersionProvider),
     languageCode: () => ref.read(localeControllerProvider).languageCode,
     // A rejected refresh token ends the session; the router guard then opens 01 (M-10).

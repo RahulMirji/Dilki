@@ -14,7 +14,6 @@ import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
-import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
@@ -72,10 +71,6 @@ class DeletionView extends StatelessWidget {
   final ValueChanged<bool>? onChecked;
   final VoidCallback? onDelete;
 
-  /// The form runs on behind the action area to the bottom edge; scrolled to its end it stops
-  /// 16 px above the first button (`page(bottom=top - 16)` of the frames).
-  static const double _actionGap = 16;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -84,6 +79,7 @@ class DeletionView extends StatelessWidget {
     final actions = form == null
         ? const SizedBox.shrink()
         : ActionArea(
+            inline: true,
             children: [
               DilkiButton(
                 label: l.deletionDelete,
@@ -115,16 +111,16 @@ class DeletionView extends StatelessWidget {
           ),
         ),
       ),
-      DeletionBody.form => ClipRect(
-        child: UnderActionArea(
-          gap: _actionGap,
-          actions: actions,
-          builder: (context, endPadding) => SingleChildScrollView(
-            controller: scrollController,
-            physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(24, 12, 24, endPadding),
-            child: _Form(form: form!, online: online, onChecked: onChecked),
-          ),
+      DeletionBody.form => SingleChildScrollView(
+        controller: scrollController,
+        physics: const ClampingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(24, 16, 24, mq.viewInsets.bottom + mq.padding.bottom + 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Form(form: form!, online: online, onChecked: onChecked),
+            actions,
+          ],
         ),
       ),
     };
@@ -408,7 +404,7 @@ class DeletionOtpSheet extends StatelessWidget {
                   ),
                   if (message != null) ...[const SizedBox(height: 12), InlineMessage(message: message)],
                   resendLine,
-                  const Spacer(),
+                  const SizedBox(height: 16),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: controller,
                     builder: (context, value, _) => DilkiButton(

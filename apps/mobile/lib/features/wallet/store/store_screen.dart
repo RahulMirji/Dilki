@@ -14,7 +14,6 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 30 Recharge Store. The Wallet tab root inside the app shell; with param `from` (any value,
 /// set by the screens that push it: 16, 22, 13.1, the diamond pill) it is a pushed page with a
@@ -76,7 +75,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         ShellLoaded(:final summary) => summary.diamondBalance,
         _ => null,
       },
-      onBack: () => context.canPop() ? context.pop() : context.goScreen('13'),
+      onBack: () => context.backOrScreen('13'),
       onHistory: () => context.pushScreen('31'),
       onBundle: (b) => unawaited(_buy(b)),
       onRetry: () => unawaited(_ctrl.load()),

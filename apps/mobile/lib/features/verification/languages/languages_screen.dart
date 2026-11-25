@@ -76,7 +76,7 @@ class _LanguagesScreenState extends ConsumerState<LanguagesScreen> {
           onSearch: ctrl.search,
           onToggle: ctrl.toggle,
           onRetry: ctrl.load,
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('06'),
+          onBack: () => context.backOrScreen('06'),
           onSave: _save,
         ),
       ),

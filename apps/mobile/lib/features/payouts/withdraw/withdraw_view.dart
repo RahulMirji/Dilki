@@ -65,10 +65,6 @@ class WithdrawView extends StatelessWidget {
 
   static const _contentTop = 103.0;
 
-  /// The Confirm button and the area's 16 px under it, above the home indicator: the content
-  /// runs on behind them to the bottom edge, and its end scrolls 24 px above the button.
-  static const _actionHeight = 56.0 + ActionArea.bottomGap;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -114,7 +110,6 @@ class WithdrawView extends StatelessWidget {
 
   Widget _form(BuildContext context, AppLocalizations l, String locale, WithdrawState s) {
     final ready = s is WithdrawReady ? s : null;
-    final showAction = !keyboardOpen;
     final canConfirm = ready != null && ready.canConfirm && deviceOnline;
     return DilkiBackground(
       child: Stack(
@@ -128,7 +123,7 @@ class WithdrawView extends StatelessWidget {
                   24,
                   12,
                   24,
-                  24 + MediaQuery.paddingOf(context).bottom + (showAction ? _actionHeight : 0),
+                  24 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,6 +155,16 @@ class WithdrawView extends StatelessWidget {
                         onMax: onMax,
                         onRetryQuote: onRetryQuote,
                       ),
+                    ActionArea(
+                      inline: true,
+                      children: [
+                        DilkiButton(
+                          label: l.withdrawConfirm,
+                          loading: ready?.submitting ?? false,
+                          onPressed: canConfirm ? onConfirm : null,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -174,21 +179,6 @@ class WithdrawView extends StatelessWidget {
               leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
             ),
           ),
-          if (showAction)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: ActionArea(
-                children: [
-                  DilkiButton(
-                    label: l.withdrawConfirm,
-                    loading: ready?.submitting ?? false,
-                    onPressed: canConfirm ? onConfirm : null,
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );

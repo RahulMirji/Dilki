@@ -130,7 +130,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           offline: !online,
           button: button,
           toast: _toastVisible ? l.otpCodeSent : null,
-          onBack: () => context.pop(),
+          onBack: () => context.backToPrevious(),
           onChangeNumber: () => context.pop(),
           onChanged: _ctrl.edit,
           onResend: () => unawaited(_ctrl.resend()),

@@ -1,7 +1,8 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
-
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -45,6 +46,16 @@ class DilkiTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final back = PageBackScope.maybeOf(context);
+    final leading =
+        this.leading ??
+        (back == null
+            ? null
+            : TopBarButton(
+                glyph: LucideGlyph.arrowLeft,
+                onTap: back.onBack,
+                semanticLabel: AppLocalizations.of(context).back,
+              ));
     return SizedBox(
       height: height,
       child: Stack(
@@ -71,7 +82,7 @@ class DilkiTopBar extends StatelessWidget {
             ),
           if (largeTitle != null)
             Positioned(
-              left: 24,
+              left: leading == null ? 24 : 76,
               right: trailing2 != null ? 108 : (trailing != null ? 60 : 24),
               top: 0,
               child: Semantics(
@@ -90,7 +101,7 @@ class DilkiTopBar extends StatelessWidget {
               ),
             ),
           if (center != null) Positioned(left: 0, right: 0, top: 26, child: Center(child: center)),
-          if (leading != null) Positioned(left: 12, top: 4, child: leading!),
+          if (leading != null) Positioned(left: 12, top: 4, child: leading),
           if (trailing2 != null) Positioned(right: 60, top: 4, child: trailing2!),
           if (trailing != null) Positioned(right: 12, top: 4, child: trailing!),
         ],
@@ -136,8 +147,9 @@ class TopBarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    final button = Semantics(
       button: true,
+      enabled: onTap != null,
       label: semanticLabel,
       onTap: onTap,
       excludeSemantics: true,
@@ -184,6 +196,7 @@ class TopBarButton extends StatelessWidget {
         ),
       ),
     );
+    return glyph == LucideGlyph.arrowLeft ? PageBackControl(child: button) : button;
   }
 }
 

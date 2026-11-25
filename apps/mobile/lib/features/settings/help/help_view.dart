@@ -80,7 +80,7 @@ class HelpView extends StatelessWidget {
                   24,
                   115 - _contentTop,
                   24,
-                  24 + (contact == null ? insets.bottom : buttonTop + 16),
+                  24 + insets.bottom + MediaQuery.viewInsetsOf(context).bottom,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,20 +101,18 @@ class HelpView extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     ..._content(l, body),
+                    if (contact != null)
+                      ActionArea(
+                        inline: true,
+                        children: [
+                          DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact),
+                        ],
+                      ),
                   ],
                 ),
               ),
             ),
           ),
-          if (contact != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: ActionArea(
-                children: [DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact)],
-              ),
-            ),
           if (toast != null)
             Positioned(
               left: 24,

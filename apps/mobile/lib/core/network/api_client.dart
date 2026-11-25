@@ -19,6 +19,7 @@ Dio buildApiClient({
   required String Function() languageCode,
   required void Function() onSessionExpired,
   HttpClientAdapter? adapter,
+  Future<String?> Function()? appCheckToken,
 }) {
   BaseOptions options() => BaseOptions(
     baseUrl: env.apiBaseUrl,
@@ -28,7 +29,13 @@ Dio buildApiClient({
     contentType: Headers.jsonContentType,
     responseType: ResponseType.json,
   );
-  final headers = _HeaderInterceptor(env: env, store: store, appVersion: appVersion, languageCode: languageCode);
+  final headers = _HeaderInterceptor(
+    env: env,
+    store: store,
+    appVersion: appVersion,
+    languageCode: languageCode,
+    appCheckToken: appCheckToken,
+  );
 
   // The refresh call and the retry go through a second client that has the headers but not
   // the refresh interceptor. A failure there can never wait in the queue behind the request
@@ -46,12 +53,19 @@ Dio buildApiClient({
 
 /// `X-Device-Id`, `X-App-Version`, `Accept-Language` and the bearer token.
 class _HeaderInterceptor extends Interceptor {
-  _HeaderInterceptor({required this.env, required this.store, required this.appVersion, required this.languageCode});
+  _HeaderInterceptor({
+    required this.env,
+    required this.store,
+    required this.appVersion,
+    required this.languageCode,
+    this.appCheckToken,
+  });
 
   final AppEnvironment env;
   final SecureStore store;
   final String appVersion;
   final String Function() languageCode;
+  final Future<String?> Function()? appCheckToken;
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
@@ -62,6 +76,14 @@ class _HeaderInterceptor extends Interceptor {
     options.headers['X-Device-Id'] = await store.deviceId();
     options.headers['X-App-Version'] = appVersion;
     options.headers['Accept-Language'] = languageCode();
+    if (appCheckToken != null && options.path.startsWith('/auth/')) {
+      try {
+        final token = await appCheckToken!();
+        if (token != null) options.headers['X-App-Check'] = token;
+      } on Object {
+        return handler.reject(DioException(requestOptions: options, error: const SecurityFailure()));
+      }
+    }
     if (options.extra['auth'] != false) {
       final tokens = await store.readTokens();
       if (tokens != null) {

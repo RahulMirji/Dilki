@@ -10,7 +10,6 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// Opens an external link; replaceable in tests.
 final aboutOpenLinkProvider = Provider<Future<void> Function(String link)>((ref) => openExternalLink);
@@ -73,7 +72,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
           buildNumber: ref.watch(appBuildProvider).value,
           canRate: store != null,
           toast: _toast,
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('40'),
+          onBack: () => context.backOrScreen('40'),
           onCheckUpdate: () => unawaited(_checkUpdate()),
           onUpdate: store == null ? null : () => unawaited(open(store)),
           onLegal: (doc) => unawaited(context.pushScreen('68', params: {'type': doc.type})),

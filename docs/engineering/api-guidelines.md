@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | v0.1, 24 Nov 2026. **Proposed.** Written from the documents, not from running code. The team has not reviewed it. Change anything here in a PR |
+| Status | v0.2, 25 Nov 2026. **Proposed.** The OTP authentication slice is implemented on `feature/otp-sms`. The remaining catalogue entries describe planned work |
 | Purpose | Two things. A list of every endpoint the backend serves or is expected to serve (section 2), and the rules that say how each one is built (sections 3 to 5). Phone login by OTP sent through 2Factor is written out in full (section 6) because it is the first slice |
 | Scope | The REST API (`/v1`), the admin API (`/admin/v1`), provider webhooks, one internal route and the WebSocket (`/ws`) of `apps/backend`. Not the Flutter app and not the admin panel |
 | Built from | [`architecture.md`](../architecture/architecture.md) §5, §6, §7, §9, §10, §11 and §14; [`backend-and-portability.md`](../architecture/backend-and-portability.md) §2 and §5; [`PRD.md`](../product/PRD.md) §5, §9, §14, §15 and §16; [`launch_phase.md`](../planning/launch_phase.md); [`tasks.md`](../planning/tasks.md) (the T-numbers); [`ui_implementation_phases.md`](../planning/ui_implementation_phases.md) Appendix B |
@@ -665,8 +665,9 @@ Every request passes the same steps in the same order. Cheap checks come before 
 1. **Edge.** TLS, WAF, a coarse limit on `/v1/auth/*`, and the `X-Edge-Secret` check (`architecture.md` §6).
 2. **Request id and access log.** A body size limit.
 3. **`AppCheckGuard`**, on routes marked sensitive (section 3.2).
-4. **`JwtAuthGuard`**, on by default. A route opts out with `@Public()`. It checks the ES256 signature against a known `kid`, plus `iss`, `aud` and `exp`. It checks that `X-Device-Id` equals the token's `device_id`, and that the session id (`sid`) is not on the revoked list (`revoked:sid:{sid}` in Valkey, kept for the lifetime of an access token). The revoked set has a marker key. When the marker is missing (Valkey was flushed or restarted), the guard rebuilds the set from `sessions.revoked_at` for the last `ACCESS_TOKEN_TTL_S` before it answers, and fails closed with 503 `SERVICE_UNAVAILABLE` while Valkey cannot be reached. The device check catches mistakes and casual token reuse. It is not a theft control, because the id is a plain header. Theft is handled by the short token life, App Check and refresh-reuse detection.
-5. **`AccountStatusGuard`.** It reads the live status from the status cache that `AccountStatusService` writes, not from the token claim, so a ban applies within seconds. Only ACTIVE passes unless the route says `@AllowStatus(...)`. A pending strike makes feed and dashboard routes answer `STRIKE_ACK_REQUIRED`.
+4. **`JwtAuthGuard`**, on by default. Public operations must be explicitly marked and present in `public-routes.ts`. The guard checks ES256, `kid`, issuer, audience, expiry and the device header. The current auth implementation then reads the live session and user from PostgreSQL on every authenticated request. A revoked or expired session is rejected immediately, including after a Valkey restart. A database failure returns 503. This first slice uses the database directly for authoritative revocation. A future cached guard must pass the same revocation and cache-loss tests before replacing this check.
+5. **`AccountStatusGuard`.** It checks the user record loaded with the session. Only ACTIVE passes unless the operation explicitly permits restricted accounts. The session and logout operations permit restricted accounts. Feed-specific strike gating is implemented with the feed slice.
+
 6. **`RolesGuard`** with `@Roles('USER')`, `@Roles('HOST')` or nothing for both.
 7. **`FeatureFlagGuard`** with `@Feature('<flag>')`.
 8. **`StepUpGuard`** with `@RequireStepUp('<purpose>')` (section 6.11). It accepts a token that was already used when the request carries the same `Idempotency-Key` that used it, so a retry reaches the idempotency replay below.
@@ -1050,45 +1051,24 @@ sequenceDiagram
     API-->>App: 200 tokens and session
 ```
 
-### 6.3 What is known about 2Factor
+### 6.3 The 2Factor provider contract
 
-The official 2Factor documentation could not be opened from here (the site answered HTTP 403). The table below comes from third-party sample code and SDK pages. Treat every row that is not "Seen" as unknown, and confirm before writing the adapter.
+The supplied [2Factor Postman collection](https://documenter.getpostman.com/view/301893/TWDamFGh#9cd1d2b1-deb6-4eb1-99bc-c1d77a48ec7e) documents the custom OTP operation used by this adapter.
 
-| Item | What the sources show | Status |
-|---|---|---|
-| Base URL | `https://2factor.in/API/V1/{api_key}/...`, called with HTTP GET. The API key is a path segment. A Rails write-up shows `https`. The PHP sample uses plain `http` | Seen. Confirm `https` with a test call |
-| Send our own code | `GET .../SMS/{phone}/{otp}`. The sample makes its own random 6-digit code and sends it | Seen |
-| Send our own code with a template | `GET .../SMS/{phone}/{otp}/{template_name}`. A third-party SDK describes an optional template name, and another product says to give the approved template name, not a numeric id. The sources show one slot for the code, so it is not known whether the template can also carry the app hash | UNCONFIRMED (the exact path and the number of variables) |
-| 2Factor makes the code | `GET .../SMS/{phone}/AUTOGEN`. A community post shows a template name after `AUTOGEN` | Seen. Not used |
-| Verify at 2Factor | `GET .../SMS/VERIFY/{session_id}/{otp}` | Seen. Not used |
-| Answer | JSON with `Status` and `Details`. The sample treats `Status` equal to `Success` as sent and prints `Details` otherwise. The verify path takes a session id, which suggests `Details` holds it for `AUTOGEN` | Seen. What `Details` holds for our own code is UNCONFIRMED: treat it as opaque text |
-| Phone format | 10-digit Indian mobile. Some samples add the country code | UNCONFIRMED whether `91` must be added |
-| Delivery reports | Whether 2Factor calls a URL of ours, or only offers a lookup | UNCONFIRMED |
-| DLT binding | Whether and how the DLT entity, header and template are bound in the 2Factor panel | UNCONFIRMED. DLT registration is not started (T-04) |
-| Balance lookup | A call to read the SMS balance, for a low-balance alert | UNCONFIRMED |
-| Price | A free trial of about 100 OTP SMS is reported on a third-party SDK page. The planning price is about 0.15 rupees an SMS | Not contracted |
+| Item | Contract |
+|---|---|
+| Request | `GET https://2factor.in/API/V1/{api_key}/SMS/{phone_number}/{otp_value}/{otp_template_name}` |
+| Code | Custom 4 to 6 digits. Dilki supplies 6 |
+| Template | Optional name. Omit the final segment to use the provider default |
+| Phone | The request variable uses an international-format example. Confirm behavior with the configured account |
+| Success | HTTP 200 with `Status: Success` and an opaque `Details` identifier |
+| Errors | HTTP 400 examples include an invalid API key, phone length and OTP length |
 
-Confirm in the 2Factor panel or with their support before coding the adapter:
+The collection also offers provider generation and verification. Dilki uses its own OTP policy and store for those responsibilities. Custom OTP delivery callbacks and app-hash template behavior need account-specific confirmation.
 
-1. The exact URL and method to send our own code with a template, and where the code goes in the template.
-2. Whether the template can take a second variable (the app hash).
-3. Whether the phone carries `91` or not.
-4. Whether the OTP route is a separate route with its own sender or price.
-5. Whether 2Factor posts delivery reports to a URL we give it, or we must poll, and the status values.
-6. The `Details` texts for each failure (bad number, bad key, no balance, template mismatch), so the adapter can tell them apart.
-7. API timeouts, latency and rate limits.
-8. IP allow-listing and API key rotation.
-9. How the DLT entity, header and template bind to the 2Factor template name.
-10. A balance lookup.
+The URL contains the API key, phone and OTP. Require HTTPS, disable redirects and redact the entire sensitive path from logs, traces and exceptions. Read `TWOFACTOR_API_KEY` from the environment.
 
-Protect the key. It travels in the URL path, so:
-
-1. HTTPS only. The adapter refuses to start with a base URL that is not `https`.
-2. The adapter wraps the HTTP client so that logs show the host and the path with the key replaced by `***`.
-3. An exception raised by the adapter never contains the URL, and error reporting is configured to drop it.
-4. The key is an environment secret (`TWOFACTOR_API_KEY`). Rotate it if it may have leaked.
-
-Sources, all third-party and read on 24 Nov 2026: [sample using 2Factor with its own random code](https://github.com/Ssagency/2factor.in-OTP-verification), [TypeScript SDK for 2Factor](https://github.com/fateenNisar/2factor), [a Rails write-up that shows the verify and AUTOGEN forms](https://medium.com/@rajeev.kushwaha1401/phone-verification-api-or-sms-otp-api-for-sending-one-time-passwords-otps-in-rails-cbd901115165), and [another product that makes and checks the code itself and uses 2factor.in only to send](https://hercules.app/docs/apps/users-auth/sms-provider-custom). Content from these pages was rephrased for compliance with licensing restrictions.
+The [OTP implementation plan](../planning/otp-auth-implementation.md) specifies the provider timeout policy, migration sequence and Flutter contract changes.
 
 ### 6.4 The provider port and the configuration
 
@@ -1102,7 +1082,7 @@ export interface OtpProvider {
     purpose: 'LOGIN' | 'STEP_UP';
   }): Promise<{ providerMessageId: string | null }>; // opaque text from the provider, may be null
 }
-export class OtpProviderUnavailable extends Error {} // timeout, network, 5xx: retry once
+export class OtpProviderUnavailable extends Error {} // timeout, network or 5xx: delivery is uncertain
 export class OtpProviderRejected extends Error {}    // the provider said no: do not retry
 ```
 
@@ -1235,7 +1215,7 @@ Steps:
 7. If the number is on the fraud deny-list: do steps 8 and 9 with a random HMAC, skip step 10, wait `OTP_DENYLIST_DELAY_MS`, write `auth_events` (`OTP_DENYLISTED`) and go to step 12. A later verify then answers `AUTH_OTP_INVALID` like any wrong code.
 8. Make the code: `crypto.randomInt(0, 1_000_000)` padded on the left to 6 digits (`OtpPolicy.newCode(phone)`).
 9. Store `otp:{phone_hash}` as `{ hmac, sent_at }` with a TTL of 300 s. `hmac = HMAC-SHA256(OTP_HMAC_KEY, phone_e164 + ":" + code)`. A new code replaces the old one. The wrong-code counter is left alone.
-10. Send through the provider. On `OtpProviderUnavailable` retry once (3 s timeout each). On failure delete the stored code and the cooldown key, keep the counters, and answer 503.
+10. Send through the provider with a 3 s timeout. A confirmed rejection conditionally deletes this challenge by its unique challenge ID. A timeout or ambiguous response preserves the code because delivery may already have occurred. Keep cooldown and spend counters on either failure and answer 503. The adapter makes one provider call per accepted send request.
 11. Write `auth_events` (`OTP_SENT`) and `sms_deliveries` (`SENT`). This is best effort. The SMS is already out, so a failed write must not discard the code.
 12. Answer 200.
 
@@ -1360,7 +1340,7 @@ Session: the app calls it on every launch after a refresh, and again after event
 }
 ```
 
-`onboarding_step` runs GENDER, ROLE, PROFILE, LIVE_PHOTO (if kept: UI plan decision UD-5), PERMISSIONS, HOST_VERIFICATION, DONE. `restriction` is `{ type, reason_category, reference_id, until }` for a ban or suspension. `deletion` is `{ scheduled_for, restores_left, summary }` while the account is DELETING. Maintenance and forced updates are in `GET /config`, not here.
+`onboarding_step` runs GENDER, ROLE, PROFILE, LIVE_PHOTO (if kept: UI plan decision UD-5), PERMISSIONS, HOST_VERIFICATION, DONE. `restriction` is `{ type, reason_category, reference_id, restricted_at, until }` for a ban or suspension. `deletion` is `{ scheduled_for, restores_left, summary }` while the account is DELETING. Maintenance and forced updates are in `GET /config`, not here.
 
 ### 6.11 Step-up: a second code before a risky action
 
@@ -1389,8 +1369,8 @@ DLT registration (entity, header, template) follows `architecture.md` §9.1.2. I
 
 | Failure | What the API does | Alert |
 |---|---|---|
-| Provider timeout or 5xx | One retry. Then 503 `AUTH_OTP_SEND_FAILED` with `retry_after` 30. The stored code and the cooldown key are deleted | Failure rate |
-| Provider rejects | No retry. 503 to the app. A bad number counts as a plain failure. A bad key, no balance or a template mismatch counts as a configuration failure (section 6.4) | Page after 3 configuration failures in 10 minutes |
+| Provider timeout or 5xx | 503 `AUTH_OTP_SEND_FAILED`. Preserve the code and cooldown until their expiry because delivery is uncertain. `retry_after` reflects the cooldown | Failure rate |
+| Provider rejects | 503 to the app. Delete only the rejected challenge using its ID. Preserve cooldown and spend counters | Failure rate |
 | Provider says success and no SMS arrives | The user resends after the cooldown. The delivery report, or a poll, marks the message FAILED | Delivery rate under its threshold |
 | Valkey down | Send and verify answer 503 `SERVICE_UNAVAILABLE`, and `JwtAuthGuard` fails closed. The limits are never skipped | Page |
 | A send cap is reached | 503 `AUTH_OTP_SEND_FAILED` with `retry_after` set to the seconds until the cap window resets. Someone can use up a cap to stop new logins, so the hourly cap limits the damage to one hour, and the page goes out at once. Raising a cap is a config change | Page |

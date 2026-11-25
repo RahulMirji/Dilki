@@ -169,6 +169,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.8.0"
+  dilki_api:
+    dependency: "direct main"
+    description:
+      path: "../../packages/contracts/clients/dart"
+      relative: true
+    source: path
+    version: "0.1.0"
   dio:
     dependency: "direct main"
     description:

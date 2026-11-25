@@ -11,7 +11,6 @@ import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// 60 Notification Preferences, pushed from 40. Every change is saved at once; a failed save
 /// puts the switch back and shows the toast. The OS permission is checked on open and whenever
@@ -85,7 +84,7 @@ class _NotificationPrefsScreenState extends ConsumerState<NotificationPrefsScree
           osNotificationsOff: _osOff,
           online: isOnline(ref),
           toast: _toast,
-          onBack: () => context.canPop() ? context.pop() : context.goScreen('40'),
+          onBack: () => context.backOrScreen('40'),
           onOpenSettings: () =>
               unawaited(ref.read(devicePermissionsProvider).openSettings().then((_) => _checkPermission())),
           onToggle: (key, on) => unawaited(_ctrl.setCategory(key, on).then(_result)),
