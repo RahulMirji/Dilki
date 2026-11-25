@@ -85,4 +85,23 @@ class DilkiAuthClient {
     );
     return response.data;
   }
+
+  Future<Object?> legalGetDocument(String type, {Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/legal/${Uri.encodeComponent(type)}',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': false}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> legalAcceptDocuments(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/legal/accept',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
 }

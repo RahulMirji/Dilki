@@ -80,6 +80,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 const messages: Record<string, [string, string]> = {
+  LEGAL_NOT_FOUND: ['This document is not available.', 'यह दस्तावेज़ उपलब्ध नहीं है।'],
+  LEGAL_VERSION_MISMATCH: [
+    'The terms changed. Please read the latest version.',
+    'शर्तें बदल गई हैं। कृपया नया संस्करण पढ़ें।',
+  ],
   AUTH_OTP_INVALID: ['That code is not correct. Try again.', 'कोड सही नहीं है। फिर से कोशिश करें।'],
   AUTH_OTP_EXPIRED: ['Request a new code.', 'नया कोड मँगाएँ।'],
   AUTH_OTP_LOCKED: [

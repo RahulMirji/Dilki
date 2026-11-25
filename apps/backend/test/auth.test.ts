@@ -476,7 +476,7 @@ test('generated schemas validate every implemented operation and error responses
       (n, route) => n + ['get', 'post'].filter((method) => method in route!).length,
       0,
     ),
-    9,
+    11,
   );
 });
 

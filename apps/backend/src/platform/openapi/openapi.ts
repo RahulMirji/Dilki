@@ -40,7 +40,8 @@ export function openapi(app: NestFastifyApplication) {
           ].map(([name, format]) => ({
             name: name!,
             in: 'header' as const,
-            required: name !== 'Accept-Language',
+            required:
+              name !== 'Accept-Language' && !(path.startsWith('/v1/legal/') && method === 'get'),
             schema: { type: 'string' as const, ...(format ? { format } : {}) },
           })),
         ];
@@ -53,10 +54,25 @@ export function openapi(app: NestFastifyApplication) {
             description: 'Required when App Check enforcement is enabled.',
           });
         }
-        for (const status of ['400', '401', '403', '404', '410', '413', '415', '422', '429', '500', '503']) {
+        for (const status of [
+          '400',
+          '401',
+          '403',
+          '404',
+          '409',
+          '410',
+          '413',
+          '415',
+          '422',
+          '429',
+          '500',
+          '503',
+        ]) {
           operation.responses[status] = {
             description: 'Error code and safe localized message',
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } },
+            },
           };
         }
       }

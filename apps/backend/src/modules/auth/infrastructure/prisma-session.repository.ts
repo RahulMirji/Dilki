@@ -16,6 +16,7 @@ import type {
 import { OtpPolicy } from '../domain/otp-policy.js';
 import { SessionRepository } from '../application/ports.js';
 import { refreshSecret, tokenHash } from './token-signer.js';
+import { withCurrentLegalConsent } from '../../legal/infrastructure/current-consent.js';
 
 interface RefreshRecord {
   id: string;
@@ -66,7 +67,12 @@ export class PrismaSessionRepository extends SessionRepository {
       >`INSERT INTO sessions(id,user_id,device_id,expires_at) VALUES (${id}::uuid,${user.id}::uuid,${device.id}::uuid,${expires}) RETURNING *`;
       const refreshToken = await this.insertToken(tx, session);
       await this.event(tx, 'LOGIN_SUCCESS', user, ctx);
-      return { user, session, refreshToken, isNewUser: inserted.length === 1 };
+      return {
+        user: await withCurrentLegalConsent(tx, user),
+        session,
+        refreshToken,
+        isNewUser: inserted.length === 1,
+      };
     });
   }
 
@@ -129,7 +135,12 @@ export class PrismaSessionRepository extends SessionRepository {
         }
         const refreshToken = await this.insertToken(tx, session, token.id);
         await tx.$executeRaw`UPDATE sessions SET last_used_at=${now} WHERE id=${session.id}::uuid`;
-        return { user, session, refreshToken, isNewUser: false };
+        return {
+          user: await withCurrentLegalConsent(tx, user),
+          session,
+          refreshToken,
+          isNewUser: false,
+        };
       })
       .catch(async (error: unknown) => {
         if (error instanceof ApiError && error.code === 'AUTH_DEVICE_MISMATCH') {
@@ -152,7 +163,7 @@ export class PrismaSessionRepository extends SessionRepository {
       UserRecord[]
     >`SELECT * FROM users WHERE id=${userId}::uuid`;
     if (!user) throw new ApiError('AUTH_UNAUTHENTICATED', 401);
-    return { session, user };
+    return { session, user: await withCurrentLegalConsent(this.db, user) };
   }
 
   async logout(session: SessionRecord, user: UserRecord, ctx: ClientContext) {

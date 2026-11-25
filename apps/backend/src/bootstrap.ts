@@ -65,7 +65,9 @@ export async function createApp(logging = true): Promise<NestFastifyApplication>
       'X-App-Version',
       'Accept-Language',
       'X-App-Check',
+      'If-None-Match',
     ],
+    exposedHeaders: ['ETag'],
   });
   app.enableShutdownHooks();
   await app.init();

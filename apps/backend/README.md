@@ -1,6 +1,6 @@
 # Dilki backend
 
-The authentication slice runs on NestJS/Fastify, PostgreSQL and Valkey. It implements OTP send/verify, token refresh, logout, session retrieval, device registration, startup config and health endpoints. Other feature files reserve the later API slices described in the [catalogue](../../docs/engineering/api-guidelines.md).
+The authentication and legal-consent slices run on NestJS/Fastify, PostgreSQL and Valkey. They implement OTP send/verify, token refresh, logout, session retrieval, device registration, versioned legal documents and consent, startup config and health endpoints. Other feature files reserve the later API slices described in the [catalogue](../../docs/engineering/api-guidelines.md).
 
 ## Local setup
 
@@ -39,8 +39,10 @@ Staging and production must set `TRUSTED_PROXY_CIDRS` to the actual ingress prox
 | POST | `/v1/auth/logout` |
 | GET | `/v1/auth/session` |
 | POST | `/v1/devices` |
+| GET | `/v1/legal/{type}` |
+| POST | `/v1/legal/accept` |
 
-App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. The next feature slices implement the gated legal and profile endpoints.
+App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile and later onboarding endpoints remain future slices.
 
 Authenticated requests read live session and account state from PostgreSQL. This makes logout and family revocation independent of a cache entry. Both rotation and revocation serialize on the session row. `POST /auth/logout` accepts `{ "refresh_token": "…" }` and the matching device header, including after access-token expiry. It revokes the entire family and clears push registrations. Unknown or already revoked refresh tokens return 204. Empty-body logout remains compatible with a valid bearer token.
 
@@ -64,6 +66,28 @@ pnpm --filter @dilki/backend retention
 
 Apply migration `202611250004_auth_hardening` before starting the updated API/worker. It adds expiry/parent indexes and unique non-null push/VoIP ownership. Ambiguous legacy push destinations are cleared so the app can register them again; user, session and refresh history remain intact. Application rollback can leave these additive indexes and audit revocations in place. Do not roll back by deleting token-family history. Phone-hash rotation preserves account identity through the unique normalized phone; outstanding OTPs and phone-budget hashes reset, so rotate during a controlled window.
 
+## Legal documents and consent
+
+Apply migration `202611250005_legal_consent` before starting this version of the API. It adds documents, translations and consent evidence without modifying existing user/session/refresh rows. The API role can read documents and append consent; it cannot publish or rewrite either. Startup checks these privileges. Published versions and existing translations are immutable, including through ordinary owner updates. Publication requires an English translation, and a database trigger serializes it against acceptance validation.
+
+`GET /v1/legal/{type}?lang=en` accepts `terms`, `privacy` and `community_guidelines`. Languages are `en`, `hi`, `kn`, `ta` and `te`; without `lang`, the first `Accept-Language` entry determines the language when supported, with English as the default. The latest published, effective version is selected before choosing its translation. Missing translations fall back to English from that same version, and `locale` reports the actual language. Drafts and future publication/effective dates stay hidden. Success includes `type`, string `version`, `locale`, `title`, `effective_date`, `published_at` and structured `blocks` (heading, paragraph or list). It sends an ETag, supports `If-None-Match`/304, and permits public caching for 60 seconds. Errors remain uncached.
+
+`POST /v1/legal/accept` takes `{ "type": "terms", "version": "3.2" }` with the signed-in device's bearer token and app headers. It returns `200 { "session": ... }`, matching the existing Flutter screen. Only the currently published, effective version can be accepted; stale versions return 409 `LEGAL_VERSION_MISMATCH`. Duplicate/parallel requests preserve the first acceptance time, device and hashed IP and append only one audit event. The transaction rechecks account and session state. A privacy or community acknowledgment cannot satisfy required terms consent.
+
+Terms consent is evaluated during session retrieval, refresh and login. New terms therefore reopen the gate for returning users without deleting prior evidence. With no published terms, the gate remains closed. After current terms are accepted, the returned session keeps the onboarding step at `GENDER`; the app opens screen 04. Gender and subsequent onboarding APIs are not part of this slice. The API guide now records this single-document, string-version contract in place of its earlier batch/204 proposal.
+
+Migrations intentionally publish no legal content. For the authorized local test, use the explicit owner-only command below. It accepts only local/test settings, requires a loopback migration URL, marks every sample visibly, refuses to replace existing non-sample publications, and is idempotent.
+
+```sh
+pnpm backend:build
+pnpm --filter @dilki/backend migrate
+pnpm --filter @dilki/backend legal:seed:local
+```
+
+Production requires approved text. Its owner deployment process must insert a draft document, add translations, then set `published_at` after approval. Admin publishing endpoints remain reserved for a later slice. Create a new version to change published text. Preserve consent evidence until a retention policy is defined; the auth/SMS retention command does not delete it.
+
+For application rollback, retain the additive tables and evidence. Stop publishing new versions while mixed server versions are running, since the pre-legal API does not evaluate current publication state. Restore the previous API only as a rollback of this feature; it cannot serve the legal screen. Do not drop consent data to roll back code.
+
 ## Verification
 
 ```sh
@@ -72,7 +96,7 @@ make check
 make mobile-check
 ```
 
-Backend tests create a disposable database using the configured migration role and remove it afterwards. They use a unique Valkey prefix and fake SMS. Tests include migration repetition, constraints, role permissions, concurrent OTP consumption, refresh races, replay, budgets, timeout handling and actual response-schema validation. The test run regenerates the OpenAPI contract and Dart transport, so CI can compare them with the committed files.
+Backend tests create disposable databases using the configured migration role and remove them afterwards. They use unique Valkey prefixes and fake SMS. Tests include migration repetition, constraints, role permissions, concurrent OTP consumption, refresh races, replay, budgets, timeout handling, persistent consent, publication races, localization, ETags and actual response-schema validation. The test run regenerates the OpenAPI contract and Dart transport, so CI can compare them with the committed files.
 
 The generated Dart package provides HTTP transport. The existing Flutter repository maps those responses into the app's models and preserves compatibility for screens still using the mock API.
 

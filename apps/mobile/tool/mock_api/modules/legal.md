@@ -3,7 +3,7 @@
 > Development only. The document texts in `legal.mjs` are sample text; the real ones come from
 > the CMS behind the backend (`ConfigModule`, `legal_documents`, `architecture.md` §7.3).
 
-Draft contract for `GET /legal/{type}` and `POST /legal/accept`. Base path `/v1`, JSON, error
+The backend implements this single-document contract for `GET /legal/{type}` and `POST /legal/accept`. Base path `/v1`, JSON, error
 envelope `{"error":{"code","message"}}` as in `../README.md`.
 
 ## Endpoints
@@ -35,6 +35,8 @@ Document (every field required; a missing one is a contract error and 68 shows i
 - `blocks` is a non-empty list. Block types: `heading` (`text`), `paragraph` (`text`), `list`
   (`items`, a non-empty list of strings, shown as bullets). An unknown block type is a contract
   error: legal text is never shown with a part left out.
+
+The real backend also returns `locale` (actual document language) and `published_at`. It can fall back to English within the latest version when a translation is missing; Flutter displays that actual language. It uses strict 422 validation, app/device headers on acceptance, ETags/304 for reads, immutable published versions, and persistent first-acceptance evidence. Only current terms consent clears the mandatory gate. This mock retains its stateless scenario behavior for UI fixtures.
 
 The app keeps the last successful body per type and language on the device and shows it when the
 request fails for lack of network (68 Offline-Cached). The web page of each document ("Open in

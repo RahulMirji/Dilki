@@ -22,6 +22,7 @@ model User {
   created_at              DateTime @default(now()) @db.Timestamptz(3)
   devices                 Device[]
   sessions                Session[]
+  legal_acceptances       LegalAcceptance[]
   @@map("users")
 }
 
@@ -105,4 +106,41 @@ model SmsDelivery {
   error               String?
   @@index([sent_at])
   @@map("sms_deliveries")
+}
+
+model LegalDocument {
+  id             String @id @db.Uuid
+  type           String
+  version        String @db.VarChar(64)
+  effective_date DateTime @db.Date
+  published_at   DateTime? @db.Timestamptz(3)
+  created_at     DateTime @default(now()) @db.Timestamptz(3)
+  translations   LegalDocumentTranslation[]
+  acceptances    LegalAcceptance[]
+  @@unique([type, version])
+  @@unique([type, published_at])
+  @@map("legal_documents")
+}
+
+model LegalDocumentTranslation {
+  document_id String @db.Uuid
+  locale      String
+  title       String @db.VarChar(200)
+  body        Json
+  document    LegalDocument @relation(fields: [document_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([document_id, locale])
+  @@map("legal_document_translations")
+}
+
+model LegalAcceptance {
+  user_id     String @db.Uuid
+  document_id String @db.Uuid
+  device_id   String @db.Uuid
+  ip_hash     String @db.Char(64)
+  accepted_at DateTime @default(now()) @db.Timestamptz(3)
+  user        User @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  document    LegalDocument @relation(fields: [document_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([user_id, document_id])
+  @@index([document_id])
+  @@map("legal_acceptances")
 }

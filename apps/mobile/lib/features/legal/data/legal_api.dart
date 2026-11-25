@@ -1,3 +1,4 @@
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 
@@ -12,9 +13,9 @@ typedef LegalFetch = ({LegalDocument document, Object? body});
 
 /// The legal endpoints of `architecture.md` §7.3. Every method throws an [AppFailure].
 class LegalApi {
-  LegalApi(this._dio);
+  LegalApi(Dio dio) : _client = DilkiAuthClient(dio);
 
-  final Dio _dio;
+  final DilkiAuthClient _client;
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
@@ -27,19 +28,15 @@ class LegalApi {
   /// `GET /legal/{type}?lang=`: the document in [language] (the language tab of 68, which can
   /// differ from the app language the client sends as `Accept-Language`). Public, no token.
   Future<LegalFetch> document(String type, String language) => _call(() async {
-    final res = await _dio.get<Object?>(
-      '/legal/${Uri.encodeComponent(type)}',
-      queryParameters: {'lang': language},
-      options: Options(extra: {'auth': false}),
-    );
-    return (document: LegalDocument.fromJson(res.data), body: res.data);
+    final body = await _client.legalGetDocument(type, query: {'lang': language});
+    return (document: LegalDocument.fromJson(body), body: body);
   });
 
   /// `POST /legal/accept`: records that the signed-in user accepted [version] of [type] and
   /// returns the next session.
   Future<SessionInfo> accept(String type, String version) => _call(() async {
-    final res = await _dio.post<Object?>('/legal/accept', data: {'type': type, 'version': version});
-    return SessionInfo.fromJson(Json.of(res.data).obj('session'));
+    final body = await _client.legalAcceptDocuments({'type': type, 'version': version});
+    return SessionInfo.fromJson(Json.of(body).obj('session'));
   });
 }
 

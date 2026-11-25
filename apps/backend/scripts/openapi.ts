@@ -16,11 +16,24 @@ export function writeContract(document: ReturnType<typeof openapi>) {
       const request = Boolean(operation.requestBody);
       const empty = Object.keys(operation.responses).includes('204');
       const publicRoute = !operation.security?.length;
-      methods.push(`  Future<${empty ? 'void' : 'Object?'}> ${operation.operationId}(${request ? 'Map<String, Object?> body, ' : ''}{Map<String, String> headers = const {}}) async {
+      const pathParameters = [...path.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map(
+        (match) => match[1],
+      );
+      const hasQuery = operation.parameters?.some(
+        (parameter) => !('$ref' in parameter) && parameter.in === 'query',
+      );
+      const route = path
+        .replace(/^\/v1/, '')
+        .replace(/\{([^}]+)\}/g, (_, name: string) => '${Uri.encodeComponent(' + name + ')}');
+      const args = [
+        ...pathParameters.map((name) => `String ${name}`),
+        ...(request ? ['Map<String, Object?> body'] : []),
+      ];
+      methods.push(`  Future<${empty ? 'void' : 'Object?'}> ${operation.operationId}(${args.length ? args.join(', ') + ', ' : ''}{Map<String, String> headers = const {}${hasQuery ? ', Map<String, Object?> query = const {}' : ''}}) async {
     ${empty ? '' : 'final response = '}await _dio.request<Object?>(
-      '${path.replace(/^\/v1/, '')}',
+      '${route}',
       ${request ? 'data: body,' : ''}
-      options: Options(method: '${method.toUpperCase()}', headers: headers, extra: {'auth': ${publicRoute ? 'false' : "!headers.containsKey('Authorization')"}}),
+${hasQuery ? '      queryParameters: query,\n' : ''}      options: Options(method: '${method.toUpperCase()}', headers: headers, extra: {'auth': ${publicRoute ? 'false' : "!headers.containsKey('Authorization')"}}),
     );
     ${empty ? '' : 'return response.data;'}
   }`);

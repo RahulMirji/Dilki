@@ -17,6 +17,7 @@ class LegalDocument {
     required this.version,
     required this.effectiveDate,
     required this.blocks,
+    this.locale,
   });
 
   factory LegalDocument.fromJson(Object? body) {
@@ -29,6 +30,7 @@ class LegalDocument {
       version: j.str('version'),
       effectiveDate: _date(j.str('effective_date')),
       blocks: [for (final (i, b) in blocks.indexed) LegalBlock.fromJson(Json.of(b, '"blocks[$i]"'))],
+      locale: j.raw['locale'] == null ? null : j.str('locale'),
     );
   }
 
@@ -41,6 +43,7 @@ class LegalDocument {
   /// The calendar day the version took effect (`YYYY-MM-DD`, no time zone).
   final DateTime effectiveDate;
   final List<LegalBlock> blocks;
+  final String? locale;
 
   static final _dateFormat = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 
