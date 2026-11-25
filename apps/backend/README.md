@@ -1,6 +1,6 @@
 # Dilki backend
 
-The authentication and legal-consent slices run on NestJS/Fastify, PostgreSQL and Valkey. They implement OTP send/verify, token refresh, logout, session retrieval, device registration, versioned legal documents and consent, startup config and health endpoints. Other feature files reserve the later API slices described in the [catalogue](../../docs/engineering/api-guidelines.md).
+The authentication, legal-consent and gender-selection slices run on NestJS/Fastify, PostgreSQL and Valkey. They implement OTP send/verify, token refresh, logout, session retrieval, device registration, versioned legal documents and consent, permanent gender selection, the initial account read, startup config and health endpoints. Other feature files reserve the later API slices described in the [catalogue](../../docs/engineering/api-guidelines.md).
 
 ## Local setup
 
@@ -41,6 +41,8 @@ Staging and production must set `TRUSTED_PROXY_CIDRS` to the actual ingress prox
 | POST | `/v1/devices` |
 | GET | `/v1/legal/{type}` |
 | POST | `/v1/legal/accept` |
+| POST | `/v1/users/gender` |
+| GET | `/v1/users/me` |
 
 App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile and later onboarding endpoints remain future slices.
 
@@ -74,7 +76,7 @@ Apply migration `202611250005_legal_consent` before starting this version of the
 
 `POST /v1/legal/accept` takes `{ "type": "terms", "version": "3.2" }` with the signed-in device's bearer token and app headers. It returns `200 { "session": ... }`, matching the existing Flutter screen. Only the currently published, effective version can be accepted; stale versions return 409 `LEGAL_VERSION_MISMATCH`. Duplicate/parallel requests preserve the first acceptance time, device and hashed IP and append only one audit event. The transaction rechecks account and session state. A privacy or community acknowledgment cannot satisfy required terms consent.
 
-Terms consent is evaluated during session retrieval, refresh and login. New terms therefore reopen the gate for returning users without deleting prior evidence. With no published terms, the gate remains closed. After current terms are accepted, the returned session keeps the onboarding step at `GENDER`; the app opens screen 04. Gender and subsequent onboarding APIs are not part of this slice. The API guide now records this single-document, string-version contract in place of its earlier batch/204 proposal.
+Terms consent is evaluated during session retrieval, refresh and login. New terms therefore reopen the gate for returning users without deleting prior evidence. With no published terms, the gate remains closed. After current terms are accepted, the returned session keeps the onboarding step at `GENDER`; the app opens screen 04. Gender selection follows that gate; later onboarding APIs remain separate slices. The API guide records this single-document, string-version contract in place of its earlier batch/204 proposal.
 
 Migrations intentionally publish no legal content. For the authorized local test, use the explicit owner-only command below. It accepts only local/test settings, requires a loopback migration URL, marks every sample visibly, refuses to replace existing non-sample publications, and is idempotent.
 
@@ -88,6 +90,18 @@ Production requires approved text. Its owner deployment process must insert a dr
 
 For application rollback, retain the additive tables and evidence. Stop publishing new versions while mixed server versions are running, since the pre-legal API does not evaluate current publication state. Restore the previous API only as a rollback of this feature; it cannot serve the legal screen. Do not drop consent data to roll back code.
 
+## Gender selection and initial account read
+
+Apply migration `202611250006_user_gender` before starting the API; startup checks that its column exists. It adds nullable `users.gender` with a `MALE`/`FEMALE` check and a trigger preventing the runtime role from changing or clearing a confirmed value. Existing account values and onboarding steps are preserved; no gender is inferred. Application rollback can keep the column and trigger in place. Do not drop confirmed values to roll back code. Privileged owner access is reserved for a future separately approved, audited support/admin workflow; this feature exposes no override endpoint.
+
+`POST /v1/users/gender` takes exactly `{ "gender": "FEMALE" }` or `{ "gender": "MALE" }` with bearer and device/app headers. The first confirmation requires a live session, an ACTIVE account, current terms consent and onboarding step `GENDER` with role `USER`. The transaction shares the legal-publication lock, then locks the account and session, so publication or account/session changes cannot bypass these checks. It saves gender and next step together and appends one `GENDER_SET` audit event. An audit failure rolls back the entire write.
+
+Success returns `200 { "session": ... }`. Female advances to `ROLE` (screen 05); Male advances to `PROFILE` (screen 06), retaining role `USER`. This follows PRD screen 04 and the existing UI. Gender selection grants no host privileges. Repeating the same gender returns the current session without resetting later progress or appending another audit event. A different value returns 409 `USER_GENDER_LOCKED`. Missing current terms on a first confirmation returns 403 `LEGAL_ACCEPTANCE_REQUIRED`; an inconsistent legacy state (advanced onboarding with unset gender) returns 409 `USER_ONBOARDING_STATE_INVALID` for explicit reconciliation.
+
+`GET /v1/users/me` currently returns the account fields needed for gender re-entry: `id`, `gender` (explicitly null before confirmation), `phone_masked`, nullable `nickname` and `avatar_url`, `role`, `status`, `onboarding_step`, and `created_at`. Identity comes only from the authenticated session. The full phone, hashes and tokens are never returned. Full profile fields such as birth date, languages and state will be added with the profile slice; this response does not invent those values.
+
+Flutter uses the generated transport for both operations, locks the confirmed selection immediately, reloads the stored gender after a cross-device conflict, and resumes through the current session. A new legal gate during confirmation reloads the session and opens terms. The role-selection and basic-profile screens exist, but their save/options APIs remain future work; reaching those screens completes this slice.
+
 ## Verification
 
 ```sh
@@ -96,7 +110,7 @@ make check
 make mobile-check
 ```
 
-Backend tests create disposable databases using the configured migration role and remove them afterwards. They use unique Valkey prefixes and fake SMS. Tests include migration repetition, constraints, role permissions, concurrent OTP consumption, refresh races, replay, budgets, timeout handling, persistent consent, publication races, localization, ETags and actual response-schema validation. The test run regenerates the OpenAPI contract and Dart transport, so CI can compare them with the committed files.
+Backend tests create disposable databases using the configured migration role and remove them afterwards. They use unique Valkey prefixes and fake SMS. Tests include migration repetition and preservation, constraints, role permissions, concurrent OTP consumption, refresh races, replay, budgets, timeout handling, persistent consent, publication races, localization, ETags, gender immutability/concurrency and actual response-schema validation. The test run regenerates the OpenAPI contract and Dart transport, so CI can compare them with the committed files.
 
 The generated Dart package provides HTTP transport. The existing Flutter repository maps those responses into the app's models and preserves compatibility for screens still using the mock API.
 

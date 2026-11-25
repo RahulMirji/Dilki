@@ -7,6 +7,7 @@ import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
 import 'package:dilki_mobile/features/onboarding/gender/gender_controller.dart';
@@ -185,6 +186,7 @@ void main() {
         ],
       );
       expect(session.onboardingStep, OnboardingStep.role);
+      expect(server.last!.extra['auth'], isTrue);
       await expectLater(GenderApi(_dio(_Server(200, {}))).save(Gender.male), throwsA(isA<ContractFailure>()));
     });
     test('GET /users/me: the saved gender, null before it is saved, a contract error otherwise', () async {
@@ -250,6 +252,7 @@ void main() {
       pending.complete(_session(OnboardingStep.role));
       expect((await saving)?.onboardingStep, OnboardingStep.role);
       expect(state(c).busy, isFalse);
+      expect(state(c).locked, isTrue, reason: 'a successful confirmation cannot be submitted again');
       verifyNever(api.savedGender);
     });
     test('a failed save keeps the choice and shows the error until the next pick', () async {
@@ -277,6 +280,82 @@ void main() {
       expect(await ctrl(c).save(), isNull);
       expect((await ctrl(c).resume())?.onboardingStep, OnboardingStep.role);
       verifyNever(() => api.save(any()));
+    });
+
+    test('a confirmation on another device reloads the stored gender and locks both cards', () async {
+      final api = _FakeGenderApi();
+      when(() => api.save(Gender.male)).thenThrow(const ApiFailure(status: 409, code: 'USER_GENDER_LOCKED'));
+      when(api.savedGender).thenAnswer((_) async => Gender.female);
+      final auth = _FakeAuthApi();
+      when(auth.getSession).thenAnswer((_) async => _session(OnboardingStep.role));
+      final c = _container(session: _session(OnboardingStep.gender), gender: api, auth: auth);
+      ctrl(c).select(Gender.male);
+      expect(await ctrl(c).save(), isNull);
+      expect([state(c).selected, state(c).locked, state(c).failed], [Gender.female, true, false]);
+      ctrl(c).select(Gender.male);
+      expect(state(c).selected, Gender.female);
+      expect(screenForSession((await ctrl(c).resume())!), '05');
+      verify(() => api.save(Gender.male)).called(1);
+      verifyNever(() => api.save(Gender.female));
+    });
+
+    test('a gender conflict with an offline read stays locked without guessing a value', () async {
+      final api = _FakeGenderApi();
+      when(() => api.save(Gender.male)).thenThrow(const ApiFailure(status: 409, code: 'USER_GENDER_LOCKED'));
+      when(api.savedGender).thenThrow(const NetworkFailure());
+      final c = _container(session: _session(OnboardingStep.gender), gender: api);
+      ctrl(c).select(Gender.male);
+      expect(await ctrl(c).save(), isNull);
+      expect([state(c).selected, state(c).locked, state(c).failed], [null, true, true]);
+      ctrl(c).select(Gender.female);
+      expect(state(c).selected, isNull);
+    });
+
+    test('new legal terms redirect through the server session without confirming gender', () async {
+      final api = _FakeGenderApi();
+      when(() => api.save(Gender.female)).thenThrow(const ApiFailure(status: 403, code: 'LEGAL_ACCEPTANCE_REQUIRED'));
+      final auth = _FakeAuthApi();
+      when(auth.getSession).thenAnswer(
+        (_) async => const SessionInfo(
+          status: AccountStatus.active,
+          role: UserRole.user,
+          onboardingStep: OnboardingStep.gender,
+          legalAcceptanceRequired: true,
+          strikePending: false,
+        ),
+      );
+      final c = _container(session: _session(OnboardingStep.gender), gender: api, auth: auth);
+      ctrl(c).select(Gender.female);
+      final session = await ctrl(c).save();
+      expect(screenForSession(session!), '68');
+      expect(state(c).locked, isFalse);
+      verifyNever(api.savedGender);
+    });
+
+    test('male confirmation opens profile and female confirmation opens role selection', () async {
+      for (final entry in [(Gender.male, OnboardingStep.profile, '06'), (Gender.female, OnboardingStep.role, '05')]) {
+        final api = _FakeGenderApi();
+        when(() => api.save(entry.$1)).thenAnswer((_) async => _session(entry.$2));
+        final c = _container(session: _session(OnboardingStep.gender), gender: api);
+        ctrl(c).select(entry.$1);
+        expect(screenForSession((await ctrl(c).save())!), entry.$3);
+      }
+    });
+
+    test('disposing the screen during save never reloads a conflict into a dead provider', () async {
+      final api = _FakeGenderApi();
+      final pending = Completer<SessionInfo>();
+      when(() => api.save(Gender.male)).thenAnswer((_) => pending.future);
+      final c = ProviderContainer(overrides: [genderApiProvider.overrideWithValue(api)]);
+      c.read(sessionProvider.notifier).set(_session(OnboardingStep.gender));
+      final subscription = c.listen(genderControllerProvider, (_, _) {});
+      final controller = c.read(genderControllerProvider.notifier)..select(Gender.male);
+      final saving = controller.save();
+      subscription.close();
+      c.dispose();
+      pending.completeError(const ApiFailure(status: 409, code: 'USER_GENDER_LOCKED'));
+      expect(await saving, isNull);
+      verifyNever(api.savedGender);
     });
     test('the saved gender failing to load shows the error; Continue still goes on', () async {
       final api = _FakeGenderApi();

@@ -61,8 +61,29 @@ class GenderController extends Notifier<GenderState> {
     state = GenderState(selected: gender, busy: true);
     try {
       final session = await ref.read(genderApiProvider).save(gender);
-      if (ref.mounted) state = GenderState(selected: gender);
+      if (ref.mounted) state = GenderState(selected: gender, locked: true);
       return session;
+    } on ApiFailure catch (failure) {
+      if (!ref.mounted) return null;
+      if (failure.code == 'USER_GENDER_LOCKED') {
+        // Another device may have confirmed first. Show the stored value before continuing.
+        if (!ref.mounted) return null;
+        state = const GenderState(locked: true, busy: true);
+        await _loadSaved();
+        if (ref.mounted && !state.locked) state = const GenderState(locked: true, failed: true);
+      } else if (failure.code == 'LEGAL_ACCEPTANCE_REQUIRED') {
+        // Refresh the session so the existing router opens the required legal gate.
+        try {
+          final session = await ref.read(authRepositoryProvider).getSession();
+          if (ref.mounted) state = GenderState(selected: gender);
+          return session;
+        } on AppFailure {
+          if (ref.mounted) state = GenderState(selected: gender, failed: true);
+        }
+      } else {
+        if (ref.mounted) state = GenderState(selected: gender, failed: true);
+      }
+      return null;
     } on AppFailure {
       if (ref.mounted) state = GenderState(selected: gender, failed: true);
       return null;

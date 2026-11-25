@@ -5,13 +5,14 @@ import { GetLivenessUseCase } from './platform/health/application/get-liveness.u
 import { GetReadinessUseCase } from './platform/health/application/get-readiness.use-case.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { LegalModule } from './modules/legal/legal.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 import { ConfigController } from './modules/config/api/config.controller.js';
 import { GetPublicConfigUseCase } from './modules/config/application/get-public-config.use-case.js';
 import { DevicesController } from './modules/devices/api/devices.controller.js';
 import { UpsertDeviceUseCase } from './modules/devices/application/upsert-device.use-case.js';
 
 @Module({
-  imports: [PlatformModule, AuthModule, LegalModule],
+  imports: [PlatformModule, AuthModule, LegalModule, UsersModule],
   controllers: [HealthController, ConfigController, DevicesController],
   providers: [GetLivenessUseCase, GetReadinessUseCase, GetPublicConfigUseCase, UpsertDeviceUseCase],
 })

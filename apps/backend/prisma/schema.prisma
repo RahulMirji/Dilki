@@ -12,6 +12,7 @@ model User {
   phone_hash              String   @unique @db.Char(64)
   status                  String   @default("ACTIVE")
   role                    String   @default("USER")
+  gender                  String?
   onboarding_step         String   @default("GENDER")
   nickname                String?
   avatar_url              String?

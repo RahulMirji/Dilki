@@ -80,6 +80,18 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 const messages: Record<string, [string, string]> = {
+  USER_GENDER_LOCKED: [
+    'Your confirmed gender cannot be changed.',
+    'पुष्टि किया गया लिंग बदला नहीं जा सकता।',
+  ],
+  LEGAL_ACCEPTANCE_REQUIRED: [
+    'Please accept the current terms first.',
+    'पहले मौजूदा शर्तें स्वीकार करें।',
+  ],
+  USER_ONBOARDING_STATE_INVALID: [
+    'Your account setup needs to be checked. Please contact support.',
+    'आपके खाते की जानकारी जाँचनी होगी। कृपया सहायता से संपर्क करें।',
+  ],
   LEGAL_NOT_FOUND: ['This document is not available.', 'यह दस्तावेज़ उपलब्ध नहीं है।'],
   LEGAL_VERSION_MISMATCH: [
     'The terms changed. Please read the latest version.',

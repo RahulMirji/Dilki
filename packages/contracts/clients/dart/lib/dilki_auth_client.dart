@@ -104,4 +104,22 @@ class DilkiAuthClient {
     );
     return response.data;
   }
+
+  Future<Object?> usersSetGender(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/users/gender',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> usersGetMe({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/users/me',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
 }
