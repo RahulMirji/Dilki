@@ -7,7 +7,6 @@ polls until the moderation scan has a verdict. Two callers in UI Phase 1:
 | Screen | `purpose` | App client |
 |---|---|---|
 | 06 Basic Profile (avatar) | `AVATAR` | `lib/shared/data/uploads_api.dart` (`Uploader.upload`) |
-| 06A Live Photo | `LIVE_PHOTO` | the same client |
 | 39 Report Sheet (evidence screenshot) | `REPORT_EVIDENCE` | the same client |
 | 51 KYC Status (re-upload after an unclear document) | `KYC_DOCUMENT` | the same client, then `POST /v1/host/kyc/documents` (payouts.md) |
 
@@ -18,7 +17,7 @@ signed URL does not: it is a storage URL, so the app sends no API token or API h
 
 | # | Method and path | Request | Success |
 |---|---|---|---|
-| 1 | `POST /v1/uploads/sign` | `{"purpose":"AVATAR"\|"LIVE_PHOTO"\|"REPORT_EVIDENCE"\|"KYC_DOCUMENT","content_type":"image/jpeg","size":<bytes>}` | `200 {"upload_id":"upl_<16 hex>","url":"http://<host>/mock-storage/uploads/<id>?expires=<unix>&signature=<hex>","method":"PUT","headers":{"Content-Type":"image/jpeg"},"expires_in":600}` |
+| 1 | `POST /v1/uploads/sign` | `{"purpose":"AVATAR"\|"REPORT_EVIDENCE"\|"KYC_DOCUMENT","content_type":"image/jpeg","size":<bytes>}` | `200 {"upload_id":"upl_<16 hex>","url":"http://<host>/mock-storage/uploads/<id>?expires=<unix>&signature=<hex>","method":"PUT","headers":{"Content-Type":"image/jpeg"},"expires_in":600}` |
 | 2 | `PUT <url>` = `PUT /mock-storage/uploads/:id` | the raw bytes, with the `headers` from 1. Up to 10 MB. The route is `raw: true`, the module reads the stream itself | `204`, no body |
 | 3 | `POST /v1/uploads/:id/complete` | none | `200 {"upload_id","status":"PROCESSING"}` (the scan starts) |
 | 4 | `GET /v1/uploads/:id` | none | `200 {"upload_id","status":"PROCESSING"\|"READY"\|"REJECTED","url"?,"reject_reason"?}`: `PROCESSING` for 1.2 s after 3, then `READY` with `url`, or `REJECTED` with `reject_reason` |
@@ -35,7 +34,7 @@ Envelope `{"error":{"code","message"}}` as everywhere.
 
 | HTTP | `error.code` | When |
 |---|---|---|
-| 400 | `UPLOAD_PURPOSE_INVALID` | `purpose` is not `AVATAR`, `LIVE_PHOTO`, `REPORT_EVIDENCE` or `KYC_DOCUMENT` |
+| 400 | `UPLOAD_PURPOSE_INVALID` | `purpose` is not `AVATAR`, `REPORT_EVIDENCE` or `KYC_DOCUMENT` |
 | 400 | `UPLOAD_TYPE_UNSUPPORTED` | `content_type` is not `image/jpeg` |
 | 400 | `BAD_REQUEST` | `size` is not a positive integer |
 | 413 | `UPLOAD_TOO_LARGE` | `size` over 10 MB |
@@ -52,13 +51,13 @@ Envelope `{"error":{"code","message"}}` as everywhere.
 
 It applies to 1 to 4 (the stored-file GET is not affected).
 
-| Value | Result | 06 Basic Profile shows | 06A Live Photo shows |
-|---|---|---|---|
-| `ok` | Signs, stores, `PROCESSING` for 1.2 s, then `READY` | Avatar-Uploading (ring over the cropped photo), then the photo with "Change photo" (Ready-Top) | Uploading, then 12 |
-| `rejected` | Like `ok`, but the scan ends `REJECTED`, `reject_reason` `MODERATION` | Avatar-Rejected: default avatar and "This photo can't be used. Try another one." | Upload-Failed |
-| `slow` | Every call waits 3 s first | Avatar-Uploading for about 12 s (four calls) | Uploading for longer |
-| `drop` | Every call closes the connection | The photo is dropped and the Error banner shows ("We couldn't connect right now…") | Upload-Failed |
-| `server_error` | Every call answers 500 `SERVER_ERROR` | Same as `drop` | Upload-Failed |
+| Value | Result | 06 Basic Profile shows |
+|---|---|---|
+| `ok` | Signs, stores, `PROCESSING` for 1.2 s, then `READY` | Avatar-Uploading (ring over the cropped photo), then the photo with "Change photo" (Ready-Top) |
+| `rejected` | Like `ok`, but the scan ends `REJECTED`, `reject_reason` `MODERATION` | Avatar-Rejected: default avatar and "This photo can't be used. Try another one." |
+| `slow` | Every call waits 3 s first | Avatar-Uploading for about 12 s (four calls) |
+| `drop` | Every call closes the connection | The photo is dropped and the Error banner shows ("We couldn't connect right now…") |
+| `server_error` | Every call answers 500 `SERVER_ERROR` | Same as `drop` |
 
 ## How the app uses it
 

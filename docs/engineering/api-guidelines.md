@@ -1347,7 +1347,7 @@ Session: the app calls it on every launch after a refresh, and again after event
 }
 ```
 
-`onboarding_step` runs GENDER, ROLE, PROFILE, LIVE_PHOTO (if kept: UI plan decision UD-5), PERMISSIONS, HOST_VERIFICATION, DONE. `restriction` is `{ type, reason_category, reference_id, restricted_at, until }` for a ban or suspension. `deletion` is `{ scheduled_for, restores_left, summary }` while the account is DELETING. Maintenance and forced updates are in `GET /config`, not here.
+`onboarding_step` runs GENDER, ROLE, PROFILE, PERMISSIONS, HOST_VERIFICATION, DONE (`06A` / `LIVE_PHOTO` removed). `restriction` is `{ type, reason_category, reference_id, restricted_at, until }` for a ban or suspension. `deletion` is `{ scheduled_for, restores_left, summary }` while the account is DELETING. Maintenance and forced updates are in `GET /config`, not here.
 
 ### 6.11 Step-up: a second code before a risky action
 
@@ -1558,6 +1558,8 @@ An endpoint is finished when all of these are true:
 | UI-B13 | Unread count for the Messages badge | `unread_total` in `GET /chats` and in `message.new` |
 | UI-B14 | Store price text | Bundles return product ids only. The price text comes from the store |
 
-### Profile/avatar implementation reconciliation (26 Nov 2026)
+### Profile/avatar & permissions-to-home reconciliation (26 Nov 2026)
 
 The implemented profile slice uses `date_of_birth`, `avatar_upload_id` and 200 `{ session }` underage routing to match the app. Upload signing uses `size_bytes` plus `sha256`, purpose AVATAR, 201 tickets with five-minute expiry, 202 completion and the documented owner status route. Avatar limits supersede the older architecture table: 5,000,000 input bytes, 100,000 output bytes, up to 512 square pixels, JPEG/PNG/static WebP only. Twenty reviewed preset IDs exist; profile options expose only the ten matching the confirmed account gender, or none before confirmation. Uploaded and preset delivery URLs are permanent CDN paths; signed URLs authorize uploads only. PostgreSQL asset rows provide durable leased jobs in the existing worker. See the backend README for production scanner/storage setup and operational limits. Other upload purposes remain reserved.
+
+The `06A` (`LIVE_PHOTO`) step is removed; adult `USER` accounts advance from `PROFILE` to `PERMISSIONS` (screen `12`), and `POST /v1/users/permissions` saves per-device `camera`, `microphone`, and `notifications` flags and advances `PERMISSIONS` to `DONE`. Post-onboarding bootstrap routes `GET /v1/shell/summary`, `GET /v1/home`, `GET /v1/hosts`, `GET /v1/hosts/presence`, and `GET /v1/wallet/offer` are implemented with empty discovery/offer lists until host verification and wallet ledgers land.

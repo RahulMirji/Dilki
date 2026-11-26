@@ -27,7 +27,7 @@ import 'package:go_router/go_router.dart';
 ///
 /// The host variant follows the session: `SessionInfo.role` HOST (set by 05's answer, or by
 /// `GET /auth/session` when onboarding resumes here) shows the Host-* frames. The next screen is
-/// whatever session `POST /users/profile` returns (06A, 07 for hosts, 06.1 under 18).
+/// whatever session `POST /users/profile` returns (12 for users, 07 for hosts, 06.1 under 18).
 class BasicProfileScreen extends ConsumerStatefulWidget {
   const BasicProfileScreen({super.key, this.params = const {}});
 
@@ -51,6 +51,8 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   _Picker? _openPicker;
   bool _photoBusy = false;
   int _presetRun = 0;
+  bool _restoringAvatar = true;
+  bool _defaultAvatarSeeded = false;
   bool _retryingOptions = false;
   Uint8List? _previewBytes;
   ImageProvider? _preview;
@@ -67,7 +69,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_ctrl.restoreAvatar());
+      if (mounted) unawaited(_initAvatar());
     });
     _nicknameFocus.addListener(() {
       if (!_nicknameFocus.hasFocus) unawaited(_ctrl.checkNickname());
@@ -108,6 +110,33 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
 
   void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
 
+  Future<void> _initAvatar() async {
+    await _ctrl.restoreAvatar();
+    if (!mounted) return;
+    _restoringAvatar = false;
+    await _ensureDefaultPreset(_options?.avatar?.gender);
+  }
+
+  Future<void> _ensureDefaultPreset(String? gender) async {
+    if (_restoringAvatar || _defaultAvatarSeeded || gender == null || _photoBusy) return;
+    if (ref.read(basicProfileControllerProvider).avatar is! NoAvatar) {
+      _defaultAvatarSeeded = true;
+      return;
+    }
+    final preset = AvatarPalette.presets.where((p) => p.gender == gender).firstOrNull;
+    if (preset == null) return;
+    _defaultAvatarSeeded = true;
+    final run = ++_presetRun;
+    try {
+      final asset = await rootBundle.load(preset.assetPath);
+      if (!mounted || run != _presetRun) return;
+      if (ref.read(basicProfileControllerProvider).avatar is! NoAvatar) return;
+      _ctrl.seedDefaultPreset(asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes), preset.id);
+    } on Object {
+      // Keep the form usable even when a bare test bundle omits avatar assets.
+    }
+  }
+
   /// The pencil opens personal-photo actions. Character choices stay in the inline picker.
   Future<void> _photo(AvatarRules rules) async {
     if (_photoBusy) return;
@@ -116,8 +145,12 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
     _presetRun++;
     try {
       final currentAvatar = ref.read(basicProfileControllerProvider).avatar;
-      final hasAvatar = currentAvatar is AvatarReady || currentAvatar is AvatarTaken || currentAvatar is AvatarPreset;
-      final action = await showAvatarChoiceSheet(context, hasAvatar: hasAvatar, canRetry: currentAvatar is AvatarTaken);
+      final hasPersonalPhoto = currentAvatar is AvatarReady || currentAvatar is AvatarTaken;
+      final action = await showAvatarChoiceSheet(
+        context,
+        hasAvatar: hasPersonalPhoto,
+        canRetry: currentAvatar is AvatarTaken,
+      );
       if (action == null || !mounted) return;
 
       switch (action) {
@@ -133,11 +166,15 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
           if (currentAvatar case AvatarTaken(:final preview)) await _ctrl.uploadAvatar(preview);
         case RemovePhotoAction():
           _ctrl.removeAvatar();
+          _defaultAvatarSeeded = false;
       }
     } on Object {
       if (mounted) _ctrl.photoFailed();
     } finally {
       if (mounted) setState(() => _photoBusy = false);
+    }
+    if (mounted && ref.read(basicProfileControllerProvider).avatar is NoAvatar) {
+      unawaited(_ensureDefaultPreset(rules.gender));
     }
   }
 
@@ -252,6 +289,10 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final s = ref.watch(basicProfileControllerProvider);
+    ref.listen<AsyncValue<ProfileOptions>>(profileOptionsProvider, (_, next) {
+      final gender = next.value?.avatar?.gender;
+      if (gender != null) unawaited(_ensureDefaultPreset(gender));
+    });
     final optionsValue = ref.watch(profileOptionsProvider);
     final options = optionsValue.value;
     final online = isOnline(ref);
@@ -299,7 +340,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
               initial: nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
               uploading: avatar is AvatarUploading,
               rejected: avatar is AvatarRejected,
-              accepted: avatar is AvatarReady || avatar is AvatarTaken || avatar is AvatarPreset,
+              accepted: avatar is AvatarReady || avatar is AvatarTaken,
             ),
             onPhoto: avatarRules == null ? null : () => unawaited(_photo(avatarRules)),
             avatarGender: avatarRules?.gender,

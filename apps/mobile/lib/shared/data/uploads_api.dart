@@ -16,9 +16,6 @@ enum UploadPurpose {
   /// 06 Basic Profile (and later 40.1, 26): the profile photo.
   avatar('AVATAR'),
 
-  /// 06A Live Photo.
-  livePhoto('LIVE_PHOTO'),
-
   /// 39 Report Sheet: the optional screenshot attached as evidence (`report_evidence` of
   /// `architecture.md` §11.2: 5 MB at most).
   reportEvidence('REPORT_EVIDENCE'),

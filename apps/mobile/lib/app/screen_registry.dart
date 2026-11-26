@@ -12,7 +12,6 @@ import 'package:dilki_mobile/features/hosts/hosts_routes.dart';
 import 'package:dilki_mobile/features/legal/legal_viewer_screen.dart';
 import 'package:dilki_mobile/features/match/match_routes.dart';
 import 'package:dilki_mobile/features/onboarding/gender/gender_screen.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_screen.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/permissions_primer_screen.dart';
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_screen.dart';
 import 'package:dilki_mobile/features/onboarding/role/role_screen.dart';
@@ -36,7 +35,6 @@ final Map<String, ScreenBuilder> screenBuilders = {
   '04': (p) => GenderScreen(params: p),
   '05': (p) => RoleScreen(params: p),
   '06': (p) => BasicProfileScreen(params: p),
-  '06A': (p) => LivePhotoScreen(params: p),
   '06.1': (p) => UnderageBlockedScreen(params: p),
   '12': (p) => PermissionsPrimerScreen(params: p),
   '56': (p) => AccountRestrictedScreen(params: p),

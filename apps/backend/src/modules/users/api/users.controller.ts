@@ -18,6 +18,7 @@ import { ProfileSetupService } from '../application/profile-setup.service.js';
 import { CheckNicknameRequest } from './dto/check-nickname.request.js';
 import { CreateProfileRequest } from './dto/create-profile.request.js';
 import { CreateProfileResponse } from './dto/create-profile.response.js';
+import { SavePermissionsRequest } from './dto/save-permissions.request.js';
 import { SetRoleRequest } from './dto/set-role.request.js';
 import {
   clientContext,
@@ -74,6 +75,22 @@ export class UsersController {
       request.principal.user.id,
       request.principal.session.id,
       body.role,
+      clientContext(request),
+    );
+  }
+
+  @Post('permissions')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'usersSavePermissions' })
+  @ApiOkResponse({ type: CreateProfileResponse })
+  permissions(
+    @Body() body: SavePermissionsRequest,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.profileSetup.savePermissions(
+      request.principal.user.id,
+      request.principal.session.id,
+      body,
       clientContext(request),
     );
   }

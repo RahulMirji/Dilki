@@ -65,7 +65,7 @@ referral code only while the referral row is open and the code has the length fr
 app or the server marked invalid is left out of the next save ("You can still continue").
 
 Responses: `200 {"session": ...}`. Under 18 on today's UTC date: `status` `UNDERAGE_BLOCKED` (the app
-opens 06.1). Otherwise `onboarding_step` `LIVE_PHOTO` (06A) for a user, `HOST_VERIFICATION` (07) for a
+opens 06.1). Otherwise `onboarding_step` `PERMISSIONS` (12) for a user, `HOST_VERIFICATION` (07) for a
 host. The mock knows the role from 05 (`POST /v1/users/role` in this server run, cleared by a reset), as the
 real server does; `profile_save=host` forces the host answer.
 
@@ -110,7 +110,7 @@ real server does; `profile_save=host` forces the host answer.
 
 | Value | Result | 06 shows, then |
 |---|---|---|
-| `auto` | Validation, age gate; a host session when 05 saved `HOST`, else a user session | Saving, then 06A Live Photo (user) or 07 Verification Method (host); Date-Under-18 → 06.1 |
+| `auto` | Validation, age gate; a host session when 05 saved `HOST`, else a user session | Saving, then 12 Permissions Primer (user) or 07 Verification Method (host); Date-Under-18 → 06.1 |
 | `host` | Like `auto`, always a host session | Saving, then 07 Verification Method |
 | `nickname_rejected` | 400 `PROFILE_NICKNAME_REJECTED` | Nickname-Error |
 | `referral_invalid` | 400 `PROFILE_REFERRAL_INVALID` with a code | Referral-Error; the next tap saves without the code |

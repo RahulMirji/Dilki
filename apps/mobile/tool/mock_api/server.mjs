@@ -321,7 +321,7 @@ const bodyObject = (body) => (isPlainObject(body) ? body : {});
 const ACTIVE_USER_SESSION = {
   status: 'ACTIVE', // ACTIVE | SUSPENDED | BANNED | DELETING | UNDERAGE_BLOCKED
   role: 'USER', // USER | HOST
-  // GENDER | ROLE | PROFILE | LIVE_PHOTO | PERMISSIONS | HOST_VERIFICATION | DONE
+  // GENDER | ROLE | PROFILE | PERMISSIONS | HOST_VERIFICATION | DONE
   onboarding_step: 'DONE',
   legal_acceptance_required: false,
   strike_pending: false,
@@ -372,7 +372,7 @@ function buildConfig(scenario) {
   const config = {
     min_supported_version: '1.0.0',
     maintenance: { active: false, message: null, eta: null },
-    features: { live_photo: true, nearby: true },
+    features: { nearby: true },
     otp: { length: 6 },
     // External pages the app opens (support, age verification help, the store listing).
     links: {

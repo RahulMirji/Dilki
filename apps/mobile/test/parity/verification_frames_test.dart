@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
 import 'package:dilki_mobile/features/verification/languages/languages_view.dart';
 import 'package:dilki_mobile/features/verification/method/method_view.dart';
 import 'package:dilki_mobile/features/verification/video/video_view.dart';
+import 'package:dilki_mobile/shared/camera/camera_off_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';

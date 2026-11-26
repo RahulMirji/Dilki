@@ -4,7 +4,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
+import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 sealed class InCallState {

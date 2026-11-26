@@ -8,6 +8,7 @@ datasource db {
 
 model User {
   id                        String            @id @db.Uuid
+  public_id                 String            @unique @default(dbgenerated("nextval('users_public_id_seq')::text"))
   phone_e164                String            @unique @db.VarChar(13)
   phone_hash                String            @unique @db.Char(64)
   status                    String            @default("ACTIVE")
@@ -86,8 +87,12 @@ model Device {
   app_version  String
   push_token   String?
   voip_token   String?
-  locale       String   @default("en")
-  last_seen_at DateTime @default(now()) @db.Timestamptz(3)
+  locale                 String    @default("en")
+  camera_granted         Boolean   @default(false)
+  microphone_granted     Boolean   @default(false)
+  notifications_granted  Boolean   @default(false)
+  permissions_updated_at DateTime? @db.Timestamptz(3)
+  last_seen_at           DateTime  @default(now()) @db.Timestamptz(3)
   user         User @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   sessions     Session[]
   @@unique([user_id, device_id])

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
 import 'package:dilki_mobile/features/onboarding/profile/camera/avatar_camera_controller.dart';
+import 'package:dilki_mobile/shared/camera/camera_permission.dart';
+import 'package:dilki_mobile/shared/camera/live_camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

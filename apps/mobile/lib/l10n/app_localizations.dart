@@ -641,145 +641,43 @@ abstract class AppLocalizations {
   /// **'You\'ve reached the restore limit. Contact support.'**
   String get restoreLimitReached;
 
-  /// 06A Intro heading
-  ///
-  /// In en, this message translates to:
-  /// **'Add a live photo'**
-  String get livePhotoIntroTitle;
-
-  /// 06A Intro text under the heading
-  ///
-  /// In en, this message translates to:
-  /// **'Take a quick selfie so hosts know they are talking to a real person.'**
-  String get livePhotoIntroBody;
-
-  /// 06A Intro tip row
-  ///
-  /// In en, this message translates to:
-  /// **'Face the camera in good light'**
-  String get livePhotoTipLight;
-
-  /// 06A Intro tip row
-  ///
-  /// In en, this message translates to:
-  /// **'No sunglasses, masks or filters'**
-  String get livePhotoTipNoFilters;
-
-  /// 06A Intro primary button: opens the front camera
-  ///
-  /// In en, this message translates to:
-  /// **'Take live photo'**
-  String get livePhotoTake;
-
-  /// 06A Intro ghost button
-  ///
-  /// In en, this message translates to:
-  /// **'Skip for now'**
-  String get livePhotoSkip;
-
-  /// 06A Camera heading
+  /// Avatar camera heading
   ///
   /// In en, this message translates to:
   /// **'Look at the camera'**
   String get livePhotoCameraTitle;
 
-  /// 06A Camera text under the heading
+  /// Avatar camera text under the heading
   ///
   /// In en, this message translates to:
   /// **'Keep your face inside the circle.'**
   String get livePhotoCameraBody;
 
-  /// 06A Camera hint under the viewfinder when a face is detected
-  ///
-  /// In en, this message translates to:
-  /// **'Face found'**
-  String get livePhotoFaceFound;
-
-  /// 06A No-Face warning banner
-  ///
-  /// In en, this message translates to:
-  /// **'We can\'t see your face. Move into the circle.'**
-  String get livePhotoNoFace;
-
-  /// 06A shutter button (accessibility label)
+  /// Avatar camera shutter button (accessibility label)
   ///
   /// In en, this message translates to:
   /// **'Take photo'**
   String get livePhotoShutter;
 
-  /// 06A Review heading
-  ///
-  /// In en, this message translates to:
-  /// **'Looking good!'**
-  String get livePhotoReviewTitle;
-
-  /// 06A Review text under the heading
-  ///
-  /// In en, this message translates to:
-  /// **'Use this photo or take another one.'**
-  String get livePhotoReviewBody;
-
-  /// 06A Review primary button: saves the photo
-  ///
-  /// In en, this message translates to:
-  /// **'Use photo'**
-  String get livePhotoUse;
-
-  /// 06A ghost button: back to the camera
-  ///
-  /// In en, this message translates to:
-  /// **'Retake'**
-  String get livePhotoRetake;
-
-  /// 06A Uploading heading
-  ///
-  /// In en, this message translates to:
-  /// **'Saving your photo…'**
-  String get livePhotoSavingTitle;
-
-  /// 06A Uploading text under the heading
-  ///
-  /// In en, this message translates to:
-  /// **'This only takes a moment.'**
-  String get livePhotoSavingBody;
-
-  /// 06A upload progress label; percent is the share of the photo sent
-  ///
-  /// In en, this message translates to:
-  /// **'Saving… {percent}%'**
-  String livePhotoSavingProgress(int percent);
-
-  /// 06A Upload-Failed error banner
-  ///
-  /// In en, this message translates to:
-  /// **'We couldn\'t save your photo. Try again.'**
-  String get livePhotoUploadFailed;
-
-  /// 06A Upload-Failed primary button: uploads the same photo again
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get livePhotoTryAgain;
-
-  /// 06A Permission-Denied dialog title
+  /// Camera permission-denied dialog title
   ///
   /// In en, this message translates to:
   /// **'Camera access is off'**
   String get livePhotoCameraOffTitle;
 
-  /// 06A Permission-Denied dialog text
+  /// Camera permission-denied dialog text
   ///
   /// In en, this message translates to:
   /// **'Turn it on in Settings to use video.'**
   String get livePhotoCameraOffBody;
 
-  /// 06A Permission-Denied dialog primary button: opens the app's system settings
+  /// Camera permission-denied dialog primary button: opens system settings
   ///
   /// In en, this message translates to:
   /// **'Open Settings'**
   String get livePhotoOpenSettings;
 
-  /// 06A Permission-Denied dialog ghost button: back to the Intro
+  /// Camera permission-denied dialog ghost button
   ///
   /// In en, this message translates to:
   /// **'Not now'**
@@ -1216,12 +1114,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated Terms'**
   String get legalUpdatedTitle;
-
-  /// 68 Blocking: banner above the document
-  ///
-  /// In en, this message translates to:
-  /// **'We\'ve updated our Terms. Please read and accept to keep using Dilki.'**
-  String get legalUpdatedBanner;
 
   /// 68 Blocking: checkbox label
   ///

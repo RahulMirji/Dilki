@@ -175,6 +175,24 @@ after(async () => {
   }
 });
 
+test('seeded legal terms use clean titles, version 3.2 and matching 5 points in English and Hindi', async () => {
+  for (const [locale, expectedTitle, expectedPrefix] of [
+    ['en', 'Terms of Service', '1. Who can use Dilki'],
+    ['hi', 'सेवा की शर्तें', '1. Dilki कौन इस्तेमाल कर सकता है'],
+  ] as const) {
+    const response = await app.inject({ url: `/v1/legal/terms?lang=${locale}` });
+    assert.equal(response.statusCode, 200, response.body);
+    const body = response.json();
+    assert.equal(body.version, '3.2');
+    assert.equal(body.title, expectedTitle);
+    assert(!body.title.includes('[Local sample]'));
+    assert.equal(body.blocks.length, 10);
+    assert.equal(body.blocks[0].text, expectedPrefix);
+    assert(!JSON.stringify(body.blocks).includes('LOCAL TEST SAMPLE'));
+    assert(!JSON.stringify(body.blocks).includes('फ्रेंडू'));
+  }
+});
+
 test('account read is authenticated, includes explicit unset gender and never exposes the full phone', async () => {
   const user = await login({ consent: false }),
     response = await me(user),
@@ -612,7 +630,7 @@ test('profile creation persists fields and a non-expiring preset URL; retries pr
     user.auth,
   );
   assert.equal(response.statusCode, 200, response.body);
-  assert.equal(response.json().session.onboarding_step, 'LIVE_PHOTO');
+  assert.equal(response.json().session.onboarding_step, 'PERMISSIONS');
   const {
     rows: [saved],
   } = await owner.query('SELECT * FROM users WHERE id=$1', [user.id]);
@@ -1075,4 +1093,202 @@ test('a reclaimed worker lease cannot publish or delete the new worker source', 
     ).json().status,
     'APPROVED',
   );
+});
+
+test('permissions completion advances user to DONE and serves shell, home and hosts contracts', async () => {
+  const user = await profileUser();
+  assert.equal(
+    (await post('/users/permissions', { camera: true, microphone: false, notifications: true }, user.auth))
+      .statusCode,
+    409,
+  );
+  assert.equal(
+    (await app.inject({ url: '/v1/home', headers: user.auth })).statusCode,
+    409,
+  );
+  const completed = await post('/users/profile', { ...validProfile(), avatar_preset_id: 'v1-male-01' }, user.auth);
+  assert.equal(completed.statusCode, 200, completed.body);
+  assert.equal(completed.json().session.onboarding_step, 'PERMISSIONS');
+
+  assert.equal(
+    (await post('/users/permissions', { camera: 'yes', microphone: false, notifications: true }, user.auth))
+      .statusCode,
+    422,
+  );
+  assert.equal(
+    (
+      await post(
+        '/users/permissions',
+        { camera: true, microphone: false, notifications: true, extra: 1 },
+        user.auth,
+      )
+    ).statusCode,
+    422,
+  );
+
+  await publishTerms('terms-perm-gate-' + randomUUID());
+  assert.equal(
+    (await post('/users/permissions', { camera: true, microphone: false, notifications: true }, user.auth))
+      .statusCode,
+    403,
+  );
+  const latestTerms = (await app.inject('/v1/legal/terms')).json();
+  assert.equal((await post('/legal/accept', { type: 'terms', version: latestTerms.version }, user.auth)).statusCode, 200);
+
+  const perm = await post(
+    '/users/permissions',
+    { camera: true, microphone: false, notifications: true },
+    user.auth,
+  );
+  assert.equal(perm.statusCode, 200, perm.body);
+  assert.equal(perm.json().session.onboarding_step, 'DONE');
+  const retry = await post(
+    '/users/permissions',
+    { camera: true, microphone: true, notifications: false },
+    user.auth,
+  );
+  assert.equal(retry.statusCode, 200, retry.body);
+  assert.equal(retry.json().session.onboarding_step, 'DONE');
+
+  const {
+    rows: [deviceRow],
+  } = await owner.query(
+    'SELECT camera_granted,microphone_granted,notifications_granted,permissions_updated_at FROM devices WHERE user_id=$1 AND device_id=$2',
+    [user.id, user.h['x-device-id']],
+  );
+  assert.equal(deviceRow.camera_granted, true);
+  assert.equal(deviceRow.microphone_granted, true);
+  assert.equal(deviceRow.notifications_granted, false);
+  assert(deviceRow.permissions_updated_at);
+  const {
+    rows: [permEvents],
+  } = await owner.query(
+    "SELECT count(*)::int AS count FROM auth_events WHERE user_id=$1 AND type='PERMISSIONS_COMPLETED'",
+    [user.id],
+  );
+  assert.equal(permEvents.count, 1);
+
+  const document = openapi(app);
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  (addFormats as unknown as (value: Ajv2020) => void)(ajv);
+  ajv.addSchema(document, 'postOnboarding');
+  for (const [path, assertBody] of [
+    [
+      '/v1/shell/summary',
+      (body: Record<string, unknown>) => {
+        assert.equal(body.nickname, 'Aarav_22');
+        assert.match(String(body.public_id), /^\d+$/);
+        assert.equal(body.diamond_balance, 0);
+        assert.equal(body.available_earnings, null);
+        assert.equal(body.is_approved_host, false);
+        assert.equal(body.unread_chats, 0);
+      },
+    ],
+    [
+      '/v1/home',
+      (body: Record<string, unknown>) => {
+        assert.equal(body.balance, 0);
+        assert.deepEqual(body.banners, []);
+        assert.deepEqual(body.categories, ['POPULAR', 'NEW', 'VIDEO', 'AUDIO']);
+        assert.equal(body.host_verification_pending, false);
+        assert.equal((body.me as Record<string, unknown>).nickname, 'Aarav_22');
+      },
+    ],
+    [
+      '/v1/hosts?category=POPULAR',
+      (body: Record<string, unknown>) => {
+        assert.deepEqual(body.featured, []);
+        assert.deepEqual(body.items, []);
+        assert.equal(body.next_cursor, null);
+      },
+    ],
+    [
+      '/v1/hosts/presence?ids=HST-1',
+      (body: Record<string, unknown>) => {
+        assert.deepEqual(body.presence, {});
+      },
+    ],
+    [
+      '/v1/wallet/offer',
+      (body: Record<string, unknown>) => {
+        assert.equal(body.offer, null);
+      },
+    ],
+  ] as const) {
+    const res = await app.inject({ url: path, headers: user.auth });
+    assert.equal(res.statusCode, 200, `${path}: ${res.body}`);
+    const pathname = path.split('?')[0];
+    const schema = ajv.getSchema(
+      `postOnboarding#/paths/${pathname.replaceAll('/', '~1')}/get/responses/200/content/application~1json/schema`,
+    )!;
+    assert(schema(res.json()), `${path}: ${JSON.stringify(schema.errors)}`);
+    assertBody(res.json());
+  }
+
+  assert.equal((await app.inject({ url: '/v1/hosts?category=BOGUS', headers: user.auth })).statusCode, 422);
+
+  const pendingHost = await profileUser('FEMALE');
+  assert.equal((await post('/users/role', { role: 'HOST' }, pendingHost.auth)).statusCode, 200);
+  assert.equal((await post('/users/profile', validProfile(), pendingHost.auth)).statusCode, 200);
+  assert.equal(
+    (await post('/users/permissions', { camera: true, microphone: true, notifications: true }, pendingHost.auth))
+      .statusCode,
+    409,
+  );
+  const hostHome = await app.inject({ url: '/v1/home', headers: pendingHost.auth });
+  assert.equal(hostHome.statusCode, 200, hostHome.body);
+  assert.equal(hostHome.json().host_verification_pending, true);
+});
+
+test('migration 011 moves LIVE_PHOTO users to PERMISSIONS, adds public_id and drops LIVE_PHOTO constraint', async () => {
+  const client = await owner.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('CREATE SCHEMA remove_live_photo_proof');
+    await client.query('SET LOCAL search_path=remove_live_photo_proof,public');
+    await client.query(`
+      CREATE TABLE users (
+        id uuid PRIMARY KEY,
+        phone_e164 varchar(13) NOT NULL UNIQUE,
+        phone_hash char(64) NOT NULL UNIQUE,
+        status text NOT NULL DEFAULT 'ACTIVE',
+        role text NOT NULL DEFAULT 'USER',
+        onboarding_step text NOT NULL DEFAULT 'GENDER' CHECK (onboarding_step IN ('GENDER','ROLE','PROFILE','LIVE_PHOTO','PERMISSIONS','HOST_VERIFICATION','DONE')),
+        nickname text
+      );
+      CREATE TABLE devices (
+        id uuid PRIMARY KEY,
+        user_id uuid NOT NULL REFERENCES users(id),
+        device_id uuid NOT NULL
+      );
+    `);
+    const uid = randomUUID();
+    await client.query(
+      "INSERT INTO users(id,phone_e164,phone_hash,onboarding_step,nickname) VALUES($1,'+916288888888',$2,'LIVE_PHOTO','Legacy Live Photo')",
+      [uid, 'a'.repeat(64)],
+    );
+    await client.query(
+      readFileSync(
+        resolve(
+          backendRoot,
+          'prisma/migrations/202611260011_remove_live_photo_and_onboarding_permissions/migration.sql',
+        ),
+        'utf8',
+      ),
+    );
+    const {
+      rows: [migrated],
+    } = await client.query('SELECT onboarding_step, public_id FROM users WHERE id=$1', [uid]);
+    assert.equal(migrated.onboarding_step, 'PERMISSIONS');
+    assert.match(migrated.public_id, /^\d+$/);
+    await assert.rejects(
+      client.query(
+        "INSERT INTO users(id,phone_e164,phone_hash,onboarding_step) VALUES($1,'+916288888889',$2,'LIVE_PHOTO')",
+        [randomUUID(), 'b'.repeat(64)],
+      ),
+    );
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+  }
 });

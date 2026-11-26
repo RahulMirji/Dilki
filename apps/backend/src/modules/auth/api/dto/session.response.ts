@@ -11,7 +11,6 @@ export class SessionStateResponse {
       'GENDER',
       'ROLE',
       'PROFILE',
-      'LIVE_PHOTO',
       'PERMISSIONS',
       'HOST_VERIFICATION',
       'DONE',

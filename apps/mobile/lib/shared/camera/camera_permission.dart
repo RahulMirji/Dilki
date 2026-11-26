@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// The camera permission as 06A needs it.
+/// The camera permission state used by avatar capture and video checks.
 enum CameraAccess {
   granted,
 

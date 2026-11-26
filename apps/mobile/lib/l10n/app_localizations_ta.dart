@@ -299,66 +299,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get restoreLimitReached => 'மீட்டெடுப்பு வரம்பை அடைந்துவிட்டீர்கள். ஆதரவைத் தொடர்புகொள்ளவும்.';
 
   @override
-  String get livePhotoIntroTitle => 'நேரலைப் புகைப்படம் சேர்க்கவும்';
-
-  @override
-  String get livePhotoIntroBody => 'ஹோஸ்ட்கள் உண்மையான நபருடன் பேசுகிறார்கள் என அறிய ஒரு செல்ஃபி எடுங்கள்.';
-
-  @override
-  String get livePhotoTipLight => 'நல்ல வெளிச்சத்தில் கேமராவைப் பாருங்கள்';
-
-  @override
-  String get livePhotoTipNoFilters => 'குளிர்கண்ணாடி, முகமூடி அல்லது ஃபில்டர் வேண்டாம்';
-
-  @override
-  String get livePhotoTake => 'நேரலைப் புகைப்படம் எடு';
-
-  @override
-  String get livePhotoSkip => 'இப்போது தவிர்';
-
-  @override
   String get livePhotoCameraTitle => 'கேமராவைப் பாருங்கள்';
 
   @override
   String get livePhotoCameraBody => 'உங்கள் முகத்தை வட்டத்திற்குள் வைக்கவும்.';
 
   @override
-  String get livePhotoFaceFound => 'முகம் கண்டறியப்பட்டது';
-
-  @override
-  String get livePhotoNoFace => 'உங்கள் முகம் தெரியவில்லை. வட்டத்திற்குள் வாருங்கள்.';
-
-  @override
   String get livePhotoShutter => 'புகைப்படம் எடு';
-
-  @override
-  String get livePhotoReviewTitle => 'நன்றாக இருக்கிறது!';
-
-  @override
-  String get livePhotoReviewBody => 'இந்தப் புகைப்படத்தைப் பயன்படுத்துங்கள் அல்லது வேறொன்றை எடுங்கள்.';
-
-  @override
-  String get livePhotoUse => 'புகைப்படத்தைப் பயன்படுத்து';
-
-  @override
-  String get livePhotoRetake => 'மீண்டும் எடு';
-
-  @override
-  String get livePhotoSavingTitle => 'உங்கள் புகைப்படம் சேமிக்கப்படுகிறது…';
-
-  @override
-  String get livePhotoSavingBody => 'இதற்கு ஒரு கணம் மட்டுமே ஆகும்.';
-
-  @override
-  String livePhotoSavingProgress(int percent) {
-    return 'சேமிக்கப்படுகிறது… $percent%';
-  }
-
-  @override
-  String get livePhotoUploadFailed => 'உங்கள் புகைப்படத்தைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.';
-
-  @override
-  String get livePhotoTryAgain => 'மீண்டும் முயல்க';
 
   @override
   String get livePhotoCameraOffTitle => 'கேமரா அனுமதி முடக்கப்பட்டுள்ளது';
@@ -654,10 +601,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get legalUpdatedTitle => 'புதுப்பிக்கப்பட்ட விதிமுறைகள்';
-
-  @override
-  String get legalUpdatedBanner =>
-      'எங்கள் விதிமுறைகளைப் புதுப்பித்துள்ளோம். Dilki ஐத் தொடர்ந்து பயன்படுத்த படித்து ஏற்கவும்.';
 
   @override
   String get legalAgreeUpdated => 'புதுப்பிக்கப்பட்ட சேவை விதிமுறைகளைப் படித்து ஏற்கிறேன்.';

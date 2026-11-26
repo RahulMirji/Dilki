@@ -303,66 +303,13 @@ class AppLocalizationsTe extends AppLocalizations {
   String get restoreLimitReached => 'మీరు పునరుద్ధరణ పరిమితిని చేరుకున్నారు. సపోర్ట్‌ను సంప్రదించండి.';
 
   @override
-  String get livePhotoIntroTitle => 'లైవ్ ఫోటో జోడించండి';
-
-  @override
-  String get livePhotoIntroBody => 'హోస్ట్‌లు నిజమైన వ్యక్తితో మాట్లాడుతున్నారని తెలియడానికి ఒక సెల్ఫీ తీయండి.';
-
-  @override
-  String get livePhotoTipLight => 'మంచి వెలుతురులో కెమెరా వైపు చూడండి';
-
-  @override
-  String get livePhotoTipNoFilters => 'సన్‌గ్లాసెస్, మాస్క్ లేదా ఫిల్టర్‌లు వద్దు';
-
-  @override
-  String get livePhotoTake => 'లైవ్ ఫోటో తీయండి';
-
-  @override
-  String get livePhotoSkip => 'ఇప్పుడు దాటవేయండి';
-
-  @override
   String get livePhotoCameraTitle => 'కెమెరా వైపు చూడండి';
 
   @override
   String get livePhotoCameraBody => 'మీ ముఖాన్ని వృత్తం లోపల ఉంచండి.';
 
   @override
-  String get livePhotoFaceFound => 'ముఖం కనిపించింది';
-
-  @override
-  String get livePhotoNoFace => 'మీ ముఖం కనిపించడం లేదు. వృత్తం లోపలికి రండి.';
-
-  @override
   String get livePhotoShutter => 'ఫోటో తీయండి';
-
-  @override
-  String get livePhotoReviewTitle => 'బాగుంది!';
-
-  @override
-  String get livePhotoReviewBody => 'ఈ ఫోటో వాడండి లేదా మరొకటి తీయండి.';
-
-  @override
-  String get livePhotoUse => 'ఫోటో వాడండి';
-
-  @override
-  String get livePhotoRetake => 'మళ్లీ తీయండి';
-
-  @override
-  String get livePhotoSavingTitle => 'మీ ఫోటో సేవ్ అవుతోంది…';
-
-  @override
-  String get livePhotoSavingBody => 'దీనికి ఒక్క క్షణం చాలు.';
-
-  @override
-  String livePhotoSavingProgress(int percent) {
-    return 'సేవ్ అవుతోంది… $percent%';
-  }
-
-  @override
-  String get livePhotoUploadFailed => 'మీ ఫోటో సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
-
-  @override
-  String get livePhotoTryAgain => 'మళ్లీ ప్రయత్నించండి';
 
   @override
   String get livePhotoCameraOffTitle => 'కెమెరా అనుమతి ఆఫ్‌లో ఉంది';
@@ -651,10 +598,6 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get legalUpdatedTitle => 'అప్‌డేట్ చేసిన నిబంధనలు';
-
-  @override
-  String get legalUpdatedBanner =>
-      'మేము మా నిబంధనలను అప్‌డేట్ చేశాం. Dilki వాడుతూ ఉండటానికి దయచేసి చదివి అంగీకరించండి.';
 
   @override
   String get legalAgreeUpdated => 'అప్‌డేట్ చేసిన సేవా నిబంధనలను చదివి అంగీకరిస్తున్నాను.';

@@ -20,16 +20,27 @@ export async function seedLegalSamples(owner: Pool, appEnv: string) {
       "SELECT pg_advisory_xact_lock(hashtextextended('dilki:legal-publication',0))",
     );
     const existing = await connection.query(
-      "SELECT id FROM legal_documents WHERE published_at IS NOT NULL AND version<>'local-sample-1'",
+      `SELECT id FROM legal_documents
+      WHERE published_at IS NOT NULL
+        AND NOT (
+          (type='terms' AND version='3.2')
+          OR (type='privacy' AND version='2.1')
+          OR (type='community_guidelines' AND version='1.4')
+        )`,
     );
     if (existing.rowCount) throw new Error('Refusing to replace existing published legal content');
     const fixtures = resolve(backendRoot, '../mobile/test/fixtures/legal');
-    for (const type of ['terms', 'privacy', 'community_guidelines']) {
+    const versions: Record<string, string> = {
+      terms: '3.2',
+      privacy: '2.1',
+      community_guidelines: '1.4',
+    };
+    for (const type of ['terms', 'privacy', 'community_guidelines'] as const) {
       const id = randomUUID();
       const inserted = await connection.query(
         `INSERT INTO legal_documents(id,type,version,effective_date)
-        VALUES($1,$2,'local-sample-1',(now() AT TIME ZONE 'UTC')::date) ON CONFLICT(type,version) DO NOTHING RETURNING id`,
-        [id, type],
+        VALUES($1,$2,$3,(now() AT TIME ZONE 'UTC')::date) ON CONFLICT(type,version) DO NOTHING RETURNING id`,
+        [id, type, versions[type]],
       );
       if (!inserted.rowCount) continue;
       for (const locale of type === 'terms' ? ['en', 'hi'] : ['en']) {
@@ -38,21 +49,30 @@ export async function seedLegalSamples(owner: Pool, appEnv: string) {
             ? {
                 title: 'Community Guidelines',
                 blocks: [
+                  { type: 'heading', text: 'Be kind' },
+                  { type: 'paragraph', text: 'Treat everyone with respect, on calls and in chat.' },
+                  { type: 'heading', text: 'Not allowed' },
+                  {
+                    type: 'list',
+                    items: [
+                      'Nudity or sexual content',
+                      'Harassment, hate or threats',
+                      'Asking for or sharing personal contact details',
+                      'Fraud or scams',
+                    ],
+                  },
+                  { type: 'heading', text: 'What happens if you break the rules' },
                   {
                     type: 'paragraph',
-                    text: 'Local development sample. Replace with approved community guidelines before release.',
+                    text: 'We may end a call, issue a strike, or suspend the account.',
                   },
                 ],
               }
             : JSON.parse(readFileSync(resolve(fixtures, `${type}_${locale}.json`), 'utf8'));
-        const blocks = [
-          { type: 'heading', text: 'LOCAL TEST SAMPLE — NOT APPROVED LEGAL TEXT' },
-          ...sample.blocks,
-        ];
         await connection.query(
           `INSERT INTO legal_document_translations(document_id,locale,title,body)
           VALUES($1,$2,$3,$4::jsonb)`,
-          [id, locale, `[Local sample] ${sample.title}`, JSON.stringify(blocks)],
+          [id, locale, sample.title, JSON.stringify(sample.blocks)],
         );
       }
       await connection.query('UPDATE legal_documents SET published_at=now() WHERE id=$1', [id]);

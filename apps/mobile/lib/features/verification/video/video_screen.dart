@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
 import 'package:dilki_mobile/features/verification/video/video_camera.dart';
 import 'package:dilki_mobile/features/verification/video/video_controller.dart';
 import 'package:dilki_mobile/features/verification/video/video_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';

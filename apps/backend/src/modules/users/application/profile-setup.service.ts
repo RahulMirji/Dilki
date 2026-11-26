@@ -17,6 +17,7 @@ import { avatarPresets } from '../../uploads/domain/avatar-policy.js';
 import { validateNickname } from '../domain/nickname-policy.js';
 import { validateProfile } from '../domain/profile-policy.js';
 import type { CreateProfileRequest } from '../api/dto/create-profile.request.js';
+import type { SavePermissionsRequest } from '../api/dto/save-permissions.request.js';
 import type { MyAccount } from './ports.js';
 import { Prisma } from '@prisma/client';
 
@@ -135,7 +136,7 @@ export class ProfileSetupService {
       const next =
         user.role === 'HOST' || user.intended_role === 'HOST'
           ? 'HOST_VERIFICATION'
-          : 'LIVE_PHOTO';
+          : 'PERMISSIONS';
       const [result] = await tx.$queryRaw<
         UserRecord[]
       >`UPDATE users SET nickname=${profile.nickname},date_of_birth=${profile.date_of_birth}::date,
@@ -147,6 +148,34 @@ export class ProfileSetupService {
     });
     return { session: sessionView(saved) };
   }
+
+  async savePermissions(
+    userId: string,
+    sessionId: string,
+    body: SavePermissionsRequest,
+    ctx: ClientContext,
+  ) {
+    const saved = await this.db.$transaction(async (tx) => {
+      await bindMediaOwner(tx, userId);
+      const user = await this.locked(tx, userId, sessionId, ctx);
+      if (!['PERMISSIONS', 'DONE'].includes(user.onboarding_step))
+        throw new ApiError('USER_ONBOARDING_STATE_INVALID', 409);
+      await tx.$executeRaw`UPDATE devices
+        SET camera_granted=${body.camera},
+            microphone_granted=${body.microphone},
+            notifications_granted=${body.notifications},
+            permissions_updated_at=now()
+        WHERE user_id=${userId}::uuid AND device_id=${ctx.deviceId}::uuid`;
+      if (user.onboarding_step === 'DONE') return user;
+      const [result] = await tx.$queryRaw<
+        UserRecord[]
+      >`UPDATE users SET onboarding_step='DONE' WHERE id=${userId}::uuid RETURNING *`;
+      await this.audit(tx, 'PERMISSIONS_COMPLETED', userId, ctx);
+      return result;
+    });
+    return { session: sessionView(saved) };
+  }
+
   private async audit(
     tx: Prisma.TransactionClient,
     type: string,

@@ -13,6 +13,7 @@ export interface DeviceInput {
 }
 export interface UserRecord {
   id: string;
+  public_id?: string;
   phone_hash: string;
   status: string;
   role: string;

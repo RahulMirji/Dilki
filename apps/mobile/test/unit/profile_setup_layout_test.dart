@@ -131,7 +131,7 @@ void main() {
     expect(nickname.top, closeTo(452.415, 2));
     expect(nickname.left, 24);
     expect(tester.getRect(find.byType(ProfileStatusBanner)).height, 40);
-    expect(tester.getRect(find.byType(ProfileSubmitButton)).top, closeTo(774.415, 8));
+    expect(tester.getRect(find.byType(ProfileSubmitButton)).top, closeTo(724.915, 8));
     expect(tester.getCenter(find.byType(DilkiAvatar)).dx, 210);
     expect(tester.getRect(find.byType(ProfileSubmitButton)).bottom, lessThan(902));
     final output = File('build/profile-review/reference-error.png')..parent.createSync(recursive: true);
@@ -156,13 +156,19 @@ void main() {
     final label = lookupAppLocalizations(const Locale('en'));
     final action = tester.getRect(find.byType(ProfileSubmitButton));
     expect(action.height, 56);
-    expect(action.top - tester.getRect(find.text(label.profileStateHelper)).bottom, closeTo(16, 1));
+    expect(action.top - tester.getRect(find.byType(ProfilePickerField).last).bottom, closeTo(16, 1));
+    expect(find.text(label.profileNicknameHelper), findsNothing);
+    expect(find.text(label.profileStateHelper), findsNothing);
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.style!.backgroundColor!.resolve({}), Colors.transparent);
     expect(button.style!.elevation!.resolve({}), 0);
     expect(button.style!.shape!.resolve({}), isA<RoundedRectangleBorder>());
     expect(find.byType(DilkiTopBar), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await _pump(tester, form.view(filled: true, showLanguages: true));
+    expect(find.text(label.profileLanguagesHelper(1, 4)), findsNothing);
+    expect(find.text(label.profileLanguagesCount(0, 4)), findsOneWidget);
   });
 
   testWidgets('symmetric small-medium-large portraits have equal gaps and clipped outer halves', (tester) async {

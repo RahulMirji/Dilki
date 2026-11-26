@@ -10,8 +10,6 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/time.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
 import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart';
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_screen.dart';
@@ -21,6 +19,8 @@ import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dar
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:dilki_mobile/features/onboarding/profile/profile_form_controls.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/camera/camera_permission.dart';
+import 'package:dilki_mobile/shared/camera/live_camera.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -78,7 +78,7 @@ final _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]);
 const _next = SessionInfo(
   status: AccountStatus.active,
   role: UserRole.user,
-  onboardingStep: OnboardingStep.livePhoto,
+  onboardingStep: OnboardingStep.permissions,
   legalAcceptanceRequired: false,
   strikePending: false,
 );
@@ -734,7 +734,7 @@ void main() {
       ).thenAnswer((_) async => const UploadStatus(uploadId: 'upl_1', state: UploadState.rejected));
       final uploader = Uploader(api, wait: (_) async {});
       final rejected = await uploader.upload(
-        purpose: UploadPurpose.livePhoto,
+        purpose: UploadPurpose.reportEvidence,
         bytes: _jpeg,
         contentType: UploadMediaType.jpeg,
       );
@@ -751,7 +751,7 @@ void main() {
         uploader.upload(purpose: UploadPurpose.avatar, bytes: _jpeg, contentType: UploadMediaType.jpeg),
         throwsA(isA<UnexpectedFailure>()),
       );
-      expect(UploadPurpose.livePhoto.wire, 'LIVE_PHOTO');
+      expect(UploadPurpose.reportEvidence.wire, 'REPORT_EVIDENCE');
     });
   });
 
@@ -1246,5 +1246,46 @@ void main() {
       expect(tester.widget<ProfileSubmitButton>(find.byType(ProfileSubmitButton)).loading, isFalse);
       expect(tester.widget<TextField>(find.byType(TextField).first).enabled, isFalse);
     });
+
+    for (final gender in ['MALE', 'FEMALE']) {
+      testWidgets('opening $gender profile setup pre-selects the first avatar and submits it by default', (
+        tester,
+      ) async {
+        final body = _optionsJson();
+        (body['avatar'] as Map<String, Object?>)['gender'] = gender;
+        final options = ProfileOptions.fromJson(body);
+        final api = _FakeProfileApi();
+        when(api.options).thenAnswer((_) async => options);
+        when(() => api.save(any())).thenAnswer((_) async => _next);
+        await pumpScreen(tester, api);
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(tester.element(find.byType(BasicProfileScreen)));
+        final expectedId = 'v1-${gender.toLowerCase()}-01';
+        expect(
+          container.read(basicProfileControllerProvider).avatar,
+          isA<AvatarPreset>().having((a) => a.presetId, 'default preset', expectedId),
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName == 'assets/avatars/$expectedId.webp',
+          ),
+          findsOneWidget,
+        );
+
+        final ctrl = container.read(basicProfileControllerProvider.notifier);
+        ctrl
+          ..editNickname('Aarav_22')
+          ..setDateOfBirth(DateTime(1998, 3, 12))
+          ..setStateCode('KA')
+          ..toggleLanguage('hi', max: options.setupLanguagesMax);
+        await ctrl.save(options: options, online: true);
+        final sent = verify(() => api.save(captureAny())).captured.single as ProfileSubmission;
+        expect(sent.avatarPresetId, expectedId);
+      });
+    }
   });
 }

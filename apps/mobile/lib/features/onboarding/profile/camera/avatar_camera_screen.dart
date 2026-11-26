@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera_off_dialog.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/live_photo_view.dart';
 import 'package:dilki_mobile/features/onboarding/profile/camera/avatar_camera_controller.dart';
+import 'package:dilki_mobile/shared/camera/camera_off_dialog.dart';
+import 'package:dilki_mobile/shared/camera/live_camera.dart';
+import 'package:dilki_mobile/shared/camera/live_camera_view.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +18,7 @@ Future<Uint8List?> pushAvatarCamera(BuildContext context) {
   ).push<Uint8List>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const AvatarCameraScreen()));
 }
 
-/// The live camera of 06's avatar: 06A's camera step (heading, viewfinder, shutter). The shutter
+/// The live camera of 06's avatar: heading, viewfinder, shutter. The shutter
 /// closes the screen with the photo at once, with no review and no confirm button.
 class AvatarCameraScreen extends ConsumerStatefulWidget {
   const AvatarCameraScreen({super.key});
@@ -96,7 +96,7 @@ class _AvatarCameraScreenState extends ConsumerState<AvatarCameraScreen> {
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        body: LivePhotoView.camera(
+        body: LiveCameraView(
           preview: s.status == AvatarCameraStatus.ready ? ref.watch(liveCameraProvider).buildPreview() : null,
           shutterEnabled: s.canCapture,
           onBack: () => _finish(null),

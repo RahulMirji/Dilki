@@ -2,8 +2,7 @@
  * Uploads (architecture.md §9.2 and §11): sign, PUT the bytes to storage, complete, poll.
  * DEVELOPMENT ONLY: sample behaviour for the app, never shipped. Contract and scenarios in uploads.md.
  *
- * Used by 06 Basic Profile (purpose AVATAR), 06A Live Photo (purpose LIVE_PHOTO) and 39 Report Sheet
- * (purpose REPORT_EVIDENCE).
+ * Used by 06 Basic Profile (purpose AVATAR) and 39 Report Sheet (purpose REPORT_EVIDENCE).
  * The signed URL points at this server (`/mock-storage/uploads/:id`), standing in for the storage
  * bucket; it carries no API token, exactly like a signed GCS or S3 URL.
  */
@@ -22,7 +21,7 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // largest object the signed URL acce
 const SIGNED_URL_TTL = 600; // seconds (`expires_in`)
 const PROCESSING_MS = 1200; // how long the moderation scan takes before READY or REJECTED
 const KEEP_UPLOADS = 50; // older uploads are forgotten so the mock never grows without bound
-const PURPOSES = new Set(['AVATAR', 'LIVE_PHOTO', 'REPORT_EVIDENCE', 'KYC_DOCUMENT']);
+const PURPOSES = new Set(['AVATAR', 'REPORT_EVIDENCE', 'KYC_DOCUMENT']);
 /** The first bytes of each content type: the scan refuses a body that is not what was signed (§14). */
 const MAGIC = { 'image/jpeg': [0xff, 0xd8, 0xff] };
 const CONTENT_TYPES = new Set(['image/jpeg']);
@@ -232,9 +231,6 @@ export async function smoke(t) {
     t.assert.deepEqual(ticket.headers, { 'Content-Type': 'image/jpeg' });
     t.assert.equal(ticket.expires_in, SIGNED_URL_TTL);
     t.assert.match(ticket.url, /^http:\/\/[^/]+\/mock-storage\/uploads\/upl_[0-9a-f]{16}\?expires=\d+&signature=[0-9a-f]+$/);
-  });
-  await t.check('POST /v1/uploads/sign accepts LIVE_PHOTO (06A)', async () => {
-    await signed({ ...signBody, purpose: 'LIVE_PHOTO' });
   });
   await t.check('POST /v1/uploads/sign accepts REPORT_EVIDENCE (39)', async () => {
     await signed({ ...signBody, purpose: 'REPORT_EVIDENCE' });

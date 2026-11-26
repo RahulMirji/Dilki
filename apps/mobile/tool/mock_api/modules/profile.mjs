@@ -102,7 +102,7 @@ export const scenarios = {
     endpoint: 'POST /v1/users/profile',
     default: 'auto',
     values: {
-      auto: 'Validates; under 18 -> session UNDERAGE_BLOCKED; else the role 05 saved: HOST at onboarding_step HOST_VERIFICATION (07), USER at LIVE_PHOTO (06A)',
+      auto: 'Validates; under 18 -> session UNDERAGE_BLOCKED; else the role 05 saved: HOST at onboarding_step HOST_VERIFICATION (07), USER at PERMISSIONS (12)',
       host: 'Like auto, but always a HOST at onboarding_step HOST_VERIFICATION (07), whatever 05 saved',
       nickname_rejected: '400 PROFILE_NICKNAME_REJECTED',
       referral_invalid: '400 PROFILE_REFERRAL_INVALID when a referral_code is sent, else like auto',
@@ -167,7 +167,7 @@ async function postNicknameCheck(ctx) {
 
 /**
  * The role 05 saved (`POST /v1/users/role` in onboarding.mjs calls [rememberRole]), per server
- * instance: 06 then sends a HOST on to 07 and a USER to 06A. Cleared by POST /__mock/reset.
+ * instance: 06 then sends a HOST on to 07 and a USER to 12. Cleared by POST /__mock/reset.
  */
 let savedRole = new WeakMap();
 
@@ -217,7 +217,7 @@ async function postProfile(ctx) {
   const host = scenario === 'host' || savedRole.get(ctx.app) === 'HOST';
   const session = host
     ? lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' })
-    : lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' });
+    : lib.sessionWith({ onboarding_step: 'PERMISSIONS' });
   return lib.json(200, { session });
 }
 
@@ -305,38 +305,38 @@ export async function smoke(t) {
       await t.assertDropped('POST', '/v1/users/nickname/check', { body: { nickname: 'Aarav' }, token: TOKEN });
     });
   });
-  await t.check('POST /v1/users/profile -> 200 with the next session (06A for a user, 07 for a host)', async () => {
+  await t.check('POST /v1/users/profile -> 200 with the next session (12 for a user, 07 for a host)', async () => {
     await t.resetMock();
     const res = await save(profile);
     t.assert.equal(res.status, 200, res.text);
-    t.assert.deepEqual(res.json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    t.assert.deepEqual(res.json, { session: lib.sessionWith({ onboarding_step: 'PERMISSIONS' }) });
     await withState({ profile_save: 'host' }, async () => {
       const host = await save({ ...profile, referral_code: 'FRN123' });
       t.assert.deepEqual(host.json, { session: lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' }) });
     });
   });
-  await t.check('05 HOST then 06 -> HOST_VERIFICATION (07); 05 USER then 06 -> LIVE_PHOTO; reset forgets the role', async () => {
+  await t.check('05 HOST then 06 -> HOST_VERIFICATION (07); 05 USER then 06 -> PERMISSIONS; reset forgets the role', async () => {
     await t.resetMock();
     await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
     t.assert.deepEqual((await save(profile)).json, {
       session: lib.sessionWith({ role: 'HOST', onboarding_step: 'HOST_VERIFICATION' }),
     });
     await t.call('POST', '/v1/users/role', { body: { role: 'USER' }, token: TOKEN });
-    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'PERMISSIONS' }) });
     await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
     await t.resetMock();
-    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'PERMISSIONS' }) });
   });
-  await t.check('a new account signing in forgets the last one: a host, then a new user, 06 -> LIVE_PHOTO (not 07)', async () => {
+  await t.check('a new account signing in forgets the last one: a host, then a new user, 06 -> PERMISSIONS (not 07)', async () => {
     await t.resetMock();
     await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
     await t.setState({ user_kind: 'new' });
     const signIn = await t.call('POST', '/v1/auth/otp/verify', { body: { phone: '+919876543210', code: '123456' } });
     t.assert.equal(signIn.status, 200, signIn.text);
-    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'PERMISSIONS' }) });
     await t.call('POST', '/v1/users/role', { body: { role: 'HOST' }, token: TOKEN });
     await t.call('POST', '/v1/users/gender', { body: { gender: 'MALE' }, token: TOKEN });
-    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'LIVE_PHOTO' }) });
+    t.assert.deepEqual((await save(profile)).json, { session: lib.sessionWith({ onboarding_step: 'PERMISSIONS' }) });
     await t.resetMock();
   });
   await t.check('POST /v1/users/profile: under 18 -> session UNDERAGE_BLOCKED (06.1)', async () => {

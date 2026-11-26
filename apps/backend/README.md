@@ -47,11 +47,17 @@ Staging and production must set `TRUSTED_PROXY_CIDRS` to the actual ingress prox
 | POST | `/v1/users/nickname/check` |
 | POST | `/v1/users/role` |
 | POST | `/v1/users/profile` |
+| POST | `/v1/users/permissions` |
+| GET | `/v1/shell/summary` |
+| GET | `/v1/home` |
+| GET | `/v1/hosts` |
+| GET | `/v1/hosts/presence` |
+| GET | `/v1/wallet/offer` |
 | POST | `/v1/uploads/sign` |
 | POST | `/v1/uploads/{id}/complete` |
 | GET | `/v1/uploads/{id}` |
 
-App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile saving and avatar upload are implemented below; live-photo and host-verification submission remain later slices.
+App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile saving, permissions completion, avatar upload, and the post-onboarding shell/home bootstrap routes are implemented below; host-verification submission and live host catalog data remain later slices.
 
 Authenticated requests read live session and account state from PostgreSQL. This makes logout and family revocation independent of a cache entry. Both rotation and revocation serialize on the session row. `POST /auth/logout` accepts `{ "refresh_token": "…" }` and the matching device header, including after access-token expiry. It revokes the entire family and clears push registrations. Unknown or already revoked refresh tokens return 204. Empty-body logout remains compatible with a valid bearer token.
 
@@ -85,7 +91,7 @@ Apply migration `202611250005_legal_consent` before starting this version of the
 
 Terms consent is evaluated during session retrieval and login. Token refresh returns credentials only and leaves consent evaluation to the following session read, avoiding an unused lookup while holding the session lock. New terms therefore reopen the gate for returning users without deleting prior evidence. With no published terms, the gate remains closed. After current terms are accepted, the returned session keeps the onboarding step at `GENDER`; the app opens screen 04. Gender selection follows that gate; later onboarding APIs remain separate slices. The API guide records this single-document, string-version contract in place of its earlier batch/204 proposal.
 
-Migrations intentionally publish no legal content. For the authorized local test, use the explicit owner-only command below. It accepts only local/test settings, requires a loopback migration URL, marks every sample visibly, refuses to replace existing non-sample publications, and is idempotent.
+Migrations intentionally publish no legal content. For the authorized local test, use the explicit owner-only command below. It accepts only local/test settings, requires a loopback migration URL, refuses to replace existing unrelated publications, and is idempotent.
 
 ```sh
 pnpm backend:build
@@ -149,13 +155,13 @@ App Check is off for loopback development. OTP delivery and verification use 2Fa
 
 ## Profile completion and permanent avatar URLs
 
-Apply forward migrations `202611260008_profile_media`, `202611260009_media_cleanup` and `202611260010_private_avatar_rls` before starting API and worker. They preserve existing accounts, gender, sessions and legal evidence. The application requires the new columns at startup. Roll back application code without dropping profile/media records or underage hashes.
+Apply forward migrations `202611260008_profile_media`, `202611260009_media_cleanup`, `202611260010_private_avatar_rls` and `202611260011_remove_live_photo_and_onboarding_permissions` before starting API and worker. They preserve existing accounts, gender, sessions and legal evidence, migrate any `LIVE_PHOTO` rows to `PERMISSIONS`, backfill numeric `users.public_id`, and add per-device permission flags. The application requires the new columns at startup. Roll back application code without dropping profile/media records or underage hashes.
 
 `POST /v1/users/nickname/check` accepts `{ "nickname": "Aarav_22" }`, returns an empty 204 and never changes the account. Authentication, live account checks and rate limits apply. The shared policy trims and NFC-normalizes input, counts at most 20 grapheme clusters, allows Unicode letters/marks/decimal digits, spaces and underscores, rejects invisible/control characters and applies versioned token-based profanity/contact rules. Five contact digits, including separated/non-ASCII digits, are rejected. Names are not unique. Rejections use 422 `PROFILE_NICKNAME_INVALID` or `PROFILE_NICKNAME_REJECTED` with `details.fields`. The initial profanity dictionary is intentionally explicit and versioned; expand it with reviewed multilingual abuse evidence rather than claiming exhaustive automated detection.
 
 `POST /v1/users/profile` accepts `nickname`, `date_of_birth` (`YYYY-MM-DD`), `state`, optional 1–5 distinct supported `languages`, and either optional `avatar_upload_id` or `avatar_preset_id`. Profile Setup collects languages in inline pills for Kannada, Hindi, Telugu and Tamil. The wire field remains optional for older clients; omission preserves existing selections and never invents a default. These field names follow the existing app. Referral metadata remains hidden; a supplied referral code grants no reward and does not block setup. The server revalidates profile fields and current terms/account/session inside the transaction. Uploaded avatars must be owned AVATAR assets in APPROVED state. Presets are twenty fixed IDs, `v1-male-01` through `v1-male-10` and `v1-female-01` through `v1-female-10`. `GET /profile/options` provides limits, confirmed avatar.gender and only the ten matching catalogue URLs. Before gender confirmation its catalogue is empty. Profile saving rejects opposite-gender preset IDs; personal photo uploads remain available for both genders.
 
-Success returns 200 `{ "session": ... }`. Adult USER accounts advance to LIVE_PHOTO; host intent or existing HOST accounts advance to HOST_VERIFICATION. `POST /users/role { "role": "USER" | "HOST" }` records female onboarding intent and advances ROLE to PROFILE. It never grants HOST privileges. The optional session `intended_role` controls onboarding presentation. A choice can change while profile setup remains unfinished. Completed-profile retries preserve progress and append no duplicate completion audit event. Profile/session/audit writes commit together. The app follows the returned session, including new terms and underage gates.
+Success returns 200 `{ "session": ... }`. Adult USER accounts advance to `PERMISSIONS` (screen 12); host intent or existing HOST accounts advance to `HOST_VERIFICATION`. `POST /users/permissions` saves per-device `camera`, `microphone`, and `notifications` flags and advances `PERMISSIONS` to `DONE` (Home screen 13, served alongside `GET /shell/summary`, `GET /home`, `GET /hosts`, `GET /hosts/presence`, and `GET /wallet/offer`). `POST /users/role { "role": "USER" | "HOST" }` records female onboarding intent and advances ROLE to PROFILE. It never grants HOST privileges. The optional session `intended_role` controls onboarding presentation. A choice can change while profile setup remains unfinished. Completed-profile retries preserve progress and append no duplicate completion audit event. Profile/session/audit writes commit together. The app follows the returned session, including new terms and underage gates.
 
 Age is calculated on the UTC calendar date. Under-18 requests commit UNDERAGE_BLOCKED and a domain-separated salted phone/device/DOB hash retained for 12 months, return that restricted session, and create no profile or stored DOB. Dates more than 100 years old or invalid dates return validation errors. `GET /users/me` now includes the signed-in account's profile fields and selected avatar identifiers; it still omits full phone and hashes.
 

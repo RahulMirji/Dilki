@@ -132,6 +132,15 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> usersSavePermissions(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/users/permissions',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
   Future<Object?> usersSetGender(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/users/gender',
@@ -153,6 +162,15 @@ class DilkiAuthClient {
   Future<Object?> profileGetOptions({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/profile/options',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> shellGetSummary({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/shell/summary',
 
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
@@ -191,6 +209,44 @@ class DilkiAuthClient {
       '/uploads/${Uri.encodeComponent(id)}/image',
 
       options: Options(responseType: ResponseType.stream, method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> discoveryGetHome({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/home',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> discoveryGetHostsPresence({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/hosts/presence',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> discoveryListHosts({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/hosts',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetOffer({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/offer',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
   }

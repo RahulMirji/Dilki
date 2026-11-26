@@ -30,6 +30,8 @@ The design set is pinned to a commit that still carries the old product name (78
 
 Screen 06 Profile Setup follows the user-supplied reference as of 26 Nov 2026: frosted pill fields, a rounded gradient action, an editable centered avatar, feedback above the title, label icons and responsive spacing replace the original frame geometry. Colors, typography, gradients and the background use the shared Dilki theme. Its original SVG references remain unchanged and differ intentionally; record-mode renders support visual review but do not prove pixel parity. `test/unit/profile_setup_layout_test.dart` checks field/action sizing, interaction callbacks, safe areas, keyboard access, translations and large text. Re-export the approved design references before enforcing pixel parity for the revised screen; no tolerance or mask was widened for this change.
 
+Screen 68 Legal Viewer replaces the small centered `Updated Terms` top bar and removes the `We've updated our Terms` banner above the document: the top header centers the document's H2 title (`Terms of Service`) and version/effective-date subtitle alongside the back button above the reading progress bar, and the Hindi terms fixture translates all five Terms of Service sections cleanly for Dilki (`68_Legal-Viewer_Hindi`, `68_Legal-Viewer_Blocking-Unchecked`, `68_Legal-Viewer_Blocking-Checked`). Its original SVG references remain unchanged and differ intentionally.
+
 ## The frozen threshold
 
 Frozen at Checkpoint A from the 30 pilot frames (01, 01.1, 02, 03). It holds for all four UI phases.
@@ -65,8 +67,8 @@ Deviations the goldens do not show (behavior, not pixels):
 - 01.1 Hindi-Selected: the frame keeps "English" in the pill behind the sheet. The app shows the
   name of the current language there.
 - 01 Low-Power: drawn like Ready. There is no animation asset yet, so both are static.
-- 06 Photo-Sheet and 06 Crop: not reached from 06 (product decision, 30 Oct 2026). The avatar opens the
-  app's own live camera (the 06A Camera frame, no gallery), the shutter closes it with the photo, the shot
+- 06 Photo-Sheet and 06 Crop: the avatar opens the
+  app's own live camera (`LiveCameraView`), the shutter closes it with the photo, the shot
   is cut to its centered square without a screen or a button, and it is kept in memory only (no upload;
   the backend takes none yet). The widgets and their frames stay for 40.1 and 26 (Crop) and the component
   gallery.

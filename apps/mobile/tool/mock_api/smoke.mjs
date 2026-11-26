@@ -53,12 +53,12 @@ for (const mod of MODULES) {
   }
 }
 const STATUSES = ['ACTIVE', 'SUSPENDED', 'BANNED', 'DELETING', 'UNDERAGE_BLOCKED'];
-const STEPS = ['GENDER', 'ROLE', 'PROFILE', 'LIVE_PHOTO', 'PERMISSIONS', 'HOST_VERIFICATION', 'DONE'];
+const STEPS = ['GENDER', 'ROLE', 'PROFILE', 'PERMISSIONS', 'HOST_VERIFICATION', 'DONE'];
 
 const OK_CONFIG = {
   min_supported_version: '1.0.0',
   maintenance: { active: false, message: null, eta: null },
-  features: { live_photo: true, nearby: true },
+  features: { nearby: true },
   otp: { length: 6 },
   links: {
     support: 'https://dilki.in/support',

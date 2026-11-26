@@ -34,7 +34,6 @@ export class GetMyProfileResponse {
       'GENDER',
       'ROLE',
       'PROFILE',
-      'LIVE_PHOTO',
       'PERMISSIONS',
       'HOST_VERIFICATION',
       'DONE',

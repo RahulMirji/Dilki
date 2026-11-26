@@ -148,7 +148,7 @@ void main() {
       expect(screenForSession(s(legal: true, strike: true)), '68');
       expect(screenForSession(s(strike: true)), '57');
       expect(screenForSession(s(step: OnboardingStep.gender)), '04');
-      expect(screenForSession(s(step: OnboardingStep.livePhoto)), '06A');
+      expect(screenForSession(s(step: OnboardingStep.permissions)), '12');
       expect(screenForSession(s(role: UserRole.host)), '24');
       expect(screenForSession(s()), '13');
     });

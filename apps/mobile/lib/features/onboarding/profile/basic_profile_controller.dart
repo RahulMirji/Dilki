@@ -299,6 +299,13 @@ class BasicProfileController extends Notifier<BasicProfileState> {
     await uploadAvatar(prepared);
   }
 
+  /// Pre-selects the first reviewed gender preset on entry when no avatar draft exists yet.
+  void seedDefaultPreset(Uint8List preview, String id) {
+    if (state.avatar is! NoAvatar) return;
+    _avatarRun++;
+    state = state.copyWith(avatar: AvatarPreset(preview, id), failed: false);
+  }
+
   Future<void> selectPreset(Uint8List preview, String id) async {
     _avatarRun++;
     state = state.copyWith(avatar: AvatarPreset(preview, id), failed: false);

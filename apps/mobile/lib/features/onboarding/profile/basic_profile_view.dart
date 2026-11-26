@@ -229,11 +229,10 @@ class BasicProfileView extends StatelessWidget {
             autofillHints: const [AutofillHints.nickname],
           ),
         ),
-        const SizedBox(height: 8),
-        if (nicknameError != null)
-          InlineMessage(message: nicknameError!)
-        else
-          FText(l.profileNicknameHelper, style: AppText.notice),
+        if (nicknameError != null) ...[
+          const SizedBox(height: 8),
+          InlineMessage(message: nicknameError!),
+        ],
         const SizedBox(height: 16),
         _FieldLabel(label: l.profileDobLabel, glyph: LucideGlyph.calendar),
         const SizedBox(height: 4),
@@ -261,8 +260,6 @@ class BasicProfileView extends StatelessWidget {
           focused: statePickerOpen,
           onTap: minAge == null ? null : onState,
         ),
-        const SizedBox(height: 8),
-        FText(l.profileStateHelper, style: AppText.notice),
         if (languages != null && languagesMin != null && languagesMax != null) ...[
           const SizedBox(height: 16),
           _FieldLabel(
@@ -270,8 +267,6 @@ class BasicProfileView extends StatelessWidget {
             glyph: LucideGlyph.globe,
             counter: l.profileLanguagesCount(selectedLanguages.length, languagesMax!),
           ),
-          const SizedBox(height: 4),
-          FText(l.profileLanguagesHelper(languagesMin!, languagesMax!), style: AppText.body),
           const SizedBox(height: 12),
           DilkiChipWrap(
             children: [
@@ -437,7 +432,9 @@ class _AvatarBlockState extends State<_AvatarBlock> {
                       final edgeFade = ((2.5 - distance) * 2).clamp(0.0, 1.0).toDouble();
                       final preset = _presets[page % _presets.length];
                       final centered = page == _activePage;
-                      final personal = widget.selectedPresetId == null && page == _personalPage;
+                      final hasPersonalSurface =
+                          widget.avatar.photo != null || widget.avatar.uploading || widget.avatar.rejected;
+                      final personal = widget.selectedPresetId == null && hasPersonalSurface && page == _personalPage;
                       void select() {
                         if (centered) {
                           widget.onPreset?.call(preset);
