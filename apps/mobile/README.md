@@ -102,6 +102,24 @@ node tool/design/audit_tokens.mjs --check                        # colors and te
 node tool/mock_api/smoke.mjs                                     # mock API contract; every API call in lib/ has a route
 ```
 
+### CI scope on pull requests
+
+On pull requests, the mobile CI job does not run every test in `apps/mobile/test`. `tools/mobile-test-scope.sh` selects:
+
+1. Tests whose feature imports are all areas listed in `tools/mobile-ci-scope.txt`. These are the areas whose real backend API exists: auth, legal, onboarding, welcome, startup, shell, home, hosts, system and wallet/offer. A test that also imports an area without a real API waits until a pull request changes that area.
+2. Tests that import any feature area the pull request changes (`apps/mobile/lib/features/<area>/**`), and any test file it changes.
+3. Tests that import no feature code.
+
+A pull request that changes anything else under `apps/mobile` (core, shared, l10n, assets, pubspec, test support or fixtures), the contract Dart client, `tools/check-mobile.sh`, `tools/mobile-test-scope.sh`, `tools/mobile-ci-scope.txt` or the mobile workflow runs the full suite. Pushes to `main` and `dev` always run the full suite. Analyze, the localization check and the content gate always cover the whole app. `make mobile-check` still runs everything locally.
+
+To add an area when its API ships, add a line to `tools/mobile-ci-scope.txt`. That change itself runs the full suite.
+
+To preview what a pull request would run, run this from the repository root. It prints `ALL` or the list of test files:
+
+```sh
+MOBILE_TEST_SCOPE=scoped MOBILE_TEST_BASE=origin/dev tools/mobile-test-scope.sh
+```
+
 ## Tools
 
 | Path | What it does |
