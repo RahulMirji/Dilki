@@ -20,6 +20,7 @@ export interface UserRecord {
   intended_role?: string | null;
   gender?: 'MALE' | 'FEMALE' | null;
   onboarding_step: string;
+  profile_completed_at?: Date | null;
   nickname: string | null;
   avatar_url: string | null;
   legal_acceptance_required: boolean;

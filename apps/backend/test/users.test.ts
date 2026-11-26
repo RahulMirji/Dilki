@@ -9,7 +9,9 @@ import { StorageProvider } from '../src/modules/uploads/infrastructure/storage.p
 import { MediaConfig } from '../src/modules/uploads/infrastructure/media-config.js';
 import { MediaScanner } from '../src/modules/uploads/infrastructure/media-scanner.js';
 import { ProcessMediaJob } from '../src/modules/uploads/jobs/process-media.job.js';
+import { CleanOrphanedMediaJob } from '../src/modules/uploads/jobs/clean-orphaned-media.job.js';
 import { ProfileSetupService } from '../src/modules/users/application/profile-setup.service.js';
+import { unblockUnderageUser } from '../scripts/unblock-underage.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -48,7 +50,7 @@ const headers = () => ({ 'x-device-id': randomUUID(), 'x-app-version': '1.0.0+1'
 type Headers = ReturnType<typeof headers>;
 const post = (path: string, payload: object, h: Record<string, string>) =>
   app.inject({ method: 'POST', url: '/v1' + path, payload, headers: h });
-async function login(options: { phone?: string; h?: Headers; consent?: boolean } = {}) {
+async function login(options: { phone?: string; h?: Headers; consent?: boolean; skipMeCheck?: boolean } = {}) {
   const phone = options.phone ?? '+91' + nextPhone++,
     h = options.h ?? headers();
   await redis.redis.del(namespace + 'otp:cooldown:' + policy.hashPhone(phone));
@@ -63,7 +65,7 @@ async function login(options: { phone?: string; h?: Headers; consent?: boolean }
   const body = verified.json(),
     auth = { ...h, authorization: `Bearer ${body.access_token}` };
   const account = await app.inject({ url: '/v1/users/me', headers: auth });
-  assert.equal(account.statusCode, 200, account.body);
+  if (!options.skipMeCheck) assert.equal(account.statusCode, 200, account.body);
   if (options.consent !== false) {
     const terms = (await app.inject('/v1/legal/terms')).json();
     assert.equal(
@@ -1287,6 +1289,292 @@ test('migration 011 moves LIVE_PHOTO users to PERMISSIONS, adds public_id and dr
         [randomUUID(), 'b'.repeat(64)],
       ),
     );
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+  }
+});
+
+test('image bodies are rejected with 415 before auth on non-upload routes and R2 hides local PUT', async () => {
+  const bigImage = Buffer.alloc(150_000, 1);
+  for (const url of ['/v1/auth/otp/send', '/v1/users/profile', '/v1/users/permissions']) {
+    const res = await app.inject({
+      method: 'POST',
+      url,
+      headers: { 'content-type': 'image/png; charset=binary' },
+      payload: bigImage,
+    });
+    assert.equal(res.statusCode, 415, `${url}: ${res.body}`);
+  }
+  assert.equal((await app.inject('/v1/media/presets/v1-male-99.webp')).statusCode, 404);
+  assert.equal((await app.inject('/v1/media/presets/..%2Fsecret.webp')).statusCode, 404);
+
+  const savedEnv = { ...process.env };
+  Object.assign(process.env, {
+    APP_ENV: 'test',
+    MEDIA_STORAGE_DRIVER: 'r2',
+    MEDIA_SCANNER: 'clamav',
+    MEDIA_MODERATION: 'vision',
+    MEDIA_API_BASE_URL: 'https://api.test/v1',
+    MEDIA_PUBLIC_BASE_URL: 'https://cdn.test',
+    R2_ENDPOINT: 'https://example.r2.cloudflarestorage.com',
+    R2_ACCESS_KEY_ID: 'test-access',
+    R2_SECRET_ACCESS_KEY: 'test-secret',
+    R2_QUARANTINE_BUCKET: 'private',
+    R2_PUBLIC_BUCKET: 'public',
+    R2_AVATAR_BUCKET: 'private-avatars',
+  });
+  let r2App: NestFastifyApplication | undefined;
+  try {
+    r2App = await createApp(false);
+    const localPut = await r2App.inject({
+      method: 'PUT',
+      url: `/v1/uploads/${randomUUID()}/content`,
+      headers: { 'content-type': 'image/jpeg' },
+      payload: Buffer.from([0xff, 0xd8, 0xff]),
+    });
+    assert.equal(localPut.statusCode, 415, localPut.body);
+    const localPutJson = await r2App.inject({
+      method: 'PUT',
+      url: `/v1/uploads/${randomUUID()}/content`,
+      headers: { 'content-type': 'application/json' },
+      payload: {},
+    });
+    assert.equal(localPutJson.statusCode, 404, localPutJson.body);
+  } finally {
+    await r2App?.close();
+    process.env = savedEnv;
+  }
+});
+
+test('phone-keyed underage block covers re-registration and unblock lifts access with audit', async () => {
+  const user = await profileUser();
+  const blockRes = await post(
+    '/users/profile',
+    { ...validProfile(), date_of_birth: '2012-03-12' },
+    user.auth,
+  );
+  assert.equal(blockRes.statusCode, 200);
+  assert.equal(blockRes.json().session.status, 'UNDERAGE_BLOCKED');
+
+  // Even on another account with the same phone number (for example after deletion), active underage_blocks holds.
+  await owner.query("UPDATE users SET status='ACTIVE' WHERE id=$1", [user.id]);
+  const reLogin = await login({ phone: user.phone, consent: false, skipMeCheck: true });
+  // The OTP verify response itself carries the blocked session (login returns 200, guard fires later).
+  assert.equal(reLogin.body.session.status, 'UNDERAGE_BLOCKED');
+
+  await unblockUnderageUser(owner, user.id, process.env.PHONE_HASH_KEY!);
+  const afterOwnerUnblock = await app.inject({ url: '/v1/auth/session', headers: reLogin.auth });
+  assert.equal(afterOwnerUnblock.json().session.status, 'ACTIVE');
+  assert.equal(afterOwnerUnblock.json().session.onboarding_step, 'PROFILE');
+
+  // Service method also clears the hold, audits PROFILE_UNDERAGE_UNBLOCKED, and allows adult completion.
+  const secondBlock = await post(
+    '/users/profile',
+    { ...validProfile(), date_of_birth: '2012-03-12' },
+    reLogin.auth,
+  );
+  assert.equal(secondBlock.json().session.status, 'UNDERAGE_BLOCKED');
+  const unblocked = await app.get(ProfileSetupService).unblockUnderage(user.id);
+  assert.equal(unblocked.session.status, 'ACTIVE');
+  assert.equal(unblocked.session.onboarding_step, 'PROFILE');
+  const adult = await post('/users/profile', validProfile(), reLogin.auth);
+  assert.equal(adult.statusCode, 200, adult.body);
+  assert.equal(adult.json().session.onboarding_step, 'PERMISSIONS');
+  const {
+    rows: [ev],
+  } = await owner.query(
+    "SELECT count(*)::int AS count FROM auth_events WHERE user_id=$1 AND type='PROFILE_UNDERAGE_UNBLOCKED'",
+    [user.id],
+  );
+  assert.equal(ev.count, 2);
+});
+
+test('expired worker leases at max attempts transition to NEEDS_REVIEW without re-scanning and cleanup isolates row errors', async () => {
+  const user = await profileUser();
+  const source = await sharp({
+    create: { width: 32, height: 32, channels: 3, background: 'blue' },
+  })
+    .jpeg()
+    .toBuffer();
+  const capped = await signedAvatar(user, source);
+  await uploadBytes(capped, source);
+  await post(`/uploads/${capped.upload_id}/complete`, {}, user.auth);
+  await owner.query(
+    "UPDATE media_assets SET status='SCANNING', attempts=5, lease_until=now()-interval '5 minutes', lease_id=$1 WHERE id=$2",
+    [randomUUID(), capped.upload_id],
+  );
+  let calls = 0;
+  const scanner = new MediaScanner(app.get(MediaConfig));
+  scanner.malware = async () => {
+    calls++;
+  };
+  scanner.moderate = async () => {
+    calls++;
+    return 'APPROVED';
+  };
+  await processor(scanner).run();
+  assert.equal(calls, 0);
+  const {
+    rows: [reviewed],
+  } = await owner.query('SELECT status, reason_code FROM media_assets WHERE id=$1', [capped.upload_id]);
+  assert.equal(reviewed.status, 'NEEDS_REVIEW');
+  assert.equal(reviewed.reason_code, 'PROCESSING_UNAVAILABLE');
+
+  const first = await signedAvatar(user, source);
+  const second = await signedAvatar(user, source);
+  const expiredBlockHash = createHash('sha256').update('expired-block-' + randomUUID()).digest('hex');
+  await owner.query(
+    "INSERT INTO underage_blocks(block_hash, expires_at) VALUES($1, now()-interval '1 minute')",
+    [expiredBlockHash],
+  );
+  await owner.query(
+    "UPDATE media_assets SET upload_expires_at=now()-interval '2 hours', updated_at=now()-interval '2 hours' WHERE id=$1",
+    [first.upload_id],
+  );
+  await owner.query(
+    "UPDATE media_assets SET upload_expires_at=now()-interval '2 hours', updated_at=now()-interval '1 hour' WHERE id=$1",
+    [second.upload_id],
+  );
+  const baseStorage = app.get(StorageProvider);
+  const flakyStorage = Object.create(baseStorage) as StorageProvider;
+  flakyStorage.removeRaw = async (key: string) => {
+    if (key.includes(first.upload_id)) throw new Error('Transient R2 error');
+    return baseStorage.removeRaw(key);
+  };
+  await new CleanOrphanedMediaJob(db, flakyStorage).run();
+  const {
+    rows: [firstRow],
+  } = await owner.query('SELECT raw_deleted_at, status FROM media_assets WHERE id=$1', [first.upload_id]);
+  const {
+    rows: [secondRow],
+  } = await owner.query('SELECT raw_deleted_at, status FROM media_assets WHERE id=$1', [second.upload_id]);
+  const {
+    rows: [blockCheck],
+  } = await owner.query('SELECT count(*)::int AS count FROM underage_blocks WHERE block_hash=$1', [
+    expiredBlockHash,
+  ]);
+  assert.equal(firstRow.raw_deleted_at, null);
+  assert.equal(secondRow.status, 'DELETED');
+  assert(secondRow.raw_deleted_at);
+  assert.equal(blockCheck.count, 0);
+});
+
+test('authorization and profile_completed_at gates cover new onboarding, upload, and bootstrap routes', async () => {
+  const user = await profileUser();
+  const other = await profileUser();
+  const source = await sharp({
+    create: { width: 24, height: 24, channels: 3, background: 'orange' },
+  })
+    .jpeg()
+    .toBuffer();
+  const ticket = await signedAvatar(user, source);
+  await uploadBytes(ticket, source);
+  await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth);
+  await processor().run();
+
+  // Cross-user access fails closed with 404.
+  assert.equal((await app.inject({ url: `/v1/uploads/${ticket.upload_id}`, headers: other.auth })).statusCode, 404);
+  assert.equal(
+    (await app.inject({ url: `/v1/uploads/${ticket.upload_id}/image`, headers: other.auth })).statusCode,
+    404,
+  );
+  assert.equal((await post(`/uploads/${ticket.upload_id}/complete`, {}, other.auth)).statusCode, 404);
+
+  // Unauthenticated access returns 401 on every new route.
+  for (const [method, url, payload] of [
+    ['POST', '/v1/users/role', { role: 'USER' }],
+    ['POST', '/v1/users/permissions', { camera: true, microphone: true, notifications: true }],
+    ['POST', '/v1/uploads/sign', { purpose: 'AVATAR', content_type: 'image/jpeg', size_bytes: 10, sha256: 'a'.repeat(64) }],
+    ['POST', `/v1/uploads/${ticket.upload_id}/complete`, {}],
+    ['GET', `/v1/uploads/${ticket.upload_id}`, undefined],
+    ['GET', `/v1/uploads/${ticket.upload_id}/image`, undefined],
+    ['GET', '/v1/shell/summary', undefined],
+    ['GET', '/v1/home', undefined],
+    ['GET', '/v1/hosts', undefined],
+    ['GET', '/v1/hosts/presence', undefined],
+    ['GET', '/v1/wallet/offer', undefined],
+  ] as const) {
+    assert.equal(
+      (await app.inject({ method, url, payload, headers: user.h })).statusCode,
+      401,
+      `${method} ${url}`,
+    );
+  }
+
+  // Incomplete profile cannot skip to PERMISSIONS or post-onboarding bootstrap routes.
+  await owner.query("UPDATE users SET onboarding_step='PERMISSIONS', profile_completed_at=NULL WHERE id=$1", [
+    user.id,
+  ]);
+  assert.equal(
+    (await post('/users/permissions', { camera: true, microphone: true, notifications: true }, user.auth))
+      .statusCode,
+    409,
+  );
+  await owner.query("UPDATE users SET onboarding_step='DONE', profile_completed_at=NULL WHERE id=$1", [user.id]);
+  for (const url of ['/v1/shell/summary', '/v1/home', '/v1/hosts', '/v1/hosts/presence', '/v1/wallet/offer']) {
+    assert.equal((await app.inject({ url, headers: user.auth })).statusCode, 409, url);
+  }
+
+  // Suspended accounts are rejected across upload routes as well.
+  await owner.query("UPDATE users SET status='SUSPENDED' WHERE id=$1", [user.id]);
+  assert.equal(
+    (
+      await post(
+        '/uploads/sign',
+        { purpose: 'AVATAR', content_type: 'image/jpeg', size_bytes: 10, sha256: 'a'.repeat(64) },
+        user.auth,
+      )
+    ).statusCode,
+    403,
+  );
+});
+
+test('migration 012 moves incomplete PERMISSIONS users to PROFILE and generates non-sequential public_id', async () => {
+  const client = await owner.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('CREATE SCHEMA migration_012_proof');
+    await client.query('SET LOCAL search_path=migration_012_proof,public');
+    await client.query(`
+      CREATE SEQUENCE users_public_id_seq START WITH 1 INCREMENT BY 1;
+      CREATE TABLE users (
+        id uuid PRIMARY KEY,
+        public_id text NOT NULL DEFAULT nextval('users_public_id_seq')::text,
+        phone_e164 varchar(13) NOT NULL UNIQUE,
+        phone_hash char(64) NOT NULL UNIQUE,
+        onboarding_step text NOT NULL,
+        profile_completed_at timestamptz(3)
+      );
+    `);
+    const incompleteId = randomUUID(),
+      completeId = randomUUID(),
+      nextId = randomUUID();
+    await client.query(
+      "INSERT INTO users(id,public_id,phone_e164,phone_hash,onboarding_step,profile_completed_at) VALUES($1,'1000001','+916288888891',$2,'PERMISSIONS',NULL),($3,'4821930','+916288888892',$4,'PERMISSIONS',now())",
+      [incompleteId, 'a'.repeat(64), completeId, 'b'.repeat(64)],
+    );
+    await client.query(
+      readFileSync(
+        resolve(
+          backendRoot,
+          'prisma/migrations/202611260012_onboarding_integrity_and_public_id/migration.sql',
+        ),
+        'utf8',
+      ),
+    );
+    await client.query(
+      "INSERT INTO users(id,phone_e164,phone_hash,onboarding_step) VALUES($1,'+916288888893',$2,'PROFILE')",
+      [nextId, 'c'.repeat(64)],
+    );
+    const { rows } = await client.query('SELECT id, onboarding_step, public_id FROM users');
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    assert.equal(byId[incompleteId].onboarding_step, 'PROFILE');
+    assert.equal(byId[completeId].onboarding_step, 'PERMISSIONS');
+    assert.match(byId[incompleteId].public_id, /^\d{8}$/);
+    assert.match(byId[nextId].public_id, /^\d{8}$/);
+    assert.notEqual(byId[incompleteId].public_id, byId[nextId].public_id);
+    assert.notEqual(Number(byId[nextId].public_id), Number(byId[incompleteId].public_id) + 1);
   } finally {
     await client.query('ROLLBACK');
     client.release();

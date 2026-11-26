@@ -342,32 +342,32 @@
   "@restoreLimitReached": {
     "description": "03A message when the account cannot be restored again (max restores in 12 months)"
   },
-  "livePhotoCameraTitle": "Look at the camera",
-  "@livePhotoCameraTitle": {
+  "cameraLookTitle": "Look at the camera",
+  "@cameraLookTitle": {
     "description": "Avatar camera heading"
   },
-  "livePhotoCameraBody": "Keep your face inside the circle.",
-  "@livePhotoCameraBody": {
+  "cameraFaceCircleBody": "Keep your face inside the circle.",
+  "@cameraFaceCircleBody": {
     "description": "Avatar camera text under the heading"
   },
-  "livePhotoShutter": "Take photo",
-  "@livePhotoShutter": {
+  "cameraShutter": "Take photo",
+  "@cameraShutter": {
     "description": "Avatar camera shutter button (accessibility label)"
   },
-  "livePhotoCameraOffTitle": "Camera access is off",
-  "@livePhotoCameraOffTitle": {
+  "cameraOffTitle": "Camera access is off",
+  "@cameraOffTitle": {
     "description": "Camera permission-denied dialog title"
   },
-  "livePhotoCameraOffBody": "Turn it on in Settings to use video.",
-  "@livePhotoCameraOffBody": {
+  "cameraOffBody": "Turn it on in Settings to use the camera.",
+  "@cameraOffBody": {
     "description": "Camera permission-denied dialog text"
   },
-  "livePhotoOpenSettings": "Open Settings",
-  "@livePhotoOpenSettings": {
+  "cameraOpenSettings": "Open Settings",
+  "@cameraOpenSettings": {
     "description": "Camera permission-denied dialog primary button: opens system settings"
   },
-  "livePhotoNotNow": "Not now",
-  "@livePhotoNotNow": {
+  "cameraNotNow": "Not now",
+  "@cameraNotNow": {
     "description": "Camera permission-denied dialog ghost button"
   },
   "underageTitle": "You must be 18 or older to use this app",

@@ -299,25 +299,25 @@ class AppLocalizationsTa extends AppLocalizations {
   String get restoreLimitReached => 'மீட்டெடுப்பு வரம்பை அடைந்துவிட்டீர்கள். ஆதரவைத் தொடர்புகொள்ளவும்.';
 
   @override
-  String get livePhotoCameraTitle => 'கேமராவைப் பாருங்கள்';
+  String get cameraLookTitle => 'கேமராவைப் பாருங்கள்';
 
   @override
-  String get livePhotoCameraBody => 'உங்கள் முகத்தை வட்டத்திற்குள் வைக்கவும்.';
+  String get cameraFaceCircleBody => 'உங்கள் முகத்தை வட்டத்திற்குள் வைக்கவும்.';
 
   @override
-  String get livePhotoShutter => 'புகைப்படம் எடு';
+  String get cameraShutter => 'புகைப்படம் எடு';
 
   @override
-  String get livePhotoCameraOffTitle => 'கேமரா அனுமதி முடக்கப்பட்டுள்ளது';
+  String get cameraOffTitle => 'கேமரா அனுமதி முடக்கப்பட்டுள்ளது';
 
   @override
-  String get livePhotoCameraOffBody => 'வீடியோவைப் பயன்படுத்த அமைப்புகளில் இதை இயக்கவும்.';
+  String get cameraOffBody => 'கேமராவைப் பயன்படுத்த அமைப்புகளில் இதை இயக்கவும்.';
 
   @override
-  String get livePhotoOpenSettings => 'அமைப்புகளைத் திற';
+  String get cameraOpenSettings => 'அமைப்புகளைத் திற';
 
   @override
-  String get livePhotoNotNow => 'இப்போது வேண்டாம்';
+  String get cameraNotNow => 'இப்போது வேண்டாம்';
 
   @override
   String get underageTitle => 'இந்த ஆப்பைப் பயன்படுத்த உங்களுக்கு 18 அல்லது அதற்கு மேல் வயது இருக்க வேண்டும்';

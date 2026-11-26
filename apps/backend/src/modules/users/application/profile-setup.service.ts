@@ -1,8 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { createHmac } from 'node:crypto';
 import { v7 as uuid } from 'uuid';
 import { Database, bindMediaOwner } from '../../../platform/database/prisma.service.js';
-import { Environment } from '../../../platform/config/environment.js';
 import { ApiError } from '../../../platform/http/api-exception.filter.js';
 import type {
   ClientContext,
@@ -29,7 +27,6 @@ type ProfileAccount = MyAccount & {
 export class ProfileSetupService {
   constructor(
     @Inject(Database) private readonly db: Database,
-    @Inject(Environment) private readonly env: Environment,
     @Inject(OtpPolicy) private readonly policy: OtpPolicy,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
   ) {}
@@ -109,12 +106,10 @@ export class ProfileSetupService {
       )
         throw new ApiError('PROFILE_AVATAR_INVALID', 422);
       if (profile.age < 18) {
-        const block = createHmac('sha256', this.env.required('PHONE_HASH_KEY'))
-          .update(
-            `underage:v1:${user.phone_hash}:${ctx.deviceId}:${profile.date_of_birth}`,
-          )
-          .digest('hex');
-        await tx.$executeRaw`INSERT INTO underage_blocks(block_hash) VALUES(${block}) ON CONFLICT DO NOTHING`;
+        const block = this.policy.hashUnderageBlock(user.phone_hash);
+        await tx.$executeRaw`INSERT INTO underage_blocks(block_hash,expires_at)
+          VALUES(${block},now()+interval '12 months')
+          ON CONFLICT (block_hash) DO UPDATE SET expires_at=EXCLUDED.expires_at`;
         const [blocked] = await tx.$queryRaw<
           UserRecord[]
         >`UPDATE users SET status='UNDERAGE_BLOCKED' WHERE id=${userId}::uuid RETURNING *`;
@@ -158,7 +153,10 @@ export class ProfileSetupService {
     const saved = await this.db.$transaction(async (tx) => {
       await bindMediaOwner(tx, userId);
       const user = await this.locked(tx, userId, sessionId, ctx);
-      if (!['PERMISSIONS', 'DONE'].includes(user.onboarding_step))
+      if (
+        !['PERMISSIONS', 'DONE'].includes(user.onboarding_step) ||
+        !user.profile_completed_at
+      )
         throw new ApiError('USER_ONBOARDING_STATE_INVALID', 409);
       await tx.$executeRaw`UPDATE devices
         SET camera_granted=${body.camera},
@@ -174,6 +172,31 @@ export class ProfileSetupService {
       return result;
     });
     return { session: sessionView(saved) };
+  }
+
+  /** Lift an UNDERAGE_BLOCKED hold after back-office ID verification with an immutable audit event. */
+  async unblockUnderage(userId: string) {
+    const restored = await this.db.$transaction(async (tx) => {
+      await bindMediaOwner(tx, userId);
+      const [user] = await tx.$queryRaw<
+        UserRecord[]
+      >`SELECT * FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      if (!user) throw new ApiError('USER_NOT_FOUND', 404);
+      if (user.status !== 'UNDERAGE_BLOCKED')
+        throw new ApiError('USER_ONBOARDING_STATE_INVALID', 409);
+      const block = this.policy.hashUnderageBlock(user.phone_hash);
+      await tx.$executeRaw`DELETE FROM underage_blocks WHERE block_hash=${block}`;
+      const [updated] = await tx.$queryRaw<UserRecord[]>`UPDATE users
+        SET status='ACTIVE',
+            date_of_birth=NULL,
+            profile_completed_at=NULL,
+            onboarding_step=CASE WHEN gender IS NULL THEN 'GENDER' ELSE 'PROFILE' END
+        WHERE id=${userId}::uuid RETURNING *`;
+      await tx.$executeRaw`INSERT INTO auth_events(id,type,phone_hash,user_id,result)
+        VALUES(${uuid()}::uuid,'PROFILE_UNDERAGE_UNBLOCKED',${user.phone_hash},${userId}::uuid,'SUCCESS')`;
+      return updated;
+    });
+    return { session: sessionView(restored) };
   }
 
   private async audit(

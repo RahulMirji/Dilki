@@ -8,7 +8,7 @@ datasource db {
 
 model User {
   id                        String            @id @db.Uuid
-  public_id                 String            @unique @default(dbgenerated("nextval('users_public_id_seq')::text"))
+  public_id                 String            @unique @default(dbgenerated("((10000000 + (((nextval('users_public_id_seq'::regclass) * 37192483) + 48219307) % (90000000)::bigint)))::text"))
   phone_e164                String            @unique @db.VarChar(13)
   phone_hash                String            @unique @db.Char(64)
   status                    String            @default("ACTIVE")
@@ -25,7 +25,7 @@ model User {
   avatar_preset_id          String?
   profile_completed_at      DateTime?         @db.Timestamptz(3)
   owned_media               MediaAsset[]      @relation("MediaOwner")
-  avatar_asset              MediaAsset?       @relation("UserAvatar", fields: [avatar_asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  avatar_asset              MediaAsset?       @relation("UserAvatar", fields: [avatar_asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_avatar_asset_fk")
   legal_acceptance_required Boolean           @default(true)
   strike_pending            Boolean           @default(false)
   restriction               Json?
@@ -59,7 +59,7 @@ model MediaAsset {
   lease_until       DateTime? @db.Timestamptz(3)
   lease_id          String?   @db.Uuid
   raw_deleted_at    DateTime? @db.Timestamptz(3)
-  upload_expires_at DateTime  @default(dbgenerated("now() + interval '5 minutes'")) @db.Timestamptz(3)
+  upload_expires_at DateTime  @default(dbgenerated("(now() + '00:05:00'::interval)")) @db.Timestamptz(3)
   created_at        DateTime  @default(now()) @db.Timestamptz(3)
   updated_at        DateTime  @default(now()) @db.Timestamptz(3)
   owner             User      @relation("MediaOwner", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -72,7 +72,7 @@ model MediaAsset {
 
 model UnderageBlock {
   block_hash String   @id @db.Char(64)
-  expires_at DateTime @default(dbgenerated("now() + interval '12 months'")) @db.Timestamptz(3)
+  expires_at DateTime @default(dbgenerated("(now() + '1 year'::interval)")) @db.Timestamptz(3)
 
   @@map("underage_blocks")
 }

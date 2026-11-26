@@ -123,6 +123,18 @@ void main() {
         ),
         throwsA(isA<ContractFailure>()),
       );
+      expect(
+        SessionInfo.fromJson(
+          Json({
+            'status': 'ACTIVE',
+            'role': 'USER',
+            'onboarding_step': 'LIVE_PHOTO',
+            'legal_acceptance_required': false,
+            'strike_pending': false,
+          }),
+        ).onboardingStep,
+        OnboardingStep.permissions,
+      );
     });
   });
 

@@ -303,25 +303,25 @@ class AppLocalizationsTe extends AppLocalizations {
   String get restoreLimitReached => 'మీరు పునరుద్ధరణ పరిమితిని చేరుకున్నారు. సపోర్ట్‌ను సంప్రదించండి.';
 
   @override
-  String get livePhotoCameraTitle => 'కెమెరా వైపు చూడండి';
+  String get cameraLookTitle => 'కెమెరా వైపు చూడండి';
 
   @override
-  String get livePhotoCameraBody => 'మీ ముఖాన్ని వృత్తం లోపల ఉంచండి.';
+  String get cameraFaceCircleBody => 'మీ ముఖాన్ని వృత్తం లోపల ఉంచండి.';
 
   @override
-  String get livePhotoShutter => 'ఫోటో తీయండి';
+  String get cameraShutter => 'ఫోటో తీయండి';
 
   @override
-  String get livePhotoCameraOffTitle => 'కెమెరా అనుమతి ఆఫ్‌లో ఉంది';
+  String get cameraOffTitle => 'కెమెరా అనుమతి ఆఫ్‌లో ఉంది';
 
   @override
-  String get livePhotoCameraOffBody => 'వీడియో వాడటానికి సెట్టింగ్స్‌లో దీన్ని ఆన్ చేయండి.';
+  String get cameraOffBody => 'కెమెరా వాడటానికి సెట్టింగ్స్‌లో దీన్ని ఆన్ చేయండి.';
 
   @override
-  String get livePhotoOpenSettings => 'సెట్టింగ్స్ తెరవండి';
+  String get cameraOpenSettings => 'సెట్టింగ్స్ తెరవండి';
 
   @override
-  String get livePhotoNotNow => 'ఇప్పుడు కాదు';
+  String get cameraNotNow => 'ఇప్పుడు కాదు';
 
   @override
   String get underageTitle => 'ఈ యాప్ వాడటానికి మీ వయసు 18 లేదా అంతకంటే ఎక్కువ ఉండాలి';

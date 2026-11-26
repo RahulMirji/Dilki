@@ -1,6 +1,8 @@
 {
   "version": 1,
   "generator": "Built-in image_gen tool",
+  "provenance": "Bespoke AI-generated fictional portraits produced specifically for Dilki with no third-party stock assets or real-person likenesses.",
+  "license": "Proprietary to Dilki (all rights reserved; generated original work).",
   "assets": [
     {
       "id": "v1-male-01",

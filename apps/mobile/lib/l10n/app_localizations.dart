@@ -645,43 +645,43 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Look at the camera'**
-  String get livePhotoCameraTitle;
+  String get cameraLookTitle;
 
   /// Avatar camera text under the heading
   ///
   /// In en, this message translates to:
   /// **'Keep your face inside the circle.'**
-  String get livePhotoCameraBody;
+  String get cameraFaceCircleBody;
 
   /// Avatar camera shutter button (accessibility label)
   ///
   /// In en, this message translates to:
   /// **'Take photo'**
-  String get livePhotoShutter;
+  String get cameraShutter;
 
   /// Camera permission-denied dialog title
   ///
   /// In en, this message translates to:
   /// **'Camera access is off'**
-  String get livePhotoCameraOffTitle;
+  String get cameraOffTitle;
 
   /// Camera permission-denied dialog text
   ///
   /// In en, this message translates to:
-  /// **'Turn it on in Settings to use video.'**
-  String get livePhotoCameraOffBody;
+  /// **'Turn it on in Settings to use the camera.'**
+  String get cameraOffBody;
 
   /// Camera permission-denied dialog primary button: opens system settings
   ///
   /// In en, this message translates to:
   /// **'Open Settings'**
-  String get livePhotoOpenSettings;
+  String get cameraOpenSettings;
 
   /// Camera permission-denied dialog ghost button
   ///
   /// In en, this message translates to:
   /// **'Not now'**
-  String get livePhotoNotNow;
+  String get cameraNotNow;
 
   /// 06.1 heading
   ///

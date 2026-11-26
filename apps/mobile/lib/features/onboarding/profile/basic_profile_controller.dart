@@ -299,6 +299,17 @@ class BasicProfileController extends Notifier<BasicProfileState> {
     await uploadAvatar(prepared);
   }
 
+  /// Drops a restored or previously saved preset that no longer matches the confirmed gender.
+  bool dropMismatchedPreset(Set<String> validPresetIds) {
+    if (state.avatar case AvatarPreset(:final presetId) when !validPresetIds.contains(presetId)) {
+      _avatarRun++;
+      state = state.copyWith(avatar: const NoAvatar());
+      unawaited(_persistAvatar(clear: true));
+      return true;
+    }
+    return false;
+  }
+
   /// Pre-selects the first reviewed gender preset on entry when no avatar draft exists yet.
   void seedDefaultPreset(Uint8List preview, String id) {
     if (state.avatar is! NoAvatar) return;

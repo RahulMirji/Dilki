@@ -16,11 +16,11 @@ class CameraOffDialog extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return DilkiDialog(
       icon: LucideGlyph.camera,
-      title: l.livePhotoCameraOffTitle,
-      body: l.livePhotoCameraOffBody,
+      title: l.cameraOffTitle,
+      body: l.cameraOffBody,
       actions: [
-        DilkiButton(label: l.livePhotoOpenSettings, onPressed: onOpenSettings),
-        DilkiButton(label: l.livePhotoNotNow, kind: DilkiButtonKind.ghost, onPressed: onNotNow),
+        DilkiButton(label: l.cameraOpenSettings, onPressed: onOpenSettings),
+        DilkiButton(label: l.cameraNotNow, kind: DilkiButtonKind.ghost, onPressed: onNotNow),
       ],
     );
   }

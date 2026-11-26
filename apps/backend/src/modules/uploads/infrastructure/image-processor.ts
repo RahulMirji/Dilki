@@ -2,7 +2,11 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { UnsafeImage } from './media-scanner.js';
 import { avatarPolicy } from '../domain/avatar-policy.js';
-export function processAvatar(input: Buffer, type: string): Promise<Buffer> {
+export function processAvatar(
+  input: Buffer,
+  type: string,
+  timeoutMs = 15_000,
+): Promise<Buffer> {
   const actual =
     input[0] === 0xff && input[1] === 0xd8 && input[2] === 0xff
       ? 'image/jpeg'
@@ -25,23 +29,36 @@ export function processAvatar(input: Buffer, type: string): Promise<Buffer> {
       ],
       {
         stdio: ['pipe', 'pipe', 'ignore'],
-        timeout: 15_000,
+        timeout: timeoutMs,
         env: { PATH: process.env.PATH },
       },
     );
     const chunks: Buffer[] = [];
     let size = 0;
+    let exceededOutput = false;
     child.on('error', () => reject(new Error('Image processor unavailable')));
     child.stdin.on('error', () => {});
     child.stdout.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > avatarPolicy.maxOutputBytes) child.kill('SIGKILL');
-      else chunks.push(chunk);
+      if (size > avatarPolicy.maxOutputBytes) {
+        exceededOutput = true;
+        child.kill('SIGKILL');
+      } else chunks.push(chunk);
     });
-    child.on('close', (code) => {
-      if (code !== 0 || !size || size > avatarPolicy.maxOutputBytes)
+    child.on('close', (code, signal) => {
+      if (signal && !exceededOutput) {
+        reject(new Error(`Image processor killed (${signal})`));
+        return;
+      }
+      if (exceededOutput || code === 2 || (code === 0 && !size)) {
         reject(new UnsafeImage('IMAGE_INVALID'));
-      else resolve(Buffer.concat(chunks));
+        return;
+      }
+      if (code !== 0) {
+        reject(new Error(`Image processor failed (${code})`));
+        return;
+      }
+      resolve(Buffer.concat(chunks));
     });
     child.stdin.end(input);
   });

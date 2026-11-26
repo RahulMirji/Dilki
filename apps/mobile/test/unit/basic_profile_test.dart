@@ -161,6 +161,21 @@ void main() {
       final wrongRange = _optionsJson()..['languages'] = {'min': 3, 'max': 2, 'options': <Object?>[]};
       expect(() => ProfileOptions.fromJson(wrongRange), throwsA(isA<ContractFailure>()));
     });
+    test('setupLanguages falls back to server choices when launch codes are absent', () {
+      final json = _optionsJson();
+      json['languages'] = {
+        'min': 2,
+        'max': 5,
+        'options': [
+          {'code': 'en', 'name': 'English'},
+          {'code': 'mr', 'name': 'Marathi'},
+          {'code': 'hi', 'name': 'Hindi'},
+        ],
+      };
+      final options = ProfileOptions.fromJson(json);
+      expect(options.setupLanguages.map((c) => c.code), ['hi', 'en', 'mr']);
+      expect(options.setupLanguagesMax, 3);
+    });
     test('the save body: ISO date, optional fields left out', () {
       final base = ProfileSubmission(
         nickname: 'Aarav_22',
@@ -1115,14 +1130,14 @@ void main() {
       // Choosing camera opens camera viewfinder
       await tester.tap(find.text(en.profileTakePhoto));
       await tester.pumpAndSettle();
-      expect(find.text(en.livePhotoCameraTitle), findsOneWidget);
+      expect(find.text(en.cameraLookTitle), findsOneWidget);
       expect(camera.opens, 1);
-      expect(find.bySemanticsLabel(en.livePhotoShutter), findsOneWidget);
+      expect(find.bySemanticsLabel(en.cameraShutter), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel(en.livePhotoShutter));
+      await tester.tap(find.bySemanticsLabel(en.cameraShutter));
       await tester.pumpAndSettle();
       // Back on 06 at once, with the photo and nothing left to press.
-      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.text(en.cameraLookTitle), findsNothing);
       expect(find.bySemanticsLabel(en.profileAddPhoto), findsNothing);
       expect(find.bySemanticsLabel(en.profileChangePhoto), findsOneWidget);
       expect(
@@ -1147,10 +1162,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(en.profileTakePhoto));
       await tester.pumpAndSettle();
-      expect(find.text(en.livePhotoCameraTitle), findsOneWidget);
+      expect(find.text(en.cameraLookTitle), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(en.back).last);
       await tester.pumpAndSettle();
-      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.text(en.cameraLookTitle), findsNothing);
       expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
       expect(find.bySemanticsLabel(en.profileChangePhoto), findsNothing);
       expect(camera.captures, 0);
@@ -1165,7 +1180,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(permission.requests, 1);
       expect(camera.opens, 0);
-      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.text(en.cameraLookTitle), findsNothing);
       expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
       expect(picker.asked, isEmpty, reason: 'no fallback to the system camera or the gallery');
     });
@@ -1176,15 +1191,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(en.profileTakePhoto));
       await tester.pumpAndSettle();
-      expect(find.text(en.livePhotoCameraOffTitle), findsOneWidget);
-      await tester.tap(find.text(en.livePhotoOpenSettings));
+      expect(find.text(en.cameraOffTitle), findsOneWidget);
+      await tester.tap(find.text(en.cameraOpenSettings));
       await tester.pumpAndSettle();
       expect(permission.settingsOpened, 1);
-      expect(find.text(en.livePhotoCameraOffTitle), findsOneWidget, reason: 'it stays while the settings are open');
-      await tester.tap(find.text(en.livePhotoNotNow));
+      expect(find.text(en.cameraOffTitle), findsOneWidget, reason: 'it stays while the settings are open');
+      await tester.tap(find.text(en.cameraNotNow));
       await tester.pumpAndSettle();
-      expect(find.text(en.livePhotoCameraOffTitle), findsNothing);
-      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.text(en.cameraOffTitle), findsNothing);
+      expect(find.text(en.cameraLookTitle), findsNothing);
       expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
       expect(camera.opens, 0);
       expect(picker.asked, isEmpty);
@@ -1287,5 +1302,47 @@ void main() {
         expect(sent.avatarPresetId, expectedId);
       });
     }
+
+    testWidgets('bouncing back onto a personal photo preserves it instead of overwriting with a preset', (
+      tester,
+    ) async {
+      await pumpWithCamera(tester);
+      await tester.tap(find.bySemanticsLabel(en.profileAddPhoto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.profileTakePhoto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(en.cameraShutter));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(BasicProfileScreen)));
+      expect(container.read(basicProfileControllerProvider).avatar, isA<AvatarReady>());
+
+      final carousel = find.byKey(const ValueKey('profile-avatar-presets'));
+      await tester.drag(carousel, const Offset(-10, 0));
+      await tester.pumpAndSettle();
+      expect(container.read(basicProfileControllerProvider).avatar, isA<AvatarReady>());
+    });
+
+    testWidgets('an opposite-gender saved preset draft is replaced by the current gender default', (tester) async {
+      final drafts = _FakeDrafts();
+      final femaleOptions = ProfileOptions.fromJson(
+        _optionsJson()..['avatar'] = {'max_dimension': 512, 'max_bytes': 100000, 'gender': 'FEMALE'},
+      );
+      final api = _FakeProfileApi();
+      when(api.accountId).thenAnswer((_) async => 'user-1');
+      when(api.options).thenAnswer((_) async => femaleOptions);
+      final maleBytes = File('assets/avatars/v1-male-02.webp').readAsBytesSync();
+      when(() => drafts.restore('user-1')).thenAnswer((_) async => SavedAvatarDraft(preview: maleBytes, presetId: 'v1-male-02'));
+      when(() => drafts.clear('user-1')).thenAnswer((_) async {});
+      await pumpScreen(tester, api, overrides: [avatarDraftRepositoryProvider.overrideWithValue(drafts)]);
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(BasicProfileScreen)));
+      expect(
+        container.read(basicProfileControllerProvider).avatar,
+        isA<AvatarPreset>().having((a) => a.presetId, 'replaced female default', 'v1-female-01'),
+      );
+      verify(() => drafts.clear('user-1')).called(1);
+    });
   });
 }

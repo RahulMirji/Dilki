@@ -53,9 +53,14 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT camera_granted FROM devices LIMIT 0`;
     await this.$queryRaw`SELECT id FROM media_assets LIMIT 0`;
     const [media] = await this.$queryRaw<
-      { enabled: boolean }[]
-    >`SELECT relrowsecurity AS enabled FROM pg_class WHERE oid='media_assets'::regclass`;
+      { enabled: boolean; bypassed: boolean }[]
+    >`SELECT c.relrowsecurity AS enabled,
+      (r.rolsuper OR r.rolbypassrls OR (c.relowner = r.oid AND NOT c.relforcerowsecurity)) AS bypassed
+      FROM pg_class c, pg_roles r
+      WHERE c.oid='media_assets'::regclass AND r.rolname=current_user`;
     if (!media?.enabled) throw new Error('Media row-level security migration is required');
+    if (media.bypassed)
+      throw new Error('Runtime database role bypasses media row-level security');
   }
   async onModuleDestroy() {
     await this.$disconnect();

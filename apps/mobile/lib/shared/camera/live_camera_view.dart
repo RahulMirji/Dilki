@@ -45,10 +45,10 @@ class LiveCameraView extends StatelessWidget {
                   children: [
                     Semantics(
                       header: true,
-                      child: FText(l.livePhotoCameraTitle, style: AppText.h2, align: TextAlign.center),
+                      child: FText(l.cameraLookTitle, style: AppText.h2, align: TextAlign.center),
                     ),
                     const SizedBox(height: 4),
-                    FText(l.livePhotoCameraBody, style: AppText.body, align: TextAlign.center),
+                    FText(l.cameraFaceCircleBody, style: AppText.body, align: TextAlign.center),
                   ],
                 ),
               ),
@@ -62,7 +62,7 @@ class LiveCameraView extends StatelessWidget {
                 right: 0,
                 bottom: padding.bottom + 44,
                 child: Center(
-                  child: _Shutter(enabled: shutterEnabled, onTap: onShutter, label: l.livePhotoShutter),
+                  child: _Shutter(enabled: shutterEnabled, onTap: onShutter, label: l.cameraShutter),
                 ),
               ),
               Positioned(

@@ -148,13 +148,27 @@ export class StorageProvider {
       const path = key.startsWith('presets/')
         ? resolve(backendRoot, '../../packages/media/avatars', key.slice('presets/'.length))
         : this.path(key);
-      const size = (await stat(path)).size;
-      if (size > avatarPolicy.maxInputBytes) throw new ApiError('UPLOAD_TOO_LARGE', 413);
-      return readFile(path);
+      try {
+        const size = (await stat(path)).size;
+        if (size > avatarPolicy.maxInputBytes) throw new ApiError('UPLOAD_TOO_LARGE', 413);
+        return await readFile(path);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+          throw new ApiError('NOT_FOUND', 404);
+        throw error;
+      }
     }
-    const response = await this.s3!.send(
-      new GetObjectCommand({ Bucket: this.bucket(key), Key: key }),
-    );
+    let response;
+    try {
+      response = await this.s3!.send(
+        new GetObjectCommand({ Bucket: this.bucket(key), Key: key }),
+      );
+    } catch (error) {
+      const s3Error = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+      if (s3Error.$metadata?.httpStatusCode === 404 || s3Error.name === 'NoSuchKey')
+        throw new ApiError('NOT_FOUND', 404);
+      throw error;
+    }
     if (!response.Body || (response.ContentLength ?? Infinity) > avatarPolicy.maxInputBytes)
       throw new ApiError('UPLOAD_TOO_LARGE', 413);
     const chunks: Buffer[] = [];
@@ -198,7 +212,7 @@ export class StorageProvider {
     } catch (error) {
       if ((error as { $metadata?: { httpStatusCode: number } }).$metadata?.httpStatusCode !== 412)
         throw error;
-      if (!(await this.read(key, true)).equals(bytes))
+      if (!(await this.read(key, false)).equals(bytes))
         throw new Error('Published media is immutable');
     }
   }

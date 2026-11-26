@@ -1,6 +1,12 @@
 import { createHmac, randomInt } from 'node:crypto';
 import { AuthError } from './auth.errors.js';
 
+export function underageBlockHash(phoneHash: string, phoneHashKey: string): string {
+  return createHmac('sha256', Buffer.from(phoneHashKey, 'hex'))
+    .update(`underage:phone:v1:${phoneHash}`)
+    .digest('hex');
+}
+
 export class OtpPolicy {
   constructor(
     private readonly keys: { otp: string; phone: string; ip: string },
@@ -17,6 +23,9 @@ export class OtpPolicy {
   }
   hashPhone(phone: string): string {
     return this.hash(this.keys.phone, phone);
+  }
+  hashUnderageBlock(phoneHash: string): string {
+    return underageBlockHash(phoneHash, this.keys.phone);
   }
   hashIp(ip: string): string {
     return this.hash(this.keys.ip, this.network(ip, 64));

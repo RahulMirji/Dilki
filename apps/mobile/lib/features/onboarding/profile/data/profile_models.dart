@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 
@@ -110,10 +112,20 @@ class ProfileOptions {
   /// Without it the profile photo edit control is disabled.
   final AvatarRules? avatar;
 
-  /// The four launch languages shown on Profile Setup, using server-localized names.
-  List<ProfileChoice> get setupLanguages => [
-    for (final code in const ['kn', 'hi', 'te', 'ta']) ...languages.where((choice) => choice.code == code),
-  ];
+  /// The launch languages shown on Profile Setup, falling back to server choices so Save stays usable.
+  List<ProfileChoice> get setupLanguages {
+    const preferredOrder = ['kn', 'hi', 'te', 'ta'];
+    final preferred = [
+      for (final code in preferredOrder) ...languages.where((choice) => choice.code == code),
+    ];
+    if (preferred.length == preferredOrder.length) return preferred;
+    final seen = {for (final choice in preferred) choice.code};
+    final limit = math.max(preferredOrder.length, languagesMin);
+    return [
+      ...preferred,
+      ...languages.where((choice) => !seen.contains(choice.code)).take((limit - preferred.length).clamp(0, languages.length)),
+    ];
+  }
 
   int get setupLanguagesMax => languagesMax.clamp(0, setupLanguages.length);
 

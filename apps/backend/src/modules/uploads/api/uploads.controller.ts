@@ -7,26 +7,20 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  Put,
-  Query,
   Req,
   Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
-  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiAcceptedResponse,
-  ApiExcludeEndpoint,
   ApiProduces,
 } from '@nestjs/swagger';
-import { RouteConfig } from '@nestjs/platform-fastify';
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyReply } from 'fastify';
 import { clientContext, type AuthenticatedRequest } from '../../../platform/http/client-context.js';
-import { Public } from '../../../platform/auth/public-routes.js';
 import { AvatarUploadsService } from '../application/avatar-uploads.service.js';
 import {
   AvatarUploadResponse,
@@ -88,26 +82,5 @@ export class UploadsController {
       .header('Content-Type', 'image/webp')
       .header('X-Content-Type-Options', 'nosniff')
       .send(bytes);
-  }
-  // Local object-store emulator only. Production tickets point directly to private R2.
-  @Public()
-  @Put(':id/content')
-  @HttpCode(204)
-  @RouteConfig({ bodyLimit: 5_000_000 })
-  @ApiExcludeEndpoint()
-  @ApiNoContentResponse()
-  content(
-    @Param('id', new ParseUUIDPipe()) id: string,
-    @Query('expires') expires: string,
-    @Query('token') token: string,
-    @Req() req: FastifyRequest,
-  ) {
-    return this.uploads.localContent(
-      id,
-      expires ?? '',
-      token ?? '',
-      req.body as Buffer,
-      (req.headers['content-type'] ?? '').split(';')[0]!,
-    );
   }
 }

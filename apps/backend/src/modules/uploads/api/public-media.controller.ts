@@ -4,7 +4,11 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { createHash } from 'node:crypto';
 import { Public } from '../../../platform/auth/public-routes.js';
 import { ApiError } from '../../../platform/http/api-exception.filter.js';
+import { avatarPresets } from '../domain/avatar-policy.js';
 import { StorageProvider } from '../infrastructure/storage.provider.js';
+
+const ALLOWED_PRESET_FILES = new Set(avatarPresets.map((preset) => `${preset.id}.webp`));
+
 @ApiExcludeController()
 @Controller('media')
 export class PublicMediaController {
@@ -19,7 +23,7 @@ export class PublicMediaController {
     @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
   ) {
-    if (namespace !== 'presets')
+    if (namespace !== 'presets' || !ALLOWED_PRESET_FILES.has(filename))
       throw new ApiError('NOT_FOUND', 404);
     try {
       const bytes = await this.storage.read(`${namespace}/${filename}`, true);

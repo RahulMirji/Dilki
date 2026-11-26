@@ -358,6 +358,13 @@ class _AvatarBlockState extends State<_AvatarBlock> {
     super.dispose();
   }
 
+  void _commitSettledPage() {
+    if (widget.onPreset == null || _presets.isEmpty) return;
+    if (widget.selectedPresetId == null && _activePage == _personalPage) return;
+    final preset = _presets[_activePage % _presets.length];
+    if (preset.id != widget.selectedPresetId) widget.onPreset?.call(preset);
+  }
+
   Widget _face({required double size, ImageProvider? image, bool personal = false}) => DilkiAvatar(
     size: size - 6,
     image: personal && widget.avatar.rejected ? null : image,
@@ -399,16 +406,19 @@ class _AvatarBlockState extends State<_AvatarBlock> {
                   ),
                 )
               else
-                PageView.builder(
-                  key: const ValueKey('profile-avatar-presets'),
-                  controller: pages,
-                  physics: widget.onPreset == null ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
-                  onPageChanged: (page) {
-                    setState(() => _activePage = page);
-                    final preset = _presets[page % _presets.length];
-                    if (preset.id != widget.selectedPresetId) widget.onPreset?.call(preset);
+                NotificationListener<ScrollEndNotification>(
+                  onNotification: (notification) {
+                    if (notification.depth == 0) _commitSettledPage();
+                    return false;
                   },
-                  itemBuilder: (context, page) => AnimatedBuilder(
+                  child: PageView.builder(
+                    key: const ValueKey('profile-avatar-presets'),
+                    controller: pages,
+                    physics: widget.onPreset == null ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+                    onPageChanged: (page) {
+                      setState(() => _activePage = page);
+                    },
+                    itemBuilder: (context, page) => AnimatedBuilder(
                     animation: pages,
                     builder: (context, _) {
                       final relativePage = page - (pages.hasClients ? pages.page ?? _activePage : _activePage);
@@ -437,7 +447,7 @@ class _AvatarBlockState extends State<_AvatarBlock> {
                       final personal = widget.selectedPresetId == null && hasPersonalSurface && page == _personalPage;
                       void select() {
                         if (centered) {
-                          widget.onPreset?.call(preset);
+                          if (!personal) widget.onPreset?.call(preset);
                         } else {
                           unawaited(
                             pages.animateToPage(
@@ -501,6 +511,7 @@ class _AvatarBlockState extends State<_AvatarBlock> {
                     },
                   ),
                 ),
+              ),
               Positioned.fill(
                 child: Center(
                   child: SizedBox.square(

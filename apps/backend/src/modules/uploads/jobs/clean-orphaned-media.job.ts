@@ -36,17 +36,24 @@ export class CleanOrphanedMediaJob implements OnModuleInit, OnModuleDestroy {
       ORDER BY updated_at LIMIT 1000`,
     );
     for (const row of rows) {
-      await this.storage.removeRaw(row.quarantine_key);
-      await this.db.mediaWorker(
-        (tx) =>
-          tx.$executeRaw`UPDATE media_assets SET raw_deleted_at=now() WHERE id=${row.id}::uuid`,
-      );
-      await this.db.mediaWorker(
-        (
-          tx,
-        ) => tx.$executeRaw`UPDATE media_assets SET status='DELETED',reason_code='UPLOAD_EXPIRED',updated_at=now()
-        WHERE id=${row.id}::uuid AND status='PENDING_UPLOAD'`,
-      );
+      try {
+        await this.storage.removeRaw(row.quarantine_key);
+        await this.db.mediaWorker(
+          (tx) =>
+            tx.$executeRaw`UPDATE media_assets SET raw_deleted_at=now() WHERE id=${row.id}::uuid`,
+        );
+        await this.db.mediaWorker(
+          (
+            tx,
+          ) => tx.$executeRaw`UPDATE media_assets SET status='DELETED',reason_code='UPLOAD_EXPIRED',updated_at=now()
+          WHERE id=${row.id}::uuid AND status='PENDING_UPLOAD'`,
+        );
+      } catch {
+        this.logger.warn({
+          code: 'MEDIA_CLEANUP_ROW_FAILED',
+          asset_id: row.id,
+        });
+      }
     }
     await this.db.mediaWorker(
       (tx) => tx.$executeRaw`DELETE FROM underage_blocks WHERE expires_at<now()`,

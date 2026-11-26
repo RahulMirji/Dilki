@@ -298,25 +298,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreLimitReached => 'You\'ve reached the restore limit. Contact support.';
 
   @override
-  String get livePhotoCameraTitle => 'Look at the camera';
+  String get cameraLookTitle => 'Look at the camera';
 
   @override
-  String get livePhotoCameraBody => 'Keep your face inside the circle.';
+  String get cameraFaceCircleBody => 'Keep your face inside the circle.';
 
   @override
-  String get livePhotoShutter => 'Take photo';
+  String get cameraShutter => 'Take photo';
 
   @override
-  String get livePhotoCameraOffTitle => 'Camera access is off';
+  String get cameraOffTitle => 'Camera access is off';
 
   @override
-  String get livePhotoCameraOffBody => 'Turn it on in Settings to use video.';
+  String get cameraOffBody => 'Turn it on in Settings to use the camera.';
 
   @override
-  String get livePhotoOpenSettings => 'Open Settings';
+  String get cameraOpenSettings => 'Open Settings';
 
   @override
-  String get livePhotoNotNow => 'Not now';
+  String get cameraNotNow => 'Not now';
 
   @override
   String get underageTitle => 'You must be 18 or older to use this app';

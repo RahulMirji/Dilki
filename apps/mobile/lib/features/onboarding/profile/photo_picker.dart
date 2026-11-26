@@ -26,6 +26,8 @@ class ImagePickerPhotoPicker implements PhotoPicker {
     final file = await _picker.pickImage(
       source: source == PhotoSource.camera ? ImageSource.camera : ImageSource.gallery,
       preferredCameraDevice: rearCamera ? CameraDevice.rear : CameraDevice.front,
+      maxWidth: maxDimension.toDouble(),
+      maxHeight: maxDimension.toDouble(),
       requestFullMetadata: false,
     );
     if (file == null) return null;

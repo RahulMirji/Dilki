@@ -298,25 +298,25 @@ class AppLocalizationsKn extends AppLocalizations {
   String get restoreLimitReached => 'ನೀವು ಮರುಸ್ಥಾಪನೆಯ ಮಿತಿ ತಲುಪಿದ್ದೀರಿ. ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.';
 
   @override
-  String get livePhotoCameraTitle => 'ಕ್ಯಾಮೆರಾ ನೋಡಿ';
+  String get cameraLookTitle => 'ಕ್ಯಾಮೆರಾ ನೋಡಿ';
 
   @override
-  String get livePhotoCameraBody => 'ನಿಮ್ಮ ಮುಖವನ್ನು ವೃತ್ತದ ಒಳಗೆ ಇಡಿ.';
+  String get cameraFaceCircleBody => 'ನಿಮ್ಮ ಮುಖವನ್ನು ವೃತ್ತದ ಒಳಗೆ ಇಡಿ.';
 
   @override
-  String get livePhotoShutter => 'ಫೋಟೋ ತೆಗೆಯಿರಿ';
+  String get cameraShutter => 'ಫೋಟೋ ತೆಗೆಯಿರಿ';
 
   @override
-  String get livePhotoCameraOffTitle => 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ಆಫ್ ಆಗಿದೆ';
+  String get cameraOffTitle => 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ಆಫ್ ಆಗಿದೆ';
 
   @override
-  String get livePhotoCameraOffBody => 'ವೀಡಿಯೊ ಬಳಸಲು ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಇದನ್ನು ಆನ್ ಮಾಡಿ.';
+  String get cameraOffBody => 'ಕ್ಯಾಮೆರಾ ಬಳಸಲು ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಇದನ್ನು ಆನ್ ಮಾಡಿ.';
 
   @override
-  String get livePhotoOpenSettings => 'ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ';
+  String get cameraOpenSettings => 'ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ';
 
   @override
-  String get livePhotoNotNow => 'ಈಗ ಬೇಡ';
+  String get cameraNotNow => 'ಈಗ ಬೇಡ';
 
   @override
   String get underageTitle => 'ಈ ಆ್ಯಪ್ ಬಳಸಲು ನಿಮಗೆ 18 ಅಥವಾ ಅದಕ್ಕಿಂತ ಹೆಚ್ಚು ವಯಸ್ಸಾಗಿರಬೇಕು';

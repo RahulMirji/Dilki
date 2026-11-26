@@ -118,13 +118,18 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   }
 
   Future<void> _ensureDefaultPreset(String? gender) async {
-    if (_restoringAvatar || _defaultAvatarSeeded || gender == null || _photoBusy) return;
+    if (_restoringAvatar || gender == null || _photoBusy) return;
+    final matching = AvatarPalette.presets.where((p) => p.gender == gender).toList();
+    if (matching.isEmpty) return;
+    if (_ctrl.dropMismatchedPreset({for (final p in matching) p.id})) {
+      _defaultAvatarSeeded = false;
+    }
+    if (_defaultAvatarSeeded) return;
     if (ref.read(basicProfileControllerProvider).avatar is! NoAvatar) {
       _defaultAvatarSeeded = true;
       return;
     }
-    final preset = AvatarPalette.presets.where((p) => p.gender == gender).firstOrNull;
-    if (preset == null) return;
+    final preset = matching.first;
     _defaultAvatarSeeded = true;
     final run = ++_presetRun;
     try {

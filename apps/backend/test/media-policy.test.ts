@@ -33,7 +33,7 @@ test('nickname normalization, visible length, supported scripts and content rule
   ])
     assert.throws(() => validateNickname(name), { status: 422 });
 });
-test('profile date validation handles invalid dates, UTC birthdays and age bounds', () => {
+test('profile date validation handles invalid dates, Asia/Kolkata birthdays and age bounds', () => {
   const profile = {
     nickname: 'Aarav',
     date_of_birth: '2008-11-26',
@@ -42,6 +42,10 @@ test('profile date validation handles invalid dates, UTC birthdays and age bound
   };
   const today = new Date('2026-11-26T00:00:00Z');
   assert.equal(validateProfile(profile, today).age, 18);
+  // 00:30 IST on 2026-11-26 (19:00 UTC on 2026-11-25) already treats 2026-11-26 as today.
+  assert.equal(validateProfile(profile, new Date('2026-11-25T19:00:00Z')).age, 18);
+  // 23:59 IST on 2026-11-25 (18:29 UTC on 2026-11-25) is still the day before the birthday.
+  assert.equal(validateProfile(profile, new Date('2026-11-25T18:29:00Z')).age, 17);
   assert.equal(
     validateProfile({ ...profile, date_of_birth: '2008-11-27' }, today).age,
     17,
@@ -117,6 +121,75 @@ test('encoder rejects disguised, truncated, animated and oversized images', asyn
   await assert.rejects(processAvatar(animated, 'image/webp'), {
     reason: 'IMAGE_INVALID',
   });
+});
+
+test('image processor timeout fails with a retryable error rather than permanent rejection', async () => {
+  const { UnsafeImage } = await import(
+    '../src/modules/uploads/infrastructure/media-scanner.js'
+  );
+  const input = await sharp({
+    create: { width: 900, height: 600, channels: 3, background: '#dbb99a' },
+  })
+    .jpeg()
+    .toBuffer();
+  await assert.rejects(processAvatar(input, 'image/jpeg', 1), (error: unknown) => {
+    assert(error instanceof Error);
+    assert(!(error instanceof UnsafeImage));
+    return true;
+  });
+});
+
+test('R2 publish handles 412 idempotency on private avatar keys and maps NoSuchKey to 404', async () => {
+  const { MediaConfig } = await import(
+    '../src/modules/uploads/infrastructure/media-config.js'
+  );
+  const { StorageProvider } = await import(
+    '../src/modules/uploads/infrastructure/storage.provider.js'
+  );
+  const values = {
+    MEDIA_STORAGE_DRIVER: 'r2',
+    MEDIA_API_BASE_URL: 'https://api.test/v1',
+    MEDIA_PUBLIC_BASE_URL: 'https://cdn.test',
+    MEDIA_SCANNER: 'clamav',
+    MEDIA_MODERATION: 'vision',
+    R2_ENDPOINT: 'https://example.r2.cloudflarestorage.com',
+    R2_ACCESS_KEY_ID: 'test-access',
+    R2_SECRET_ACCESS_KEY: 'test-secret',
+    R2_QUARANTINE_BUCKET: 'private',
+    R2_PUBLIC_BUCKET: 'public',
+    R2_AVATAR_BUCKET: 'private-avatars',
+  };
+  const storage = new StorageProvider(
+    new MediaConfig({
+      appEnv: 'production',
+      values,
+      required: (key: string) => values[key as keyof typeof values],
+    } as any),
+  );
+  const bytes = Buffer.from('webp-avatar-bytes');
+  let reads = 0;
+  const { Readable } = await import('node:stream');
+  (storage as unknown as { s3: { send: (cmd: unknown) => Promise<unknown> } }).s3 = {
+    send: async (cmd: any) => {
+      if (cmd?.constructor?.name === 'PutObjectCommand') {
+        throw Object.assign(new Error('PreconditionFailed'), { $metadata: { httpStatusCode: 412 } });
+      }
+      if (cmd?.constructor?.name === 'GetObjectCommand') {
+        reads++;
+        if (cmd.input?.Key === 'avatars/missing.webp') {
+          throw Object.assign(new Error('NoSuchKey'), { name: 'NoSuchKey' });
+        }
+        return {
+          ContentLength: bytes.length,
+          Body: Readable.from([bytes]),
+        };
+      }
+      throw new Error('Unexpected command');
+    },
+  };
+  await storage.publish('avatars/test-123.webp', bytes);
+  assert.equal(reads, 1);
+  await assert.rejects(storage.read('avatars/missing.webp'), { status: 404, code: 'NOT_FOUND' });
 });
 
 test('content moderation refuses missing/unknown values and separates review from approval', async () => {
@@ -261,6 +334,8 @@ test('all twenty reviewed avatars match their manifest, mobile bundles and stora
   const {backendRoot}=await import('../src/platform/config/environment.js');
   const directory=resolve(backendRoot,'../../packages/media');
   const manifest=JSON.parse(await readFile(resolve(directory,'avatar-manifest.json'),'utf8'));
+  assert(typeof manifest.provenance === 'string' && manifest.provenance.length > 0);
+  assert(typeof manifest.license === 'string' && manifest.license.length > 0);
   assert.equal(manifest.assets.length,20);
   assert.equal((await readdir(resolve(directory,'avatars'))).filter(file=>file.endsWith('.webp')).length,20);
   for(const entry of manifest.assets) {

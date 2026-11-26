@@ -177,7 +177,7 @@ Full specifications of the first five are in section 6.
 
 | Endpoint | Pat | Who | Phase | Screens | Shape and notes |
 |---|---|---|---|---|---|
-| `POST /uploads/sign` | C | user+host | Launch | 06, 08, 26, 33, 39, 51 | Body `{ purpose, content_type, size_bytes, resumable }`. Purposes at Launch: `AVATAR`, `HOST_COVER`, `HOST_VERIFICATION_VIDEO`, `HOST_INTRO_AUDIO`, `KYC_DOCUMENT`, `REPORT_EVIDENCE`, and `LIVE_PHOTO` (**Proposed**, UI-B3). Later: `HOST_VERIFICATION_AUDIO`, `CHAT_IMAGE`, `CHAT_VOICE_NOTE`, `TICKET_ATTACHMENT`, `APPEAL_EVIDENCE`, `DATA_EXPORT`, and `DISPUTE_EVIDENCE` (**Proposed**, screen 49). Admin only: `BANNER`, `GIFT_LOTTIE`. Size and type limits per purpose are in `architecture.md` §11.2. Returns `{ upload_id, method, url, headers, expires_at }`, or `{ upload_id, session_uri }` when resumable. 20 per hour per user. Errors: `UPLOAD_PURPOSE_INVALID`, `UPLOAD_TOO_LARGE`, `UPLOAD_TYPE_NOT_ALLOWED` |
+| `POST /uploads/sign` | C | user+host | Launch | 06, 08, 26, 33, 39, 51 | Body `{ purpose, content_type, size_bytes, resumable }`. Purposes at Launch: `AVATAR`, `HOST_COVER`, `HOST_VERIFICATION_VIDEO`, `HOST_INTRO_AUDIO`, `KYC_DOCUMENT`, and `REPORT_EVIDENCE` (`LIVE_PHOTO` removed). Later: `HOST_VERIFICATION_AUDIO`, `CHAT_IMAGE`, `CHAT_VOICE_NOTE`, `TICKET_ATTACHMENT`, `APPEAL_EVIDENCE`, `DATA_EXPORT`, and `DISPUTE_EVIDENCE` (**Proposed**, screen 49). Admin only: `BANNER`, `GIFT_LOTTIE`. Size and type limits per purpose are in `architecture.md` §11.2. Returns `{ upload_id, method, url, headers, expires_at }`, or `{ upload_id, session_uri }` when resumable. 20 per hour per user. Errors: `UPLOAD_PURPOSE_INVALID`, `UPLOAD_TOO_LARGE`, `UPLOAD_TYPE_NOT_ALLOWED` |
 | `POST /uploads/{id}/complete` | A | user+host | Launch | 06, 08, 26 | The API checks the object exists and matches the declared size and type, then queues `media.process`. 202 `{ id, status: "UPLOADED" }`. Error: `UPLOAD_INCOMPLETE` (409) |
 | `GET /uploads/{id}` | R | user+host | Launch | 06, 08, 26 | `{ id, purpose, status, url, reason_code }`. `status` is `PENDING_UPLOAD`, `UPLOADED`, `SCANNING`, `APPROVED`, `REJECTED`, `NEEDS_REVIEW` or `DELETED`. `url` is set only for the owner and only when approved. Poll it when the `media.status` event was missed |
 | `GET /uploads/{id}/image` | R | owner only | Implemented | 06, 40 | Approved personal avatar bytes (`image/webp`) through a permanent authenticated URL. PostgreSQL RLS enforces ownership. `Cache-Control: private, no-store`; no expiring delivery signature and no public avatar route. Shared catalogue presets remain public and reused |
@@ -1545,7 +1545,7 @@ An endpoint is finished when all of these are true:
 |---|---|---|
 | UI-B1 | A `state` on the profile and the list of states | The list is implemented in `GET /profile/options`. Writing `state` in `POST /users/profile` and `PATCH /users/me` belongs to later profile slices |
 | UI-B2 | A server-driven language list | Implemented in `GET /profile/options` |
-| UI-B3 | A live photo upload | Upload purpose `LIVE_PHOTO` and a flag in `GET /config` |
+| UI-B3 | A live photo upload | Removed (replaced by optional avatar presets/upload on screen 06; see reconciliation note below) |
 | UI-B4 | Banners on screen 13 | Inside `GET /config` at Launch. `GET /banners` in Grow |
 | UI-B5 | Category tabs | The `category` query parameter of `GET /hosts` |
 | UI-B6 | Match options | `GET /match/options` |

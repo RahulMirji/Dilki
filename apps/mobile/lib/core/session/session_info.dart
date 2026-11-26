@@ -57,7 +57,7 @@ class SessionInfo {
     'GENDER' => OnboardingStep.gender,
     'ROLE' => OnboardingStep.role,
     'PROFILE' => OnboardingStep.profile,
-    'PERMISSIONS' => OnboardingStep.permissions,
+    'LIVE_PHOTO' || 'PERMISSIONS' => OnboardingStep.permissions,
     'HOST_VERIFICATION' => OnboardingStep.hostVerification,
     'DONE' => OnboardingStep.done,
     _ => throw ContractFailure('unknown onboarding step "$s"'),

@@ -31,16 +31,21 @@ export class ProcessMediaJob implements OnModuleInit, OnModuleDestroy {
     }));
   }
   private async drain() {
+    await this.db.mediaWorker(
+      (tx) => tx.$executeRaw`UPDATE media_assets
+        SET status='NEEDS_REVIEW',reason_code='PROCESSING_UNAVAILABLE',lease_until=NULL,lease_id=NULL,updated_at=now()
+        WHERE status='SCANNING' AND lease_until<now() AND attempts>=5`,
+    );
     for (let i = 0; i < 10; i++) {
       const lease = randomUUID();
       const [row] = await this.db.mediaWorker(
         (tx) => tx.$queryRaw<
           AvatarAsset[]
         >`UPDATE media_assets SET status='SCANNING',attempts=attempts+1,
-        lease_id=${lease}::uuid,lease_until=now()+interval '2 minutes',updated_at=now()
-        WHERE id=(SELECT id FROM media_assets WHERE
+        lease_id=${lease}::uuid,lease_until=now()+interval '3 minutes',updated_at=now()
+        WHERE id=(SELECT id FROM media_assets WHERE attempts<5 AND (
           (status='UPLOADED' AND available_at<=now()) OR (status='SCANNING' AND lease_until<now())
-          ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`,
+        ) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`,
       );
       if (!row) break;
       try {
@@ -52,6 +57,11 @@ export class ProcessMediaJob implements OnModuleInit, OnModuleDestroy {
           throw new UnsafeImage('UPLOAD_CHECKSUM_INVALID');
         await this.scanner.malware(input);
         const output = await processAvatar(input, row.content_type);
+        const moderated = await this.db.mediaWorker(
+          (tx) => tx.$executeRaw`UPDATE media_assets SET lease_until=now()+interval '3 minutes'
+            WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING' AND lease_until>now()`,
+        );
+        if (moderated !== 1) continue;
         const status = await this.scanner.moderate(output);
         let transitioned = 0;
         if (status !== 'APPROVED') {
@@ -63,7 +73,7 @@ export class ProcessMediaJob implements OnModuleInit, OnModuleDestroy {
         } else {
           // A delayed worker must not publish or delete after another worker reclaimed its lease.
           const renewed = await this.db.mediaWorker(
-            (tx) => tx.$executeRaw`UPDATE media_assets SET lease_until=now()+interval '2 minutes'
+            (tx) => tx.$executeRaw`UPDATE media_assets SET lease_until=now()+interval '3 minutes'
             WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING' AND lease_until>now()`,
           );
           if (renewed !== 1) continue;

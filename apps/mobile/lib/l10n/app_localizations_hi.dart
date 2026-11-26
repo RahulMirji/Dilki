@@ -298,25 +298,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restoreLimitReached => 'आप रिस्टोर की सीमा तक पहुँच गए हैं। सपोर्ट से संपर्क करें।';
 
   @override
-  String get livePhotoCameraTitle => 'कैमरे की ओर देखें';
+  String get cameraLookTitle => 'कैमरे की ओर देखें';
 
   @override
-  String get livePhotoCameraBody => 'अपना चेहरा गोले के अंदर रखें।';
+  String get cameraFaceCircleBody => 'अपना चेहरा गोले के अंदर रखें।';
 
   @override
-  String get livePhotoShutter => 'फ़ोटो लें';
+  String get cameraShutter => 'फ़ोटो लें';
 
   @override
-  String get livePhotoCameraOffTitle => 'कैमरा की अनुमति बंद है';
+  String get cameraOffTitle => 'कैमरा की अनुमति बंद है';
 
   @override
-  String get livePhotoCameraOffBody => 'वीडियो के लिए इसे सेटिंग्स में चालू करें।';
+  String get cameraOffBody => 'कैमरे का उपयोग करने के लिए इसे सेटिंग्स में चालू करें।';
 
   @override
-  String get livePhotoOpenSettings => 'सेटिंग्स खोलें';
+  String get cameraOpenSettings => 'सेटिंग्स खोलें';
 
   @override
-  String get livePhotoNotNow => 'अभी नहीं';
+  String get cameraNotNow => 'अभी नहीं';
 
   @override
   String get underageTitle => 'इस ऐप का उपयोग करने के लिए आपकी उम्र 18 वर्ष या उससे अधिक होनी चाहिए';
