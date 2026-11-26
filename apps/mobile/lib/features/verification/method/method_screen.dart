@@ -35,8 +35,8 @@ class MethodScreen extends ConsumerWidget {
               : failed
               ? TopNotice.error
               : null,
-          canProceed: online && !loading && selected,
-          onBack: () => context.backOrScreen('09A'),
+          canProceed: online && !loading && !failed && selected,
+          onBack: () => context.backOrScreen('06'),
           onSelect: ctrl.select,
           onProceed: () => context.pushScreen<void>('08'),
         ),

@@ -41,7 +41,7 @@ with `git submodule update --init design` (UD-3 in the plan).
 
 ## Run on the Android emulator
 
-For real OTP authentication, start the [backend](../backend/README.md). The following mock workflow supports the remaining UI slices. Both use port 8080.
+For real authentication, normal-user onboarding and female host onboarding, start the [backend](../backend/README.md). Host verification also needs the backend worker and local host terms; its README describes migrations, seeding and owner review commands. Later UI slices still require their backend integrations. Both backend and mock workflows use port 8080.
 
 1. Start the mock API for UI development:
 

@@ -4,6 +4,8 @@
 auth
 legal
 onboarding
+verification
+host_onboarding
 welcome
 startup
 shell

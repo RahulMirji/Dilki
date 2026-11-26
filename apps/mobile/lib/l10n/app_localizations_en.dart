@@ -1087,7 +1087,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyMethodPrivacyTitle => 'Your privacy matters';
 
   @override
-  String get verifyMethodPrivacyBody => 'Only our review team sees your video. It is never shown publicly.';
+  String get verifyMethodPrivacyBody =>
+      'Only our review team sees your video. It is never public and is automatically deleted 7 days after your review is completed.';
 
   @override
   String get verifyMethodProceed => 'Proceed with Selected Method';

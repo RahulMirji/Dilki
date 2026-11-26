@@ -134,7 +134,7 @@ class VideoController extends Notifier<VideoState> {
 
   static const _tick = Duration(seconds: 1);
   static const countdownFrom = 3;
-  static const dailyLimitCode = 'VERIFICATION_DAILY_LIMIT';
+  static const dailyLimitCode = 'HOST_VERIFICATION_LIMIT';
 
   @override
   VideoState build() {
@@ -244,6 +244,8 @@ class VideoController extends Notifier<VideoState> {
       }
       await _camera.open();
       if (ref.mounted) state = VideoReady(challenge: challenge, languages: languages);
+    } on ApiFailure catch (failure) {
+      if (ref.mounted) state = failure.code == dailyLimitCode ? const VideoDailyLimit() : const VideoLoadFailed();
     } on AppFailure {
       if (ref.mounted) state = const VideoLoadFailed();
     } on Object {
@@ -355,6 +357,10 @@ class VideoController extends Notifier<VideoState> {
       if (ref.mounted) state = const VideoSubmitted();
     } on ApiFailure catch (e) {
       if (!ref.mounted) return;
+      if (e.code == 'HOST_VERIFICATION_CHALLENGE_EXPIRED') {
+        await _prepare(challenge.language);
+        return;
+      }
       state = e.code == dailyLimitCode
           ? const VideoDailyLimit()
           : VideoUploadFailed(challenge: challenge, languages: languages, clip: clip);

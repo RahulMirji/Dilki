@@ -34,7 +34,7 @@ export class ProcessMediaJob implements OnModuleInit, OnModuleDestroy {
     await this.db.mediaWorker(
       (tx) => tx.$executeRaw`UPDATE media_assets
         SET status='NEEDS_REVIEW',reason_code='PROCESSING_UNAVAILABLE',lease_until=NULL,lease_id=NULL,updated_at=now()
-        WHERE status='SCANNING' AND lease_until<now() AND attempts>=5`,
+        WHERE purpose='AVATAR' AND status='SCANNING' AND lease_until<now() AND attempts>=5`,
     );
     for (let i = 0; i < 10; i++) {
       const lease = randomUUID();
@@ -43,7 +43,7 @@ export class ProcessMediaJob implements OnModuleInit, OnModuleDestroy {
           AvatarAsset[]
         >`UPDATE media_assets SET status='SCANNING',attempts=attempts+1,
         lease_id=${lease}::uuid,lease_until=now()+interval '3 minutes',updated_at=now()
-        WHERE id=(SELECT id FROM media_assets WHERE attempts<5 AND (
+        WHERE id=(SELECT id FROM media_assets WHERE purpose='AVATAR' AND attempts<5 AND (
           (status='UPLOADED' AND available_at<=now()) OR (status='SCANNING' AND lease_until<now())
         ) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *`,
       );

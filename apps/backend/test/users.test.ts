@@ -11,9 +11,12 @@ import { MediaScanner } from '../src/modules/uploads/infrastructure/media-scanne
 import { ProcessMediaJob } from '../src/modules/uploads/jobs/process-media.job.js';
 import { CleanOrphanedMediaJob } from '../src/modules/uploads/jobs/clean-orphaned-media.job.js';
 import { ProfileSetupService } from '../src/modules/users/application/profile-setup.service.js';
+import { ProcessVerificationMediaJob } from '../src/modules/verification/jobs/process-verification-media.job.js';
+import { VerificationMaintenanceJob } from '../src/modules/verification/jobs/verification-maintenance.job.js';
+import { reviewHostVerification, inspectHostVerification, previewVerificationRetention } from '../scripts/review-host-verification.js';
 import { unblockUnderageUser } from '../scripts/unblock-underage.js';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { config } from 'dotenv';
@@ -27,6 +30,8 @@ import { backendRoot } from '../src/platform/config/environment.js';
 import { Database } from '../src/platform/database/prisma.service.js';
 import { ValkeyClient } from '../src/platform/cache/valkey.client.js';
 import { OtpProvider } from '../src/modules/auth/application/ports.js';
+import { SessionRepository } from '../src/modules/auth/application/ports.js';
+import { VerificationService } from '../src/modules/verification/application/verification.service.js';
 import { FakeOtpProvider } from '../src/modules/auth/infrastructure/fake-otp.provider.js';
 import { OtpPolicy } from '../src/modules/auth/domain/otp-policy.js';
 import { UsersRepository } from '../src/modules/users/application/ports.js';
@@ -77,15 +82,15 @@ async function login(options: { phone?: string; h?: Headers; consent?: boolean; 
 }
 const me = (user: Awaited<ReturnType<typeof login>>) =>
   app.inject({ url: '/v1/users/me', headers: user.auth });
-async function publishTerms(version: string, connection?: PoolClient) {
+async function publishTerms(version: string, connection?: PoolClient, type = 'terms') {
   const client = connection ?? (await owner.connect()),
     own = !connection,
     id = randomUUID();
   try {
     if (own) await client.query('BEGIN');
     await client.query(
-      "INSERT INTO legal_documents(id,type,version,effective_date) VALUES($1,'terms',$2,(now() AT TIME ZONE 'UTC')::date)",
-      [id, version],
+      "INSERT INTO legal_documents(id,type,version,effective_date) VALUES($1,$3,$2,(now() AT TIME ZONE 'UTC')::date)",
+      [id, version, type],
     );
     await client.query(
       "INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,'en','Test Terms',$2::jsonb)",
@@ -1323,6 +1328,7 @@ test('image bodies are rejected with 415 before auth on non-upload routes and R2
     R2_QUARANTINE_BUCKET: 'private',
     R2_PUBLIC_BUCKET: 'public',
     R2_AVATAR_BUCKET: 'private-avatars',
+    R2_VERIFICATION_BUCKET: 'private-verification',
   });
   let r2App: NestFastifyApplication | undefined;
   try {
@@ -1579,4 +1585,355 @@ test('migration 012 moves incomplete PERMISSIONS users to PROFILE and generates 
     await client.query('ROLLBACK');
     client.release();
   }
+});
+
+let verificationClip: Buffer;
+function recordedVerificationClip() {
+  if (verificationClip) return verificationClip;
+  const directory = mkdtempSync(resolve(tmpdir(), 'dilki-host-fixture-'));
+  try {
+    const file = resolve(directory, 'recording.mp4');
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=1280x720:r=30',
+      '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=44100', '-t', '15', '-c:v', 'libx264',
+      '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', file],
+      { timeout: 30_000, stdio: 'pipe' });
+    return verificationClip = readFileSync(file);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+}
+async function hostApplicant() {
+  const user = await profileUser('FEMALE');
+  assert.equal((await post('/users/role', { role: 'HOST' }, user.auth)).statusCode, 200);
+  const profile = await post('/users/profile', validProfile(), user.auth);
+  assert.equal(profile.statusCode, 200, profile.body);
+  assert.equal(profile.json().session.role, 'USER');
+  assert.equal(profile.json().session.host_onboarding.stage, 'METHOD');
+  return user;
+}
+async function hostVideo(user: Awaited<ReturnType<typeof login>>, bytes = recordedVerificationClip()) {
+  const signed = await post('/uploads/sign', { purpose: 'HOST_VERIFICATION_VIDEO', content_type: 'video/mp4',
+    size_bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }, user.auth);
+  assert.equal(signed.statusCode, 201, signed.body);
+  const ticket = signed.json();
+  assert.equal((await uploadBytes(ticket, bytes)).statusCode, 204);
+  const completed = await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth);
+  assert.equal(completed.statusCode, 202, completed.body);
+  return ticket;
+}
+function verificationProcessor(scanner?: MediaScanner) {
+  return new ProcessVerificationMediaJob(db, app.get(StorageProvider), scanner ?? new MediaScanner(app.get(MediaConfig)));
+}
+async function submittedHost(user: Awaited<ReturnType<typeof login>>) {
+  const challenge = await app.inject({ url: '/v1/verification/challenge?language=en', headers: user.auth });
+  assert.equal(challenge.statusCode, 200, challenge.body);
+  const ticket = await hostVideo(user);
+  await verificationProcessor().run();
+  const response = await post('/host/verification', { asset_id: ticket.upload_id,
+    challenge_id: challenge.json().challenge_id, method: 'VIDEO' }, user.auth);
+  assert.equal(response.statusCode, 201, response.body);
+  return { application: response.json(), ticket, challenge: challenge.json() };
+}
+
+test('female Explore as User reuses normal onboarding and cannot enter host APIs', async () => {
+  const user = await profileUser('FEMALE');
+  const role = await post('/users/role', { role: 'USER' }, user.auth);
+  assert.equal(role.json().session.role, 'USER');
+  assert.equal(role.json().session.intended_role, 'USER');
+  const profile = await post('/users/profile', validProfile(), user.auth);
+  assert.equal(profile.json().session.onboarding_step, 'PERMISSIONS');
+  assert.equal(profile.json().session.host_onboarding, undefined);
+  const completed = await post('/users/permissions', { camera: false, microphone: false, notifications: false }, user.auth);
+  assert.equal(completed.json().session.onboarding_step, 'DONE');
+  assert.equal(completed.json().session.role, 'USER');
+  const home = await app.inject({ url: '/v1/home', headers: user.auth });
+  assert.equal(home.statusCode, 200);
+  assert.equal(home.json().host_verification_pending, false);
+  for (const route of ['/verification/script-languages', '/verification/challenge?language=en', '/host/verification/status',
+    '/host/languages', '/host/tutorial', '/host/availability', '/host/stats'])
+    assert.equal((await app.inject({ url: '/v1' + route, headers: user.auth })).statusCode, 409, route);
+  assert.equal((await post('/uploads/sign', { purpose: 'HOST_VERIFICATION_VIDEO', content_type: 'video/mp4',
+    size_bytes: 12, sha256: '0'.repeat(64) }, user.auth)).statusCode, 409);
+  assert.equal((await post('/host/terms/accept', { version: '1.0' }, user.auth)).statusCode, 409);
+});
+
+test('real female host journey validates private video, saves languages, reviews, accepts terms and starts offline', async () => {
+  const user = await hostApplicant();
+  const empty = await app.inject({ url: '/v1/host/verification/status', headers: user.auth });
+  assert.equal(empty.json().status, 'NONE');
+  const scripts = await app.inject({ url: '/v1/verification/script-languages', headers: { ...user.auth, 'accept-language': 'hi' } });
+  assert.equal(scripts.json().default, 'hi');
+  const challenge = await app.inject({ url: '/v1/verification/challenge?language=hi', headers: user.auth });
+  assert.equal(challenge.statusCode, 200, challenge.body);
+  assert.equal(challenge.json().sentences.length, 3);
+  const ticket = await hostVideo(user);
+  await processor().run();
+  assert.equal((await app.inject({ url: `/v1/uploads/${ticket.upload_id}`, headers: user.auth })).json().status, 'UPLOADED');
+  const payload = { asset_id: ticket.upload_id, challenge_id: challenge.json().challenge_id, method: 'VIDEO' };
+  assert.equal((await post('/host/verification', payload, user.auth)).statusCode, 409);
+  await verificationProcessor().run();
+  const asset = await app.inject({ url: `/v1/uploads/${ticket.upload_id}`, headers: user.auth });
+  assert.equal(asset.json().status, 'APPROVED');
+  assert.equal(asset.json().url, null);
+  assert.equal((await app.inject({ url: `/v1/uploads/${ticket.upload_id}/image`, headers: user.auth })).statusCode, 404);
+  const submissions = await Promise.all(Array.from({ length: 3 }, () => post('/host/verification', payload, user.auth)));
+  for (const response of submissions) assert.equal(response.statusCode, 201, response.body);
+  assert.equal(new Set(submissions.map((r) => r.json().id)).size, 1);
+  const application = submissions[0].json();
+  assert.equal(application.session.host_onboarding.stage, 'LANGUAGES');
+  assert.equal((await owner.query("SELECT id FROM auth_events WHERE user_id=$1 AND type='HOST_VERIFICATION_SUBMITTED'", [user.id])).rowCount, 1);
+  const options = await app.inject({ url: '/v1/host/languages', headers: user.auth });
+  assert.equal(options.json().max_selected, 8);
+  assert.deepEqual(options.json().selected, ['hi', 'en']);
+  const languages = await post('/host/languages', { languages: ['hi', 'en', 'kn'] }, user.auth);
+  assert.equal(languages.statusCode, 200, languages.body);
+  assert.equal(languages.json().session.host_onboarding.stage, 'PENDING');
+  const restored = await app.inject({ url: '/v1/auth/session', headers: user.auth });
+  assert.equal(restored.json().session.host_onboarding.stage, 'PENDING');
+  const inspected = await inspectHostVerification(owner, app.get(StorageProvider), application.id, 'local-reviewer');
+  assert.equal(inspected.language, 'hi');
+  assert(inspected.private_video.endsWith(`/verification/${ticket.upload_id}.mp4`));
+  const activeSession = (await owner.query('SELECT id FROM sessions WHERE user_id=$1 AND revoked_at IS NULL', [user.id])).rows[0].id;
+  const stalePrincipal = (await app.get(SessionRepository).active(activeSession, user.id)).user;
+  await reviewHostVerification(owner, application.id, 'local-reviewer', 'APPROVED');
+  const coherentStatus = await app.get(VerificationService).status(stalePrincipal);
+  assert.equal(coherentStatus.status, 'APPROVED');
+  assert.equal(coherentStatus.session.host_onboarding?.stage, 'APPROVED');
+  const status = await app.inject({ url: '/v1/host/verification/status', headers: user.auth });
+  assert.equal(status.json().status, 'APPROVED');
+  assert.equal(status.json().tutorial_done, false);
+  assert.equal(status.json().session.host_onboarding.stage, 'APPROVED');
+  assert.equal(status.json().session.role, 'USER');
+  assert.equal((await app.inject({ url: '/v1/host/availability', headers: user.auth })).statusCode, 409);
+  const tutorial = await app.inject({ url: '/v1/host/tutorial', headers: user.auth });
+  assert.equal(tutorial.statusCode, 200, tutorial.body);
+  assert.equal(tutorial.json().sections.length, 4);
+  assert.equal(tutorial.json().terms.type, 'host_terms');
+  assert.equal((await post('/legal/accept', { type: 'host_terms', version: tutorial.json().terms.version }, user.auth)).statusCode, 409);
+  assert.equal((await post('/host/terms/accept', { version: 'wrong-version' }, user.auth)).statusCode, 409);
+  const accepted = await post('/host/terms/accept', { version: tutorial.json().terms.version }, user.auth);
+  assert.equal(accepted.statusCode, 200, accepted.body);
+  assert.equal(accepted.json().session.role, 'HOST');
+  assert.equal(accepted.json().session.onboarding_step, 'DONE');
+  assert.equal(accepted.json().session.host_onboarding.stage, 'ACTIVE');
+  const retried = await post('/users/profile', validProfile(), user.auth);
+  assert.equal(retried.json().session.host_onboarding.stage, 'ACTIVE');
+  assert.equal((await post('/host/terms/accept', { version: tutorial.json().terms.version }, user.auth)).statusCode, 200);
+  assert.equal((await owner.query("SELECT id FROM auth_events WHERE user_id=$1 AND type='HOST_TERMS_ACCEPTED'", [user.id])).rowCount, 1);
+  const offline = await app.inject({ url: '/v1/host/availability', headers: user.auth });
+  assert.equal(offline.json().online, false);
+  assert.equal((await post('/host/availability', { online: true }, user.auth)).statusCode, 409);
+  assert.equal((await post('/users/permissions', { camera: true, microphone: true, notifications: true }, user.auth)).json().session.host_onboarding.stage, 'ACTIVE');
+  const online = await post('/host/availability', { online: true }, user.auth);
+  assert.equal(online.statusCode, 200, online.body);
+  assert.equal(online.json().online, true);
+  await owner.query("UPDATE host_profiles SET online_until=now()-interval '1 second' WHERE user_id=$1", [user.id]);
+  assert.equal((await app.inject({ url: '/v1/host/availability', headers: user.auth })).json().online, false);
+  assert.equal((await post('/host/availability', { online: true }, user.auth)).json().online, true);
+  await post('/users/permissions', { camera: true, microphone: false, notifications: true }, user.auth);
+  assert.equal((await app.inject({ url: '/v1/host/availability', headers: user.auth })).json().online, false);
+  const shell = await app.inject({ url: '/v1/shell/summary', headers: user.auth });
+  assert.equal(shell.json().is_approved_host, true);
+});
+
+test('host terms publication reopens consent and blocks online until the current string version is accepted', async () => {
+  const user = await hostApplicant(), { application } = await submittedHost(user);
+  await post('/host/languages', { languages: ['en'] }, user.auth);
+  await reviewHostVerification(owner, application.id, 'reviewer', 'APPROVED');
+  const current = (await app.inject({ url: '/v1/host/tutorial', headers: user.auth })).json().terms.version;
+  await post('/host/terms/accept', { version: current }, user.auth);
+  await post('/users/permissions', { camera: true, microphone: true, notifications: true }, user.auth);
+  await post('/host/availability', { online: true }, user.auth);
+  await publishTerms('host-2', undefined, 'host_terms');
+  const session = (await app.inject({ url: '/v1/auth/session', headers: user.auth })).json().session;
+  assert.equal(session.host_onboarding.stage, 'TERMS');
+  const tutorial = await app.inject({ url: '/v1/host/tutorial', headers: user.auth });
+  assert.equal(tutorial.json().terms.updated, true);
+  assert.equal((await app.inject({ url: '/v1/host/availability', headers: user.auth })).json().online, false);
+  assert.equal((await post('/host/availability', { online: true }, user.auth)).statusCode, 409);
+  assert.equal((await post('/host/terms/accept', { version: current }, user.auth)).statusCode, 409);
+  assert.equal((await post('/host/terms/accept', { version: 'host-2' }, user.auth)).json().session.host_onboarding.stage, 'ACTIVE');
+  assert.equal((await app.inject({ url: '/v1/host/availability', headers: user.auth })).json().online, false);
+});
+
+test('host media and challenge ownership, expiry, invalid content and reviewer privileges are enforced', async () => {
+  const user = await hostApplicant(), other = await hostApplicant();
+  const ticket = await hostVideo(user);
+  await verificationProcessor().run();
+  const challenge = (await app.inject({ url: '/v1/verification/challenge?language=en', headers: user.auth })).json();
+  const theirs = (await app.inject({ url: '/v1/verification/challenge?language=en', headers: other.auth })).json();
+  assert.equal((await post('/host/verification', { asset_id: ticket.upload_id, challenge_id: theirs.challenge_id, method: 'VIDEO' }, other.auth)).statusCode, 409);
+  assert.equal((await app.inject({ url: `/v1/uploads/${ticket.upload_id}`, headers: other.auth })).statusCode, 404);
+  assert.equal((await post('/host/verification', { asset_id: ticket.upload_id, challenge_id: challenge.challenge_id, method: 'VOICE' }, user.auth)).statusCode, 422);
+  await owner.query("UPDATE host_verification_challenges SET expires_at=now()-interval '1 second' WHERE id=$1", [challenge.challenge_id]);
+  assert.equal((await post('/host/verification', { asset_id: ticket.upload_id, challenge_id: challenge.challenge_id, method: 'VIDEO' }, user.auth)).statusCode, 410);
+  const invalid = await hostVideo(other, Buffer.from('this is not an MP4 recording'));
+  await verificationProcessor().run();
+  assert.equal((await app.inject({ url: `/v1/uploads/${invalid.upload_id}`, headers: other.auth })).json().status, 'REJECTED');
+  assert.equal((await post('/host/languages', { languages: ['en', 'en'] }, user.auth)).statusCode, 422);
+  assert.equal((await post('/host/languages', { languages: ['unknown'] }, user.auth)).statusCode, 422);
+  const submitted = await submittedHost(user);
+  await assert.rejects(db.$executeRaw`UPDATE host_verifications SET status='APPROVED' WHERE id=${submitted.application.id}::uuid`);
+  await assert.rejects(db.$executeRaw`DELETE FROM host_verification_events`);
+  await reviewHostVerification(owner, submitted.application.id, 'reviewer', 'REJECTED', 'SCRIPT_MISMATCH');
+  await reviewHostVerification(owner, submitted.application.id, 'reviewer', 'REJECTED', 'SCRIPT_MISMATCH');
+  await assert.rejects(reviewHostVerification(owner, submitted.application.id, 'reviewer', 'APPROVED'));
+  assert.equal((await owner.query("SELECT id FROM host_verification_events WHERE verification_id=$1 AND type='REJECTED'", [submitted.application.id])).rowCount, 1);
+});
+
+test('three rejected applications cool off and permanent rejection prevents another challenge', async () => {
+  const user = await hostApplicant();
+  for (let i = 0; i < 3; i++) {
+    const { application } = await submittedHost(user);
+    await reviewHostVerification(owner, application.id, 'reviewer', 'REJECTED', 'POOR_LIGHTING');
+  }
+  const status = (await app.inject({ url: '/v1/host/verification/status', headers: user.auth })).json();
+  assert.equal(status.status, 'REJECTED');
+  assert.equal(status.can_reapply, false);
+  const limited = await app.inject({ url: '/v1/verification/challenge?language=en', headers: user.auth });
+  assert.equal(limited.statusCode, 429, limited.body);
+  assert(Number(limited.headers['retry-after']) > 0);
+  const permanently = await hostApplicant(), { application } = await submittedHost(permanently);
+  await reviewHostVerification(owner, application.id, 'reviewer', 'REJECTED', 'DUPLICATE_ACCOUNT', true);
+  assert.equal((await app.inject({ url: '/v1/host/verification/status', headers: permanently.auth })).json().permanent, true);
+  assert.equal((await app.inject({ url: '/v1/verification/challenge?language=en', headers: permanently.auth })).statusCode, 403);
+});
+
+test('verification maintenance retains pending review and live workers, purges decided media, and emits SLA markers once', async () => {
+  const user = await hostApplicant(), { application, ticket } = await submittedHost(user);
+  const maintenance = new VerificationMaintenanceJob(db, app.get(StorageProvider));
+  await owner.query("UPDATE host_verifications SET submitted_at=now()-interval '3 hours',sla_due_at=now()-interval '1 hour' WHERE id=$1", [application.id]);
+  await maintenance.run(); await maintenance.run();
+  const marked = (await owner.query('SELECT sla_warning_at,sla_breached_at FROM host_verifications WHERE id=$1', [application.id])).rows[0];
+  assert(marked.sla_warning_at && marked.sla_breached_at);
+  assert((await app.inject({ url: '/v1/host/verification/status', headers: user.auth })).json().taking_longer);
+  await owner.query("UPDATE media_assets SET created_at=now()-interval '100 days' WHERE id=$1", [ticket.upload_id]);
+  await maintenance.run();
+  assert.equal((await app.inject({ url: `/v1/uploads/${ticket.upload_id}`, headers: user.auth })).json().status, 'APPROVED');
+  await reviewHostVerification(owner, application.id, 'reviewer', 'REJECTED', 'POOR_LIGHTING');
+  await owner.query("UPDATE host_verifications SET decided_at=now()-interval '8 days' WHERE id=$1", [application.id]);
+  await maintenance.run();
+  assert.equal((await app.inject({ url: `/v1/uploads/${ticket.upload_id}`, headers: user.auth })).json().status, 'DELETED');
+  await assert.rejects(inspectHostVerification(owner, app.get(StorageProvider), application.id, 'reviewer'));
+  const workerUser = await hostApplicant(), pending = await hostVideo(workerUser);
+  await owner.query("UPDATE media_assets SET created_at=now()-interval '2 days',status='SCANNING',lease_id=$2,lease_until=now()+interval '1 minute' WHERE id=$1", [pending.upload_id, randomUUID()]);
+  await maintenance.run();
+  assert.equal((await app.inject({ url: `/v1/uploads/${pending.upload_id}`, headers: workerUser.auth })).json().status, 'SCANNING');
+});
+
+test('seven-day retention follows every review outcome, removes both files, and preserves verification/account evidence', async () => {
+  const storage = app.get(StorageProvider), maintenance = new VerificationMaintenanceJob(db, storage);
+  for (const outcome of ['APPROVED', 'REJECTED', 'PERMANENT_REJECTION'] as const) {
+    const user = await hostApplicant(), { application, ticket } = await submittedHost(user);
+    const rejection = outcome !== 'APPROVED';
+    await reviewHostVerification(owner, application.id, 'retention-reviewer', rejection ? 'REJECTED' : 'APPROVED',
+      rejection ? 'DUPLICATE_ACCOUNT' : undefined, outcome === 'PERMANENT_REJECTION');
+    if (!rejection) {
+      await post('/host/languages', { languages: ['en'] }, user.auth);
+      const tutorial = (await app.inject({ url: '/v1/host/tutorial', headers: user.auth })).json();
+      assert.equal((await post('/host/terms/accept', { version: tutorial.terms.version }, user.auth)).statusCode, 200);
+    }
+    const original = (await owner.query('SELECT quarantine_key,object_key FROM media_assets WHERE id=$1', [ticket.upload_id])).rows[0];
+    // Simulate an original left behind after processing, so both physical copies must be removed.
+    await storage.putLocal(original.quarantine_key, recordedVerificationClip());
+    await owner.query('UPDATE media_assets SET raw_deleted_at=NULL WHERE id=$1', [ticket.upload_id]);
+    await owner.query("UPDATE host_verifications SET decided_at=now()-interval '6 days 23 hours 59 minutes' WHERE id=$1", [application.id]);
+    await maintenance.run();
+    let asset = (await owner.query('SELECT status,purged_at FROM media_assets WHERE id=$1', [ticket.upload_id])).rows[0];
+    assert.equal(asset.status, 'APPROVED');
+    assert.equal(asset.purged_at, null);
+    await inspectHostVerification(owner, storage, application.id, 'retention-reviewer');
+    await owner.query("UPDATE host_verifications SET decided_at=now()-interval '7 days 1 second' WHERE id=$1", [application.id]);
+    await assert.rejects(inspectHostVerification(owner, storage, application.id, 'retention-reviewer'),
+      { code: 'HOST_VERIFICATION_MEDIA_EXPIRED', status: 410 });
+    const preview = await previewVerificationRetention(owner);
+    assert.equal(preview.dry_run, true);
+    assert.equal(preview.retention_days, 7);
+    assert(preview.examples.some((row) => row.asset_id === ticket.upload_id));
+    assert.notEqual(await storage.size(original.object_key), null, 'preview must never delete files');
+    const evidenceBefore = (await owner.query('SELECT * FROM host_verifications WHERE id=$1', [application.id])).rows[0];
+    const reviewsBefore = (await owner.query('SELECT * FROM host_verification_events WHERE verification_id=$1 ORDER BY id', [application.id])).rows;
+    await maintenance.run();
+    asset = (await owner.query('SELECT status,object_key,raw_deleted_at,purged_at,lease_id FROM media_assets WHERE id=$1', [ticket.upload_id])).rows[0];
+    assert.equal(asset.status, 'DELETED');
+    assert.equal(asset.object_key, null);
+    assert(asset.raw_deleted_at && asset.purged_at);
+    assert.equal(asset.lease_id, null);
+    assert.equal(await storage.size(original.quarantine_key), null);
+    assert.equal(await storage.size(original.object_key), null);
+    assert.deepEqual((await owner.query('SELECT * FROM host_verifications WHERE id=$1', [application.id])).rows[0], evidenceBefore);
+    assert.deepEqual((await owner.query('SELECT * FROM host_verification_events WHERE verification_id=$1 ORDER BY id', [application.id])).rows, reviewsBefore);
+    const session = (await app.inject({ url: '/v1/auth/session', headers: user.auth })).json().session;
+    assert.equal(session.status, 'ACTIVE');
+    assert.equal(session.host_onboarding.stage, rejection ? 'REJECTED' : 'ACTIVE');
+    const completedAt = asset.purged_at;
+    await maintenance.run();
+    assert.deepEqual((await owner.query('SELECT purged_at FROM media_assets WHERE id=$1', [ticket.upload_id])).rows[0].purged_at, completedAt);
+  }
+});
+
+test('retention retries partial storage failures, backs off, and records completion once across concurrent workers', async () => {
+  for (const failedOperation of ['raw', 'video'] as const) {
+    const user = await hostApplicant(), { application, ticket } = await submittedHost(user);
+    await reviewHostVerification(owner, application.id, 'reviewer', 'APPROVED');
+    await owner.query("UPDATE host_verifications SET decided_at=now()-interval '8 days' WHERE id=$1", [application.id]);
+    const asset = (await owner.query('SELECT quarantine_key,object_key FROM media_assets WHERE id=$1', [ticket.upload_id])).rows[0];
+    class FailingStorage extends StorageProvider {
+      broken = true;
+      rawCalls = 0;
+      videoCalls = 0;
+      override async removeRaw(key: string) {
+        if (key === asset.quarantine_key) {
+          this.rawCalls++;
+          if (this.broken && failedOperation === 'raw') throw new Error('Temporary raw storage outage');
+        }
+        return super.removeRaw(key);
+      }
+      override async removeVerification(key: string) {
+        if (key === asset.object_key) {
+          this.videoCalls++;
+          if (this.broken && failedOperation === 'video') throw new Error('Temporary private storage outage');
+        }
+        return super.removeVerification(key);
+      }
+    }
+    const storage = new FailingStorage(app.get(MediaConfig));
+    await storage.putLocal(asset.quarantine_key, recordedVerificationClip());
+    const maintenance = new VerificationMaintenanceJob(db, storage);
+    await maintenance.run();
+    const failed = (await owner.query('SELECT status,object_key,purged_at,lease_id,available_at FROM media_assets WHERE id=$1', [ticket.upload_id])).rows[0];
+    assert.equal(failed.status, 'DELETED');
+    assert.equal(failed.purged_at, null);
+    assert.equal(failed.object_key, asset.object_key);
+    assert.equal(failed.lease_id, null);
+    assert(failed.available_at.getTime() > Date.now());
+    assert.notEqual(await storage.size(asset.object_key), null);
+    const calls = { raw: storage.rawCalls, video: storage.videoCalls };
+    await maintenance.run();
+    assert.deepEqual({ raw: storage.rawCalls, video: storage.videoCalls }, calls, 'retry backoff prevents a tight loop');
+    storage.broken = false;
+    await owner.query('UPDATE media_assets SET available_at=now() WHERE id=$1', [ticket.upload_id]);
+    await Promise.all([maintenance.run(), new VerificationMaintenanceJob(db, storage).run()]);
+    const completed = (await owner.query('SELECT purged_at,object_key FROM media_assets WHERE id=$1', [ticket.upload_id])).rows[0];
+    assert(completed.purged_at);
+    assert.equal(completed.object_key, null);
+    assert.equal(storage.rawCalls, calls.raw + 1);
+    assert.equal(storage.videoCalls, calls.video + 1);
+    assert.equal(await storage.size(asset.quarantine_key), null);
+    assert.equal(await storage.size(asset.object_key), null);
+  }
+});
+
+test('retention migration adds nullable completion tracking without changing existing media', async () => {
+  const client = await owner.connect(), schema = `retention_upgrade_${Date.now()}`;
+  try {
+    await client.query('BEGIN');
+    await client.query(`CREATE SCHEMA ${schema}; SET LOCAL search_path TO ${schema}`);
+    await client.query(`CREATE TABLE media_assets(id uuid PRIMARY KEY,purpose text,status text,object_key text,
+      available_at timestamptz NOT NULL DEFAULT now(),created_at timestamptz NOT NULL DEFAULT now());
+      INSERT INTO media_assets(id,purpose,status,object_key) VALUES('${randomUUID()}','HOST_VERIFICATION_VIDEO','APPROVED','verification/existing.mp4')`);
+    const before = (await client.query('SELECT * FROM media_assets')).rows[0];
+    await client.query(readFileSync(resolve(backendRoot, 'prisma/migrations/202611260014_verification_media_retention/migration.sql'), 'utf8'));
+    const { purged_at, ...after } = (await client.query('SELECT * FROM media_assets')).rows[0];
+    assert.equal(purged_at, null);
+    assert.deepEqual(after, before);
+  } finally { await client.query('ROLLBACK'); client.release(); }
 });

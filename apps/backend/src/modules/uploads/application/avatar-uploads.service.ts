@@ -8,8 +8,12 @@ import { avatarPolicy } from '../domain/avatar-policy.js';
 import type { SignAvatarUploadRequest } from '../api/dto/avatar-upload.dto.js';
 import type { ClientContext } from '../../auth/application/ports.js';
 import type { Prisma } from '@prisma/client';
+import { lockHostAccount } from '../../verification/application/host-account.js';
+import { applicationFor, submissionBudget, requireBudget } from '../../verification/application/verification.service.js';
+import { verificationPolicy } from '../../verification/domain/verification-policy.js';
 export interface AvatarAsset {
   id: string;
+  purpose: string;
   user_id: string;
   status: string;
   content_type: string;
@@ -46,17 +50,26 @@ export class AvatarUploadsService {
     if (user.status !== 'ACTIVE') throw new ApiError('ACCOUNT_RESTRICTED', 403);
   }
   async sign(userId: string, sessionId: string, ctx: ClientContext, body: SignAvatarUploadRequest) {
+    const video = body.purpose === 'HOST_VERIFICATION_VIDEO';
+    if ((video && (body.content_type !== 'video/mp4' || body.size_bytes > verificationPolicy.maxBytes)) ||
+      (!video && (!avatarPolicy.types.includes(body.content_type as typeof avatarPolicy.types[number]) || body.size_bytes > avatarPolicy.maxInputBytes)))
+      throw new ApiError('UPLOAD_TYPE_NOT_ALLOWED', 422);
     const id = uuid(),
       key = `quarantine/${id}.bin`,
       expires = new Date(Date.now() + 300_000);
     await this.db.mediaOwner(userId, async (tx) => {
-      await this.live(tx, userId, sessionId, ctx);
+      if (video) {
+        await lockHostAccount(tx,userId,sessionId,ctx);
+        requireBudget(await submissionBudget(tx,userId));
+        const current = await applicationFor(tx,userId);
+        if (current && current.status !== 'REJECTED') throw new ApiError('HOST_VERIFICATION_ALREADY_SUBMITTED',409);
+      } else await this.live(tx, userId, sessionId, ctx);
       const [count] = await tx.$queryRaw<
         { count: number }[]
       >`SELECT count(*)::int AS count FROM media_assets WHERE user_id=${userId}::uuid AND created_at>now()-interval '1 hour'`;
       if (count.count >= 20) throw new ApiError('UPLOAD_RATE_LIMITED', 429, null, 3600);
       await tx.$executeRaw`INSERT INTO media_assets(id,user_id,purpose,content_type,expected_bytes,source_sha256,quarantine_key,upload_expires_at)
-        VALUES(${id}::uuid,${userId}::uuid,'AVATAR',${body.content_type},${body.size_bytes},${body.sha256},${key},${expires})`;
+        VALUES(${id}::uuid,${userId}::uuid,${body.purpose},${body.content_type},${body.size_bytes},${body.sha256},${key},${expires})`;
     });
     const ticket = await this.storage.sign(
       id,
@@ -89,7 +102,7 @@ export class AvatarUploadsService {
     return {
       upload_id: row.id,
       status: row.status,
-      url: row.status === 'APPROVED' ? this.storage.avatarUrl(row.id) : null,
+      url: row.status === 'APPROVED' && row.purpose === 'AVATAR' ? this.storage.avatarUrl(row.id) : null,
       reason_code: row.reason_code,
     };
   }
@@ -99,7 +112,8 @@ export class AvatarUploadsService {
     if (row.upload_expires_at.getTime() < Date.now()) throw new ApiError('UPLOAD_URL_EXPIRED', 410);
     const size = await this.storage.size(row.quarantine_key);
     if (size === null) throw new ApiError('UPLOAD_INCOMPLETE', 409);
-    if (size > avatarPolicy.maxInputBytes || size !== row.expected_bytes) {
+    const maxBytes = row.purpose === 'HOST_VERIFICATION_VIDEO' ? verificationPolicy.maxBytes : avatarPolicy.maxInputBytes;
+    if (size > maxBytes || size !== row.expected_bytes) {
       await this.db.mediaOwner(
         userId,
         (tx) =>
@@ -118,7 +132,7 @@ export class AvatarUploadsService {
   }
   async image(id: string, userId: string) {
     const row = await this.mine(id, userId);
-    if (row.status !== 'APPROVED' || !row.object_key) throw new ApiError('UPLOAD_NOT_FOUND', 404);
+    if (row.purpose !== 'AVATAR' || row.status !== 'APPROVED' || !row.object_key) throw new ApiError('UPLOAD_NOT_FOUND', 404);
     return this.storage.read(row.object_key);
   }
 
@@ -133,7 +147,7 @@ export class AvatarUploadsService {
     if (
       !Buffer.isBuffer(bytes) ||
       bytes.length !== row.expected_bytes ||
-      bytes.length > avatarPolicy.maxInputBytes ||
+      bytes.length > (row.purpose === 'HOST_VERIFICATION_VIDEO' ? verificationPolicy.maxBytes : avatarPolicy.maxInputBytes) ||
       type !== row.content_type
     )
       throw new ApiError('UPLOAD_SIZE_INVALID', 422);

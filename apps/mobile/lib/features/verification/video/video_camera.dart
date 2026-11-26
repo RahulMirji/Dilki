@@ -34,7 +34,15 @@ class PluginVideoCamera implements VideoCamera {
     final cameras = await availableCameras();
     if (cameras.isEmpty) throw CameraException('NoCamera', 'This device has no camera.');
     final front = cameras.where((c) => c.lensDirection == CameraLensDirection.front);
-    final controller = CameraController(front.isEmpty ? cameras.first : front.first, ResolutionPreset.high);
+    if (front.isEmpty) throw CameraException('NoFrontCamera', 'Verification needs a front camera.');
+    final controller = CameraController(
+      front.first,
+      ResolutionPreset.high,
+      enableAudio: true,
+      fps: 30,
+      videoBitrate: 2000000,
+      audioBitrate: 128000,
+    );
     _controller = controller;
     await controller.initialize();
   }

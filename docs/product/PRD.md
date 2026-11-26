@@ -1023,7 +1023,7 @@ Reduced-scope Launch screens: see §5 phase notes. Interim manual handling of de
 | Scalability | Horizontal scaling of socket gateways; 50k concurrent connections at launch, design for 10×; separate media (TURN/SFU) tier |
 | Availability | 99.9% for call/billing services; graceful degradation (feed from cache) |
 | Reliability | Billing server-authoritative, idempotent, transactional; daily reconciliation job |
-| Security & privacy | TLS 1.2+; encryption at rest; PII minimization; secrets in secure storage; verification media access-restricted and auto-purged (e.g. 90 days post-decision); contact-info masking; root/jailbreak and emulator detection; certificate pinning; rate limits on all auth/payment endpoints |
+| Security & privacy | TLS 1.2+; encryption at rest; PII minimization; secrets in secure storage; verification video access-restricted and deleted seven elapsed days after approval or rejection (owner decision, ADR-0004); pending review retained until decision, unsubmitted uploads expire after 24 hours; minimal review/audit evidence retained separately; contact-info masking; root/jailbreak and emulator detection; certificate pinning; rate limits on all auth/payment endpoints |
 | Compliance | 18+ enforcement; DPDP (India)/GDPR; Apple/Google payments policy; RBI/PAN for payouts; TCS/TDS handling; content regulations; recorded consent for terms/privacy |
 | Observability | Structured logs; distributed tracing; call-quality metrics (MOS, packet loss, RTT); billing anomaly alerts; crash reporting |
 | Localization | Hindi/English; RTL-ready; locale-aware currency |

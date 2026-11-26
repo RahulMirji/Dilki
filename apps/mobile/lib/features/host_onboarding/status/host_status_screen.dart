@@ -6,6 +6,8 @@ import 'package:dilki_mobile/features/host_onboarding/data/host_status_repositor
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_controller.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_views.dart';
 import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,15 +25,31 @@ class HostStatusScreen extends ConsumerStatefulWidget {
   ConsumerState<HostStatusScreen> createState() => _HostStatusScreenState();
 }
 
-class _HostStatusScreenState extends ConsumerState<HostStatusScreen> {
+class _HostStatusScreenState extends ConsumerState<HostStatusScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     ref.listenManual(hostStatusControllerProvider, (_, next) {
       if (next == null) return;
+      if (next is VerificationUnavailable) return;
+      if (next is VerificationNotSubmitted) {
+        context.goScreen('07');
+        return;
+      }
       final target = next is VerificationPending ? '10' : '11';
       if (target != widget.id) context.goScreen(target);
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      ref.read(hostStatusControllerProvider.notifier).setActive(state == AppLifecycleState.resumed);
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
@@ -39,7 +57,19 @@ class _HostStatusScreenState extends ConsumerState<HostStatusScreen> {
     final status = ref.watch(hostStatusControllerProvider);
     final support = ref.watch(remoteConfigProvider).value?.links['support'];
     final Widget body = switch (status) {
-      null => const SizedBox.shrink(),
+      null || VerificationNotSubmitted() => const Center(child: CircularProgressIndicator()),
+      VerificationUnavailable() => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(AppLocalizations.of(context).genericError),
+            DilkiButton(
+              label: AppLocalizations.of(context).systemRetry,
+              onPressed: () => unawaited(ref.read(hostStatusControllerProvider.notifier).refresh()),
+            ),
+          ],
+        ),
+      ),
       VerificationPending(:final takingLonger) => PendingView(
         takingLonger: takingLonger,
         offline: !isOnline(ref),
@@ -48,14 +78,14 @@ class _HostStatusScreenState extends ConsumerState<HostStatusScreen> {
       VerificationApproved(:final tutorialDone) => ApprovedView(
         onLaunch: () => context.goScreen(tutorialDone ? '24' : '11A'),
       ),
-      VerificationRejected(:final reason) => RejectedView(
+      VerificationRejected(:final reason, :final canReapply) => RejectedView(
         reason: reason,
-        onReapply: () => context.goScreen('07'),
+        onReapply: canReapply ? () => context.goScreen('07') : null,
         onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),
       VerificationRejectedPermanently() => RejectedView(
         reason: null,
-        onReapply: () {},
+        onReapply: null,
         onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),
     };

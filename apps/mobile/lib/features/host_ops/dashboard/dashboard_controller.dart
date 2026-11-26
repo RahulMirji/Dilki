@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What 24 shows. Exclusive cases, drawn by `DashboardView`.
@@ -82,8 +85,25 @@ enum MasterResult {
 /// 24 Host Dashboard: availability (`/host/availability`), today's numbers (`/host/stats`) and
 /// the device permissions that decide whether the host can go online.
 class DashboardController extends Notifier<DashboardState> {
+  Timer? _heartbeat;
+  void Function()? _releasePresence;
+  _PresenceLifecycle? _lifecycle;
+  bool _active = true;
+  bool _renewing = false;
+  static const heartbeatEvery = Duration(seconds: 15);
   @override
   DashboardState build() {
+    ref.onDispose(() {
+      _heartbeat?.cancel();
+      if (_lifecycle != null) WidgetsBinding.instance.removeObserver(_lifecycle!);
+    });
+    ref.listen(sessionProvider, (_, next) {
+      if (!isApprovedHostOrNull(next)) {
+        _heartbeat?.cancel();
+        _releasePresence?.call();
+        _releasePresence = null;
+      }
+    });
     // The go-online requirements name languages in the app language: reload them on a switch.
     ref.listen(localeControllerProvider, (_, _) => unawaited(refresh()));
     unawaited(Future.microtask(load));
@@ -126,6 +146,7 @@ class DashboardController extends Notifier<DashboardState> {
         notice: availability.autoOffline ?? (current is DashboardLoaded ? current.notice : null),
         saving: current is DashboardLoaded && current.saving,
       );
+      _scheduleHeartbeat();
     } on AppFailure {
       if (ref.mounted && state is! DashboardLoaded) state = const DashboardFailed();
     }
@@ -200,7 +221,63 @@ class DashboardController extends Notifier<DashboardState> {
       await refresh();
       return MasterResult.blocked;
     }
+    _scheduleHeartbeat();
     return next == null ? MasterResult.failed : MasterResult.done;
+  }
+
+  void setActive(bool active) {
+    _active = active;
+    _heartbeat?.cancel();
+    if (active) unawaited(refresh());
+  }
+
+  void _scheduleHeartbeat() {
+    _heartbeat?.cancel();
+    final s = state;
+    if (isApprovedHostOrNull(ref.read(sessionProvider)) && s is DashboardLoaded && s.availability.online) {
+      if (_releasePresence == null) {
+        final link = ref.keepAlive();
+        _releasePresence = link.close;
+      }
+      if (_lifecycle == null) {
+        _lifecycle = _PresenceLifecycle(setActive);
+        WidgetsBinding.instance.addObserver(_lifecycle!);
+      }
+    } else {
+      _releasePresence?.call();
+      _releasePresence = null;
+      return;
+    }
+    if (_active) {
+      _heartbeat = Timer(heartbeatEvery, () => unawaited(_renewLease()));
+    }
+  }
+
+  Future<void> _renewLease() async {
+    final s = state;
+    if (!_active || _renewing || s is! DashboardLoaded || !s.availability.online) return;
+    if (s.saving) {
+      _scheduleHeartbeat();
+      return;
+    }
+    _renewing = true;
+    state = s.copyWith(saving: true);
+    try {
+      final next = await _repo.setAvailability(online: true);
+      if (ref.mounted) {
+        if (state case final DashboardLoaded current when current.availability.online) {
+          state = current.copyWith(availability: next, saving: false);
+        }
+      }
+    } on AppFailure {
+      if (ref.mounted) await refresh();
+    } finally {
+      _renewing = false;
+      if (ref.mounted) {
+        if (state case final DashboardLoaded current when current.saving) state = current.copyWith(saving: false);
+        _scheduleHeartbeat();
+      }
+    }
   }
 
   static HostAvailability _withOnline(HostAvailability a, bool online) => HostAvailability(
@@ -242,6 +319,13 @@ class DashboardController extends Notifier<DashboardState> {
     }
     if (ref.mounted) await refreshPermissions();
   }
+}
+
+class _PresenceLifecycle with WidgetsBindingObserver {
+  _PresenceLifecycle(this.changed);
+  final void Function(bool) changed;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => changed(state == AppLifecycleState.resumed);
 }
 
 final dashboardControllerProvider = NotifierProvider.autoDispose<DashboardController, DashboardState>(

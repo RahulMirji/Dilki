@@ -2006,7 +2006,7 @@ abstract class AppLocalizations {
   /// 07 privacy card body
   ///
   /// In en, this message translates to:
-  /// **'Only our review team sees your video. It is never shown publicly.'**
+  /// **'Only our review team sees your video. It is never public and is automatically deleted 7 days after your review is completed.'**
   String get verifyMethodPrivacyBody;
 
   /// 07 primary button

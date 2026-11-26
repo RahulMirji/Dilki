@@ -18,7 +18,8 @@
     "retention": "node dist/scripts/retention.js",
     "legal:seed:local": "node dist/scripts/seed-legal-samples.js",
     "media:publish-presets": "node dist/scripts/publish-avatar-presets.js",
-    "underage:unblock": "node dist/scripts/unblock-underage.js"
+    "underage:unblock": "node dist/scripts/unblock-underage.js",
+    "host:review": "node dist/scripts/review-host-verification.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1177.0",

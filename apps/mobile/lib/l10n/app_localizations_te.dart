@@ -1109,7 +1109,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get verifyMethodPrivacyBody =>
-      'మీ వీడియోను మా సమీక్ష బృందం మాత్రమే చూస్తుంది. దాన్ని ఎప్పుడూ బహిరంగంగా చూపించం.';
+      'మీ వీడియోను మా సమీక్ష బృందం మాత్రమే చూస్తుంది. దాన్ని ఎప్పుడూ బహిరంగంగా చూపించం; సమీక్ష పూర్తయిన 7 రోజుల తర్వాత అది స్వయంచాలకంగా తొలగించబడుతుంది.';
 
   @override
   String get verifyMethodProceed => 'ఎంచుకున్న పద్ధతితో కొనసాగించండి';

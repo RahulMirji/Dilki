@@ -304,6 +304,20 @@ void main() {
       s = c.read(hostTutorialControllerProvider) as TutorialReady;
       expect(s.saveFailed, isFalse);
     });
+
+    test('a terms version conflict reloads the current tutorial and resets acceptance', () async {
+      when(repo.tutorial).thenAnswer((_) async => sampleTutorial());
+      final c = _container(repo);
+      final controller = await _loaded(c);
+      controller.reachedEnd();
+      controller.toggle(true);
+      when(() => repo.accept(any())).thenThrow(const ApiFailure(status: 409, code: 'LEGAL_VERSION_MISMATCH'));
+      expect(await controller.accept(), isFalse);
+      final state = c.read(hostTutorialControllerProvider) as TutorialReady;
+      expect(state.checked, isFalse);
+      expect(state.reachedEnd, isFalse);
+      verify(repo.tutorial).called(2);
+    });
   });
 
   group('HostTutorialScreen', () {
@@ -333,7 +347,7 @@ void main() {
       expect(find.text('screen 24 '), findsOneWidget);
     });
 
-    testWidgets('the session reload fails after accepting -> 24 anyway', (t) async {
+    testWidgets('a failed session reload preserves the tutorial with a retryable error', (t) async {
       final auth = _FakeAuth();
       when(auth.getSession).thenThrow(const NetworkFailure());
       final c = _container(repo, auth: auth);
@@ -343,7 +357,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text(en.tutorialProceed));
       await t.pumpAndSettle();
-      expect(find.text('screen 24 '), findsOneWidget);
+      expect(find.byType(HostTutorialScreen), findsOneWidget);
+      expect(find.bySemanticsLabel(en.genericError), findsOneWidget);
     });
 
     testWidgets('a failed accept shows the error banner and stays', (t) async {

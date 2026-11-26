@@ -2,15 +2,15 @@
 
 A marketplace for one-to-one live voice and video calls with verified hosts, built for India first. Users buy diamonds and pay per minute of a call. Hosts earn diamonds and withdraw them as money.
 
-**Status: before launch.** The Flutter app is built against a mock API. The backend and the API contract are being built now. The product is called Dilki. This repository and the design repository that `design/` points to still carry the former product name in their addresses until their owners rename them ([ADR-0002](docs/adr/0002-product-name-and-currency.md)).
+**Status: before launch.** Flutter connects to real APIs for authentication, legal consent, normal-user onboarding and female-host onboarding through dashboard readiness. Other product slices are still being integrated. The product is called Dilki. This repository and the design repository that `design/` points to still carry the former product name in their addresses until their owners rename them ([ADR-0002](docs/adr/0002-product-name-and-currency.md)).
 
 ## What is here
 
 | Folder | What | State |
 |---|---|---|
-| [`apps/mobile`](apps/mobile) | Flutter app for Android and iOS | Built, on a mock API |
-| [`apps/backend`](apps/backend) | NestJS api and worker | OTP auth slice implemented |
-| [`packages/contracts`](packages/contracts) | The API contract and generated clients | Auth OpenAPI and Dart transport |
+| [`apps/mobile`](apps/mobile) | Flutter app for Android and iOS | Authentication and onboarding use real APIs; later slices remain |
+| [`apps/backend`](apps/backend) | NestJS api and worker | Authentication, profile/media and host onboarding implemented |
+| [`packages/contracts`](packages/contracts) | The API contract and generated clients | OpenAPI and Dart transport for implemented slices |
 | [`infra`](infra) | Local VM, PostgreSQL and Valkey stack, deploy scripts | Local VM and stack run |
 | `design` | The design set (SVG frames), a Git submodule | Pinned |
 | [`docs`](docs) | Product, architecture, engineering, planning, decisions | See [`docs/README.md`](docs/README.md) |

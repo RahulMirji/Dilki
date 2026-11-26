@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/data/permissions_api.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -329,7 +331,8 @@ class HostCallsCache {
 }
 
 class HostOpsRemote implements HostOpsRepository {
-  HostOpsRemote(this._dio, this._cache, this._scope);
+  HostOpsRemote(this._dio, this._cache, this._scope, {this.syncPermissions});
+  final Future<void> Function()? syncPermissions;
 
   final Dio _dio;
   final HostCallsCache _cache;
@@ -350,6 +353,7 @@ class HostOpsRemote implements HostOpsRepository {
   @override
   Future<HostAvailability> setAvailability({bool? online, Map<HostChannel, bool> channels = const {}}) async {
     try {
+      if (online == true) await syncPermissions?.call();
       final res = await _dio.post<Object?>(
         '/host/availability',
         data: {
@@ -408,8 +412,20 @@ class HostOpsRemote implements HostOpsRepository {
 final hostCallsCacheProvider = Provider<HostCallsCache>((ref) => HostCallsCache(SharedPreferences.getInstance));
 
 final hostOpsRepositoryProvider = Provider<HostOpsRepository>((ref) {
-  return HostOpsRemote(ref.watch(dioProvider), ref.watch(hostCallsCacheProvider), () {
-    final shell = ref.read(shellControllerProvider);
-    return shell is ShellLoaded ? shell.summary.publicId : null;
-  });
+  return HostOpsRemote(
+    ref.watch(dioProvider),
+    ref.watch(hostCallsCacheProvider),
+    () {
+      final shell = ref.read(shellControllerProvider);
+      return shell is ShellLoaded ? shell.summary.publicId : null;
+    },
+    syncPermissions: () async {
+      final permissions = ref.read(devicePermissionsProvider);
+      final granted = <AppPermission>{};
+      for (final permission in AppPermission.values) {
+        if (await permissions.status(permission) == PermissionAnswer.granted) granted.add(permission);
+      }
+      await ref.read(permissionsApiProvider).save(granted);
+    },
+  );
 });

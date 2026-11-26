@@ -14,6 +14,7 @@ import { backendRoot } from '../../../platform/config/environment.js';
 import { ApiError } from '../../../platform/http/api-exception.filter.js';
 import { MediaConfig } from './media-config.js';
 import { avatarPolicy } from '../domain/avatar-policy.js';
+import { verificationPolicy } from '../../verification/domain/verification-policy.js';
 
 @Injectable()
 export class StorageProvider {
@@ -44,7 +45,11 @@ export class StorageProvider {
     return `${this.config.apiBase}/uploads/${id}/image`;
   }
   private safeKey(key: string) {
-    if (!/^(quarantine|avatars|presets)\/[a-zA-Z0-9-]+\.(bin|webp)$/.test(key))
+    if (
+      !/^(quarantine\/[a-zA-Z0-9-]+\.bin|(?:avatars|presets)\/[a-zA-Z0-9-]+\.webp|verification\/[a-zA-Z0-9-]+\.mp4)$/.test(
+        key,
+      )
+    )
       throw new ApiError('UPLOAD_INVALID', 422);
   }
   private path(key: string) {
@@ -55,9 +60,11 @@ export class StorageProvider {
     return this.config.env.required(
       key.startsWith('presets/')
         ? 'R2_PUBLIC_BUCKET'
-        : key.startsWith('avatars/')
-          ? 'R2_AVATAR_BUCKET'
-          : 'R2_QUARANTINE_BUCKET',
+        : key.startsWith('verification/')
+          ? 'R2_VERIFICATION_BUCKET'
+          : key.startsWith('avatars/')
+            ? 'R2_AVATAR_BUCKET'
+            : 'R2_QUARANTINE_BUCKET',
     );
   }
   async sign(id: string, key: string, type: string, size: number, checksum: string, expires: Date) {
@@ -141,7 +148,13 @@ export class StorageProvider {
       throw error;
     }
   }
-  async read(key: string, publicObject = false): Promise<Buffer> {
+  async read(
+    key: string,
+    publicObject = false,
+    maxBytes: number = avatarPolicy.maxInputBytes,
+    signal?: AbortSignal,
+  ): Promise<Buffer> {
+    signal?.throwIfAborted();
     this.safeKey(key);
     if (publicObject && !key.startsWith('presets/')) throw new ApiError('NOT_FOUND', 404);
     if (this.config.local) {
@@ -150,7 +163,7 @@ export class StorageProvider {
         : this.path(key);
       try {
         const size = (await stat(path)).size;
-        if (size > avatarPolicy.maxInputBytes) throw new ApiError('UPLOAD_TOO_LARGE', 413);
+        if (size > maxBytes) throw new ApiError('UPLOAD_TOO_LARGE', 413);
         return await readFile(path);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT')
@@ -160,31 +173,41 @@ export class StorageProvider {
     }
     let response;
     try {
-      response = await this.s3!.send(
-        new GetObjectCommand({ Bucket: this.bucket(key), Key: key }),
-      );
+      response = await this.s3!.send(new GetObjectCommand({ Bucket: this.bucket(key), Key: key }), {
+        abortSignal: signal,
+      });
     } catch (error) {
       const s3Error = error as { name?: string; $metadata?: { httpStatusCode?: number } };
       if (s3Error.$metadata?.httpStatusCode === 404 || s3Error.name === 'NoSuchKey')
         throw new ApiError('NOT_FOUND', 404);
       throw error;
     }
-    if (!response.Body || (response.ContentLength ?? Infinity) > avatarPolicy.maxInputBytes)
+    if (!response.Body || (response.ContentLength ?? Infinity) > maxBytes)
       throw new ApiError('UPLOAD_TOO_LARGE', 413);
     const chunks: Buffer[] = [];
     let length = 0;
-    for await (const chunk of response.Body as AsyncIterable<Uint8Array>) {
-      length += chunk.length;
-      if (length > avatarPolicy.maxInputBytes) {
-        (response.Body as { destroy?: () => void }).destroy?.();
-        throw new ApiError('UPLOAD_TOO_LARGE', 413);
+    const abort = () => (response.Body as { destroy?: () => void }).destroy?.();
+    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      for await (const chunk of response.Body as AsyncIterable<Uint8Array>) {
+        signal?.throwIfAborted();
+        length += chunk.length;
+        if (length > maxBytes) {
+          (response.Body as { destroy?: () => void }).destroy?.();
+          throw new ApiError('UPLOAD_TOO_LARGE', 413);
+        }
+        chunks.push(Buffer.from(chunk));
       }
-      chunks.push(Buffer.from(chunk));
+      signal?.throwIfAborted();
+      return Buffer.concat(chunks);
+    } finally {
+      signal?.removeEventListener('abort', abort);
     }
-    return Buffer.concat(chunks);
   }
   async publish(key: string, bytes: Buffer) {
     this.safeKey(key);
+    // The complete video publication, including collision verification, fits inside its 30-second row lock.
+    const deadline = key.startsWith('verification/') ? AbortSignal.timeout(15_000) : undefined;
     if (this.config.local) {
       const path = this.path(key);
       await mkdir(dirname(path), { recursive: true, mode: 0o700 });
@@ -202,17 +225,29 @@ export class StorageProvider {
           Bucket: this.bucket(key),
           Key: key,
           Body: bytes,
-          ContentType: 'image/webp',
+          ContentType: key.startsWith('verification/') ? 'video/mp4' : 'image/webp',
           IfNoneMatch: '*',
           CacheControl: key.startsWith('presets/')
             ? 'public, max-age=31536000, immutable'
             : 'private, no-store',
         }),
+        { abortSignal: deadline },
       );
     } catch (error) {
       if ((error as { $metadata?: { httpStatusCode: number } }).$metadata?.httpStatusCode !== 412)
         throw error;
-      if (!(await this.read(key, false)).equals(bytes))
+      if (
+        !(
+          await this.read(
+            key,
+            false,
+            key.startsWith('verification/')
+              ? verificationPolicy.maxBytes
+              : avatarPolicy.maxInputBytes,
+            deadline,
+          )
+        ).equals(bytes)
+      )
         throw new Error('Published media is immutable');
     }
   }
@@ -225,5 +260,41 @@ export class StorageProvider {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
     } else await this.s3!.send(new DeleteObjectCommand({ Bucket: this.bucket(key), Key: key }));
+  }
+  async removeVerification(key: string) {
+    this.safeKey(key);
+    if (!key.startsWith('verification/')) throw new Error('Expected private verification object');
+    if (this.config.local) {
+      try {
+        await unlink(this.path(key));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+    } else await this.s3!.send(new DeleteObjectCommand({ Bucket: this.bucket(key), Key: key }));
+  }
+  async reviewerLocation(key: string, deadline: Date | null = null) {
+    this.safeKey(key);
+    if (!key.startsWith('verification/')) throw new Error('Expected private verification object');
+    // S3 signs at whole-second precision; report the same expiry the URL enforces.
+    const signingDate = new Date(Math.floor(Date.now() / 1000) * 1000);
+    const expiresIn =
+      deadline === null
+        ? 300
+        : Math.min(300, Math.floor((deadline.getTime() - signingDate.getTime()) / 1000));
+    if (expiresIn < 1) throw new ApiError('HOST_VERIFICATION_MEDIA_EXPIRED', 410);
+    const location = this.config.local
+      ? this.path(key)
+      : await getSignedUrl(this.s3!, new GetObjectCommand({ Bucket: this.bucket(key), Key: key }), {
+          expiresIn,
+          signingDate,
+        });
+    return {
+      location,
+      expires_in: this.config.local ? null : expiresIn,
+      expires_at: this.config.local
+        ? null
+        : new Date(signingDate.getTime() + expiresIn * 1000).toISOString(),
+      deletion_due_at: deadline?.toISOString() ?? null,
+    };
   }
 }

@@ -14,5 +14,6 @@ import { PrismaLegalRepository } from './infrastructure/prisma-legal.repository.
     GetLegalDocumentUseCase,
     AcceptLegalDocumentsUseCase,
   ],
+  exports: [LegalRepository],
 })
 export class LegalModule {}

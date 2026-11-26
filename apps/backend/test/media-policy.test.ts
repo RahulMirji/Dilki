@@ -6,6 +6,13 @@ import { validateNickname } from '../src/modules/users/domain/nickname-policy.js
 import { validateProfile } from '../src/modules/users/domain/profile-policy.js';
 import { processAvatar } from '../src/modules/uploads/infrastructure/image-processor.js';
 import { avatarPresets } from '../src/modules/uploads/domain/avatar-policy.js';
+import { verificationMediaDeadline, verificationPolicy } from '../src/modules/verification/domain/verification-policy.js';
+
+test('verification retention is seven elapsed days after the review decision, with no deadline for pending reviews', () => {
+  assert.equal(verificationPolicy.retentionDays, 7);
+  assert.equal(verificationMediaDeadline(null), null);
+  assert.equal(verificationMediaDeadline(new Date('2026-11-26T18:40:12.500Z'))?.toISOString(), '2026-12-03T18:40:12.500Z');
+});
 
 test('nickname normalization, visible length, supported scripts and content rules', () => {
   for (const name of [
@@ -158,6 +165,7 @@ test('R2 publish handles 412 idempotency on private avatar keys and maps NoSuchK
     R2_QUARANTINE_BUCKET: 'private',
     R2_PUBLIC_BUCKET: 'public',
     R2_AVATAR_BUCKET: 'private-avatars',
+    R2_VERIFICATION_BUCKET: 'private-verification',
   };
   const storage = new StorageProvider(
     new MediaConfig({
@@ -234,6 +242,7 @@ test('R2 tickets bind size/type/create-only headers while delivery URLs contain 
     R2_QUARANTINE_BUCKET: 'private',
     R2_PUBLIC_BUCKET: 'public',
     R2_AVATAR_BUCKET: 'private-avatars',
+    R2_VERIFICATION_BUCKET: 'private-verification',
   };
   const env = {
     appEnv: 'production',
@@ -245,6 +254,22 @@ test('R2 tickets bind size/type/create-only headers while delivery URLs contain 
     },
   };
   const storage = new StorageProvider(new MediaConfig(env as any));
+  const deadline = new Date(Date.now() + 90_000);
+  const playback = await storage.reviewerLocation('verification/test-id.mp4', deadline);
+  assert(playback.expires_in! > 0 && playback.expires_in! <= 90);
+  const signedPlayback = new URL(playback.location);
+  assert.equal(signedPlayback.searchParams.get('X-Amz-Expires'), String(playback.expires_in));
+  const signedAt = signedPlayback.searchParams.get('X-Amz-Date')!;
+  const issuedAt = Date.parse(signedAt.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, '$1-$2-$3T$4:$5:$6Z'));
+  assert(issuedAt + playback.expires_in! * 1000 <= deadline.getTime());
+  assert.equal(playback.expires_at, new Date(issuedAt + playback.expires_in! * 1000).toISOString());
+  assert.equal(playback.deletion_due_at, deadline.toISOString());
+  const pendingPlayback = await storage.reviewerLocation('verification/test-id.mp4');
+  assert.equal(pendingPlayback.expires_in, 300);
+  assert.equal(pendingPlayback.deletion_due_at, null);
+  assert(pendingPlayback.expires_at !== null);
+  assert(Date.parse(pendingPlayback.expires_at) <= Date.now() + 300_000);
+  await assert.rejects(storage.reviewerLocation('verification/test-id.mp4', new Date(Date.now() - 1)), { code: 'HOST_VERIFICATION_MEDIA_EXPIRED', status: 410 });
   const ticket = await storage.sign(
     'test-id',
     'quarantine/test-id.bin',

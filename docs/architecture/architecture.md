@@ -456,7 +456,7 @@ Comparison for planning: 6,500 SMS in a launch month cost about $455 (about ₹4
 5. Worker `verification.process`: `ffprobe` checks duration, codec and resolution; creates a private poster frame; schedules SLA alerts at 75%.
 6. Admin A2: API issues a 5-minute signed GET URL for the object in `dilki-{env}-private`; every view is written to `audit_log`. Decision via `POST /admin/v1/verifications/{id}/decision`.
 7. Approve: create/update `host_profiles`, `role = HOST`, WS `verification.result` plus push. Reject: reason code mapped to Screen 11 copy; permanent reject blocks re-apply.
-8. Job `media.purge` deletes verification media 90 days after the decision. A bucket lifecycle rule at 120 days is the backstop.
+8. Owner decision, 26 Nov 2026 (ADR-0004): verification video is deleted seven elapsed days after either review decision. The implemented verification worker checks each minute and records physical completion in `purged_at`; pending reviews remain available. Storage copies and backups must follow that decision-based policy, not the earlier 120-day upload-age backstop.
 9. Launch duplicate-face/voice checks are manual review (A2). Automated checks come later.
 
 ### 9.4 Other uploads
@@ -673,7 +673,7 @@ Cost control: heartbeats are tracked in process and never written to Redis. Writ
 
 | Data | Retention | Source |
 |---|---|---|
-| Verification media | Deleted 90 days after decision (lifecycle backstop 120 d) | PRD §13 |
+| Verification video | Deleted seven elapsed days after either review decision; physical deletion tracked separately from access status; pending reviews retained until decision (ADR-0004) | PRD §13 |
 | In-call moderation evidence frames | 90 days (proposed) | Needs T&S/Legal confirmation |
 | User call history | 12 months | PRD Screen 45 |
 | Notifications | 30 days | PRD Screen 44 |
@@ -691,7 +691,7 @@ Cost control: heartbeats are tracked in process and never written to Redis. Writ
 | Bucket | Provider and location | Access | Contents | Lifecycle |
 |---|---|---|---|---|
 | `dilki-{env}-quarantine` | GCS, `asia-south1` | Private. Clients write only through short-lived signed URLs; worker reads | Raw uploads awaiting processing | Delete after 1 day |
-| `dilki-{env}-private` | GCS, `asia-south1` | Private, uniform access, public access prevention on. API and worker only; admin views via signed GET (5 min) | Verification video/audio, KYC documents, moderation frames, report evidence, exports | Per prefix: `verification/` 120 d, `moderation/` 90 d, `exports/` 7 d; `kyc/` per Legal |
+| `dilki-{env}-private` | GCS, `asia-south1` (legacy plan; implemented storage uses R2) | Private, uniform access, public access prevention on. API and worker only; admin views via signed GET (at most 5 min, capped at retention deadline) | Verification video/audio, KYC documents, moderation frames, report evidence, exports | Verification video: decision-based seven-day purge (ADR-0004), not an upload-age rule; other planned prefixes: `moderation/` 90 d, `exports/` 7 d; `kyc/` per Legal |
 | `dilki-{env}-public` | Cloudflare R2 (APAC hint), served at `cdn.dilki.in` | Public read via CDN; worker writes with S3 API keys | Approved avatars, host media, banners, Lottie | Immutable random keys, `Cache-Control: public, max-age=31536000, immutable` |
 
 Why this split: sensitive media stays in India under Google-managed AES-256 encryption at rest and strict IAM. Public images are served from R2 behind Cloudflare so image traffic has no egress cost. Free tiers: R2 has a free monthly allowance (about 10 GB) and no egress fees; GCS "Always Free" storage applies only to US regions, so Mumbai storage costs a few rupees at this scale; Firebase Storage default buckets now need the Blaze plan, so we use GCS directly. Verify limits at setup.
@@ -803,7 +803,7 @@ Plan limits below were read from LiveKit's pricing page on 2026-10-09. Confirm c
 | `moderation.attach` | On video call connect | Starts the hidden subscriber |
 | `push.send`, `sms.send` | On demand | Retries with backoff; SMS provider fallback |
 | `media.gc` | Hourly | Orphan cleanup |
-| `media.purge` | Daily | Verification media 90 days after decision |
+| Verification media cleanup | Every minute (implemented) | Verification video seven elapsed days after either decision; retry/backoff and physical completion evidence (ADR-0004) |
 | `strike.expire` | Daily | Expires strikes |
 | `account.deletion_reminder` | Day 7 and 13 | Push or SMS |
 | `account.hard_delete` | Day 14 | Anonymize and delete media |

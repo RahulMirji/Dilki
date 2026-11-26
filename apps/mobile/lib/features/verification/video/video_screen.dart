@@ -34,7 +34,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     super.initState();
     ref.listenManual(videoControllerProvider, (_, next) {
       if (next is VideoSubmitted) {
-        context.goScreen('10');
+        context.goScreen('09A');
       } else if (next is VideoPermissionDenied && !_dialogOpen) {
         unawaited(_askSettings(next.permission));
       }

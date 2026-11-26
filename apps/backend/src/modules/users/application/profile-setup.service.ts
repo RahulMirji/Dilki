@@ -55,7 +55,7 @@ export class ProfileSetupService {
     const current = await withCurrentLegalConsent(tx, user);
     if (current.legal_acceptance_required)
       throw new ApiError('LEGAL_ACCEPTANCE_REQUIRED', 403);
-    return user;
+    return current;
   }
   async setRole(
     userId: string,
@@ -80,7 +80,7 @@ export class ProfileSetupService {
       await this.audit(tx, 'ROLE_INTENT_SET', userId, ctx);
       return result;
     });
-    return { session: sessionView(saved) };
+    return { session: sessionView(await withCurrentLegalConsent(this.db, saved)) };
   }
   async save(
     userId: string,
@@ -141,7 +141,7 @@ export class ProfileSetupService {
       await this.audit(tx, 'PROFILE_COMPLETED', userId, ctx);
       return result;
     });
-    return { session: sessionView(saved) };
+    return { session: sessionView(await withCurrentLegalConsent(this.db, saved)) };
   }
 
   async savePermissions(
@@ -164,6 +164,9 @@ export class ProfileSetupService {
             notifications_granted=${body.notifications},
             permissions_updated_at=now()
         WHERE user_id=${userId}::uuid AND device_id=${ctx.deviceId}::uuid`;
+      if (user.role === 'HOST' && (!body.camera || !body.microphone || !body.notifications))
+        await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL
+          WHERE user_id=${userId}::uuid AND online_device_id=${ctx.deviceId}::uuid`;
       if (user.onboarding_step === 'DONE') return user;
       const [result] = await tx.$queryRaw<
         UserRecord[]
@@ -171,7 +174,7 @@ export class ProfileSetupService {
       await this.audit(tx, 'PERMISSIONS_COMPLETED', userId, ctx);
       return result;
     });
-    return { session: sessionView(saved) };
+    return { session: sessionView(await withCurrentLegalConsent(this.db, saved)) };
   }
 
   /** Lift an UNDERAGE_BLOCKED hold after back-office ID verification with an immutable audit event. */

@@ -1437,7 +1437,7 @@
   "@verifyMethodPrivacyTitle": {
     "description": "07 privacy card title"
   },
-  "verifyMethodPrivacyBody": "Only our review team sees your video. It is never shown publicly.",
+  "verifyMethodPrivacyBody": "Only our review team sees your video. It is never public and is automatically deleted 7 days after your review is completed.",
   "@verifyMethodPrivacyBody": {
     "description": "07 privacy card body"
   },

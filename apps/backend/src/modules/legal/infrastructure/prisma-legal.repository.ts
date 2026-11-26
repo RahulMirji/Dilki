@@ -82,6 +82,7 @@ export class PrismaLegalRepository extends LegalRepository {
     sessionId: string,
     ctx: ClientContext,
   ) {
+    if (type === 'host_terms') throw new ApiError('HOST_TERMS_ACCEPTANCE_REQUIRED', 409);
     return this.db.$transaction(async (tx) => {
       // The publication trigger takes the exclusive form of this same advisory lock.
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended('dilki:legal-publication',0))`;

@@ -30,7 +30,7 @@ export class CleanOrphanedMediaJob implements OnModuleInit, OnModuleDestroy {
       (tx) => tx.$queryRaw<
         { id: string; quarantine_key: string }[]
       >`SELECT id,quarantine_key FROM media_assets
-      WHERE raw_deleted_at IS NULL AND ((status='PENDING_UPLOAD' AND upload_expires_at<now()-interval '1 hour')
+      WHERE purpose='AVATAR' AND raw_deleted_at IS NULL AND ((status='PENDING_UPLOAD' AND upload_expires_at<now()-interval '1 hour')
       OR (status IN ('REJECTED','APPROVED','DELETED') AND upload_expires_at<now())
       OR (status='NEEDS_REVIEW' AND updated_at<now()-interval '7 days'))
       ORDER BY updated_at LIMIT 1000`,

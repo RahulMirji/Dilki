@@ -1,6 +1,6 @@
 # Dilki backend
 
-The authentication, legal-consent, profile and avatar-upload slices run on NestJS/Fastify, PostgreSQL and Valkey. They implement OTP send/verify, token refresh, logout, session retrieval, device registration, versioned legal documents and consent, permanent gender selection, the initial account read, startup config and health endpoints. Other feature files reserve the later API slices described in the [catalogue](../../docs/engineering/api-guidelines.md).
+The authentication, legal-consent, profile, avatar-upload and female-host-onboarding slices run on NestJS/Fastify, PostgreSQL and Valkey. They implement OTP send/verify, token refresh, logout, session retrieval, device registration, versioned legal documents and consent, permanent gender selection, profile setup, private verification video, human review, host activation, dashboard readiness, startup config and health endpoints. Other feature files reserve the later API slices described in the [catalogue](../../docs/engineering/api-guidelines.md).
 
 ## Local setup
 
@@ -56,8 +56,17 @@ Staging and production must set `TRUSTED_PROXY_CIDRS` to the actual ingress prox
 | POST | `/v1/uploads/sign` |
 | POST | `/v1/uploads/{id}/complete` |
 | GET | `/v1/uploads/{id}` |
+| GET | `/v1/verification/script-languages` |
+| GET | `/v1/verification/challenge` |
+| POST | `/v1/host/verification` |
+| GET | `/v1/host/verification/status` |
+| GET, POST | `/v1/host/languages` |
+| GET | `/v1/host/tutorial` |
+| POST | `/v1/host/terms/accept` |
+| GET, POST | `/v1/host/availability` |
+| GET | `/v1/host/stats` |
 
-App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile saving, permissions completion, avatar upload, and the post-onboarding shell/home bootstrap routes are implemented below; host-verification submission and live host catalog data remain later slices.
+App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. OTP verification includes matching device metadata in its body. Successful OTP verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile saving, permissions completion, avatar upload, host onboarding, and the post-onboarding shell/home bootstrap routes are implemented below. Live host discovery, calls, and ledger-backed earnings remain separate slices.
 
 Authenticated requests read live session and account state from PostgreSQL. This makes logout and family revocation independent of a cache entry. Both rotation and revocation serialize on the session row. `POST /auth/logout` accepts `{ "refresh_token": "…" }` and the matching device header, including after access-token expiry. It revokes the entire family and clears push registrations. Unknown or already revoked refresh tokens return 204. Empty-body logout remains compatible with a valid bearer token.
 
@@ -200,3 +209,48 @@ Local preset reads use the checked-in shared assets directly. Android emulator d
 Verification includes real image re-encoding/metadata inspection, byte caps, MIME/checksum spoofing, ownership, unsigned/expired tickets, overwrite protection, scanner outages, concurrent jobs/completion, transactional profile retries, legal/account gates, host intent and underage persistence. Live R2, ClamAV signature freshness and Vision credentials require deployment smoke checks; local fakes cannot prove those external services.
 
 Avatar drafts are saved as account-scoped asset/preset IDs on the device. Reopening setup restores approved uploads through the owner-only status endpoint and a bounded metadata-free preview, or loads a bundled preset. Writes are serialized; a late restore cannot replace a newer selection. Explicit removal and successful profile completion clear the draft. No nickname or DOB is persisted by nickname checking or this draft cache. Local draft persistence is best effort when device storage is unavailable.
+
+## Female user and host onboarding
+
+Migration `202611260013_host_onboarding` adds host challenges, applications, profiles and immutable reviewer evidence. Apply it before starting this API. Female users choosing Explore as User keep the existing profile, permissions and user-home flow. Choosing Host saves intent only: the account remains USER through recording, host language selection and review. An approved applicant becomes HOST/DONE only after accepting the current host terms with at least one confirmed host language. Session responses derive `host_onboarding.stage` from the saved application, languages and current consent, including after restart or a new host-terms publication.
+
+Verification uses `GET /verification/challenge?language=en`, then shared upload signing with purpose `HOST_VERIFICATION_VIDEO`, `content_type=video/mp4`, `size_bytes` and SHA-256. Complete the upload and poll its status before submitting `{ asset_id, challenge_id, method: "VIDEO" }` to `POST /host/verification`. Clips remain private; `/uploads/{id}/image` never serves verification video. The worker requires `ffprobe` from FFmpeg on PATH. It checks H.264/AAC, both audio and video duration within 14–16.5 seconds, 720p minimum, 1920 px maximum dimension, 15–60 fps, malware, size and checksum. Media APPROVED means technically validated and ready for human review; it does not approve the host.
+
+Challenges expire after 30 minutes. Local retakes reuse a challenge. Successful duplicate submissions reuse the same application and consume no extra attempt. Limits are five submissions per India calendar day and three rejection decisions in a rolling 30 days. Permanent rejection prevents reapplication. The worker records SLA warning/breach markers at 90 minutes and two hours and emits structured logs. Foreground review screens poll every 30 seconds and refresh on resume; push delivery is not part of this slice.
+
+Human review currently uses the owner-only CLI below. It requires MIGRATE_DATABASE_URL with the dilki_owner role. Runtime app credentials cannot update decisions or write reviewer evidence. `show` records a view and returns a local private file path or a five-minute signed R2 URL. The reviewer must inspect the clip and spoken challenge before deciding. An authenticated admin web UI is a separate integration.
+
+```sh
+pnpm backend:build
+pnpm --filter @dilki/backend migrate
+pnpm --filter @dilki/backend legal:seed:local
+pnpm --filter @dilki/backend host:review retention-preview
+pnpm --filter @dilki/backend worker
+```
+
+Run the API separately with `pnpm --filter @dilki/backend start`. In another terminal, use:
+
+```sh
+pnpm --filter @dilki/backend host:review list
+pnpm --filter @dilki/backend host:review show <application-uuid> <reviewer-id>
+pnpm --filter @dilki/backend host:review decide <application-uuid> <reviewer-id> APPROVED
+pnpm --filter @dilki/backend host:review decide <application-uuid> <reviewer-id> REJECTED POOR_LIGHTING
+```
+
+`legal:seed:local` publishes clearly marked local host terms alongside existing sample documents. Production migrations publish no legal content. Publish approved `host_terms` and translations through the existing owner publication process. Tutorial sections come from that current document, with English fallback. Host terms use string versions and acceptance records the device, hashed IP and time. Generic `POST /legal/accept` cannot activate a host; use `POST /host/terms/accept`.
+
+For R2, provision a fourth, separate private bucket and set `R2_VERIFICATION_BUCKET`; public access must remain disabled. Verification videos are deleted seven elapsed days after the review decision, including approvals, rejections and permanent rejections. Pending review media remains available; unsubmitted uploads expire after 24 hours. Cleanup and video publication coordinate through processing leases and row locks. Retain the additive tables and consent/review evidence during application rollback. [ADR-0004](../../docs/adr/0004-verification-video-retention.md) supersedes the earlier 90-day policy.
+
+Apply additive migration `202611260014_verification_media_retention` before starting the updated API or worker. It adds nullable `media_assets.purged_at` completion evidence without modifying existing media, reviews, host roles or consent. Before enabling the new cleanup worker, preview eligible existing data:
+
+```sh
+pnpm --filter @dilki/backend host:review retention-preview
+```
+
+This owner-only command is read-only. It reports reviewed/unsubmitted counts and up to 20 sample IDs, statuses and deadlines; it never returns video locations or deletes bytes. Existing reviewed videos older than seven days become eligible when the updated worker starts. Reviewer `show` refuses expired media even before cleanup, and R2 playback signatures last at most five minutes or the remaining retention window, whichever is shorter. Its `expires_at` reports signed-link expiry; `deletion_due_at` reports the separate retention deadline. Local file paths have no signed-link expiry.
+
+The worker checks every minute and processes up to 100 eligible files per run, oldest deadline first. It marks expired media inaccessible, deletes both original and processed objects, and sets `purged_at` only after confirmed deletion. Partial failures retain object keys, release the purge lease, and retry after five minutes. Connect `VERIFICATION_PURGE_RETRY` and `VERIFICATION_RETENTION_OVERDUE` errors to deployment monitoring; successful completion emits `VERIFICATION_MEDIA_PURGED`. Alert if cleanup is more than five minutes overdue or the worker stops reporting. A DELETED status alone is not proof of physical deletion.
+
+Before production rollout, inspect the private bucket, replication/export destinations and backup policy. Remove or expire older versions and copies against the same review-based deadline; do not retain verification videos in a longer-lived backup. Do not set a blanket seven-day upload-age lifecycle on pending reviews. Publish revised privacy and host terms as new legal-document versions through the existing owner process. Local tests and disk-storage checks do not validate live R2 lifecycle or backup settings. Roll back code without dropping completion/review evidence; already deleted video cannot be recovered, and a published seven-day promise must not silently revert to 90 days.
+
+Activated hosts enter the dashboard offline. Going online requires current host terms, confirmed languages, reported camera/microphone/notification permissions and at least one enabled call channel. Flutter synchronizes current device permission flags through the existing permissions endpoint. Online leases last 45 seconds and the active app renews them every 15 seconds, including across host-tab navigation. Backgrounding stops renewal; resuming reads the current server state. New-host dashboard activity is zero until call and ledger services supply activity. Calls, historical earnings, payouts, host profile editing and admin web review are separate slices.

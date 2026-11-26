@@ -1,6 +1,8 @@
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_reply.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -105,15 +107,14 @@ abstract interface class HostTermsRepository {
 }
 
 class HostTermsRemote implements HostTermsRepository {
-  HostTermsRemote(this._dio);
-
-  final Dio _dio;
+  HostTermsRemote(Dio dio, {this.sessions}) : _client = DilkiAuthClient(dio);
+  final DilkiAuthClient _client;
+  final SessionReply? sessions;
 
   @override
   Future<HostTutorial> tutorial() async {
     try {
-      final res = await _dio.get<Object?>('/host/tutorial');
-      return HostTutorial.fromJson(Json.of(res.data));
+      return HostTutorial.fromJson(Json.of(await _client.hostGetTutorial()));
     } on Object catch (e) {
       throw AppFailure.from(e);
     }
@@ -122,11 +123,15 @@ class HostTermsRemote implements HostTermsRepository {
   @override
   Future<void> accept(String version) async {
     try {
-      await _dio.post<Object?>('/host/terms/accept', data: {'version': version});
+      final scope = sessions?.capture();
+      final body = await _client.hostAcceptTerms({'version': version});
+      sessions?.apply(body, scope);
     } on Object catch (e) {
       throw AppFailure.from(e);
     }
   }
 }
 
-final hostTermsRepositoryProvider = Provider<HostTermsRepository>((ref) => HostTermsRemote(ref.watch(dioProvider)));
+final hostTermsRepositoryProvider = Provider<HostTermsRepository>(
+  (ref) => HostTermsRemote(ref.watch(dioProvider), sessions: ref.watch(sessionReplyProvider)),
+);

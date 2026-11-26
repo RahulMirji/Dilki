@@ -1085,7 +1085,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get verifyMethodPrivacyBody =>
-      'आपका वीडियो सिर्फ़ हमारी रिव्यू टीम देखती है। इसे कभी सार्वजनिक नहीं दिखाया जाता।';
+      'आपका वीडियो सिर्फ़ हमारी रिव्यू टीम देखती है। इसे कभी सार्वजनिक नहीं दिखाया जाता और समीक्षा पूरी होने के 7 दिन बाद यह अपने आप मिटा दिया जाता है।';
 
   @override
   String get verifyMethodProceed => 'चुने गए तरीके से आगे बढ़ें';

@@ -257,7 +257,7 @@ class RejectedView extends StatelessWidget {
 
   /// Null: the permanent rejection (C).
   final RejectReason? reason;
-  final VoidCallback onReapply;
+  final VoidCallback? onReapply;
 
   /// Null hides Contact Support (no support link in the config).
   final VoidCallback? onContactSupport;
