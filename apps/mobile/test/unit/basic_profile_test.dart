@@ -789,9 +789,32 @@ void main() {
       await pumpScreen(tester, api, role: UserRole.host);
       expect(find.text(en.profileSubtitleHost), findsOneWidget);
       expect(find.text(en.profileContinue), findsOneWidget);
+      expect(find.text(en.profileNicknameCount(0, 20)), findsNothing);
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump();
       expect(find.text(en.profileNicknameCount(0, 20)), findsOneWidget);
-      expect(find.text(en.profileDobHelper(18)), findsOneWidget);
+      expect(find.text(en.profileDobHelper(18)), findsNothing);
       expect(find.text(en.profileReferralToggle), findsOneWidget);
+    });
+
+    testWidgets('options load without unsupported avatar or referral rules and clear the error banner', (tester) async {
+      final api = _FakeProfileApi();
+      final options = ProfileOptions.fromJson(
+        _optionsJson()
+          ..remove('avatar')
+          ..remove('referral'),
+      );
+      when(api.options).thenAnswer((_) async => options);
+      await pumpScreen(tester, api);
+      expect(find.text(en.genericError), findsNothing);
+      expect(find.text(en.profileNicknameCount(0, 20)), findsNothing);
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump();
+      expect(find.text(en.profileNicknameCount(0, 20)), findsOneWidget);
+      expect(find.text(en.profileDobHelper(18)), findsNothing);
+      expect(find.text(en.profileReferralToggle), findsNothing);
+      verifyNever(() => api.save(any()));
+      expect(tester.takeException(), isNull);
     });
 
     /// 06 with the avatar camera's fakes; the encoder hands the shot back as it is.
@@ -817,47 +840,44 @@ void main() {
       return (camera: camera, permission: permission, picker: picker, uploader: uploader);
     }
 
-    testWidgets(
-      'the avatar sheet lets user choose camera, gallery, or preset avatars',
-      (tester) async {
-        final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester);
-        expect(find.text(en.profileAddPhoto), findsOneWidget);
-        await tester.tap(find.text(en.profileAddPhoto));
-        await tester.pumpAndSettle();
+    testWidgets('the avatar sheet lets user choose camera, gallery, or preset avatars', (tester) async {
+      final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester);
+      expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(en.profileAddPhoto));
+      await tester.pumpAndSettle();
 
-        // Avatar choice sheet shows options
-        expect(find.text(en.profilePhotoSheetTitle), findsOneWidget);
-        expect(find.text(en.profileTakePhoto), findsOneWidget);
-        expect(find.text(en.profileChooseFromGallery), findsOneWidget);
-        expect(find.text(en.profileChooseAvatar), findsOneWidget);
+      // Avatar choice sheet shows options
+      expect(find.text(en.profilePhotoSheetTitle), findsOneWidget);
+      expect(find.text(en.profileTakePhoto), findsOneWidget);
+      expect(find.text(en.profileChooseFromGallery), findsOneWidget);
+      expect(find.text(en.profileChooseAvatar), findsOneWidget);
 
-        // Choosing camera opens camera viewfinder
-        await tester.tap(find.text(en.profileTakePhoto));
-        await tester.pumpAndSettle();
-        expect(find.text(en.livePhotoCameraTitle), findsOneWidget);
-        expect(camera.opens, 1);
-        expect(find.bySemanticsLabel(en.livePhotoShutter), findsOneWidget);
+      // Choosing camera opens camera viewfinder
+      await tester.tap(find.text(en.profileTakePhoto));
+      await tester.pumpAndSettle();
+      expect(find.text(en.livePhotoCameraTitle), findsOneWidget);
+      expect(camera.opens, 1);
+      expect(find.bySemanticsLabel(en.livePhotoShutter), findsOneWidget);
 
-        await tester.tap(find.bySemanticsLabel(en.livePhotoShutter));
-        await tester.pumpAndSettle();
-        // Back on 06 at once, with the photo and nothing left to press.
-        expect(find.text(en.livePhotoCameraTitle), findsNothing);
-        expect(find.text(en.profileAddPhoto), findsNothing);
-        expect(find.text(en.profileChangePhoto), findsOneWidget);
-        expect(
-          find.byWidgetPredicate(
-            (w) => w is Image && w.image is MemoryImage && listEquals((w.image as MemoryImage).bytes, camera.shot),
-          ),
-          findsOneWidget,
-        );
-        expect(camera.captures, 1);
-        verifyZeroInteractions(uploader);
-      },
-    );
+      await tester.tap(find.bySemanticsLabel(en.livePhotoShutter));
+      await tester.pumpAndSettle();
+      // Back on 06 at once, with the photo and nothing left to press.
+      expect(find.text(en.livePhotoCameraTitle), findsNothing);
+      expect(find.bySemanticsLabel(en.profileAddPhoto), findsNothing);
+      expect(find.bySemanticsLabel(en.profileChangePhoto), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Image && w.image is MemoryImage && listEquals((w.image as MemoryImage).bytes, camera.shot),
+        ),
+        findsOneWidget,
+      );
+      expect(camera.captures, 1);
+      verifyZeroInteractions(uploader);
+    });
 
     testWidgets('going back from the camera changes nothing', (tester) async {
       final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester);
-      await tester.tap(find.text(en.profileAddPhoto));
+      await tester.tap(find.bySemanticsLabel(en.profileAddPhoto));
       await tester.pumpAndSettle();
       await tester.tap(find.text(en.profileTakePhoto));
       await tester.pumpAndSettle();
@@ -865,28 +885,28 @@ void main() {
       await tester.tap(find.bySemanticsLabel(en.back).last);
       await tester.pumpAndSettle();
       expect(find.text(en.livePhotoCameraTitle), findsNothing);
-      expect(find.text(en.profileAddPhoto), findsOneWidget);
-      expect(find.text(en.profileChangePhoto), findsNothing);
+      expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
+      expect(find.bySemanticsLabel(en.profileChangePhoto), findsNothing);
       expect(camera.captures, 0);
       expect(picker.asked, isEmpty);
     });
 
     testWidgets('a refused camera permission closes the camera and leaves 06 as it was', (tester) async {
       final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester, access: CameraAccess.denied);
-      await tester.tap(find.text(en.profileAddPhoto));
+      await tester.tap(find.bySemanticsLabel(en.profileAddPhoto));
       await tester.pumpAndSettle();
       await tester.tap(find.text(en.profileTakePhoto));
       await tester.pumpAndSettle();
       expect(permission.requests, 1);
       expect(camera.opens, 0);
       expect(find.text(en.livePhotoCameraTitle), findsNothing);
-      expect(find.text(en.profileAddPhoto), findsOneWidget);
+      expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
       expect(picker.asked, isEmpty, reason: 'no fallback to the system camera or the gallery');
     });
 
     testWidgets('a camera that is off for good shows the dialog; Not now returns to 06', (tester) async {
       final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester, access: CameraAccess.blocked);
-      await tester.tap(find.text(en.profileAddPhoto));
+      await tester.tap(find.bySemanticsLabel(en.profileAddPhoto));
       await tester.pumpAndSettle();
       await tester.tap(find.text(en.profileTakePhoto));
       await tester.pumpAndSettle();
@@ -899,7 +919,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(en.livePhotoCameraOffTitle), findsNothing);
       expect(find.text(en.livePhotoCameraTitle), findsNothing);
-      expect(find.text(en.profileAddPhoto), findsOneWidget);
+      expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
       expect(camera.opens, 0);
       expect(picker.asked, isEmpty);
     });

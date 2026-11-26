@@ -43,8 +43,9 @@ Staging and production must set `TRUSTED_PROXY_CIDRS` to the actual ingress prox
 | POST | `/v1/legal/accept` |
 | POST | `/v1/users/gender` |
 | GET | `/v1/users/me` |
+| GET | `/v1/profile/options` |
 
-App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile and later onboarding endpoints remain future slices.
+App requests send `X-Device-Id`, `X-App-Version` and `Accept-Language`. Verification includes matching device metadata in its body. Successful verification returns the token pair and the required account/legal/onboarding state. Public legal document reads also work without app/device headers, so signed-out links can load. Profile saving and later onboarding endpoints remain future slices.
 
 Authenticated requests read live session and account state from PostgreSQL. This makes logout and family revocation independent of a cache entry. Both rotation and revocation serialize on the session row. `POST /auth/logout` accepts `{ "refresh_token": "…" }` and the matching device header, including after access-token expiry. It revokes the entire family and clears push registrations. Unknown or already revoked refresh tokens return 204. Empty-body logout remains compatible with a valid bearer token.
 
@@ -100,7 +101,15 @@ Success returns `200 { "session": ... }`. Female advances to `ROLE` (screen 05);
 
 `GET /v1/users/me` currently returns the account fields needed for gender re-entry: `id`, `gender` (explicitly null before confirmation), `phone_masked`, nullable `nickname` and `avatar_url`, `role`, `status`, `onboarding_step`, and `created_at`. Identity comes only from the authenticated session. The full phone, hashes and tokens are never returned. Full profile fields such as birth date, languages and state will be added with the profile slice; this response does not invent those values.
 
-Flutter uses the generated transport for both operations, locks the confirmed selection immediately, reloads the stored gender after a cross-device conflict, and resumes through the current session. A new legal gate during confirmation reloads the session and opens terms. The role-selection and basic-profile screens exist, but their save/options APIs remain future work; reaching those screens completes this slice.
+Flutter uses the generated transport for both operations, locks the confirmed selection immediately, reloads the stored gender after a cross-device conflict, and resumes through the current session. A new legal gate during confirmation reloads the session and opens terms. Role-selection and profile-saving APIs remain separate work. Basic Profile options are implemented below.
+
+## Basic Profile options
+
+`GET /v1/profile/options` serves the form metadata to active signed-in USER and HOST accounts. It returns `nickname.max_length=20`, `date_of_birth.min_age=18`, `date_of_birth.max_age=100`, spoken-language selection limits of 1–5, 12 language choices and 36 state/UT choices. It requires the usual bearer/device/app headers, inherits rate limits and sends `Cache-Control: no-store`. It makes no account changes.
+
+Labels follow the first `Accept-Language` entry, accepting a regional prefix for `en`, `hi`, `kn`, `ta` or `te`, and falling back to English for unsupported languages. `Content-Language` and `Vary` make that choice explicit. Codes remain the existing app catalogue identifiers across languages; they are project identifiers and are not renamed by this change. The backend owns the versioned catalogue in `modules/users/domain/profile-options.catalogue.ts`, including reusable product limits for the future profile-write validators. Production never imports the mock server or test fixtures. The [Ministry of Home Affairs UT reference](https://www.mha.gov.in/union-territories-divisions) supports maintenance of the territory list. No new dependency, secret or database migration is needed.
+
+The response omits the optional `avatar` and `referral` rules while upload/referral services are unavailable. Flutter keeps the avatar upload action disabled and hides the referral row. Options load through the generated client; invalid required metadata still enters the existing form error/retry state. This removes the initial 404 on the Basic Profile screen. Nickname checking (`POST /users/nickname/check`) and saving (`POST /users/profile`) remain unimplemented; loading options does not complete profile setup or enforce DOB on a profile write.
 
 ## Verification
 

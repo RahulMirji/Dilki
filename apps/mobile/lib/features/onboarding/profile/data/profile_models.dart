@@ -100,7 +100,7 @@ class ProfileOptions {
   /// Without it the referral row is hidden.
   final ReferralRules? referral;
 
-  /// Without it the photo controls are hidden.
+  /// Without it the profile photo edit control is disabled.
   final AvatarRules? avatar;
 
   ProfileChoice? stateByCode(String? code) {

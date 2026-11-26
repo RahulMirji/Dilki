@@ -5,14 +5,17 @@ import { UsersRepository } from './application/ports.js';
 import { SetGenderUseCase } from './application/set-gender.use-case.js';
 import { GetMyProfileUseCase } from './application/get-my-profile.use-case.js';
 import { PrismaUsersRepository } from './infrastructure/prisma-users.repository.js';
+import { ProfileOptionsController } from './api/profile-options.controller.js';
+import { GetProfileOptionsUseCase } from './application/get-profile-options.use-case.js';
 
 @Module({
   imports: [AuthModule],
-  controllers: [UsersController],
+  controllers: [UsersController, ProfileOptionsController],
   providers: [
     { provide: UsersRepository, useClass: PrismaUsersRepository },
     SetGenderUseCase,
     GetMyProfileUseCase,
+    GetProfileOptionsUseCase,
   ],
 })
 export class UsersModule {}

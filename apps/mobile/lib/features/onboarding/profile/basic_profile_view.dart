@@ -2,21 +2,18 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/onboarding/profile/profile_form_controls.dart';
 import 'package:dilki_mobile/features/onboarding/profile/profile_form_layout.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 
-/// The banner pinned under the TopBar.
+/// Feedback between navigation and the page introduction.
 enum ProfileBanner { error, offline }
 
 /// What the avatar block shows.
@@ -94,7 +91,7 @@ class BasicProfileView extends StatelessWidget {
   final ProfileBanner? banner;
   final ProfileAvatarUi avatar;
 
-  /// Takes a photo (opens the camera); null hides the photo controls (no photo limits from the
+  /// Takes a photo (opens the camera); null disables the edit control (no photo limits from the
   /// server).
   final VoidCallback? onPhoto;
 
@@ -142,10 +139,6 @@ class BasicProfileView extends StatelessWidget {
   final VoidCallback onReferralToggle;
   final ValueChanged<String> onReferralChanged;
 
-  /// Space at the end of the form: 24 px as drawn, plus 79 px because the 06 frames scroll the
-  /// form that far past its end (Referral-Expanded and Referral-Error at 515).
-  static const double tailSpace = 24 + 79;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -156,55 +149,58 @@ class BasicProfileView extends StatelessWidget {
         leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
         center: StepProgress(step: 5, total: 7, semanticLabel: l.stepOf(5, 7)),
       ),
-      banner: switch (banner) {
-        ProfileBanner.error => PersistentBanner(message: l.genericError, variant: BannerVariant.error),
-        ProfileBanner.offline => PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
-        null => null,
-      },
-      action: DilkiButton(
+      action: ProfileSubmitButton(
         label: host ? l.profileContinue : l.profileCompleteSetup,
         onPressed: button == ButtonUi.disabled ? null : onSave,
         loading: button == ButtonUi.loading,
-        iconRight: button == ButtonUi.enabled ? LucideGlyph.arrowRight : null,
       ),
-      children: [
-        const SizedBox(height: 8),
-        FText(l.profileTitle, style: AppText.h2),
-        const SizedBox(height: 8),
-        FText(host ? l.profileSubtitleHost : l.profileSubtitle, style: AppText.body),
-        const SizedBox(height: 24),
-        _AvatarBlock(avatar: avatar, onPhoto: onPhoto),
-        if (avatar.rejected) ...[
-          // err_msg() 8 px under the 20 px after the avatar (4 px into the link row), 306 wide.
-          Transform.translate(
-            offset: const Offset(0, -4),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: InlineMessage(message: l.profilePhotoRejected),
+      banner: banner == null
+          ? null
+          : ProfileStatusBanner(
+              message: banner == ProfileBanner.offline ? l.offlineBanner : l.genericError,
+              offline: banner == ProfileBanner.offline,
             ),
+      children: [
+        Semantics(
+          header: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(child: FText(l.profileTitle, style: AppText.h1)),
+              const SizedBox(width: 8),
+              const CustomPaint(size: Size(24, 24), painter: _IntroAccentPainter()),
+            ],
           ),
-          // 24 px after the message's one 19 px line; InlineMessage is 20 px tall for one line
-          // (its icon), so 19 here.
-          const SizedBox(height: 19),
-        ] else
-          const SizedBox(height: 12),
-        _FieldLabel(
-          label: l.profileNicknameLabel,
-          counter: nicknameMax == null ? null : l.profileNicknameCount(nicknameCount, nicknameMax!),
-          counterColor: nicknameMax != null && nicknameCount >= nicknameMax! ? AppColors.error : AppColors.slate,
         ),
         const SizedBox(height: 8),
+        FText(host ? l.profileSubtitleHost : l.profileSubtitle, style: AppText.bodyLarge),
+        const SizedBox(height: 12),
+        _AvatarBlock(avatar: avatar, onPhoto: onPhoto),
+        if (avatar.rejected) ...[const SizedBox(height: 8), InlineMessage(message: l.profilePhotoRejected)],
+        const SizedBox(height: 16),
+        ListenableBuilder(
+          listenable: nicknameFocus,
+          builder: (context, _) => _FieldLabel(
+            label: l.profileNicknameLabel,
+            glyph: LucideGlyph.user,
+            counter: nicknameMax == null || (nicknameCount == 0 && !nicknameFocus.hasFocus)
+                ? null
+                : l.profileNicknameCount(nicknameCount, nicknameMax!),
+            counterColor: nicknameMax != null && nicknameCount >= nicknameMax! ? AppColors.error : AppColors.slate,
+          ),
+        ),
+        const SizedBox(height: 4),
         KeyedSubtree(
           key: nicknameKey,
-          child: DilkiTextInput(
+          child: ProfileTextInput(
             controller: nicknameController,
             focusNode: nicknameFocus,
             hint: l.profileNicknameHint,
-            semanticLabel: l.profileNicknameLabel,
-            look: nicknameError == null ? DilkiInputLook.normal : DilkiInputLook.error,
+            label: l.profileNicknameLabel,
+            error: nicknameError != null,
             onChanged: onNicknameChanged,
             inputFormatters: nicknameFormatters,
-            textInputAction: TextInputAction.done,
             textCapitalization: TextCapitalization.words,
             autofillHints: const [AutofillHints.nickname],
           ),
@@ -214,54 +210,55 @@ class BasicProfileView extends StatelessWidget {
           InlineMessage(message: nicknameError!)
         else
           FText(l.profileNicknameHelper, style: AppText.notice),
-        const SizedBox(height: 24),
-        _FieldLabel(label: l.profileDobLabel),
-        const SizedBox(height: 8),
-        DilkiPickerField(
+        const SizedBox(height: 16),
+        _FieldLabel(label: l.profileDobLabel, glyph: LucideGlyph.calendar),
+        const SizedBox(height: 4),
+        ProfilePickerField(
           value: dateOfBirth,
           hint: l.profileDobHint,
           glyph: LucideGlyph.calendar,
-          semanticLabel: l.profileDobLabel,
+          label: l.profileDobLabel,
           focused: datePickerOpen,
           onTap: minAge == null ? null : onDateOfBirth,
           accessory: age == null ? null : _AgePill(label: l.profileAge(age!)),
         ),
-        const SizedBox(height: 8),
-        _Helper(text: minAge == null ? null : l.profileDobHelper(minAge!)),
-        const SizedBox(height: 24),
-        _FieldLabel(label: l.profileStateLabel),
-        const SizedBox(height: 8),
-        DilkiPickerField(
+        if (minAge != null && dateOfBirth != null) ...[
+          const SizedBox(height: 8),
+          _Helper(text: l.profileDobHelper(minAge!)),
+        ],
+        const SizedBox(height: 16),
+        _FieldLabel(label: l.profileStateLabel, glyph: LucideGlyph.mapPin),
+        const SizedBox(height: 4),
+        ProfilePickerField(
           value: stateName,
           hint: l.profileStateHint,
           glyph: LucideGlyph.chevronDown,
-          semanticLabel: l.profileStateLabel,
+          label: l.profileStateLabel,
           focused: statePickerOpen,
-          onTap: onState,
+          onTap: minAge == null ? null : onState,
         ),
         const SizedBox(height: 8),
         FText(l.profileStateHelper, style: AppText.notice),
-        const SizedBox(height: 24),
         if (referralAvailable) ...[
+          const SizedBox(height: 16),
           _ReferralToggle(label: l.profileReferralToggle, open: referralOpen, onTap: onReferralToggle),
           if (referralOpen) ...[
             const SizedBox(height: 8),
             KeyedSubtree(
               key: referralKey,
-              child: DilkiTextInput(
+              child: ProfileTextInput(
                 controller: referralController,
                 focusNode: referralFocus,
                 hint: l.profileReferralHint,
-                semanticLabel: l.profileReferralToggle,
-                look: referralInvalid ? DilkiInputLook.error : DilkiInputLook.normal,
+                label: l.profileReferralToggle,
+                error: referralInvalid,
                 onChanged: onReferralChanged,
                 inputFormatters: referralFormatters,
                 textCapitalization: TextCapitalization.characters,
-                textInputAction: TextInputAction.done,
               ),
             ),
             const SizedBox(height: 8),
-            if (referralInvalid) InlineMessage(message: l.profileReferralInvalid) else const SizedBox(height: 19),
+            if (referralInvalid) InlineMessage(message: l.profileReferralInvalid),
           ],
         ],
       ],
@@ -269,152 +266,65 @@ class BasicProfileView extends StatelessWidget {
   }
 }
 
-/// The avatar (72, centered), its camera badge and the "Add photo" link row 68 px below its
-/// top (`s06_form()`), 112 px in all.
+/// A centered avatar with one accessible edit target, available when photo rules are loaded.
 class _AvatarBlock extends StatelessWidget {
   const _AvatarBlock({required this.avatar, required this.onPhoto});
 
   final ProfileAvatarUi avatar;
   final VoidCallback? onPhoto;
 
-  static const double size = 72;
+  static const double size = 104;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final linkLabel = avatar.accepted ? l.profileChangePhoto : l.profileAddPhoto;
-    final face = DilkiAvatar(
-      size: size,
-      image: avatar.rejected ? null : avatar.photo,
-      initial: avatar.rejected ? null : avatar.initial,
-      busy: avatar.uploading,
-    );
-    return SizedBox(
-      height: 112,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final left = (box.maxWidth - size) / 2;
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (onPhoto != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 68,
-                  height: 44,
-                  child: LinkRow(label: linkLabel, onTap: onPhoto),
-                ),
-              Positioned(
-                left: left,
-                top: 0,
-                child: Semantics(
-                  button: onPhoto != null,
-                  label: linkLabel,
-                  value: avatar.uploading ? l.profilePhotoUploading : null,
-                  onTap: onPhoto,
-                  excludeSemantics: true,
-                  child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onPhoto, child: face),
-                ),
-              ),
-              // Camera badge: Cream ring r 14 and Blue r 12 at (+62, +62), camera 14 White.
-              if (onPhoto != null)
-                Positioned(
-                  left: left + 48,
-                  top: 48,
-                  child: IgnorePointer(
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: 24,
-                        height: 24,
-                        decoration: const BoxDecoration(color: AppColors.blue, shape: BoxShape.circle),
-                        padding: const EdgeInsets.all(5),
-                        child: const LucideIcon(LucideGlyph.camera, size: 14, color: AppColors.white),
-                      ),
+    final label = avatar.accepted ? l.profileChangePhoto : l.profileAddPhoto;
+    return Align(
+      alignment: Alignment.center,
+      child: Semantics(
+        button: onPhoto != null,
+        enabled: onPhoto != null,
+        label: label,
+        value: avatar.uploading ? l.profilePhotoUploading : null,
+        onTap: onPhoto,
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPhoto,
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox.square(
+              dimension: size,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
+                    padding: const EdgeInsets.all(3),
+                    child: DilkiAvatar(
+                      size: size - 6,
+                      image: avatar.rejected ? null : avatar.photo,
+                      initial: avatar.rejected ? null : avatar.initial,
+                      busy: avatar.uploading,
                     ),
                   ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// A field label (14/600 Navy) and an optional counter (13/400, right) on the baseline 15 of a
-/// 20 px row.
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({required this.label, this.counter, this.counterColor = AppColors.slate});
-
-  final String label;
-  final String? counter;
-  final Color counterColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 20,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            right: counter == null ? 0 : 64,
-            top: 15 - AppText.label.baselineInLine,
-            child: FText(label, style: AppText.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          if (counter != null)
-            Positioned(
-              right: 0,
-              top: 15 - AppText.notice.baselineInLine,
-              child: FText(counter!, style: AppText.notice, color: counterColor, maxLines: 1),
+                  Positioned(
+                    right: -4,
+                    bottom: 4,
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: onPhoto == null ? AppColors.blue.withValues(alpha: 0.5) : AppColors.blue,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.white, width: 3),
+                      ),
+                      child: const Center(child: LucideIcon(LucideGlyph.pencil, size: 20, color: AppColors.white)),
+                    ),
+                  ),
+                ],
+              ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A one-line Notice helper whose text comes from the server's limits; it keeps its line while
-/// they load.
-class _Helper extends StatelessWidget {
-  const _Helper({required this.text});
-
-  final String? text;
-
-  @override
-  Widget build(BuildContext context) =>
-      text == null ? SizedBox(height: AppText.notice.lineHeight) : FText(text!, style: AppText.notice);
-}
-
-/// "Age 28" (`age_pill()`): 26 high, Blue Tint, radius 13, 13/600 Blue on the baseline 17.5,
-/// 10 px on each side.
-class _AgePill extends StatelessWidget {
-  const _AgePill({required this.label});
-
-  final String label;
-
-  static final _style = AppText.notice.copyWith(weight: FontWeight.w600, color: AppColors.blue);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: DilkiPickerField.accessoryHeight,
-      decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(13)),
-      // A whole-pixel width with the label centered, as the generator rounds the pill.
-      child: IntrinsicWidth(
-        stepWidth: 1,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: BaselineBox(
-            baseline: 17.5,
-            style: _style,
-            child: FText(label, style: _style, align: TextAlign.center, maxLines: 1),
           ),
         ),
       ),
@@ -422,8 +332,81 @@ class _AgePill extends StatelessWidget {
   }
 }
 
-/// "Have a referral code?" (14/600 Blue on the baseline 27 of a 44 px row) with a 20 px chevron
-/// 6 px after it.
+class _IntroAccentPainter extends CustomPainter {
+  const _IntroAccentPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.blue
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(const Offset(3, 9), const Offset(5, 1), paint);
+    canvas.drawLine(const Offset(10, 14), const Offset(18, 6), paint);
+    canvas.drawLine(const Offset(16, 22), const Offset(24, 21), paint);
+  }
+
+  @override
+  bool shouldRepaint(_IntroAccentPainter oldDelegate) => false;
+}
+
+/// Natural-height labels and counters wrap with large type instead of using fixed baselines.
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel({required this.label, required this.glyph, this.counter, this.counterColor = AppColors.slate});
+
+  final String label;
+  final LucideGlyph glyph;
+  final String? counter;
+  final Color counterColor;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 24),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          LucideIcon(glyph, size: 20, color: AppColors.navy),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FText(label, style: AppText.button, color: AppColors.navy),
+          ),
+          if (counter != null) ...[
+            const SizedBox(width: 8),
+            FText(counter!, style: AppText.caption, color: counterColor),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Reserve one helper line while the server's age limits load.
+class _Helper extends StatelessWidget {
+  const _Helper({required this.text});
+
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) => text == null ? const SizedBox.shrink() : FText(text!, style: AppText.notice);
+}
+
+/// Age remains a separate accessory, never overlaid on the selected date.
+class _AgePill extends StatelessWidget {
+  const _AgePill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(8)),
+    child: FText(label, style: AppText.caption, color: AppColors.blue),
+  );
+}
+
+/// Optional referral disclosure keeps a full touch target and wraps translated labels.
 class _ReferralToggle extends StatelessWidget {
   const _ReferralToggle({required this.label, required this.open, required this.onTap});
 
@@ -432,47 +415,25 @@ class _ReferralToggle extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      expanded: open,
-      label: label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          height: 44,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // The chevron 6 px after the label's whole-pixel width.
-                IntrinsicWidth(
-                  stepWidth: 1,
-                  child: BaselineBox(
-                    baseline: 27,
-                    style: AppText.label,
-                    child: FText(label, style: AppText.label, color: AppColors.blue, maxLines: 1),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: LucideIcon(
-                    open ? LucideGlyph.chevronUp : LucideGlyph.chevronDown,
-                    size: 20,
-                    color: AppColors.blue,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => Semantics(
+    expanded: open,
+    child: TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.blue,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(0, 48),
+        alignment: AlignmentDirectional.centerStart,
       ),
-    );
-  }
+      child: Row(
+        children: [
+          Flexible(
+            child: FText(label, style: AppText.label, color: AppColors.blue),
+          ),
+          const SizedBox(width: 8),
+          LucideIcon(open ? LucideGlyph.chevronUp : LucideGlyph.chevronDown, size: 20, color: AppColors.blue),
+        ],
+      ),
+    ),
+  );
 }

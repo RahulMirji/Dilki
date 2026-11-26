@@ -122,4 +122,13 @@ class DilkiAuthClient {
     );
     return response.data;
   }
+
+  Future<Object?> profileGetOptions({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/profile/options',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
 }

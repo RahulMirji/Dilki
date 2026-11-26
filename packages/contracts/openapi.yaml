@@ -2124,6 +2124,180 @@
           "users"
         ]
       }
+    },
+    "/v1/profile/options": {
+      "get": {
+        "description": "Localized form rules and stable language/state choices for active signed-in accounts. Unsupported avatar/referral rules are omitted.",
+        "operationId": "profileGetOptions",
+        "parameters": [
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetProfileOptionsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "profile"
+        ]
+      }
     }
   },
   "info": {
@@ -2712,6 +2886,102 @@
           "status",
           "onboarding_step",
           "created_at"
+        ]
+      },
+      "ProfileNicknameRulesResponse": {
+        "type": "object",
+        "properties": {
+          "max_length": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "max_length"
+        ]
+      },
+      "ProfileDateOfBirthRulesResponse": {
+        "type": "object",
+        "properties": {
+          "min_age": {
+            "type": "integer",
+            "minimum": 18
+          },
+          "max_age": {
+            "type": "integer",
+            "minimum": 18
+          }
+        },
+        "required": [
+          "min_age",
+          "max_age"
+        ]
+      },
+      "ProfileChoiceResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ProfileLanguageRulesResponse": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "options": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileChoiceResponse"
+            }
+          }
+        },
+        "required": [
+          "min",
+          "max",
+          "options"
+        ]
+      },
+      "GetProfileOptionsResponse": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "$ref": "#/components/schemas/ProfileNicknameRulesResponse"
+          },
+          "date_of_birth": {
+            "$ref": "#/components/schemas/ProfileDateOfBirthRulesResponse"
+          },
+          "languages": {
+            "$ref": "#/components/schemas/ProfileLanguageRulesResponse"
+          },
+          "states": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileChoiceResponse"
+            }
+          }
+        },
+        "required": [
+          "nickname",
+          "date_of_birth",
+          "languages",
+          "states"
         ]
       },
       "ErrorResponse": {

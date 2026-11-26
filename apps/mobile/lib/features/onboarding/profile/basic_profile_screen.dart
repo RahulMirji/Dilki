@@ -52,10 +52,9 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   Uint8List? _previewBytes;
   ImageProvider? _preview;
 
-  /// Where the Keyboard frames put the focused field: the nickname 48 px under the TopBar
-  /// (Keyboard-Nickname), the referral code 165 px under it (Keyboard-Referral).
-  static const double _nicknameGap = 48;
-  static const double _referralGap = 165;
+  /// Keep the focused input close to the navigation while the keyboard reduces the viewport.
+  static const double _nicknameGap = 16;
+  static const double _referralGap = 16;
 
   BasicProfileController get _ctrl => ref.read(basicProfileControllerProvider.notifier);
 

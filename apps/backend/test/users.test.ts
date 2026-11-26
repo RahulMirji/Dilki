@@ -22,6 +22,7 @@ import { OtpPolicy } from '../src/modules/auth/domain/otp-policy.js';
 import { UsersRepository } from '../src/modules/users/application/ports.js';
 import { openapi } from '../src/platform/openapi/openapi.js';
 import { seedLegalSamples } from '../scripts/seed-legal-samples.js';
+import { profileLocales } from '../src/modules/users/domain/profile-options.catalogue.js';
 
 config({ path: resolve(backendRoot, '.env'), quiet: true });
 let app: NestFastifyApplication,
@@ -434,4 +435,69 @@ test('gender and account responses conform to OpenAPI, including nullable gender
   const gender = ajv.getSchema('users#/components/schemas/SetGenderResponse')!;
   assert(gender(confirmed.json()), JSON.stringify(gender.errors));
   assert(account((await me(user)).json()), JSON.stringify(account.errors));
+});
+
+test('profile options are authenticated, localized and usable at the next onboarding screen', async () => {
+  assert.equal(
+    (await app.inject({ url: '/v1/profile/options', headers: headers() })).statusCode,
+    401,
+  );
+  const user = await login();
+  await post('/users/gender', { gender: 'MALE' }, user.auth);
+  const document = openapi(app),
+    ajv = new Ajv2020({ strict: false, allErrors: true });
+  (addFormats as unknown as (value: Ajv2020) => void)(ajv);
+  ajv.addSchema(document, 'profile');
+  const validate = ajv.getSchema('profile#/components/schemas/GetProfileOptionsResponse')!;
+  const before = (await me(user)).json();
+  for (const locale of profileLocales) {
+    const response = await app.inject({
+      url: '/v1/profile/options',
+      headers: { ...user.auth, 'accept-language': locale + '-IN' },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.headers['content-language'], locale);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.equal(response.headers.vary, 'Accept-Language, Origin');
+    const options = response.json();
+    assert(validate(options), JSON.stringify(validate.errors));
+    assert.equal(options.languages.options.length, 12);
+    assert.equal(options.states.length, 36);
+    assert.equal(Object.hasOwn(options, 'avatar'), false);
+    assert.equal(Object.hasOwn(options, 'referral'), false);
+  }
+  const fallback = await app.inject({
+    url: '/v1/profile/options',
+    headers: { ...user.auth, 'accept-language': 'fr' },
+  });
+  assert.equal(fallback.headers['content-language'], 'en');
+  assert.equal(
+    fallback.json().states.find((row: { code: string }) => row.code === 'KA').name,
+    'Karnataka',
+  );
+  assert.deepEqual(
+    (await me(user)).json(),
+    before,
+    'Reading options must not advance or change the account',
+  );
+});
+
+test('profile options follow live account/session authorization for users and hosts', async () => {
+  const user = await login();
+  await owner.query("UPDATE users SET role='HOST' WHERE id=$1", [user.id]);
+  assert.equal(
+    (await app.inject({ url: '/v1/profile/options', headers: user.auth })).statusCode,
+    200,
+  );
+  await owner.query("UPDATE users SET status='SUSPENDED' WHERE id=$1", [user.id]);
+  assert.equal(
+    (await app.inject({ url: '/v1/profile/options', headers: user.auth })).statusCode,
+    403,
+  );
+  await owner.query("UPDATE users SET status='ACTIVE' WHERE id=$1", [user.id]);
+  await post('/auth/logout', { refresh_token: user.body.refresh_token }, user.h);
+  assert.equal(
+    (await app.inject({ url: '/v1/profile/options', headers: user.auth })).statusCode,
+    401,
+  );
 });

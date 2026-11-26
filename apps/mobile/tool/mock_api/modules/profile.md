@@ -4,10 +4,7 @@ Development-only stand-in for screen 06 Basic Profile: the reference data and li
 needs, the nickname check, and `POST /v1/users/profile`. The avatar upload itself is in
 `uploads.md`.
 
-`GET /v1/profile/options` and `POST /v1/users/nickname/check` are proposals: the state list and the
-language list are not in the REST map (`docs/planning/ui_implementation_phases.md` Appendix B items 1 and 2),
-and the 06 Nickname-Error frame shows the filter's verdict while the form is still incomplete, so
-the app checks the nickname when the field is left, not only on save.
+`GET /v1/profile/options` is implemented by the backend for Appendix B items 1 and 2, with the same required fields, localized stable choices and authentication as this mock. Production options omit avatar/referral rules until those services exist. `POST /v1/users/nickname/check` and profile saving remain separate backend work. The 06 Nickname-Error frame shows the filter's verdict while the form is incomplete, so the app checks the nickname when the field is left, not only on save.
 
 ## Endpoints
 
