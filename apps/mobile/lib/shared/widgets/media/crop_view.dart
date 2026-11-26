@@ -16,12 +16,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Decodes a picked photo for [CropView].
-Future<ui.Image> decodePhoto(Uint8List bytes) async {
-  final codec = await ui.instantiateImageCodec(bytes);
+Future<ui.Image> decodePhoto(Uint8List bytes, {int maxDimension = 4096}) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+  ui.ImageDescriptor? descriptor;
+  ui.Codec? codec;
   try {
+    descriptor = await ui.ImageDescriptor.encoded(buffer);
+    if (descriptor.width * descriptor.height > 20000000) {
+      throw const UnexpectedFailure('photo exceeds pixel limit');
+    }
+    final scale = math.min(1.0, maxDimension / math.max(descriptor.width, descriptor.height));
+    codec = await descriptor.instantiateCodec(
+      targetWidth: math.max(1, (descriptor.width * scale).round()),
+      targetHeight: math.max(1, (descriptor.height * scale).round()),
+    );
     return (await codec.getNextFrame()).image;
   } finally {
-    codec.dispose();
+    codec?.dispose();
+    descriptor?.dispose();
+    buffer.dispose();
   }
 }
 

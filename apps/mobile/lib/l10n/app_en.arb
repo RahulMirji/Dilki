@@ -1016,6 +1016,8 @@
   "@profileTakePhoto": {
     "description": "06 Photo-Sheet row: camera"
   },
+  "profileChoosePhoto": "Choose photo",
+  "@profileChoosePhoto": { "description": "Profile photo sheet gallery tile label" },
   "profileChooseFromGallery": "Choose from gallery",
   "@profileChooseFromGallery": {
     "description": "06 Photo-Sheet row: gallery"

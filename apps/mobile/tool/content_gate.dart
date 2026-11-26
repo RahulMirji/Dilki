@@ -109,8 +109,10 @@ List<String> _assetProblems() {
     for (final line in pubspec.skip(start + 1)) {
       final entry = RegExp(r'^\s+-\s+(.+?)\s*$').firstMatch(line);
       if (entry == null) break;
-      if (entry.group(1) != 'assets/art/') {
-        problems.add('pubspec.yaml: bundles ${entry.group(1)} (only assets/art/ may be bundled)');
+      if (!{'assets/art/', 'assets/avatars/'}.contains(entry.group(1))) {
+        problems.add(
+          'pubspec.yaml: bundles ${entry.group(1)} (only registered art and character avatars may be bundled)',
+        );
       }
     }
   }
@@ -127,6 +129,17 @@ List<String> _assetProblems() {
       if (name.startsWith('.')) continue; // .DS_Store and the like
       if (!known.contains(name)) problems.add('${f.path}: not an ArtSpec image in lib/shared/art/art_assets.g.dart');
     }
+  }
+  final avatars = Directory('assets/avatars');
+  final expected = {
+    for (final gender in ['male', 'female'])
+      for (var n = 1; n <= 10; n++) 'v1-$gender-${n.toString().padLeft(2, '0')}.webp',
+  };
+  final actual = avatars.existsSync()
+      ? avatars.listSync().whereType<File>().map((file) => file.uri.pathSegments.last).toSet()
+      : <String>{};
+  if (actual.difference(expected).isNotEmpty || expected.difference(actual).isNotEmpty) {
+    problems.add('assets/avatars: expected exactly the 20 versioned character portraits');
   }
   return problems;
 }

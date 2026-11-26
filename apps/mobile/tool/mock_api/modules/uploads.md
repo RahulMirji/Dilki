@@ -78,3 +78,5 @@ sign, PUT with exactly the signed `headers` and `Content-Length` through a plain
 3. `content_type`: the app always sends `image/jpeg` (06 re-encodes the crop, 39 re-encodes the screenshot: the
    picker returns PNG screenshots as PNG). PRD §06 also lists
    PNG and WebP; the mock refuses them.
+
+The generated client now sends `size_bytes` and `sha256`. This mock accepts that shape and verifies the digest while keeping legacy `size` requests for the older mock scenarios. Production implements AVATAR with a 5,000,000-byte cap, five-minute ticket expiry and APPROVED/SCANNING states; other purposes remain mock-only future slices.

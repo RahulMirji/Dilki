@@ -805,6 +805,9 @@ class AppLocalizationsTa extends AppLocalizations {
   String get profileTakePhoto => 'புகைப்படம் எடு';
 
   @override
+  String get profileChoosePhoto => 'படத்தைத் தேர்ந்தெடு';
+
+  @override
   String get profileChooseFromGallery => 'கேலரியிலிருந்து தேர்ந்தெடு';
 
   @override

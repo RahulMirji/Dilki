@@ -1,5 +1,10 @@
 import { AuthError } from '../../modules/auth/index.js';
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+} from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 export class ApiError extends Error {
@@ -66,7 +71,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
         },
         'Request failed',
       );
-    if (failure.retryAfter !== null) reply.header('Retry-After', failure.retryAfter);
+    if (failure.retryAfter !== null)
+      reply.header('Retry-After', failure.retryAfter);
     reply.code(failure.status).send({
       error: {
         code: failure.code,
@@ -80,6 +86,40 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 const messages: Record<string, [string, string]> = {
+  PROFILE_NICKNAME_INVALID: [
+    'Use up to 20 letters, numbers, spaces or underscores.',
+    '20 अक्षरों तक का नाम लिखें; अंक, स्पेस और अंडरस्कोर मान्य हैं।',
+  ],
+  PROFILE_NICKNAME_REJECTED: [
+    'Keep contact details and abusive words out of your nickname.',
+    'नाम में संपर्क जानकारी और अपमानजनक शब्द न लिखें।',
+  ],
+  PROFILE_DOB_INVALID: ['Enter a valid date of birth.', 'जन्मतिथि सही लिखें।'],
+  PROFILE_STATE_INVALID: [
+    'Choose a state from the list.',
+    'सूची में से राज्य चुनें।',
+  ],
+  PROFILE_LANGUAGES_INVALID: [
+    'Choose one to five different languages.',
+    'एक से पाँच अलग भाषाएँ चुनें।',
+  ],
+  PROFILE_AVATAR_INVALID: [
+    'Choose an approved photo or a character avatar.',
+    'स्वीकृत फ़ोटो या अवतार चुनें।',
+  ],
+  UPLOAD_SIZE_INVALID: [
+    'The photo size does not match the upload.',
+    'फ़ोटो का आकार अपलोड से मेल नहीं खाता।',
+  ],
+  UPLOAD_CHECKSUM_INVALID: [
+    'The upload could not be verified. Try again.',
+    'अपलोड सत्यापित नहीं हुआ। फिर कोशिश करें।',
+  ],
+  UPLOAD_URL_EXPIRED: [
+    'Start a new upload to try again.',
+    'फिर कोशिश करने के लिए नया अपलोड शुरू करें।',
+  ],
+
   USER_GENDER_LOCKED: [
     'Your confirmed gender cannot be changed.',
     'पुष्टि किया गया लिंग बदला नहीं जा सकता।',
@@ -92,12 +132,18 @@ const messages: Record<string, [string, string]> = {
     'Your account setup needs to be checked. Please contact support.',
     'आपके खाते की जानकारी जाँचनी होगी। कृपया सहायता से संपर्क करें।',
   ],
-  LEGAL_NOT_FOUND: ['This document is not available.', 'यह दस्तावेज़ उपलब्ध नहीं है।'],
+  LEGAL_NOT_FOUND: [
+    'This document is not available.',
+    'यह दस्तावेज़ उपलब्ध नहीं है।',
+  ],
   LEGAL_VERSION_MISMATCH: [
     'The terms changed. Please read the latest version.',
     'शर्तें बदल गई हैं। कृपया नया संस्करण पढ़ें।',
   ],
-  AUTH_OTP_INVALID: ['That code is not correct. Try again.', 'कोड सही नहीं है। फिर से कोशिश करें।'],
+  AUTH_OTP_INVALID: [
+    'That code is not correct. Try again.',
+    'कोड सही नहीं है। फिर से कोशिश करें।',
+  ],
   AUTH_OTP_EXPIRED: ['Request a new code.', 'नया कोड मँगाएँ।'],
   AUTH_OTP_LOCKED: [
     'Too many wrong codes. Try again later.',

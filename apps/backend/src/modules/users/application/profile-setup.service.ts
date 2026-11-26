@@ -1,0 +1,159 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { createHmac } from 'node:crypto';
+import { v7 as uuid } from 'uuid';
+import { Database, bindMediaOwner } from '../../../platform/database/prisma.service.js';
+import { Environment } from '../../../platform/config/environment.js';
+import { ApiError } from '../../../platform/http/api-exception.filter.js';
+import type {
+  ClientContext,
+  SessionRecord,
+  UserRecord,
+} from '../../auth/application/ports.js';
+import { sessionView } from '../../auth/application/get-session.use-case.js';
+import { withCurrentLegalConsent } from '../../legal/infrastructure/current-consent.js';
+import { OtpPolicy } from '../../auth/domain/otp-policy.js';
+import { StorageProvider } from '../../uploads/infrastructure/storage.provider.js';
+import { avatarPresets } from '../../uploads/domain/avatar-policy.js';
+import { validateNickname } from '../domain/nickname-policy.js';
+import { validateProfile } from '../domain/profile-policy.js';
+import type { CreateProfileRequest } from '../api/dto/create-profile.request.js';
+import type { MyAccount } from './ports.js';
+import { Prisma } from '@prisma/client';
+
+type ProfileAccount = MyAccount & {
+  intended_role: string | null;
+  profile_completed_at: Date | null;
+};
+@Injectable()
+export class ProfileSetupService {
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(Environment) private readonly env: Environment,
+    @Inject(OtpPolicy) private readonly policy: OtpPolicy,
+    @Inject(StorageProvider) private readonly storage: StorageProvider,
+  ) {}
+
+  checkNickname(nickname: string) {
+    validateNickname(nickname);
+  }
+
+  private async locked(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    sessionId: string,
+    ctx: ClientContext,
+  ) {
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended('dilki:legal-publication',0))`;
+    const [user] = await tx.$queryRaw<
+      ProfileAccount[]
+    >`SELECT * FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+    const [session] = await tx.$queryRaw<
+      SessionRecord[]
+    >`SELECT * FROM sessions WHERE id=${sessionId}::uuid AND user_id=${userId}::uuid
+      AND device_id=${ctx.deviceId}::uuid AND revoked_at IS NULL AND expires_at>now() FOR UPDATE`;
+    if (!user || !session) throw new ApiError('AUTH_UNAUTHENTICATED', 401);
+    if (user.status !== 'ACTIVE')
+      throw new ApiError('ACCOUNT_RESTRICTED', 403, { status: user.status });
+    const current = await withCurrentLegalConsent(tx, user);
+    if (current.legal_acceptance_required)
+      throw new ApiError('LEGAL_ACCEPTANCE_REQUIRED', 403);
+    return user;
+  }
+  async setRole(
+    userId: string,
+    sessionId: string,
+    role: 'USER' | 'HOST',
+    ctx: ClientContext,
+  ) {
+    const saved = await this.db.$transaction(async (tx) => {
+      await bindMediaOwner(tx, userId);
+      const user = await this.locked(tx, userId, sessionId, ctx);
+      if (user.intended_role === role && user.onboarding_step !== 'ROLE')
+        return user;
+      if (
+        user.gender !== 'FEMALE' ||
+        !['ROLE', 'PROFILE'].includes(user.onboarding_step) ||
+        user.profile_completed_at
+      )
+        throw new ApiError('USER_ONBOARDING_STATE_INVALID', 409);
+      const [result] = await tx.$queryRaw<
+        UserRecord[]
+      >`UPDATE users SET intended_role=${role},onboarding_step='PROFILE' WHERE id=${userId}::uuid RETURNING *`;
+      await this.audit(tx, 'ROLE_INTENT_SET', userId, ctx);
+      return result;
+    });
+    return { session: sessionView(saved) };
+  }
+  async save(
+    userId: string,
+    sessionId: string,
+    body: CreateProfileRequest,
+    ctx: ClientContext,
+  ) {
+    const profile = validateProfile(body);
+    const saved = await this.db.$transaction(async (tx) => {
+      await bindMediaOwner(tx, userId);
+      const user = await this.locked(tx, userId, sessionId, ctx);
+      // Profile creation is idempotent. Later edits belong to PATCH /users/me.
+      if (user.profile_completed_at) return user;
+      if (user.onboarding_step !== 'PROFILE' || !user.gender)
+        throw new ApiError('USER_ONBOARDING_STATE_INVALID', 409);
+      if (
+        profile.avatar_preset_id &&
+        !avatarPresets.some(
+          (preset) =>
+            preset.id === profile.avatar_preset_id &&
+            preset.gender === user.gender,
+        )
+      )
+        throw new ApiError('PROFILE_AVATAR_INVALID', 422);
+      if (profile.age < 18) {
+        const block = createHmac('sha256', this.env.required('PHONE_HASH_KEY'))
+          .update(
+            `underage:v1:${user.phone_hash}:${ctx.deviceId}:${profile.date_of_birth}`,
+          )
+          .digest('hex');
+        await tx.$executeRaw`INSERT INTO underage_blocks(block_hash) VALUES(${block}) ON CONFLICT DO NOTHING`;
+        const [blocked] = await tx.$queryRaw<
+          UserRecord[]
+        >`UPDATE users SET status='UNDERAGE_BLOCKED' WHERE id=${userId}::uuid RETURNING *`;
+        await this.audit(tx, 'PROFILE_UNDERAGE_BLOCKED', userId, ctx);
+        return blocked;
+      }
+      let url: string | null = null;
+      if (profile.avatar_upload_id) {
+        const [asset] = await tx.$queryRaw<
+          { url: string }[]
+        >`SELECT url FROM media_assets WHERE id=${profile.avatar_upload_id}::uuid
+          AND user_id=${userId}::uuid AND purpose='AVATAR' AND status='APPROVED' FOR UPDATE`;
+        if (!asset) throw new ApiError('PROFILE_AVATAR_INVALID', 422);
+        url = this.storage.avatarUrl(profile.avatar_upload_id);
+      } else if (profile.avatar_preset_id)
+        url = this.storage.publicUrl(
+          `presets/${profile.avatar_preset_id}.webp`,
+        );
+      const next =
+        user.role === 'HOST' || user.intended_role === 'HOST'
+          ? 'HOST_VERIFICATION'
+          : 'LIVE_PHOTO';
+      const [result] = await tx.$queryRaw<
+        UserRecord[]
+      >`UPDATE users SET nickname=${profile.nickname},date_of_birth=${profile.date_of_birth}::date,
+        state=${profile.state},languages=${profile.languages ? Prisma.sql`ARRAY[${Prisma.join(profile.languages)}]::text[]` : Prisma.sql`languages`},
+        avatar_asset_id=${profile.avatar_upload_id ?? null}::uuid,avatar_preset_id=${profile.avatar_preset_id ?? null},avatar_url=${url},
+        profile_completed_at=now(),onboarding_step=${next} WHERE id=${userId}::uuid RETURNING *`;
+      await this.audit(tx, 'PROFILE_COMPLETED', userId, ctx);
+      return result;
+    });
+    return { session: sessionView(saved) };
+  }
+  private async audit(
+    tx: Prisma.TransactionClient,
+    type: string,
+    userId: string,
+    ctx: ClientContext,
+  ) {
+    await tx.$executeRaw`INSERT INTO auth_events(id,type,user_id,device_id,ip_hash,result)
+      VALUES(${uuid()}::uuid,${type},${userId}::uuid,${ctx.deviceId}::uuid,${this.policy.hashIp(ctx.ip)},'SUCCESS')`;
+  }
+}

@@ -317,14 +317,9 @@ void main() {
   });
   test('05 HOST, 06: the profile save sends a host on to 07', () async {
     await RoleApi(dio).save(IntendedRole.host);
-    final session = await ProfileApi(dio).save(
-      ProfileSubmission(
-        nickname: 'Priya_22',
-        dateOfBirth: DateTime(1998, 3, 12),
-        stateCode: 'KA',
-        languageCodes: const ['hi'],
-      ),
-    );
+    final session = await ProfileApi(
+      dio,
+    ).save(ProfileSubmission(nickname: 'Priya_22', dateOfBirth: DateTime(1998, 3, 12), stateCode: 'KA'));
     expect(session.onboardingStep, OnboardingStep.hostVerification);
     expect(session.role, UserRole.host);
   });

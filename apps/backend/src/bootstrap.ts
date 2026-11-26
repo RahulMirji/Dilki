@@ -1,15 +1,23 @@
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import {
+  FastifyAdapter,
+  type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
 import { randomUUID } from 'node:crypto';
 import { LogController } from 'fastify';
 import type { IncomingMessage } from 'node:http';
 import { AppModule } from './app.module.js';
 import { Environment, loadEnvironment } from './platform/config/environment.js';
-import { ApiError, ApiExceptionFilter } from './platform/http/api-exception.filter.js';
+import {
+  ApiError,
+  ApiExceptionFilter,
+} from './platform/http/api-exception.filter.js';
 
-export async function createApp(logging = true): Promise<NestFastifyApplication> {
+export async function createApp(
+  logging = true,
+): Promise<NestFastifyApplication> {
   const env = loadEnvironment();
   const adapter = new FastifyAdapter({
     bodyLimit: 100 * 1024,
@@ -20,7 +28,9 @@ export async function createApp(logging = true): Promise<NestFastifyApplication>
     logController: new LogController({ disableRequestLogging: true }),
     genReqId: (request: IncomingMessage) => {
       const id = request.headers['x-request-id'];
-      return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id) ? id : randomUUID();
+      return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id)
+        ? id
+        : randomUUID();
     },
   });
   adapter.getInstance().addHook('onRequest', async (request, reply) => {
@@ -40,9 +50,20 @@ export async function createApp(logging = true): Promise<NestFastifyApplication>
       'Request complete',
     );
   });
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
-    logger: logging ? ['error', 'warn', 'log'] : false,
-  });
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    adapter,
+    {
+      logger: logging ? ['error', 'warn', 'log'] : false,
+    },
+  );
+  adapter
+    .getInstance()
+    .addContentTypeParser(
+      ['image/jpeg', 'image/png', 'image/webp'],
+      { parseAs: 'buffer', bodyLimit: 5_000_000 },
+      (_request, body, done) => done(null, body),
+    );
   app.setGlobalPrefix('v1');
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(

@@ -788,6 +788,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get profileTakePhoto => 'फ़ोटो लें';
 
   @override
+  String get profileChoosePhoto => 'फ़ोटो चुनें';
+
+  @override
   String get profileChooseFromGallery => 'गैलरी से चुनें';
 
   @override

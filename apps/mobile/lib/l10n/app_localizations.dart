@@ -1469,6 +1469,12 @@ abstract class AppLocalizations {
   /// **'Take photo'**
   String get profileTakePhoto;
 
+  /// Profile photo sheet gallery tile label
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get profileChoosePhoto;
+
   /// 06 Photo-Sheet row: gallery
   ///
   /// In en, this message translates to:

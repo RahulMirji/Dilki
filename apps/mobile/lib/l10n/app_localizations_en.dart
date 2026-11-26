@@ -790,6 +790,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileTakePhoto => 'Take photo';
 
   @override
+  String get profileChoosePhoto => 'Choose photo';
+
+  @override
   String get profileChooseFromGallery => 'Choose from gallery';
 
   @override

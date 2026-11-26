@@ -1,7 +1,15 @@
 import 'reflect-metadata';
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import sharp from 'sharp';
+import { tmpdir } from 'node:os';
+import { rm } from 'node:fs/promises';
+import { StorageProvider } from '../src/modules/uploads/infrastructure/storage.provider.js';
+import { MediaConfig } from '../src/modules/uploads/infrastructure/media-config.js';
+import { MediaScanner } from '../src/modules/uploads/infrastructure/media-scanner.js';
+import { ProcessMediaJob } from '../src/modules/uploads/jobs/process-media.job.js';
+import { ProfileSetupService } from '../src/modules/users/application/profile-setup.service.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -106,6 +114,12 @@ before(async () => {
     MIGRATE_DATABASE_URL: migrate.toString(),
     DATABASE_URL: runtime.toString(),
     APP_ENV: 'test',
+    MEDIA_LOCAL_ROOT: resolve(tmpdir(), databaseName),
+    MEDIA_API_BASE_URL: 'http://127.0.0.1:8080/v1',
+    MEDIA_PUBLIC_BASE_URL: 'http://127.0.0.1:8080/v1/media',
+    MEDIA_STORAGE_DRIVER: 'local',
+    MEDIA_SCANNER: 'stub',
+    MEDIA_MODERATION: 'stub',
     OTP_PROVIDER: 'fake',
     OTP_TEST_NUMBERS: '',
     APP_CHECK_MODE: 'off',
@@ -139,6 +153,7 @@ after(async () => {
     if (keys.length) await redis.redis.del(...keys);
   }
   await Promise.all([app?.close(), owner?.end()]);
+  await rm(resolve(tmpdir(), databaseName), { recursive: true, force: true });
   try {
     if (created) {
       const deadline = Date.now() + 5000;
@@ -174,7 +189,10 @@ test('account read is authenticated, includes explicit unset gender and never ex
   assert.equal((await app.inject({ url: '/v1/users/me', headers: headers() })).statusCode, 401);
   assert.equal((await post('/users/gender', { gender: 'MALE' }, headers())).statusCode, 401);
   const other = await login();
-  const scoped = await app.inject({ url: '/v1/users/me?user_id=' + other.id, headers: user.auth });
+  const scoped = await app.inject({
+    url: '/v1/users/me?user_id=' + other.id,
+    headers: user.auth,
+  });
   assert.equal(scoped.json().id, user.id);
 });
 
@@ -307,7 +325,10 @@ test('repository rechecks session, device and account state inside the write tra
     appVersion: '1.0.0+1',
   };
   await assert.rejects(
-    repository.setGender(user.id, session.id, 'MALE', { ...ctx, deviceId: randomUUID() }),
+    repository.setGender(user.id, session.id, 'MALE', {
+      ...ctx,
+      deviceId: randomUUID(),
+    }),
     { code: 'AUTH_UNAUTHENTICATED' },
   );
   await owner.query("UPDATE users SET status='SUSPENDED' WHERE id=$1", [user.id]);
@@ -463,7 +484,7 @@ test('profile options are authenticated, localized and usable at the next onboar
     assert(validate(options), JSON.stringify(validate.errors));
     assert.equal(options.languages.options.length, 12);
     assert.equal(options.states.length, 36);
-    assert.equal(Object.hasOwn(options, 'avatar'), false);
+    assert.equal(options.avatar.presets.length, 10);
     assert.equal(Object.hasOwn(options, 'referral'), false);
   }
   const fallback = await app.inject({
@@ -499,5 +520,559 @@ test('profile options follow live account/session authorization for users and ho
   assert.equal(
     (await app.inject({ url: '/v1/profile/options', headers: user.auth })).statusCode,
     401,
+  );
+});
+
+const validProfile = () => ({
+  nickname: 'Aarav_22',
+  date_of_birth: '1998-03-12',
+  state: 'KA',
+  languages: ['hi', 'en'],
+});
+async function profileUser(gender = 'MALE') {
+  const user = await login();
+  const response = await post('/users/gender', { gender }, user.auth);
+  assert.equal(response.statusCode, 200, response.body);
+  return user;
+}
+async function signedAvatar(
+  user: Awaited<ReturnType<typeof login>>,
+  bytes: Buffer,
+  type = 'image/jpeg',
+) {
+  const response = await post(
+    '/uploads/sign',
+    {
+      purpose: 'AVATAR',
+      content_type: type,
+      size_bytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+    },
+    user.auth,
+  );
+  assert.equal(response.statusCode, 201, response.body);
+  return response.json();
+}
+async function uploadBytes(ticket: Record<string, any>, bytes: Buffer) {
+  const url = new URL(ticket.url);
+  return app.inject({
+    method: 'PUT',
+    url: url.pathname + url.search,
+    headers: ticket.headers,
+    payload: bytes,
+  });
+}
+function processor(scanner?: MediaScanner) {
+  return new ProcessMediaJob(
+    db,
+    app.get(StorageProvider),
+    scanner ?? new MediaScanner(app.get(MediaConfig)),
+  );
+}
+
+test('nickname checks authenticate, give structured field reasons and never save', async () => {
+  const user = await login(),
+    before = (await me(user)).json();
+  assert.equal(
+    (await post('/users/nickname/check', { nickname: 'Aarav_22' }, user.h)).statusCode,
+    401,
+  );
+  for (const nickname of ['Aarav_22', 'अनन्या', 'Kavya_2']) {
+    const result = await post('/users/nickname/check', { nickname }, user.auth);
+    assert.equal(result.statusCode, 204, result.body);
+    assert.equal(result.body, '');
+  }
+  for (const [nickname, code] of [
+    ['Aarav!', 'PROFILE_NICKNAME_INVALID'],
+    ['Aarav 98765', 'PROFILE_NICKNAME_REJECTED'],
+  ]) {
+    const result = await post('/users/nickname/check', { nickname }, user.auth);
+    assert.equal(result.statusCode, 422);
+    assert.equal(result.json().error.code, code);
+    assert.equal(result.json().error.details.fields[0].path, 'nickname');
+  }
+  assert.deepEqual((await me(user)).json(), before);
+  assert.equal(
+    (await post('/users/nickname/check', { nickname: 'Aarav', user_id: user.id }, user.auth))
+      .statusCode,
+    422,
+  );
+  await owner.query("UPDATE users SET status='SUSPENDED' WHERE id=$1", [user.id]);
+  assert.equal(
+    (await post('/users/nickname/check', { nickname: 'Aarav' }, user.auth)).statusCode,
+    403,
+  );
+});
+
+test('profile creation persists fields and a non-expiring preset URL; retries preserve progress', async () => {
+  const user = await profileUser();
+  const response = await post(
+    '/users/profile',
+    { ...validProfile(), avatar_preset_id: 'v1-male-01' },
+    user.auth,
+  );
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.json().session.onboarding_step, 'LIVE_PHOTO');
+  const {
+    rows: [saved],
+  } = await owner.query('SELECT * FROM users WHERE id=$1', [user.id]);
+  assert.equal(saved.nickname, 'Aarav_22');
+  assert.deepEqual(saved.languages, ['hi', 'en']);
+  assert.equal(saved.state, 'KA');
+  assert(saved.avatar_url.endsWith('/presets/v1-male-01.webp'));
+  assert.equal(new URL(saved.avatar_url).search, '');
+  assert.equal(saved.avatar_asset_id, null);
+  assert(saved.profile_completed_at);
+  await owner.query("UPDATE users SET onboarding_step='DONE' WHERE id=$1", [user.id]);
+  const retry = await post('/users/profile', validProfile(), user.auth);
+  assert.equal(retry.statusCode, 200);
+  assert.equal(retry.json().session.onboarding_step, 'DONE');
+  const {
+    rows: [events],
+  } = await owner.query(
+    "SELECT count(*)::int AS count FROM auth_events WHERE user_id=$1 AND type='PROFILE_COMPLETED'",
+    [user.id],
+  );
+  assert.equal(events.count, 1);
+});
+
+test('profile setup defers languages and preserves existing selections when omitted', async () => {
+  for (const languages of [[], ['hi']]) {
+    const user = await profileUser();
+    await owner.query('UPDATE users SET languages=$1 WHERE id=$2', [languages, user.id]);
+    const { languages: _deferred, ...profile } = validProfile();
+    const response = await post('/users/profile', profile, user.auth);
+    assert.equal(response.statusCode, 200, response.body);
+    const {
+      rows: [saved],
+    } = await owner.query('SELECT languages FROM users WHERE id=$1', [user.id]);
+    assert.deepEqual(saved.languages, languages);
+  }
+});
+
+test('female role intent advances to profile without granting host privileges', async () => {
+  const user = await profileUser('FEMALE');
+  const role = await post('/users/role', { role: 'HOST' }, user.auth);
+  assert.equal(role.statusCode, 200, role.body);
+  assert.equal(role.json().session.role, 'USER');
+  assert.equal(role.json().session.intended_role, 'HOST');
+  assert.equal(role.json().session.onboarding_step, 'PROFILE');
+  const profile = await post('/users/profile', validProfile(), user.auth);
+  assert.equal(profile.statusCode, 200, profile.body);
+  assert.equal(profile.json().session.onboarding_step, 'HOST_VERIFICATION');
+  assert.equal(profile.json().session.role, 'USER');
+  const male = await profileUser();
+  assert.equal((await post('/users/role', { role: 'HOST' }, male.auth)).statusCode, 409);
+});
+
+test('profile revalidates fields, legal/account/session state and rolls back audit failures', async () => {
+  const user = await profileUser();
+  for (const body of [
+    { ...validProfile(), nickname: 'Aarav!' },
+    { ...validProfile(), state: 'ZZ' },
+    { ...validProfile(), languages: ['hi', 'hi'] },
+    { ...validProfile(), languages: [] },
+    { ...validProfile(), languages: null },
+    { ...validProfile(), date_of_birth: '2024-02-30' },
+    { ...validProfile(), avatar_preset_id: 'unknown' },
+    { ...validProfile(), gender: 'FEMALE' },
+  ])
+    assert.equal((await post('/users/profile', body, user.auth)).statusCode, 422);
+  await owner.query('REVOKE INSERT ON auth_events FROM dilki_app');
+  try {
+    assert.equal((await post('/users/profile', validProfile(), user.auth)).statusCode, 500);
+  } finally {
+    await owner.query('GRANT INSERT ON auth_events TO dilki_app');
+  }
+  const {
+    rows: [row],
+  } = await owner.query('SELECT nickname,profile_completed_at FROM users WHERE id=$1', [user.id]);
+  assert.equal(row.nickname, null);
+  assert.equal(row.profile_completed_at, null);
+  const sid =
+    user.body.session_id ??
+    (await owner.query('SELECT id FROM sessions WHERE user_id=$1', [user.id])).rows[0].id;
+  await assert.rejects(
+    app.get(ProfileSetupService).save(user.id, sid, validProfile(), {
+      deviceId: randomUUID(),
+      ip: '127.0.0.1',
+      locale: 'en',
+      appVersion: '1',
+    }),
+    { code: 'AUTH_UNAUTHENTICATED' },
+  );
+  const unsigned = await login({ consent: false });
+  assert.equal((await post('/users/profile', validProfile(), unsigned.auth)).statusCode, 403);
+});
+
+test('underage decisions commit restriction without storing a profile or raw DOB', async () => {
+  const user = await profileUser();
+  const result = await post(
+    '/users/profile',
+    { ...validProfile(), date_of_birth: '2012-03-12' },
+    user.auth,
+  );
+  assert.equal(result.statusCode, 200, result.body);
+  assert.equal(result.json().session.status, 'UNDERAGE_BLOCKED');
+  const {
+    rows: [row],
+  } = await owner.query(
+    'SELECT status,nickname,date_of_birth,profile_completed_at FROM users WHERE id=$1',
+    [user.id],
+  );
+  assert.equal(row.status, 'UNDERAGE_BLOCKED');
+  assert.equal(row.nickname, null);
+  assert.equal(row.date_of_birth, null);
+  assert.equal(row.profile_completed_at, null);
+  const {
+    rows: [blocks],
+  } = await owner.query('SELECT count(*)::int AS count FROM underage_blocks');
+  assert(blocks.count >= 1);
+  assert.equal((await post('/users/profile', validProfile(), user.auth)).statusCode, 403);
+});
+
+test('real upload pipeline strips metadata and serves a stable owner-only private URL', async () => {
+  const user = await profileUser(),
+    other = await profileUser();
+  const source = await sharp({
+    create: { width: 800, height: 600, channels: 3, background: '#995577' },
+  })
+    .jpeg()
+    .withExif({ IFD0: { Artist: 'Private' } })
+    .toBuffer();
+  const ticket = await signedAvatar(user, source);
+  assert.equal(
+    (
+      await app.inject({
+        url: `/v1/uploads/${ticket.upload_id}`,
+        headers: other.auth,
+      })
+    ).statusCode,
+    404,
+  );
+  assert.equal(
+    (await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth)).statusCode,
+    409,
+  );
+  assert.equal((await uploadBytes(ticket, source)).statusCode, 204);
+  assert.equal(
+    (await uploadBytes(ticket, source)).statusCode,
+    409,
+    'signed PUT cannot overwrite uploaded bytes',
+  );
+  assert.equal(
+    (await post(`/uploads/${ticket.upload_id}/complete`, {}, other.auth)).statusCode,
+    404,
+  );
+  const completed = await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth);
+  assert.equal(completed.statusCode, 202, completed.body);
+  assert.equal(completed.json().url, null);
+  assert.equal(
+    (
+      await post(
+        '/users/profile',
+        { ...validProfile(), avatar_upload_id: ticket.upload_id },
+        user.auth,
+      )
+    ).statusCode,
+    422,
+  );
+  await processor().run();
+  const status = await app.inject({
+    url: `/v1/uploads/${ticket.upload_id}`,
+    headers: user.auth,
+  });
+  assert.equal(status.json().status, 'APPROVED', status.body);
+  assert.equal(new URL(status.json().url).search, '');
+  const privateUrl = new URL(status.json().url);
+  assert.equal((await app.inject({ url: privateUrl.pathname, headers: headers() })).statusCode, 401);
+  assert.equal((await app.inject({ url: privateUrl.pathname, headers: other.auth })).statusCode, 404);
+  const image = await app.inject({ url: privateUrl.pathname, headers: user.auth });
+  assert.equal(image.headers['cache-control'], 'private, no-store');
+  assert.equal(image.statusCode, 200, image.body);
+  const metadata = await sharp(image.rawPayload).metadata();
+  assert.equal(metadata.exif, undefined);
+  assert.equal(metadata.width, 512);
+  assert(image.rawPayload.length <= 100_000);
+  assert.equal(
+    (
+      await app.inject({
+        url: privateUrl.pathname,
+        headers: { ...user.auth, 'if-none-match': 'old-public-cache' },
+      })
+    ).statusCode,
+    200,
+  );
+  assert.equal(
+    (
+      await post(
+        '/users/profile',
+        { ...validProfile(), avatar_upload_id: ticket.upload_id },
+        other.auth,
+      )
+    ).statusCode,
+    422,
+  );
+  const saved = await post(
+    '/users/profile',
+    { ...validProfile(), avatar_upload_id: ticket.upload_id },
+    user.auth,
+  );
+  assert.equal(saved.statusCode, 200, saved.body);
+  assert.equal((await me(user)).json().avatar_url, status.json().url);
+  const {
+    rows: [asset],
+  } = await owner.query('SELECT * FROM media_assets WHERE id=$1', [ticket.upload_id]);
+  assert.equal(await app.get(StorageProvider).size(asset.quarantine_key), null);
+  await processor().run();
+  assert.equal(
+    (await app.inject({ url: privateUrl.pathname, headers: user.auth })).statusCode,
+    200,
+    'private URL does not depend on upload expiry or worker jobs',
+  );
+});
+
+test('media RLS hides unscoped rows and isolates account reads and writes across pooled transactions', async () => {
+  const first = await profileUser(), second = await profileUser();
+  const source = await sharp({ create: { width: 16, height: 16, channels: 3, background: 'green' } }).jpeg().toBuffer();
+  const ticket = await signedAvatar(first, source);
+  const mine = await db.mediaOwner(first.id, tx => tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets`);
+  assert.deepEqual(mine.map(row => row.id), [ticket.upload_id]);
+  const other = await db.mediaOwner(second.id, tx => tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets`);
+  assert.deepEqual(other, []);
+  const changed = await db.mediaOwner(second.id, tx => tx.$executeRaw`UPDATE media_assets SET reason_code='WRONG_OWNER' WHERE id=${ticket.upload_id}::uuid`);
+  assert.equal(changed, 0);
+  await assert.rejects(db.mediaOwner(first.id, tx => tx.$executeRaw`UPDATE media_assets SET user_id=${second.id}::uuid WHERE id=${ticket.upload_id}::uuid`));
+  assert.deepEqual(await db.$queryRaw`SELECT id FROM media_assets`, [], 'owner and worker settings never escape their transaction');
+  const worker = await db.mediaWorker(tx => tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets WHERE id=${ticket.upload_id}::uuid`);
+  assert.equal(worker.length, 1);
+  assert.deepEqual(await db.$queryRaw`SELECT id FROM media_assets`, []);
+});
+
+test('upload validation rejects oversize, checksum mismatch, disguised files, malware and expired tickets', async () => {
+  const user = await profileUser();
+  const base = {
+    purpose: 'AVATAR',
+    content_type: 'image/jpeg',
+    size_bytes: 5_000_001,
+    sha256: 'a'.repeat(64),
+  };
+  assert.equal((await post('/uploads/sign', base, user.auth)).statusCode, 422);
+  assert.equal(
+    (
+      await post(
+        '/uploads/sign',
+        { ...base, content_type: 'image/svg+xml', size_bytes: 10 },
+        user.auth,
+      )
+    ).statusCode,
+    422,
+  );
+  const corrupt = Buffer.from('not a picture'),
+    ticket = await signedAvatar(user, corrupt);
+  const wrong = Buffer.alloc(corrupt.length);
+  assert.equal((await uploadBytes(ticket, wrong)).statusCode, 422);
+  const expired = new URL(ticket.url);
+  expired.searchParams.set('expires', String(Date.now() - 1000));
+  assert.equal(
+    (
+      await app.inject({
+        method: 'PUT',
+        url: expired.pathname + expired.search,
+        headers: ticket.headers,
+        payload: corrupt,
+      })
+    ).statusCode,
+    403,
+  );
+  assert.equal((await uploadBytes(ticket, corrupt)).statusCode, 204);
+  await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth);
+  await processor().run();
+  const status = await app.inject({
+    url: `/v1/uploads/${ticket.upload_id}`,
+    headers: user.auth,
+  });
+  assert.equal(status.json().status, 'REJECTED');
+  assert.equal(status.json().url, null);
+  const malware = Buffer.from('EICAR-STANDARD-ANTIVIRUS-TEST-FILE'),
+    bad = await signedAvatar(user, malware);
+  await uploadBytes(bad, malware);
+  await post(`/uploads/${bad.upload_id}/complete`, {}, user.auth);
+  await processor().run();
+  assert.equal(
+    (
+      await app.inject({
+        url: `/v1/uploads/${bad.upload_id}`,
+        headers: user.auth,
+      })
+    ).json().reason_code,
+    'MALWARE_DETECTED',
+  );
+});
+
+test('scanner outages stay private and duplicate completion/jobs cannot publish twice', async () => {
+  const user = await profileUser();
+  const source = await sharp({
+    create: { width: 32, height: 32, channels: 3, background: 'blue' },
+  })
+    .jpeg()
+    .toBuffer();
+  const ticket = await signedAvatar(user, source);
+  await uploadBytes(ticket, source);
+  await Promise.all([
+    post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth),
+    post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth),
+  ]);
+  const scanner = new MediaScanner(app.get(MediaConfig));
+  scanner.malware = async () => {
+    throw new Error('scanner offline');
+  };
+  await processor(scanner).run();
+  const status = await app.inject({
+    url: `/v1/uploads/${ticket.upload_id}`,
+    headers: user.auth,
+  });
+  assert.equal(status.json().status, 'UPLOADED');
+  assert.equal(status.json().url, null);
+  await owner.query('UPDATE media_assets SET available_at=now() WHERE id=$1', [ticket.upload_id]);
+  await Promise.all([processor().run(), processor().run()]);
+  assert.equal(
+    (
+      await app.inject({
+        url: `/v1/uploads/${ticket.upload_id}`,
+        headers: user.auth,
+      })
+    ).json().status,
+    'APPROVED',
+  );
+});
+
+test('cleanup removes expired originals once, preserves every published image and drains later rows', async () => {
+  const { CleanOrphanedMediaJob } = await import(
+    '../src/modules/uploads/jobs/clean-orphaned-media.job.js'
+  );
+  const user = await profileUser(),
+    source = await sharp({
+      create: { width: 16, height: 16, channels: 3, background: 'green' },
+    })
+      .jpeg()
+      .toBuffer();
+  const first = await signedAvatar(user, source);
+  await uploadBytes(first, source);
+  await post(`/uploads/${first.upload_id}/complete`, {}, user.auth);
+  await processor().run();
+  await owner.query(
+    "UPDATE media_assets SET upload_expires_at=now()-interval '2 hours' WHERE id=$1",
+    [first.upload_id],
+  );
+  const job = new CleanOrphanedMediaJob(db, app.get(StorageProvider));
+  await job.run();
+  const {
+    rows: [cleaned],
+  } = await owner.query('SELECT status,raw_deleted_at,url FROM media_assets WHERE id=$1', [
+    first.upload_id,
+  ]);
+  assert.equal(cleaned.status, 'APPROVED');
+  assert(cleaned.raw_deleted_at);
+  assert.equal((await app.inject({ url: new URL(cleaned.url).pathname, headers: user.auth })).statusCode, 200);
+  const next = await signedAvatar(user, source);
+  await uploadBytes(next, source);
+  await owner.query(
+    "UPDATE media_assets SET upload_expires_at=now()-interval '2 hours' WHERE id=$1",
+    [next.upload_id],
+  );
+  await job.run();
+  const {
+    rows: [expired],
+  } = await owner.query('SELECT status,raw_deleted_at FROM media_assets WHERE id=$1', [
+    next.upload_id,
+  ]);
+  assert.equal(expired.status, 'DELETED');
+  assert(expired.raw_deleted_at);
+  assert.equal((await app.inject({ url: new URL(cleaned.url).pathname, headers: user.auth })).statusCode, 200);
+});
+
+test('gender-specific catalogue URLs serve immutable WebP and opposite-gender choices are rejected', async () => {
+  for (const gender of ['MALE', 'FEMALE']) {
+    const user = await profileUser(gender);
+    if (gender === 'FEMALE')
+      assert.equal((await post('/users/role', { role: 'USER' }, user.auth)).statusCode, 200);
+    const options = await app.inject({
+      url: '/v1/profile/options',
+      headers: user.auth,
+    });
+    assert.equal(options.statusCode, 200);
+    assert.equal(options.json().avatar.gender, gender);
+    assert.equal(options.json().avatar.presets.length, 10);
+    for (const preset of options.json().avatar.presets) {
+      assert.equal(preset.gender, gender);
+      const url = new URL(preset.url);
+      assert.equal(url.search, '');
+      const image = await app.inject({ url: url.pathname });
+      assert.equal(image.statusCode, 200, preset.id);
+      assert.equal(image.headers['content-type'], 'image/webp');
+      assert(String(image.headers['cache-control']).includes('immutable'));
+    }
+    const opposite = gender === 'MALE' ? 'female' : 'male';
+    const rejected = await post(
+      '/users/profile',
+      { ...validProfile(), avatar_preset_id: `v1-${opposite}-01` },
+      user.auth,
+    );
+    assert.equal(rejected.statusCode, 422, rejected.body);
+    assert.equal(rejected.json().error.code, 'PROFILE_AVATAR_INVALID');
+    const accepted = await post(
+      '/users/profile',
+      { ...validProfile(), avatar_preset_id: `v1-${gender.toLowerCase()}-01` },
+      user.auth,
+    );
+    assert.equal(accepted.statusCode, 200, accepted.body);
+  }
+  const unconfirmed = await login();
+  const options = await app.inject({
+    url: '/v1/profile/options',
+    headers: unconfirmed.auth,
+  });
+  assert.equal(options.json().avatar.gender, null);
+  assert.equal(options.json().avatar.presets.length, 0);
+});
+
+test('a reclaimed worker lease cannot publish or delete the new worker source', async () => {
+  const user = await profileUser(),
+    source = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: 'purple' },
+    })
+      .jpeg()
+      .toBuffer();
+  const ticket = await signedAvatar(user, source);
+  await uploadBytes(ticket, source);
+  await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth);
+  const scanner = new MediaScanner(app.get(MediaConfig));
+  scanner.moderate = async () => {
+    await owner.query(
+      "UPDATE media_assets SET lease_id=$1,lease_until=now()+interval '2 minutes' WHERE id=$2",
+      [randomUUID(), ticket.upload_id],
+    );
+    return 'APPROVED';
+  };
+  await processor(scanner).run();
+  const {
+    rows: [row],
+  } = await owner.query('SELECT * FROM media_assets WHERE id=$1', [ticket.upload_id]);
+  assert.equal(row.status, 'SCANNING');
+  assert.equal(row.url, null);
+  assert.equal(await app.get(StorageProvider).size(row.quarantine_key), source.length);
+  await owner.query("UPDATE media_assets SET lease_until=now()-interval '1 second' WHERE id=$1", [
+    ticket.upload_id,
+  ]);
+  await processor().run();
+  assert.equal(
+    (
+      await app.inject({
+        url: `/v1/uploads/${ticket.upload_id}`,
+        headers: user.auth,
+      })
+    ).json().status,
+    'APPROVED',
   );
 });

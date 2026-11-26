@@ -802,6 +802,9 @@ class AppLocalizationsTe extends AppLocalizations {
   String get profileTakePhoto => 'ఫోటో తీయండి';
 
   @override
+  String get profileChoosePhoto => 'ఫోటో ఎంచుకోండి';
+
+  @override
   String get profileChooseFromGallery => 'గ్యాలరీ నుండి ఎంచుకోండి';
 
   @override

@@ -1,4 +1,6 @@
 import 'dart:typed_data';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -24,11 +26,11 @@ class ImagePickerPhotoPicker implements PhotoPicker {
     final file = await _picker.pickImage(
       source: source == PhotoSource.camera ? ImageSource.camera : ImageSource.gallery,
       preferredCameraDevice: rearCamera ? CameraDevice.rear : CameraDevice.front,
-      maxWidth: maxDimension.toDouble(),
-      maxHeight: maxDimension.toDouble(),
       requestFullMetadata: false,
     );
-    return file?.readAsBytes();
+    if (file == null) return null;
+    if (await file.length() > 5000000) throw const UnexpectedFailure('photo exceeds input size limit');
+    return reencodeJpeg(await file.readAsBytes(), maxDimension: maxDimension, maxBytes: 5000000);
   }
 }
 

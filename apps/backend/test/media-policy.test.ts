@@ -1,0 +1,276 @@
+import 'reflect-metadata';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { validateNickname } from '../src/modules/users/domain/nickname-policy.js';
+import { validateProfile } from '../src/modules/users/domain/profile-policy.js';
+import { processAvatar } from '../src/modules/uploads/infrastructure/image-processor.js';
+import { avatarPresets } from '../src/modules/uploads/domain/avatar-policy.js';
+
+test('nickname normalization, visible length, supported scripts and content rules', () => {
+  for (const name of [
+    'Aarav_22',
+    'अनन्या',
+    'ಕಾವ್ಯ',
+    'நிலா',
+    'లక్ష్మి',
+    'a'.repeat(20),
+  ])
+    assert.equal(validateNickname(' ' + name + ' '), name);
+  assert.equal(validateNickname('Ame\u0301lie'), 'Amélie');
+  for (const name of [
+    '',
+    '  ',
+    '_',
+    'a'.repeat(21),
+    'Aarav!',
+    'a\u200Bb',
+    'Aarav 98765',
+    '९८७६५',
+    '9 8 7 6 5',
+    'chutiya',
+    'Test\nName',
+  ])
+    assert.throws(() => validateNickname(name), { status: 422 });
+});
+test('profile date validation handles invalid dates, UTC birthdays and age bounds', () => {
+  const profile = {
+    nickname: 'Aarav',
+    date_of_birth: '2008-11-26',
+    state: 'KA',
+    languages: ['hi'],
+  };
+  const today = new Date('2026-11-26T00:00:00Z');
+  assert.equal(validateProfile(profile, today).age, 18);
+  assert.equal(
+    validateProfile({ ...profile, date_of_birth: '2008-11-27' }, today).age,
+    17,
+  );
+  for (const date of ['2024-02-30', '2026-11-26', '1920-01-01', '0000-00-00'])
+    assert.throws(
+      () => validateProfile({ ...profile, date_of_birth: date }, today),
+      { code: 'PROFILE_DOB_INVALID' },
+    );
+  assert.throws(
+    () => validateProfile({ ...profile, languages: ['hi', 'hi'] }, today),
+    { code: 'PROFILE_LANGUAGES_INVALID' },
+  );
+  assert.throws(
+    () =>
+      validateProfile(
+        { ...profile, avatar_upload_id: 'id', avatar_preset_id: 'v1-male-01' },
+        today,
+      ),
+    { code: 'PROFILE_AVATAR_INVALID' },
+  );
+});
+test('catalogue has exactly ten versioned male and ten female identities', () => {
+  assert.equal(new Set(avatarPresets.map((row) => row.id)).size, 20);
+  for (const gender of ['MALE', 'FEMALE'])
+    assert.equal(
+      avatarPresets.filter((row) => row.gender === gender).length,
+      10,
+    );
+});
+test('isolated encoder strips metadata, honors orientation, crops and caps final size', async () => {
+  const input = await sharp({
+    create: { width: 900, height: 600, channels: 3, background: '#dbb99a' },
+  })
+    .jpeg()
+    .withExif({
+      IFD0: { Artist: 'Private owner', Copyright: 'Private' },
+      IFD3: { GPSLatitudeRef: 'N', GPSLongitudeRef: 'E' },
+    })
+    .toBuffer();
+  const output = await processAvatar(input, 'image/jpeg');
+  const metadata = await sharp(output).metadata();
+  assert.equal(metadata.format, 'webp');
+  assert.equal(metadata.width, 512);
+  assert.equal(metadata.height, 512);
+  assert.equal(metadata.exif, undefined);
+  assert.equal(metadata.xmp, undefined);
+  assert.equal(metadata.icc, undefined);
+  assert(output.length <= 100_000);
+  assert(output.length > 0);
+});
+test('encoder rejects disguised, truncated, animated and oversized images', async () => {
+  const png = await sharp({
+    create: { width: 16, height: 16, channels: 3, background: 'red' },
+  })
+    .png()
+    .toBuffer();
+  assert.throws(() => processAvatar(png, 'image/jpeg'), {
+    reason: 'IMAGE_TYPE_INVALID',
+  });
+  assert.throws(() => processAvatar(Buffer.alloc(5_000_001), 'image/png'), {
+    reason: 'IMAGE_TYPE_INVALID',
+  });
+  await assert.rejects(processAvatar(png.subarray(0, 16), 'image/png'), {
+    reason: 'IMAGE_INVALID',
+  });
+  const animated = await sharp(
+    Buffer.concat([Buffer.alloc(8 * 8 * 3), Buffer.alloc(8 * 8 * 3, 255)]),
+    { raw: { width: 8, height: 16, channels: 3, pageHeight: 8 } },
+  )
+    .webp({ loop: 0 })
+    .toBuffer();
+  await assert.rejects(processAvatar(animated, 'image/webp'), {
+    reason: 'IMAGE_INVALID',
+  });
+});
+
+test('content moderation refuses missing/unknown values and separates review from approval', async () => {
+  const { safeSearchVerdict } = await import(
+    '../src/modules/uploads/infrastructure/media-scanner.js'
+  );
+  const safe = {
+    adult: 'VERY_UNLIKELY',
+    violence: 'UNLIKELY',
+    racy: 'VERY_UNLIKELY',
+  };
+  assert.equal(safeSearchVerdict(safe), 'APPROVED');
+  assert.equal(
+    safeSearchVerdict({ ...safe, racy: 'POSSIBLE' }),
+    'NEEDS_REVIEW',
+  );
+  assert.equal(
+    safeSearchVerdict({ ...safe, adult: 'VERY_LIKELY' }),
+    'REJECTED',
+  );
+  for (const value of ['UNKNOWN', 'garbage', ''])
+    assert.throws(() => safeSearchVerdict({ ...safe, adult: value }));
+  assert.throws(() => safeSearchVerdict({ adult: 'UNLIKELY' }));
+});
+
+test('R2 tickets bind size/type/create-only headers while delivery URLs contain no credentials', async () => {
+  const { MediaConfig } = await import(
+    '../src/modules/uploads/infrastructure/media-config.js'
+  );
+  const { StorageProvider } = await import(
+    '../src/modules/uploads/infrastructure/storage.provider.js'
+  );
+  const values = {
+    MEDIA_STORAGE_DRIVER: 'r2',
+    MEDIA_API_BASE_URL: 'https://api.test/v1',
+    MEDIA_PUBLIC_BASE_URL: 'https://cdn.test',
+    MEDIA_SCANNER: 'clamav',
+    MEDIA_MODERATION: 'vision',
+    R2_ENDPOINT: 'https://example.r2.cloudflarestorage.com',
+    R2_ACCESS_KEY_ID: 'test-access',
+    R2_SECRET_ACCESS_KEY: 'test-secret',
+    R2_QUARANTINE_BUCKET: 'private',
+    R2_PUBLIC_BUCKET: 'public',
+    R2_AVATAR_BUCKET: 'private-avatars',
+  };
+  const env = {
+    appEnv: 'production',
+    values,
+    required: (key: string) => {
+      const value = values[key as keyof typeof values];
+      if (!value) throw new Error(key);
+      return value;
+    },
+  };
+  const storage = new StorageProvider(new MediaConfig(env as any));
+  const ticket = await storage.sign(
+    'test-id',
+    'quarantine/test-id.bin',
+    'image/jpeg',
+    500,
+    'a'.repeat(64),
+    new Date(Date.now() + 300000),
+  );
+  const url = new URL(ticket.url),
+    signed = url.searchParams.get('X-Amz-SignedHeaders')!;
+  for (const header of ['content-length', 'content-type', 'if-none-match'])
+    assert(signed.includes(header));
+  assert.equal(ticket.headers['Content-Length'], '500');
+  assert.equal(ticket.headers['If-None-Match'], '*');
+  assert.equal(
+    storage.publicUrl('presets/test-id.webp'),
+    'https://cdn.test/presets/test-id.webp',
+  );
+  assert.equal(storage.avatarUrl('019a0000-0000-7000-8000-000000000001'), 'https://api.test/v1/uploads/019a0000-0000-7000-8000-000000000001/image');
+  assert.throws(() => storage.publicUrl('avatars/test-id.webp'));
+  assert.throws(() => new MediaConfig({ ...env, values: { ...values, R2_AVATAR_BUCKET: 'public' } } as any));
+  assert.throws(
+    () =>
+      new MediaConfig({
+        ...env,
+        values: { ...values, MEDIA_SCANNER: 'stub' },
+      } as any),
+  );
+  assert.throws(
+    () =>
+      new MediaConfig({
+        ...env,
+        values: { ...values, MEDIA_MODERATION: 'stub' },
+      } as any),
+  );
+  assert.throws(
+    () =>
+      new MediaConfig({
+        ...env,
+        values: {
+          ...values,
+          MEDIA_PUBLIC_BASE_URL: 'https://cdn.test?expires=123',
+        },
+      } as any),
+  );
+});
+
+test('ClamAV INSTREAM adapter rejects an infected result and scanner protocol failures', async () => {
+  const { createServer } = await import('node:net');
+  const { MediaScanner } = await import(
+    '../src/modules/uploads/infrastructure/media-scanner.js'
+  );
+  let reply = 'stream: OK\0';
+  const server = createServer((socket) => {
+    let data = Buffer.alloc(0);
+    socket.on('data', (chunk) => {
+      data = Buffer.concat([data, chunk]);
+      if (data.length >= 18) socket.end(reply);
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const port = (server.address() as { port: number }).port;
+    const config = {
+      scanner: 'clamav',
+      env: { values: { CLAMAV_HOST: '127.0.0.1' }, number: () => port },
+    };
+    const scanner = new MediaScanner(config as any);
+    await scanner.malware(Buffer.from('test'));
+    reply = 'stream: Eicar-Test-Signature FOUND\0';
+    await assert.rejects(scanner.malware(Buffer.from('test')), {
+      reason: 'MALWARE_DETECTED',
+    });
+    reply = 'stream: engine unavailable ERROR\0';
+    await assert.rejects(scanner.malware(Buffer.from('test')));
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+  }
+});
+
+test('all twenty reviewed avatars match their manifest, mobile bundles and storage limits',async()=>{
+  const {readFile,readdir}=await import('node:fs/promises');
+  const {resolve}=await import('node:path');
+  const {createHash}=await import('node:crypto');
+  const {backendRoot}=await import('../src/platform/config/environment.js');
+  const directory=resolve(backendRoot,'../../packages/media');
+  const manifest=JSON.parse(await readFile(resolve(directory,'avatar-manifest.json'),'utf8'));
+  assert.equal(manifest.assets.length,20);
+  assert.equal((await readdir(resolve(directory,'avatars'))).filter(file=>file.endsWith('.webp')).length,20);
+  for(const entry of manifest.assets) {
+    const bytes=await readFile(resolve(directory,'avatars',entry.file));
+    assert.equal(entry.sha256,createHash('sha256').update(bytes).digest('hex'));
+    assert.equal(bytes.length,entry.bytes);assert(bytes.length<=100000);
+    const metadata=await sharp(bytes).metadata();
+    assert.equal(metadata.width,512);assert.equal(metadata.height,512);assert.equal(metadata.format,'webp');
+    assert.equal(metadata.exif,undefined);assert.equal(metadata.xmp,undefined);
+    assert(bytes.equals(await readFile(resolve(backendRoot,'../mobile/assets/avatars',entry.file))));
+    assert(entry.prompt.includes('fictional Indian adult'));
+  }
+});

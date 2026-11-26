@@ -7,6 +7,7 @@ import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/features/shell/side_drawer_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
@@ -218,7 +219,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                     host: host,
                     progress: _drawer.value,
                     version: version,
-                    avatarImage: url == null ? null : NetworkImage(url),
+                    avatarImage: accountAvatarImage(ref, url),
                     idCopied: _idCopied,
                     onEntry: _onEntry,
                     onProfile: () => _onEntry(DrawerEntry.profileSettings),

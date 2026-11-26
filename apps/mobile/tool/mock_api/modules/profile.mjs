@@ -194,9 +194,9 @@ async function postProfile(ctx) {
   if (!STATES.some(([code]) => code === body.state)) {
     throw new lib.ApiError(400, 'PROFILE_STATE_INVALID', 'state must be one of the codes from GET /v1/profile/options.');
   }
-  const langs = body.languages ?? [];
+  const langs = body.languages;
   const known = new Set(LANGUAGES.map(([code]) => code));
-  if (!Array.isArray(langs) || (langs.length > 0 && (!langs.every((l) => known.has(l)) || new Set(langs).size !== langs.length))) {
+  if (langs !== undefined && (!Array.isArray(langs) || langs.length < 1 || langs.length > 5 || !langs.every((l) => known.has(l)) || new Set(langs).size !== langs.length)) {
     throw new lib.ApiError(400, 'PROFILE_LANGUAGES_INVALID', 'Choose valid languages from GET /v1/profile/options.');
   }
   if (body.avatar_upload_id !== undefined) {
@@ -344,6 +344,10 @@ export async function smoke(t) {
     const dob = `${now.getUTCFullYear() - 16}-03-12`;
     const res = await save({ ...profile, date_of_birth: dob });
     t.assert.deepEqual(res.json, { session: lib.sessionWith({ status: 'UNDERAGE_BLOCKED' }) });
+  });
+  await t.check('POST /v1/users/profile accepts setup without languages', async () => {
+    const { languages: _laterScreen, ...setup } = profile;
+    t.assert.equal((await save(setup)).status, 200);
   });
   await t.check('POST /v1/users/profile validates every field and the bearer token', async () => {
     t.assertError(await save({ ...profile, nickname: 'Aarav 98765' }), 400, 'PROFILE_NICKNAME_REJECTED');

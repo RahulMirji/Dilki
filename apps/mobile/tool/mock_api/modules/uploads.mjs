@@ -87,7 +87,11 @@ async function sign(ctx) {
   await ready();
   await lib.applyTransportScenario(ctx, ctx.app.store.get().uploads);
   requireBearer(ctx);
-  const { purpose, content_type: contentType, size } = lib.bodyObject(ctx.body);
+  const body = lib.bodyObject(ctx.body);
+  const { purpose, content_type: contentType, sha256 } = body;
+  // The generated production transport uses size_bytes and a checksum. Keep size for older mock clients.
+  const size = body.size_bytes ?? body.size;
+  if (sha256 !== undefined && !/^[a-f0-9]{64}$/.test(sha256)) throw lib.errors.badRequest('sha256 must be 64 lowercase hex characters.');
   if (!PURPOSES.has(purpose)) {
     throw new lib.ApiError(400, 'UPLOAD_PURPOSE_INVALID', `purpose must be one of ${[...PURPOSES].join(', ')}.`);
   }
@@ -97,7 +101,7 @@ async function sign(ctx) {
   if (!Number.isInteger(size) || size <= 0) throw lib.errors.badRequest('size must be a positive integer (bytes).');
   if (size > MAX_UPLOAD_BYTES) throw new lib.ApiError(413, 'UPLOAD_TOO_LARGE', 'The file is too large.');
   const id = `upl_${crypto.randomBytes(8).toString('hex')}`;
-  remember(id, { purpose, contentType, size, bytes: null, completedAt: null, outcome: null });
+  remember(id, { purpose, contentType, size, sha256, bytes: null, completedAt: null, outcome: null });
   const expires = Math.floor(Date.now() / 1000) + SIGNED_URL_TTL;
   const signature = crypto.randomBytes(12).toString('hex');
   return lib.json(200, {
@@ -135,6 +139,9 @@ async function putBytes(ctx) {
   }
   if (bytes.length !== upload.size) {
     throw new lib.ApiError(400, 'UPLOAD_SIZE_MISMATCH', `The body has ${bytes.length} bytes; ${upload.size} were signed.`);
+  }
+  if (upload.sha256 && crypto.createHash('sha256').update(bytes).digest('hex') !== upload.sha256) {
+    throw new lib.ApiError(400, 'UPLOAD_CHECKSUM_INVALID', 'The body does not match the signed checksum.');
   }
   upload.bytes = bytes;
   return lib.noContent();

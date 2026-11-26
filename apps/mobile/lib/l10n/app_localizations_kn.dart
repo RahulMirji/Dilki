@@ -797,6 +797,9 @@ class AppLocalizationsKn extends AppLocalizations {
   String get profileTakePhoto => 'ಫೋಟೋ ತೆಗೆಯಿರಿ';
 
   @override
+  String get profileChoosePhoto => 'ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ';
+
+  @override
   String get profileChooseFromGallery => 'ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ';
 
   @override

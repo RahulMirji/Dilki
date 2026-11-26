@@ -4,7 +4,7 @@ Development-only stand-in for screen 06 Basic Profile: the reference data and li
 needs, the nickname check, and `POST /v1/users/profile`. The avatar upload itself is in
 `uploads.md`.
 
-`GET /v1/profile/options` is implemented by the backend for Appendix B items 1 and 2, with the same required fields, localized stable choices and authentication as this mock. Production options omit avatar/referral rules until those services exist. `POST /v1/users/nickname/check` and profile saving remain separate backend work. The 06 Nickname-Error frame shows the filter's verdict while the form is incomplete, so the app checks the nickname when the field is left, not only on save.
+`GET /v1/profile/options` is implemented by the backend for Appendix B items 1 and 2, with the same required fields, localized stable choices and authentication as this mock. Production options omit avatar/referral rules until those services exist. Nickname checks and profile saving are also implemented. Profile Setup collects spoken languages in inline pills for Kannada, Hindi, Telugu and Tamil and submits the confirmed selection. Older clients may omit `languages` to preserve any existing selection. The 06 Nickname-Error frame shows the filter's verdict while the form is incomplete, so the app checks the nickname when the field is left, not only on save.
 
 ## Endpoints
 
@@ -39,7 +39,7 @@ messages stay English: the app shows its own text for each error code.)
 | `nickname.max_length` | Counter "8/20" and the input limit (grapheme clusters) | Contract error: Error banner |
 | `date_of_birth.min_age` | Helper "You must be 18 or older…" | Contract error |
 | `date_of_birth.max_age` | Oldest year of the date picker | Contract error |
-| `languages.min`, `max`, `options` | Chips, counter "2 of 5", "Choose 1 to 5", the limit state | Contract error |
+| `languages.min`, `max`, `options` | Compact summary field and searchable picker, with server-driven selection limits | Contract error |
 | `states` | State picker | Contract error |
 | `referral.min_length`, `max_length` | Referral input limit and the format check when the field is left | Optional: the referral row is hidden |
 | `avatar.max_dimension`, `max_bytes` | Size of the cropped JPEG (square, at most this many px, re-encoded until it fits) | Optional: the photo controls are hidden |

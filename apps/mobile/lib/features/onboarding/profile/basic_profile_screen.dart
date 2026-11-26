@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/theme/avatar_palette.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
@@ -49,6 +50,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   final _keyboard = KeyboardOpenedNotifier();
   _Picker? _openPicker;
   bool _photoBusy = false;
+  int _presetRun = 0;
   bool _retryingOptions = false;
   Uint8List? _previewBytes;
   ImageProvider? _preview;
@@ -64,6 +66,9 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_ctrl.restoreAvatar());
+    });
     _nicknameFocus.addListener(() {
       if (!_nicknameFocus.hasFocus) unawaited(_ctrl.checkNickname());
     });
@@ -83,7 +88,8 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
     super.dispose();
   }
 
-  bool get _host => ref.read(sessionProvider)?.role == UserRole.host;
+  bool get _host =>
+      ref.read(sessionProvider)?.role == UserRole.host || ref.read(sessionProvider)?.raw['intended_role'] == 'HOST';
 
   DateTime get _today {
     final now = ref.read(clockProvider)();
@@ -102,36 +108,49 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
 
   void _unfocus() => FocusManager.instance.primaryFocus?.unfocus();
 
-  /// Lets the user choose how to set their avatar: live camera, gallery upload,
-  /// or one of 20 pre-generated avatars, or remove a previously selected photo.
+  /// The pencil opens personal-photo actions. Character choices stay in the inline picker.
   Future<void> _photo(AvatarRules rules) async {
     if (_photoBusy) return;
     _unfocus();
-    _photoBusy = true;
+    setState(() => _photoBusy = true);
+    _presetRun++;
     try {
       final currentAvatar = ref.read(basicProfileControllerProvider).avatar;
-      final hasAvatar = currentAvatar is AvatarReady || currentAvatar is AvatarTaken;
-      final action = await showAvatarChoiceSheet(context, hasAvatar: hasAvatar);
+      final hasAvatar = currentAvatar is AvatarReady || currentAvatar is AvatarTaken || currentAvatar is AvatarPreset;
+      final action = await showAvatarChoiceSheet(context, hasAvatar: hasAvatar, canRetry: currentAvatar is AvatarTaken);
       if (action == null || !mounted) return;
 
       switch (action) {
         case TakePhotoAction():
           final shot = await pushAvatarCamera(context);
           if (shot == null || !mounted) return;
-          await _ctrl.takeAvatar(shot, rules);
+          await _ctrl.uploadPickedAvatar(shot, rules);
         case PickGalleryAction():
           final shot = await ref.read(photoPickerProvider).pick(PhotoSource.gallery, maxDimension: rules.maxDimension);
           if (shot == null || !mounted) return;
-          await _ctrl.takeAvatar(shot, rules);
-        case SelectPresetAction(:final avatar):
-          final bytes = await renderPresetAvatarBytes(avatar);
-          if (!mounted) return;
-          await _ctrl.takeAvatar(bytes, rules);
+          await _ctrl.uploadPickedAvatar(shot, rules);
+        case RetryPhotoAction():
+          if (currentAvatar case AvatarTaken(:final preview)) await _ctrl.uploadAvatar(preview);
         case RemovePhotoAction():
           _ctrl.removeAvatar();
       }
+    } on Object {
+      if (mounted) _ctrl.photoFailed();
     } finally {
-      _photoBusy = false;
+      if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
+  Future<void> _selectPreset(PresetAvatarTheme preset) async {
+    if (_photoBusy || preset.gender != _options?.avatar?.gender) return;
+    _unfocus();
+    final run = ++_presetRun;
+    try {
+      final asset = await rootBundle.load(preset.assetPath);
+      if (!mounted || run != _presetRun) return;
+      await _ctrl.selectPreset(asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes), preset.id);
+    } on Object {
+      if (mounted) _ctrl.photoFailed();
     }
   }
 
@@ -206,14 +225,14 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
     }
     final session = await _ctrl.save(options: options, online: ref.read(onlineProvider).value ?? true);
     if (session != null && mounted) {
-      ref.read(sessionProvider.notifier).set(session);
-      context.goScreen('09A');
+      goToSession(context, ref, session);
     }
   }
 
   ImageProvider? _previewOf(AvatarState avatar) {
     final bytes = switch (avatar) {
-      AvatarUploading(:final preview) || AvatarReady(:final preview) || AvatarTaken(:final preview) => preview,
+      AvatarUploading(:final preview) => preview,
+      AvatarReady(:final preview) || AvatarTaken(:final preview) || AvatarPreset(:final preview) => preview,
       NoAvatar() || AvatarRejected() => null,
     };
     if (!identical(bytes, _previewBytes)) {
@@ -236,7 +255,8 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
     final optionsValue = ref.watch(profileOptionsProvider);
     final options = optionsValue.value;
     final online = isOnline(ref);
-    final host = ref.watch(sessionProvider)?.role == UserRole.host;
+    final account = ref.watch(sessionProvider);
+    final host = account?.role == UserRole.host || account?.raw['intended_role'] == 'HOST';
     _keyboard.update(context, () {
       if (_nicknameFocus.hasFocus) scrollTargetToTop(_scroll, _nicknameKey, gap: _nicknameGap);
       if (_referralFocus.hasFocus) scrollTargetToTop(_scroll, _referralKey, gap: _referralGap);
@@ -279,9 +299,12 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
               initial: nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
               uploading: avatar is AvatarUploading,
               rejected: avatar is AvatarRejected,
-              accepted: avatar is AvatarReady || avatar is AvatarTaken,
+              accepted: avatar is AvatarReady || avatar is AvatarTaken || avatar is AvatarPreset,
             ),
             onPhoto: avatarRules == null ? null : () => unawaited(_photo(avatarRules)),
+            avatarGender: avatarRules?.gender,
+            selectedAvatarPresetId: avatar is AvatarPreset ? avatar.presetId : null,
+            onAvatarPreset: avatarRules == null || _photoBusy ? null : (preset) => unawaited(_selectPreset(preset)),
             nicknameController: _nickname,
             nicknameFocus: _nicknameFocus,
             nicknameKey: _nicknameKey,
@@ -295,10 +318,16 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
             datePickerOpen: _openPicker == _Picker.date,
             stateName: options?.stateByCode(s.stateCode)?.name,
             statePickerOpen: _openPicker == _Picker.state,
-            languages: options?.languages,
+            languages: options?.setupLanguages,
             selectedLanguages: s.languages,
             languagesMin: options?.languagesMin,
-            languagesMax: options?.languagesMax,
+            languagesMax: options?.setupLanguagesMax,
+            onLanguage: options == null
+                ? null
+                : (code) {
+                    _unfocus();
+                    _ctrl.toggleLanguage(code, max: options.setupLanguagesMax);
+                  },
             referralAvailable: referralRules != null,
             referralOpen: s.referralOpen,
             referralController: _referral,
@@ -316,9 +345,6 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
             },
             onState: () {
               if (options != null) unawaited(_pickState(options));
-            },
-            onLanguage: (code) {
-              if (options != null) _ctrl.toggleLanguage(code, max: options.languagesMax);
             },
             onReferralToggle: _toggleReferral,
             onReferralChanged: _ctrl.editReferral,

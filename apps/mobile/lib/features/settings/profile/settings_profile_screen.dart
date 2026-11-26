@@ -14,6 +14,7 @@ import 'package:dilki_mobile/features/shell/shell_controller.dart' hide appVersi
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/features/welcome/language_sheet.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
@@ -145,7 +146,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
       showTheme: features?[ThemeChoice.featureFlag] == true,
       theme: ref.watch(themeChoiceProvider),
       version: ref.watch(appVersionProvider),
-      avatarImage: avatarUrl == null ? null : NetworkImage(avatarUrl),
+      avatarImage: accountAvatarImage(ref, avatarUrl),
       onBack: () => context.canPop() ? context.pop() : context.goScreen(_host ? '26' : '13'),
       onCopyId: (id) => unawaited(_copy(id)),
       onRetry: () => unawaited(ref.read(settingsProfileControllerProvider.notifier).load()),

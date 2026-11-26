@@ -20,6 +20,7 @@ dependencies:
   camera: 0.12.1
   connectivity_plus: 7.3.2
   country_flags: 4.1.2
+  crypto: 3.0.7
   dio: 5.11.1
   flutter_riverpod: 3.4.3
   flutter_secure_storage: 11.2.0
@@ -50,6 +51,7 @@ flutter:
 
   assets:
     - assets/art/
+    - assets/avatars/
 
   # Plus Jakarta Sans and Noto Sans Devanagari, Kannada, Tamil and Telugu (SIL Open Font License, see assets/fonts/OFL-*.txt).
   fonts:

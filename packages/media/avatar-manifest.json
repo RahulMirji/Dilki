@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "generator": "Built-in image_gen tool",
+  "assets": [
+    {
+      "id": "v1-male-01",
+      "gender": "MALE",
+      "file": "v1-male-01.webp",
+      "bytes": 26514,
+      "sha256": "d1f2ae10697a1b70698b1daafebcf8079ca0b86fed95001dee1e33eff7970d15",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki mobile app. Primary request: one fictional Indian adult man, warm brown skin, short wavy black hair, clean shaven, teal cotton kurta, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile and approachable everyday appearance. Composition: centered head and upper shoulders, frontal gaze, full hairstyle fits inside square with 12% top and side safety margin for circular crop, face occupies middle half. Soft warm beige studio background, diffuse warm light, subtle realistic cloth detail, coherent high-quality animated-film aesthetic. One character only. Fully clothed, no props, no scene, no text, no letters, no UI, no watermark, no logos. Output one square image."
+    },
+    {
+      "id": "v1-male-02",
+      "gender": "MALE",
+      "file": "v1-male-02.webp",
+      "bytes": 23478,
+      "sha256": "db80976cbb2d31b60f855ebcf3e5520eeb0c7818296f6d5c7ad0867cc743eb1b",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki mobile app. Primary request: one fictional Indian adult man, deep brown skin, curly black hair, neat beard, cream linen shirt, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile and approachable everyday appearance. Composition: centered head and upper shoulders, frontal gaze, full hairstyle fits inside square with 12% top and side safety margin for circular crop, face occupies middle half. Soft warm beige studio background, diffuse warm light, subtle realistic cloth detail, coherent high-quality animated-film aesthetic. One character only. Fully clothed, no props, no scene, no text, no letters, no UI, no watermark, no logos. Output one square image."
+    },
+    {
+      "id": "v1-male-03",
+      "gender": "MALE",
+      "file": "v1-male-03.webp",
+      "bytes": 17554,
+      "sha256": "93915ee33e11fd85a6000bd30b3542657a21e04df2e816835654bffe566c84d1",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki mobile app. Primary request: one fictional Indian adult man, medium brown skin, side swept black hair, clean shaven, navy casual shirt, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile and approachable everyday appearance. Composition: centered head and upper shoulders, frontal gaze, full hairstyle fits inside square with 12% top and side safety margin for circular crop, face occupies middle half. Soft warm beige studio background, diffuse warm light, subtle realistic cloth detail, coherent high-quality animated-film aesthetic. One character only. Fully clothed, no props, no scene, no text, no letters, no UI, no watermark, no logos. Output one square image."
+    },
+    {
+      "id": "v1-male-04",
+      "gender": "MALE",
+      "file": "v1-male-04.webp",
+      "bytes": 26352,
+      "sha256": "00d91e9002e013a9b9d68933f572a3a9be89e596f5f6195a0a920be03658c1b8",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki mobile app. Primary request: one fictional Indian adult man, light brown skin, short black hair, round glasses, rust orange kurta, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile and approachable everyday appearance. Composition: centered head and upper shoulders, frontal gaze, full hairstyle fits inside square with 12% top and side safety margin for circular crop, face occupies middle half. Soft warm beige studio background, diffuse warm light, subtle realistic cloth detail, coherent high-quality animated-film aesthetic. One character only. Fully clothed, no props, no scene, no text, no letters, no UI, no watermark, no logos. Output one square image."
+    },
+    {
+      "id": "v1-male-05",
+      "gender": "MALE",
+      "file": "v1-male-05.webp",
+      "bytes": 21686,
+      "sha256": "e359bd9dbdf046b439b933c761fa335ade5b7ee2b0be89fbf75f46311ad2795d",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki mobile app. Primary request: one fictional Indian adult man, brown skin, thick wavy hair, light stubble, sage green shirt, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile and approachable everyday appearance. Composition: centered head and upper shoulders, frontal gaze, full hairstyle fits inside square with 12% top and side safety margin for circular crop, face occupies middle half. Soft warm beige studio background, diffuse warm light, subtle realistic cloth detail, coherent high-quality animated-film aesthetic. One character only. Fully clothed, no props, no scene, no text, no letters, no UI, no watermark, no logos. Output one square image."
+    },
+    {
+      "id": "v1-male-06",
+      "gender": "MALE",
+      "file": "v1-male-06.webp",
+      "bytes": 23902,
+      "sha256": "0175c548f219fa58e6207335764df610f8a32f760f555ba08b8c0b07cf21af0c",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki mobile app. Primary request: one fictional Indian adult man, dark brown skin, cropped hair, clean shaven, mustard polo, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile and approachable everyday appearance. Composition: centered head and upper shoulders, frontal gaze, full hairstyle fits inside square with 12% top and side safety margin for circular crop, face occupies middle half. Soft warm beige studio background, diffuse warm light, subtle realistic cloth detail, coherent high-quality animated-film aesthetic. One character only. Fully clothed, no props, no scene, no text, no letters, no UI, no watermark, no logos. Output one square image."
+    },
+    {
+      "id": "v1-male-07",
+      "gender": "MALE",
+      "file": "v1-male-07.webp",
+      "bytes": 21320,
+      "sha256": "e2e3ace9d315659ad11482abd32ba69006a64d70f37909688b6605e1cd4ba0eb",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult man with medium brown skin, navy turban and neat beard, ivory kurta, age 25-35. Warm polished stylized 3D character portrait, softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-male-08",
+      "gender": "MALE",
+      "file": "v1-male-08.webp",
+      "bytes": 21192,
+      "sha256": "80ab8eec329ea9ed0efbbc9bef70d7b5b5c2c8a046147e86c17602ff45645ed9",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult man with warm brown skin, shoulder length wavy black hair, clean shaven, maroon shirt, age 25-35. Warm polished stylized 3D character portrait, softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-male-09",
+      "gender": "MALE",
+      "file": "v1-male-09.webp",
+      "bytes": 25896,
+      "sha256": "0a1ae7e558032b3842f87f177c013e40009c99d0e4c50bbe02dbc679188c6838",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult man with light brown skin, textured short black hair, trimmed beard, slate blue kurta, age 25-35. Warm polished stylized 3D character portrait, softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-male-10",
+      "gender": "MALE",
+      "file": "v1-male-10.webp",
+      "bytes": 22370,
+      "sha256": "49c8e31808b70962b0cce452f5c3581ae7478a1c9496b104b7132eeabb3376cc",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult man with deep brown skin, short curls, rectangular glasses, terracotta shirt, age 25-35. Warm polished stylized 3D character portrait, softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-01",
+      "gender": "FEMALE",
+      "file": "v1-female-01.webp",
+      "bytes": 25204,
+      "sha256": "2575af21d78185e261f1df469c8357692a75ecd4241a911b6408f525da3b108d",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with warm brown skin, long center parted black hair, lavender sari, small pearl earrings, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-02",
+      "gender": "FEMALE",
+      "file": "v1-female-02.webp",
+      "bytes": 32504,
+      "sha256": "11f9a20a8188d9cf461b157ab969c16a50a6909b744c57e519220ae473ba7145",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with deep brown skin, curly shoulder length black hair, teal kurta, small gold earrings, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-03",
+      "gender": "FEMALE",
+      "file": "v1-female-03.webp",
+      "bytes": 24004,
+      "sha256": "81f580c31d36f31b4a26eada6e57dab411eb3f0ecf34a0dc60b2ef499502c371",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with medium brown skin, black hair in a low bun, coral sari, subtle earrings, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-04",
+      "gender": "FEMALE",
+      "file": "v1-female-04.webp",
+      "bytes": 26332,
+      "sha256": "7862e5bbd7b7039a3fec2dd764b11f4b041b29c53c84c01b2ef7821ddbe45fab",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with light brown skin, short wavy black bob, sage green blouse, round glasses, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-05",
+      "gender": "FEMALE",
+      "file": "v1-female-05.webp",
+      "bytes": 22634,
+      "sha256": "1fc1b4fd6c0b052d36ab1c68bbbedf0c504503cda1a1eaa01d7bc3af4369e89b",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with brown skin, long black braid, mustard kurta, small silver earrings, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-06",
+      "gender": "FEMALE",
+      "file": "v1-female-06.webp",
+      "bytes": 25584,
+      "sha256": "6110922d2f67970dc44cf8b81dff707c55c2bb360153f4d6faae519b779b11d6",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with dark brown skin, natural black curls tied back, ivory blouse, delicate necklace, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-07",
+      "gender": "FEMALE",
+      "file": "v1-female-07.webp",
+      "bytes": 16882,
+      "sha256": "7d9569d82620b506eb23eb6b18e5e7a425056e0dc008edca06f5b586d8adc9de",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with medium brown skin, loose navy hijab framing her face, dusty rose blouse, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-08",
+      "gender": "FEMALE",
+      "file": "v1-female-08.webp",
+      "bytes": 27216,
+      "sha256": "179eecf894da820be588555573aa9cff4ebe5bb897d1ee22750355cb31da47db",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with warm brown skin, long wavy black hair, sea green sari, simple gold earrings, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-09",
+      "gender": "FEMALE",
+      "file": "v1-female-09.webp",
+      "bytes": 22092,
+      "sha256": "ed1af8ce5b0ac90c959b681f4db613c1d7c6c6b6ddc31ab078a292bd2fe595ed",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with light brown skin, black hair in a ponytail, maroon kurta, small stud earrings, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    },
+    {
+      "id": "v1-female-10",
+      "gender": "FEMALE",
+      "file": "v1-female-10.webp",
+      "bytes": 29124,
+      "sha256": "3c602c0a1251d63573911cf03dbd742b43efbbb6587f60fbe24a6be19a70b1c6",
+      "prompt": "Use case: stylized-concept. Asset type: square profile avatar for Dilki. One fictional Indian adult woman with deep brown skin, short black curls, peach blouse, rectangular glasses, age 25-35. Warm polished stylized 3D character portrait with softly sculpted features, large expressive natural brown eyes, friendly gentle smile, approachable everyday appearance. Centered head and upper shoulders, frontal gaze, entire hairstyle inside square with 12% safety margin for circular crop, face in middle half. Soft warm beige studio background, diffuse warm light, subtle cloth detail, high-quality animated-film aesthetic. Fully clothed. One character only. No props, text, UI, watermark, or logos. One square image."
+    }
+  ]
+}

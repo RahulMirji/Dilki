@@ -12,8 +12,10 @@ import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
 import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart';
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_screen.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/avatar_draft_repository.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
@@ -36,6 +38,8 @@ class _FakeProfileApi extends Mock implements ProfileApi {}
 class _FakeUploadsApi extends Mock implements UploadsApi {}
 
 class _FakeUploader extends Mock implements Uploader {}
+
+class _FakeDrafts extends Mock implements AvatarDraftRepository {}
 
 /// The system picker (gallery or system camera), which 06 must never use: it records every ask.
 class _SpyPicker implements PhotoPicker {
@@ -86,12 +90,13 @@ const _ticket = UploadTicket(
   expiresIn: Duration(minutes: 10),
 );
 
-ProviderContainer _container({ProfileApi? api, Uploader? uploader, _Encoder? encoder}) {
+ProviderContainer _container({ProfileApi? api, Uploader? uploader, _Encoder? encoder, AvatarDraftRepository? drafts}) {
   final c = ProviderContainer(
     overrides: [
       profileApiProvider.overrideWithValue(api ?? _FakeProfileApi()),
       uploaderProvider.overrideWithValue(uploader ?? _FakeUploader()),
       if (encoder != null) avatarEncoderProvider.overrideWithValue(encoder),
+      if (drafts != null) avatarDraftRepositoryProvider.overrideWithValue(drafts),
     ],
     retry: (count, error) => null,
   );
@@ -252,7 +257,11 @@ void main() {
       expect(_ctrl(c).canSave(options: _options, online: false), isFalse, reason: 'offline');
       _ctrl(c).toggleLanguage('hi', max: 5);
       _ctrl(c).toggleLanguage('en', max: 5);
-      expect(_ctrl(c).canSave(options: _options, online: true), isTrue, reason: 'languages selected on 09A');
+      expect(
+        _ctrl(c).canSave(options: _options, online: true),
+        isFalse,
+        reason: 'the restored language picker requires a selection',
+      );
     });
 
     test('nickname check: the filter verdict shows, a failed request does not, editing clears it', () async {
@@ -383,6 +392,132 @@ void main() {
     });
   });
 
+  test('approved avatar drafts survive reopening and remain scoped to the signed-in account', () async {
+    final api = _FakeProfileApi();
+    when(api.accountId).thenAnswer((_) async => 'user-a');
+    final drafts = _FakeDrafts();
+    final saved = <String, SavedAvatarDraft>{};
+    when(
+      () => drafts.save(
+        any(),
+        uploadId: any(named: 'uploadId'),
+        presetId: any(named: 'presetId'),
+      ),
+    ).thenAnswer((call) async {
+      saved[call.positionalArguments.single as String] = SavedAvatarDraft(
+        preview: _jpeg,
+        uploadId: call.namedArguments[#uploadId] as String?,
+        presetId: call.namedArguments[#presetId] as String?,
+      );
+    });
+    when(() => drafts.restore(any())).thenAnswer((call) async => saved[call.positionalArguments.single]);
+    when(() => drafts.clear(any())).thenAnswer((call) async {
+      saved.remove(call.positionalArguments.single);
+    });
+    final uploader = _FakeUploader();
+    when(
+      () => uploader.upload(
+        purpose: any(named: 'purpose'),
+        bytes: any(named: 'bytes'),
+        contentType: any(named: 'contentType'),
+      ),
+    ).thenAnswer((_) async => const UploadStatus(uploadId: 'approved-draft', state: UploadState.ready));
+    final first = _container(api: api, uploader: uploader, drafts: drafts);
+    await _ctrl(first).uploadAvatar(_jpeg);
+    expect(saved['user-a']?.uploadId, 'approved-draft');
+    final reopened = _container(api: api, drafts: drafts);
+    await _ctrl(reopened).restoreAvatar();
+    expect(_state(reopened).avatar, isA<AvatarReady>().having((avatar) => avatar.uploadId, 'upload', 'approved-draft'));
+    final otherApi = _FakeProfileApi();
+    when(otherApi.accountId).thenAnswer((_) async => 'user-b');
+    final other = _container(api: otherApi, drafts: drafts);
+    await _ctrl(other).restoreAvatar();
+    expect(_state(other).avatar, isA<NoAvatar>());
+    _ctrl(reopened).removeAvatar();
+    await Future<void>.delayed(Duration.zero);
+    expect(saved.containsKey('user-a'), isFalse);
+  });
+
+  test('browsing presets writes local drafts and never uploads or saves a profile', () async {
+    final api = _FakeProfileApi();
+    when(api.accountId).thenAnswer((_) async => 'preset-owner');
+    when(() => api.save(any())).thenAnswer((_) async => _next);
+    final drafts = _FakeDrafts();
+    when(() => drafts.restore(any())).thenAnswer((_) async => null);
+    when(
+      () => drafts.save(
+        any(),
+        uploadId: any(named: 'uploadId'),
+        presetId: any(named: 'presetId'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => drafts.clear(any())).thenAnswer((_) async {});
+    final uploader = _FakeUploader();
+    final container = _container(api: api, uploader: uploader, drafts: drafts);
+    await _ctrl(container).restoreAvatar();
+    for (var index = 1; index <= 10; index++) {
+      await _ctrl(container).selectPreset(_jpeg, 'v1-male-${index.toString().padLeft(2, '0')}');
+    }
+    verify(api.accountId).called(1);
+    verifyNever(() => api.save(any()));
+    verifyZeroInteractions(uploader);
+    verify(() => drafts.save('preset-owner', presetId: 'v1-male-10')).called(1);
+    _fill(container);
+    await _ctrl(container).save(options: _options, online: true);
+    final sent = verify(() => api.save(captureAny())).captured.single as ProfileSubmission;
+    expect(sent.avatarPresetId, 'v1-male-10');
+    expect(sent.avatarUploadId, isNull);
+    verifyZeroInteractions(uploader);
+  });
+
+  test('upload failure keeps a retryable photo and blocks completion until approval', () async {
+    final uploader = _FakeUploader();
+    when(
+      () => uploader.upload(
+        purpose: any(named: 'purpose'),
+        bytes: any(named: 'bytes'),
+        contentType: any(named: 'contentType'),
+      ),
+    ).thenThrow(const NetworkFailure());
+    final c = _container(uploader: uploader);
+    _fill(c);
+    await _ctrl(c).uploadAvatar(_jpeg);
+    expect(_state(c).avatar, isA<AvatarTaken>());
+    expect(_ctrl(c).canSave(options: _options, online: true), isFalse);
+    when(
+      () => uploader.upload(
+        purpose: any(named: 'purpose'),
+        bytes: any(named: 'bytes'),
+        contentType: any(named: 'contentType'),
+      ),
+    ).thenAnswer((_) async => const UploadStatus(uploadId: 'retry-approved', state: UploadState.ready));
+    await _ctrl(c).uploadAvatar((_state(c).avatar as AvatarTaken).preview);
+    expect(_state(c).avatar, isA<AvatarReady>());
+    expect(_ctrl(c).canSave(options: _options, online: true), isTrue);
+  });
+
+  test('slow draft restoration cannot replace a newer explicit avatar choice', () async {
+    final api = _FakeProfileApi();
+    when(api.accountId).thenAnswer((_) async => 'user-a');
+    final drafts = _FakeDrafts();
+    final slow = Completer<SavedAvatarDraft?>();
+    when(() => drafts.restore(any())).thenAnswer((_) => slow.future);
+    when(
+      () => drafts.save(
+        any(),
+        uploadId: any(named: 'uploadId'),
+        presetId: any(named: 'presetId'),
+      ),
+    ).thenAnswer((_) async {});
+    final c = _container(api: api, drafts: drafts);
+    final loading = _ctrl(c).restoreAvatar();
+    await Future<void>.delayed(Duration.zero);
+    await _ctrl(c).selectPreset(_jpeg, 'v1-female-01');
+    slow.complete(SavedAvatarDraft(preview: _jpeg, uploadId: 'old-draft'));
+    await loading;
+    expect(_state(c).avatar, isA<AvatarPreset>().having((avatar) => avatar.presetId, 'preset', 'v1-female-01'));
+  });
+
   group('avatar', () {
     test('ready, rejected, and a failed upload keeps the photo it had', () async {
       final uploader = _FakeUploader();
@@ -482,29 +617,24 @@ void main() {
       _fill(c);
       final shot = Uint8List.fromList([1, 2, 3, 4, 5]);
       final taking = _ctrl(c).takeAvatar(shot, rules);
-      expect(_state(c).avatar, isA<AvatarUploading>().having((a) => a.preview, 'preview', shot));
+      expect(_state(c).avatar, isA<AvatarUploading>().having((a) => a.preview, 'preview', isNull));
       expect(_ctrl(c).canSave(options: _options, online: true), isFalse, reason: 'not while it is being cut');
       cut.complete(_jpeg);
       await taking;
       expect(_state(c).avatar, isA<AvatarTaken>().having((a) => a.preview, 'preview', _jpeg));
       expect(_state(c).failed, isFalse);
-      expect(_ctrl(c).canSave(options: _options, online: true), isTrue);
+      expect(_ctrl(c).canSave(options: _options, online: true), isFalse);
       expect(asked.single, same(rules), reason: 'cut to the limits the server gave');
       verifyZeroInteractions(uploader);
     });
 
-    test('Complete Setup sends no photo for a kept one', () async {
+    test('Complete Setup waits for a prepared photo to be uploaded', () async {
       final api = _FakeProfileApi();
-      final uploader = _FakeUploader();
-      final c = _container(api: api, uploader: uploader, encoder: (picked, _) async => _jpeg);
+      final c = _container(api: api, encoder: (_, _) async => _jpeg);
       _fill(c);
       await _ctrl(c).takeAvatar(Uint8List.fromList([9]), rules);
-      when(() => api.save(any())).thenAnswer((_) async => _next);
-      await _ctrl(c).save(options: _options, online: true);
-      final sent = verify(() => api.save(captureAny())).captured.single as ProfileSubmission;
-      expect(sent.avatarUploadId, isNull);
-      expect(sent.toJson().containsKey('avatar_upload_id'), isFalse);
-      verifyZeroInteractions(uploader);
+      expect(await _ctrl(c).save(options: _options, online: true), isNull);
+      verifyNever(() => api.save(any()));
     });
 
     test('a shot that cannot be read leaves 06 as it was, without the Error banner', () async {
@@ -554,7 +684,12 @@ void main() {
       final api = _FakeUploadsApi();
       final waits = <Duration>[];
       when(
-        () => api.sign(purpose: UploadPurpose.avatar, contentType: UploadMediaType.jpeg, size: 4),
+        () => api.sign(
+          purpose: UploadPurpose.avatar,
+          contentType: UploadMediaType.jpeg,
+          size: 4,
+          checksum: any(named: 'checksum'),
+        ),
       ).thenAnswer((_) async => _ticket);
       when(() => api.send(_ticket, _jpeg)).thenAnswer((_) async {});
       when(
@@ -572,7 +707,12 @@ void main() {
       expect(polls, 3);
       expect(waits, Uploader.pollDelays.take(3));
       verifyInOrder([
-        () => api.sign(purpose: UploadPurpose.avatar, contentType: UploadMediaType.jpeg, size: 4),
+        () => api.sign(
+          purpose: UploadPurpose.avatar,
+          contentType: UploadMediaType.jpeg,
+          size: 4,
+          checksum: any(named: 'checksum'),
+        ),
         () => api.send(_ticket, _jpeg),
         () => api.complete('upl_1'),
       ]);
@@ -585,6 +725,7 @@ void main() {
           purpose: any(named: 'purpose'),
           contentType: any(named: 'contentType'),
           size: any(named: 'size'),
+          checksum: any(named: 'checksum'),
         ),
       ).thenAnswer((_) async => _ticket);
       when(() => api.send(any(), any())).thenAnswer((_) async {});
@@ -784,6 +925,43 @@ void main() {
 
     final en = lookupAppLocalizations(const Locale('en'));
 
+    testWidgets('only the four requested language pills toggle and submit their selection', (tester) async {
+      final api = _FakeProfileApi();
+      when(() => api.save(any())).thenAnswer((_) async => _next);
+      when(api.options).thenAnswer((_) async => _options);
+      await pumpScreen(tester, api);
+      final container = ProviderScope.containerOf(tester.element(find.byType(BasicProfileScreen)));
+      final controller = container.read(basicProfileControllerProvider.notifier);
+      controller
+        ..editNickname('Aarav_22')
+        ..setDateOfBirth(DateTime(1998, 3, 12))
+        ..setStateCode('KA');
+      await tester.pump();
+      expect(find.text(en.profileLanguagesLabel), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.text('English'), findsNothing);
+      expect(find.text('Marathi'), findsNothing);
+      for (final name in ['Kannada', 'Hindi', 'Telugu', 'Tamil']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      expect(controller.canSave(options: _options, online: true), isFalse);
+      await tester.ensureVisible(find.text('Kannada'));
+      await tester.tap(find.text('Kannada'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hindi'));
+      await tester.pumpAndSettle();
+      expect(container.read(basicProfileControllerProvider).languages, ['kn', 'hi']);
+      expect(find.text(en.profileLanguagesCount(2, 4)), findsOneWidget);
+      expect(controller.canSave(options: _options, online: true), isTrue);
+      await tester.tap(find.text('Hindi'));
+      await tester.pumpAndSettle();
+      expect(container.read(basicProfileControllerProvider).languages, ['kn']);
+      await controller.save(options: _options, online: true);
+      final sent = verify(() => api.save(captureAny())).captured.single as ProfileSubmission;
+      expect(sent.languageCodes, ['kn']);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a host session shows the host copy; the limits and chips come from the options', (tester) async {
       final api = _FakeProfileApi();
       when(api.options).thenAnswer((_) async => _options);
@@ -827,6 +1005,13 @@ void main() {
       final permission = FakeCameraPermission(access);
       final picker = _SpyPicker();
       final uploader = _FakeUploader();
+      when(
+        () => uploader.upload(
+          purpose: any(named: 'purpose'),
+          bytes: any(named: 'bytes'),
+          contentType: any(named: 'contentType'),
+        ),
+      ).thenAnswer((_) async => const UploadStatus(uploadId: 'uploaded-camera', state: UploadState.ready));
       await pumpScreen(
         tester,
         api,
@@ -841,7 +1026,78 @@ void main() {
       return (camera: camera, permission: permission, picker: picker, uploader: uploader);
     }
 
-    testWidgets('the avatar sheet lets user choose camera, gallery, or preset avatars', (tester) async {
+    for (final gender in ['MALE', 'FEMALE']) {
+      testWidgets('$gender carousel shows five choices and slides the next avatar into place', (tester) async {
+        final body = _optionsJson();
+        (body['avatar'] as Map<String, Object?>)['gender'] = gender;
+        final options = ProfileOptions.fromJson(body);
+        final api = _FakeProfileApi();
+        when(api.options).thenAnswer((_) async => options);
+        final uploader = _FakeUploader();
+        await pumpScreen(tester, api, overrides: [uploaderProvider.overrideWithValue(uploader)]);
+        await tester.pumpAndSettle();
+        final holder = find.byKey(const ValueKey('profile-avatar-holder'));
+        final initialPosition = tester.getRect(holder);
+        expect(initialPosition.width, greaterThan(104 * 1.05));
+        expect(initialPosition.center.dx, closeTo(390 / 2, 0.01));
+        final label = gender == 'MALE' ? en.genderMale : en.genderFemale;
+        final oppositeLabel = gender == 'MALE' ? en.genderFemale : en.genderMale;
+        Finder choices(String label) => find.bySemanticsLabel(
+          RegExp(
+            '^$label'
+            r' [0-9]+$',
+          ),
+        );
+        expect(choices(label), findsNWidgets(5));
+        expect(choices(oppositeLabel), findsNothing);
+        final right = find.bySemanticsLabel('$label 2');
+        final rightBefore = tester.getCenter(right);
+        expect(rightBefore.dx, greaterThan(initialPosition.center.dx));
+        final neighbor = tester.renderObject<RenderBox>(find.byKey(const ValueKey('profile-avatar-neighbor-10001')));
+        final paintedWidth =
+            (neighbor.localToGlobal(Offset(neighbor.size.width, 0)) - neighbor.localToGlobal(Offset.zero)).dx;
+        expect(paintedWidth, lessThan(initialPosition.width));
+        final opacity = tester.widget<Opacity>(
+          find
+              .ancestor(of: find.byKey(const ValueKey('profile-avatar-neighbor-10001')), matching: find.byType(Opacity))
+              .first,
+        );
+        expect(opacity.opacity, 0.66);
+        final carousel = find.byKey(const ValueKey('profile-avatar-presets'));
+        final gesture = await tester.startGesture(tester.getCenter(carousel));
+        await gesture.moveBy(const Offset(-45, 0));
+        await tester.pump();
+        await gesture.moveBy(const Offset(-45, 0));
+        await tester.pump();
+        expect(tester.getCenter(right).dx, lessThan(rightBefore.dx));
+        await gesture.moveBy(const Offset(-55, 0));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(tester.getRect(holder), initialPosition);
+        expect(tester.getCenter(find.bySemanticsLabel('$label 2')).dx, closeTo(390 / 2, 0.01));
+        expect(tester.getCenter(find.bySemanticsLabel('$label 1')).dx, lessThan(390 / 2));
+        expect(choices(label), findsNWidgets(5));
+        final container = ProviderScope.containerOf(tester.element(find.byType(BasicProfileScreen)));
+        expect(
+          container.read(basicProfileControllerProvider).avatar,
+          isA<AvatarPreset>().having((avatar) => avatar.presetId, 'selected preset', 'v1-${gender.toLowerCase()}-02'),
+        );
+        expect(find.byType(AvatarChoiceSheet), findsNothing);
+        verifyZeroInteractions(uploader);
+        // Wrap back to the last matching avatar with two reverse swipes.
+        await tester.drag(carousel, const Offset(100, 0));
+        await tester.pumpAndSettle();
+        await tester.drag(carousel, const Offset(100, 0));
+        await tester.pumpAndSettle();
+        expect(
+          container.read(basicProfileControllerProvider).avatar,
+          isA<AvatarPreset>().having((avatar) => avatar.presetId, 'wrapped preset', 'v1-${gender.toLowerCase()}-10'),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the pencil sheet offers personal photos while presets stay in the form', (tester) async {
       final (:camera, :permission, :picker, :uploader) = await pumpWithCamera(tester);
       expect(find.bySemanticsLabel(en.profileAddPhoto), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(en.profileAddPhoto));
@@ -850,8 +1106,11 @@ void main() {
       // Avatar choice sheet shows options
       expect(find.text(en.profilePhotoSheetTitle), findsOneWidget);
       expect(find.text(en.profileTakePhoto), findsOneWidget);
-      expect(find.text(en.profileChooseFromGallery), findsOneWidget);
-      expect(find.text(en.profileChooseAvatar), findsOneWidget);
+      expect(find.text(en.profileChoosePhoto), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(AvatarChoiceSheet), matching: find.text(en.profileChooseAvatar)),
+        findsNothing,
+      );
 
       // Choosing camera opens camera viewfinder
       await tester.tap(find.text(en.profileTakePhoto));
@@ -873,7 +1132,13 @@ void main() {
         findsOneWidget,
       );
       expect(camera.captures, 1);
-      verifyZeroInteractions(uploader);
+      verify(
+        () => uploader.upload(
+          purpose: UploadPurpose.avatar,
+          bytes: any(named: 'bytes'),
+          contentType: UploadMediaType.jpeg,
+        ),
+      ).called(1);
     });
 
     testWidgets('going back from the camera changes nothing', (tester) async {

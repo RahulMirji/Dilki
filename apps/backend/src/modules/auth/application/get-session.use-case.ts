@@ -5,6 +5,7 @@ export function sessionView(user: UserRecord) {
   return {
     status: user.status,
     role: user.role,
+    ...(user.intended_role ? { intended_role: user.intended_role } : {}),
     onboarding_step: user.onboarding_step,
     legal_acceptance_required: user.legal_acceptance_required,
     strike_pending: user.strike_pending,
@@ -17,7 +18,11 @@ export function sessionView(user: UserRecord) {
 export class GetSessionUseCase {
   execute(user: UserRecord) {
     return {
-      user: { id: user.id, nickname: user.nickname, avatar_url: user.avatar_url },
+      user: {
+        id: user.id,
+        nickname: user.nickname,
+        avatar_url: user.avatar_url,
+      },
       session: sessionView(user),
     };
   }

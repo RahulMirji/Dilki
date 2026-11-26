@@ -16,9 +16,12 @@
     "test": "pnpm build && node --test --test-concurrency=1 dist/test/*.test.js",
     "contract": "pnpm build && node dist/scripts/openapi.js",
     "retention": "node dist/scripts/retention.js",
-    "legal:seed:local": "node dist/scripts/seed-legal-samples.js"
+    "legal:seed:local": "node dist/scripts/seed-legal-samples.js",
+    "media:publish-presets": "node dist/scripts/publish-avatar-presets.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1177.0",
+    "@aws-sdk/s3-request-presigner": "3.1177.0",
     "@nestjs/common": "12.6.0",
     "@nestjs/core": "12.6.0",
     "@nestjs/platform-fastify": "12.6.0",
@@ -30,11 +33,13 @@
     "dotenv": "18.0.10",
     "fastify": "5.12.8",
     "firebase-admin": "14.5.1",
+    "google-auth-library": "11.3.4",
     "ioredis": "6.1.0",
     "jose": "6.2.18",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "sharp": "0.35.5",
     "uuid": "14.0.3"
   },
   "devDependencies": {
