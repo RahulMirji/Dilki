@@ -56,6 +56,6 @@ import { GetSessionUseCase } from './application/get-session.use-case.js';
     { provide: APP_GUARD, useClass: AccountStatusGuard },
     { provide: APP_GUARD, useClass: UserRateLimitGuard },
   ],
-  exports: [SessionRepository, TokenSigner],
+  exports: [SessionRepository, TokenSigner, OtpPolicy],
 })
 export class AuthModule {}

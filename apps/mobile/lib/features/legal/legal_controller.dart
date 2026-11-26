@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
-
+import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/legal/data/legal_api.dart';
 import 'package:dilki_mobile/features/legal/data/legal_cache.dart';
 import 'package:dilki_mobile/features/legal/data/legal_models.dart';
@@ -120,17 +121,20 @@ class LegalController extends Notifier<LegalState> {
     final id = ++_request;
     final cache = ref.read(legalCacheProvider);
     LegalContent next;
+    var loadedLanguage = language;
     try {
       final fetched = await ref.read(legalApiProvider).document(args.type, language);
       next = LegalReady(fetched.document);
+      loadedLanguage = fetched.document.locale ?? language;
       unawaited(_save(cache, language, fetched.body));
     } on NetworkFailure {
       final saved = await cache.read(args.type, language);
       next = saved == null ? const LegalFailed(offline: true) : LegalReady(saved, saved: true);
+      loadedLanguage = saved?.locale ?? language;
     } on AppFailure {
       next = const LegalFailed(offline: false);
     }
-    if (ref.mounted && id == _request) state = state.copyWith(content: next);
+    if (ref.mounted && id == _request) state = state.copyWith(content: next, language: loadedLanguage);
   }
 
   Future<void> _save(LegalCache cache, String language, Object? body) async {
@@ -142,19 +146,22 @@ class LegalController extends Notifier<LegalState> {
   }
 
   void selectLanguage(String language) {
-    if (language == state.language) return;
-    state = state.copyWith(language: language, content: const LegalLoading());
+    if (state.accepting || language == state.language) return;
+    state = state.copyWith(language: language, content: const LegalLoading(), agreed: false);
     unawaited(_load(language));
   }
 
   void retry() {
-    state = state.copyWith(content: const LegalLoading());
+    if (state.accepting) return;
+    state = state.copyWith(content: const LegalLoading(), agreed: false);
     unawaited(_load(state.language));
   }
 
   void setLarge(bool large) => state = state.copyWith(large: large);
 
-  void setAgreed(bool agreed) => state = state.copyWith(agreed: agreed);
+  void setAgreed(bool agreed) {
+    if (!state.accepting) state = state.copyWith(agreed: agreed);
+  }
 
   void clearAcceptError() => state = state.copyWith(acceptError: () => null);
 
@@ -175,6 +182,19 @@ class LegalController extends Notifier<LegalState> {
         // A newer version went live while this one was open: show it, to be read and agreed again.
         state = state.copyWith(accepting: false, agreed: false, content: const LegalLoading());
         unawaited(_load(state.language));
+      } else if (f.status == 401 || f.code == 'ACCOUNT_RESTRICTED') {
+        try {
+          final session = await ref.read(authRepositoryProvider).getSession();
+          if (ref.mounted) state = state.copyWith(accepting: false, agreed: false);
+          return session;
+        } on ApiFailure catch (refreshFailure) {
+          if (ref.mounted && refreshFailure.status == 401) {
+            await ref.read(sessionProvider.notifier).signOut();
+          }
+          if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
+        } on AppFailure {
+          if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
+        }
       } else {
         state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
       }

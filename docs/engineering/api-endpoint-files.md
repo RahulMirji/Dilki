@@ -39,6 +39,7 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 | Method and path | Primary file |
 |---|---|
 | `POST /v1/users/gender` | `modules/users/application/set-gender.use-case.ts` |
+| `GET /v1/profile/options` | `modules/users/application/get-profile-options.use-case.ts` |
 | `POST /v1/users/profile` | `modules/users/application/create-profile.use-case.ts` |
 | `GET /v1/users/me` | `modules/users/application/get-my-profile.use-case.ts` |
 | `PATCH /v1/users/me` | `modules/users/application/update-my-profile.use-case.ts` |

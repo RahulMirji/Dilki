@@ -84,13 +84,13 @@ The order starts from `backend-and-portability.md` §9: one feature at a time, c
 
 The [endpoint file index](./api-endpoint-files.md) maps each row to its primary skeleton file.
 
-Every endpoint, grouped by module in build order. There are 201 HTTP endpoints and 30 WebSocket messages. Of the HTTP endpoints, 123 are named in the documents and 78 are **Proposed** (45 of those are admin routes, which the documents only name as groups). Counted from the tables below on 24 Nov 2026.
+Every endpoint, grouped by module in build order. There are 202 HTTP endpoints and 30 WebSocket messages. Of the HTTP endpoints, 123 are named in the original documents and 79 are guide extensions (45 of those are admin routes, which the documents only name as groups). Updated on 25 Nov 2026 with the implemented profile-options extension for UI-B1 and UI-B2.
 
 | Section | Module | Launch | Retain | Grow | Total | Proposed |
 |---|---|---|---|---|---|---|
 | 2.1 | Auth | 7 | 0 | 0 | 8 | 2 |
 | 2.2 | Platform and system | 8 | 0 | 0 | 8 | 2 |
-| 2.3 | Account and profile | 9 | 0 | 7 | 16 | 1 |
+| 2.3 | Account and profile | 10 | 0 | 7 | 17 | 2 |
 | 2.4 | Devices | 2 | 0 | 0 | 2 | 0 |
 | 2.5 | Uploads | 3 | 0 | 0 | 3 | 0 |
 | 2.6 | Host onboarding | 6 | 0 | 3 | 9 | 2 |
@@ -107,10 +107,10 @@ Every endpoint, grouped by module in build order. There are 201 HTTP endpoints a
 | 2.17 | Growth | 0 | 0 | 4 | 4 | 1 |
 | 2.18 | Webhooks and service routes | 6 | 0 | 2 | 8 | 2 |
 | 2.19 | Admin API | 46 | 0 | 0 | 46 | 45 |
-| | **HTTP total** | **140** | **16** | **44** | **201** | **78** |
+| | **HTTP total** | **141** | **16** | **44** | **202** | **79** |
 | 2.20 | WebSocket messages | 26 | 4 | 0 | 30 | 5 |
 
-The Auth total includes one development-only route (`POST /auth/phone/exchange`, not planned), so its phases add up to 7 and its total is 8. The 140 Launch HTTP endpoints are 94 app routes and 46 admin routes. A smaller first release is possible, because the admin panel is built after the app API (section 1.3).
+The Auth total includes one development-only route (`POST /auth/phone/exchange`, not planned), so its phases add up to 7 and its total is 8. The 141 Launch HTTP endpoints are 95 app routes and 46 admin routes. A smaller first release is possible, because the admin panel is built after the app API (section 1.3). The Proposed column tracks extensions beyond the original documents, including extensions already implemented.
 
 Reading the tables: `{id}` is a path parameter (a UUIDv7 unless stated). JSON fields are `snake_case`. Enum values are `UPPER_SNAKE_CASE` (section 3.9). A note lists error codes only when they belong to that endpoint. The generic errors in section 3.6 apply everywhere. Money fields end in `_diamonds` or `_paise`.
 
@@ -135,9 +135,9 @@ Full specifications of the first five are in section 6.
 |---|---|---|---|---|---|
 | `GET /health/live` | R | public | Launch | none | Process is up. 200 `{ "status": "ok" }`. Checks nothing else. No App Check, and the edge secret is not required. Replaces `/healthz` (section 8) |
 | `GET /health/ready` | R | public | Launch | none | Checks PostgreSQL and Valkey with a 1 s timeout each. 200 `{ "status": "ok", "checks": { "postgres": "ok", "valkey": "ok" } }`, or 503 naming the failing check. Used by Compose health checks and the deploy script |
-| `GET /config` | R | public | Launch | 01, 36, 63, 64 | Minimum app version per platform, maintenance flag and message, feature flags, values the app shows (commission percent, rate bands, free chat messages), the server-driven language list and profile option lists (UI-B1 and UI-B2), `server_time`. Sends `ETag`, honors `If-None-Match`, `Cache-Control: max-age=60`. Reads `X-App-Version` and returns `update_required` for that build. Until `GET /banners` exists it also carries the banner list for screen 13 (UI-B4) |
-| `GET /legal/{type}` | R | public | Launch | 68, links on 01 and 06 | `{type}` is a code from the legal documents table, for example `TERMS` or `PRIVACY`. Query `locale` (`en` or `hi`). Returns `{ type, version, locale, title, body, published_at }`. `ETag`, cacheable |
-| `POST /legal/accept` | C | user+host | Launch | 68 | `{ "documents": [ { "type": "TERMS", "version": 3 } ] }`. Records time, device and a hash of the IP. Idempotent per user, type and version. 204. Afterwards `GET /auth/session` stops returning `legal_acceptance_required` |
+| `GET /config` | R | public | Launch | 01, 36, 63, 64 | Startup minimum app version, maintenance, feature flags and `server_time` are implemented. Profile lists for UI-B1/UI-B2 are served by `GET /profile/options`. Future extensions include commission/rate/free-message values, `ETag` and 60-second caching, `update_required`, and initial screen 13 banners until `GET /banners` exists (UI-B4) |
+| `GET /legal/{type}` | R | public | Launch | 68, links on 01 and 06 | Implemented resource codes: `terms`, `privacy`, `community_guidelines`. Query `lang` (`en`, `hi`, `kn`, `ta`, `te`), else weighted supported `Accept-Language` entries. Returns `{ type, version, locale, title, blocks, effective_date, published_at }`, with a string version and actual response locale. Missing translations fall back to English within the current version. Drafts and future versions stay hidden. Newest publication wins among eligible versions, including after a scheduled version becomes effective. Published translations are immutable and all blocks are checked before publication. `ETag`, 304 and `Cache-Control: public, no-cache` require revalidation before reuse |
+| `POST /legal/accept` | C | user+host | Launch | 68 | Implemented body `{ "type": "terms", "version": "3.2" }`, matching the existing Flutter reader. Records first acceptance time, device and hashed IP. Idempotent per user and document version. 200 `{ "session": ... }` routes the app onward. Stale versions return 409 `LEGAL_VERSION_MISMATCH`. Current terms consent clears `legal_acceptance_required`; privacy/community acknowledgment alone does not |
 | `GET /help/articles` | L | any status | Launch | 56, 65 | FAQ articles. Query `category`, `q`, `locale`. Items `{ id, category, title, body, updated_at }`. Cacheable. Screen 56 links to the Help Center, so a restricted account may read it |
 | `POST /help/articles/{id}/feedback` | C | user+host | Launch | 65 | **Proposed.** Body `{ "helpful": true }` for the "Was this helpful?" control. 204 |
 | `GET /content/{key}` | R | public | Launch | 59, 63 | **Proposed.** Static localized content that is not a legal document: Safety Center, company and Grievance Officer details, helplines. Same shape and caching as `GET /legal/{type}`. Covers UI-B11 |
@@ -146,9 +146,10 @@ Full specifications of the first five are in section 6.
 
 | Endpoint | Pat | Who | Phase | Screens | Shape and notes |
 |---|---|---|---|---|---|
-| `POST /users/gender` | C | user | Launch | 04 | Body `{ "gender": "MALE" }` (`MALE` or `FEMALE`). Idempotent: the same value again returns 200. A different value once set returns 409 `USER_GENDER_LOCKED`. Moves `onboarding_step` to ROLE |
+| `POST /users/gender` | C | user | Launch | 04 | Implemented body `{ "gender": "MALE" }` (`MALE` or `FEMALE`). First save requires ACTIVE, current legal acceptance and step GENDER. 200 `{ "session": ... }`: FEMALE advances to ROLE (05); MALE advances to PROFILE (06) as USER, matching PRD screen 04. Same-value retries return current progress without resetting it. A different confirmed value returns 409 `USER_GENDER_LOCKED`. Missing terms returns 403 `LEGAL_ACCEPTANCE_REQUIRED`; inconsistent onboarding state returns 409 `USER_ONBOARDING_STATE_INVALID` |
+| `GET /profile/options` | R | user+host | Launch | 06 | **UI-B1/UI-B2 extension, implemented.** Returns nickname length, DOB age range, spoken-language limits/options and state/UT choices. Weighted `Accept-Language` negotiation selects en/hi/kn/ta/te labels; codes remain stable. `Content-Language` reports the selected language. Active signed-in accounts only, no account changes. Avatar/referral rules are omitted until their services exist. This supplies form metadata; nickname validation and profile saving are separate endpoints |
 | `POST /users/profile` | C | user | Launch | 06 | Body `{ nickname, birth_date, languages, state, avatar_asset_id, referral_code }`. Avatar and referral code are optional. The server checks the nickname rules, 1 to 5 languages and age 18 or older (UTC date). Under 18 sets UNDERAGE_BLOCKED and returns 403 `USER_UNDERAGE`. A bad referral code never blocks. Returns the profile and the next `onboarding_step`. `state` is UI-B1 (**Proposed** field) |
-| `GET /users/me` | R | user+host | Launch | 13, 36, 40 | Own account and profile: `id`, `phone_masked`, `nickname`, `avatar_url`, `gender`, `birth_date`, `languages`, `state`, `role`, `status`, `onboarding_step`, `last_mode`, `host_status`, `revert_cooldown_until` (screen 36), `created_at`. The full phone number is never returned after login |
+| `GET /users/me` | R | user+host | Launch | 04, 13, 36, 40 | Implemented account read for gender re-entry: `id`, `phone_masked`, nullable `nickname` and `avatar_url`, nullable `gender`, `role`, `status`, `onboarding_step`, `created_at`. Full profile fields (`birth_date`, `languages`, `state`, `last_mode`, `host_status`, `revert_cooldown_until`) belong to later slices and are not fabricated. The full phone number is never returned |
 | `PATCH /users/me` | C | user+host | Launch | 05, 36, 40 | JSON Merge Patch: only the fields sent change. Allowed: `nickname`, `avatar_asset_id`, `languages`, `state`, `ui_language`, `intended_role` (screen 05, **Proposed** field), `last_mode` (`USER` or `HOST`, screen 40, **Proposed** field). Gender, phone and birth date are rejected as unknown fields |
 | `POST /account/delete` | C | user+host | Launch | 42 | Needs `X-Step-Up-Token` (purpose `ACCOUNT_DELETE`). Sets DELETING, revokes every session, takes a host offline and hides the profile. 200 `{ status, hard_delete_at }`. Hard delete runs after 14 days (`architecture.md` §9.13) |
 | `POST /account/restore` | C | any status | Launch | 03A | Only while DELETING. At most 3 per rolling 12 months, else 409 `ACCOUNT_RESTORE_LIMIT`. Sets ACTIVE. 200 `{ session }` |
@@ -1539,8 +1540,8 @@ An endpoint is finished when all of these are true:
 
 | Label | The UI needs | Answered in this guide |
 |---|---|---|
-| UI-B1 | A `state` on the profile and the list of states | `state` in `POST /users/profile` and `PATCH /users/me`. The list is in `GET /config` |
-| UI-B2 | A server-driven language list | `GET /config` |
+| UI-B1 | A `state` on the profile and the list of states | The list is implemented in `GET /profile/options`. Writing `state` in `POST /users/profile` and `PATCH /users/me` belongs to later profile slices |
+| UI-B2 | A server-driven language list | Implemented in `GET /profile/options` |
 | UI-B3 | A live photo upload | Upload purpose `LIVE_PHOTO` and a flag in `GET /config` |
 | UI-B4 | Banners on screen 13 | Inside `GET /config` at Launch. `GET /banners` in Grow |
 | UI-B5 | Category tabs | The `category` query parameter of `GET /hosts` |

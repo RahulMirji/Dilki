@@ -1,3 +1,4 @@
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 
@@ -24,12 +25,12 @@ enum Gender {
   }
 }
 
-/// `POST /users/gender` and `GET /users/me` (`architecture.md` §7.3; draft contract in
+/// `POST /users/gender` and `GET /users/me` (`architecture.md` §7.3; contract in
 /// `tool/mock_api/modules/onboarding.md`). Every method throws an [AppFailure].
 class GenderApi {
-  GenderApi(this._dio);
+  GenderApi(Dio dio) : _client = DilkiAuthClient(dio);
 
-  final Dio _dio;
+  final DilkiAuthClient _client;
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
@@ -41,15 +42,14 @@ class GenderApi {
 
   /// Saves [gender] for good. Answers with the next session (05 for women, 06 for men).
   Future<SessionInfo> save(Gender gender) => _call(() async {
-    final res = await _dio.post<Object?>('/users/gender', data: {'gender': gender.wire});
-    return SessionInfo.fromJson(Json.of(res.data).obj('session'));
+    final body = await _client.usersSetGender({'gender': gender.wire});
+    return SessionInfo.fromJson(Json.of(body).obj('session'));
   });
 
   /// The gender saved on the account, null while none is saved. `gender` is a required
   /// field of `GET /users/me` that is null until 04 saves it.
   Future<Gender?> savedGender() => _call(() async {
-    final res = await _dio.get<Object?>('/users/me');
-    final me = Json.of(res.data);
+    final me = Json.of(await _client.usersGetMe());
     if (!me.raw.containsKey('gender')) throw const ContractFailure('"gender" is missing');
     final wire = me.strOrNull('gender');
     return wire == null ? null : Gender.fromWire(wire);

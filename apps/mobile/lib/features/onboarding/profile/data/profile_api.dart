@@ -1,3 +1,4 @@
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 
@@ -10,9 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The 06 Basic Profile endpoints (`tool/mock_api/modules/profile.md`). Every method throws an
 /// [AppFailure].
 class ProfileApi {
-  ProfileApi(this._dio);
+  ProfileApi(Dio dio) : _dio = dio, _client = DilkiAuthClient(dio);
 
   final Dio _dio;
+  final DilkiAuthClient _client;
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
@@ -22,10 +24,9 @@ class ProfileApi {
     }
   }
 
-  /// The form's limits and lists (proposed `GET /profile/options`, Appendix B items 1 and 2).
+  /// The form's limits and localized lists (`GET /profile/options`, Appendix B items 1 and 2).
   Future<ProfileOptions> options() => _call(() async {
-    final res = await _dio.get<Object?>('/profile/options');
-    return ProfileOptions.fromJson(res.data);
+    return ProfileOptions.fromJson(await _client.profileGetOptions());
   });
 
   /// The server's nickname filter (proposed `POST /users/nickname/check`). Completes when the

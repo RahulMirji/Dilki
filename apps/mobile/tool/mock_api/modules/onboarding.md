@@ -4,6 +4,8 @@ Development-only stand-in for screens 04 Gender, 05 Role Select and 12 Permissio
 gender and read it back, save the role, report the permissions. Every save answers with the next
 session, and the app opens the screen that session belongs on (`screenForSession`).
 
+The backend now implements gender save and the initial account read. It enforces current legal consent, strict 422 input validation, same-value idempotency, 409 `USER_GENDER_LOCKED`, permanent runtime storage and atomic onboarding advancement. A new legal requirement returns 403 `LEGAL_ACCEPTANCE_REQUIRED`; Flutter reloads the session and opens terms. The real account response includes available account fields and an explicit nullable gender; full profile fields arrive with the profile feature. The mock keeps its single-user, replaceable-gender behavior below for scenario testing. Role and permissions saves remain proposals for subsequent backend slices.
+
 `POST /v1/users/gender` and `GET /v1/users/me` are in the REST map (`docs/architecture/architecture.md` §7.3).
 `POST /v1/users/role` and `POST /v1/users/permissions` are proposals: the map has no call for the 05
 choice (stored as `intended_role`, §21) and none that closes the `PERMISSIONS` step (§21 calls 12

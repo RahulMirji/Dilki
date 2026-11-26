@@ -138,6 +138,7 @@ class LegalView extends StatelessWidget {
             large: large,
             onLanguage: onLanguage,
             onTextSize: onTextSize,
+            accepting: accepting,
           ),
           for (var i = 0; i < 14; i++) ...[
             if (i > 0) const SizedBox(height: 12),
@@ -159,6 +160,7 @@ class LegalView extends StatelessWidget {
             large: large,
             onLanguage: onLanguage,
             onTextSize: onTextSize,
+            accepting: accepting,
           ),
           _DocumentBody(blocks: document.blocks, large: large),
         ],
@@ -232,6 +234,7 @@ class _DocumentHeader extends StatelessWidget {
     required this.large,
     required this.onLanguage,
     required this.onTextSize,
+    required this.accepting,
   });
 
   final String? title;
@@ -240,6 +243,7 @@ class _DocumentHeader extends StatelessWidget {
   final bool large;
   final ValueChanged<String> onLanguage;
   final ValueChanged<bool> onTextSize;
+  final bool accepting;
 
   static final double _titleBottom = 26 - AppText.h2.baselineInLine + AppText.h2.lineHeight;
   static final double _metaBaseline = 52 - _titleBottom;
@@ -271,7 +275,13 @@ class _DocumentHeader extends StatelessWidget {
           height: 48,
           child: Row(
             children: [
-              _LanguageTabs(selected: language, onSelect: onLanguage),
+              IgnorePointer(
+                ignoring: accepting,
+                child: Semantics(
+                  enabled: !accepting,
+                  child: _LanguageTabs(selected: language, onSelect: onLanguage),
+                ),
+              ),
               const Spacer(),
               _TextSizeButtons(large: large, onChanged: onTextSize),
             ],
