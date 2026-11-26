@@ -6,6 +6,8 @@
 The backend implements this single-document contract for `GET /legal/{type}` and `POST /legal/accept`. Base path `/v1`, JSON, error
 envelope `{"error":{"code","message"}}` as in `../README.md`.
 
+Production supports `en`, `hi`, `kn`, `ta` and `te`, negotiates weighted `Accept-Language` values and serves ETags with `Cache-Control: public, no-cache`. The mock below keeps its two-language shortcut for UI fixtures. Production acceptance of privacy/community documents never clears a forced terms-consent flag.
+
 ## Endpoints
 
 | # | Method and path | Auth | Request | Success response |

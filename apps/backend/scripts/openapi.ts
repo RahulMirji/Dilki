@@ -2,15 +2,21 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createApp } from '../src/bootstrap.js';
 import { backendRoot } from '../src/platform/config/environment.js';
-import { openapi } from '../src/platform/openapi/openapi.js';
+import { httpMethods, openapi } from '../src/platform/openapi/openapi.js';
 
 export function writeContract(document: ReturnType<typeof openapi>) {
   const directory = resolve(backendRoot, '../../packages/contracts');
   mkdirSync(directory, { recursive: true });
   writeFileSync(resolve(directory, 'openapi.yaml'), JSON.stringify(document, null, 2) + '\n');
+  const output = resolve(directory, 'clients/dart/lib');
+  mkdirSync(output, { recursive: true });
+  writeFileSync(resolve(output, 'dilki_auth_client.dart'), dartClient(document));
+}
+
+export function dartClient(document: ReturnType<typeof openapi>) {
   const methods: string[] = [];
   for (const [path, item] of Object.entries(document.paths)) {
-    for (const method of ['get', 'post'] as const) {
+    for (const method of httpMethods) {
       const operation = item?.[method];
       if (!operation?.operationId) continue;
       const request = Boolean(operation.requestBody);
@@ -39,11 +45,7 @@ ${hasQuery ? '      queryParameters: query,\n' : ''}      options: Options(metho
   }`);
     }
   }
-  const output = resolve(directory, 'clients/dart/lib');
-  mkdirSync(output, { recursive: true });
-  writeFileSync(
-    resolve(output, 'dilki_auth_client.dart'),
-    `// Generated from packages/contracts/openapi.yaml. Regenerate with pnpm --filter @dilki/backend contract.
+  return `// Generated from packages/contracts/openapi.yaml. Regenerate with pnpm --filter @dilki/backend contract.
 import 'package:dio/dio.dart';
 
 class DilkiAuthClient {
@@ -52,8 +54,7 @@ class DilkiAuthClient {
 
 ${methods.join('\n\n')}
 }
-`.replace(/[ \t]+\n/g, '\n'),
-  );
+`.replace(/[ \t]+\n/g, '\n');
 }
 
 if (process.argv[1]?.endsWith('/openapi.js')) {

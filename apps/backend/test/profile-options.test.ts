@@ -49,7 +49,7 @@ test('profile options preserve product limits and choice codes across all app la
   }
 });
 
-test('profile locale follows the existing first-language contract and falls back to English', () => {
+test('profile locale negotiates supported weighted languages and falls back to English', () => {
   for (const [header, expected] of [
     [undefined, 'en'],
     ['', 'en'],
@@ -59,6 +59,8 @@ test('profile locale follows the existing first-language contract and falls back
     ['ta-IN;q=0.9', 'ta'],
     ['te', 'te'],
     ['en-US', 'en'],
+    ['mr-IN, hi-IN;q=0.9, en;q=0.8', 'hi'],
+    ['hi;q=0.1, kn;q=0.9', 'kn'],
   ] as const) {
     assert.equal(profileLocale(header), expected);
   }

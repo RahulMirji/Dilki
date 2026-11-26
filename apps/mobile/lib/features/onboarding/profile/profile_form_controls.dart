@@ -24,6 +24,7 @@ class ProfileTextInput extends StatelessWidget {
     this.inputFormatters = const [],
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -35,6 +36,7 @@ class ProfileTextInput extends StatelessWidget {
   final List<TextInputFormatter> inputFormatters;
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -42,6 +44,7 @@ class ProfileTextInput extends StatelessWidget {
     child: CustomPaint(
       painter: const GlassPainter(radius: 28),
       child: TextField(
+        enabled: enabled,
         controller: controller,
         focusNode: focusNode,
         style: AppText.input.textStyle(),
@@ -52,7 +55,6 @@ class ProfileTextInput extends StatelessWidget {
         inputFormatters: inputFormatters,
         autofillHints: autofillHints,
         onChanged: onChanged,
-        onTapOutside: (_) => focusNode.unfocus(),
         scrollPadding: const EdgeInsets.all(24),
         decoration: InputDecoration(
           isDense: true,
@@ -152,7 +154,11 @@ class ProfileSubmitButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: loading,
-    label: loading ? label : null,
+    button: true,
+    enabled: onPressed != null && !loading,
+    label: label,
+    onTap: onPressed != null && !loading ? onPressed : null,
+    excludeSemantics: true,
     child: CustomPaint(
       painter: _ProfileActionPainter(enabled: onPressed != null || loading),
       child: FilledButton(

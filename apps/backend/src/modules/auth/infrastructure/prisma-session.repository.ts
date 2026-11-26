@@ -136,7 +136,7 @@ export class PrismaSessionRepository extends SessionRepository {
         const refreshToken = await this.insertToken(tx, session, token.id);
         await tx.$executeRaw`UPDATE sessions SET last_used_at=${now} WHERE id=${session.id}::uuid`;
         return {
-          user: await withCurrentLegalConsent(tx, user),
+          user,
           session,
           refreshToken,
           isNewUser: false,

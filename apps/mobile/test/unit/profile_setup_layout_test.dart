@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_view.dart';
@@ -46,7 +47,9 @@ class _Form {
     host: false,
     banner: banner,
     avatar: ProfileAvatarUi(rejected: errors),
-    onPhoto: photoAvailable ? () => photos++ : null,
+    onPhoto: photoAvailable && optionsReady ? () => photos++ : null,
+    nicknameEnabled: optionsReady,
+    actionLabel: optionsReady ? null : lookupAppLocalizations(const Locale('en')).systemRetry,
     nicknameController: nickname,
     nicknameFocus: nicknameFocus,
     nicknameKey: nicknameKey,
@@ -66,10 +69,16 @@ class _Form {
     scrollController: scroll,
     button: button,
     onBack: () => backs++,
-    onSave: () => saves++,
+    onSave: () {
+      nicknameFocus.unfocus();
+      saves++;
+    },
     onNicknameChanged: (value) => lastNickname = value,
     onDateOfBirth: () => dates++,
-    onState: () => states++,
+    onState: () {
+      nicknameFocus.unfocus();
+      states++;
+    },
     onReferralToggle: () => referrals++,
     onReferralChanged: (value) => lastReferral = value,
   );
@@ -282,5 +291,57 @@ void main() {
     await tester.tap(action);
     expect(form.saves, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final action in ['picker', 'submit']) {
+    testWidgets('a focused nickname does not move the $action before pointer-up', (tester) async {
+      final form = _Form();
+      addTearDown(form.dispose);
+      await _pump(
+        tester,
+        ListenableBuilder(
+          listenable: form.nicknameFocus,
+          builder: (context, _) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(viewInsets: EdgeInsets.only(bottom: form.nicknameFocus.hasFocus ? 280 : 0)),
+            child: form.view(),
+          ),
+        ),
+        size: const Size(360, 640),
+      );
+      await tester.showKeyboard(find.byType(TextField).first);
+      await tester.pump();
+      final target = action == 'picker' ? find.byType(ProfilePickerField).last : find.byType(ProfileSubmitButton);
+      await tester.ensureVisible(target);
+      final before = tester.getRect(target);
+      final gesture = await tester.startGesture(before.center);
+      await tester.pump();
+      expect(form.nicknameFocus.hasFocus, isTrue);
+      expect(tester.getRect(target), before);
+      await gesture.up();
+      await tester.pump();
+      expect(action == 'picker' ? form.states : form.saves, 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('saving exposes one labeled disabled button to screen readers', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final form = _Form();
+    addTearDown(form.dispose);
+    await _pump(tester, form.view(button: ButtonUi.loading));
+    await tester.ensureVisible(find.byType(ProfileSubmitButton));
+    await tester.pump();
+    try {
+      final node = tester.getSemantics(find.byType(ProfileSubmitButton));
+      expect(node.label, lookupAppLocalizations(const Locale('en')).profileCompleteSetup);
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.flagsCollection.isEnabled, Tristate.isFalse);
+      expect(node.flagsCollection.isLiveRegion, isTrue);
+      expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    } finally {
+      semantics.dispose();
+    }
   });
 }

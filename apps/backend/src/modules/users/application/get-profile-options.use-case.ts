@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { preferredLanguage } from '../../../platform/http/accept-language.js';
 import {
   profileLanguages,
   profileLocales,
@@ -7,10 +8,9 @@ import {
   type ProfileLocale,
 } from '../domain/profile-options.catalogue.js';
 
-/** Follows the existing app language contract: first language, regional prefix, then English. */
+/** Use weighted supported languages and regional prefixes, falling back to English. */
 export function profileLocale(header: string | undefined): ProfileLocale {
-  const preferred = header?.split(',')[0]?.trim().split(/[-_;]/)[0]?.toLowerCase();
-  return profileLocales.includes(preferred as ProfileLocale) ? (preferred as ProfileLocale) : 'en';
+  return preferredLanguage(header, profileLocales, 'en');
 }
 
 @Injectable()

@@ -4,14 +4,18 @@ import 'dart:typed_data';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/legal/data/legal_api.dart';
 import 'package:dilki_mobile/features/legal/data/legal_models.dart';
 import 'package:dilki_mobile/features/legal/legal_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 Map<String, Object?> _document({String version = '3.2', String? locale = 'en'}) => {
   'type': 'terms',
@@ -39,14 +43,33 @@ const _session = {
   'deletion': null,
 };
 
+class _Auth extends Mock implements AuthRepository {}
+
+class _Store extends Mock implements SecureStore {}
+
 class _Adapter implements HttpClientAdapter {
   final sent = <RequestOptions>[];
   Map<String, Object?> document = _document();
   bool mismatch = false;
+  bool cacheOldDocument = false;
+  int? acceptanceStatus;
+  Completer<void>? acceptanceGate;
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? stream, Future<void>? cancel) async {
     sent.add(options);
     final accepting = options.method == 'POST';
+    if (accepting) await acceptanceGate?.future;
+    if (accepting && acceptanceStatus != null) {
+      return _json(acceptanceStatus!, {
+        'error': {
+          'code': acceptanceStatus == 403 ? 'ACCOUNT_RESTRICTED' : 'AUTH_UNAUTHENTICATED',
+          'message': 'Session changed',
+        },
+      });
+    }
+    if (!accepting && cacheOldDocument && options.headers['Cache-Control'] != 'no-cache') {
+      return _json(200, _document());
+    }
     if (accepting && mismatch) {
       document = _document(version: '3.3');
       return _json(409, {
@@ -89,6 +112,7 @@ void main() {
     expect(adapter.sent.single.path, '/legal/terms');
     expect(adapter.sent.single.queryParameters, {'lang': 'hi'});
     expect(adapter.sent.single.extra['auth'], isFalse);
+    expect(adapter.sent.single.headers['Cache-Control'], 'no-cache');
     expect(fetched.document.locale, 'en');
     await api.document('terms/../privacy?x=y', 'en');
     expect(adapter.sent.last.path, '/legal/terms%2F..%2Fprivacy%3Fx%3Dy');
@@ -118,9 +142,14 @@ void main() {
     );
   });
 
-  ProviderContainer container() {
+  ProviderContainer container({AuthRepository? auth, SecureStore? store}) {
     final result = ProviderContainer(
-      overrides: [legalApiProvider.overrideWithValue(api), savedLocaleCodeProvider.overrideWithValue('hi')],
+      overrides: [
+        legalApiProvider.overrideWithValue(api),
+        savedLocaleCodeProvider.overrideWithValue('hi'),
+        if (auth != null) authRepositoryProvider.overrideWithValue(auth),
+        if (store != null) secureStoreProvider.overrideWithValue(store),
+      ],
     );
     addTearDown(result.dispose);
     return result;
@@ -156,10 +185,12 @@ void main() {
     await _loaded(c, args);
     final controller = c.read(legalControllerProvider(args).notifier)..setAgreed(true);
     adapter.mismatch = true;
+    adapter.cacheOldDocument = true;
     expect(await controller.accept(), isNull);
     final state = await _loaded(c, args);
     expect(state.agreed, isFalse);
     expect((state.content as LegalReady).document.version, '3.3');
+    expect(adapter.sent.last.headers['Cache-Control'], 'no-cache');
     expect(controller.canAccept, isFalse);
   });
 
@@ -176,5 +207,78 @@ void main() {
     controller.retry();
     expect(c.read(legalControllerProvider(args)).agreed, isFalse);
     await _loaded(c, args);
+  });
+
+  test('language, retry and checkbox actions cannot change an in-flight acceptance', () async {
+    final c = container();
+    final keepAlive = c.listen(legalControllerProvider(args), (_, _) {});
+    addTearDown(keepAlive.close);
+    await _loaded(c, args);
+    final controller = c.read(legalControllerProvider(args).notifier)..setAgreed(true);
+    adapter.acceptanceGate = Completer<void>();
+    final result = controller.accept();
+    await Future<void>.delayed(Duration.zero);
+    expect(c.read(legalControllerProvider(args)).accepting, isTrue);
+    final before = adapter.sent.length;
+    controller.selectLanguage('hi');
+    controller.retry();
+    controller.setAgreed(false);
+    expect(c.read(legalControllerProvider(args)).language, 'en');
+    expect(c.read(legalControllerProvider(args)).agreed, isTrue);
+    expect(adapter.sent.length, before);
+    expect(await controller.accept(), isNull);
+    adapter.acceptanceGate!.complete();
+    expect(screenForSession((await result)!), '04');
+    expect(adapter.sent.where((request) => request.method == 'POST'), hasLength(1));
+  });
+
+  for (final status in [401, 403]) {
+    test('acceptance $status reloads current account state for the existing router', () async {
+      final auth = _Auth();
+      const suspended = SessionInfo(
+        status: AccountStatus.suspended,
+        role: UserRole.user,
+        onboardingStep: OnboardingStep.gender,
+        legalAcceptanceRequired: true,
+        strikePending: false,
+      );
+      when(auth.getSession).thenAnswer((_) async => suspended);
+      final c = container(auth: auth);
+      final keepAlive = c.listen(legalControllerProvider(args), (_, _) {});
+      addTearDown(keepAlive.close);
+      await _loaded(c, args);
+      final controller = c.read(legalControllerProvider(args).notifier)..setAgreed(true);
+      adapter.acceptanceStatus = status;
+      expect(await controller.accept(), same(suspended));
+      expect(c.read(legalControllerProvider(args)).accepting, isFalse);
+      expect(c.read(legalControllerProvider(args)).agreed, isFalse);
+      verify(auth.getSession).called(1);
+    });
+  }
+
+  test('acceptance followed by a rejected session signs out locally', () async {
+    final auth = _Auth(), store = _Store();
+    when(auth.getSession).thenThrow(const ApiFailure(status: 401, code: 'AUTH_UNAUTHENTICATED'));
+    when(store.clearTokens).thenAnswer((_) async {});
+    final c = container(auth: auth, store: store);
+    c
+        .read(sessionProvider.notifier)
+        .set(
+          const SessionInfo(
+            status: AccountStatus.active,
+            role: UserRole.user,
+            onboardingStep: OnboardingStep.gender,
+            legalAcceptanceRequired: true,
+            strikePending: false,
+          ),
+        );
+    final keepAlive = c.listen(legalControllerProvider(args), (_, _) {});
+    addTearDown(keepAlive.close);
+    await _loaded(c, args);
+    final controller = c.read(legalControllerProvider(args).notifier)..setAgreed(true);
+    adapter.acceptanceStatus = 401;
+    expect(await controller.accept(), isNull);
+    expect(c.read(sessionProvider), isNull);
+    verify(store.clearTokens).called(1);
   });
 }

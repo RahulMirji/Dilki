@@ -28,7 +28,11 @@ class LegalApi {
   /// `GET /legal/{type}?lang=`: the document in [language] (the language tab of 68, which can
   /// differ from the app language the client sends as `Accept-Language`). Public, no token.
   Future<LegalFetch> document(String type, String language) => _call(() async {
-    final body = await _client.legalGetDocument(type, query: {'lang': language});
+    final body = await _client.legalGetDocument(
+      type,
+      query: {'lang': language},
+      headers: {'Cache-Control': 'no-cache'},
+    );
     return (document: LegalDocument.fromJson(body), body: body);
   });
 

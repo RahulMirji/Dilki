@@ -1,6 +1,8 @@
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
+export const httpMethods = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options'] as const;
+
 export function openapi(app: NestFastifyApplication) {
   const document = SwaggerModule.createDocument(
     app,
@@ -26,7 +28,7 @@ export function openapi(app: NestFastifyApplication) {
     },
   };
   for (const [path, item] of Object.entries(document.paths)) {
-    for (const method of ['get', 'post'] as const) {
+    for (const method of httpMethods) {
       const operation = item?.[method];
       if (!operation) continue;
       operation.security ??= [];

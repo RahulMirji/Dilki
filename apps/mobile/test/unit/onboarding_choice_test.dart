@@ -531,6 +531,26 @@ void main() {
       verify(() => api.save(Gender.female)).called(1);
       expect(find.byType(RoleScreen), findsOneWidget, reason: 'the session says ROLE');
     });
+    testWidgets('04: a cross-device confirmation shows the stored gender and the existing lock notice', (t) async {
+      final gender = _FakeGenderApi();
+      when(() => gender.save(Gender.male)).thenThrow(const ApiFailure(status: 409, code: 'USER_GENDER_LOCKED'));
+      when(gender.savedGender).thenAnswer((_) async => Gender.female);
+      final c = _container(session: _session(OnboardingStep.gender), gender: gender);
+      await _pumpApp(t, c, '04');
+      await t.tap(find.text(en.genderMale));
+      await t.pump();
+      await t.tap(find.text(en.genderContinue));
+      await t.pumpAndSettle();
+      await t.tap(find.text(en.genderConfirm));
+      await t.pumpAndSettle();
+      expect(find.text(en.genderLocked), findsOneWidget);
+      expect(c.read(genderControllerProvider).selected, Gender.female);
+      expect(c.read(genderControllerProvider).locked, isTrue);
+      await t.tap(find.text(en.genderMale));
+      expect(c.read(genderControllerProvider).selected, Gender.female);
+      verify(() => gender.save(Gender.male)).called(1);
+    });
+
     testWidgets('05: Back opens 04 locked on the saved gender; its Continue goes on by the session', (t) async {
       final gender = _FakeGenderApi();
       when(gender.savedGender).thenAnswer((_) async => Gender.female);

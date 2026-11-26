@@ -66,6 +66,8 @@ class BasicProfileView extends StatelessWidget {
     required this.onReferralChanged,
     this.onPhoto,
     this.banner,
+    this.actionLabel,
+    this.nicknameEnabled = true,
     this.nicknameCount = 0,
     this.nicknameMax,
     this.nicknameFormatters = const [],
@@ -89,6 +91,8 @@ class BasicProfileView extends StatelessWidget {
   /// The host variant (Host-* frames): "callers" in the subtitle, Continue instead of Complete Setup.
   final bool host;
   final ProfileBanner? banner;
+  final String? actionLabel;
+  final bool nicknameEnabled;
   final ProfileAvatarUi avatar;
 
   /// Takes a photo (opens the camera); null disables the edit control (no photo limits from the
@@ -150,7 +154,7 @@ class BasicProfileView extends StatelessWidget {
         center: StepProgress(step: 5, total: 7, semanticLabel: l.stepOf(5, 7)),
       ),
       action: ProfileSubmitButton(
-        label: host ? l.profileContinue : l.profileCompleteSetup,
+        label: actionLabel ?? (host ? l.profileContinue : l.profileCompleteSetup),
         onPressed: button == ButtonUi.disabled ? null : onSave,
         loading: button == ButtonUi.loading,
       ),
@@ -194,6 +198,7 @@ class BasicProfileView extends StatelessWidget {
         KeyedSubtree(
           key: nicknameKey,
           child: ProfileTextInput(
+            enabled: nicknameEnabled,
             controller: nicknameController,
             focusNode: nicknameFocus,
             hint: l.profileNicknameHint,

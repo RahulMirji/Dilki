@@ -17,6 +17,7 @@ import 'package:dilki_mobile/features/onboarding/profile/basic_profile_screen.da
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/onboarding/profile/profile_form_controls.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
@@ -931,14 +932,54 @@ void main() {
       expect(find.text(en.genericError), findsOneWidget);
       expect(find.text(en.profileSubtitle), findsOneWidget);
       expect(find.text(en.profileReferralToggle), findsNothing);
-      when(api.options).thenAnswer((_) async => _options);
-      await tester.ensureVisible(find.text(en.profileCompleteSetup));
-      await tester.tap(find.text(en.profileCompleteSetup));
+      final retry = Completer<ProfileOptions>();
+      when(api.options).thenAnswer((_) => retry.future);
+      await tester.ensureVisible(find.text(en.systemRetry));
+      await tester.tap(find.text(en.systemRetry));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(en.genericError), findsOneWidget);
+      expect(tester.widget<ProfileSubmitButton>(find.byType(ProfileSubmitButton)).loading, isTrue);
+      expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+      retry.complete(_options);
       await tester.pump();
       await tester.pump();
       expect(find.text(en.genericError), findsNothing);
       expect(find.text(en.profileReferralToggle), findsOneWidget);
       verify(api.options).called(2);
+    });
+
+    testWidgets('nickname stays disabled until its real server limit has loaded', (tester) async {
+      final api = _FakeProfileApi();
+      final options = Completer<ProfileOptions>();
+      when(api.options).thenAnswer((_) => options.future);
+      await pumpScreen(tester, api);
+      expect(tester.widget<TextField>(find.byType(TextField).first).enabled, isFalse);
+      options.complete(_options);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<TextField>(find.byType(TextField).first).enabled, isTrue);
+      await tester.enterText(find.byType(TextField).first, 'a' * 24);
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text.length, 20);
+    });
+
+    testWidgets('an options retry that fails remains retryable and keeps the error visible', (tester) async {
+      final api = _FakeProfileApi();
+      when(api.options).thenThrow(const NetworkFailure());
+      await pumpScreen(tester, api);
+      final retry = Completer<ProfileOptions>();
+      when(api.options).thenAnswer((_) => retry.future);
+      await tester.ensureVisible(find.text(en.systemRetry));
+      await tester.tap(find.text(en.systemRetry));
+      await tester.pump();
+      expect(tester.widget<ProfileSubmitButton>(find.byType(ProfileSubmitButton)).loading, isTrue);
+      retry.completeError(const NetworkFailure());
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(en.genericError), findsOneWidget);
+      expect(find.text(en.systemRetry), findsOneWidget);
+      expect(tester.widget<ProfileSubmitButton>(find.byType(ProfileSubmitButton)).loading, isFalse);
+      expect(tester.widget<TextField>(find.byType(TextField).first).enabled, isFalse);
     });
   });
 }

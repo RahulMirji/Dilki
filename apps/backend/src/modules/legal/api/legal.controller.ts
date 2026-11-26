@@ -58,7 +58,7 @@ export class LegalController {
     const etag = `"${createHash('sha256').update(JSON.stringify(document)).digest('hex')}"`;
     reply
       .header('ETag', etag)
-      .header('Cache-Control', 'public, max-age=60, must-revalidate')
+      .header('Cache-Control', 'public, no-cache')
       .header('Vary', 'Accept-Language, Origin');
     const matched = request.headers['if-none-match']
       ?.split(',')

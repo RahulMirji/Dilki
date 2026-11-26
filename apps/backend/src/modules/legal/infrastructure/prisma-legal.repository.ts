@@ -105,8 +105,13 @@ export class PrismaLegalRepository extends LegalRepository {
       const inserted =
         await tx.$executeRaw`INSERT INTO legal_acceptances(user_id,document_id,device_id,ip_hash)
         VALUES (${userId}::uuid,${document.id}::uuid,${ctx.deviceId}::uuid,${this.policy.hashIp(ctx.ip)}) ON CONFLICT DO NOTHING`;
-      const next = await withCurrentLegalConsent(tx, { ...user, legal_acceptance_required: false });
-      await tx.$executeRaw`UPDATE users SET legal_acceptance_required=${next.legal_acceptance_required} WHERE id=${userId}::uuid`;
+      // Only an explicit acceptance of current terms clears a forced terms-consent flag.
+      const next = await withCurrentLegalConsent(
+        tx,
+        type === 'terms' ? { ...user, legal_acceptance_required: false } : user,
+      );
+      if (type === 'terms')
+        await tx.$executeRaw`UPDATE users SET legal_acceptance_required=${next.legal_acceptance_required} WHERE id=${userId}::uuid`;
       if (inserted)
         await tx.$executeRaw`INSERT INTO auth_events(id,type,user_id,device_id,ip_hash,result)
         VALUES (${uuid()}::uuid,'LEGAL_ACCEPTED',${userId}::uuid,${ctx.deviceId}::uuid,${this.policy.hashIp(ctx.ip)},'SUCCESS')`;

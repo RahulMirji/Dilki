@@ -49,6 +49,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   final _keyboard = KeyboardOpenedNotifier();
   _Picker? _openPicker;
   bool _photoBusy = false;
+  bool _retryingOptions = false;
   Uint8List? _previewBytes;
   ImageProvider? _preview;
 
@@ -189,9 +190,18 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
   Future<void> _save() async {
     _unfocus();
     final options = _options;
-    if (options == null) {
+    if (options == null || ref.read(profileOptionsProvider).hasError) {
       // The options failed to load (Error banner): the button tries again.
+      if (_retryingOptions) return;
+      setState(() => _retryingOptions = true);
       ref.invalidate(profileOptionsProvider);
+      try {
+        await ref.read(profileOptionsProvider.future);
+      } on Object {
+        // The provider owns the visible error; keep it available for another retry.
+      } finally {
+        if (mounted) setState(() => _retryingOptions = false);
+      }
       return;
     }
     final session = await _ctrl.save(options: options, online: ref.read(onlineProvider).value ?? true);
@@ -235,10 +245,10 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
     final optionsFailed = optionsValue.hasError && !optionsValue.isLoading;
     final ProfileBanner? banner = !online
         ? ProfileBanner.offline
-        : optionsFailed || s.failed
+        : optionsFailed || _retryingOptions || s.failed
         ? ProfileBanner.error
         : null;
-    final ButtonUi button = s.saving
+    final ButtonUi button = s.saving || _retryingOptions
         ? ButtonUi.loading
         : _ctrl.canSave(options: options, online: online) || (optionsFailed && online)
         ? ButtonUi.enabled
@@ -262,6 +272,8 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
           body: BasicProfileView(
             host: host,
             banner: banner,
+            actionLabel: optionsFailed || _retryingOptions ? l.systemRetry : null,
+            nicknameEnabled: options != null,
             avatar: ProfileAvatarUi(
               photo: _previewOf(avatar),
               initial: nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
 import { config } from 'dotenv';
 import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
@@ -209,6 +210,15 @@ test('legal documents are public, localized, validated and safe for signed-out l
     ).json().locale,
     'hi',
   );
+  assert.equal(
+    (
+      await app.inject({
+        url: '/v1/legal/terms',
+        headers: { 'accept-language': 'mr-IN, hi-IN;q=0.9, en;q=0.8' },
+      })
+    ).json().locale,
+    'hi',
+  );
   const fallback = await app.inject('/v1/legal/terms?lang=kn');
   assert.equal(fallback.json().locale, 'en');
   assert.equal(fallback.json().version, hindi.json().version);
@@ -223,7 +233,7 @@ test('legal documents are public, localized, validated and safe for signed-out l
 test('document ETags honor strong, weak, wildcard and multi-value conditional reads', async () => {
   const response = await app.inject('/v1/legal/terms?lang=en');
   const etag = String(response.headers.etag);
-  assert.equal(response.headers['cache-control'], 'public, max-age=60, must-revalidate');
+  assert.equal(response.headers['cache-control'], 'public, no-cache');
   assert.equal(response.headers.vary, 'Accept-Language, Origin');
   for (const candidate of [etag, 'W/' + etag, '*', '"other", ' + etag]) {
     const cached = await app.inject({
@@ -453,6 +463,10 @@ test('legal responses match OpenAPI and the generated contract includes path and
     ajv = new Ajv2020({ strict: false, allErrors: true });
   (addFormats as unknown as (a: Ajv2020) => void)(ajv);
   ajv.addSchema(document, 'legal');
+  const request = ajv.getSchema('legal#/components/schemas/AcceptLegalDocumentsRequest')!;
+  assert(request({ type: 'terms', version: '3.2' }));
+  for (const version of ['', '-1', 'bad/version', 'x'.repeat(65)])
+    assert.equal(request({ type: 'terms', version }), false, version);
   const user = await login(),
     currentDocument = await current();
   for (const [name, body] of [
@@ -514,4 +528,312 @@ test('malformed stored blocks cannot silently omit legal content', () => {
     [{ type: 'paragraph', text: 'Text', hidden: 'Other content' }],
   ])
     assert.equal(validLegalBlocks(invalid), false);
+});
+
+test('non-terms acceptance preserves a forced terms gate even when the current version was accepted', async () => {
+  const user = await login(),
+    document = await current();
+  await post('/legal/accept', { type: 'terms', version: document.version }, user.auth);
+  const session = (await app.inject({ url: '/v1/auth/session', headers: user.auth })).json();
+  await owner.query('UPDATE users SET legal_acceptance_required=true WHERE id=$1', [
+    session.user.id,
+  ]);
+  for (const type of ['privacy', 'community_guidelines']) {
+    const response = await post('/legal/accept', { type, version: '1.0' }, user.auth);
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().session.legal_acceptance_required, true);
+    assert.equal(
+      (
+        await owner.query('SELECT legal_acceptance_required FROM users WHERE id=$1', [
+          session.user.id,
+        ])
+      ).rows[0].legal_acceptance_required,
+      true,
+    );
+  }
+  assert.equal(
+    (await post('/legal/accept', { type: 'terms', version: document.version }, user.auth)).json()
+      .session.legal_acceptance_required,
+    false,
+  );
+});
+
+async function draftDocument(client = owner) {
+  const id = randomUUID();
+  await client.query(
+    "INSERT INTO legal_documents(id,type,version,effective_date) VALUES($1,'privacy',$2,'2026-01-01')",
+    [id, id],
+  );
+  await client.query(
+    'INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,\'en\',\'Fixture\',\'[{"type":"paragraph","text":"Fixture"}]\')',
+    [id],
+  );
+  return id;
+}
+
+test('published translations reject inserts, moves, updates and deletes, while drafts remain editable', async () => {
+  const published = await draftDocument(),
+    draft = await draftDocument();
+  await owner.query('UPDATE legal_documents SET published_at=now() WHERE id=$1', [published]);
+  await assert.rejects(
+    owner.query(
+      'INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,\'hi\',\'Late text\',\'[{"type":"paragraph","text":"Late"}]\')',
+      [published],
+    ),
+    /immutable/,
+  );
+  await owner.query(
+    'INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,\'ta\',\'Draft\',\'[{"type":"paragraph","text":"Draft"}]\')',
+    [draft],
+  );
+  await assert.rejects(
+    owner.query(
+      "UPDATE legal_document_translations SET document_id=$1 WHERE document_id=$2 AND locale='ta'",
+      [published, draft],
+    ),
+    /immutable/,
+  );
+  await assert.rejects(
+    owner.query("UPDATE legal_document_translations SET title='Changed' WHERE document_id=$1", [
+      published,
+    ]),
+    /immutable/,
+  );
+  await assert.rejects(
+    owner.query('DELETE FROM legal_document_translations WHERE document_id=$1', [published]),
+    /immutable/,
+  );
+  await owner.query(
+    "UPDATE legal_document_translations SET title='Edited draft' WHERE document_id=$1",
+    [draft],
+  );
+  await owner.query(
+    "DELETE FROM legal_document_translations WHERE document_id=$1 AND locale='ta'",
+    [draft],
+  );
+});
+
+test('publication validates every translated block and leaves invalid drafts unpublished', async () => {
+  const invalid = [
+    [{ type: 'unknown', text: 'Hidden' }],
+    [{ type: 'paragraph', text: ' \n\t' }],
+    [{ type: 'paragraph', text: '\u00a0\ufeff' }],
+    [{ type: 'paragraph', text: 3 }],
+    [{ type: 'list', items: [] }],
+    [{ type: 'list', items: [null] }],
+    [{ type: 'list', items: ['\n'] }],
+    [{ type: 'paragraph', text: 'Text', hidden: 'Cannot omit this' }],
+    [null],
+  ];
+  const values: unknown[] = [
+    null,
+    [],
+    {},
+    ...invalid,
+    [{ type: 'paragraph', text: 'Valid' }],
+    [
+      { type: 'heading', text: 'Title' },
+      { type: 'list', items: ['Item'] },
+    ],
+  ];
+  for (const body of values) {
+    const result = await owner.query('SELECT legal_blocks_valid($1::jsonb) AS valid', [
+      JSON.stringify(body),
+    ]);
+    assert.equal(result.rows[0].valid, validLegalBlocks(body), JSON.stringify(body));
+  }
+  for (const body of invalid) {
+    const id = await draftDocument();
+    await owner.query(
+      "INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,'hi','Invalid draft',$2)",
+      [id, JSON.stringify(body)],
+    );
+    await assert.rejects(
+      owner.query('UPDATE legal_documents SET published_at=now() WHERE id=$1', [id]),
+      /valid legal content blocks/,
+    );
+    assert.equal(
+      (await owner.query('SELECT published_at FROM legal_documents WHERE id=$1', [id])).rows[0]
+        .published_at,
+      null,
+    );
+  }
+});
+
+async function waitForPublicationLock(client: PoolClient) {
+  const pid = (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+  return async () => {
+    const deadline = Date.now() + 5000;
+    while (true) {
+      const result = await owner.query('SELECT wait_event FROM pg_stat_activity WHERE pid=$1', [
+        pid,
+      ]);
+      if (result.rows[0]?.wait_event === 'advisory') return;
+      assert(Date.now() < deadline, 'Legal operation did not wait for publication lock');
+      await delay(10);
+    }
+  };
+}
+
+for (const mutation of ['delete', 'invalid update'] as const) {
+  test(`publication commits before a concurrent translation ${mutation}`, async () => {
+    const id = await draftDocument(),
+      publisher = await owner.connect(),
+      editor = await owner.connect();
+    let pending: Promise<{ error: Error | null }> | undefined;
+    try {
+      const waiting = await waitForPublicationLock(editor);
+      await publisher.query('BEGIN');
+      await publisher.query('UPDATE legal_documents SET published_at=now() WHERE id=$1', [id]);
+      pending = editor
+        .query(
+          mutation === 'delete'
+            ? 'DELETE FROM legal_document_translations WHERE document_id=$1'
+            : 'UPDATE legal_document_translations SET body=\'[{"type":"unknown"}]\' WHERE document_id=$1',
+          [id],
+        )
+        .then(
+          () => ({ error: null }),
+          (error: Error) => ({ error }),
+        );
+      await waiting();
+      await publisher.query('COMMIT');
+      assert.match((await pending).error?.message ?? '', /immutable/);
+      assert.equal(
+        (
+          await owner.query(
+            "SELECT count(*)::int AS count FROM legal_document_translations WHERE document_id=$1 AND locale='en'",
+            [id],
+          )
+        ).rows[0].count,
+        1,
+      );
+    } finally {
+      await publisher.query('ROLLBACK');
+      await pending;
+      publisher.release();
+      editor.release();
+    }
+  });
+  test(`translation ${mutation} commits before concurrent publication`, async () => {
+    const id = await draftDocument(),
+      publisher = await owner.connect(),
+      editor = await owner.connect();
+    let pending: Promise<{ error: Error | null }> | undefined;
+    try {
+      const waiting = await waitForPublicationLock(publisher);
+      await editor.query('BEGIN');
+      await editor.query(
+        mutation === 'delete'
+          ? 'DELETE FROM legal_document_translations WHERE document_id=$1'
+          : 'UPDATE legal_document_translations SET body=\'[{"type":"unknown"}]\' WHERE document_id=$1',
+        [id],
+      );
+      pending = publisher
+        .query('UPDATE legal_documents SET published_at=now() WHERE id=$1', [id])
+        .then(
+          () => ({ error: null }),
+          (error: Error) => ({ error }),
+        );
+      await waiting();
+      await editor.query('COMMIT');
+      assert.match(
+        (await pending).error?.message ?? '',
+        mutation === 'delete' ? /English translation/ : /valid legal content blocks/,
+      );
+      assert.equal(
+        (await owner.query('SELECT published_at FROM legal_documents WHERE id=$1', [id])).rows[0]
+          .published_at,
+        null,
+      );
+    } finally {
+      await editor.query('ROLLBACK');
+      await pending;
+      publisher.release();
+      editor.release();
+    }
+  });
+}
+
+test('newest eligible publication stays authoritative over an earlier scheduled effective version', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  await publish('terms', 'scheduled-eligible', { effective: today });
+  await publish('terms', 'emergency-hotfix', { effective: '2026-01-01' });
+  const user = await login();
+  assert.equal((await current()).version, 'emergency-hotfix');
+  assert.equal(
+    (await post('/legal/accept', { type: 'terms', version: 'scheduled-eligible' }, user.auth))
+      .statusCode,
+    409,
+  );
+  assert.equal(
+    (await post('/legal/accept', { type: 'terms', version: 'emergency-hotfix' }, user.auth)).json()
+      .session.legal_acceptance_required,
+    false,
+  );
+  assert.equal(
+    (await app.inject({ url: '/v1/auth/session', headers: user.auth })).json().session
+      .legal_acceptance_required,
+    false,
+  );
+});
+
+test('migration 007 upgrades existing publications and acceptance evidence without changing data', async () => {
+  const name = `dilki_legal_upgrade_${process.pid}`;
+  await admin.query(`CREATE DATABASE ${name} OWNER dilki_owner`);
+  const url = new URL(process.env.MIGRATE_DATABASE_URL!);
+  url.pathname = '/' + name;
+  const upgraded = new Pool({ connectionString: url.toString() });
+  try {
+    await upgraded.query(
+      'ALTER DEFAULT PRIVILEGES FOR ROLE dilki_owner IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO dilki_app',
+    );
+    const directory = resolve(backendRoot, 'prisma/migrations');
+    for (const folder of readdirSync(directory)
+      .filter((name) => /^\d+_/.test(name) && name < '202611260007_legal_integrity')
+      .sort())
+      await upgraded.query(readFileSync(resolve(directory, folder, 'migration.sql'), 'utf8'));
+    const id = randomUUID(),
+      document = randomUUID(),
+      device = randomUUID();
+    await upgraded.query(
+      "INSERT INTO users(id,phone_e164,phone_hash) VALUES($1,'+916199999990',$2)",
+      [id, 'a'.repeat(64)],
+    );
+    await upgraded.query(
+      "INSERT INTO legal_documents(id,type,version,effective_date) VALUES($1,'terms','existing','2026-01-01')",
+      [document],
+    );
+    await upgraded.query(
+      'INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,\'en\',\'Existing text\',\'[{"type":"paragraph","text":"Preserved text"}]\')',
+      [document],
+    );
+    await upgraded.query('UPDATE legal_documents SET published_at=now() WHERE id=$1', [document]);
+    await upgraded.query(
+      'INSERT INTO legal_acceptances(user_id,document_id,device_id,ip_hash) VALUES($1,$2,$3,$4)',
+      [id, document, device, 'b'.repeat(64)],
+    );
+    const snapshot = async () =>
+      Promise.all(
+        ['users', 'legal_documents', 'legal_document_translations', 'legal_acceptances'].map(
+          async (table) =>
+            (await upgraded.query(`SELECT row_to_json(t) AS value FROM ${table} t`)).rows,
+        ),
+      );
+    const before = await snapshot();
+    await upgraded.query(
+      readFileSync(resolve(directory, '202611260007_legal_integrity/migration.sql'), 'utf8'),
+    );
+    assert.deepEqual(await snapshot(), before);
+    await assert.rejects(
+      upgraded.query(
+        'INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,\'hi\',\'Late\',\'[{"type":"paragraph","text":"Late"}]\')',
+        [document],
+      ),
+      /immutable/,
+    );
+  } finally {
+    await upgraded.end();
+    await admin.query(`DROP DATABASE ${name}`);
+  }
 });
