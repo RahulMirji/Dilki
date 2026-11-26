@@ -6,11 +6,15 @@
 #   3. flutter analyze
 #   4. the content gate (no visible text or data in lib/ outside the ARB files)
 #   5. the tests. The parity tests skip themselves when there are no reference images, so this does not need the
-#      design set or Chrome (apps/mobile/test/parity/README.md). MOBILE_TEST_RETRIES=N reruns a failed run up to N
-#      times, announced as a warning (see the comment at that step). The default is 0.
+#      design set or Chrome (apps/mobile/test/parity/README.md). The default is the full suite, so `make mobile-check`
+#      is unchanged locally. On pull requests the workflow sets MOBILE_TEST_SCOPE=scoped, and then only the tests for
+#      the features with a real backend API and the features the change touches run (tools/mobile-test-scope.sh).
+#      MOBILE_TEST_RETRIES=N reruns a failed run up to N times, announced as a warning (see the comment at that
+#      step). The default is 0.
 #
 # Written for bash 3.2.
 set -euo pipefail
+tools_dir="$(cd "$(dirname "$0")" && pwd)"
 cd "$(dirname "$0")/../apps/mobile"
 
 step() { printf '\n==> %s\n' "$*"; }
@@ -36,6 +40,17 @@ step "content gate"
 dart run tool/content_gate.dart
 
 step "tests"
+# tools/mobile-test-scope.sh answers ALL (the full suite) unless MOBILE_TEST_SCOPE=scoped, and whenever it is unsure.
+# Otherwise it lists the test files to run, relative to apps/mobile, and its summary goes to standard error.
+selection="$("$tools_dir/mobile-test-scope.sh")" || selection=ALL
+tests=()
+if [ "$selection" != "ALL" ]; then
+  while IFS= read -r file; do
+    if [ -n "$file" ]; then tests+=("$file"); fi
+  done <<EOF
+$selection
+EOF
+fi
 # Known flake: test/unit/chat_socket_test.dart, "a socket closed before auth.ok refreshes the token and backs off",
 # counts reconnect attempts in a fixed 900 ms window against a random backoff, and fails about 1 run in 10 on
 # unchanged code. The workflow sets MOBILE_TEST_RETRIES so one flake does not fail an unrelated pull request. Locally
@@ -44,7 +59,7 @@ step "tests"
 retries="${MOBILE_TEST_RETRIES:-0}"
 attempt=0
 while :; do
-  if flutter test --no-pub; then
+  if flutter test --no-pub ${tests[@]+"${tests[@]}"}; then
     if [ "$attempt" -gt 0 ]; then
       msg="the tests passed only on rerun $attempt of $retries: at least one test is flaky (see tools/check-mobile.sh)"
       echo "WARNING  $msg"

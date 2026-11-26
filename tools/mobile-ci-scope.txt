@@ -1,0 +1,13 @@
+# Feature areas (paths under apps/mobile/lib/features/) that have a real backend API.
+# A pull request runs the tests that only use these areas, plus every test that uses an area it changes.
+# Add an area here when its API ships. The rules are in tools/mobile-test-scope.sh and apps/mobile/README.md.
+auth
+legal
+onboarding
+welcome
+startup
+shell
+home
+hosts
+system
+wallet/offer
