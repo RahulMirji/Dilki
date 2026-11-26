@@ -5,7 +5,7 @@ enum AccountStatus { active, suspended, banned, deleting, underageBlocked }
 
 enum UserRole { user, host }
 
-enum OnboardingStep { gender, role, profile, livePhoto, permissions, hostVerification, done }
+enum OnboardingStep { gender, role, profile, permissions, hostVerification, done }
 
 /// The account state `GET /auth/session` and `POST /auth/otp/verify` return.
 class SessionInfo {
@@ -57,8 +57,7 @@ class SessionInfo {
     'GENDER' => OnboardingStep.gender,
     'ROLE' => OnboardingStep.role,
     'PROFILE' => OnboardingStep.profile,
-    'LIVE_PHOTO' => OnboardingStep.livePhoto,
-    'PERMISSIONS' => OnboardingStep.permissions,
+    'LIVE_PHOTO' || 'PERMISSIONS' => OnboardingStep.permissions,
     'HOST_VERIFICATION' => OnboardingStep.hostVerification,
     'DONE' => OnboardingStep.done,
     _ => throw ContractFailure('unknown onboarding step "$s"'),

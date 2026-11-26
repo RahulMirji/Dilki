@@ -12,7 +12,7 @@ export class GetPublicConfigUseCase {
         eta: null,
         retry_after: 30,
       },
-      features: { live_photo: false, nearby: false },
+      features: { nearby: false },
       otp: { length: 6 },
       links: {},
       server_time: new Date().toISOString(),

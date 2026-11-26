@@ -9,6 +9,7 @@ import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.da
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
@@ -84,8 +85,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
   }
 
-  static ImageProvider? _image(String? url) => url == null ? null : NetworkImage(url);
-
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(dashboardControllerProvider);
@@ -99,7 +98,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         child: DashboardView(
           state: s,
           name: nickname == null || nickname.isEmpty ? null : nickname,
-          avatar: _image(summary?.avatarUrl),
+          avatar: accountAvatarImage(ref, summary?.avatarUrl),
           initial: nickname == null || nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
           deviceOnline: isOnline(ref),
           onAvatar: () => AppShell.openDrawer(context),

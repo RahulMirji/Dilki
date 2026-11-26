@@ -10,6 +10,7 @@ import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:dilki_mobile/features/settings/edit/edit_profile_controller.dart';
 import 'package:dilki_mobile/features/settings/edit/edit_profile_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
@@ -228,7 +229,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _previewBytes = null;
       _preview = null;
       final url = r.profile.avatarUrl;
-      return r.photo is EditPhotoCurrent && url != null ? NetworkImage(url) : null;
+      return r.photo is EditPhotoCurrent ? accountAvatarImage(ref, url) : null;
     }
     if (!identical(bytes, _previewBytes)) {
       _previewBytes = bytes;

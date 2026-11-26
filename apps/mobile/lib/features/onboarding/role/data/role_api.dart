@@ -1,3 +1,4 @@
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 
@@ -20,15 +21,15 @@ enum IntendedRole {
 /// `POST /users/role` (draft contract in `tool/mock_api/modules/onboarding.md`). Throws an
 /// [AppFailure].
 class RoleApi {
-  RoleApi(this._dio);
+  RoleApi(Dio dio) : _client = DilkiAuthClient(dio);
 
-  final Dio _dio;
+  final DilkiAuthClient _client;
 
   /// Saves the choice. Answers with the next session (06, the profile, for both roles).
   Future<SessionInfo> save(IntendedRole role) async {
     try {
-      final res = await _dio.post<Object?>('/users/role', data: {'role': role.wire});
-      return SessionInfo.fromJson(Json.of(res.data).obj('session'));
+      final body = await _client.usersSetRole({'role': role.wire});
+      return SessionInfo.fromJson(Json.of(body).obj('session'));
     } on Object catch (e) {
       throw AppFailure.from(e);
     }

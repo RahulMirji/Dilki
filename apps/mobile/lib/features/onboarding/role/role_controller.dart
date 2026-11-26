@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/network/app_failure.dart';
 
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/onboarding/role/data/role_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,6 +36,20 @@ class RoleController extends Notifier<RoleState> {
       final session = await ref.read(roleApiProvider).save(role);
       if (ref.mounted) state = RoleState(selected: role);
       return session;
+    } on ApiFailure catch (failure) {
+      if (!ref.mounted) return null;
+      if (failure.code == 'LEGAL_ACCEPTANCE_REQUIRED') {
+        try {
+          final session = await ref.read(authRepositoryProvider).getSession();
+          if (ref.mounted) state = RoleState(selected: role);
+          return session;
+        } on AppFailure {
+          if (ref.mounted) state = RoleState(selected: role, failed: true);
+        }
+      } else {
+        state = RoleState(selected: role, failed: true);
+      }
+      return null;
     } on AppFailure {
       if (ref.mounted) state = RoleState(selected: role, failed: true);
       return null;

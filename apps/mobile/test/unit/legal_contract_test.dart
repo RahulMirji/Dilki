@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dilki_mobile/core/app_providers.dart';
@@ -12,10 +13,16 @@ import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/legal/data/legal_api.dart';
 import 'package:dilki_mobile/features/legal/data/legal_models.dart';
 import 'package:dilki_mobile/features/legal/legal_controller.dart';
+import 'package:dilki_mobile/features/legal/legal_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../support/frame_harness.dart';
 
 Map<String, Object?> _document({String version = '3.2', String? locale = 'en'}) => {
   'type': 'terms',
@@ -280,5 +287,58 @@ void main() {
     expect(await controller.accept(), isNull);
     expect(c.read(sessionProvider), isNull);
     verify(store.clearTokens).called(1);
+  });
+
+  test('terms English and Hindi fixtures share version 3.2 and all 5 points cleanly', () {
+    for (final file in ['terms_en.json', 'terms_hi.json']) {
+      final raw = File('test/fixtures/legal/$file').readAsStringSync();
+      expect(raw, isNot(contains('[Local sample]')));
+      expect(raw, isNot(contains('LOCAL TEST SAMPLE')));
+      expect(raw, isNot(contains('फ्रेंडू')));
+      final doc = LegalDocument.fromJson(jsonDecode(raw));
+      expect(doc.version, '3.2');
+      expect(doc.blocks, hasLength(10));
+      for (var i = 0; i < 5; i++) {
+        expect((doc.blocks[i * 2] as LegalHeading).text, startsWith('${i + 1}. '));
+        expect((doc.blocks[i * 2 + 1] as LegalParagraph).text, isNotEmpty);
+      }
+    }
+  });
+
+  testWidgets('legal viewer shows H2 title and version in the top header without the updated-terms banner', (
+    tester,
+  ) async {
+    final doc = LegalDocument.fromJson(jsonDecode(File('test/fixtures/legal/terms_en.json').readAsStringSync()));
+    final en = lookupAppLocalizations(const Locale('en'));
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await pumpFrame(
+      tester,
+      Scaffold(
+        body: LegalView(
+          title: en.legalTitleTerms,
+          blocking: true,
+          language: 'en',
+          large: false,
+          content: LegalReady(doc),
+          progress: 0,
+          scrollController: scroll,
+          onLanguage: (_) {},
+          onTextSize: (_) {},
+          onRetry: () {},
+          onAgree: (_) {},
+        ),
+      ),
+    );
+    expect(find.byType(PersistentBanner), findsNothing);
+    expect(find.textContaining("We've updated our Terms"), findsNothing);
+    expect(find.text('Updated Terms'), findsNothing);
+    final title = find.text('Terms of Service');
+    final version = find.textContaining('Version 3.2');
+    expect(title, findsOneWidget);
+    expect(version, findsOneWidget);
+    expect(tester.getCenter(title).dx, closeTo(195, 1));
+    expect(tester.getCenter(version).dx, closeTo(195, 1));
+    expect(find.text('5. Hosts'), findsOneWidget);
   });
 }

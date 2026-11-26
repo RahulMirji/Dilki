@@ -13,10 +13,14 @@ export interface DeviceInput {
 }
 export interface UserRecord {
   id: string;
+  public_id?: string;
   phone_hash: string;
   status: string;
   role: string;
+  intended_role?: string | null;
+  gender?: 'MALE' | 'FEMALE' | null;
   onboarding_step: string;
+  profile_completed_at?: Date | null;
   nickname: string | null;
   avatar_url: string | null;
   legal_acceptance_required: boolean;
@@ -53,7 +57,11 @@ export abstract class OtpStore {
     ipHash: string,
     subnetHash?: string,
   ): Promise<{ resendAfter: number; sentAt: number; challengeId: string }>;
-  abstract reject(phoneHash: string, challengeId: string, ctx: ClientContext): Promise<void>;
+  abstract reject(
+    phoneHash: string,
+    challengeId: string,
+    ctx: ClientContext,
+  ): Promise<void>;
   abstract verify(
     phoneHash: string,
     hmac: string,
@@ -73,7 +81,11 @@ export interface DeviceRegistrationInput {
 }
 
 export abstract class SessionRepository {
-  abstract login(phone: string, device: DeviceInput, ctx: ClientContext): Promise<Credentials>;
+  abstract login(
+    phone: string,
+    device: DeviceInput,
+    ctx: ClientContext,
+  ): Promise<Credentials>;
   abstract refresh(raw: string, ctx: ClientContext): Promise<Credentials>;
   abstract active(
     id: string,
@@ -86,7 +98,11 @@ export abstract class SessionRepository {
     ctx: ClientContext,
     phoneHash?: string,
   ): Promise<void>;
-  abstract logout(session: SessionRecord, user: UserRecord, ctx: ClientContext): Promise<void>;
+  abstract logout(
+    session: SessionRecord,
+    user: UserRecord,
+    ctx: ClientContext,
+  ): Promise<void>;
   abstract delivery(
     phoneHash: string,
     ctx: ClientContext,

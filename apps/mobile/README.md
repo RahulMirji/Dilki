@@ -21,6 +21,8 @@ The welcome illustration and copy sit toward the top, with Get Started 16 px aft
 
 Primary form actions follow their fields and validation with a 16 px gap in the same scroll view. This covers phone, OTP, onboarding, profile, language selection, payout setup, withdrawal, reporting, call feedback, host guidelines, deletion and step-up verification. Privacy and resend links follow the primary action. Legal retry and acceptance actions follow their content. Call controls, camera controls and list navigation keep their dedicated layouts.
 
+Profile Setup keeps the current picture pinned on the left and shows a horizontally scrollable row of matching-gender character avatars beside it. Selecting a character updates the picture directly. The pencil opens a compact personal-photo sheet with equal-width square Take photo and Choose photo tiles; icons sit above labels. Retry and removal remain available for an existing photo.
+
 These requested changes supersede the original SVG frame positions for the affected controls. The SVG parity references still describe the older layout; the unit checks cover the new spacing, keyboard scrolling and back navigation.
 
 ## Requirements

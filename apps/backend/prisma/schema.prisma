@@ -7,24 +7,74 @@ datasource db {
 }
 
 model User {
-  id                      String   @id @db.Uuid
-  phone_e164              String   @unique @db.VarChar(13)
-  phone_hash              String   @unique @db.Char(64)
-  status                  String   @default("ACTIVE")
-  role                    String   @default("USER")
-  gender                  String?
-  onboarding_step         String   @default("GENDER")
-  nickname                String?
-  avatar_url              String?
-  legal_acceptance_required Boolean @default(true)
-  strike_pending          Boolean  @default(false)
-  restriction             Json?
-  deletion                Json?
-  created_at              DateTime @default(now()) @db.Timestamptz(3)
-  devices                 Device[]
-  sessions                Session[]
-  legal_acceptances       LegalAcceptance[]
+  id                        String            @id @db.Uuid
+  public_id                 String            @unique @default(dbgenerated("((10000000 + (((nextval('users_public_id_seq'::regclass) * 37192483) + 48219307) % (90000000)::bigint)))::text"))
+  phone_e164                String            @unique @db.VarChar(13)
+  phone_hash                String            @unique @db.Char(64)
+  status                    String            @default("ACTIVE")
+  role                      String            @default("USER")
+  gender                    String?
+  onboarding_step           String            @default("GENDER")
+  nickname                  String?
+  avatar_url                String?
+  date_of_birth             DateTime?         @db.Date
+  state                     String?
+  languages                 String[]          @default([])
+  intended_role             String?
+  avatar_asset_id           String?           @db.Uuid
+  avatar_preset_id          String?
+  profile_completed_at      DateTime?         @db.Timestamptz(3)
+  owned_media               MediaAsset[]      @relation("MediaOwner")
+  avatar_asset              MediaAsset?       @relation("UserAvatar", fields: [avatar_asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_avatar_asset_fk")
+  legal_acceptance_required Boolean           @default(true)
+  strike_pending            Boolean           @default(false)
+  restriction               Json?
+  deletion                  Json?
+  created_at                DateTime          @default(now()) @db.Timestamptz(3)
+  devices                   Device[]
+  sessions                  Session[]
+  legal_acceptances         LegalAcceptance[]
+
   @@map("users")
+}
+
+model MediaAsset {
+  id                String    @id @db.Uuid
+  user_id           String    @db.Uuid
+  purpose           String
+  status            String    @default("PENDING_UPLOAD")
+  content_type      String
+  expected_bytes    Int
+  source_sha256     String    @db.Char(64)
+  quarantine_key    String    @unique
+  object_key        String?   @unique
+  url               String?
+  byte_size         Int?
+  width             Int?
+  height            Int?
+  sha256            String?   @db.Char(64)
+  reason_code       String?
+  attempts          Int       @default(0)
+  available_at      DateTime  @default(now()) @db.Timestamptz(3)
+  lease_until       DateTime? @db.Timestamptz(3)
+  lease_id          String?   @db.Uuid
+  raw_deleted_at    DateTime? @db.Timestamptz(3)
+  upload_expires_at DateTime  @default(dbgenerated("(now() + '00:05:00'::interval)")) @db.Timestamptz(3)
+  created_at        DateTime  @default(now()) @db.Timestamptz(3)
+  updated_at        DateTime  @default(now()) @db.Timestamptz(3)
+  owner             User      @relation("MediaOwner", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  avatar_users      User[]    @relation("UserAvatar")
+
+  @@index([status, available_at, lease_until], map: "media_assets_pending")
+  @@index([user_id, created_at], map: "media_assets_owner")
+  @@map("media_assets")
+}
+
+model UnderageBlock {
+  block_hash String   @id @db.Char(64)
+  expires_at DateTime @default(dbgenerated("(now() + '1 year'::interval)")) @db.Timestamptz(3)
+
+  @@map("underage_blocks")
 }
 
 model Device {
@@ -37,8 +87,12 @@ model Device {
   app_version  String
   push_token   String?
   voip_token   String?
-  locale       String   @default("en")
-  last_seen_at DateTime @default(now()) @db.Timestamptz(3)
+  locale                 String    @default("en")
+  camera_granted         Boolean   @default(false)
+  microphone_granted     Boolean   @default(false)
+  notifications_granted  Boolean   @default(false)
+  permissions_updated_at DateTime? @db.Timestamptz(3)
+  last_seen_at           DateTime  @default(now()) @db.Timestamptz(3)
   user         User @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   sessions     Session[]
   @@unique([user_id, device_id])

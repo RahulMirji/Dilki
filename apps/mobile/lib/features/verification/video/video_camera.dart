@@ -1,9 +1,9 @@
 import 'package:camera/camera.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart' show FacePresence;
+import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The front camera of 08 with video recording. `LiveCamera` (06A) only takes stills, so this
+/// The front camera of 08 with video recording. `LiveCamera` only takes stills, so this
 /// wrapper adds recording next to it, with the same shape (open, preview, close, faces).
 abstract interface class VideoCamera {
   Future<void> open();

@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/shared/camera/camera_permission.dart';
+import 'package:dilki_mobile/shared/camera/live_camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum AvatarCameraStatus {
@@ -34,9 +34,7 @@ class AvatarCameraState {
       AvatarCameraState(status: status ?? this.status, busy: busy ?? this.busy);
 }
 
-/// The live camera behind the avatar of 06. A photo for 06 comes from the sensor only: there is
-/// no picker and no gallery here, so an existing photo cannot be chosen. It reuses 06A's
-/// [LiveCamera] and [CameraPermission].
+/// The live camera behind the avatar of 06. It uses [LiveCamera] and [CameraPermission].
 class AvatarCameraController extends Notifier<AvatarCameraState> {
   /// Watched so the camera lives (and is closed) with this controller.
   late LiveCamera _camera;

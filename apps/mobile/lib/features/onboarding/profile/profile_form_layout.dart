@@ -2,6 +2,15 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:flutter/widgets.dart';
 
+/// A profile section that reaches the scroll viewport's edges, such as the avatar carousel.
+class ProfileFullWidth extends StatelessWidget {
+  const ProfileFullWidth({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 /// Profile fields and Save share the same scrollable form.
 class ProfileFormLayout extends StatelessWidget {
   const ProfileFormLayout({
@@ -19,7 +28,7 @@ class ProfileFormLayout extends StatelessWidget {
   final Widget action;
   final ScrollController scrollController;
 
-  static const double actionGap = 40;
+  static const double actionGap = 16;
   static const double actionHeight = 56;
 
   @override
@@ -43,15 +52,21 @@ class ProfileFormLayout extends StatelessWidget {
                     child: SingleChildScrollView(
                       controller: scrollController,
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + (keyboard > 0 ? 0 : media.padding.bottom)),
+                      padding: EdgeInsets.fromLTRB(0, 8, 0, 24 + (keyboard > 0 ? 0 : media.padding.bottom)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (banner != null) ...[banner!, const SizedBox(height: 32)],
+                          if (banner != null) ...[
+                            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: banner!),
+                            const SizedBox(height: 32),
+                          ],
                           for (final child in children)
-                            Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: child),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: child is ProfileFullWidth ? 0 : 24),
+                              child: child,
+                            ),
                           const SizedBox(height: actionGap),
-                          Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: action),
+                          Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: action),
                         ],
                       ),
                     ),

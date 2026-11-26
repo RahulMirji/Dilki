@@ -6,6 +6,8 @@ export const publicRoutes = new Set([
   'GET /v1/health/ready',
   'GET /v1/config',
   'GET /v1/legal/:type',
+  'GET /v1/media/:namespace/:filename',
+  'PUT /v1/uploads/:id/content',
   'POST /v1/auth/otp/send',
   'POST /v1/auth/otp/verify',
   'POST /v1/auth/refresh',

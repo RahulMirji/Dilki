@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:dilki_api/dilki_auth_client.dart';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
@@ -13,9 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum UploadPurpose {
   /// 06 Basic Profile (and later 40.1, 26): the profile photo.
   avatar('AVATAR'),
-
-  /// 06A Live Photo.
-  livePhoto('LIVE_PHOTO'),
 
   /// 39 Report Sheet: the optional screenshot attached as evidence (`report_evidence` of
   /// `architecture.md` §11.2: 5 MB at most).
@@ -82,13 +81,13 @@ class UploadStatus {
     return UploadStatus(
       uploadId: j.str('upload_id'),
       state: switch (j.str('status')) {
-        'PROCESSING' => UploadState.processing,
-        'READY' => UploadState.ready,
-        'REJECTED' => UploadState.rejected,
+        'PROCESSING' || 'PENDING_UPLOAD' || 'UPLOADED' || 'SCANNING' => UploadState.processing,
+        'READY' || 'APPROVED' => UploadState.ready,
+        'REJECTED' || 'NEEDS_REVIEW' || 'DELETED' => UploadState.rejected,
         final s => throw ContractFailure('unknown upload status "$s"'),
       },
       url: j.strOrNull('url'),
-      rejectReason: j.strOrNull('reject_reason'),
+      rejectReason: j.strOrNull('reason_code') ?? j.strOrNull('reject_reason'),
     );
   }
 
@@ -105,9 +104,9 @@ class UploadStatus {
 /// The upload endpoints (`architecture.md` §9.2, mock contract in
 /// `tool/mock_api/modules/uploads.md`). Every method throws an [AppFailure].
 class UploadsApi {
-  UploadsApi(this._api, this._storage);
+  UploadsApi(Dio api, this._storage) : _client = DilkiAuthClient(api);
 
-  final Dio _api;
+  final DilkiAuthClient _client;
 
   /// A plain client for the signed URL: no base URL, no API token, no API headers.
   final Dio _storage;
@@ -120,14 +119,41 @@ class UploadsApi {
     }
   }
 
-  Future<UploadTicket> sign({required UploadPurpose purpose, required String contentType, required int size}) =>
-      _call(() async {
-        final res = await _api.post<Object?>(
-          '/uploads/sign',
-          data: {'purpose': purpose.wire, 'content_type': contentType, 'size': size},
-        );
-        return UploadTicket.fromJson(res.data);
-      });
+  Future<UploadTicket> sign({
+    required UploadPurpose purpose,
+    required String contentType,
+    required int size,
+    String? checksum,
+  }) => _call(() async {
+    final body = await _client.uploadsSignAvatar({
+      'purpose': purpose.wire,
+      'content_type': contentType,
+      'size_bytes': size,
+      'sha256': checksum,
+    });
+    return UploadTicket.fromJson(body);
+  });
+
+  /// Reads a private avatar through authenticated transport; never forwards a token to storage.
+  Future<ResponseBody> avatarImage(String id) => _call(() async {
+    final body = await _client.uploadsGetAvatarImage(id);
+    if (body == null) throw const ContractFailure('avatar response is empty');
+    return body;
+  });
+
+  Future<Uint8List> avatarBytes(String id) => _call(() async {
+    final body = await avatarImage(id);
+    if (body.headers[Headers.contentTypeHeader]?.first.split(';').first.trim() != 'image/webp') {
+      await body.stream.listen(null).cancel();
+      throw const ContractFailure('avatar response is not WebP');
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in body.stream) {
+      if (bytes.length + chunk.length > 100000) throw const ContractFailure('avatar exceeds output limit');
+      bytes.add(chunk);
+    }
+    return bytes.takeBytes();
+  });
 
   /// Size of the pieces the body is streamed in, so [send]'s progress moves as it goes (one
   /// piece reported 0 then 100 %).
@@ -151,13 +177,11 @@ class UploadsApi {
   });
 
   Future<UploadStatus> complete(String uploadId) => _call(() async {
-    final res = await _api.post<Object?>('/uploads/${Uri.encodeComponent(uploadId)}/complete');
-    return UploadStatus.fromJson(res.data);
+    return UploadStatus.fromJson(await _client.uploadsComplete(uploadId));
   });
 
   Future<UploadStatus> status(String uploadId) => _call(() async {
-    final res = await _api.get<Object?>('/uploads/${Uri.encodeComponent(uploadId)}');
-    return UploadStatus.fromJson(res.data);
+    return UploadStatus.fromJson(await _client.uploadsGet(uploadId));
   });
 }
 
@@ -192,7 +216,12 @@ class Uploader {
     required String contentType,
     ValueChanged<double>? onProgress,
   }) async {
-    final ticket = await _api.sign(purpose: purpose, contentType: contentType, size: bytes.length);
+    final ticket = await _api.sign(
+      purpose: purpose,
+      contentType: contentType,
+      size: bytes.length,
+      checksum: crypto.sha256.convert(bytes).toString(),
+    );
     await _api.send(ticket, bytes, onProgress: onProgress);
     var status = await _api.complete(ticket.uploadId);
     for (final delay in pollDelays) {

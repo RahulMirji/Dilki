@@ -298,78 +298,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restoreLimitReached => 'आप रिस्टोर की सीमा तक पहुँच गए हैं। सपोर्ट से संपर्क करें।';
 
   @override
-  String get livePhotoIntroTitle => 'लाइव फ़ोटो जोड़ें';
+  String get cameraLookTitle => 'कैमरे की ओर देखें';
 
   @override
-  String get livePhotoIntroBody => 'एक छोटी सेल्फ़ी लें ताकि होस्ट जानें कि वे असली इंसान से बात कर रहे हैं।';
+  String get cameraFaceCircleBody => 'अपना चेहरा गोले के अंदर रखें।';
 
   @override
-  String get livePhotoTipLight => 'अच्छी रोशनी में कैमरे की ओर देखें';
+  String get cameraShutter => 'फ़ोटो लें';
 
   @override
-  String get livePhotoTipNoFilters => 'धूप का चश्मा, मास्क या फ़िल्टर नहीं';
+  String get cameraOffTitle => 'कैमरा की अनुमति बंद है';
 
   @override
-  String get livePhotoTake => 'लाइव फ़ोटो लें';
+  String get cameraOffBody => 'कैमरे का उपयोग करने के लिए इसे सेटिंग्स में चालू करें।';
 
   @override
-  String get livePhotoSkip => 'अभी छोड़ें';
+  String get cameraOpenSettings => 'सेटिंग्स खोलें';
 
   @override
-  String get livePhotoCameraTitle => 'कैमरे की ओर देखें';
-
-  @override
-  String get livePhotoCameraBody => 'अपना चेहरा गोले के अंदर रखें।';
-
-  @override
-  String get livePhotoFaceFound => 'चेहरा मिल गया';
-
-  @override
-  String get livePhotoNoFace => 'आपका चेहरा नहीं दिख रहा। गोले के अंदर आएँ।';
-
-  @override
-  String get livePhotoShutter => 'फ़ोटो लें';
-
-  @override
-  String get livePhotoReviewTitle => 'बढ़िया लग रहा है!';
-
-  @override
-  String get livePhotoReviewBody => 'यह फ़ोटो इस्तेमाल करें या दूसरी लें।';
-
-  @override
-  String get livePhotoUse => 'फ़ोटो इस्तेमाल करें';
-
-  @override
-  String get livePhotoRetake => 'फिर से लें';
-
-  @override
-  String get livePhotoSavingTitle => 'आपकी फ़ोटो सेव हो रही है…';
-
-  @override
-  String get livePhotoSavingBody => 'बस एक पल लगेगा।';
-
-  @override
-  String livePhotoSavingProgress(int percent) {
-    return 'सेव हो रहा है… $percent%';
-  }
-
-  @override
-  String get livePhotoUploadFailed => 'आपकी फ़ोटो सेव नहीं हो पाई। फिर कोशिश करें।';
-
-  @override
-  String get livePhotoTryAgain => 'फिर कोशिश करें';
-
-  @override
-  String get livePhotoCameraOffTitle => 'कैमरा की अनुमति बंद है';
-
-  @override
-  String get livePhotoCameraOffBody => 'वीडियो के लिए इसे सेटिंग्स में चालू करें।';
-
-  @override
-  String get livePhotoOpenSettings => 'सेटिंग्स खोलें';
-
-  @override
-  String get livePhotoNotNow => 'अभी नहीं';
+  String get cameraNotNow => 'अभी नहीं';
 
   @override
   String get underageTitle => 'इस ऐप का उपयोग करने के लिए आपकी उम्र 18 वर्ष या उससे अधिक होनी चाहिए';
@@ -639,10 +586,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get legalUpdatedTitle => 'अपडेट की गई शर्तें';
 
   @override
-  String get legalUpdatedBanner =>
-      'हमने अपनी शर्तें अपडेट की हैं। Dilki इस्तेमाल करते रहने के लिए कृपया पढ़ें और स्वीकार करें।';
-
-  @override
   String get legalAgreeUpdated => 'मैंने अपडेट की गई सेवा की शर्तें पढ़ ली हैं और उनसे सहमत हूँ।';
 
   @override
@@ -786,6 +729,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get profileTakePhoto => 'फ़ोटो लें';
+
+  @override
+  String get profileChoosePhoto => 'फ़ोटो चुनें';
 
   @override
   String get profileChooseFromGallery => 'गैलरी से चुनें';

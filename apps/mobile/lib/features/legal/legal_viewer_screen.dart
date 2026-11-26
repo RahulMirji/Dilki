@@ -51,15 +51,12 @@ class _LegalViewerScreenState extends ConsumerState<LegalViewerScreen> {
     if (session != null && mounted) goToSession(context, ref, session);
   }
 
-  String? _title(AppLocalizations l) {
-    if (_args.blocking) return l.legalUpdatedTitle;
-    return switch (_args.type) {
-      LegalTypes.terms => l.legalTitleTerms,
-      LegalTypes.privacy => l.legalTitlePrivacy,
-      LegalTypes.communityGuidelines => l.legalTitleCommunityGuidelines,
-      _ => null,
-    };
-  }
+  String? _title(AppLocalizations l) => switch (_args.type) {
+    LegalTypes.terms => l.legalTitleTerms,
+    LegalTypes.privacy => l.legalTitlePrivacy,
+    LegalTypes.communityGuidelines => l.legalTitleCommunityGuidelines,
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {

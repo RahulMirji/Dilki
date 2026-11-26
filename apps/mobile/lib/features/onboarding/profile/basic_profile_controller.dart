@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/avatar_draft_repository.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
@@ -19,16 +22,15 @@ class NoAvatar extends AvatarState {
   const NoAvatar();
 }
 
-/// The photo is on its way (Avatar-Uploading): being cut to its square and, once the backend
-/// takes avatar uploads, sent. [preview] is shown under the ring.
+/// The photo is being prepared or uploaded. A bounded [preview] is shown when available;
+/// raw picked bytes are never decoded for preview before the size and pixel checks.
 class AvatarUploading extends AvatarState {
   const AvatarUploading(this.preview);
 
-  final Uint8List preview;
+  final Uint8List? preview;
 }
 
-/// The server accepted the photo. Only the owner sees it before moderation, so the local
-/// [preview] is what 06 shows.
+/// The server approved the photo. The form keeps its local [preview] until profile completion.
 class AvatarReady extends AvatarState {
   const AvatarReady(this.preview, this.uploadId);
 
@@ -36,13 +38,19 @@ class AvatarReady extends AvatarState {
   final String uploadId;
 }
 
-/// A photo taken on this phone and kept here, in memory only. The backend takes no avatar
-/// uploads yet, so nothing is sent: 06 shows [preview] as the profile photo, and it is gone when
-/// 06 is left or the app closes. [BasicProfileController.uploadAvatar] is the upload path.
+/// A bounded prepared photo waiting for a successful upload. Kept in memory for retry;
+/// Complete Setup waits for approval, a preset choice or explicit removal.
 class AvatarTaken extends AvatarState {
   const AvatarTaken(this.preview);
 
   final Uint8List preview;
+}
+
+/// A reviewed catalogue avatar is selected by ID, without uploading its bundled preview.
+class AvatarPreset extends AvatarState {
+  const AvatarPreset(this.preview, this.presetId);
+  final Uint8List preview;
+  final String presetId;
 }
 
 /// Moderation refused the photo (Avatar-Rejected): the default avatar and the message.
@@ -147,6 +155,56 @@ class BasicProfileController extends Notifier<BasicProfileState> {
 
   /// Increments when a photo is replaced or removed, so an older upload's result is dropped.
   int _avatarRun = 0;
+  Future<void> _draftWrites = Future.value();
+  Future<String>? _ownerLookup;
+
+  Future<String> _ownerAccountId() => _ownerLookup ??= _api.accountId().catchError((Object error, StackTrace stack) {
+    _ownerLookup = null;
+    Error.throwWithStackTrace(error, stack);
+  });
+
+  Future<void> restoreAvatar() async {
+    if (state.avatar is! NoAvatar) return;
+    final run = _avatarRun;
+    state = state.copyWith(avatar: const AvatarUploading(null));
+    try {
+      final userId = await _ownerAccountId();
+      if (!ref.mounted || run != _avatarRun) return;
+      final draft = await ref.read(avatarDraftRepositoryProvider).restore(userId);
+      if (!ref.mounted || run != _avatarRun || draft == null) return;
+      _avatarRun++;
+      state = state.copyWith(
+        avatar: draft.presetId != null
+            ? AvatarPreset(draft.preview, draft.presetId!)
+            : AvatarReady(draft.preview, draft.uploadId!),
+      );
+    } on Object {
+      // Draft/network/storage errors never replace a current selection or block profile entry.
+    } finally {
+      if (ref.mounted && run == _avatarRun && state.avatar is AvatarUploading) {
+        state = state.copyWith(avatar: const NoAvatar());
+      }
+    }
+  }
+
+  Future<void> _persistAvatar({String? uploadId, String? presetId, bool clear = false}) {
+    _draftWrites = _draftWrites
+        .then((_) async {
+          if (!ref.mounted) return;
+          final userId = await _ownerAccountId();
+          if (!ref.mounted) return;
+          final drafts = ref.read(avatarDraftRepositoryProvider);
+          if (clear) {
+            await drafts.clear(userId);
+          } else {
+            await drafts.save(userId, uploadId: uploadId, presetId: presetId);
+          }
+        })
+        .catchError((Object _) {
+          // Persistence is best effort; authoritative profile saving still validates the selection.
+        });
+    return _draftWrites;
+  }
 
   static NicknameProblem? _nicknameProblemOf(String code) => switch (code) {
     'PROFILE_NICKNAME_REJECTED' => NicknameProblem.rejected,
@@ -206,26 +264,65 @@ class BasicProfileController extends Notifier<BasicProfileState> {
     if (code.isNotEmpty && !rules.accepts(code)) state = state.copyWith(referralInvalid: true);
   }
 
-  /// The photo the camera gave: shown at once under the ring, cut to its centered square, then
-  /// kept as [AvatarTaken]. There is no confirm step and nothing is uploaded (the backend takes no
-  /// avatar uploads yet), so the photo is lost when 06 is left or the app closes. A photo that
-  /// cannot be read leaves 06 as it was.
-  Future<void> takeAvatar(Uint8List picked, AvatarRules rules) async {
+  /// Prepares the centered metadata-free square before showing its preview. A photo that
+  /// cannot be read preserves the previous selection. [uploadPickedAvatar] sends the result.
+  Future<Uint8List?> takeAvatar(Uint8List picked, AvatarRules rules) async {
     final run = ++_avatarRun;
     final previous = state.avatar;
-    state = state.copyWith(avatar: AvatarUploading(picked), failed: false);
+    state = state.copyWith(avatar: const AvatarUploading(null), failed: false);
     try {
       final square = await ref.read(avatarEncoderProvider)(picked, rules);
-      if (!ref.mounted || run != _avatarRun) return;
+      if (!ref.mounted || run != _avatarRun) return null;
       state = state.copyWith(avatar: AvatarTaken(square));
+      return square;
     } on Object {
-      if (!ref.mounted || run != _avatarRun) return;
+      if (!ref.mounted || run != _avatarRun) return null;
       state = state.copyWith(avatar: previous is AvatarUploading ? const NoAvatar() : previous);
     }
+    return null;
   }
 
-  /// Uploads the cropped photo and follows it to the server's verdict. 06 does not call it
-  /// until the backend takes avatar uploads: [takeAvatar] keeps the photo in memory instead.
+  /// Enforces the input cap, prepares the photo, uploads it and follows the server verdict.
+  /// A newer selection or explicit removal invalidates every older asynchronous result.
+  Future<void> uploadPickedAvatar(Uint8List picked, AvatarRules rules) async {
+    if (picked.length > rules.maxInputBytes) {
+      state = state.copyWith(failed: true);
+      return;
+    }
+    final run = _avatarRun + 1;
+    final prepared = await takeAvatar(picked, rules);
+    if (!ref.mounted || run != _avatarRun) return;
+    if (prepared == null) {
+      state = state.copyWith(failed: true);
+      return;
+    }
+    await uploadAvatar(prepared);
+  }
+
+  /// Drops a restored or previously saved preset that no longer matches the confirmed gender.
+  bool dropMismatchedPreset(Set<String> validPresetIds) {
+    if (state.avatar case AvatarPreset(:final presetId) when !validPresetIds.contains(presetId)) {
+      _avatarRun++;
+      state = state.copyWith(avatar: const NoAvatar());
+      unawaited(_persistAvatar(clear: true));
+      return true;
+    }
+    return false;
+  }
+
+  /// Pre-selects the first reviewed gender preset on entry when no avatar draft exists yet.
+  void seedDefaultPreset(Uint8List preview, String id) {
+    if (state.avatar is! NoAvatar) return;
+    _avatarRun++;
+    state = state.copyWith(avatar: AvatarPreset(preview, id), failed: false);
+  }
+
+  Future<void> selectPreset(Uint8List preview, String id) async {
+    _avatarRun++;
+    state = state.copyWith(avatar: AvatarPreset(preview, id), failed: false);
+    await _persistAvatar(presetId: id);
+  }
+
   Future<void> uploadAvatar(Uint8List jpeg) async {
     final run = ++_avatarRun;
     final previous = state.avatar;
@@ -234,19 +331,26 @@ class BasicProfileController extends Notifier<BasicProfileState> {
       final result = await ref
           .read(uploaderProvider)
           .upload(purpose: UploadPurpose.avatar, bytes: jpeg, contentType: UploadMediaType.jpeg);
-      if (run != _avatarRun) return;
+      if (!ref.mounted || run != _avatarRun) return;
       state = state.copyWith(
         avatar: result.state == UploadState.ready ? AvatarReady(jpeg, result.uploadId) : const AvatarRejected(),
       );
+      if (result.state == UploadState.ready) await _persistAvatar(uploadId: result.uploadId);
     } on AppFailure {
-      if (run != _avatarRun) return;
-      state = state.copyWith(avatar: previous is AvatarUploading ? const NoAvatar() : previous, failed: true);
+      if (!ref.mounted || run != _avatarRun) return;
+      state = state.copyWith(
+        avatar: previous is AvatarReady || previous is AvatarPreset ? previous : AvatarTaken(jpeg),
+        failed: true,
+      );
     }
   }
+
+  void photoFailed() => state = state.copyWith(failed: true);
 
   void removeAvatar() {
     _avatarRun++;
     state = state.copyWith(avatar: const NoAvatar());
+    unawaited(_persistAvatar(clear: true));
   }
 
   bool canSave({required ProfileOptions? options, required bool online}) {
@@ -257,7 +361,10 @@ class BasicProfileController extends Notifier<BasicProfileState> {
         state.nicknameProblem == null &&
         state.dateOfBirth != null &&
         state.stateCode != null &&
-        state.avatar is! AvatarUploading;
+        state.languages.length >= options.languagesMin &&
+        state.languages.length <= options.languagesMax &&
+        state.avatar is! AvatarUploading &&
+        state.avatar is! AvatarTaken;
   }
 
   /// The referral code to send: only while the row is open and the code has the allowed length,
@@ -280,16 +387,29 @@ class BasicProfileController extends Notifier<BasicProfileState> {
       nickname: state.nickname.trim(),
       dateOfBirth: state.dateOfBirth!,
       stateCode: state.stateCode!,
-      languageCodes: state.languages.isNotEmpty ? state.languages : const ['en'],
+      languageCodes: state.languages.isEmpty ? null : state.languages,
       avatarUploadId: avatar is AvatarReady ? avatar.uploadId : null,
+      avatarPresetId: avatar is AvatarPreset ? avatar.presetId : null,
       referralCode: _referralToSend(options),
     );
     state = state.copyWith(saving: true, failed: false);
     try {
       final session = await _api.save(profile);
-      state = state.copyWith(saving: false);
+      if (ref.mounted) await _persistAvatar(clear: true);
+      if (ref.mounted) state = state.copyWith(saving: false);
       return session;
     } on ApiFailure catch (f) {
+      if (!ref.mounted) return null;
+      if (f.code == 'LEGAL_ACCEPTANCE_REQUIRED') {
+        try {
+          final session = await ref.read(authRepositoryProvider).getSession();
+          if (ref.mounted) state = state.copyWith(saving: false);
+          return session;
+        } on AppFailure {
+          if (ref.mounted) state = state.copyWith(saving: false, failed: true);
+          return null;
+        }
+      }
       final problem = _nicknameProblemOf(f.code);
       if (problem != null) {
         state = state.copyWith(saving: false, nicknameProblem: () => problem);
@@ -299,7 +419,7 @@ class BasicProfileController extends Notifier<BasicProfileState> {
         state = state.copyWith(saving: false, failed: true);
       }
     } on AppFailure {
-      state = state.copyWith(saving: false, failed: true);
+      if (ref.mounted) state = state.copyWith(saving: false, failed: true);
     }
     return null;
   }

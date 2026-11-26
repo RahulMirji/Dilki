@@ -12,6 +12,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -80,6 +81,18 @@ class LegalView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final toast = this.toast;
+    final back = PageBackScope.maybeOf(context);
+    final leading = blocking
+        ? (back == null
+              ? null
+              : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: back.onBack, semanticLabel: l.back))
+        : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back);
+    final document = switch (content) {
+      LegalReady(:final document) => document,
+      _ => null,
+    };
+    final headerTitle = document?.title ?? title;
+    final headerMeta = document == null ? null : l.legalVersionLine(document.version, document.effectiveDate);
     return DilkiBackground(
       // The viewer sets the document's size itself (the A buttons, which start from the
       // system text size), so the screen is drawn at the frames' size (68 Large-Text).
@@ -88,11 +101,11 @@ class LegalView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: MediaQuery.paddingOf(context).top),
-            DilkiTopBar(
-              leading: blocking
-                  ? null
-                  : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-              title: title,
+            _LegalTopHeader(
+              leading: leading,
+              title: headerTitle,
+              meta: headerMeta,
+              reserveMeta: content is LegalLoading,
             ),
             _ProgressLine(progress: progress),
             Expanded(
@@ -103,7 +116,7 @@ class LegalView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 9, 24, 0),
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _document(l)),
                     ),
                     const SizedBox(height: 16),
@@ -125,15 +138,9 @@ class LegalView extends StatelessWidget {
 
   List<Widget> _document(AppLocalizations l) {
     return [
-      if (blocking) ...[
-        PersistentBanner(message: l.legalUpdatedBanner, glyph: LucideGlyph.fileText),
-        const SizedBox(height: 12),
-      ],
       ...switch (content) {
         LegalLoading() => [
-          _DocumentHeader(
-            title: null,
-            meta: null,
+          _DocumentControls(
             language: language,
             large: large,
             onLanguage: onLanguage,
@@ -153,9 +160,7 @@ class LegalView extends StatelessWidget {
             PersistentBanner(message: l.legalOfflineCached, variant: BannerVariant.offline),
             const SizedBox(height: 12),
           ],
-          _DocumentHeader(
-            title: document.title,
-            meta: l.legalVersionLine(document.version, document.effectiveDate),
+          _DocumentControls(
             language: language,
             large: large,
             onLanguage: onLanguage,
@@ -222,14 +227,63 @@ class _ProgressLine extends StatelessWidget {
   }
 }
 
-/// `legal_header()`: from the header top y, the H2 title on the baseline y + 26, the Caption
-/// version line on y + 52, the language tabs and the text size buttons at y + 68 (40 high,
-/// in a 48 high row for the touch targets), the body from y + 124. While loading, the title
-/// and version line are not known yet and their space stays empty.
-class _DocumentHeader extends StatelessWidget {
-  const _DocumentHeader({
+/// Top header with the optional Back button on the left and the H2 document title + version
+/// metadata right beside it above the reading progress line.
+class _LegalTopHeader extends StatelessWidget {
+  const _LegalTopHeader({
+    required this.leading,
     required this.title,
     required this.meta,
+    required this.reserveMeta,
+  });
+
+  final Widget? leading;
+  final String? title;
+  final String? meta;
+  final bool reserveMeta;
+
+  @override
+  Widget build(BuildContext context) {
+    final leading = this.leading;
+    final title = this.title;
+    final meta = this.meta;
+    final sidePadding = leading != null ? 64.0 : 24.0;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: DilkiTopBar.height),
+      child: Stack(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(sidePadding, 11, sidePadding, 10),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (title != null)
+                    Semantics(
+                      header: true,
+                      child: FText(title, style: AppText.h2, color: AppColors.navy, align: TextAlign.center),
+                    ),
+                  if (meta != null) ...[
+                    const SizedBox(height: 2),
+                    FText(meta, style: AppText.caption, align: TextAlign.center),
+                  ] else if (reserveMeta)
+                    const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+          if (leading != null) Positioned(left: 12, top: 4, child: leading),
+        ],
+      ),
+    );
+  }
+}
+
+/// Language switcher tabs and text size toggle directly below the reading progress line.
+class _DocumentControls extends StatelessWidget {
+  const _DocumentControls({
     required this.language,
     required this.large,
     required this.onLanguage,
@@ -237,40 +291,17 @@ class _DocumentHeader extends StatelessWidget {
     required this.accepting,
   });
 
-  final String? title;
-  final String? meta;
   final String language;
   final bool large;
   final ValueChanged<String> onLanguage;
   final ValueChanged<bool> onTextSize;
   final bool accepting;
 
-  static final double _titleBottom = 26 - AppText.h2.baselineInLine + AppText.h2.lineHeight;
-  static final double _metaBaseline = 52 - _titleBottom;
-  static final double _metaBottom =
-      _titleBottom + _metaBaseline - AppText.caption.baselineInLine + AppText.caption.lineHeight;
-
   @override
   Widget build(BuildContext context) {
-    final title = this.title;
-    final meta = this.meta;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (title != null && meta != null) ...[
-          BaselineBox(
-            baseline: 26,
-            style: AppText.h2,
-            child: Semantics(header: true, child: FText(title, style: AppText.h2)),
-          ),
-          BaselineBox(
-            baseline: _metaBaseline,
-            style: AppText.caption,
-            child: FText(meta, style: AppText.caption),
-          ),
-        ] else
-          SizedBox(height: _metaBottom),
-        SizedBox(height: 68 - 4 - _metaBottom),
         SizedBox(
           height: 48,
           child: Row(
@@ -287,7 +318,7 @@ class _DocumentHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 124 - 68 - 44),
+        const SizedBox(height: 12),
       ],
     );
   }

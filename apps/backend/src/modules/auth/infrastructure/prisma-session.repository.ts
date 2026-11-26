@@ -46,10 +46,22 @@ export class PrismaSessionRepository extends SessionRepository {
       const inserted = await tx.$queryRaw<
         UserRecord[]
       >`INSERT INTO users(id,phone_e164,phone_hash) VALUES (${uuid()}::uuid,${phone},${hash}) ON CONFLICT (phone_e164) DO NOTHING RETURNING *`;
-      const [user] = await tx.$queryRaw<
+      const [foundUser] = await tx.$queryRaw<
         UserRecord[]
       >`SELECT * FROM users WHERE phone_e164=${phone} FOR UPDATE`;
-      await tx.$executeRaw`UPDATE users SET phone_hash=${hash} WHERE id=${user.id}::uuid AND phone_hash<>${hash}`;
+      await tx.$executeRaw`UPDATE users SET phone_hash=${hash} WHERE id=${foundUser.id}::uuid AND phone_hash<>${hash}`;
+      let user = foundUser;
+      const blockHash = this.policy.hashUnderageBlock(hash);
+      const [blockedRow] = await tx.$queryRaw<
+        { block_hash: string }[]
+      >`SELECT block_hash FROM underage_blocks WHERE block_hash=${blockHash} AND expires_at>now() LIMIT 1`;
+      if (blockedRow && user.status === 'ACTIVE') {
+        const [blockedUser] = await tx.$queryRaw<
+          UserRecord[]
+        >`UPDATE users SET status='UNDERAGE_BLOCKED' WHERE id=${user.id}::uuid RETURNING *`;
+        user = blockedUser;
+        await this.event(tx, 'LOGIN_UNDERAGE_BLOCKED', user, ctx, 'BLOCKED');
+      }
       // Serialize device token ownership before touching sessions or push registrations.
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${device.id},0))`;
       await tx.$executeRaw`UPDATE devices SET push_token=NULL,voip_token=NULL WHERE device_id=${device.id}::uuid AND user_id<>${user.id}::uuid`;

@@ -342,107 +342,33 @@
   "@restoreLimitReached": {
     "description": "03A message when the account cannot be restored again (max restores in 12 months)"
   },
-  "livePhotoIntroTitle": "Add a live photo",
-  "@livePhotoIntroTitle": {
-    "description": "06A Intro heading"
+  "cameraLookTitle": "Look at the camera",
+  "@cameraLookTitle": {
+    "description": "Avatar camera heading"
   },
-  "livePhotoIntroBody": "Take a quick selfie so hosts know they are talking to a real person.",
-  "@livePhotoIntroBody": {
-    "description": "06A Intro text under the heading"
+  "cameraFaceCircleBody": "Keep your face inside the circle.",
+  "@cameraFaceCircleBody": {
+    "description": "Avatar camera text under the heading"
   },
-  "livePhotoTipLight": "Face the camera in good light",
-  "@livePhotoTipLight": {
-    "description": "06A Intro tip row"
+  "cameraShutter": "Take photo",
+  "@cameraShutter": {
+    "description": "Avatar camera shutter button (accessibility label)"
   },
-  "livePhotoTipNoFilters": "No sunglasses, masks or filters",
-  "@livePhotoTipNoFilters": {
-    "description": "06A Intro tip row"
+  "cameraOffTitle": "Camera access is off",
+  "@cameraOffTitle": {
+    "description": "Camera permission-denied dialog title"
   },
-  "livePhotoTake": "Take live photo",
-  "@livePhotoTake": {
-    "description": "06A Intro primary button: opens the front camera"
+  "cameraOffBody": "Turn it on in Settings to use the camera.",
+  "@cameraOffBody": {
+    "description": "Camera permission-denied dialog text"
   },
-  "livePhotoSkip": "Skip for now",
-  "@livePhotoSkip": {
-    "description": "06A Intro ghost button"
+  "cameraOpenSettings": "Open Settings",
+  "@cameraOpenSettings": {
+    "description": "Camera permission-denied dialog primary button: opens system settings"
   },
-  "livePhotoCameraTitle": "Look at the camera",
-  "@livePhotoCameraTitle": {
-    "description": "06A Camera heading"
-  },
-  "livePhotoCameraBody": "Keep your face inside the circle.",
-  "@livePhotoCameraBody": {
-    "description": "06A Camera text under the heading"
-  },
-  "livePhotoFaceFound": "Face found",
-  "@livePhotoFaceFound": {
-    "description": "06A Camera hint under the viewfinder when a face is detected"
-  },
-  "livePhotoNoFace": "We can't see your face. Move into the circle.",
-  "@livePhotoNoFace": {
-    "description": "06A No-Face warning banner"
-  },
-  "livePhotoShutter": "Take photo",
-  "@livePhotoShutter": {
-    "description": "06A shutter button (accessibility label)"
-  },
-  "livePhotoReviewTitle": "Looking good!",
-  "@livePhotoReviewTitle": {
-    "description": "06A Review heading"
-  },
-  "livePhotoReviewBody": "Use this photo or take another one.",
-  "@livePhotoReviewBody": {
-    "description": "06A Review text under the heading"
-  },
-  "livePhotoUse": "Use photo",
-  "@livePhotoUse": {
-    "description": "06A Review primary button: saves the photo"
-  },
-  "livePhotoRetake": "Retake",
-  "@livePhotoRetake": {
-    "description": "06A ghost button: back to the camera"
-  },
-  "livePhotoSavingTitle": "Saving your photo…",
-  "@livePhotoSavingTitle": {
-    "description": "06A Uploading heading"
-  },
-  "livePhotoSavingBody": "This only takes a moment.",
-  "@livePhotoSavingBody": {
-    "description": "06A Uploading text under the heading"
-  },
-  "livePhotoSavingProgress": "Saving… {percent}%",
-  "@livePhotoSavingProgress": {
-    "description": "06A upload progress label; percent is the share of the photo sent",
-    "placeholders": {
-      "percent": {
-        "type": "int",
-        "example": "60"
-      }
-    }
-  },
-  "livePhotoUploadFailed": "We couldn't save your photo. Try again.",
-  "@livePhotoUploadFailed": {
-    "description": "06A Upload-Failed error banner"
-  },
-  "livePhotoTryAgain": "Try again",
-  "@livePhotoTryAgain": {
-    "description": "06A Upload-Failed primary button: uploads the same photo again"
-  },
-  "livePhotoCameraOffTitle": "Camera access is off",
-  "@livePhotoCameraOffTitle": {
-    "description": "06A Permission-Denied dialog title"
-  },
-  "livePhotoCameraOffBody": "Turn it on in Settings to use video.",
-  "@livePhotoCameraOffBody": {
-    "description": "06A Permission-Denied dialog text"
-  },
-  "livePhotoOpenSettings": "Open Settings",
-  "@livePhotoOpenSettings": {
-    "description": "06A Permission-Denied dialog primary button: opens the app's system settings"
-  },
-  "livePhotoNotNow": "Not now",
-  "@livePhotoNotNow": {
-    "description": "06A Permission-Denied dialog ghost button: back to the Intro"
+  "cameraNotNow": "Not now",
+  "@cameraNotNow": {
+    "description": "Camera permission-denied dialog ghost button"
   },
   "underageTitle": "You must be 18 or older to use this app",
   "@underageTitle": {
@@ -791,10 +717,6 @@
   "@legalUpdatedTitle": {
     "description": "68 Blocking: top bar title"
   },
-  "legalUpdatedBanner": "We've updated our Terms. Please read and accept to keep using Dilki.",
-  "@legalUpdatedBanner": {
-    "description": "68 Blocking: banner above the document"
-  },
   "legalAgreeUpdated": "I have read and agree to the updated Terms of Service.",
   "@legalAgreeUpdated": {
     "description": "68 Blocking: checkbox label"
@@ -1016,6 +938,8 @@
   "@profileTakePhoto": {
     "description": "06 Photo-Sheet row: camera"
   },
+  "profileChoosePhoto": "Choose photo",
+  "@profileChoosePhoto": { "description": "Profile photo sheet gallery tile label" },
   "profileChooseFromGallery": "Choose from gallery",
   "@profileChooseFromGallery": {
     "description": "06 Photo-Sheet row: gallery"

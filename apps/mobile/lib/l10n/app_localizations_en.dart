@@ -298,78 +298,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreLimitReached => 'You\'ve reached the restore limit. Contact support.';
 
   @override
-  String get livePhotoIntroTitle => 'Add a live photo';
+  String get cameraLookTitle => 'Look at the camera';
 
   @override
-  String get livePhotoIntroBody => 'Take a quick selfie so hosts know they are talking to a real person.';
+  String get cameraFaceCircleBody => 'Keep your face inside the circle.';
 
   @override
-  String get livePhotoTipLight => 'Face the camera in good light';
+  String get cameraShutter => 'Take photo';
 
   @override
-  String get livePhotoTipNoFilters => 'No sunglasses, masks or filters';
+  String get cameraOffTitle => 'Camera access is off';
 
   @override
-  String get livePhotoTake => 'Take live photo';
+  String get cameraOffBody => 'Turn it on in Settings to use the camera.';
 
   @override
-  String get livePhotoSkip => 'Skip for now';
+  String get cameraOpenSettings => 'Open Settings';
 
   @override
-  String get livePhotoCameraTitle => 'Look at the camera';
-
-  @override
-  String get livePhotoCameraBody => 'Keep your face inside the circle.';
-
-  @override
-  String get livePhotoFaceFound => 'Face found';
-
-  @override
-  String get livePhotoNoFace => 'We can\'t see your face. Move into the circle.';
-
-  @override
-  String get livePhotoShutter => 'Take photo';
-
-  @override
-  String get livePhotoReviewTitle => 'Looking good!';
-
-  @override
-  String get livePhotoReviewBody => 'Use this photo or take another one.';
-
-  @override
-  String get livePhotoUse => 'Use photo';
-
-  @override
-  String get livePhotoRetake => 'Retake';
-
-  @override
-  String get livePhotoSavingTitle => 'Saving your photo…';
-
-  @override
-  String get livePhotoSavingBody => 'This only takes a moment.';
-
-  @override
-  String livePhotoSavingProgress(int percent) {
-    return 'Saving… $percent%';
-  }
-
-  @override
-  String get livePhotoUploadFailed => 'We couldn\'t save your photo. Try again.';
-
-  @override
-  String get livePhotoTryAgain => 'Try again';
-
-  @override
-  String get livePhotoCameraOffTitle => 'Camera access is off';
-
-  @override
-  String get livePhotoCameraOffBody => 'Turn it on in Settings to use video.';
-
-  @override
-  String get livePhotoOpenSettings => 'Open Settings';
-
-  @override
-  String get livePhotoNotNow => 'Not now';
+  String get cameraNotNow => 'Not now';
 
   @override
   String get underageTitle => 'You must be 18 or older to use this app';
@@ -642,9 +589,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalUpdatedTitle => 'Updated Terms';
 
   @override
-  String get legalUpdatedBanner => 'We\'ve updated our Terms. Please read and accept to keep using Dilki.';
-
-  @override
   String get legalAgreeUpdated => 'I have read and agree to the updated Terms of Service.';
 
   @override
@@ -788,6 +732,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileTakePhoto => 'Take photo';
+
+  @override
+  String get profileChoosePhoto => 'Choose photo';
 
   @override
   String get profileChooseFromGallery => 'Choose from gallery';

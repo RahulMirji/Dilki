@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 
@@ -30,11 +32,13 @@ class ReferralRules {
 
 /// Size limits of the cropped profile photo (`avatar` of the options).
 class AvatarRules {
-  const AvatarRules({required this.maxDimension, required this.maxBytes});
+  const AvatarRules({required this.maxDimension, required this.maxBytes, this.maxInputBytes = 5000000, this.gender});
 
   /// Width and height of the square JPEG, at most.
   final int maxDimension;
   final int maxBytes;
+  final int maxInputBytes;
+  final String? gender;
 }
 
 /// `GET /profile/options`: the limits and lists of the 06 form (contract in
@@ -71,7 +75,12 @@ class ProfileOptions {
           : ReferralRules(minLength: referral.integer('min_length'), maxLength: referral.integer('max_length')),
       avatar: avatar == null
           ? null
-          : AvatarRules(maxDimension: avatar.integer('max_dimension'), maxBytes: avatar.integer('max_bytes')),
+          : AvatarRules(
+              maxDimension: avatar.integer('max_dimension'),
+              maxBytes: avatar.integer('max_bytes'),
+              gender: avatar.strOrNull('gender'),
+              maxInputBytes: avatar.raw.containsKey('max_input_bytes') ? avatar.integer('max_input_bytes') : 5000000,
+            ),
     );
     if (options.nicknameMaxLength < 1 ||
         options.languagesMin < 1 ||
@@ -103,6 +112,23 @@ class ProfileOptions {
   /// Without it the profile photo edit control is disabled.
   final AvatarRules? avatar;
 
+  /// The launch languages shown on Profile Setup, falling back to server choices so Save stays usable.
+  List<ProfileChoice> get setupLanguages {
+    const preferredOrder = ['kn', 'hi', 'te', 'ta'];
+    final preferred = [
+      for (final code in preferredOrder) ...languages.where((choice) => choice.code == code),
+    ];
+    if (preferred.length == preferredOrder.length) return preferred;
+    final seen = {for (final choice in preferred) choice.code};
+    final limit = math.max(preferredOrder.length, languagesMin);
+    return [
+      ...preferred,
+      ...languages.where((choice) => !seen.contains(choice.code)).take((limit - preferred.length).clamp(0, languages.length)),
+    ];
+  }
+
+  int get setupLanguagesMax => languagesMax.clamp(0, setupLanguages.length);
+
   ProfileChoice? stateByCode(String? code) {
     for (final s in states) {
       if (s.code == code) return s;
@@ -117,8 +143,9 @@ class ProfileSubmission {
     required this.nickname,
     required this.dateOfBirth,
     required this.stateCode,
-    required this.languageCodes,
+    this.languageCodes,
     this.avatarUploadId,
+    this.avatarPresetId,
     this.referralCode,
   });
 
@@ -127,16 +154,18 @@ class ProfileSubmission {
   /// A calendar date (the time part is ignored).
   final DateTime dateOfBirth;
   final String stateCode;
-  final List<String> languageCodes;
+  final List<String>? languageCodes;
   final String? avatarUploadId;
+  final String? avatarPresetId;
   final String? referralCode;
 
   Map<String, Object> toJson() => {
     'nickname': nickname,
     'date_of_birth': _isoDate(dateOfBirth),
     'state': stateCode,
-    'languages': languageCodes,
+    'languages': ?languageCodes,
     'avatar_upload_id': ?avatarUploadId,
+    'avatar_preset_id': ?avatarPresetId,
     'referral_code': ?referralCode,
   };
 

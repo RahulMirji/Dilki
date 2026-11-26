@@ -1,7 +1,12 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Environment } from '../config/environment.js';
+
+/** Transaction-local identity prevents pooled connections from leaking media access. */
+export async function bindMediaOwner(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$queryRaw`SELECT set_config('dilki.media_owner', ${userId}, true), set_config('dilki.media_worker', 'off', true)`;
+}
 
 @Injectable()
 export class Database extends PrismaClient implements OnModuleDestroy, OnModuleInit {
@@ -15,6 +20,21 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
       log: [],
     });
   }
+  mediaOwner<T>(userId: string, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.$transaction(async (tx) => {
+      await bindMediaOwner(tx, userId);
+      return work(tx);
+    });
+  }
+
+  /** Trusted server workers may scan all owners; never exposed through request input. */
+  mediaWorker<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('dilki.media_owner', '', true), set_config('dilki.media_worker', 'on', true)`;
+      return work(tx);
+    });
+  }
+
   async onModuleInit() {
     const [role] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
       has_table_privilege(current_user,'auth_events','UPDATE') OR
@@ -28,6 +48,19 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     if (legal.unsafe) throw new Error('Runtime database role can mutate legal evidence');
     // Require the additive gender migration before exposing its routes.
     await this.$queryRaw`SELECT gender FROM users LIMIT 0`;
+    await this.$queryRaw`SELECT profile_completed_at FROM users LIMIT 0`;
+    await this.$queryRaw`SELECT public_id FROM users LIMIT 0`;
+    await this.$queryRaw`SELECT camera_granted FROM devices LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM media_assets LIMIT 0`;
+    const [media] = await this.$queryRaw<
+      { enabled: boolean; bypassed: boolean }[]
+    >`SELECT c.relrowsecurity AS enabled,
+      (r.rolsuper OR r.rolbypassrls OR (c.relowner = r.oid AND NOT c.relforcerowsecurity)) AS bypassed
+      FROM pg_class c, pg_roles r
+      WHERE c.oid='media_assets'::regclass AND r.rolname=current_user`;
+    if (!media?.enabled) throw new Error('Media row-level security migration is required');
+    if (media.bypassed)
+      throw new Error('Runtime database role bypasses media row-level security');
   }
   async onModuleDestroy() {
     await this.$disconnect();

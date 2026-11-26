@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_view.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/onboarding/profile/profile_form_controls.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
@@ -43,10 +44,14 @@ class _Form {
     bool filled = false,
     bool errors = false,
     bool optionsReady = true,
+    String? avatarGender,
+    bool showLanguages = false,
   }) => BasicProfileView(
     host: false,
     banner: banner,
     avatar: ProfileAvatarUi(rejected: errors),
+    avatarGender: avatarGender,
+    onAvatarPreset: (_) {},
     onPhoto: photoAvailable && optionsReady ? () => photos++ : null,
     nicknameEnabled: optionsReady,
     actionLabel: optionsReady ? null : lookupAppLocalizations(const Locale('en')).systemRetry,
@@ -59,6 +64,17 @@ class _Form {
     dateOfBirth: filled ? '12 / 03 / 1998' : null,
     age: filled ? 28 : null,
     minAge: optionsReady ? 18 : null,
+    languages: showLanguages
+        ? const [
+            ProfileChoice(code: 'kn', name: 'Kannada'),
+            ProfileChoice(code: 'hi', name: 'Hindi'),
+            ProfileChoice(code: 'te', name: 'Telugu'),
+            ProfileChoice(code: 'ta', name: 'Tamil'),
+          ]
+        : null,
+    languagesMin: showLanguages ? 1 : null,
+    languagesMax: showLanguages ? 4 : null,
+    onLanguage: (_) {},
     stateName: filled ? 'Dadra and Nagar Haveli and Daman and Diu' : null,
     referralAvailable: referralOpen,
     referralOpen: referralOpen,
@@ -112,10 +128,10 @@ void main() {
     // The supplied 840 x 1872 reference is reviewed at 420 x 936 logical pixels.
     // Brand fonts and 56 dp controls stay shared with the app.
     final nickname = tester.getRect(find.byType(ProfileTextInput));
-    expect(nickname.top, closeTo(416.5, 2));
+    expect(nickname.top, closeTo(452.415, 2));
     expect(nickname.left, 24);
     expect(tester.getRect(find.byType(ProfileStatusBanner)).height, 40);
-    expect(tester.getRect(find.byType(ProfileSubmitButton)).top, closeTo(762.5, 8));
+    expect(tester.getRect(find.byType(ProfileSubmitButton)).top, closeTo(724.915, 8));
     expect(tester.getCenter(find.byType(DilkiAvatar)).dx, 210);
     expect(tester.getRect(find.byType(ProfileSubmitButton)).bottom, lessThan(902));
     final output = File('build/profile-review/reference-error.png')..parent.createSync(recursive: true);
@@ -133,18 +149,87 @@ void main() {
     ]) {
       expect(tester.getSize(finder).height, inInclusiveRange(56, 60));
     }
-    expect(tester.getSize(find.byType(DilkiAvatar)), const Size(98, 98));
+    final avatarSize = tester.getSize(find.byType(DilkiAvatar));
+    expect(avatarSize.width, closeTo(115.276596, 0.01));
+    expect(avatarSize.height, closeTo(115.276596, 0.01));
     expect(tester.getCenter(find.byType(DilkiAvatar)).dx, closeTo(390 / 2, 0.5));
     final label = lookupAppLocalizations(const Locale('en'));
     final action = tester.getRect(find.byType(ProfileSubmitButton));
     expect(action.height, 56);
-    expect(action.top - tester.getRect(find.text(label.profileStateHelper)).bottom, closeTo(40, 1));
+    expect(action.top - tester.getRect(find.byType(ProfilePickerField).last).bottom, closeTo(16, 1));
+    expect(find.text(label.profileNicknameHelper), findsNothing);
+    expect(find.text(label.profileStateHelper), findsNothing);
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.style!.backgroundColor!.resolve({}), Colors.transparent);
     expect(button.style!.elevation!.resolve({}), 0);
     expect(button.style!.shape!.resolve({}), isA<RoundedRectangleBorder>());
     expect(find.byType(DilkiTopBar), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await _pump(tester, form.view(filled: true, showLanguages: true));
+    expect(find.text(label.profileLanguagesHelper(1, 4)), findsNothing);
+    expect(find.text(label.profileLanguagesCount(0, 4)), findsOneWidget);
+  });
+
+  testWidgets('symmetric small-medium-large portraits have equal gaps and clipped outer halves', (tester) async {
+    final form = _Form();
+    addTearDown(form.dispose);
+    Rect painted(Finder finder) {
+      final box = tester.renderObject<RenderBox>(finder);
+      return Rect.fromPoints(box.localToGlobal(Offset.zero), box.localToGlobal(box.size.bottomRight(Offset.zero)));
+    }
+
+    for (final width in [320.0, 390.0, 448.0, 1024.0]) {
+      await _pump(tester, form.view(avatarGender: 'MALE'), size: Size(width, 844));
+      await tester.pumpAndSettle();
+      final center = painted(find.byKey(const ValueKey('profile-avatar-holder')));
+      final left = painted(find.byKey(const ValueKey('profile-avatar-neighbor-9999')));
+      final right = painted(find.byKey(const ValueKey('profile-avatar-neighbor-10001')));
+      expect(find.byType(DilkiAvatar), findsNWidgets(5));
+      expect(center.center.dx, closeTo(width / 2, 0.01));
+      if (width >= 390) expect(center.width, greaterThan(104 * 1.05));
+      if (width == 448) expect(center.width, greaterThan(132));
+      expect(center.left - left.right, greaterThanOrEqualTo(7.99));
+      expect(right.left - center.right, greaterThanOrEqualTo(7.99));
+      final viewport = tester.getRect(find.byKey(const ValueKey('profile-avatar-presets')));
+      final outerLeft = painted(find.byKey(const ValueKey('profile-avatar-neighbor-9998')));
+      final outerRight = painted(find.byKey(const ValueKey('profile-avatar-neighbor-10002')));
+      final portraits = [outerLeft, left, center, right, outerRight];
+      final gaps = [
+        for (var index = 1; index < portraits.length; index++) portraits[index].left - portraits[index - 1].right,
+      ];
+      for (final gap in gaps) {
+        expect(gap, closeTo(12, 0.01));
+      }
+      expect(outerLeft.width, lessThan(left.width));
+      expect(left.width, lessThan(center.width));
+      expect(right.width, closeTo(left.width, 0.01));
+      expect(outerRight.width, closeTo(outerLeft.width, 0.01));
+      expect(left.center.dx + right.center.dx, closeTo(2 * center.center.dx, 0.01));
+      expect(outerLeft.center.dx, closeTo(viewport.left, 0.01));
+      expect(outerRight.center.dx, closeTo(viewport.right, 0.01));
+      expect(outerLeft.right - viewport.left, closeTo(outerLeft.width / 2, 0.01));
+      expect(viewport.right - outerRight.left, closeTo(outerRight.width / 2, 0.01));
+      final gesture = await tester.startGesture(viewport.center);
+      await gesture.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      await gesture.moveBy(const Offset(-20, 0));
+      await tester.pump();
+      final moving = [
+        painted(find.byKey(const ValueKey('profile-avatar-neighbor-9998'))),
+        painted(find.byKey(const ValueKey('profile-avatar-neighbor-9999'))),
+        painted(find.byKey(const ValueKey('profile-avatar-holder'))),
+        painted(find.byKey(const ValueKey('profile-avatar-neighbor-10001'))),
+        painted(find.byKey(const ValueKey('profile-avatar-neighbor-10002'))),
+      ];
+      expect(moving[2].center.dx, lessThan(center.center.dx));
+      for (var index = 1; index < moving.length; index++) {
+        expect(moving[index].left - moving[index - 1].right, closeTo(gaps.first, 0.01));
+      }
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('photo, picker, text and back interactions keep their existing callbacks', (tester) async {
@@ -260,7 +345,7 @@ void main() {
       final locale = Locale(code);
       await _pump(
         tester,
-        form.view(referralOpen: true, banner: ProfileBanner.error),
+        form.view(referralOpen: true, banner: ProfileBanner.error, showLanguages: true),
         size: const Size(320, 640),
         locale: locale,
         textScale: 1.5,

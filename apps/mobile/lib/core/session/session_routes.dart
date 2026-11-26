@@ -24,8 +24,6 @@ String screenForSession(SessionInfo s) {
       return '05';
     case OnboardingStep.profile:
       return '06';
-    case OnboardingStep.livePhoto:
-      return '06A';
     case OnboardingStep.permissions:
       return '12';
     case OnboardingStep.hostVerification:
@@ -44,7 +42,7 @@ const publicScreens = {'64', '68'};
 
 /// The onboarding steps. While onboarding is open the user moves between them (06 goes back
 /// to 04 or 05), and nowhere past them.
-const onboardingScreens = {'04', '05', '06', '06A', '12', '07', '08', '09A', '10', '11', '11A'};
+const onboardingScreens = {'04', '05', '06', '12', '07', '08', '09A', '10', '11', '11A'};
 
 /// The host app (dashboard, call history, leaderboard, host profile, earnings and payouts). Only an approved
 /// host opens it: a user, or a host whose video is still under review, goes to its home.
@@ -88,7 +86,6 @@ String? sessionRedirect(SessionInfo? session, Uri location) {
     case OnboardingStep.gender:
     case OnboardingStep.role:
     case OnboardingStep.profile:
-    case OnboardingStep.livePhoto:
     case OnboardingStep.permissions:
       return onboardingScreens.contains(screen) || publicScreens.contains(screen) ? null : AppRoutes.screen(home);
   }

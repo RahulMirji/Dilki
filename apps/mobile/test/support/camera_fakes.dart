@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/camera_permission.dart';
-import 'package:dilki_mobile/features/onboarding/live_photo/camera/live_camera.dart';
+import 'package:dilki_mobile/shared/camera/camera_permission.dart';
+import 'package:dilki_mobile/shared/camera/live_camera.dart';
 import 'package:flutter/widgets.dart';
 
 /// A [LiveCamera] that records what is asked of it and hands back [shot] when the shutter is pressed.

@@ -1,16 +1,29 @@
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import {
+  FastifyAdapter,
+  type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
 import { randomUUID } from 'node:crypto';
 import { LogController } from 'fastify';
 import type { IncomingMessage } from 'node:http';
 import { AppModule } from './app.module.js';
-import { Environment, loadEnvironment } from './platform/config/environment.js';
-import { ApiError, ApiExceptionFilter } from './platform/http/api-exception.filter.js';
+import { loadEnvironment } from './platform/config/environment.js';
+import { MediaConfig } from './modules/uploads/infrastructure/media-config.js';
+import {
+  ApiError,
+  ApiExceptionFilter,
+} from './platform/http/api-exception.filter.js';
 
-export async function createApp(logging = true): Promise<NestFastifyApplication> {
+const LOCAL_UPLOAD_PUT_PATH =
+  /^\/v1\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/content(?:\?.*)?$/i;
+
+export async function createApp(
+  logging = true,
+): Promise<NestFastifyApplication> {
   const env = loadEnvironment();
+  const localMedia = new MediaConfig(env).local;
   const adapter = new FastifyAdapter({
     bodyLimit: 100 * 1024,
     requestTimeout: 15000,
@@ -20,7 +33,9 @@ export async function createApp(logging = true): Promise<NestFastifyApplication>
     logController: new LogController({ disableRequestLogging: true }),
     genReqId: (request: IncomingMessage) => {
       const id = request.headers['x-request-id'];
-      return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id) ? id : randomUUID();
+      return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id)
+        ? id
+        : randomUUID();
     },
   });
   adapter.getInstance().addHook('onRequest', async (request, reply) => {
@@ -28,6 +43,26 @@ export async function createApp(logging = true): Promise<NestFastifyApplication>
       .header('X-Request-Id', request.id)
       .header('Cache-Control', 'no-store')
       .header('X-Content-Type-Options', 'nosniff');
+    const rawType = request.headers['content-type'];
+    const mime = (typeof rawType === 'string' ? rawType : '')
+      .split(';')[0]!
+      .trim()
+      .toLowerCase();
+    if (mime.startsWith('image/')) {
+      const allowedLocalPut =
+        localMedia &&
+        request.method === 'PUT' &&
+        (request.routeOptions?.url === '/v1/uploads/:id/content' ||
+          LOCAL_UPLOAD_PUT_PATH.test(request.url));
+      if (!allowedLocalPut) {
+        return reply.code(415).send({
+          error: {
+            code: 'UNSUPPORTED_MEDIA_TYPE',
+            message: 'Unsupported media type.',
+          },
+        });
+      }
+    }
   });
   adapter.getInstance().addHook('onResponse', async (request, reply) => {
     request.log.info(
@@ -40,9 +75,22 @@ export async function createApp(logging = true): Promise<NestFastifyApplication>
       'Request complete',
     );
   });
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
-    logger: logging ? ['error', 'warn', 'log'] : false,
-  });
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule.register(localMedia),
+    adapter,
+    {
+      logger: logging ? ['error', 'warn', 'log'] : false,
+    },
+  );
+  if (localMedia) {
+    adapter
+      .getInstance()
+      .addContentTypeParser(
+        ['image/jpeg', 'image/png', 'image/webp'],
+        { parseAs: 'buffer', bodyLimit: 5_000_000 },
+        (_request, body, done) => done(null, body),
+      );
+  }
   app.setGlobalPrefix('v1');
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(

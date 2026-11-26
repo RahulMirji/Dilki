@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// 09A Host Languages. In the flow (after 06) Continue opens 07 (for host) or 06A (for user);
+/// 09A Host Languages. In the flow (after 06) Continue opens 07 (for host) or 12 (for user);
 /// as a sheet (from 24 / 26, `?as=sheet`) Save closes it with `true`.
 class LanguagesScreen extends ConsumerStatefulWidget {
   const LanguagesScreen({super.key, this.asSheet = false});
@@ -38,7 +38,7 @@ class _LanguagesScreenState extends ConsumerState<LanguagesScreen> {
       context.pop(true);
     } else {
       final host = ref.read(sessionProvider)?.role == UserRole.host;
-      context.goScreen(host ? '07' : '06A');
+      context.goScreen(host ? '07' : '12');
     }
   }
 

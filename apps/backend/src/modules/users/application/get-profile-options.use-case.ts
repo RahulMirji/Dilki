@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { StorageProvider } from '../../uploads/infrastructure/storage.provider.js';
+import {
+  avatarPolicy,
+  avatarPresets,
+} from '../../uploads/domain/avatar-policy.js';
 import { preferredLanguage } from '../../../platform/http/accept-language.js';
 import {
   profileLanguages,
@@ -15,18 +20,37 @@ export function profileLocale(header: string | undefined): ProfileLocale {
 
 @Injectable()
 export class GetProfileOptionsUseCase {
-  execute(acceptLanguage?: string) {
+  constructor(
+    @Inject(StorageProvider) private readonly storage: StorageProvider,
+  ) {}
+  execute(acceptLanguage?: string, gender: 'MALE' | 'FEMALE' | null = null) {
     const locale = profileLocale(acceptLanguage);
     return {
       locale,
       options: {
         nickname: { ...profileRules.nickname },
+        avatar: {
+          gender,
+          max_dimension: avatarPolicy.maxDimension,
+          max_bytes: avatarPolicy.maxOutputBytes,
+          max_input_bytes: avatarPolicy.maxInputBytes,
+          presets: avatarPresets.filter((preset) => preset.gender === gender).map((preset) => ({
+            ...preset,
+            url: this.storage.publicUrl(`presets/${preset.id}.webp`),
+          })),
+        },
         date_of_birth: { ...profileRules.date_of_birth },
         languages: {
           ...profileRules.languages,
-          options: profileLanguages.map((row) => ({ code: row.code, name: row.names[locale] })),
+          options: profileLanguages.map((row) => ({
+            code: row.code,
+            name: row.names[locale],
+          })),
         },
-        states: profileStates.map((row) => ({ code: row.code, name: row.names[locale] })),
+        states: profileStates.map((row) => ({
+          code: row.code,
+          name: row.names[locale],
+        })),
       },
     };
   }

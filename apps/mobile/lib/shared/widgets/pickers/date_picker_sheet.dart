@@ -41,7 +41,7 @@ Future<DateTime?> showDatePickerSheet(
 /// with the selected row on a 44 px Blue Tint band, then Done. On other widths the middle wheel
 /// stays centered and the wheels' spacing and width scale with the band (24 px from each side).
 /// Rows are 44 apart; the selected value is 17/600 Navy, its neighbours 15/400 Tertiary, the
-/// outer rows 15/400 Disabled Text, all on the row baseline 40.
+/// outer rows 15/400 Disabled Text, all vertically centered within their rows.
 ///
 /// Dates outside [first]..[last] cannot be chosen (the wheels snap back to the nearest one).
 class DatePickerSheet extends StatefulWidget {
@@ -282,16 +282,8 @@ class _WheelRow extends StatelessWidget {
       1 => AppColors.tertiary,
       _ => AppColors.disabledText,
     };
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 40 - style.baselineInLine,
-          child: FText(label, style: style, color: color, align: TextAlign.center, maxLines: 1),
-        ),
-      ],
+    return Center(
+      child: FText(label, style: style, color: color, align: TextAlign.center, maxLines: 1),
     );
   }
 }

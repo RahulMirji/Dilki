@@ -13,6 +13,7 @@ import 'package:dilki_mobile/features/wallet/offer/offer_controller.dart';
 import 'package:dilki_mobile/features/wallet/offer/offer_popup.dart';
 import 'package:dilki_mobile/features/wallet/spin/spin_wheel_popup.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,11 +49,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _scrollToTopAndRefresh() {
     if (_scroll.hasClients) {
-      unawaited(_scroll.animateTo(
-        0,
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeOutCubic,
-      ));
+      unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic));
     }
     unawaited(_ctrl.refresh());
     setState(() => _showNewHosts = false);
@@ -132,7 +129,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         tab: ShellTab.explore,
         child: HomeView(
           initial: nickname == null || nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
-          avatar: _image(summary?.avatarUrl),
+          avatar: accountAvatarImage(ref, summary?.avatarUrl),
           balance: summary == null ? null : NumberFormat.decimalPattern(locale).format(summary.balance),
           feed: feed,
           notice: notice,

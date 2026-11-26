@@ -22,6 +22,12 @@ export function dartClient(document: ReturnType<typeof openapi>) {
       const request = Boolean(operation.requestBody);
       const empty = Object.keys(operation.responses).includes('204');
       const publicRoute = !operation.security?.length;
+      const binary = Object.values(operation.responses).some(
+        (response) =>
+          response &&
+          'content' in response &&
+          Object.keys(response.content ?? {}).some((type) => type.startsWith('image/')),
+      );
       const pathParameters = [...path.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map(
         (match) => match[1],
       );
@@ -35,11 +41,11 @@ export function dartClient(document: ReturnType<typeof openapi>) {
         ...pathParameters.map((name) => `String ${name}`),
         ...(request ? ['Map<String, Object?> body'] : []),
       ];
-      methods.push(`  Future<${empty ? 'void' : 'Object?'}> ${operation.operationId}(${args.length ? args.join(', ') + ', ' : ''}{Map<String, String> headers = const {}${hasQuery ? ', Map<String, Object?> query = const {}' : ''}}) async {
-    ${empty ? '' : 'final response = '}await _dio.request<Object?>(
+      methods.push(`  Future<${empty ? 'void' : binary ? 'ResponseBody?' : 'Object?'}> ${operation.operationId}(${args.length ? args.join(', ') + ', ' : ''}{Map<String, String> headers = const {}${hasQuery ? ', Map<String, Object?> query = const {}' : ''}}) async {
+    ${empty ? '' : 'final response = '}await _dio.request<${binary ? 'ResponseBody' : 'Object?'}>(
       '${route}',
       ${request ? 'data: body,' : ''}
-${hasQuery ? '      queryParameters: query,\n' : ''}      options: Options(method: '${method.toUpperCase()}', headers: headers, extra: {'auth': ${publicRoute ? 'false' : "!headers.containsKey('Authorization')"}}),
+${hasQuery ? '      queryParameters: query,\n' : ''}      options: Options(${binary ? 'responseType: ResponseType.stream, ' : ''}method: '${method.toUpperCase()}', headers: headers, extra: {'auth': ${publicRoute ? 'false' : "!headers.containsKey('Authorization')"}}),
     );
     ${empty ? '' : 'return response.data;'}
   }`);
