@@ -1,10 +1,18 @@
-import { Inject, Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { Database } from '../../../platform/database/prisma.service.js';
-import { StorageProvider } from '../../uploads/infrastructure/storage.provider.js';
-import { randomUUID } from 'node:crypto';
-import { verificationPolicy } from '../domain/verification-policy.js';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from "@nestjs/common";
+import { Database } from "../../../platform/database/prisma.service.js";
+import { StorageProvider } from "../../uploads/infrastructure/storage.provider.js";
+import { randomUUID } from "node:crypto";
+import { verificationPolicy } from "../domain/verification-policy.js";
 @Injectable()
-export class VerificationMaintenanceJob implements OnModuleInit, OnModuleDestroy {
+export class VerificationMaintenanceJob
+  implements OnModuleInit, OnModuleDestroy
+{
   private timer?: NodeJS.Timeout;
   private running?: Promise<void>;
   private readonly logger = new Logger(VerificationMaintenanceJob.name);
@@ -14,7 +22,10 @@ export class VerificationMaintenanceJob implements OnModuleInit, OnModuleDestroy
   ) {}
   onModuleInit() {
     this.timer = setInterval(
-      () => void this.run().catch(() => this.logger.error('VERIFICATION_MAINTENANCE_FAILED')),
+      () =>
+        void this.run().catch(() =>
+          this.logger.error("VERIFICATION_MAINTENANCE_FAILED"),
+        ),
       60_000,
     );
   }
@@ -37,9 +48,15 @@ export class VerificationMaintenanceJob implements OnModuleInit, OnModuleDestroy
     >`UPDATE host_verifications SET sla_breached_at=now()
       WHERE status='PENDING' AND sla_breached_at IS NULL AND sla_due_at<now() RETURNING id`;
     for (const row of warnings)
-      this.logger.warn({ code: 'VERIFICATION_SLA_WARNING', verification_id: row.id });
+      this.logger.warn({
+        code: "VERIFICATION_SLA_WARNING",
+        verification_id: row.id,
+      });
     for (const row of breaches)
-      this.logger.error({ code: 'VERIFICATION_SLA_BREACHED', verification_id: row.id });
+      this.logger.error({
+        code: "VERIFICATION_SLA_BREACHED",
+        verification_id: row.id,
+      });
     const candidates = await this.db.mediaWorker(
       (tx) => tx.$queryRaw<
         { id: string; user_id: string }[]
@@ -71,21 +88,38 @@ export class VerificationMaintenanceJob implements OnModuleInit, OnModuleDestroy
       if (!row) continue;
       try {
         await this.storage.removeRaw(row.quarantine_key);
-        await this.storage.removeVerification(row.object_key ?? `verification/${item.id}.mp4`);
+        if (row.object_key) {
+          await this.storage.removeVerification(row.object_key);
+        } else {
+          // A worker may have published before a crash without saving its object key.
+          await this.storage.removeVerification(
+            `verification-videos/${item.id}.mp4`,
+          );
+          await this.storage.removeVerification(`verification/${item.id}.mp4`);
+        }
         const completed = await this.db.mediaWorker(
           (tx) =>
             tx.$executeRaw`UPDATE media_assets SET raw_deleted_at=COALESCE(raw_deleted_at,now()),object_key=NULL,purged_at=now(),
               lease_id=NULL,lease_until=NULL,updated_at=now() WHERE id=${item.id}::uuid AND status='DELETED'
               AND lease_id=${lease}::uuid AND purged_at IS NULL`,
         );
-        if (completed) this.logger.log({ code: 'VERIFICATION_MEDIA_PURGED', asset_id: item.id });
+        if (completed)
+          this.logger.log({
+            code: "VERIFICATION_MEDIA_PURGED",
+            asset_id: item.id,
+          });
       } catch {
         await this.db.mediaWorker(
-          (tx) => tx.$executeRaw`UPDATE media_assets SET lease_id=NULL,lease_until=NULL,
+          (
+            tx,
+          ) => tx.$executeRaw`UPDATE media_assets SET lease_id=NULL,lease_until=NULL,
           available_at=now()+interval '5 minutes',updated_at=now() WHERE id=${item.id}::uuid
           AND lease_id=${lease}::uuid AND purged_at IS NULL`,
         );
-        this.logger.error({ code: 'VERIFICATION_PURGE_RETRY', asset_id: item.id });
+        this.logger.error({
+          code: "VERIFICATION_PURGE_RETRY",
+          asset_id: item.id,
+        });
       }
     }
     const [overdue] = await this.db.mediaWorker(
@@ -99,7 +133,7 @@ export class VerificationMaintenanceJob implements OnModuleInit, OnModuleDestroy
     );
     if (overdue.count)
       this.logger.error({
-        code: 'VERIFICATION_RETENTION_OVERDUE',
+        code: "VERIFICATION_RETENTION_OVERDUE",
         count: overdue.count,
         oldest_due_at: overdue.oldest_due_at?.toISOString(),
       });

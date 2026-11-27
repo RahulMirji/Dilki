@@ -1112,7 +1112,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get verifyMethodPrivacyBody =>
-      'உங்கள் வீடியோவை எங்கள் மதிப்பாய்வுக் குழு மட்டுமே பார்க்கும். அது ஒருபோதும் பொதுவில் காட்டப்படாது; மதிப்பாய்வு முடிந்த 7 நாட்களுக்குப் பிறகு தானாக நீக்கப்படும்.';
+      'உங்கள் வீடியோவை எங்கள் மதிப்பாய்வுக் குழு மட்டுமே பார்க்கும். அது ஒருபோதும் பொதுவில் காட்டப்படாது.';
 
   @override
   String get verifyMethodProceed => 'தேர்ந்தெடுத்த முறையில் தொடர்க';
@@ -4928,4 +4928,52 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get leaderboardRetry => 'மீண்டும் முயல்க';
+
+  @override
+  String get verifyPositionCorrect => 'Example: Correct position';
+
+  @override
+  String get verifyPositionIncorrect => 'Example: Keep your face inside the guide';
+
+  @override
+  String get verifyPositionSkip => 'Skip';
+
+  @override
+  String get verifyPositionReplay => 'Replay guide';
+
+  @override
+  String get verifyScriptPending => 'Your script will appear here once setup is complete.';
+
+  @override
+  String get verifyVideoReviewTitle => 'Review your\nverification video';
+
+  @override
+  String get verifyVideoSendingTitle => 'Submitting your\nverification video';
+
+  @override
+  String get verifyVideoReviewHint => 'Check your video before submitting.';
+
+  @override
+  String get verifyVideoPause => 'Pause video';
+
+  @override
+  String get verifyVideoPlaybackError => 'Couldn\'t play this video.';
+
+  @override
+  String get verifyVideoPreparingPlayback => 'Preparing playback…';
+
+  @override
+  String get verifyCameraUnavailable => 'Your camera couldn\'t start. Check that it is available, then try again.';
+
+  @override
+  String get verifyCameraRetry => 'Retry camera';
+
+  @override
+  String get verifyVideoPreparing => 'Preparing video…';
+
+  @override
+  String get verifyVideoPreparationFailed => 'We couldn\'t prepare this video. Please record it again.';
+
+  @override
+  String get verifyVideoSubmitFailed => 'We couldn\'t submit your video. Try again.';
 }

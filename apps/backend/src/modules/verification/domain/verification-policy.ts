@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 export const verificationPolicy = {
   maxBytes: 15_000_000,
+  maxOutputBytes: 2_000_000,
   durationSeconds: 15,
   challengeSeconds: 1800,
   dailyAttempts: 5,

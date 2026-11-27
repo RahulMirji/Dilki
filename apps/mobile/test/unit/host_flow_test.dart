@@ -133,6 +133,7 @@ void main() {
       SessionInfo? current = _info(_session(stage: 'METHOD'));
       final replies = SessionReply(() => current, (next) => current = next);
       var submits = 0;
+      var completions = 0;
       final api = _Adapter((request) {
         switch (request.path) {
           case '/host/verification/status':
@@ -164,6 +165,11 @@ void main() {
               'expires_in': 300,
             }, 201);
           case '/uploads/asset/complete':
+            if (++completions == 1) {
+              return _json({
+                'error': {'code': 'BAD_REQUEST'},
+              }, 400);
+            }
             return _json({'upload_id': 'asset', 'status': 'APPROVED', 'url': null, 'reason_code': null}, 202);
           case '/host/verification':
             expect(request.data, {'asset_id': 'asset', 'challenge_id': 'challenge', 'method': 'VIDEO'});
@@ -213,6 +219,7 @@ void main() {
         contentType: 'video/mp4',
         onProgress: (_) {},
       );
+      await expectLater(submit(), throwsA(isA<ApiFailure>()));
       await expectLater(submit(), throwsA(isA<ApiFailure>()));
       await submit();
       expect(current!.hostStage, HostOnboardingStage.languages);

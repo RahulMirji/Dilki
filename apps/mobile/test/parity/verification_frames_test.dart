@@ -5,6 +5,7 @@ import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
 import 'package:dilki_mobile/features/verification/languages/languages_view.dart';
 import 'package:dilki_mobile/features/verification/method/method_view.dart';
+import 'package:dilki_mobile/features/verification/video/positioning_guide.dart';
 import 'package:dilki_mobile/features/verification/video/video_view.dart';
 import 'package:dilki_mobile/shared/camera/camera_off_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -63,11 +64,12 @@ Future<void> _video(
   bool dialog = false,
   bool micDialog = false,
   VideoScript? script,
-  int? steps,
   bool chip = false,
   bool chipChangeable = true,
   int? countdown,
   VideoLanguageSheet? sheet,
+  bool setup = false,
+  PositioningExample? example,
 }) async {
   await pumpFrame(
     t,
@@ -77,6 +79,9 @@ Future<void> _video(
         fit: StackFit.expand,
         children: [
           VideoView(
+            captureSetup: setup,
+            positioningExample: example,
+            onSkipGuide: script != null && example != null ? _noop : null,
             camera: feed == null ? null : _feed(feed),
             ring: ring,
             remaining: remaining,
@@ -93,9 +98,18 @@ Future<void> _video(
             onSubmit: _noop,
             onRetake: _noop,
             onTryAgain: _noop,
-            script: script,
-            stepsSeconds: steps,
-            language: chip ? _english : null,
+            script:
+                script ??
+                (actions is VideoActionsReview || actions is VideoActionsProgress || actions is VideoActionsTryAgain
+                    ? const VideoScript(sentences: _script)
+                    : null),
+            language:
+                chip ||
+                    actions is VideoActionsReview ||
+                    actions is VideoActionsProgress ||
+                    actions is VideoActionsTryAgain
+                ? _english
+                : null,
             onChangeLanguage: chip && chipChangeable ? _noop : null,
             countdown: countdown,
             sheet: sheet,
@@ -131,7 +145,11 @@ const _english = ScriptLanguage(code: 'en', name: 'English', nativeName: 'Englis
 const _hindi = ScriptLanguage(code: 'hi', name: 'Hindi', nativeName: 'हिन्दी');
 
 /// The sample script of the frames (`SCRIPT` in `_gen/screens_c.py`).
-const _script = ['Hello, I want to host on Dilki.', 'I like meeting new people.', 'Today is a good day for me.'];
+const _script = [
+  'Hello, I am recording this video to verify my Dilki host account.',
+  'I will treat everyone with respect and follow the community guidelines.',
+  'My verification code is 7931. I am making this recording myself today.',
+];
 
 const _langs = [
   HostLanguage(code: 'hi', name: 'Hindi'),
@@ -235,6 +253,39 @@ void main() {
   group('08 Video Verification', () {
     const read = VideoScript(sentences: _script);
     const reading = VideoScript(sentences: _script, current: 1);
+    const guideScript = VideoScript(
+      sentences: [
+        'Hello, I am recording this video to verify my Dilki host account.',
+        'I will treat everyone with respect and follow the community guidelines.',
+        'My verification code is 7931. I am making this recording myself today.',
+      ],
+    );
+    for (final example in PositioningExample.values) {
+      testWidgets(
+        'Positioning-${example.name}',
+        (t) => _video(t, '08_Positioning_${example.name}', script: guideScript, chip: true, example: example),
+      );
+    }
+    testWidgets(
+      'Positioning-language-entry',
+      (t) => _video(
+        t,
+        '08_Positioning_Language-Entry',
+        setup: true,
+        example: PositioningExample.correct,
+        feed: null,
+        remaining: null,
+        checks: null,
+        actions: const VideoActionsStart(enabled: false),
+        sheet: VideoLanguageSheet(
+          languages: const [_english, _hindi],
+          selected: 'en',
+          onSelect: (_) {},
+          onContinue: _noop,
+          onDismiss: null,
+        ),
+      ),
+    );
     testWidgets(
       'Language-Sheet',
       (t) => _video(
@@ -253,7 +304,7 @@ void main() {
         ),
       ),
     );
-    testWidgets('Ready', (t) => _video(t, '08_Video-Verification_Ready', script: read, steps: 15, chip: true));
+    testWidgets('Ready', (t) => _video(t, '08_Video-Verification_Ready', script: read, chip: true));
     testWidgets(
       'Precheck-Low-Light',
       (t) => _video(

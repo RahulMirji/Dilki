@@ -1109,7 +1109,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get verifyMethodPrivacyBody =>
-      'మీ వీడియోను మా సమీక్ష బృందం మాత్రమే చూస్తుంది. దాన్ని ఎప్పుడూ బహిరంగంగా చూపించం; సమీక్ష పూర్తయిన 7 రోజుల తర్వాత అది స్వయంచాలకంగా తొలగించబడుతుంది.';
+      'మీ వీడియోను మా సమీక్ష బృందం మాత్రమే చూస్తుంది. దాన్ని ఎప్పుడూ బహిరంగంగా చూపించం.';
 
   @override
   String get verifyMethodProceed => 'ఎంచుకున్న పద్ధతితో కొనసాగించండి';
@@ -4899,4 +4899,52 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get leaderboardRetry => 'మళ్లీ ప్రయత్నించండి';
+
+  @override
+  String get verifyPositionCorrect => 'Example: Correct position';
+
+  @override
+  String get verifyPositionIncorrect => 'Example: Keep your face inside the guide';
+
+  @override
+  String get verifyPositionSkip => 'Skip';
+
+  @override
+  String get verifyPositionReplay => 'Replay guide';
+
+  @override
+  String get verifyScriptPending => 'Your script will appear here once setup is complete.';
+
+  @override
+  String get verifyVideoReviewTitle => 'Review your\nverification video';
+
+  @override
+  String get verifyVideoSendingTitle => 'Submitting your\nverification video';
+
+  @override
+  String get verifyVideoReviewHint => 'Check your video before submitting.';
+
+  @override
+  String get verifyVideoPause => 'Pause video';
+
+  @override
+  String get verifyVideoPlaybackError => 'Couldn\'t play this video.';
+
+  @override
+  String get verifyVideoPreparingPlayback => 'Preparing playback…';
+
+  @override
+  String get verifyCameraUnavailable => 'Your camera couldn\'t start. Check that it is available, then try again.';
+
+  @override
+  String get verifyCameraRetry => 'Retry camera';
+
+  @override
+  String get verifyVideoPreparing => 'Preparing video…';
+
+  @override
+  String get verifyVideoPreparationFailed => 'We couldn\'t prepare this video. Please record it again.';
+
+  @override
+  String get verifyVideoSubmitFailed => 'We couldn\'t submit your video. Try again.';
 }

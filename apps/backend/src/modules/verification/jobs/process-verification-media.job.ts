@@ -1,13 +1,24 @@
-import { Inject, Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { createHash, randomUUID } from 'node:crypto';
-import { Database } from '../../../platform/database/prisma.service.js';
-import { StorageProvider } from '../../uploads/infrastructure/storage.provider.js';
-import { MediaScanner, UnsafeImage } from '../../uploads/infrastructure/media-scanner.js';
-import type { AvatarAsset } from '../../uploads/application/avatar-uploads.service.js';
-import { validateVerificationVideo } from '../infrastructure/video-validator.js';
-import { verificationPolicy } from '../domain/verification-policy.js';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from "@nestjs/common";
+import { createHash, randomUUID } from "node:crypto";
+import { Database } from "../../../platform/database/prisma.service.js";
+import { StorageProvider } from "../../uploads/infrastructure/storage.provider.js";
+import {
+  MediaScanner,
+  UnsafeImage,
+} from "../../uploads/infrastructure/media-scanner.js";
+import type { AvatarAsset } from "../../uploads/application/avatar-uploads.service.js";
+import { normalizeVerificationVideo } from "../infrastructure/video-validator.js";
+import { verificationPolicy } from "../domain/verification-policy.js";
 @Injectable()
-export class ProcessVerificationMediaJob implements OnModuleInit, OnModuleDestroy {
+export class ProcessVerificationMediaJob
+  implements OnModuleInit, OnModuleDestroy
+{
   private timer?: NodeJS.Timeout;
   private running?: Promise<void>;
   private readonly logger = new Logger(ProcessVerificationMediaJob.name);
@@ -18,7 +29,10 @@ export class ProcessVerificationMediaJob implements OnModuleInit, OnModuleDestro
   ) {}
   onModuleInit() {
     this.timer = setInterval(
-      () => void this.run().catch(() => this.logger.error('VERIFICATION_MEDIA_PROCESS_FAILED')),
+      () =>
+        void this.run().catch(() =>
+          this.logger.error("VERIFICATION_MEDIA_PROCESS_FAILED"),
+        ),
       1000,
     );
   }
@@ -57,21 +71,27 @@ export class ProcessVerificationMediaJob implements OnModuleInit, OnModuleDestro
         );
         if (
           bytes.length !== row.expected_bytes ||
-          createHash('sha256').update(bytes).digest('hex') !== row.source_sha256
+          createHash("sha256").update(bytes).digest("hex") !== row.source_sha256
         )
-          throw new UnsafeImage('UPLOAD_CHECKSUM_INVALID');
+          throw new UnsafeImage("UPLOAD_CHECKSUM_INVALID");
         await this.scanner.malware(bytes);
-        const dimensions = await validateVerificationVideo(bytes);
-        const key = `verification/${row.id}.mp4`;
+        const normalized = await normalizeVerificationVideo(bytes);
+        await this.scanner.malware(normalized.bytes);
+        const checksum = createHash("sha256")
+          .update(normalized.bytes)
+          .digest("hex");
+        const key = `verification-videos/${row.id}.mp4`;
         // Publication and the final row update hold the asset lock, so retention cannot purge a late writer.
         const saved = await this.db.mediaWorker(
           async (tx) => {
-            const [owned] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets
+            const [owned] = await tx.$queryRaw<
+              { id: string }[]
+            >`SELECT id FROM media_assets
             WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING' AND lease_until>now() FOR UPDATE`;
             if (!owned) return 0;
-            await this.storage.publish(key, bytes);
+            await this.storage.publish(key, normalized.bytes);
             return tx.$executeRaw`UPDATE media_assets SET status='APPROVED',object_key=${key},url=NULL,
-          byte_size=${bytes.length},width=${dimensions.width},height=${dimensions.height},sha256=${row.source_sha256},reason_code=NULL,
+          byte_size=${normalized.bytes.length},width=${normalized.width},height=${normalized.height},sha256=${checksum},reason_code=NULL,
           lease_id=NULL,lease_until=NULL,updated_at=now() WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING'`;
           },
           { timeout: 30_000 },
@@ -88,12 +108,16 @@ export class ProcessVerificationMediaJob implements OnModuleInit, OnModuleDestro
         const saved = await this.db.mediaWorker(
           (
             tx,
-          ) => tx.$executeRaw`UPDATE media_assets SET status=${rejected ? 'REJECTED' : 'UPLOADED'},
-          reason_code=${rejected ? error.reason : 'PROCESSING_UNAVAILABLE'},available_at=now()+interval '30 seconds',lease_id=NULL,lease_until=NULL,updated_at=now()
+          ) => tx.$executeRaw`UPDATE media_assets SET status=${rejected ? "REJECTED" : "UPLOADED"},
+          reason_code=${rejected ? error.reason : "PROCESSING_UNAVAILABLE"},available_at=now()+interval '30 seconds',lease_id=NULL,lease_until=NULL,updated_at=now()
           WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING' AND lease_until>now()`,
         );
         if (saved && rejected) await this.storage.removeRaw(row.quarantine_key);
-        if (!rejected) this.logger.warn({ code: 'VERIFICATION_MEDIA_RETRY', asset_id: row.id });
+        if (!rejected)
+          this.logger.warn({
+            code: "VERIFICATION_MEDIA_RETRY",
+            asset_id: row.id,
+          });
       }
     }
   }

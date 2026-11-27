@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
+import 'package:dilki_mobile/features/verification/video/positioning_guide.dart';
 import 'package:dilki_mobile/features/verification/video/script_widgets.dart';
 import 'package:dilki_mobile/features/verification/video/video_viewfinder.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -9,13 +10,24 @@ import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
 /// The banner under the timer of 08 (in place of the prompt bar).
-enum VideoBanner { lowLight, offCentre, faceLost, dailyLimit, offline, uploadPaused, error }
+enum VideoBanner {
+  lowLight,
+  offCentre,
+  faceLost,
+  dailyLimit,
+  offline,
+  uploadPaused,
+  uploadFailed,
+  preparationFailed,
+  error,
+  cameraUnavailable,
+}
 
 /// A pre-check chip of 08.
 enum VideoCheck { face, light, mic }
@@ -34,6 +46,14 @@ final class VideoActionsCancel extends VideoActions {
   const VideoActionsCancel();
 }
 
+final class VideoActionsPrepare extends VideoActions {
+  const VideoActionsPrepare();
+}
+
+final class VideoActionsRetake extends VideoActions {
+  const VideoActionsRetake();
+}
+
 final class VideoActionsReview extends VideoActions {
   const VideoActionsReview();
 }
@@ -45,6 +65,13 @@ final class VideoActionsProgress extends VideoActions {
 
 final class VideoActionsTryAgain extends VideoActions {
   const VideoActionsTryAgain();
+}
+
+/// Setup recovery stays in the capture layout, separate from retrying a video upload.
+final class VideoActionsRetrySetup extends VideoActions {
+  const VideoActionsRetrySetup({this.camera = false, required this.enabled});
+  final bool camera;
+  final bool enabled;
 }
 
 /// The prompt bar: [text] and which of [count] dots is current ([step] is 0-based; a step
@@ -81,10 +108,8 @@ class VideoLanguageSheet {
   final VoidCallback? onDismiss;
 }
 
-/// 08 Video Verification, drawn from its inputs (`s08_body()` in `_gen/screens_c.py`), with the
-/// script-reading states (`s08_script()`): the language chip, the steps strip, the script card
-/// (a teleprompter while recording), the 3-2-1 countdown and the language sheet. [script] picks
-/// the script layout; without it (Review, Uploading, the error states) 08 keeps the classic one.
+/// One header, preview frame and script layout across setup, recording, review and upload.
+/// State changes replace content and controls without switching page structures.
 class VideoView extends StatelessWidget {
   const VideoView({
     super.key,
@@ -105,24 +130,28 @@ class VideoView extends StatelessWidget {
     required this.onRetake,
     required this.onTryAgain,
     this.script,
-    this.stepsSeconds,
     this.language,
     this.onChangeLanguage,
     this.countdown,
     this.sheet,
+    this.captureSetup = false,
+    this.positioningExample,
+    this.onSkipGuide,
+    this.onReplayGuide,
+    this.capturePreviewKey,
   });
 
   final VideoScript? script;
 
-  /// The clip length for the steps card; null hides the card.
-  final int? stepsSeconds;
   final ScriptLanguage? language;
   final VoidCallback? onChangeLanguage;
   final int? countdown;
   final VideoLanguageSheet? sheet;
-
-  /// The viewfinder while the script shows (`VF_SMALL`).
-  static const double scriptViewfinder = 192;
+  final bool captureSetup;
+  final PositioningExample? positioningExample;
+  final VoidCallback? onSkipGuide;
+  final VoidCallback? onReplayGuide;
+  final GlobalKey? capturePreviewKey;
 
   final Widget? camera;
   final double ring;
@@ -145,162 +174,191 @@ class VideoView extends StatelessWidget {
   final VoidCallback onRetake;
   final VoidCallback onTryAgain;
 
-  static String _clock(Duration d) {
-    final s = d.inSeconds;
-    return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final top = MediaQuery.paddingOf(context).top;
-    final timerStyle = AppText.label;
-    final left = remaining;
+  Widget build(BuildContext context) => _withSheet(_capturePage(context, AppLocalizations.of(context), script));
+
+  Widget _capturePage(BuildContext context, AppLocalizations l, VideoScript? script) {
     final lang = language;
-    final script = this.script;
-    // With the script on screen (Ready, the pre-checks, the countdown, recording) the frames drop
-    // the subtitle and draw the viewfinder at 192 px so the whole script fits above the button.
-    final withScript = script != null;
-    final finderSize = withScript ? scriptViewfinder : VideoViewfinder.size;
-    final finder = SizedBox.square(
-      dimension: finderSize,
-      child: FittedBox(
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            VideoViewfinder(camera: camera, ring: ring, playButton: playButton, playLabel: l.verifyVideoPlay),
-            if (countdown != null)
-              Transform.scale(
-                scale: VideoViewfinder.size / finderSize,
-                child: CountdownBadge(left: countdown!),
-              ),
-          ],
-        ),
+    final playback =
+        actions is VideoActionsReview || actions is VideoActionsProgress || actions is VideoActionsTryAgain;
+    final titleTexts = [l.verifyVideoTitle, l.verifyVideoReviewTitle, l.verifyVideoSendingTitle];
+    final preview = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      liveRegion: positioningExample != null,
+      label: positioningExample == PositioningExample.correct
+          ? l.verifyPositionCorrect
+          : positioningExample == PositioningExample.incorrect
+          ? l.verifyPositionIncorrect
+          : null,
+      child: VideoCapturePreview(
+        key: capturePreviewKey,
+        camera: camera,
+        remaining: remaining,
+        recording: recording,
+        countdown: countdown,
+        positioningExample: positioningExample,
+        onSkipGuide: onSkipGuide,
+        onReplayGuide: onReplayGuide,
+        showFaceGuide: !playback,
+        preserveCameraSemantics: playback,
       ),
     );
-    final actionArea = ActionArea(children: _actions(l));
-    final page = DilkiBackground(
-      child: Stack(
-        fit: StackFit.expand,
+    return DilkiBackground(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: top),
-              DilkiTopBar(
-                leading: showBack
+          SizedBox(height: MediaQuery.paddingOf(context).top),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, viewport) {
+                final bottomPadding = 24 + MediaQuery.paddingOf(context).bottom;
+                final copyWidth = viewport.maxWidth - 48;
+                // Fixed control slots keep the title still when the language chip's
+                // chevron disappears during recording or review.
+                final inlineHeading = viewport.maxWidth >= 384 && MediaQuery.textScalerOf(context).scale(18) <= 27;
+                final headingWidth = inlineHeading ? viewport.maxWidth - 272 : copyWidth;
+                final titleHeight = _StableCopy.maxHeight(context, titleTexts, AppText.h4, headingWidth);
+                final controlHeight = (MediaQuery.textScalerOf(context).scale(AppText.label.lineHeight) + 14).clamp(
+                  48.0,
+                  double.infinity,
+                );
+                final headerHeight =
+                    (inlineHeading
+                        ? titleHeight.clamp(controlHeight, double.infinity)
+                        : controlHeight + 8 + titleHeight) +
+                    8;
+                final leading = showBack
                     ? TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back)
-                    : null,
-              ),
-              // The content runs to the bottom of the screen behind the actions and ends 24 px
-              // above them.
-              Expanded(
-                child: ClipRect(
-                  child: SingleChildScrollView(
-                    physics: const ClampingScrollPhysics(),
-                    padding: EdgeInsets.only(
-                      bottom: _actionsHeight + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 8),
-                        FText(l.verifyVideoTitle, style: AppText.h3, align: TextAlign.center),
-                        if (withScript)
-                          const SizedBox(height: 12)
-                        else ...[
-                          const SizedBox(height: 8),
-                          FText(l.verifyVideoSubtitle, style: AppText.body, align: TextAlign.center),
-                          const SizedBox(height: 16),
-                        ],
-                        Center(child: finder),
-                        // Timer: 14/600 on the baseline 25 px under the viewfinder box.
-                        SizedBox(
-                          height: 20 + 11,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              if (recording)
-                                const Positioned(
-                                  left: 0,
-                                  right: 30 * 2,
-                                  top: 15,
-                                  child: Center(
-                                    child: SizedBox.square(
-                                      dimension: 10,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
+                    : actions is VideoActionsCancel || actions is VideoActionsPrepare
+                    ? TopBarButton(glyph: LucideGlyph.x, onTap: onCancel, semanticLabel: l.verifyVideoCancel)
+                    : const SizedBox.square(dimension: 48);
+                final trailing = SizedBox(
+                  width: 112,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: lang == null
+                        ? const SizedBox.square(dimension: 48)
+                        : ScriptLanguageChip(language: lang, onTap: onChangeLanguage),
+                  ),
+                );
+                final heading = Semantics(
+                  header: true,
+                  child: _StableCopy(
+                    texts: titleTexts,
+                    active: actions is VideoActionsProgress
+                        ? l.verifyVideoSendingTitle
+                        : actions is VideoActionsReview || actions is VideoActionsTryAgain
+                        ? l.verifyVideoReviewTitle
+                        : l.verifyVideoTitle,
+                    style: AppText.h4,
+                  ),
+                );
+                final reservedHeight =
+                    headerHeight +
+                    12 +
+                    12 +
+                    124 +
+                    bottomPadding +
+                    (banner == null || playback ? 0 : _Banner(banner!).height(context, copyWidth) + 12);
+                final portraitHeight = (viewport.maxHeight - reservedHeight).clamp(200 * 16 / 9, copyWidth * 16 / 9);
+                final contentWidth = playback ? portraitHeight * 9 / 16 : copyWidth;
+                return SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: bottomPadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Keep owning the header while Back is replaced or hidden during capture/upload.
+                      PageBackControl(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: inlineHeading
+                              ? Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 136,
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(left: 12),
+                                        child: Align(alignment: Alignment.centerLeft, child: leading),
                                       ),
                                     ),
-                                  ),
+                                    Expanded(child: heading),
+                                    SizedBox(
+                                      width: 136,
+                                      child: Padding(padding: const EdgeInsets.only(right: 24), child: trailing),
+                                    ),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 12, right: 24),
+                                      child: Row(children: [leading, const Spacer(), trailing]),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: heading),
+                                  ],
                                 ),
-                              if (left != null)
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  top: 25 - timerStyle.baselineInLine,
-                                  child: FText(_clock(left), style: timerStyle, align: TextAlign.center),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: SizedBox(
+                          width: contentWidth,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(
+                                height: playback ? portraitHeight : (contentWidth * 0.94).clamp(200, 400),
+                                child: preview,
+                              ),
+                              const SizedBox(height: 12),
+                              if (banner != null && !playback) ...[_Banner(banner!), const SizedBox(height: 12)],
+                              if (!playback) ...[
+                                if (script == null)
+                                  const PendingScriptCard()
+                                else
+                                  ScriptCard(sentences: script.sentences, current: script.current),
+                                const SizedBox(height: 12),
+                              ],
+                              // Reserve action space across recording and the two review controls.
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(minHeight: 124),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final (i, action) in _actions(l).indexed) ...[
+                                      if (i > 0) const SizedBox(height: 12),
+                                      action,
+                                    ],
+                                    if (playback && banner != null) ...[
+                                      const SizedBox(height: 12),
+                                      SizedBox(
+                                        height: 56,
+                                        child: SingleChildScrollView(child: _Banner(banner!, compact: true)),
+                                      ),
+                                    ],
+                                  ],
                                 ),
+                              ),
                             ],
                           ),
                         ),
-                        if (withScript) ...[
-                          const SizedBox(height: 12),
-                          if (banner != null)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
-                              child: _Banner(banner!),
-                            )
-                          else if (stepsSeconds != null)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
-                              child: ScriptSteps(seconds: stepsSeconds!),
-                            ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: ScriptCard(sentences: script.sentences, current: script.current),
-                          ),
-                        ] else ...[
-                          const SizedBox(height: 23),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 66),
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: banner != null
-                                    ? _Banner(banner!)
-                                    : prompt != null
-                                    ? _PromptBar(prompt!)
-                                    : const SizedBox.shrink(),
-                              ),
-                            ),
-                          ),
-                          if (checks != null) ...[const SizedBox(height: 16), _Checks(failing: checks!.failing)],
-                        ],
-                        const SizedBox(height: 24),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
-          Positioned(left: 0, right: 0, bottom: 0, child: actionArea),
         ],
       ),
     );
-    final chip = lang == null
-        ? null
-        : Positioned(
-            left: 0,
-            right: 0,
-            top: top + 57.5 - 47,
-            child: Center(
-              child: ScriptLanguageChip(language: lang, onTap: onChangeLanguage),
-            ),
-          );
-    final screen = chip == null ? page : Stack(fit: StackFit.expand, children: [page, chip]);
+  }
+
+  Widget _withSheet(Widget screen) {
     final open = sheet;
     if (open == null) return screen;
     return Stack(
@@ -324,155 +382,115 @@ class VideoView extends StatelessWidget {
     );
   }
 
-  /// Height of the action area's children (`_actions`): buttons 56, progress 36, gaps 12.
-  double get _actionsHeight => switch (actions) {
-    VideoActionsReview() => 56 + ActionArea.gap + 56,
-    VideoActionsProgress() => 20 + 8 + 8,
-    VideoActionsStart() || VideoActionsCancel() || VideoActionsTryAgain() => 56,
-  };
-
   List<Widget> _actions(AppLocalizations l) => switch (actions) {
-    VideoActionsStart(:final enabled) => [DilkiButton(label: l.verifyVideoStart, onPressed: enabled ? onStart : null)],
+    VideoActionsStart(:final enabled) => [
+      DilkiButton(label: l.verifyVideoStart, iconLeft: LucideGlyph.play, onPressed: enabled ? onStart : null),
+    ],
     VideoActionsCancel() => [DilkiButton(label: l.verifyVideoCancel, kind: DilkiButtonKind.ghost, onPressed: onCancel)],
+    VideoActionsPrepare() => [DilkiButton(label: l.verifyVideoPreparing, loading: true, onPressed: null)],
+    VideoActionsRetake() => [
+      DilkiButton(label: l.verifyVideoRetake, iconLeft: LucideGlyph.rotateCcw, onPressed: onRetake),
+    ],
     VideoActionsReview() => [
       DilkiButton(label: l.verifyVideoSubmit, onPressed: onSubmit),
-      DilkiButton(label: l.verifyVideoRetake, kind: DilkiButtonKind.ghost, onPressed: onRetake),
+      DilkiButton(
+        label: l.verifyVideoRetake,
+        iconLeft: LucideGlyph.rotateCcw,
+        kind: DilkiButtonKind.ghost,
+        onPressed: onRetake,
+      ),
     ],
     VideoActionsProgress(:final fraction) => [
-      UploadProgress(label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()), fraction: fraction),
-    ],
-    VideoActionsTryAgain() => [DilkiButton(label: l.verifyVideoTryAgain, onPressed: onTryAgain)],
-  };
-}
-
-class _Banner extends StatelessWidget {
-  const _Banner(this.banner);
-  final VideoBanner banner;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final (message, variant) = switch (banner) {
-      VideoBanner.lowLight => (l.verifyVideoLowLight, BannerVariant.warning),
-      VideoBanner.offCentre => (l.verifyVideoOffCentre, BannerVariant.warning),
-      VideoBanner.faceLost => (l.verifyVideoFaceLost, BannerVariant.warning),
-      VideoBanner.dailyLimit => (l.verifyVideoDailyLimit, BannerVariant.clock),
-      VideoBanner.offline => (l.offlineBanner, BannerVariant.offline),
-      VideoBanner.uploadPaused => (l.verifyVideoUploadPaused, BannerVariant.error),
-      VideoBanner.error => (l.genericError, BannerVariant.error),
-    };
-    return PersistentBanner(message: message, variant: variant);
-  }
-}
-
-class _PromptBar extends StatelessWidget {
-  const _PromptBar(this.prompt);
-  final VideoPrompt prompt;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppText.h4;
-    return Semantics(
-      liveRegion: true,
-      label: prompt.text,
-      excludeSemantics: true,
-      child: Glass(
-        radius: 20,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 66),
-          child: Padding(
-            padding: EdgeInsets.only(top: 31 - style.baselineInLine, left: 16, right: 16, bottom: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FText(prompt.text, style: style, align: TextAlign.center),
-                SizedBox(height: 46 - (31 - style.baselineInLine) - style.lineHeight),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < prompt.count; i++)
-                      Padding(
-                        padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
-                        child: SizedBox.square(
-                          dimension: 8,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: i == prompt.step ? AppColors.blue : AppColors.border,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+      DilkiButton(label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()), loading: true, onPressed: null),
+      if (banner == null)
+        SizedBox(
+          height: 56,
+          child: Center(
+            child: UploadProgress(
+              label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()),
+              fraction: fraction,
             ),
           ),
         ),
+    ],
+    VideoActionsTryAgain() => [DilkiButton(label: l.verifyVideoTryAgain, onPressed: onTryAgain)],
+    VideoActionsRetrySetup(:final camera, :final enabled) => [
+      DilkiButton(
+        label: camera ? l.verifyCameraRetry : l.verifyVideoTryAgain,
+        iconLeft: LucideGlyph.rotateCcw,
+        onPressed: enabled ? onTryAgain : null,
       ),
-    );
-  }
+    ],
+  };
 }
 
-class _Checks extends StatelessWidget {
-  const _Checks({required this.failing});
-  final VideoCheck? failing;
+/// Reserve the same space for every phase's copy, including longer translations.
+class _StableCopy extends StatelessWidget {
+  const _StableCopy({required this.texts, required this.active, required this.style});
+  final List<String> texts;
+  final String active;
+  final FStyle style;
+
+  static double maxHeight(BuildContext context, List<String> texts, FStyle style, double width) {
+    var height = 0.0;
+    for (final text in texts.toSet()) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: style.textStyle(text: text),
+        ),
+        strutStyle: style.strut,
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+      )..layout(maxWidth: width);
+      if (painter.height > height) height = painter.height;
+      painter.dispose();
+    }
+    return height;
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: active,
+    excludeSemantics: true,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        for (final text in texts.toSet())
+          Opacity(
+            opacity: text == active ? 1 : 0,
+            child: FText(text, style: style, align: TextAlign.center),
+          ),
+      ],
+    ),
+  );
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner(this.banner, {this.compact = false});
+  final VideoBanner banner;
+  final bool compact;
+
+  (String, BannerVariant) content(AppLocalizations l) => switch (banner) {
+    VideoBanner.lowLight => (l.verifyVideoLowLight, BannerVariant.warning),
+    VideoBanner.offCentre => (l.verifyVideoOffCentre, BannerVariant.warning),
+    VideoBanner.faceLost => (l.verifyVideoFaceLost, BannerVariant.warning),
+    VideoBanner.dailyLimit => (l.verifyVideoDailyLimit, BannerVariant.clock),
+    VideoBanner.offline => (l.offlineBanner, BannerVariant.offline),
+    VideoBanner.uploadPaused => (l.verifyVideoUploadPaused, BannerVariant.error),
+    VideoBanner.uploadFailed => (l.verifyVideoSubmitFailed, BannerVariant.error),
+    VideoBanner.preparationFailed => (l.verifyVideoPreparationFailed, BannerVariant.error),
+    VideoBanner.error => (l.genericError, BannerVariant.error),
+    VideoBanner.cameraUnavailable => (l.verifyCameraUnavailable, BannerVariant.error),
+  };
+
+  double height(BuildContext context, double width) =>
+      (_StableCopy.maxHeight(context, [content(AppLocalizations.of(context)).$1], AppText.notice, width - 64) + 24)
+          .clamp(44.0, double.infinity);
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final items = [
-      (VideoCheck.face, l.verifyVideoCheckFace),
-      (VideoCheck.light, l.verifyVideoCheckLight),
-      (VideoCheck.mic, l.verifyVideoCheckMic),
-    ];
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [for (final (k, label) in items) _CheckChip(label: label, bad: k == failing)],
-    );
-  }
-}
-
-class _CheckChip extends StatelessWidget {
-  const _CheckChip({required this.label, required this.bad});
-  final String label;
-  final bool bad;
-
-  static final _style = AppText.caption.copyWith(color: AppColors.navy);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 32),
-      padding: const EdgeInsets.only(left: 10, right: 14),
-      decoration: BoxDecoration(
-        color: bad ? AppColors.coralTint : AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      // `precheck_chips()`: icon 6 px from the top, label on the baseline 21.
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: LucideIcon(
-              bad ? LucideGlyph.alertTriangle : LucideGlyph.checkCircle,
-              color: bad ? AppColors.warning : AppColors.success,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 6),
-          BaselineBox(
-            baseline: 21,
-            style: _style,
-            child: FText(label, style: _style),
-          ),
-        ],
-      ),
-    );
+    final (message, variant) = content(AppLocalizations.of(context));
+    return PersistentBanner(message: message, variant: variant, compact: compact);
   }
 }

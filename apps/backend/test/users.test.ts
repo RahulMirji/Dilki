@@ -789,7 +789,7 @@ test('real upload pipeline strips metadata and serves a stable owner-only privat
     (await post(`/uploads/${ticket.upload_id}/complete`, {}, other.auth)).statusCode,
     404,
   );
-  const completed = await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth);
+  const completed = await app.inject({ method: 'POST', url: `/v1/uploads/${ticket.upload_id}/complete`, headers: user.auth });
   assert.equal(completed.statusCode, 202, completed.body);
   assert.equal(completed.json().url, null);
   assert.equal(
@@ -1690,7 +1690,7 @@ test('real female host journey validates private video, saves languages, reviews
   assert.equal(restored.json().session.host_onboarding.stage, 'PENDING');
   const inspected = await inspectHostVerification(owner, app.get(StorageProvider), application.id, 'local-reviewer');
   assert.equal(inspected.language, 'hi');
-  assert(inspected.private_video.endsWith(`/verification/${ticket.upload_id}.mp4`));
+  assert(inspected.private_video.endsWith(`/verification-videos/${ticket.upload_id}.mp4`));
   const activeSession = (await owner.query('SELECT id FROM sessions WHERE user_id=$1 AND revoked_at IS NULL', [user.id])).rows[0].id;
   const stalePrincipal = (await app.get(SessionRepository).active(activeSession, user.id)).user;
   await reviewHostVerification(owner, application.id, 'local-reviewer', 'APPROVED');

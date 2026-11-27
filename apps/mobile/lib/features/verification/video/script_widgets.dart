@@ -5,13 +5,43 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
-import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
-/// The 08 script card (`script_card()` in `_gen/screens_c.py`): a White card, 1.5 px Card
-/// Border (Blue while recording), the file icon and a caption, then one 40 px row per line on a
-/// 44 px pitch. While recording ([current] set) the line to read now sits on a Blue Tint band
+/// Setup has no challenge yet. The actual API script replaces this card after language choice.
+class PendingScriptCard extends StatelessWidget {
+  const PendingScriptCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const LucideIcon(LucideGlyph.fileText, color: AppColors.blue, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: FText(l.verifyScriptCardTitle, style: AppText.caption)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FText(l.verifyScriptPending, style: AppText.body),
+        ],
+      ),
+    );
+  }
+}
+
+/// The approved capture script card: White, with a fine border, file icon and caption.
+/// While recording ([current] set) the line to read now sits on a Blue Tint band
 /// with a 3 px Blue bar; lines read are Tertiary, the next ones Slate. A line that wraps (long
 /// Hindi, larger text) grows its row.
 class ScriptCard extends StatelessWidget {
@@ -20,8 +50,8 @@ class ScriptCard extends StatelessWidget {
   final List<String> sentences;
   final int? current;
 
-  /// 18/600 on a 28 line: one size above the H4 so the host reads it at arm's length.
-  static const lineStyle = FStyle(size: 18, weight: FontWeight.w600, lineHeight: 28);
+  /// Readable paragraphs, with the server-issued verification code emphasized separately.
+  static const lineStyle = FStyle(size: 16, weight: FontWeight.w600, lineHeight: 24);
   static final _captionStyle = AppText.caption;
 
   @override
@@ -34,40 +64,26 @@ class ScriptCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: now == null ? AppColors.cardBorder : AppColors.blue, width: 1.5),
       ),
-      // Offsets are from the card's outer edge; the 1.5 px border insets the child.
-      padding: const EdgeInsets.fromLTRB(14.5, 0, 14.5, 10.5),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 40 - 1.5,
-            child: Stack(
-              children: [
-                const Positioned(
-                  left: 1.5,
-                  top: 12.5,
-                  child: LucideIcon(LucideGlyph.fileText, color: AppColors.blue, size: 18),
+          Row(
+            children: [
+              const LucideIcon(LucideGlyph.fileText, color: AppColors.blue, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FText(
+                  now == null ? l.verifyScriptCardTitle : l.verifyScriptNow,
+                  style: _captionStyle,
+                  color: now == null ? AppColors.slate : AppColors.blue,
                 ),
-                Positioned(
-                  left: 27.5,
-                  right: 0,
-                  top: 0,
-                  child: BaselineBox(
-                    baseline: 26.4 - 1.5,
-                    style: _captionStyle,
-                    child: FText(
-                      now == null ? l.verifyScriptCardTitle : l.verifyScriptNow,
-                      style: _captionStyle,
-                      color: now == null ? AppColors.slate : AppColors.blue,
-                      maxLines: 1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+          const SizedBox(height: 12),
           for (final (i, line) in sentences.indexed) ...[
-            if (i > 0) const SizedBox(height: 4),
+            if (i > 0) const SizedBox(height: 12),
             _Line(text: line, state: _stateOf(i, now)),
           ],
         ],
@@ -102,90 +118,54 @@ class _Line extends StatelessWidget {
     return Semantics(
       liveRegion: now,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
         decoration: now ? BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(12)) : null,
         child: Stack(
           children: [
             if (now)
               Positioned(
                 left: 0,
-                top: 8,
-                bottom: 8,
+                top: 4,
+                bottom: 4,
                 child: Container(
                   width: 3,
                   decoration: BoxDecoration(color: AppColors.blue, borderRadius: BorderRadius.circular(1.5)),
                 ),
               ),
-            // Baseline 25 px from the row top, the text 15 px in (x 55 in the frame).
             Padding(
-              padding: EdgeInsets.only(left: 15, right: 8, top: 25 - style.baselineInLine, bottom: 6),
-              child: FText(text, style: style, color: color),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: FText.rich(
+                TextSpan(children: _codeSpans(color)),
+                style: style,
+                color: color,
+                semanticsLabel: text,
+              ),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-/// The steps strip of Ready (`steps_strip()`): an 82 px glass card with three columns, each a
-/// 32 px Blue Tint circle with an 18 px Blue icon and a 12/500 Navy label under it.
-class ScriptSteps extends StatelessWidget {
-  const ScriptSteps({super.key, required this.seconds});
-  final int seconds;
-
-  static final _labelStyle = AppText.caption.copyWith(color: AppColors.navy);
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final steps = [
-      (LucideGlyph.sun, l.verifyScriptStepLight, l.verifyScriptStepLightHint),
-      (LucideGlyph.mic, l.verifyScriptStepRead, l.verifyScriptStepReadHint),
-      (LucideGlyph.clock, l.verifyScriptStepTime(seconds), l.verifyScriptStepTimeHint),
-    ];
-    return Glass(
-      radius: 20,
-      shadow: false,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 82),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (glyph, label, hint) in steps)
-              Expanded(
-                child: Semantics(
-                  label: '$label. $hint',
-                  excludeSemantics: true,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 10),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
-                          child: LucideIcon(glyph, color: AppColors.blue, size: 18),
-                        ),
-                        BaselineBox(
-                          baseline: 64.4 - 44,
-                          style: _labelStyle,
-                          child: FText(label, style: _labelStyle, align: TextAlign.center),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
+  // Style the four-digit challenge without changing or reconstructing the API's script.
+  List<TextSpan> _codeSpans(Color color) {
+    final spans = <TextSpan>[];
+    var start = 0;
+    for (final match in RegExp(r'\b[0-9]{4}\b').allMatches(text)) {
+      spans.add(TextSpan(text: text.substring(start, match.start)));
+      spans.add(
+        TextSpan(
+          text: match.group(0),
+          style: TextStyle(color: state == _LineState.read ? color : AppColors.blue, fontWeight: FontWeight.w700),
         ),
-      ),
-    );
+      );
+      start = match.end;
+    }
+    spans.add(TextSpan(text: text.substring(start)));
+    return spans;
   }
 }
 
-/// The script language chip, centred in the TopBar (`lang_chip()`): 35 px White pill with a
+/// The script language chip at the TopBar's right edge: 35 px White pill with a
 /// Border edge, the languages icon, the language in itself and, when it can change, a chevron.
 class ScriptLanguageChip extends StatelessWidget {
   const ScriptLanguageChip({super.key, required this.language, required this.onTap});
@@ -197,44 +177,43 @@ class ScriptLanguageChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Semantics(
-      button: onTap != null,
-      label: l.verifyScriptLanguageChange(language.nativeName),
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 48, maxWidth: MediaQuery.sizeOf(context).width - 100),
+      child: Semantics(
+        button: onTap != null,
+        label: l.verifyScriptLanguageChange(language.nativeName),
+        excludeSemantics: true,
         onTap: onTap,
-        child: Container(
-          height: 35,
-          padding: EdgeInsets.only(left: 11.5, right: onTap != null ? 9.5 : 9.5),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(17.5),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 7.5),
-                child: LucideIcon(LucideGlyph.languages, color: AppColors.blue, size: 18),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 35),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(17.5),
+                border: Border.all(color: AppColors.border),
               ),
-              const SizedBox(width: 6),
-              BaselineBox(
-                baseline: 78.9 - 58,
-                style: _style,
-                child: FText(language.nativeName, style: _style, maxLines: 1),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const LucideIcon(LucideGlyph.languages, color: AppColors.blue, size: 18),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FText(language.nativeName, style: _style, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 2),
+                    const LucideIcon(LucideGlyph.chevronDown, color: AppColors.slate, size: 18),
+                  ],
+                ],
               ),
-              if (onTap != null) ...[
-                const SizedBox(width: 2),
-                const Padding(
-                  padding: EdgeInsets.only(top: 7.5),
-                  child: LucideIcon(LucideGlyph.chevronDown, color: AppColors.slate, size: 18),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

@@ -26,7 +26,7 @@ Dio buildApiClient({
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 15),
     sendTimeout: const Duration(seconds: 15),
-    contentType: Headers.jsonContentType,
+    // Dio infers JSON for map payloads. Bodyless requests must not advertise an empty JSON document.
     responseType: ResponseType.json,
   );
   final headers = _HeaderInterceptor(
