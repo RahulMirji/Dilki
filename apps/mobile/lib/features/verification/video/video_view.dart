@@ -260,7 +260,7 @@ class VideoView extends StatelessWidget {
                     12 +
                     124 +
                     bottomPadding +
-                    (playback && banner != null ? 68 : 0) +
+                    (playback ? 68 : 0) +
                     (banner == null || playback ? 0 : _Banner(banner!).height(context, copyWidth) + 12);
                 final portraitHeight = (viewport.maxHeight - reservedHeight).clamp(200 * 16 / 9, copyWidth * 16 / 9);
                 final contentWidth = copyWidth;
@@ -329,7 +329,7 @@ class VideoView extends StatelessWidget {
                               ],
                               // Reserve action space across recording and the two review controls.
                               ConstrainedBox(
-                                constraints: const BoxConstraints(minHeight: 124),
+                                constraints: BoxConstraints(minHeight: playback ? 192 : 124),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [

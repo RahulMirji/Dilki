@@ -113,6 +113,7 @@ class VerificationVideoEncoder(private val context: Context) {
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "validate" -> validateRecording(call, result)
             "prepare" -> prepare(call, result)
             "cancel" -> {
                 val job = active
@@ -121,6 +122,27 @@ class VerificationVideoEncoder(private val context: Context) {
                 result.success(matches)
             }
             else -> result.notImplemented()
+        }
+    }
+
+    private fun validateRecording(call: MethodCall, result: MethodChannel.Result) {
+        val path = call.argument<String>("inputPath")
+        if (path == null || closed) {
+            result.error("VIDEO_INVALID", "Invalid verification recording.", null)
+            return
+        }
+        worker.post {
+            try {
+                val input = privateFile(path)
+                if (!input.isFile || input.length() !in 12L..15_000_000L) throw InvalidVideo("SOURCE_FILE")
+                // A camera can finalize successfully after its video stream stalls.
+                // Check both real tracks before treating the take as reviewable.
+                inspect(input, null, prepared = false)
+                main.post { result.success(null) }
+            } catch (error: Exception) {
+                if (error is InvalidVideo) Log.w("VerificationVideoEncoder", "VIDEO_INVALID ${error.reason}")
+                main.post { result.error("VIDEO_INVALID", "The camera recording is incomplete. Record again.", null) }
+            }
         }
     }
 
@@ -259,7 +281,7 @@ class VerificationVideoEncoder(private val context: Context) {
     }
 
     /** Validate actual tracks and sample timing, rather than trusting declared MIME or frame rate. */
-    private fun inspect(file: File, job: Job, prepared: Boolean): Clip {
+    private fun inspect(file: File, job: Job?, prepared: Boolean): Clip {
         checkCurrent(job)
         RandomAccessFile(file, "r").use {
             it.seek(4)
@@ -286,7 +308,10 @@ class VerificationVideoEncoder(private val context: Context) {
                     if (prepared && format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) != 1) throw InvalidVideo()
                 }
                 val duration = format.getLong(MediaFormat.KEY_DURATION)
-                if (duration !in 14_000_000L..16_500_000L) throw InvalidVideo("TRACK_DURATION")
+                if (duration !in 14_000_000L..16_500_000L) {
+                    Log.w("VerificationVideoEncoder", "VIDEO_TRACK_TIMING prepared=$prepared mime=$mime durationUs=$duration")
+                    throw InvalidVideo("TRACK_DURATION")
+                }
                 var count = 0L
                 var first = Long.MAX_VALUE
                 var last = -1L
@@ -346,8 +371,8 @@ class VerificationVideoEncoder(private val context: Context) {
         }
     }
 
-    private fun checkCurrent(job: Job) {
-        if (job.finished.get()) throw CancellationException()
+    private fun checkCurrent(job: Job?) {
+        if (closed || job?.finished?.get() == true) throw CancellationException()
     }
 
     private fun cleanup(job: Job) {

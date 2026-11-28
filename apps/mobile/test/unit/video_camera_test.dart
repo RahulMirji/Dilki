@@ -34,6 +34,54 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(_channel, null));
 
+  for (final invalid in [false, true]) {
+    test(
+      'capture ${invalid ? 'rejects incomplete tracks' : 'checks track timing'} before returning review bytes',
+      () async {
+        final directory = await Directory.systemTemp.createTemp('dilki_capture_validation_');
+        addTearDown(() => directory.delete(recursive: true));
+        final source = File('${directory.path}/raw.mp4');
+        await source.writeAsBytes([1, 2, 3]);
+        var disposed = false;
+        var validated = false;
+        messenger.setMockMethodCallHandler(_channel, (call) async {
+          switch (call.method) {
+            case 'availableCameras':
+              return _front;
+            case 'create':
+              return {'cameraId': 1};
+            case 'initialize':
+              await initialized(1);
+            case 'stopVideoRecording':
+              return source.path;
+            case 'dispose':
+              disposed = true;
+          }
+          return null;
+        });
+        final camera = PluginVideoCamera(
+          validateRecording: (path) async {
+            expect(disposed, isTrue);
+            expect(path, source.path);
+            expect(await source.exists(), isTrue);
+            validated = true;
+            if (invalid) throw PlatformException(code: 'VIDEO_INVALID');
+          },
+        );
+        addTearDown(camera.close);
+        await camera.open();
+        await camera.startRecording();
+        if (invalid) {
+          await expectLater(camera.stopRecording(), throwsA(isA<PlatformException>()));
+        } else {
+          expect(await camera.stopRecording(), [1, 2, 3]);
+        }
+        expect(validated, isTrue);
+        expect(await source.exists(), isFalse);
+      },
+    );
+  }
+
   test('stopping releases the native camera and returns the raw recording without encoding', () async {
     final directory = await Directory.systemTemp.createTemp('dilki_camera_release_');
     addTearDown(() => directory.delete(recursive: true));

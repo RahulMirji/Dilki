@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,6 +30,19 @@ abstract final class VideoMediaType {
 }
 
 class PluginVideoCamera implements VideoCamera {
+  PluginVideoCamera({Future<void> Function(String)? validateRecording})
+    : _validateRecording = validateRecording ?? _validateAndroidRecording;
+
+  final Future<void> Function(String) _validateRecording;
+
+  static Future<void> _validateAndroidRecording(String path) async {
+    if (!Platform.isAndroid) return;
+    // Read track/sample timing only. Encoding still starts exclusively on Submit.
+    await const MethodChannel(
+      'in.dilki.mobile/verification_video',
+    ).invokeMethod<void>('validate', {'inputPath': path}).timeout(const Duration(seconds: 5));
+  }
+
   CameraController? _controller;
   final _preview = ValueNotifier<CameraController?>(null);
   int _generation = 0;
@@ -119,6 +133,8 @@ class PluginVideoCamera implements VideoCamera {
       } finally {
         if (identical(_recordingDisposal, disposal)) _recordingDisposal = null;
       }
+      if (generation != _takeGeneration) throw const CancelledFailure();
+      await _validateRecording(file.path);
       if (generation != _takeGeneration) throw const CancelledFailure();
       // Review uses the original recording; compression runs only after Submit.
       return await File(file.path).readAsBytes();

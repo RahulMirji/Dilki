@@ -184,20 +184,19 @@ void main() {
     }
   });
 
-  testWidgets('upload keeps its position; failed upload leaves room for Retry, Retake and feedback', (tester) async {
+  testWidgets('review, upload and failure keep identical video and button bounds', (tester) async {
     final phase = await _pump(tester, _Phase.review, size: const Size(448, 997));
     final video = tester.getRect(find.byType(VideoCapturePreview));
     final submit = tester.getRect(find.byType(DilkiButton).first);
     for (final next in [_Phase.submitting, _Phase.failed, _Phase.submitting, _Phase.review]) {
       await _change(tester, phase, next);
+      expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
+      expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
       if (next == _Phase.failed) {
         final l = lookupAppLocalizations(const Locale('en'));
         final retake = find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoRetake);
         expect(tester.getRect(retake).bottom, lessThan(997 - 34));
         expect(tester.getRect(find.byType(VideoCapturePreview)).top, video.top);
-      } else {
-        expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
-        expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
       }
       expect(find.byType(UploadProgress), findsNothing);
       expect(submit.left, 24);
