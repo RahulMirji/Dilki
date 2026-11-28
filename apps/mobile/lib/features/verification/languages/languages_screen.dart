@@ -1,7 +1,6 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
-import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:dilki_mobile/features/verification/languages/languages_controller.dart';
 import 'package:dilki_mobile/features/verification/languages/languages_view.dart';
@@ -37,8 +36,8 @@ class _LanguagesScreenState extends ConsumerState<LanguagesScreen> {
     if (widget.asSheet) {
       context.pop(true);
     } else {
-      final host = ref.read(sessionProvider)?.role == UserRole.host;
-      context.goScreen(host ? '07' : '12');
+      final session = ref.read(sessionProvider);
+      if (session != null) goToSession(context, ref, session);
     }
   }
 

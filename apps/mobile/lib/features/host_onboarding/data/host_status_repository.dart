@@ -1,6 +1,8 @@
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_reply.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,14 +27,26 @@ sealed class VerificationStatus {
   const VerificationStatus();
 
   factory VerificationStatus.fromJson(Json j) => switch (j.str('status')) {
+    'NONE' => const VerificationNotSubmitted(),
     'PENDING' => VerificationPending(takingLonger: j.boolean('taking_longer')),
     'APPROVED' => VerificationApproved(tutorialDone: j.boolean('tutorial_done')),
     'REJECTED' =>
       j.boolean('permanent')
           ? const VerificationRejectedPermanently()
-          : VerificationRejected(RejectReason.fromWire(j.str('reason'))),
+          : VerificationRejected(
+              RejectReason.fromWire(j.str('reason')),
+              canReapply: j.raw['can_reapply'] == null ? true : j.boolean('can_reapply'),
+            ),
     final s => throw ContractFailure('unknown verification status "$s"'),
   };
+}
+
+class VerificationNotSubmitted extends VerificationStatus {
+  const VerificationNotSubmitted();
+}
+
+class VerificationUnavailable extends VerificationStatus {
+  const VerificationUnavailable();
 }
 
 class VerificationPending extends VerificationStatus {
@@ -50,9 +64,10 @@ class VerificationApproved extends VerificationStatus {
 }
 
 class VerificationRejected extends VerificationStatus {
-  const VerificationRejected(this.reason);
+  const VerificationRejected(this.reason, {this.canReapply = true});
 
   final RejectReason reason;
+  final bool canReapply;
 }
 
 class VerificationRejectedPermanently extends VerificationStatus {
@@ -65,19 +80,23 @@ abstract interface class HostStatusRepository {
 }
 
 class HostStatusRemote implements HostStatusRepository {
-  HostStatusRemote(this._dio);
-
-  final Dio _dio;
+  HostStatusRemote(Dio dio, {this.sessions}) : _client = DilkiAuthClient(dio);
+  final DilkiAuthClient _client;
+  final SessionReply? sessions;
 
   @override
   Future<VerificationStatus> status() async {
     try {
-      final res = await _dio.get<Object?>('/host/verification/status');
-      return VerificationStatus.fromJson(Json.of(res.data));
+      final scope = sessions?.capture();
+      final body = await _client.hostVerificationStatus();
+      sessions?.apply(body, scope);
+      return VerificationStatus.fromJson(Json.of(body));
     } on Object catch (e) {
       throw AppFailure.from(e);
     }
   }
 }
 
-final hostStatusRepositoryProvider = Provider<HostStatusRepository>((ref) => HostStatusRemote(ref.watch(dioProvider)));
+final hostStatusRepositoryProvider = Provider<HostStatusRepository>(
+  (ref) => HostStatusRemote(ref.watch(dioProvider), sessions: ref.watch(sessionReplyProvider)),
+);

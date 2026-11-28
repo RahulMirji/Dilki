@@ -7,6 +7,8 @@ enum UserRole { user, host }
 
 enum OnboardingStep { gender, role, profile, permissions, hostVerification, done }
 
+enum HostOnboardingStage { method, languages, pending, approved, rejected, terms, active }
+
 /// The account state `GET /auth/session` and `POST /auth/otp/verify` return.
 class SessionInfo {
   const SessionInfo({
@@ -16,6 +18,7 @@ class SessionInfo {
     required this.legalAcceptanceRequired,
     required this.strikePending,
     this.raw = const {},
+    this.hostStage,
   });
 
   factory SessionInfo.fromJson(Json j) => SessionInfo(
@@ -25,6 +28,7 @@ class SessionInfo {
     legalAcceptanceRequired: j.boolean('legal_acceptance_required'),
     strikePending: j.boolean('strike_pending'),
     raw: j.raw,
+    hostStage: _hostStage(j.objOrNull('host_onboarding')?.str('stage')),
   );
 
   final AccountStatus status;
@@ -32,6 +36,19 @@ class SessionInfo {
   final OnboardingStep onboardingStep;
   final bool legalAcceptanceRequired;
   final bool strikePending;
+  final HostOnboardingStage? hostStage;
+
+  static HostOnboardingStage? _hostStage(String? value) => switch (value) {
+    null => null,
+    'METHOD' => HostOnboardingStage.method,
+    'LANGUAGES' => HostOnboardingStage.languages,
+    'PENDING' => HostOnboardingStage.pending,
+    'APPROVED' => HostOnboardingStage.approved,
+    'REJECTED' => HostOnboardingStage.rejected,
+    'TERMS' => HostOnboardingStage.terms,
+    'ACTIVE' => HostOnboardingStage.active,
+    _ => throw ContractFailure('unknown host onboarding stage "$value"'),
+  };
 
   /// The whole session object as received. A screen that needs more of it (56 the
   /// restriction details, 03A the deletion date) reads it with its own mapper, so missing

@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
@@ -8,6 +8,7 @@ import 'package:dilki_mobile/features/verification/video/video_camera.dart';
 import 'package:dilki_mobile/features/verification/video/video_controller.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,16 +22,22 @@ const _en = ScriptLanguage(code: 'en', name: 'English', nativeName: 'English');
 class _Repo implements VerificationRepository {
   ScriptLanguages scripts = const ScriptLanguages(options: [_hi, _en], defaultCode: 'hi');
   final asked = <String>[];
+  int scriptRequests = 0;
   int attemptsLeft = 3;
+  AppFailure? challengeError;
   AppFailure? submitError;
   String? submittedChallenge;
 
   @override
-  Future<ScriptLanguages> scriptLanguages() async => scripts;
+  Future<ScriptLanguages> scriptLanguages() async {
+    scriptRequests++;
+    return scripts;
+  }
 
   @override
   Future<VideoChallenge> challenge(String language) async {
     asked.add(language);
+    if (challengeError != null) throw challengeError!;
     return VideoChallenge(
       challengeId: 'CH-${asked.length}',
       language: language,
@@ -64,19 +71,42 @@ class _Camera implements VideoCamera {
   int opens = 0;
   bool recordingStarted = false;
   bool discarded = false;
+  Completer<void>? opening;
+  Completer<void>? closing;
+  Exception? openError;
+  Exception? stopError;
+  Completer<List<int>>? preparation;
+  int stops = 0;
+  int closes = 0;
 
   @override
-  Future<void> open() async => opens++;
+  Future<void> open() async {
+    opens++;
+    final pending = opening;
+    final failure = openError;
+    await pending?.future;
+    if (failure != null) throw failure;
+  }
+
   @override
   Widget buildPreview() => const SizedBox.shrink();
   @override
   Future<void> startRecording() async => recordingStarted = true;
   @override
-  Future<List<int>> stopRecording() async => [1, 2, 3];
+  Future<List<int>> stopRecording() async {
+    stops++;
+    if (stopError != null) throw stopError!;
+    return preparation == null ? [1, 2, 3] : await preparation!.future;
+  }
+
   @override
   Future<void> discardRecording() async => discarded = true;
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    closes++;
+    await closing?.future;
+  }
+
   @override
   Stream<FacePresence> get faces => const Stream.empty();
 }
@@ -159,6 +189,153 @@ void main() {
     expect(ready.challenge.language, 'hi');
     expect(repo.asked, ['hi']);
     expect(camera.opens, 1);
+  });
+
+  test('the API script is available while camera opening remains pending, with recording blocked', () async {
+    camera.opening = Completer<void>();
+    final c = await start();
+    final preparing = ctrl(c).confirmLanguage();
+    await pumpEventQueue();
+    final opening = state(c) as VideoPreparingCamera;
+    expect(opening.challenge.challengeId, 'CH-1');
+    expect(opening.challenge.sentences, isNotEmpty);
+    expect(opening.languages, same(repo.scripts));
+    expect(repo.asked, ['en']);
+    expect(camera.opens, 1);
+    await ctrl(c).record();
+    await ctrl(c).tick();
+    await ctrl(c).retryCamera();
+    expect(state(c), same(opening));
+    expect(camera.recordingStarted, isFalse);
+    expect(camera.opens, 1);
+    camera.opening!.complete();
+    await preparing;
+    expect((state(c) as VideoReady).challenge, same(opening.challenge));
+  });
+
+  test('native camera failure retains the script and retry opens only the camera', () async {
+    camera.openError = PlatformException(code: 'camera_unavailable');
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    final failed = state(c) as VideoCameraFailed;
+    expect(failed.challenge.challengeId, 'CH-1');
+    expect(failed.challenge.sentences, isNotEmpty);
+    expect(failed.languages, same(repo.scripts));
+    await ctrl(c).record();
+    await ctrl(c).tick();
+    expect(state(c), same(failed));
+    expect(camera.recordingStarted, isFalse);
+
+    camera.openError = null;
+    camera.opening = Completer<void>();
+    final retry = ctrl(c).retryCamera();
+    final opening = state(c) as VideoPreparingCamera;
+    expect(opening.challenge, same(failed.challenge));
+    expect(opening.languages, same(failed.languages));
+    expect(repo.asked, ['en']);
+    expect(repo.scriptRequests, 1);
+    camera.opening!.complete();
+    await retry;
+    expect((state(c) as VideoReady).challenge, same(failed.challenge));
+    expect(camera.opens, 2);
+    await ctrl(c).retryCamera();
+    expect(camera.opens, 2);
+  });
+
+  test('a repeated native camera failure keeps the same challenge for another retry', () async {
+    camera.openError = PlatformException(code: 'camera_unavailable');
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    final first = state(c) as VideoCameraFailed;
+    await ctrl(c).retryCamera();
+    final retried = state(c) as VideoCameraFailed;
+    expect(retried.challenge, same(first.challenge));
+    expect(retried.languages, same(first.languages));
+    expect(camera.opens, 2);
+    expect(repo.asked, ['en']);
+    expect(repo.scriptRequests, 1);
+    expect(camera.recordingStarted, isFalse);
+  });
+
+  test('a stalled native open times out, releases the camera and permits retry with the same script', () async {
+    final stalledOpen = Completer<void>();
+    camera.opening = stalledOpen;
+    camera.closing = Completer<void>();
+    final c = await start();
+    final preparing = ctrl(c).confirmLanguage();
+    await pumpEventQueue();
+    final first = state(c) as VideoPreparingCamera;
+    await preparing.timeout(const Duration(seconds: 17));
+    final failed = state(c) as VideoCameraFailed;
+    expect(failed.challenge, same(first.challenge));
+    expect(failed.languages, same(first.languages));
+    expect(camera.closes, 1);
+    expect(camera.closing!.isCompleted, isFalse);
+
+    camera.opening = Completer<void>();
+    final retry = ctrl(c).retryCamera();
+    final retryOpening = state(c) as VideoPreparingCamera;
+    expect(retryOpening.challenge, same(first.challenge));
+    stalledOpen.complete();
+    await pumpEventQueue();
+    expect(state(c), same(retryOpening));
+    expect(camera.closes, 1);
+    camera.opening!.complete();
+    await retry;
+    expect((state(c) as VideoReady).challenge, same(first.challenge));
+    expect(camera.opens, 2);
+    expect(repo.asked, ['en']);
+    expect(repo.scriptRequests, 1);
+    camera.closing!.completeError(PlatformException(code: 'late_native_close_failure'));
+    await pumpEventQueue();
+  });
+
+  for (final failOpening in [false, true]) {
+    test('stale camera ${failOpening ? 'failure' : 'success'} cannot replace a newer setup state', () async {
+      camera.opening = Completer<void>();
+      if (failOpening) camera.openError = PlatformException(code: 'camera_unavailable');
+      final c = await start();
+      final preparing = ctrl(c).confirmLanguage();
+      await pumpEventQueue();
+      expect(state(c), isA<VideoPreparingCamera>());
+      await ctrl(c).start();
+      final newer = state(c);
+      expect(newer, isA<VideoChoosingLanguage>());
+      camera.opening!.complete();
+      await preparing;
+      expect(state(c), same(newer));
+    });
+
+    test('camera ${failOpening ? 'failure' : 'success'} after disposal completes without a state write', () async {
+      camera.opening = Completer<void>();
+      if (failOpening) camera.openError = PlatformException(code: 'camera_unavailable');
+      final c = await start();
+      final preparing = ctrl(c).confirmLanguage();
+      await pumpEventQueue();
+      expect(state(c), isA<VideoPreparingCamera>());
+      c.dispose();
+      camera.opening!.complete();
+      await expectLater(preparing, completes);
+      expect(camera.recordingStarted, isFalse);
+    });
+  }
+
+  test('script API failure remains a load failure without opening the camera', () async {
+    repo.challengeError = const NetworkFailure();
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    expect(state(c), isA<VideoLoadFailed>());
+    expect(camera.opens, 0);
+    await ctrl(c).retryCamera();
+    expect(camera.opens, 0);
+  });
+
+  test('script API daily-limit failure remains the daily-limit state', () async {
+    repo.challengeError = const ApiFailure(status: 429, code: VideoController.dailyLimitCode);
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    expect(state(c), isA<VideoDailyLimit>());
+    expect(camera.opens, 0);
   });
 
   test('the chip reopens the sheet; keeping the language keeps the script, a new one fetches another', () async {
@@ -261,6 +438,47 @@ void main() {
     expect(camera.recordingStarted, isFalse);
   });
 
+  test('preparation blocks submission, cancels safely and ignores late encoded bytes', () async {
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    final challenge = (state(c) as VideoReady).challenge;
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 14; i++) {
+      await ctrl(c).tick();
+    }
+    camera.preparation = Completer<List<int>>();
+    final pending = ctrl(c).tick();
+    expect(state(c), isA<VideoPreparingClip>());
+    await ctrl(c).tick();
+    await ctrl(c).submit();
+    expect(camera.stops, 1);
+    expect(repo.submittedChallenge, isNull);
+    await ctrl(c).cancel();
+    expect(camera.discarded, isTrue);
+    expect((state(c) as VideoReady).challenge, same(challenge));
+    expect(camera.opens, 2, reason: 'Preparation releases the camera, so Cancel must reopen it.');
+    camera.preparation!.complete([7, 8, 9]);
+    await pending;
+    expect(state(c), isA<VideoReady>());
+  });
+
+  test('preparation failures keep the challenge and require a fresh take', () async {
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    final challenge = (state(c) as VideoReady).challenge;
+    camera.stopError = PlatformException(code: 'VIDEO_PREPARATION_FAILED');
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 15; i++) {
+      await ctrl(c).tick();
+    }
+    expect((state(c) as VideoPreparationFailed).challenge, same(challenge));
+    await ctrl(c).submit();
+    expect(repo.submittedChallenge, isNull);
+    await ctrl(c).retake();
+    expect((state(c) as VideoReady).challenge, same(challenge));
+    expect(repo.asked, ['en']);
+  });
+
   test('Retake keeps the script; Submit sends its challenge and finishes', () async {
     final c = await start();
     await ctrl(c).confirmLanguage();
@@ -269,8 +487,9 @@ void main() {
     for (var i = 0; i < 3 + 15; i++) {
       await ctrl(c).tick();
     }
-    ctrl(c).retake();
+    await ctrl(c).retake();
     expect((state(c) as VideoReady).challenge.challengeId, id);
+    expect(camera.opens, 2, reason: 'Retake opens a fresh camera after preparation releases it.');
     await ctrl(c).record();
     for (var i = 0; i < 3 + 15; i++) {
       await ctrl(c).tick();

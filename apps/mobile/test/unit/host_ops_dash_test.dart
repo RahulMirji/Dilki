@@ -7,6 +7,8 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_screen.dart';
@@ -200,6 +202,48 @@ Future<DashboardController> _dashboard(ProviderContainer c) async {
 
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
+
+  testWidgets('online host heartbeats survive tab navigation and stop on background or sign-out', (tester) async {
+    final repo = _FakeRepo();
+    final container = ProviderContainer(
+      overrides: [
+        hostOpsRepositoryProvider.overrideWithValue(repo),
+        devicePermissionsProvider.overrideWithValue(_FakePermissions(_allGranted)),
+      ],
+    );
+    try {
+      container
+          .read(sessionProvider.notifier)
+          .set(
+            const SessionInfo(
+              status: AccountStatus.active,
+              role: UserRole.host,
+              onboardingStep: OnboardingStep.done,
+              legalAcceptanceRequired: false,
+              strikePending: false,
+              hostStage: HostOnboardingStage.active,
+            ),
+          );
+      final subscription = container.listen(dashboardControllerProvider, (_, _) {});
+      await tester.pump();
+      final controller = container.read(dashboardControllerProvider.notifier);
+      expect(await controller.setMaster(true), MasterResult.done);
+      subscription.close();
+      await tester.pump();
+      await tester.pump(DashboardController.heartbeatEvery);
+      expect(repo.sets, hasLength(2));
+      controller.setActive(false);
+      await tester.pump(const Duration(seconds: 30));
+      expect(repo.sets, hasLength(2));
+      container.read(sessionProvider.notifier).clear();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 30));
+      expect(repo.sets, hasLength(2));
+    } finally {
+      container.dispose();
+      await tester.pump();
+    }
+  });
 
   // ---------------------------------------------------------------- models
   group('HostAvailability', () {

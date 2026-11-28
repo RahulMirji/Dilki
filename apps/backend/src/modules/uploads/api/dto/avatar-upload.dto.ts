@@ -10,14 +10,14 @@ import {
 } from 'class-validator';
 import { avatarPolicy } from '../../domain/avatar-policy.js';
 export class SignAvatarUploadRequest {
-  @ApiProperty({ enum: ['AVATAR'] }) @Equals('AVATAR') purpose!: 'AVATAR';
-  @ApiProperty({ enum: [...avatarPolicy.types] })
-  @IsIn(avatarPolicy.types)
+  @ApiProperty({ enum: ['AVATAR','HOST_VERIFICATION_VIDEO'] }) @IsIn(['AVATAR','HOST_VERIFICATION_VIDEO']) purpose!: 'AVATAR' | 'HOST_VERIFICATION_VIDEO';
+  @ApiProperty({ enum: [...avatarPolicy.types,'video/mp4'] })
+  @IsIn([...avatarPolicy.types,'video/mp4'])
   content_type!: string;
-  @ApiProperty({ minimum: 1, maximum: 5000000, type: 'integer' })
+  @ApiProperty({ minimum: 1, maximum: 15000000, type: 'integer' })
   @IsInt()
   @Min(1)
-  @Max(5000000)
+  @Max(15000000)
   size_bytes!: number;
   @ApiProperty({ pattern: '^[a-f0-9]{64}$' })
   @IsString()

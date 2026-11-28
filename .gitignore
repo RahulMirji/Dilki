@@ -37,3 +37,7 @@ coverage/
 .local/
 npm-debug.log*
 pnpm-debug.log*
+
+# --- Local design workspace -----------------------------------------------------------
+design
+docs/design_tasks/

@@ -143,6 +143,14 @@ class HostTutorialController extends Notifier<TutorialState> {
     try {
       await ref.read(hostTermsRepositoryProvider).accept(s.tutorial.termsVersion);
       return true;
+    } on ApiFailure catch (failure) {
+      if (!ref.mounted) return false;
+      if (failure.code == 'LEGAL_VERSION_MISMATCH') {
+        await load();
+      } else {
+        state = s.copyWith(saveFailed: true);
+      }
+      return false;
     } on AppFailure {
       if (ref.mounted) state = s.copyWith(saveFailed: true);
       return false;
@@ -151,6 +159,10 @@ class HostTutorialController extends Notifier<TutorialState> {
         if (state case final TutorialReady now when now.saving) state = now.copyWith(saving: false);
       }
     }
+  }
+
+  void sessionReloadFailed() {
+    if (state case final TutorialReady current) state = current.copyWith(saving: false, saveFailed: true);
   }
 }
 

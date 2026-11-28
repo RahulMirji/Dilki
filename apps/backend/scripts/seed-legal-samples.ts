@@ -26,6 +26,7 @@ export async function seedLegalSamples(owner: Pool, appEnv: string) {
           (type='terms' AND version='3.2')
           OR (type='privacy' AND version='2.1')
           OR (type='community_guidelines' AND version='1.4')
+          OR (type='host_terms' AND version='1.0')
         )`,
     );
     if (existing.rowCount) throw new Error('Refusing to replace existing published legal content');
@@ -34,8 +35,9 @@ export async function seedLegalSamples(owner: Pool, appEnv: string) {
       terms: '3.2',
       privacy: '2.1',
       community_guidelines: '1.4',
+      host_terms: '1.0',
     };
-    for (const type of ['terms', 'privacy', 'community_guidelines'] as const) {
+    for (const type of ['terms', 'privacy', 'community_guidelines', 'host_terms'] as const) {
       const id = randomUUID();
       const inserted = await connection.query(
         `INSERT INTO legal_documents(id,type,version,effective_date)

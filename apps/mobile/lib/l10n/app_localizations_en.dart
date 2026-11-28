@@ -1087,16 +1087,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyMethodPrivacyTitle => 'Your privacy matters';
 
   @override
-  String get verifyMethodPrivacyBody => 'Only our review team sees your video. It is never shown publicly.';
+  String get verifyMethodPrivacyBody =>
+      'Only our review team sees your video. It is never public and is automatically deleted 7 days after your review is completed.';
 
   @override
   String get verifyMethodProceed => 'Proceed with Selected Method';
 
   @override
-  String get verifyVideoTitle => 'Read the script aloud';
+  String get verifyVideoTitle => 'Record your\nverification video';
 
   @override
-  String get verifyVideoSubtitle => 'Keep your face in the circle and read clearly.';
+  String get verifyVideoSubtitle => 'Keep your face inside the guide.';
 
   @override
   String get verifyScriptLanguageTitle => 'Choose your script language';
@@ -1113,13 +1114,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get verifyScriptStepLight => 'Good light';
+  String get verifyScriptStepLight => 'Good lighting';
 
   @override
-  String get verifyScriptStepLightHint => 'Sit facing a light and keep your face in the circle.';
+  String get verifyScriptStepLightHint => 'Sit facing a light and keep your face inside the guide.';
 
   @override
-  String get verifyScriptStepRead => 'Read aloud';
+  String get verifyScriptStepRead => 'Speak clearly';
 
   @override
   String get verifyScriptStepReadHint => 'Read every line of the script aloud, clearly.';
@@ -1180,7 +1181,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyVideoUploadPaused => 'Upload paused. Check your connection.';
 
   @override
-  String get verifyVideoStart => 'Start';
+  String get verifyVideoStart => 'Start recording';
 
   @override
   String get verifyVideoCancel => 'Cancel';
@@ -4868,4 +4869,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardRetry => 'Try again';
+
+  @override
+  String get verifyPositionCorrect => 'Example: Correct position';
+
+  @override
+  String get verifyPositionIncorrect => 'Example: Keep your face inside the guide';
+
+  @override
+  String get verifyPositionSkip => 'Skip';
+
+  @override
+  String get verifyPositionReplay => 'Replay guide';
+
+  @override
+  String get verifyScriptPending => 'Your script will appear here once setup is complete.';
+
+  @override
+  String get verifyVideoReviewTitle => 'Review your\nverification video';
+
+  @override
+  String get verifyVideoSendingTitle => 'Submitting your\nverification video';
+
+  @override
+  String get verifyVideoReviewHint => 'Check your video before submitting.';
+
+  @override
+  String get verifyVideoPause => 'Pause video';
+
+  @override
+  String get verifyVideoPlaybackError => 'Couldn\'t play this video.';
+
+  @override
+  String get verifyVideoPreparingPlayback => 'Preparing playback…';
+
+  @override
+  String get verifyCameraUnavailable => 'Your camera couldn\'t start. Check that it is available, then try again.';
+
+  @override
+  String get verifyCameraRetry => 'Retry camera';
+
+  @override
+  String get verifyVideoPreparing => 'Preparing video…';
+
+  @override
+  String get verifyVideoPreparationFailed => 'We couldn\'t prepare this video. Please record it again.';
+
+  @override
+  String get verifyVideoSubmitFailed => 'We couldn\'t submit your video. Try again.';
 }

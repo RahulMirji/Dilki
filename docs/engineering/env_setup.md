@@ -375,11 +375,15 @@ gcloud pubsub topics add-iam-policy-binding dilki-play-rtdn \
 { "rule": [ { "action": { "type": "Delete" }, "condition": { "age": 1 } } ] }
 ```
 
-`infra/gcs/private-lifecycle.json`:
+`infra/gcs/private-lifecycle.json` (legacy GCS deployment example):
+
+Verification video cleanup uses the review-decision deadline in the application worker,
+not an upload-age lifecycle rule. Delete both originals and processed videos seven days
+after review; see [ADR-0004](../adr/0004-verification-video-retention.md). The previous
+120-day `verification/` rule is superseded and must not be reused for verification media.
 
 ```json
 { "rule": [
-  { "action": { "type": "Delete" }, "condition": { "age": 120, "matchesPrefix": ["verification/"] } },
   { "action": { "type": "Delete" }, "condition": { "age": 90,  "matchesPrefix": ["moderation/"] } },
   { "action": { "type": "Delete" }, "condition": { "age": 7,   "matchesPrefix": ["exports/"] } }
 ] }

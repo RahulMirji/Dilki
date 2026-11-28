@@ -75,12 +75,14 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 
 | Method and path | Primary file |
 |---|---|
-| `POST /v1/host/verification` | `modules/verification/application/submit-host-verification.use-case.ts` |
-| `GET /v1/host/verification/status` | `modules/verification/application/get-host-verification-status.use-case.ts` |
-| `POST /v1/host/languages` | `modules/hosts/application/set-host-languages.use-case.ts` |
-| `POST /v1/host/terms/accept` | `modules/hosts/application/accept-host-terms.use-case.ts` |
-| `GET /v1/verification/script-languages` | `modules/verification/application/list-script-languages.use-case.ts` |
-| `GET /v1/verification/challenge` | `modules/verification/application/get-verification-challenge.use-case.ts` |
+| `POST /v1/host/verification` | `modules/verification/application/verification.service.ts` |
+| `GET /v1/host/verification/status` | `modules/verification/application/verification.service.ts` |
+| `GET /v1/host/languages` | `modules/hosts/application/host-onboarding.service.ts` |
+| `POST /v1/host/languages` | `modules/hosts/application/host-onboarding.service.ts` |
+| `GET /v1/host/tutorial` | `modules/hosts/application/host-onboarding.service.ts` |
+| `POST /v1/host/terms/accept` | `modules/hosts/application/host-onboarding.service.ts` |
+| `GET /v1/verification/script-languages` | `modules/verification/api/verification.controller.ts` |
+| `GET /v1/verification/challenge` | `modules/verification/application/verification.service.ts` |
 | `GET /v1/host/eligibility` | `modules/verification/application/get-male-host-eligibility.use-case.ts` |
 | `POST /v1/host/apply-male` | `modules/verification/application/apply-for-male-host.use-case.ts` |
 | `POST /v1/host/revert` | `modules/hosts/application/revert-host-role.use-case.ts` |
@@ -91,9 +93,9 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 |---|---|
 | `GET /v1/host/profile` | `modules/hosts/application/get-host-profile.use-case.ts` |
 | `PUT /v1/host/profile` | `modules/hosts/application/replace-host-profile.use-case.ts` |
-| `GET /v1/host/availability` | `modules/hosts/application/get-host-availability.use-case.ts` |
-| `POST /v1/host/availability` | `modules/hosts/application/set-host-availability.use-case.ts` |
-| `GET /v1/host/stats` | `modules/hosts/application/get-host-stats.use-case.ts` |
+| `GET /v1/host/availability` | `modules/hosts/application/host-onboarding.service.ts` |
+| `POST /v1/host/availability` | `modules/hosts/application/host-onboarding.service.ts` |
+| `GET /v1/host/stats` | `modules/hosts/application/host-onboarding.service.ts` |
 | `GET /v1/host/calls` | `modules/calls/application/list-host-calls.use-case.ts` |
 | `GET /v1/host/calls/{id}` | `modules/calls/application/get-host-call.use-case.ts` |
 | `GET /v1/host/reviews` | `modules/reviews/application/list-received-reviews.use-case.ts` |

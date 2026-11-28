@@ -250,4 +250,104 @@ class DilkiAuthClient {
     );
     return response.data;
   }
+
+  Future<Object?> verificationScriptLanguages({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/verification/script-languages',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> verificationChallenge({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/verification/challenge',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostSubmitVerification(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/verification',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostVerificationStatus({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/verification/status',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetLanguages({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/languages',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostSetLanguages(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/languages',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetTutorial({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/tutorial',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostAcceptTerms(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/terms/accept',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetAvailability({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/availability',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostSetAvailability(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/availability',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetStats({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/stats',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
 }

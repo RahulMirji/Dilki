@@ -59,6 +59,7 @@ model MediaAsset {
   lease_until       DateTime? @db.Timestamptz(3)
   lease_id          String?   @db.Uuid
   raw_deleted_at    DateTime? @db.Timestamptz(3)
+  purged_at         DateTime? @db.Timestamptz(3)
   upload_expires_at DateTime  @default(dbgenerated("(now() + '00:05:00'::interval)")) @db.Timestamptz(3)
   created_at        DateTime  @default(now()) @db.Timestamptz(3)
   updated_at        DateTime  @default(now()) @db.Timestamptz(3)
@@ -198,4 +199,60 @@ model LegalAcceptance {
   @@id([user_id, document_id])
   @@index([document_id])
   @@map("legal_acceptances")
+}
+
+model HostVerificationChallenge {
+  id          String    @id @db.Uuid
+  user_id     String    @db.Uuid
+  language    String
+  sentences   String[]
+  expires_at  DateTime  @db.Timestamptz(3)
+  consumed_at DateTime? @db.Timestamptz(3)
+  created_at  DateTime  @default(now()) @db.Timestamptz(3)
+  @@unique([id, user_id])
+  @@index([user_id, created_at], map: "host_challenges_owner")
+  @@map("host_verification_challenges")
+}
+
+model HostVerification {
+  id              String    @id @db.Uuid
+  user_id         String    @db.Uuid
+  asset_id        String    @unique @db.Uuid
+  challenge_id    String    @unique @db.Uuid
+  method          String    @default("VIDEO")
+  status          String    @default("PENDING")
+  submitted_at    DateTime  @default(now()) @db.Timestamptz(3)
+  sla_due_at      DateTime  @default(dbgenerated("(now() + '02:00:00'::interval)")) @db.Timestamptz(3)
+  decided_at      DateTime? @db.Timestamptz(3)
+  reviewer_id     String?
+  reason_code     String?
+  permanent       Boolean   @default(false)
+  sla_warning_at  DateTime? @db.Timestamptz(3)
+  sla_breached_at DateTime? @db.Timestamptz(3)
+  @@index([user_id, submitted_at(sort: Desc)], map: "host_verifications_owner")
+  @@index([status, sla_due_at], map: "host_verifications_sla")
+  @@map("host_verifications")
+}
+
+model HostProfile {
+  user_id                String    @id @db.Uuid
+  languages              String[]  @default([])
+  languages_confirmed_at DateTime? @db.Timestamptz(3)
+  activated_at           DateTime? @db.Timestamptz(3)
+  voice_enabled          Boolean   @default(true)
+  video_enabled          Boolean   @default(true)
+  chat_enabled           Boolean   @default(true)
+  online_until           DateTime? @db.Timestamptz(3)
+  online_device_id        String?   @db.Uuid
+  @@map("host_profiles")
+}
+
+model HostVerificationEvent {
+  id              String   @id @db.Uuid
+  verification_id String   @db.Uuid
+  reviewer_id     String
+  type            String
+  reason_code     String?
+  created_at      DateTime @default(now()) @db.Timestamptz(3)
+  @@map("host_verification_events")
 }

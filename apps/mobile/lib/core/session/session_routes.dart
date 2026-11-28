@@ -17,6 +17,16 @@ String screenForSession(SessionInfo s) {
   }
   if (s.legalAcceptanceRequired) return '68';
   if (s.strikePending) return '57';
+  if (s.hostStage != null) {
+    return switch (s.hostStage!) {
+      HostOnboardingStage.method => '07',
+      HostOnboardingStage.languages => '09A',
+      HostOnboardingStage.pending => '10',
+      HostOnboardingStage.approved || HostOnboardingStage.rejected => '11',
+      HostOnboardingStage.terms => '11A',
+      HostOnboardingStage.active => '24',
+    };
+  }
   switch (s.onboardingStep) {
     case OnboardingStep.gender:
       return '04';
@@ -49,7 +59,10 @@ const onboardingScreens = {'04', '05', '06', '12', '07', '08', '09A', '10', '11'
 const hostScreens = {'24', '25', '26', '69', '32', '33', '34', '34.1', '35', '51'};
 
 /// True when [s] is a host whose verification is approved (onboarding done as a host).
-bool isApprovedHost(SessionInfo s) => s.role == UserRole.host && s.onboardingStep == OnboardingStep.done;
+bool isApprovedHost(SessionInfo s) =>
+    s.role == UserRole.host &&
+    s.onboardingStep == OnboardingStep.done &&
+    (s.hostStage == null || s.hostStage == HostOnboardingStage.active);
 
 /// [isApprovedHost], false while signed out.
 bool isApprovedHostOrNull(SessionInfo? s) => s != null && isApprovedHost(s);
@@ -79,6 +92,24 @@ String? sessionRedirect(SessionInfo? session, Uri location) {
     return screen == home || publicScreens.contains(screen) ? null : AppRoutes.screen(home);
   }
   if (hostScreens.contains(screen) && !isApprovedHost(session)) return AppRoutes.screen(home);
+  const verificationScreens = {'07', '08', '09A', '10', '11', '11A'};
+  if (verificationScreens.contains(screen) && session.hostStage != null) {
+    final allowed = switch (session.hostStage!) {
+      HostOnboardingStage.method => {'07', '08'},
+      HostOnboardingStage.languages => {'09A'},
+      HostOnboardingStage.pending => {'10'},
+      HostOnboardingStage.approved => {'11', '11A'},
+      HostOnboardingStage.rejected => {'11', '07', '08'},
+      HostOnboardingStage.terms => {'11A'},
+      HostOnboardingStage.active => {'09A', '11A'},
+    };
+    if (!allowed.contains(screen)) return AppRoutes.screen(home);
+  }
+  final hostIntent =
+      session.role == UserRole.host ||
+      session.raw['intended_role'] == 'HOST' ||
+      session.onboardingStep == OnboardingStep.hostVerification;
+  if (verificationScreens.contains(screen) && !hostIntent) return AppRoutes.screen(home);
   switch (session.onboardingStep) {
     case OnboardingStep.done:
     case OnboardingStep.hostVerification:

@@ -20,6 +20,7 @@ class PersistentBanner extends StatelessWidget {
     this.glyph,
     this.actionLabel,
     this.onAction,
+    this.compact = false,
   });
 
   final String message;
@@ -27,6 +28,7 @@ class PersistentBanner extends StatelessWidget {
   final LucideGlyph? glyph;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool compact;
 
   (Color bg, Color icon, LucideGlyph glyph) get _look => switch (variant) {
     BannerVariant.info => (AppColors.blueTint, AppColors.blue, LucideGlyph.info),
@@ -54,7 +56,7 @@ class PersistentBanner extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 8 : 12),
               child: Row(
                 children: [
                   LucideIcon(glyph ?? defaultGlyph, size: 20, color: iconColor),

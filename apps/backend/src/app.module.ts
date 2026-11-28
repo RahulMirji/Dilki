@@ -9,6 +9,8 @@ import { UsersModule } from './modules/users/users.module.js';
 import { LocalUploadsModule, UploadsModule } from './modules/uploads/uploads.module.js';
 import { DiscoveryModule } from './modules/discovery/discovery.module.js';
 import { WalletModule } from './modules/wallet/wallet.module.js';
+import { VerificationModule } from './modules/verification/verification.module.js';
+import { HostsModule } from './modules/hosts/hosts.module.js';
 import { ConfigController } from './modules/config/api/config.controller.js';
 import { GetPublicConfigUseCase } from './modules/config/application/get-public-config.use-case.js';
 import { DevicesController } from './modules/devices/api/devices.controller.js';
@@ -23,6 +25,8 @@ import { UpsertDeviceUseCase } from './modules/devices/application/upsert-device
     UploadsModule,
     DiscoveryModule,
     WalletModule,
+    VerificationModule,
+    HostsModule,
   ],
   controllers: [HealthController, ConfigController, DevicesController],
   providers: [

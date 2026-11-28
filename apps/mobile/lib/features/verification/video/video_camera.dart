@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:camera/camera.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/verification/video/video_preparer.dart';
 import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,17 +30,46 @@ abstract final class VideoMediaType {
 }
 
 class PluginVideoCamera implements VideoCamera {
+  PluginVideoCamera({VerificationVideoPreparer? preparer}) : _preparer = preparer ?? NativeVerificationVideoPreparer();
+  final VerificationVideoPreparer _preparer;
   CameraController? _controller;
+  int _generation = 0;
+  int _takeGeneration = 0;
 
   @override
   Future<void> open() async {
-    await close();
+    final generation = ++_generation;
+    final previous = _controller;
+    _controller = null;
+    await previous?.dispose();
+    if (generation != _generation) return;
     final cameras = await availableCameras();
+    if (generation != _generation) return;
     if (cameras.isEmpty) throw CameraException('NoCamera', 'This device has no camera.');
     final front = cameras.where((c) => c.lensDirection == CameraLensDirection.front);
-    final controller = CameraController(front.isEmpty ? cameras.first : front.first, ResolutionPreset.high);
+    if (front.isEmpty) throw CameraException('NoFrontCamera', 'Verification needs a front camera.');
+    final controller = CameraController(
+      front.first,
+      ResolutionPreset.high,
+      enableAudio: true,
+      // Reduce capture/encoder pressure while retaining HD verification footage.
+      fps: Platform.isAndroid ? 15 : 30,
+      videoBitrate: 900000,
+      audioBitrate: 64000,
+    );
     _controller = controller;
-    await controller.initialize();
+    try {
+      await controller.initialize();
+    } on Object {
+      if (identical(_controller, controller)) _controller = null;
+      try {
+        await controller.dispose();
+      } on Object {
+        // Preserve the initialization error if native cleanup also fails.
+      }
+      rethrow;
+    }
+    if (generation != _generation) await controller.dispose();
   }
 
   @override
@@ -55,25 +88,50 @@ class PluginVideoCamera implements VideoCamera {
   CameraController _open() => _controller ?? (throw CameraException('NotOpen', 'The camera is not open.'));
 
   @override
-  Future<void> startRecording() => _open().startVideoRecording();
+  Future<void> startRecording() {
+    ++_takeGeneration;
+    return _open().startVideoRecording();
+  }
 
   @override
   Future<List<int>> stopRecording() async {
-    final file = await _open().stopVideoRecording();
-    return file.readAsBytes();
+    final generation = _takeGeneration;
+    final controller = _open();
+    final file = await controller.stopVideoRecording();
+    try {
+      if (generation != _takeGeneration) throw const CancelledFailure();
+      // Release the camera's encoder, preview texture and GL context before
+      // starting a second media pipeline for preparation.
+      if (identical(_controller, controller)) _controller = null;
+      await controller.dispose();
+      if (generation != _takeGeneration) throw const CancelledFailure();
+      return await _preparer.prepare(file.path);
+    } finally {
+      final source = File(file.path);
+      if (await source.exists()) await source.delete();
+    }
   }
 
   @override
   Future<void> discardRecording() async {
+    ++_takeGeneration;
+    await _preparer.cancel();
     final controller = _controller;
-    if (controller != null && controller.value.isRecordingVideo) await controller.stopVideoRecording();
+    if (controller != null && controller.value.isRecordingVideo) {
+      final file = await controller.stopVideoRecording();
+      final source = File(file.path);
+      if (await source.exists()) await source.delete();
+    }
   }
 
   @override
   Future<void> close() async {
+    // Invalidate pending discovery or initialization before native disposal awaits.
+    ++_generation;
+    ++_takeGeneration;
     final controller = _controller;
     _controller = null;
-    await controller?.dispose();
+    await Future.wait([_preparer.cancel(), if (controller != null) controller.dispose()]);
   }
 
   @override

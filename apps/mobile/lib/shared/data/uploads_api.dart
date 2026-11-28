@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What an upload is for (`purpose` of `POST /uploads/sign`).
 enum UploadPurpose {
+  hostVerificationVideo('HOST_VERIFICATION_VIDEO'),
+
   /// 06 Basic Profile (and later 40.1, 26): the profile photo.
   avatar('AVATAR'),
 

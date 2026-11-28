@@ -27,6 +27,7 @@ export interface UserRecord {
   strike_pending: boolean;
   restriction: unknown;
   deletion: unknown;
+  host_onboarding?: import('../../verification/application/host-onboarding-state.js').HostOnboardingState;
 }
 export interface SessionRecord {
   id: string;

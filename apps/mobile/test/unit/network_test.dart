@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dilki_api/dilki_auth_client.dart';
 import 'package:dilki_mobile/core/env/app_environment.dart';
 import 'package:dilki_mobile/core/network/api_client.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
@@ -193,6 +194,45 @@ void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   group('headers', () {
+    test('generated bodyless completion omits content type while map requests infer JSON', () async {
+      _signIn();
+      final api = _Api((o) => _json(o.path.endsWith('/complete') ? 202 : 200, {}));
+      final client = DilkiAuthClient(api.dio);
+      await client.uploadsComplete('asset-id').timeout(_deadline);
+      await client.usersSetRole({'role': 'HOST'}).timeout(_deadline);
+
+      final [completion, role] = api.adapter.sent;
+      expect(completion.path, '/uploads/asset-id/complete');
+      expect(completion.method, 'POST');
+      expect(completion.data, isNull);
+      expect(completion.headers.keys.map((key) => key.toLowerCase()), isNot(contains(Headers.contentTypeHeader)));
+      expect(completion.authorization, 'Bearer a1');
+      expect(role.headers[Headers.contentTypeHeader], Headers.jsonContentType);
+      expect(role.data, {'role': 'HOST'});
+      expect(role.authorization, 'Bearer a1');
+    });
+
+    test('generated bodyless completion stays bodyless through token refresh and retry', () async {
+      _signIn();
+      final api = _Api((o) {
+        if (o.path == '/auth/refresh') return _json(200, _newPair);
+        return o.headers['Authorization'] == 'Bearer a2' ? _json(202, {}) : _json(401, _expiredToken);
+      });
+      await DilkiAuthClient(api.dio).uploadsComplete('asset-id').timeout(_deadline);
+
+      final completions = api.adapter.to('/uploads/asset-id/complete');
+      expect(completions.map((sent) => sent.authorization), ['Bearer a1', 'Bearer a2']);
+      for (final completion in completions) {
+        expect(completion.data, isNull);
+        expect(completion.headers.keys.map((key) => key.toLowerCase()), isNot(contains(Headers.contentTypeHeader)));
+      }
+      final refresh = api.adapter.to('/auth/refresh').single;
+      expect(refresh.headers[Headers.contentTypeHeader], Headers.jsonContentType);
+      expect(refresh.data, {'refresh_token': 'r1'});
+      expect(api.expired, 0);
+      await _expectTokens(api.store, ('a2', 'r2'));
+    });
+
     test('signed out: device id, app version and language; no Authorization', () async {
       final api = _Api((o) => _json(200, {}));
       await api.get('/config');

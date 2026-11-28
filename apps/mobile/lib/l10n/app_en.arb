@@ -1437,7 +1437,7 @@
   "@verifyMethodPrivacyTitle": {
     "description": "07 privacy card title"
   },
-  "verifyMethodPrivacyBody": "Only our review team sees your video. It is never shown publicly.",
+  "verifyMethodPrivacyBody": "Only our review team sees your video. It is never public and is automatically deleted 7 days after your review is completed.",
   "@verifyMethodPrivacyBody": {
     "description": "07 privacy card body"
   },
@@ -1445,11 +1445,11 @@
   "@verifyMethodProceed": {
     "description": "07 primary button"
   },
-  "verifyVideoTitle": "Read the script aloud",
+  "verifyVideoTitle": "Record your\nverification video",
   "@verifyVideoTitle": {
     "description": "08 title"
   },
-  "verifyVideoSubtitle": "Keep your face in the circle and read clearly.",
+  "verifyVideoSubtitle": "Keep your face inside the guide.",
   "@verifyVideoSubtitle": {
     "description": "08 subtitle"
   },
@@ -1474,15 +1474,15 @@
       }
     }
   },
-  "verifyScriptStepLight": "Good light",
+  "verifyScriptStepLight": "Good lighting",
   "@verifyScriptStepLight": {
     "description": "08 instruction 1"
   },
-  "verifyScriptStepLightHint": "Sit facing a light and keep your face in the circle.",
+  "verifyScriptStepLightHint": "Sit facing a light and keep your face inside the guide.",
   "@verifyScriptStepLightHint": {
     "description": "08 step 1 (screen reader)"
   },
-  "verifyScriptStepRead": "Read aloud",
+  "verifyScriptStepRead": "Speak clearly",
   "@verifyScriptStepRead": {
     "description": "08 instruction 2"
   },
@@ -1568,7 +1568,7 @@
   "@verifyVideoUploadPaused": {
     "description": "08 Upload-Failed banner"
   },
-  "verifyVideoStart": "Start",
+  "verifyVideoStart": "Start recording",
   "@verifyVideoStart": {
     "description": "08 start recording button"
   },
@@ -7016,5 +7016,21 @@
   "leaderboardRetry": "Try again",
   "@leaderboardRetry": {
     "description": "69 Host Leaderboard: load error button."
-  }
+  },
+  "verifyPositionCorrect": "Example: Correct position",
+  "verifyPositionIncorrect": "Example: Keep your face inside the guide",
+  "verifyPositionSkip": "Skip",
+  "verifyPositionReplay": "Replay guide",
+  "verifyScriptPending": "Your script will appear here once setup is complete.",
+  "verifyVideoReviewTitle": "Review your\nverification video",
+  "verifyVideoSendingTitle": "Submitting your\nverification video",
+  "verifyVideoReviewHint": "Check your video before submitting.",
+  "verifyVideoPause": "Pause video",
+  "verifyVideoPlaybackError": "Couldn't play this video.",
+  "verifyVideoPreparingPlayback": "Preparing playback…",
+  "verifyCameraUnavailable": "Your camera couldn't start. Check that it is available, then try again.",
+  "verifyCameraRetry": "Retry camera",
+  "verifyVideoPreparing": "Preparing video…",
+  "verifyVideoPreparationFailed": "We couldn't prepare this video. Please record it again.",
+  "verifyVideoSubmitFailed": "We couldn't submit your video. Try again."
 }

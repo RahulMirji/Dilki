@@ -1,8 +1,11 @@
 import 'dart:typed_data';
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:dilki_api/dilki_auth_client.dart';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_reply.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,9 +152,17 @@ abstract interface class VerificationRepository {
 }
 
 class VerificationRemote implements VerificationRepository {
-  VerificationRemote(this._dio, this._storage);
-  final Dio _dio;
-  final Dio _storage;
+  VerificationRemote(Dio dio, Dio storage, {this.sessions, Future<void> Function(Duration)? wait})
+    : _client = DilkiAuthClient(dio),
+      _uploads = UploadsApi(dio, storage),
+      _wait = wait ?? Future<void>.delayed;
+  final DilkiAuthClient _client;
+  final UploadsApi _uploads;
+  final SessionReply? sessions;
+  final Future<void> Function(Duration) _wait;
+  UploadTicket? _ticket;
+  String? _clipKey;
+  bool _sent = false;
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
@@ -163,20 +174,20 @@ class VerificationRemote implements VerificationRepository {
 
   @override
   Future<ApplicationStatus> applicationStatus() => _call(() async {
-    final res = await _dio.get<Object?>('/verification/application');
-    return ApplicationStatus.fromWire(Json.of(res.data).str('status'));
+    final scope = sessions?.capture();
+    final body = await _client.hostVerificationStatus();
+    sessions?.apply(body, scope);
+    return ApplicationStatus.fromWire(Json.of(body).str('status'));
   });
 
   @override
   Future<ScriptLanguages> scriptLanguages() => _call(() async {
-    final res = await _dio.get<Object?>('/verification/script-languages');
-    return ScriptLanguages.fromJson(res.data);
+    return ScriptLanguages.fromJson(await _client.verificationScriptLanguages());
   });
 
   @override
   Future<VideoChallenge> challenge(String language) => _call(() async {
-    final res = await _dio.get<Object?>('/verification/video/challenge', queryParameters: {'language': language});
-    return VideoChallenge.fromJson(res.data);
+    return VideoChallenge.fromJson(await _client.verificationChallenge(query: {'language': language}));
   });
 
   @override
@@ -186,38 +197,76 @@ class VerificationRemote implements VerificationRepository {
     required String contentType,
     required void Function(double) onProgress,
   }) => _call(() async {
-    final signed = await _dio.post<Object?>(
-      '/verification/video/upload-url',
-      data: {'content_type': contentType, 'size': bytes.length},
-    );
-    final ticket = UploadTicket.fromJson(signed.data);
-    await _storage.request<void>(
-      ticket.url,
-      data: Stream<List<int>>.value(bytes),
-      options: Options(
-        method: ticket.method,
-        headers: {...ticket.headers, Headers.contentLengthHeader: bytes.length},
-        responseType: ResponseType.plain,
-      ),
-      onSendProgress: (sent, total) {
-        if (total > 0) onProgress(sent / total);
-      },
-    );
-    await _dio.post<Object?>('/verification/video', data: {'challenge_id': challengeId, 'upload_id': ticket.uploadId});
+    final scope = sessions?.capture();
+    final checksum = crypto.sha256.convert(bytes).toString();
+    final key = '$challengeId:$checksum';
+    if (_clipKey != key || _ticket == null) {
+      _ticket = await _uploads.sign(
+        purpose: UploadPurpose.hostVerificationVideo,
+        contentType: contentType,
+        size: bytes.length,
+        checksum: checksum,
+      );
+      _clipKey = key;
+      _sent = false;
+    }
+    final ticket = _ticket!;
+    if (!_sent) {
+      try {
+        await _uploads.send(ticket, bytes, onProgress: onProgress);
+      } on ApiFailure catch (failure) {
+        if (failure.code == 'UPLOAD_URL_EXPIRED' || failure.status == 403 || failure.status == 410) {
+          _ticket = null;
+          rethrow;
+        }
+        // The first PUT may have succeeded before its response was lost.
+        if (failure.code != 'UPLOAD_ALREADY_EXISTS' && failure.status != 412) rethrow;
+      }
+      _sent = true;
+    }
+    try {
+      var status = await _uploads.complete(ticket.uploadId);
+      for (final delay in Uploader.pollDelays) {
+        if (status.state != UploadState.processing) break;
+        await _wait(delay);
+        status = await _uploads.status(ticket.uploadId);
+      }
+      if (status.state == UploadState.processing) throw const UploadStillProcessing();
+      if (status.state != UploadState.ready) {
+        _ticket = null;
+        final reason = status.rejectReason;
+        if (reason == null) throw const ContractFailure('rejected verification upload has no reason_code');
+        throw ApiFailure(status: 422, code: reason);
+      }
+      final body = await _client.hostSubmitVerification({
+        'challenge_id': challengeId,
+        'asset_id': ticket.uploadId,
+        'method': 'VIDEO',
+      });
+      sessions?.apply(body, scope);
+    } on ApiFailure catch (failure) {
+      if (failure.code == 'UPLOAD_URL_EXPIRED') _ticket = null;
+      rethrow;
+    }
   });
 
   @override
   Future<HostLanguages> languages() => _call(() async {
-    final res = await _dio.get<Object?>('/verification/languages');
-    return HostLanguages.fromJson(res.data);
+    return HostLanguages.fromJson(await _client.hostGetLanguages());
   });
 
   @override
   Future<void> saveLanguages(List<String> codes) => _call(() async {
-    await _dio.put<Object?>('/verification/languages', data: {'codes': codes});
+    final scope = sessions?.capture();
+    final body = await _client.hostSetLanguages({'languages': codes});
+    sessions?.apply(body, scope);
   });
 }
 
 final verificationRepositoryProvider = Provider<VerificationRepository>(
-  (ref) => VerificationRemote(ref.watch(dioProvider), ref.watch(storageDioProvider)),
+  (ref) => VerificationRemote(
+    ref.watch(dioProvider),
+    ref.watch(storageDioProvider),
+    sessions: ref.watch(sessionReplyProvider),
+  ),
 );

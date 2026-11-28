@@ -35,7 +35,7 @@ class ShellController extends Notifier<ShellState> {
 
   @override
   ShellState build() {
-    ref.watch(sessionProvider.select((s) => s != null));
+    ref.watch(sessionProvider.select((s) => (s != null, s?.role, s?.onboardingStep, s?.hostStage)));
     _generation++;
     _loading = false;
     // After build: the load sets the state.

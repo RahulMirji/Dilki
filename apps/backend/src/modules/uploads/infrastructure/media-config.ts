@@ -58,6 +58,7 @@ export class MediaConfig {
         'R2_QUARANTINE_BUCKET',
         'R2_PUBLIC_BUCKET',
         'R2_AVATAR_BUCKET',
+        'R2_VERIFICATION_BUCKET',
       ])
         env.required(key);
       if (
@@ -65,9 +66,10 @@ export class MediaConfig {
           env.values.R2_QUARANTINE_BUCKET,
           env.values.R2_PUBLIC_BUCKET,
           env.values.R2_AVATAR_BUCKET,
-        ]).size !== 3
+          env.values.R2_VERIFICATION_BUCKET,
+        ]).size !== 4
       )
-        throw new Error('Quarantine, private avatars and public presets require separate buckets');
+        throw new Error('Quarantine, private avatars, verification videos and public presets require separate buckets');
     }
   }
 }

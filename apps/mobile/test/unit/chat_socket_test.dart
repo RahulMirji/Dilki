@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:dilki_mobile/features/chat/conversation/data/chat_socket.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
@@ -48,15 +49,34 @@ SocketChatEvents _events(
   Future<void> Function()? refresh,
   Duration pingEvery = const Duration(seconds: 15),
   Duration? pongTimeout,
+  math.Random? random,
 }) => SocketChatEvents(
   uri: uri,
   accessToken: token ?? () async => 'access',
   refreshAccess: refresh,
   pingEvery: pingEvery,
   pongTimeout: pongTimeout,
+  random: random,
   minBackoff: const Duration(milliseconds: 40),
   maxBackoff: const Duration(milliseconds: 160),
 );
+
+/// Records the jitter range without depending on elapsed wall-clock time.
+class _BackoffRandom implements math.Random {
+  final bounds = <int>[];
+
+  @override
+  int nextInt(int max) {
+    bounds.add(max);
+    return max - 1;
+  }
+
+  @override
+  bool nextBool() => throw UnsupportedError('Only integer jitter is expected');
+
+  @override
+  double nextDouble() => throw UnsupportedError('Only integer jitter is expected');
+}
 
 Future<void> _until(bool Function() done, {Duration max = const Duration(seconds: 3)}) async {
   final end = DateTime.now().add(max);
@@ -136,10 +156,17 @@ void main() {
 
   test('a socket closed before auth.ok refreshes the token and backs off', () async {
     final tokens = <String>[];
+    final retried = Completer<void>();
+    final random = _BackoffRandom();
     final server = await _Server.start((s, ws) async {
       ws.listen((data) {
         final f = (jsonDecode(data as String) as Map).cast<String, Object?>();
         tokens.add(f['token']! as String);
+        if (tokens.length == 5) {
+          // Hold this connection open so no new retry can race the assertions.
+          retried.complete();
+          return;
+        }
         // An error frame first, then the close: the old client reset its backoff on any frame.
         ws.add(jsonEncode({'type': 'auth.error', 'payload': <String, Object?>{}}));
         unawaited(ws.close(4401, 'token expired'));
@@ -149,6 +176,7 @@ void main() {
     var token = 'expired';
     final events = _events(
       server.uri,
+      random: random,
       token: () async => token,
       refresh: () async {
         refreshes++;
@@ -157,15 +185,13 @@ void main() {
     );
     addTearDown(events.dispose);
     final sub = events.events.listen((_) {});
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    await retried.future.timeout(const Duration(seconds: 3));
     await sub.cancel();
-    expect(tokens.first, 'expired');
-    expect(tokens[1], 'fresh-1', reason: 'the token is refreshed before the next try');
-    // One refresh before each retry; the last close can land as the window ends, before its
-    // refresh runs, so the count may trail by one.
-    expect(refreshes, inInclusiveRange(tokens.length - 2, tokens.length - 1));
-    // 40, 80, 160, 160 ... ms (at least half of each): about 7 tries in 0.9 s, not one per frame.
-    expect(tokens.length, lessThanOrEqualTo(9));
+    expect(tokens, ['expired', 'fresh-1', 'fresh-2', 'fresh-3', 'fresh-4']);
+    expect(refreshes, 4, reason: 'the token is refreshed once before each retry');
+    // Half-to-full jitter ranges for 40, 80, 160, 160 ms. auth.error must not
+    // reset the exponential backoff as auth.ok would.
+    expect(random.bounds, [21, 41, 81, 81]);
   });
 
   test('after a drop it reconnects with last_seq, and the new auth.ok is a resync', () async {

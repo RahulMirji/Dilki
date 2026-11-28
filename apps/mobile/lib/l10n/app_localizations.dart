@@ -2006,7 +2006,7 @@ abstract class AppLocalizations {
   /// 07 privacy card body
   ///
   /// In en, this message translates to:
-  /// **'Only our review team sees your video. It is never shown publicly.'**
+  /// **'Only our review team sees your video. It is never public and is automatically deleted 7 days after your review is completed.'**
   String get verifyMethodPrivacyBody;
 
   /// 07 primary button
@@ -2018,13 +2018,13 @@ abstract class AppLocalizations {
   /// 08 title
   ///
   /// In en, this message translates to:
-  /// **'Read the script aloud'**
+  /// **'Record your\nverification video'**
   String get verifyVideoTitle;
 
   /// 08 subtitle
   ///
   /// In en, this message translates to:
-  /// **'Keep your face in the circle and read clearly.'**
+  /// **'Keep your face inside the guide.'**
   String get verifyVideoSubtitle;
 
   /// 08 language sheet title
@@ -2054,19 +2054,19 @@ abstract class AppLocalizations {
   /// 08 instruction 1
   ///
   /// In en, this message translates to:
-  /// **'Good light'**
+  /// **'Good lighting'**
   String get verifyScriptStepLight;
 
   /// 08 step 1 (screen reader)
   ///
   /// In en, this message translates to:
-  /// **'Sit facing a light and keep your face in the circle.'**
+  /// **'Sit facing a light and keep your face inside the guide.'**
   String get verifyScriptStepLightHint;
 
   /// 08 instruction 2
   ///
   /// In en, this message translates to:
-  /// **'Read aloud'**
+  /// **'Speak clearly'**
   String get verifyScriptStepRead;
 
   /// 08 step 2 (screen reader)
@@ -2180,7 +2180,7 @@ abstract class AppLocalizations {
   /// 08 start recording button
   ///
   /// In en, this message translates to:
-  /// **'Start'**
+  /// **'Start recording'**
   String get verifyVideoStart;
 
   /// 08 cancel recording
@@ -8770,6 +8770,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get leaderboardRetry;
+
+  /// No description provided for @verifyPositionCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: Correct position'**
+  String get verifyPositionCorrect;
+
+  /// No description provided for @verifyPositionIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: Keep your face inside the guide'**
+  String get verifyPositionIncorrect;
+
+  /// No description provided for @verifyPositionSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get verifyPositionSkip;
+
+  /// No description provided for @verifyPositionReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay guide'**
+  String get verifyPositionReplay;
+
+  /// No description provided for @verifyScriptPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your script will appear here once setup is complete.'**
+  String get verifyScriptPending;
+
+  /// No description provided for @verifyVideoReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your\nverification video'**
+  String get verifyVideoReviewTitle;
+
+  /// No description provided for @verifyVideoSendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting your\nverification video'**
+  String get verifyVideoSendingTitle;
+
+  /// No description provided for @verifyVideoReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your video before submitting.'**
+  String get verifyVideoReviewHint;
+
+  /// No description provided for @verifyVideoPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause video'**
+  String get verifyVideoPause;
+
+  /// No description provided for @verifyVideoPlaybackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t play this video.'**
+  String get verifyVideoPlaybackError;
+
+  /// No description provided for @verifyVideoPreparingPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing playback…'**
+  String get verifyVideoPreparingPlayback;
+
+  /// No description provided for @verifyCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your camera couldn\'t start. Check that it is available, then try again.'**
+  String get verifyCameraUnavailable;
+
+  /// No description provided for @verifyCameraRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry camera'**
+  String get verifyCameraRetry;
+
+  /// No description provided for @verifyVideoPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing video…'**
+  String get verifyVideoPreparing;
+
+  /// No description provided for @verifyVideoPreparationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t prepare this video. Please record it again.'**
+  String get verifyVideoPreparationFailed;
+
+  /// No description provided for @verifyVideoSubmitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t submit your video. Try again.'**
+  String get verifyVideoSubmitFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

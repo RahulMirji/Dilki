@@ -28,11 +28,11 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
   }
 
   /** Trusted server workers may scan all owners; never exposed through request input. */
-  mediaWorker<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  mediaWorker<T>(work: (tx: Prisma.TransactionClient) => Promise<T>, options?: { timeout: number }): Promise<T> {
     return this.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT set_config('dilki.media_owner', '', true), set_config('dilki.media_worker', 'on', true)`;
       return work(tx);
-    });
+    }, options);
   }
 
   async onModuleInit() {
@@ -52,6 +52,13 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT public_id FROM users LIMIT 0`;
     await this.$queryRaw`SELECT camera_granted FROM devices LIMIT 0`;
     await this.$queryRaw`SELECT id FROM media_assets LIMIT 0`;
+    await this.$queryRaw`SELECT purged_at FROM media_assets LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM host_verifications LIMIT 0`;
+    const [review] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
+      has_column_privilege(current_user,'host_verifications','status','UPDATE') OR
+      has_table_privilege(current_user,'host_verifications','DELETE,TRUNCATE') OR
+      has_table_privilege(current_user,'host_verification_events','INSERT,UPDATE,DELETE,TRUNCATE') AS unsafe`;
+    if (review.unsafe) throw new Error('Runtime database role can mutate host review evidence');
     const [media] = await this.$queryRaw<
       { enabled: boolean; bypassed: boolean }[]
     >`SELECT c.relrowsecurity AS enabled,

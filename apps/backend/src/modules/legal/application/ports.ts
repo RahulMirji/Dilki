@@ -1,6 +1,6 @@
 import type { ClientContext, UserRecord } from '../../auth/application/ports.js';
 
-export const legalTypes = ['terms', 'privacy', 'community_guidelines'] as const;
+export const legalTypes = ['terms', 'privacy', 'community_guidelines', 'host_terms'] as const;
 export type LegalType = (typeof legalTypes)[number];
 export const legalLanguages = ['en', 'hi', 'kn', 'ta', 'te'] as const;
 export type LegalBlock =

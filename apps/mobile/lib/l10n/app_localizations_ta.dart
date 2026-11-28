@@ -1112,7 +1112,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get verifyMethodPrivacyBody =>
-      'உங்கள் வீடியோவை எங்கள் மதிப்பாய்வுக் குழு மட்டுமே பார்க்கும். அது ஒருபோதும் பொதுவில் காட்டப்படாது.';
+      'உங்கள் வீடியோவை எங்கள் மதிப்பாய்வுக் குழு மட்டுமே பார்க்கும். அது ஒருபோதும் பொதுவில் காட்டப்படாது. உங்கள் மதிப்பாய்வு முடிந்த 7 நாட்களுக்குப் பிறகு அது தானாக நீக்கப்படும்.';
 
   @override
   String get verifyMethodProceed => 'தேர்ந்தெடுத்த முறையில் தொடர்க';
@@ -4928,4 +4928,53 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get leaderboardRetry => 'மீண்டும் முயல்க';
+
+  @override
+  String get verifyPositionCorrect => 'எடுத்துக்காட்டு: சரியான நிலை';
+
+  @override
+  String get verifyPositionIncorrect => 'எடுத்துக்காட்டு: உங்கள் முகத்தை வழிகாட்டிக்குள் வைக்கவும்';
+
+  @override
+  String get verifyPositionSkip => 'தவிர்';
+
+  @override
+  String get verifyPositionReplay => 'வழிகாட்டியை மீண்டும் பார்';
+
+  @override
+  String get verifyScriptPending => 'அமைப்பு முடிந்ததும் உங்கள் உரை இங்கே தோன்றும்.';
+
+  @override
+  String get verifyVideoReviewTitle => 'உங்கள் சரிபார்ப்பு\nவீடியோவைப் பாருங்கள்';
+
+  @override
+  String get verifyVideoSendingTitle => 'உங்கள் சரிபார்ப்பு\nவீடியோ சமர்ப்பிக்கப்படுகிறது';
+
+  @override
+  String get verifyVideoReviewHint => 'சமர்ப்பிக்கும் முன் உங்கள் வீடியோவைச் சரிபார்க்கவும்.';
+
+  @override
+  String get verifyVideoPause => 'வீடியோவை இடைநிறுத்து';
+
+  @override
+  String get verifyVideoPlaybackError => 'இந்த வீடியோவை இயக்க முடியவில்லை.';
+
+  @override
+  String get verifyVideoPreparingPlayback => 'இயக்கத் தயாராகிறது…';
+
+  @override
+  String get verifyCameraUnavailable =>
+      'உங்கள் கேமராவைத் தொடங்க முடியவில்லை. அது கிடைக்கிறதா என்று சரிபார்த்து மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get verifyCameraRetry => 'கேமராவை மீண்டும் முயற்சி செய்';
+
+  @override
+  String get verifyVideoPreparing => 'வீடியோ தயாராகிறது…';
+
+  @override
+  String get verifyVideoPreparationFailed => 'இந்த வீடியோவைத் தயாரிக்க முடியவில்லை. மீண்டும் பதிவு செய்யவும்.';
+
+  @override
+  String get verifyVideoSubmitFailed => 'உங்கள் வீடியோவைச் சமர்ப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
 }

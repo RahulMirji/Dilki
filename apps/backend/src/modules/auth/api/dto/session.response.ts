@@ -1,4 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { hostStages } from '../../../verification/application/host-onboarding-state.js';
+export class HostOnboardingResponse {
+  @ApiProperty({ enum: [...hostStages] }) stage!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' }) application_id!: string | null;
+  @ApiProperty({ enum: ['NONE','PENDING','APPROVED','REJECTED'] }) verification_status!: string;
+  @ApiProperty() languages_confirmed!: boolean;
+  @ApiProperty() terms_accepted!: boolean;
+}
 export class SessionStateResponse {
   @ApiProperty({
     enum: ['ACTIVE', 'SUSPENDED', 'BANNED', 'DELETING', 'UNDERAGE_BLOCKED'],
@@ -6,6 +14,7 @@ export class SessionStateResponse {
   status!: string;
   @ApiProperty({ enum: ['USER', 'HOST'] }) role!: string;
   @ApiPropertyOptional({ enum: ['USER', 'HOST'] }) intended_role?: string;
+  @ApiPropertyOptional({ type: HostOnboardingResponse }) host_onboarding?: HostOnboardingResponse;
   @ApiProperty({
     enum: [
       'GENDER',

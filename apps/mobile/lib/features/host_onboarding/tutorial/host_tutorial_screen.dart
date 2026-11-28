@@ -1,6 +1,8 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/host_onboarding/tutorial/host_tutorial_controller.dart';
 import 'package:dilki_mobile/features/host_onboarding/tutorial/host_tutorial_view.dart';
@@ -31,13 +33,18 @@ class _HostTutorialScreenState extends ConsumerState<HostTutorialScreen> {
   Future<void> _accept() async {
     final saved = await ref.read(hostTutorialControllerProvider.notifier).accept();
     if (!saved || !mounted) return;
+    final accepted = ref.read(sessionProvider);
+    if (accepted != null && isApprovedHost(accepted)) {
+      goToSession(context, ref, accepted);
+      return;
+    }
     // Accepting the terms ends host onboarding: the session now says host, done, and the
     // host app (24) opens only for that session. A failed reload still tries 24.
     try {
       final session = await ref.read(authRepositoryProvider).getSession();
       if (mounted) goToSession(context, ref, session);
     } on AppFailure {
-      if (mounted) context.goScreen('24');
+      if (mounted) ref.read(hostTutorialControllerProvider.notifier).sessionReloadFailed();
     }
   }
 

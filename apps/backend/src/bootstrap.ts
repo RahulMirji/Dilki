@@ -48,7 +48,7 @@ export async function createApp(
       .split(';')[0]!
       .trim()
       .toLowerCase();
-    if (mime.startsWith('image/')) {
+    if (mime.startsWith('image/') || mime.startsWith('video/')) {
       const allowedLocalPut =
         localMedia &&
         request.method === 'PUT' &&
@@ -90,6 +90,8 @@ export async function createApp(
         { parseAs: 'buffer', bodyLimit: 5_000_000 },
         (_request, body, done) => done(null, body),
       );
+    adapter.getInstance().addContentTypeParser('video/mp4',
+      {parseAs:'buffer',bodyLimit:15_000_000}, (_request,body,done) => done(null,body));
   }
   app.setGlobalPrefix('v1');
   app.useGlobalFilters(new ApiExceptionFilter());

@@ -25,6 +25,22 @@ Profile Setup keeps the current picture pinned on the left and shows a horizonta
 
 These requested changes supersede the original SVG frame positions for the affected controls. The SVG parity references still describe the older layout; the unit checks cover the new spacing, keyboard scrolling and back navigation.
 
+Host video verification shows the rectangular capture layout immediately beneath language selection. Start recording uses the existing Play vector icon and follows the API script with a 12 px gap, matching preview-to-script spacing. After language and script setup, two approved positioning examples alternate every two seconds for eight seconds. Skip reveals the live camera; Replay repeats the examples. The guide pauses while the app or language sheet hides it and never starts recording. Starting from a scrolled position reveals the camera before the countdown. The two local guide portraits and their generation prompts are documented in [the positioning asset notes](../../docs/engineering/verification-positioning-assets.md).
+
+The API script appears as soon as the challenge loads, while camera initialization proceeds separately. The positioning guide runs after language/script setup even when the native camera is still opening or fails. A camera failure keeps that script, shows a camera-specific message, and offers Retry camera without requesting another challenge. Camera initialization has a 15-second deadline; timed-out native work is invalidated before retry so late completion cannot replace the new camera. Recording remains disabled until the camera is ready and the guide is completed or skipped. API setup failures have their own retry action.
+
+Capture, recording, review and submission share one owned header. Symmetric control slots center the heading horizontally on the screen and vertically with Back/Cancel and the language pill. Helper taglines and positioning captions are hidden, with guide announcements retained for screen readers. Fixed control slots and reserved title height keep this row stable across phases. Compact screens and enlarged text place the centered title below the controls to preserve readable text and usable navigation. The route wrapper therefore never inserts a second header when capture hides Back. Capture and recording retain the original API script with controls 12 px below it. Review, upload and retry hide the script and use a 9:16 portrait preview, sized from the remaining viewport height so both review actions fit on standard phone screens. The preview and review actions share one centered column with exactly matching widths. Controls sit 12 px below the video. Enlarged text and very short viewports can scroll the header and content together while preserving a usable minimum preview. Retake returns to the existing recording setup with the same challenge. Timer and guide controls share matching capsules. Review plays the recorded clip locally with explicit Play/Pause, using the [Flutter video player](https://docs.flutter.dev/cookbook/plugins/play-video). Playback pauses while hidden or submitting and never resumes automatically. Its temporary review copy stays in app-private cache and is removed after player disposal; upload continues to use the original in-memory bytes. Native playback changes require a full app rebuild rather than hot reload.
+
+Verification recordings are prepared once before review. The native Android Media3 and iOS AVFoundation encoders create a private H.264/AAC MP4, preserve orientation and speech, strip identifying metadata, and enforce a 2,000,000-byte cap. Simple clips can be smaller than 1 MB; they are not padded. Preparation has a 90-second native deadline, supports cancellation, and deletes partial files. The camera deletes the original recording after preparation; the Dart bridge reads the prepared bytes and removes its temporary copy. Review and upload retries reuse those same bytes. Native preparation requires a full app rebuild.
+
+Android avoids MP4 streaming padding in its local review copy. If the first encode exceeds the cap, it retries at a lower bitrate and 15 fps, retaining the complete audio and duration. Native bridges preserve the validated caller path across platform cache aliases. Sample validation allows negative audio priming timestamps and checks actual sample timing, track durations, codecs and orientation before returning bytes.
+
+Camera recordings and local review copies may have variable frame rates when the device drops frames. Android accepts 5–60 fps capture timing rather than requiring 15 fps before preparation. The server accepts that bounded input and normalizes published video to 30 fps; the published-file validator still rejects files below 15 fps.
+
+Android targets 15 fps for HD capture to reduce encoder pressure. CameraX 0.7.6+2 includes the fix that waits for recording data before resolving Start, so the app's 15-second timer follows native startup. Stopping a take releases the native camera before compression; Retake and cancellation during preparation reopen it with the same challenge. Timing checks exclude negative AAC priming from the presented span and compare prepared audio against the captured track, allowing bounded encoder padding without silently dropping speech. JVM regressions cover the actual emulator timestamp edge and reject incomplete recordings. Run them from `android` with `./gradlew :app:testDevDebugUnitTest --tests in.dilki.mobile.VerificationVideoTimingTest`.
+
+Review, upload progress and retry share the exact same portrait frame and primary button bounds. Progress and failure feedback occupy the existing secondary action slot instead of changing the video size. Network failures retain the connection message; server/validation failures use a submission message. The API transport infers JSON only for requests with payloads, so bodyless upload-completion POSTs are accepted by the server.
+
 ## Requirements
 
 | Tool | Version | For |
@@ -41,7 +57,7 @@ with `git submodule update --init design` (UD-3 in the plan).
 
 ## Run on the Android emulator
 
-For real OTP authentication, start the [backend](../backend/README.md). The following mock workflow supports the remaining UI slices. Both use port 8080.
+For real authentication, normal-user onboarding and female host onboarding, start the [backend](../backend/README.md). Host verification also needs the backend worker and local host terms; its README describes migrations, seeding and owner review commands. Later UI slices still require their backend integrations. Both backend and mock workflows use port 8080.
 
 1. Start the mock API for UI development:
 
@@ -110,7 +126,11 @@ On pull requests, the mobile CI job does not run every test in `apps/mobile/test
 2. Tests that import any feature area the pull request changes (`apps/mobile/lib/features/<area>/**`), and any test file it changes.
 3. Tests that import no feature code.
 
-A pull request that changes anything else under `apps/mobile` (core, shared, l10n, assets, pubspec, test support or fixtures), the contract Dart client, `tools/check-mobile.sh`, `tools/mobile-test-scope.sh`, `tools/mobile-ci-scope.txt` or the mobile workflow runs the full suite. Pushes to `main` and `dev` always run the full suite. Analyze, the localization check and the content gate always cover the whole app. `make mobile-check` still runs everything locally.
+A pull request that changes anything else under `apps/mobile` (core, shared, l10n, assets, pubspec, test support or fixtures), the contract Dart client, `tools/check-mobile.sh`, `tools/test-check-mobile.sh`, `tools/mobile-test-scope.sh`, `tools/mobile-ci-scope.txt` or the mobile workflow runs the full suite. Pushes to `main` and `dev` always run the full suite. Analyze, the localization check and the content gate always cover the whole app. `make mobile-check` still runs everything locally.
+
+CI first runs `tools/check-mobile.sh --checks-only`: locked dependencies, generated localization, fast language/privacy tests, analysis and the content gate. Only after those pass does it run the selected suite across four parallel shards with `--tests-only`. Each shard stops on its first failure; failed suites are never automatically rerun. The existing `mobile` required check passes only when validation and every shard succeed. Validation has an eight-minute job limit, and each test shard has a ten-minute limit; queue time and cache misses still affect elapsed time.
+
+To reproduce one shard locally, run `MOBILE_TEST_SHARDS=4 MOBILE_TEST_SHARD_INDEX=0 tools/check-mobile.sh --tests-only` from the repository root. Indices range from 0 to 3. Run `make mobile-check` for all checks and the complete suite without sharding.
 
 To add an area when its API ships, add a line to `tools/mobile-ci-scope.txt`. That change itself runs the full suite.
 

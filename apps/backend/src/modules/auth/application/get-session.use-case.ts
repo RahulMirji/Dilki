@@ -7,6 +7,7 @@ export function sessionView(user: UserRecord) {
     role: user.role,
     ...(user.intended_role ? { intended_role: user.intended_role } : {}),
     onboarding_step: user.onboarding_step,
+    ...(user.host_onboarding ? { host_onboarding: user.host_onboarding } : {}),
     legal_acceptance_required: user.legal_acceptance_required,
     strike_pending: user.strike_pending,
     restriction: user.restriction,

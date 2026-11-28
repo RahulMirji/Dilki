@@ -10,6 +10,7 @@
 // and when the bundled assets hold anything but the fonts and the frame art:
 //   6. pubspec.yaml bundles a folder other than assets/art/, or assets/art/ holds a file
 //      that is not one of the ArtSpec images in lib/shared/art/art_assets.g.dart.
+//      The two approved verification-positioning examples are registered separately below.
 // Files listed in tool/content_gate_allowlist.txt are skipped (each with a reason).
 //
 // Run from apps/mobile:  dart run tool/content_gate.dart
@@ -109,9 +110,9 @@ List<String> _assetProblems() {
     for (final line in pubspec.skip(start + 1)) {
       final entry = RegExp(r'^\s+-\s+(.+?)\s*$').firstMatch(line);
       if (entry == null) break;
-      if (!{'assets/art/', 'assets/avatars/'}.contains(entry.group(1))) {
+      if (!{'assets/art/', 'assets/avatars/', 'assets/verification/'}.contains(entry.group(1))) {
         problems.add(
-          'pubspec.yaml: bundles ${entry.group(1)} (only registered art and character avatars may be bundled)',
+          'pubspec.yaml: bundles ${entry.group(1)} (only registered art, avatars and verification examples may be bundled)',
         );
       }
     }
@@ -140,6 +141,19 @@ List<String> _assetProblems() {
       : <String>{};
   if (actual.difference(expected).isNotEmpty || expected.difference(actual).isNotEmpty) {
     problems.add('assets/avatars: expected exactly the 20 versioned character portraits');
+  }
+  final verification = Directory('assets/verification');
+  const verificationExpected = {'position_correct.png', 'position_incorrect.png'};
+  final verificationActual = verification.existsSync()
+      ? verification
+            .listSync(recursive: true)
+            .whereType<File>()
+            .map((file) => file.path.substring('assets/verification/'.length))
+            .toSet()
+      : <String>{};
+  if (verificationActual.difference(verificationExpected).isNotEmpty ||
+      verificationExpected.difference(verificationActual).isNotEmpty) {
+    problems.add('assets/verification: expected exactly the two approved positioning examples');
   }
   return problems;
 }
