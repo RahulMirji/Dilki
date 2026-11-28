@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -17,6 +17,7 @@ import {
 import { MediaConfig } from "../src/modules/uploads/infrastructure/media-config.js";
 import { StorageProvider } from "../src/modules/uploads/infrastructure/storage.provider.js";
 import { backendRoot } from "../src/platform/config/environment.js";
+import { UnsafeImage } from "../src/modules/uploads/infrastructure/media-scanner.js";
 
 function command(program: string, args: string[]) {
   return execFileSync(program, args, {
@@ -243,6 +244,45 @@ test("verification normalization rejects malformed and oversized media before pu
     ),
     { reason: "UPLOAD_SIZE_INVALID" },
   );
+});
+
+test("allocator exhaustion stays retryable and media children bound glibc arenas", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "dilki-video-allocation-"));
+  const originalPath = process.env.PATH;
+  const originalArenas = process.env.MALLOC_ARENA_MAX;
+  try {
+    const source = await readFile(await fixture(directory));
+    const encoder = join(directory, "ffmpeg");
+    await writeFile(
+      encoder,
+      `#!/bin/sh
+if [ "$MALLOC_ARENA_MAX" != 2 ]; then
+  echo "arena limit missing" >&2
+  exit 1
+fi
+echo "x264 [error]: malloc of size 3418304 failed" >&2
+exit 1
+`,
+    );
+    await chmod(encoder, 0o700);
+    process.env.PATH = `${directory}:${originalPath}`;
+    process.env.MALLOC_ARENA_MAX = "64";
+    await assert.rejects(
+      normalizeVerificationVideo(source),
+      (error: unknown) =>
+        error instanceof Error &&
+        !(error instanceof UnsafeImage) &&
+        /malloc of size 3418304 failed/.test(
+          (error as Error & { stderr?: string }).stderr ?? "",
+        ),
+    );
+  } finally {
+    if (originalPath === undefined) delete process.env.PATH;
+    else process.env.PATH = originalPath;
+    if (originalArenas === undefined) delete process.env.MALLOC_ARENA_MAX;
+    else process.env.MALLOC_ARENA_MAX = originalArenas;
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("private verification prefixes retain expiring reviewer access and seven-day retention", async () => {

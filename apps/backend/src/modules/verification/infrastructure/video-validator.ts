@@ -80,6 +80,9 @@ async function mediaCommand(
           AV_LOG_FORCE_NOCOLOR: "1",
           OMP_NUM_THREADS: "2",
           OPENBLAS_NUM_THREADS: "2",
+          // glibc's per-thread arenas reserve virtual memory even when RSS is
+          // small. Bound them so Ubuntu x86-64 codecs fit the address-space cap.
+          MALLOC_ARENA_MAX: "2",
         },
       },
     );
@@ -88,14 +91,18 @@ async function mediaCommand(
       killed?: boolean;
       stderr?: string;
     };
-    // Missing binaries/encoders and timed-out workers are infrastructure failures;
-    // keep their source quarantined for the job's existing bounded retry policy.
+    // Missing binaries/encoders, allocator exhaustion and timed-out workers are
+    // infrastructure failures; keep their source quarantined for the job's
+    // existing bounded retry policy.
     if (
       failure.code === "ENOENT" ||
+      failure.code === "ENOMEM" ||
       failure.killed ||
       Number(failure.code) === 127 ||
       Number(failure.code) === 125 ||
-      /Unknown encoder|Encoder .* not found/.test(failure.stderr ?? "")
+      /Unknown encoder|Encoder .* not found|malloc of size \d+ failed|cannot allocate memory|out of memory/i.test(
+        failure.stderr ?? "",
+      )
     )
       throw error;
     const rejected = new UnsafeImage("VIDEO_FORMAT_INVALID");
