@@ -74,6 +74,11 @@ export class AdminOtpStore {
       [`password-fails:${account}`, `lock:${account}`],
     );
   }
+  async passwordSucceeded(account: string) {
+    await this.eval("return redis.call('DEL',KEYS[1])", [
+      `password-fails:${account}`,
+    ]);
+  }
   async read(token: string): Promise<AdminChallenge> {
     if (!/^[a-f0-9]{64}$/.test(token))
       throw new ApiError("ADMIN_CHALLENGE_EXPIRED", 410);
@@ -122,6 +127,28 @@ export class AdminOtpStore {
       `redis.call('DEL',KEYS[1]); if redis.call('GET',KEYS[2])==ARGV[1] then redis.call('DEL',KEYS[2]) end; return 1`,
       [`challenge:${this.tokenHash(token)}`, `current:${account}`],
       [this.tokenHash(token)],
+    );
+  }
+  async releaseRejectedSend(
+    token: string,
+    challenge: AdminChallenge,
+    ip: string,
+  ) {
+    await this.eval(
+      `local raw=redis.call('GET',KEYS[1]);
+      if not raw or cjson.decode(raw).code_hash~=ARGV[2] or redis.call('GET',KEYS[2])~=ARGV[1] then return 0 end;
+      redis.call('DEL',KEYS[1],KEYS[2],KEYS[3]);
+      for i=4,5 do local n=tonumber(redis.call('GET',KEYS[i]) or '0');
+        if n==1 then redis.call('DEL',KEYS[i]) elseif n>1 then redis.call('DECR',KEYS[i]) end end;
+      return 1`,
+      [
+        `challenge:${this.tokenHash(token)}`,
+        `current:${challenge.account}`,
+        `cooldown:${challenge.account}`,
+        `sends:${challenge.account}`,
+        `sends-ip:${this.hash(ip)}`,
+      ],
+      [this.tokenHash(token), challenge.code_hash],
     );
   }
   async consume(token: string, code: string, challenge: AdminChallenge) {

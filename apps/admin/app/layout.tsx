@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import logoMark from "../../mobile/assets/art/4.0x/logo_mark.png";
 import "./global.css";
 
 const jakarta = localFont({
@@ -53,6 +54,7 @@ export const metadata: Metadata = {
   title: { default: "Dilki · Admin", template: "%s · Dilki Admin" },
   description: "Dilki administration workspace",
   robots: { index: false, follow: false },
+  icons: { icon: { url: logoMark.src, type: "image/png" } },
 };
 export default function RootLayout({
   children,

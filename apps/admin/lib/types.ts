@@ -34,6 +34,7 @@ export interface VerificationVideo {
   deletion_due_at: string | null;
 }
 export interface Verification extends VerificationItem {
+  server_time: string;
   sentences: string[];
   account_status: string;
   reviewer_id: string | null;

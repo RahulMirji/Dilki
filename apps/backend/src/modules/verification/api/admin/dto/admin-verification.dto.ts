@@ -66,6 +66,7 @@ export class AdminVerificationVideo {
   deletion_due_at!: string | null;
 }
 export class AdminVerificationResponse extends AdminVerificationItem {
+  @ApiProperty({ format: "date-time" }) server_time!: string;
   @ApiProperty({ type: [String] }) sentences!: string[];
   @ApiProperty() account_status!: string;
   @ApiProperty({ type: String, nullable: true }) reviewer_id!: string | null;

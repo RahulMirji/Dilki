@@ -1,7 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { AdminDatabase } from "../infrastructure/admin-database.js";
-import { AdminEmail } from "../infrastructure/admin-email.js";
+import {
+  AdminEmail,
+  AdminEmailRejected,
+} from "../infrastructure/admin-email.js";
 import {
   AdminOtpStore,
   type AdminChallenge,
@@ -78,6 +81,7 @@ export class AdminAuthService {
       await this.audit("LOGIN_FAILED", ip, undefined, account);
       throw new ApiError("ADMIN_CREDENTIALS_INVALID", 401);
     }
+    await this.otp.passwordSucceeded(account);
     const token = randomBytes(32).toString("hex");
     return this.send(token, admin, ip);
   }
@@ -100,12 +104,15 @@ export class AdminAuthService {
       resend_at: now + 60_000,
       expires_at: now + 300_000,
     };
+    this.email.assertConfigured();
     await this.otp.reserve(token, challenge, ip, previous !== undefined);
     try {
       await this.email.send(admin.email, code, randomUUID());
       await this.audit("OTP_SENT", ip, admin);
     } catch (error) {
-      await this.otp.invalidate(token, challenge.account);
+      if (error instanceof AdminEmailRejected)
+        await this.otp.releaseRejectedSend(token, challenge, ip);
+      else await this.otp.invalidate(token, challenge.account);
       await this.audit("OTP_SEND_FAILED", ip, admin);
       throw error;
     }

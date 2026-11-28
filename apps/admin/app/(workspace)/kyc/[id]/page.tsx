@@ -33,7 +33,7 @@ export default async function ReviewPage({
   }
   const overdue =
     application.status === "PENDING" &&
-    Date.parse(application.sla_due_at) <= Date.now();
+    Date.parse(application.sla_due_at) <= Date.parse(application.server_time);
   return (
     <>
       <Link className="back-link" href="/kyc">
@@ -163,7 +163,7 @@ export default async function ReviewPage({
         <p className="review-privacy">
           <Icon name="lock" />
           Private recording · Removed seven days after review. Use only for
-          identity verification. Every video access is recorded.
+          identity verification. Opening or reloading a review is recorded.
         </p>
       </div>
     </>

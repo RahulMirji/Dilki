@@ -87,7 +87,7 @@ export class AdminVerificationController {
     @Req() req: AdminRequest,
     @Res() reply: FastifyReply,
   ) {
-    const path = await this.verification.localVideo(id, req.admin.id);
+    const path = await this.verification.localVideo(id);
     let size: number;
     try {
       size = (await stat(path)).size;

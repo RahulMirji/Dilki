@@ -59,7 +59,7 @@ Set `ADMIN_API_URL` in `apps/admin/.env.local` if the backend has another origin
 
 ## Authentication
 
-Password verification uses Argon2id. A correct password triggers a six-digit email code delivered by Resend. Codes expire after five minutes, are single-use, and are bound to a pending login. Resends have a 60-second cooldown, invalidate the previous code, and preserve failed attempts. Five wrong codes lock the account for 15 minutes. Send and verification requests also have IP limits. Neither codes nor passwords enter logs or database event payloads.
+Password verification uses Argon2id. A correct password clears password strikes and triggers a six-digit email code delivered by Resend. Codes expire after five minutes, are single-use, and are bound to a pending login. Resends have a 60-second cooldown, invalidate the previous code, and preserve failed OTP attempts. Five wrong codes lock the account for 15 minutes. Missing email configuration consumes no delivery quota; explicit provider validation or credential rejections release the reservation. Timeouts, rate limits, and ambiguous provider failures retain send limits because delivery may still have occurred. Send and verification requests also have IP limits. Neither codes nor passwords enter logs or database event payloads.
 
 Opaque session tokens are hashed in PostgreSQL and last eight hours. Cookies are HttpOnly, host-only, SameSite Strict, and Secure in production. Logout revokes the server session. Every protected backend request checks the session, account state, and authentication version. Server Actions retain Next.js origin checks. Email OTP is the initial second step; passkeys or authenticator codes can replace it later.
 
@@ -67,7 +67,7 @@ Admin name and optional photo come from the admin record. A Gmail address alone 
 
 ## Verification behavior
 
-The queue defaults to pending applications, oldest first, with cursor pagination. Approve and reject actions require confirmation; rejection requires an existing reason code. Decisions are immutable through this UI. Identical retries return the existing result; conflicting decisions return 409. Views and decisions are audited. Failed decision audit writes roll back the decision.
+The queue defaults to pending applications, oldest first, with cursor pagination. Approve and reject actions require confirmation; rejection requires an existing reason code. Decisions are immutable through this UI. Identical retries return the existing result; conflicting decisions return 409. Opening or reloading a review and making a decision are audited. Local byte-range requests recheck authentication and retention without recording duplicate review views. Failed decision audit writes roll back the decision.
 
 Approval preserves the mobile onboarding flow: it approves verification without immediately setting the user role to HOST. Existing language and host-terms requirements still control activation.
 

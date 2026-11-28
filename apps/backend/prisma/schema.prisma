@@ -271,6 +271,8 @@ model HostVerification {
   sla_breached_at DateTime? @db.Timestamptz(3)
   @@index([user_id, submitted_at(sort: Desc)], map: "host_verifications_owner")
   @@index([status, sla_due_at], map: "host_verifications_sla")
+  @@index([status, submitted_at, id], map: "host_verifications_queue")
+  @@index([status, decided_at], map: "host_verifications_decisions")
   @@map("host_verifications")
 }
 

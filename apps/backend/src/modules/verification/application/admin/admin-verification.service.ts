@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { AdminDatabase } from "../../../admin-access/index.js";
 import { StorageProvider } from "../../../uploads/infrastructure/storage.provider.js";
 import { ApiError } from "../../../../platform/http/api-exception.filter.js";
+import { verificationMediaDeadline } from "../../domain/verification-policy.js";
 import {
   inspectHostVerification,
   reviewHostVerification,
@@ -43,18 +44,17 @@ export class AdminVerificationService {
       },
       queue,
     ] = await Promise.all([
-      this.db.pool
-        .query(`SELECT count(*) FILTER(WHERE status='PENDING')::int AS pending,
-        count(*) FILTER(WHERE status='PENDING' AND sla_due_at<=now())::int AS overdue,
-        count(*) FILTER(WHERE status='APPROVED' AND decided_at>=(date_trunc('day',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'))::int AS approved_today,
-        count(*) FILTER(WHERE status='REJECTED' AND decided_at>=(date_trunc('day',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'))::int AS rejected_today
-        FROM host_verifications`),
+      this.db.pool.query(`SELECT
+        (SELECT count(*)::int FROM host_verifications WHERE status='PENDING') AS pending,
+        (SELECT count(*)::int FROM host_verifications WHERE status='PENDING' AND sla_due_at<=now()) AS overdue,
+        (SELECT count(*)::int FROM host_verifications WHERE status='APPROVED' AND decided_at>=(date_trunc('day',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')) AS approved_today,
+        (SELECT count(*)::int FROM host_verifications WHERE status='REJECTED' AND decided_at>=(date_trunc('day',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')) AS rejected_today,
+        statement_timestamp() AS server_time`),
       this.list({ status: "PENDING", limit: 5 }),
     ]);
     return {
       ...counts,
       oldest_pending: queue.items,
-      server_time: new Date().toISOString(),
     };
   }
   async get(id: string, reviewer: string) {
@@ -106,14 +106,23 @@ export class AdminVerificationService {
     );
     return { id: row.id as string, status: row.status as string };
   }
-  async localVideo(id: string, reviewer: string) {
+  async localVideo(id: string) {
     if (!this.storage.config.local) throw new ApiError("NOT_FOUND", 404);
-    const details = await inspectHostVerification(
-      this.db.pool,
-      this.storage,
-      id,
-      reviewer,
+    // Review opening/reload records VIEWED; byte-range requests only recheck access and retention.
+    const {
+      rows: [video],
+    } = await this.db.pool.query(
+      `SELECT v.decided_at,m.object_key,m.status FROM host_verifications v
+      JOIN media_assets m ON m.id=v.asset_id WHERE v.id=$1::uuid`,
+      [id],
     );
-    return details.private_video;
+    if (!video) throw new ApiError("ADMIN_VERIFICATION_NOT_FOUND", 404);
+    const deadline = verificationMediaDeadline(video.decided_at);
+    if (deadline && deadline.getTime() <= Date.now())
+      throw new ApiError("HOST_VERIFICATION_MEDIA_EXPIRED", 410);
+    if (!video.object_key || video.status === "DELETED")
+      throw new ApiError("ADMIN_VERIFICATION_MEDIA_UNAVAILABLE", 404);
+    return (await this.storage.reviewerLocation(video.object_key, deadline))
+      .location;
   }
 }

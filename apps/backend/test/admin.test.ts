@@ -12,7 +12,10 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { backendRoot } from "../src/platform/config/environment.js";
 import { createApp } from "../src/bootstrap.js";
 import { AdminDatabase } from "../src/modules/admin-access/infrastructure/admin-database.js";
-import { AdminEmail } from "../src/modules/admin-access/infrastructure/admin-email.js";
+import {
+  AdminEmail,
+  AdminEmailRejected,
+} from "../src/modules/admin-access/infrastructure/admin-email.js";
 import { AdminOtpStore } from "../src/modules/admin-access/infrastructure/admin-otp.store.js";
 import { ValkeyClient } from "../src/platform/cache/valkey.client.js";
 import { grantAdminDatabase, saveAdmin } from "../scripts/manage-admin.js";
@@ -20,8 +23,45 @@ import { videoRange } from "../src/modules/verification/application/admin/video-
 import { openapi } from "../src/platform/openapi/openapi.js";
 import { dartClient } from "../scripts/openapi.js";
 import { ApiError } from "../src/platform/http/api-exception.filter.js";
+import { Environment } from "../src/platform/config/environment.js";
 
 config({ path: resolve(backendRoot, ".env"), quiet: true });
+test("email failures distinguish explicit rejection from ambiguous delivery without exposing provider errors", async (t) => {
+  const sender = new AdminEmail(
+    new Environment({
+      ...process.env,
+      RESEND_API_KEY: "test-only",
+      ADMIN_EMAIL_FROM: "Dilki <reviewer@example.test>",
+    }),
+  );
+  const fetch = t.mock.method(globalThis, "fetch");
+  for (const status of [400, 401, 403, 404, 422]) {
+    fetch.mock.mockImplementation(
+      async () => new Response("private provider details", { status }),
+    );
+    await assert.rejects(
+      sender.send("reviewer@example.test", "123456", randomUUID()),
+      AdminEmailRejected,
+    );
+  }
+  for (const status of [408, 409, 429, 500, 503]) {
+    fetch.mock.mockImplementation(async () => new Response(null, { status }));
+    await assert.rejects(
+      sender.send("reviewer@example.test", "123456", randomUUID()),
+      (error: unknown) =>
+        error instanceof ApiError &&
+        !(error instanceof AdminEmailRejected) &&
+        error.retryAfter === 60,
+    );
+  }
+  fetch.mock.mockImplementation(async () => {
+    throw new Error("private provider details");
+  });
+  await assert.rejects(
+    sender.send("reviewer@example.test", "123456", randomUUID()),
+    { message: "ADMIN_EMAIL_UNAVAILABLE" },
+  );
+});
 test("video ranges support seeking and reject malformed or unsatisfiable ranges", () => {
   assert.deepEqual(videoRange(undefined, 100), {
     start: 0,
@@ -79,6 +119,7 @@ describe(
     const password = "A long test-only password 42!";
     const outbox: { email: string; code: string }[] = [];
     let deliveryFails = false;
+    let deliveryRejected = false;
     let adminUrl: URL;
     const post = (path: string, payload: object, token?: string) =>
       app.inject({
@@ -190,6 +231,8 @@ describe(
         MEDIA_SCANNER: "stub",
         MEDIA_MODERATION: "stub",
         PUBLIC_REQUESTS_PER_IP_PER_MIN: "10000",
+        RESEND_API_KEY: "test-only",
+        ADMIN_EMAIL_FROM: "Dilki <reviewer@example.test>",
       });
       for (let i = 0; i < 2; i++)
         execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
@@ -205,6 +248,7 @@ describe(
       otp = app.get(AdminOtpStore);
       await redis.connect();
       app.get(AdminEmail).send = async (to, code) => {
+        if (deliveryRejected) throw new AdminEmailRejected();
         if (deliveryFails) throw new ApiError("ADMIN_EMAIL_UNAVAILABLE", 503);
         outbox.push({ email: to, code });
       };
@@ -214,6 +258,7 @@ describe(
       if (keys.length) await redis.redis.del(...keys);
       outbox.length = 0;
       deliveryFails = false;
+      deliveryRejected = false;
       await owner.query("UPDATE admins SET active=true WHERE id=$1", [adminId]);
     });
     after(async () => {
@@ -352,6 +397,101 @@ describe(
         429,
       );
     });
+    test("a valid password clears password strikes without clearing OTP strikes", async () => {
+      for (let i = 0; i < 4; i++)
+        assert.equal(
+          (await post("/auth/login", { email, password: "wrong" })).statusCode,
+          401,
+        );
+      const first = await login();
+      const wrong = first.code === "000000" ? "000001" : "000000";
+      await post("/auth/otp/verify", { ...first, code: wrong });
+      const prefix = namespace + "admin:";
+      assert.equal(
+        await redis.redis.get(prefix + "password-fails:" + otp.hash(email)),
+        null,
+      );
+      assert.equal(
+        await redis.redis.get(prefix + "otp-fails:" + otp.hash(email)),
+        "1",
+      );
+      await redis.redis.del(
+        prefix + "challenge:" + otp.tokenHash(first.challenge_token),
+      );
+      await redis.redis.del(prefix + "cooldown:" + otp.hash(email));
+      assert.equal(
+        (await post("/auth/login", { email, password: "wrong" })).statusCode,
+        401,
+      );
+      assert.equal(
+        (await post("/auth/login", { email, password })).statusCode,
+        200,
+      );
+    });
+    test("missing email configuration consumes no delivery cooldown or send quota", async () => {
+      const values = app.get(Environment).values;
+      const configured = values.RESEND_API_KEY;
+      values.RESEND_API_KEY = "";
+      try {
+        assert.equal(
+          (await post("/auth/login", { email, password })).statusCode,
+          503,
+        );
+        const prefix = namespace + "admin:";
+        for (const key of ["cooldown:", "sends:", "current:"])
+          assert.equal(
+            await redis.redis.get(prefix + key + otp.hash(email)),
+            null,
+          );
+        assert.equal((await redis.redis.keys(prefix + "sends-ip:*")).length, 0);
+        assert.equal(outbox.length, 0);
+      } finally {
+        values.RESEND_API_KEY = configured;
+      }
+      await login();
+    });
+    test("an explicit email rejection releases only its reservation and permits an immediate retry", async () => {
+      deliveryRejected = true;
+      assert.equal(
+        (await post("/auth/login", { email, password })).statusCode,
+        503,
+      );
+      const prefix = namespace + "admin:";
+      for (const key of ["cooldown:", "sends:", "current:"])
+        assert.equal(
+          await redis.redis.get(prefix + key + otp.hash(email)),
+          null,
+        );
+      assert.equal((await redis.redis.keys(prefix + "challenge:*")).length, 0);
+      assert.equal((await redis.redis.keys(prefix + "sends-ip:*")).length, 0);
+      deliveryRejected = false;
+      await login();
+    });
+    test("an older failed send cannot release a newer challenge or its limits", async () => {
+      const token = randomBytes(32).toString("hex");
+      const first = {
+        admin_id: adminId,
+        auth_version: 1,
+        account: otp.hash(email),
+        code_hash: otp.hash(`${token}:123456`),
+        resend_at: Date.now() + 60_000,
+        expires_at: Date.now() + 300_000,
+      };
+      await otp.reserve(token, first, "127.0.0.1");
+      await redis.redis.del(namespace + "admin:cooldown:" + first.account);
+      const next = { ...first, code_hash: otp.hash(`${token}:654321`) };
+      await otp.reserve(token, next, "127.0.0.1", true);
+      await otp.releaseRejectedSend(token, first, "127.0.0.1");
+      assert.equal((await otp.read(token)).code_hash, next.code_hash);
+      assert.equal(
+        await redis.redis.get(namespace + "admin:sends:" + first.account),
+        "2",
+      );
+      assert(
+        (await redis.redis.ttl(namespace + "admin:cooldown:" + first.account)) >
+          0,
+      );
+    });
     test("a new password login supersedes older challenges, including resend", async () => {
       const first = await login();
       await redis.redis.del(namespace + "admin:cooldown:" + otp.hash(email));
@@ -403,6 +543,15 @@ describe(
       assert.equal(
         (await redis.redis.keys(namespace + "admin:challenge:*")).length,
         0,
+      );
+      assert(
+        (await redis.redis.ttl(
+          namespace + "admin:cooldown:" + otp.hash(email),
+        )) > 0,
+      );
+      assert.equal(
+        await redis.redis.get(namespace + "admin:sends:" + otp.hash(email)),
+        "1",
       );
       deliveryFails = false;
       await redis.redis.del(namespace + "admin:cooldown:" + otp.hash(email));
@@ -464,6 +613,13 @@ describe(
       assert.equal(detail.statusCode, 200, detail.body);
       assert.equal(detail.json().video.kind, "local");
       assert.equal(detail.json().video.url, null);
+      const databaseTime = (await owner.query("SELECT now() AS time")).rows[0]
+        .time;
+      assert(
+        Math.abs(
+          Date.parse(detail.json().server_time) - databaseTime.getTime(),
+        ) < 5000,
+      );
       assert(!detail.body.includes(mediaRoot));
       assert(!detail.body.includes("object_key"));
       const stream = await app.inject({
@@ -483,11 +639,76 @@ describe(
       assert.equal(counts.statusCode, 200, counts.body);
       assert(counts.json().pending >= 2);
       assert(counts.json().overdue >= 1);
+      assert(
+        Math.abs(
+          Date.parse(counts.json().server_time) - databaseTime.getTime(),
+        ) < 5000,
+      );
       const viewed = await owner.query(
         "SELECT id FROM host_verification_events WHERE verification_id=$1 AND reviewer_id=$2 AND type='VIEWED'",
         [first.id, adminId],
       );
-      assert(viewed.rowCount! >= 2);
+      assert.equal(
+        viewed.rowCount,
+        1,
+        "range requests must not record extra review views",
+      );
+      await get(`/verifications/${first.id}`, token);
+      assert.equal(
+        (
+          await owner.query(
+            "SELECT id FROM host_verification_events WHERE verification_id=$1 AND type='VIEWED'",
+            [first.id],
+          )
+        ).rowCount,
+        2,
+        "opening or reloading a review still records access",
+      );
+    });
+    test("queue ordering and daily counts can use the migrated indexes", async () => {
+      const indexes = await owner.query(
+        "SELECT indexname FROM pg_indexes WHERE tablename='host_verifications'",
+      );
+      assert(
+        indexes.rows.some(
+          (row) => row.indexname === "host_verifications_queue",
+        ),
+      );
+      assert(
+        indexes.rows.some(
+          (row) => row.indexname === "host_verifications_decisions",
+        ),
+      );
+      const client = await owner.connect();
+      try {
+        await client.query(`BEGIN;
+          CREATE TEMP TABLE verification_query_probe (LIKE host_verifications INCLUDING ALL) ON COMMIT DROP;
+          INSERT INTO verification_query_probe(id,user_id,asset_id,challenge_id,status,submitted_at,sla_due_at,decided_at,reviewer_id)
+          SELECT gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),gen_random_uuid(),
+          CASE WHEN n%1000=0 THEN 'PENDING' ELSE 'APPROVED' END,
+          now()-n*interval '1 minute',now()+interval '2 hours',
+          CASE WHEN n%1000=0 THEN NULL WHEN n<=100 THEN now() ELSE now()-interval '30 days' END,
+          CASE WHEN n%1000=0 THEN NULL ELSE 'test-reviewer' END
+          FROM generate_series(1,20000) n;
+          ANALYZE verification_query_probe`);
+        for (const query of [
+          "SELECT id FROM verification_query_probe WHERE status='PENDING' ORDER BY submitted_at,id LIMIT 25",
+          "SELECT id FROM verification_query_probe WHERE status='APPROVED' ORDER BY submitted_at DESC,id DESC LIMIT 25",
+          "SELECT count(*) FROM verification_query_probe WHERE status='APPROVED' AND decided_at>=(date_trunc('day',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')",
+        ]) {
+          const plan = (await client.query(`EXPLAIN (FORMAT JSON) ${query}`))
+            .rows[0]["QUERY PLAN"];
+          const text = JSON.stringify(plan);
+          assert.match(text, /Index (Only )?Scan/);
+          assert(
+            !text.includes('"Node Type":"Sort"'),
+            "queue index must avoid a full sort",
+          );
+        }
+      } finally {
+        await client.query("ROLLBACK");
+        client.release();
+      }
     });
     test("decisions are audited once, reject conflicts, and preserve host onboarding", async () => {
       const token = await session();

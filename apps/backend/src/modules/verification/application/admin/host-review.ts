@@ -92,6 +92,7 @@ export async function reviewHostVerification(
 }
 
 interface ReviewDetails {
+  server_time: Date;
   id: string;
   user_id: string;
   public_id: string;
@@ -151,7 +152,7 @@ export async function inspectHostVerification(
     } = await client.query<
       ReviewDetails & { object_key: string | null; media_status: string }
     >(
-      `SELECT v.id,v.user_id,v.status,v.submitted_at,v.sla_due_at,v.decided_at,v.reviewer_id,v.reason_code,v.permanent,
+      `SELECT statement_timestamp() AS server_time,v.id,v.user_id,v.status,v.submitted_at,v.sla_due_at,v.decided_at,v.reviewer_id,v.reason_code,v.permanent,
       c.language,c.sentences,m.object_key,m.status AS media_status,u.nickname,u.public_id,u.status AS account_status,
       COALESCE(a.name,v.reviewer_id) AS reviewer_name
       FROM host_verifications v JOIN host_verification_challenges c ON c.id=v.challenge_id

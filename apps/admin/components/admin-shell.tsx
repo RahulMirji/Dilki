@@ -81,7 +81,7 @@ export function AdminShell({
     timeZone: "Asia/Kolkata",
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(initialSummary.server_time));
+  }).format(new Date(summary.server_time));
   const router = useRouter();
   useEffect(() => setSummary(initialSummary), [initialSummary]);
   useEffect(() => {

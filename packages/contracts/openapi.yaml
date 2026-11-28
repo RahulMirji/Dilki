@@ -10177,6 +10177,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          },
           "sentences": {
             "type": "array",
             "items": {
@@ -10227,6 +10231,7 @@
           "status",
           "submitted_at",
           "sla_due_at",
+          "server_time",
           "sentences",
           "account_status",
           "reviewer_id",
