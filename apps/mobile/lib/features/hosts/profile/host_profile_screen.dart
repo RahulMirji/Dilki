@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_view.dart';
+import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,14 +21,42 @@ class HostProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<HostProfileScreen> createState() => _HostProfileScreenState();
 }
 
-class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
+class _HostProfileScreenState extends ConsumerState<HostProfileScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
+  Timer? _presence;
 
   /// Routes to 16 always carry the host id (`pushScreen('16', params: {'id': ...})`).
   String get _id => widget.params['id']!;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startPresence();
+  }
+
+  void _startPresence() {
+    _presence?.cancel();
+    _presence = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted && ModalRoute.of(context)?.isCurrent != false) {
+        unawaited(ref.read(hostProfileControllerProvider(_id).notifier).pollPresence());
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _presence?.cancel();
+    if (state == AppLifecycleState.resumed) {
+      _startPresence();
+      unawaited(ref.read(hostProfileControllerProvider(_id).notifier).load());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _presence?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -69,7 +98,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
           state: s,
           online: isOnline(ref),
           scrollController: _scroll,
-          photoOf: NetworkImage.new,
+          photoOf: (url) => hostPhotoImage(ref, url),
           onBack: _back,
           onFavorite: ctrl.toggleFavorite,
           onMore: _more,

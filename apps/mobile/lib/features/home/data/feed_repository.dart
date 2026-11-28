@@ -58,7 +58,6 @@ class FeedHost {
     final rating = ratingRaw is num ? ratingRaw.toDouble() : null;
     final voice = j.raw['voice_rate'] == null ? null : j.integer('voice_rate');
     final video = j.raw['video_rate'] == null ? null : j.integer('video_rate');
-    if (voice == null && video == null) throw const ContractFailure('a host needs at least one call mode');
     final age = j.raw['age'] is num ? (j.raw['age'] as num).toInt() : null;
     final followerCount = j.raw['follower_count'] is num ? (j.raw['follower_count'] as num).toInt() : null;
     final followersRaw = j.strOrNull('followers');

@@ -119,6 +119,7 @@ class HostProfile {
     required this.favorite,
     required this.balance,
     required this.followers,
+    this.favoriteEnabled = true,
     this.state,
   });
 
@@ -130,20 +131,20 @@ class HostProfile {
     final photos = j.raw['photos'];
     if (photos is! List || !photos.every((e) => e is String)) throw const ContractFailure('"photos" must be a list');
     int? rate(String key) => j.raw[key] == null ? null : j.integer(key);
-    final rating = j.raw['rating'] is num ? _number(j, 'rating') : 5.0;
+    final rating = j.raw['rating'] is num ? _number(j, 'rating') : null;
     final followersRaw = j.strOrNull('followers');
     final followerCount = j.raw['follower_count'] is num ? (j.raw['follower_count'] as num).toInt() : null;
     final followers =
         followersRaw ??
         (followerCount != null
             ? (followerCount >= 1000 ? '${(followerCount / 1000).toStringAsFixed(1)}K' : '$followerCount')
-            : throw const ContractFailure('"followers" or "follower_count" is missing'));
+            : null);
     return HostProfile(
       id: j.str('id'),
       name: j.str('name'),
       publicId: j.str('public_id'),
       status: HostStatus.fromWire(j.str('status')),
-      age: j.integer('age'),
+      age: rate('age'),
       countryCode: country.str('code'),
       countryName: country.str('name'),
       languages: j.strings('languages'),
@@ -151,12 +152,13 @@ class HostProfile {
       introUrl: j.strOrNull('intro_url'),
       bio: j.str('bio'),
       rating: rating,
-      reviewCount: j.raw['review_count'] is num ? j.integer('review_count') : 0,
-      talkHours: j.integer('talk_hours'),
+      reviewCount: rate('review_count'),
+      talkHours: rate('talk_hours'),
       voiceRate: rate('voice_rate'),
       videoRate: rate('video_rate'),
       chatEnabled: j.boolean('chat_enabled'),
       favorite: j.boolean('favorite'),
+      favoriteEnabled: j.raw['favorite_enabled'] is bool ? j.boolean('favorite_enabled') : true,
       balance: j.integer('viewer_balance'),
       followers: followers,
       state: j.strOrNull('state'),
@@ -167,7 +169,7 @@ class HostProfile {
   final String name;
   final String publicId;
   final HostStatus status;
-  final int age;
+  final int? age;
   final String countryCode;
   final String countryName;
   final List<String> languages;
@@ -176,30 +178,34 @@ class HostProfile {
   final List<String> photos;
   final String? introUrl;
   final String bio;
-  final double rating;
-  final int reviewCount;
-  final int talkHours;
+  final double? rating;
+  final int? reviewCount;
+  final int? talkHours;
 
   /// Diamonds per minute; null when the host has the mode off.
   final int? voiceRate;
   final int? videoRate;
   final bool chatEnabled;
   final bool favorite;
+  final bool favoriteEnabled;
 
   /// The viewer's diamond balance (decides 17 or 30).
   final int balance;
 
   /// The host's follower count display (e.g. "1.2K").
-  final String followers;
+  final String? followers;
 
   /// The Indian state the host is from.
   final String? state;
 
-  HostProfile withFavorite(bool value) => HostProfile(
+  HostProfile withFavorite(bool value) => copyWith(favorite: value);
+  HostProfile withStatus(HostStatus value) => copyWith(status: value);
+
+  HostProfile copyWith({bool? favorite, HostStatus? status}) => HostProfile(
     id: id,
     name: name,
     publicId: publicId,
-    status: status,
+    status: status ?? this.status,
     age: age,
     countryCode: countryCode,
     countryName: countryName,
@@ -213,7 +219,8 @@ class HostProfile {
     voiceRate: voiceRate,
     videoRate: videoRate,
     chatEnabled: chatEnabled,
-    favorite: value,
+    favorite: favorite ?? this.favorite,
+    favoriteEnabled: favoriteEnabled,
     balance: balance,
     followers: followers,
     state: state,

@@ -243,14 +243,20 @@ void main() {
     testWidgets('one full-width card per host with the state, the rating and no category chips', (tester) async {
       await pump(tester, [_host('HST-1'), _host('HST-2', state: null)]);
       expect(find.byType(HostListCard), findsNWidgets(2));
-      expect(tester.getSize(find.byType(HostListCard).first), const Size(342, 360));
+      final cardSize = tester.getSize(find.byType(HostListCard).first);
+      expect(cardSize.width, 342);
+      expect(cardSize.height, lessThan(HostListCard.heightFor(cardSize.width)));
+      expect(
+        tester.getRect(find.byType(HostListCard).last).bottom,
+        lessThanOrEqualTo(tester.getRect(find.bySemanticsLabel(en.homeQuickMatch)).top - 12),
+      );
       expect(find.text('Karnataka'), findsOneWidget, reason: 'a host without a state shows none');
       expect(find.text('Hindi'), findsNWidgets(2), reason: 'each language is a chip');
       expect(find.text('4.8'), findsNWidgets(2));
       expect(find.text(en.homeCardRate(40)), findsNWidgets(2));
       expect(find.text(en.homeCardRate(80)), findsNWidgets(2));
       expect(find.text(en.homeCategoryPopular), findsNothing);
-      expect(find.text(en.homeAllHosts), findsOneWidget);
+      expect(find.text(en.homeAllHosts), findsNothing);
     });
 
     testWidgets('the card opens 16; voice, video and message call back with the host', (tester) async {

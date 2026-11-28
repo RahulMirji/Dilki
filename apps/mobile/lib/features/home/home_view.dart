@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
@@ -20,6 +21,7 @@ import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -105,6 +107,7 @@ class HomeView extends StatelessWidget {
   /// bar; the feed ends with room to scroll its last row above the bar and Quick Match.
   static const contentTop = 103.0;
   static const contentBottomInset = 0.0;
+  static double quickMatchBottom(double inset) => DilkiBottomNav.occupiedHeight(inset) - 8;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +157,7 @@ class HomeView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              bottom: 94,
+              bottom: quickMatchBottom(MediaQuery.paddingOf(context).bottom),
               child: _QuickMatch(label: l.homeQuickMatch, onTap: onQuickMatch),
             ),
           Positioned(
@@ -199,7 +202,8 @@ class _FeedBody extends StatelessWidget {
   VoidCallback? _call(FeedHost h, CallKind kind, int? rate) =>
       rate == null || h.presence != HostPresence.online ? null : () => view.onCall(h, kind);
 
-  Widget _card(FeedHost h) => HostListCard(
+  Widget _card(FeedHost h, double height) => HostListCard(
+    height: height,
     name: h.name,
     photo: view.image(h.photoUrl),
     presence: h.presence,
@@ -217,113 +221,116 @@ class _FeedBody extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final empty = feed.hosts.isEmpty;
-    final notice = view.notice;
-    final children = <Widget>[
-      const SizedBox(height: 12),
-      if (notice != null) ...[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: PersistentBanner(
-            message: switch (notice) {
-              HomeNotice.offline => l.homeOfflineCached,
-              HomeNotice.guestPending => l.homeGuestPending,
-              HomeNotice.error => l.homeLoadError,
-            },
-            variant: switch (notice) {
-              HomeNotice.offline => BannerVariant.offline,
-              HomeNotice.guestPending => BannerVariant.clock,
-              HomeNotice.error => BannerVariant.error,
-            },
-          ),
-        ),
-        _gap,
-      ],
-      if (feed.refreshing)
-        const SizedBox(
-          height: 32,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 8 - 11.2,
-                child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
-              ),
-            ],
-          ),
-        ),
-      _SearchRow(filterCount: view.filterCount, onSearch: view.onSearch, onFilters: view.onFilters),
-      const SizedBox(height: 16),
-      if (feed.banners.isNotEmpty) ...[
-        BannerCarousel(
-          slides: [
-            for (final b in feed.banners)
-              BannerSlide(
-                title: b.title,
-                body: b.body,
-                cta: b.cta,
-                image: view.image(b.imageUrl),
-                art: switch (b.kind) {
-                  BannerKind.offer => BannerArt.offer,
-                  BannerKind.spin => BannerArt.spin,
-                  BannerKind.standard => BannerArt.picture,
-                },
-              ),
-          ],
-          onTap: (i) => view.onBanner(feed.banners[i]),
-        ),
-        const SizedBox(height: 8),
-      ],
-      if (empty)
-        SizedBox(
-          height: 300,
-          child: _EmptyHint(title: l.homeEmptyTitle, body: l.homeEmptyBody),
-        )
-      else ...[
-        SizedBox(
-          height: 38,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 24),
-            child: BaselineBox(
-              baseline: 18,
-              style: AppText.h4,
-              child: FText(l.homeAllHosts, style: AppText.h4, color: AppColors.navy),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      // Reserve the search row, a small card gap and the visible floating controls.
+      // Short displays keep a usable minimum card height and continue scrolling.
+      const firstCardOffset = 12 + 56 + 16;
+      const cardGap = 8.0;
+      final bottomControls =
+          HomeView.quickMatchBottom(MediaQuery.paddingOf(context).bottom) +
+          _QuickMatch.height -
+          _QuickMatch.buttonTop +
+          12;
+      final roomForTwo = (constraints.maxHeight - firstCardOffset - bottomControls - cardGap) / 2;
+      final cardHeight = math.min(HostListCard.heightFor(constraints.maxWidth - 48), math.max(228.0, roomForTwo));
+      final l = AppLocalizations.of(context);
+      final empty = feed.hosts.isEmpty;
+      final notice = view.notice;
+      final children = <Widget>[
+        const SizedBox(height: 12),
+        if (notice != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: PersistentBanner(
+              message: switch (notice) {
+                HomeNotice.offline => l.homeOfflineCached,
+                HomeNotice.guestPending => l.homeGuestPending,
+                HomeNotice.error => l.homeLoadError,
+              },
+              variant: switch (notice) {
+                HomeNotice.offline => BannerVariant.offline,
+                HomeNotice.guestPending => BannerVariant.clock,
+                HomeNotice.error => BannerVariant.error,
+              },
             ),
           ),
-        ),
-        for (final h in feed.hosts) Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 12), child: _card(h)),
-        if (feed.loadingMore)
+          _gap,
+        ],
+        if (feed.refreshing)
           const SizedBox(
-            height: 40,
+            height: 32,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
                 Positioned(
                   left: 0,
                   right: 0,
-                  top: 12 - 11.2,
+                  top: 8 - 11.2,
                   child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
                 ),
               ],
             ),
           ),
-        const SizedBox(height: 88 + 122),
-      ],
-    ];
-    return _PullToRefresh(
-      onRefresh: view.onRefresh,
-      onNearEnd: view.onNearEnd,
-      child: SingleChildScrollView(
-        controller: controller,
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-      ),
-    );
-  }
+        _SearchRow(filterCount: view.filterCount, onSearch: view.onSearch, onFilters: view.onFilters),
+        const SizedBox(height: 16),
+        if (feed.banners.isNotEmpty) ...[
+          BannerCarousel(
+            slides: [
+              for (final b in feed.banners)
+                BannerSlide(
+                  title: b.title,
+                  body: b.body,
+                  cta: b.cta,
+                  image: view.image(b.imageUrl),
+                  art: switch (b.kind) {
+                    BannerKind.offer => BannerArt.offer,
+                    BannerKind.spin => BannerArt.spin,
+                    BannerKind.standard => BannerArt.picture,
+                  },
+                ),
+            ],
+            onTap: (i) => view.onBanner(feed.banners[i]),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (empty)
+          SizedBox(
+            height: 300,
+            child: _EmptyHint(title: l.homeEmptyTitle, body: l.homeEmptyBody),
+          )
+        else ...[
+          for (final h in feed.hosts)
+            Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, cardGap), child: _card(h, cardHeight)),
+          if (feed.loadingMore)
+            const SizedBox(
+              height: 40,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 12 - 11.2,
+                    child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 88 + 122),
+        ],
+      ];
+      return _PullToRefresh(
+        onRefresh: view.onRefresh,
+        onNearEnd: view.onNearEnd,
+        child: SingleChildScrollView(
+          controller: controller,
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+      );
+    },
+  );
 }
 
 /// Pull past the top by 64 px to refresh; calls [onNearEnd] 400 px before the end.
@@ -629,11 +636,11 @@ class _LoadingBody extends StatelessWidget {
                   child: Stack(
                     children: [
                       Positioned(left: 8, right: 8, top: 8, child: Skeleton(height: photo, radius: 20)),
-                      Positioned(left: 16, top: photo + 26, child: const Skeleton(width: 140, height: 20)),
+                      const Positioned(left: 16, bottom: 82, child: Skeleton(width: 140, height: 20)),
                       for (var i = 0; i < 3; i++)
                         Positioned(
                           left: 16 + i * 96.0,
-                          top: photo + 72,
+                          bottom: 38,
                           child: const Skeleton(width: 88, height: 32, radius: 16),
                         ),
                     ],
@@ -657,18 +664,20 @@ class _QuickMatch extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _style = FStyle(size: 16, weight: FontWeight.w700, lineHeight: 22);
+  static const height = 112.0;
+  static const buttonTop = 40.0;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 112,
+      height: height,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned(
             left: 0,
             right: 0,
-            top: 40,
+            top: buttonTop,
             child: Center(
               child: Semantics(
                 button: true,
@@ -748,11 +757,7 @@ class _QuickMatchPainter extends CustomPainter {
 }
 
 class _NewHostsPill extends StatelessWidget {
-  const _NewHostsPill({
-    required this.hosts,
-    required this.image,
-    required this.onTap,
-  });
+  const _NewHostsPill({required this.hosts, required this.image, required this.onTap});
 
   final List<FeedHost> hosts;
   final ImageFor image;
@@ -778,21 +783,11 @@ class _NewHostsPill extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.white.withValues(alpha: 0.72),
-                    AppColors.white.withValues(alpha: 0.38),
-                  ],
+                  colors: [AppColors.white.withValues(alpha: 0.72), AppColors.white.withValues(alpha: 0.38)],
                 ),
-                border: Border.all(
-                  color: AppColors.white.withValues(alpha: 0.85),
-                  width: 1.2,
-                ),
+                border: Border.all(color: AppColors.white.withValues(alpha: 0.85), width: 1.2),
                 boxShadow: [
-                  BoxShadow(
-                    color: AppColors.navy.withValues(alpha: 0.08),
-                    blurRadius: 16,
-                    offset: const Offset(0, 4),
-                  ),
+                  BoxShadow(color: AppColors.navy.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 4)),
                 ],
               ),
               padding: const EdgeInsets.fromLTRB(6, 5, 14, 5),
@@ -803,11 +798,7 @@ class _NewHostsPill extends StatelessWidget {
                   const SizedBox(width: 8),
                   FText(
                     l.homeNewHosts,
-                    style: AppText.label.copyWith(
-                      color: AppColors.navy,
-                      weight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                    ),
+                    style: AppText.label.copyWith(color: AppColors.navy, weight: FontWeight.w700, letterSpacing: -0.2),
                   ),
                 ],
               ),
@@ -845,21 +836,18 @@ class _OverlappingAvatars extends StatelessWidget {
                   border: Border.all(color: AppColors.white, width: 1.5),
                   color: AppColors.creamSurface,
                   boxShadow: [
-                    BoxShadow(
-                      color: AppColors.navy.withValues(alpha: 0.10),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
+                    BoxShadow(color: AppColors.navy.withValues(alpha: 0.10), blurRadius: 4, offset: const Offset(0, 1)),
                   ],
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: hosts[i].photoUrl != null
-                    ? Image(
-                        image: image(hosts[i].photoUrl)!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => _InitialAvatar(hosts[i].name),
-                      )
-                    : _InitialAvatar(hosts[i].name),
+                child: switch (image(hosts[i].photoUrl)) {
+                  final photo? => Image(
+                    image: photo,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => _InitialAvatar(hosts[i].name),
+                  ),
+                  null => _InitialAvatar(hosts[i].name),
+                },
               ),
             ),
         ],
@@ -879,11 +867,7 @@ class _InitialAvatar extends StatelessWidget {
     return Center(
       child: FText(
         initial,
-        style: AppText.caption.copyWith(
-          size: 11,
-          weight: FontWeight.w600,
-          color: AppColors.navy,
-        ),
+        style: AppText.caption.copyWith(size: 11, weight: FontWeight.w600, color: AppColors.navy),
       ),
     );
   }

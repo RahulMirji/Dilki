@@ -1210,9 +1210,9 @@ test('permissions completion advances user to DONE and serves shell, home and ho
       },
     ],
     [
-      '/v1/hosts/presence?ids=HST-1',
+      '/v1/hosts/presence?ids=00000000-0000-4000-8000-000000000001',
       (body: Record<string, unknown>) => {
-        assert.deepEqual(body.presence, {});
+        assert.deepEqual(body.presence, { '00000000-0000-4000-8000-000000000001': 'OFFLINE' });
       },
     ],
     [
@@ -1936,4 +1936,158 @@ test('retention migration adds nullable completion tracking without changing exi
     assert.equal(purged_at, null);
     assert.deepEqual(after, before);
   } finally { await client.query('ROLLBACK'); client.release(); }
+});
+
+
+test('discovery serves real activated hosts, scoped shared photos, filters, stable pages and expiring presence', async () => {
+  const viewer = await profileUser();
+  await post('/users/profile', validProfile(), viewer.auth);
+  await post('/users/permissions', { camera: false, microphone: false, notifications: false }, viewer.auth);
+  const host = await profileUser('FEMALE');
+  await post('/users/role', { role: 'HOST' }, host.auth);
+  const bytes = await sharp({ create: { width: 300, height: 300, channels: 3, background: '#5577cc' } }).jpeg().toBuffer();
+  const avatar = await signedAvatar(host, bytes);
+  await uploadBytes(avatar, bytes);
+  await post(`/uploads/${avatar.upload_id}/complete`, {}, host.auth);
+  await processor().run();
+  const savedProfile = await post('/users/profile', { ...validProfile(), nickname: 'DiscoveryHost', avatar_upload_id: avatar.upload_id }, host.auth);
+  assert.equal(savedProfile.statusCode, 200, savedProfile.body);
+  const { application, ticket } = await submittedHost(host);
+  await post('/host/languages', { languages: ['kn', 'en'] }, host.auth);
+  await reviewHostVerification(owner, application.id, 'discovery-reviewer', 'APPROVED');
+  const get = (path: string, auth = viewer.auth) => app.inject({ url: '/v1' + path, headers: auth });
+  assert.equal((await get(`/hosts/${host.id}`)).statusCode, 404);
+  const terms = (await get('/host/tutorial', host.auth)).json().terms.version;
+  assert.equal((await post('/host/terms/accept', { version: terms }, host.auth)).statusCode, 200);
+  const profile = await get(`/hosts/${host.id}`);
+  assert.equal(profile.statusCode, 200, profile.body);
+  assert.equal(profile.json().name, 'DiscoveryHost');
+  assert.deepEqual(profile.json().languages, ['Kannada', 'English']);
+  assert.equal(profile.json().status, 'OFFLINE');
+  assert.equal(profile.json().rating, null);
+  assert.equal(profile.json().talk_hours, null);
+  const photoPath = new URL(profile.json().photos[0]).pathname.replace('/v1', '');
+  const photo = await get(photoPath);
+  assert.equal(photo.statusCode, 200, photo.body);
+  assert.equal(photo.headers['content-type'], 'image/webp');
+  assert.equal(photo.headers['cache-control'], 'private, no-store');
+  assert.equal((await sharp(photo.rawPayload).metadata()).format, 'webp');
+  assert.equal((await get(photoPath, host.auth)).statusCode, 200);
+  const newlyRegistered = await login({ consent: false });
+  assert.equal((await get(photoPath, newlyRegistered.auth)).statusCode, 200);
+  assert.equal((await app.inject({ url: '/v1' + photoPath, headers: headers() })).statusCode, 401);
+  assert.equal((await get(`/uploads/${avatar.upload_id}/image`)).statusCode, 404);
+  assert.equal((await get(`/uploads/${ticket.upload_id}/image`)).statusCode, 404);
+  assert.equal((await get(`/hosts/${viewer.id}/photo`)).statusCode, 404);
+  const readIds = await db.mediaViewer(viewer.id, (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets`);
+  assert(readIds.some((row) => row.id === avatar.upload_id));
+  assert(!readIds.some((row) => row.id === ticket.upload_id));
+  assert.equal(await db.mediaViewer(viewer.id, (tx) => tx.$executeRaw`UPDATE media_assets SET reason_code='NO' WHERE id=${avatar.upload_id}::uuid`), 0);
+  assert.equal(await db.mediaViewer(viewer.id, (tx) => tx.$executeRaw`DELETE FROM media_assets WHERE id=${avatar.upload_id}::uuid`), 0);
+  const unbound = await db.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets WHERE id=${avatar.upload_id}::uuid`;
+  assert.equal(unbound.length, 0);
+
+  const filters = await get('/hosts/filters');
+  assert.equal(filters.statusCode, 200);
+  assert(filters.json().languages.some((language: { code: string }) => language.code === 'kn'));
+  const list = await get('/hosts?languages=kn');
+  assert.equal(list.statusCode, 200, list.body);
+  const card = list.json().items.find((item: { id: string }) => item.id === host.id);
+  assert(card);
+  assert.equal(card.name, 'DiscoveryHost');
+  assert.equal(card.photo_url, profile.json().photos[0]);
+  assert.equal(card.presence, 'OFFLINE');
+  assert.equal(card.voice_rate, null);
+  assert(!(await get('/hosts?languages=ta')).json().items.some((item: { id: string }) => item.id === host.id));
+  assert((await get('/hosts?languages=ta,kn')).json().items.some((item: { id: string }) => item.id === host.id));
+  assert.equal((await get('/hosts?languages=invalid')).statusCode, 422);
+  assert.equal((await get('/hosts?cursor=bad')).statusCode, 422);
+  assert.equal((await get('/hosts/presence?ids=bad')).statusCode, 422);
+  const localized = await app.inject({ url: `/v1/hosts/${host.id}`, headers: { ...viewer.auth, 'accept-language': 'hi' } });
+  assert.deepEqual(localized.json().languages, ['कन्नड़', 'अंग्रेज़ी']);
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  (addFormats as unknown as (value: Ajv2020) => void)(ajv);
+  ajv.addSchema(openapi(app), 'discovery');
+  for (const [schema, response] of [['HostProfileResponse', profile], ['HostFiltersResponse', filters], ['ListHostsResponse', list]] as const) {
+    const validate = ajv.getSchema(`discovery#/components/schemas/${schema}`)!;
+    assert(validate(response.json()), JSON.stringify(validate.errors));
+  }
+
+  await post('/users/permissions', { camera: true, microphone: true, notifications: true }, host.auth);
+  assert.equal((await post('/host/availability', { online: true }, host.auth)).json().online, true);
+  assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'ONLINE');
+  assert.equal((await get(`/hosts/${host.id}`)).json().status, 'ONLINE');
+  await post('/host/availability', { online: false }, host.auth);
+  assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'OFFLINE');
+  await post('/host/availability', { online: true }, host.auth);
+  await owner.query("UPDATE host_profiles SET online_until=now()-interval '1 second' WHERE user_id=$1", [host.id]);
+  assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'OFFLINE');
+  assert.equal((await get(photoPath)).statusCode, 200);
+
+  for (const [change, restore] of [
+    ["UPDATE host_verifications SET status='REJECTED',reason_code='POOR_LIGHTING' WHERE user_id=$1", "UPDATE host_verifications SET status='APPROVED',reason_code=NULL WHERE user_id=$1"],
+    ["UPDATE users SET status='SUSPENDED' WHERE id=$1", "UPDATE users SET status='ACTIVE' WHERE id=$1"],
+    ["UPDATE users SET onboarding_step='HOST_VERIFICATION' WHERE id=$1", "UPDATE users SET onboarding_step='DONE' WHERE id=$1"],
+    ["UPDATE host_profiles SET activated_at=NULL WHERE user_id=$1", "UPDATE host_profiles SET activated_at=now() WHERE user_id=$1"],
+    ["UPDATE host_profiles SET languages_confirmed_at=NULL WHERE user_id=$1", "UPDATE host_profiles SET languages_confirmed_at=now() WHERE user_id=$1"],
+  ]) {
+    await owner.query(change, [host.id]);
+    assert.equal((await get(`/hosts/${host.id}`)).statusCode, 404, change);
+    assert.equal((await get(photoPath)).statusCode, 404, change);
+    assert(!(await get('/hosts?languages=kn')).json().items.some((item: { id: string }) => item.id === host.id), change);
+    assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'OFFLINE');
+    await owner.query(restore, [host.id]);
+  }
+  const extra = await signedAvatar(host, bytes);
+  await uploadBytes(extra, bytes);
+  await post(`/uploads/${extra.upload_id}/complete`, {}, host.auth);
+  await processor().run();
+  const beforeSwitch = await db.mediaViewer(viewer.id, (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets WHERE user_id=${host.id}::uuid`);
+  assert.deepEqual(beforeSwitch.map((row) => row.id), [avatar.upload_id]);
+  await owner.query('UPDATE users SET avatar_asset_id=$2 WHERE id=$1', [host.id, extra.upload_id]);
+  const afterSwitch = await db.mediaViewer(viewer.id, (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets WHERE user_id=${host.id}::uuid`);
+  assert.deepEqual(afterSwitch.map((row) => row.id), [extra.upload_id]);
+  await owner.query("UPDATE media_assets SET status='REJECTED' WHERE id=$1", [extra.upload_id]);
+  assert.equal((await get(photoPath)).statusCode, 404);
+  assert.deepEqual((await get(`/hosts/${host.id}`)).json().photos, []);
+  await owner.query("UPDATE users SET avatar_asset_id=NULL,avatar_preset_id='v1-female-01' WHERE id=$1", [host.id]);
+  assert.equal((await get(photoPath)).statusCode, 200);
+
+  // Seed approved hosts with tied activation times to exercise database cursor ordering.
+  const ids: string[] = [];
+  for (let i = 0; i < 24; i++) {
+    const id = randomUUID(), asset = randomUUID(), challenge = randomUUID();
+    ids.push(id);
+    await owner.query(`INSERT INTO users(id,phone_e164,phone_hash,status,role,gender,onboarding_step,nickname,date_of_birth,state,intended_role,profile_completed_at,legal_acceptance_required)
+      VALUES($1,$2,$3,'ACTIVE','HOST','FEMALE','DONE','PageHost','1998-01-01','KA','HOST',now(),false)`, [id, '+91' + nextPhone++, policy.hashPhone('+91' + (nextPhone - 1))]);
+    await owner.query(`INSERT INTO legal_acceptances(user_id,document_id,device_id,ip_hash)
+      SELECT $1,document_id,device_id,ip_hash FROM legal_acceptances WHERE user_id=$2`, [id, host.id]);
+    await owner.query(`INSERT INTO host_profiles(user_id,languages,languages_confirmed_at,activated_at,video_enabled)
+      VALUES($1,ARRAY['ur'],now(),'2026-01-01',false)`, [id]);
+    await owner.query(`INSERT INTO media_assets(id,user_id,purpose,status,content_type,expected_bytes,source_sha256,quarantine_key,object_key,sha256,byte_size)
+      SELECT $1,$2,purpose,status,content_type,expected_bytes,source_sha256,$3,$4,sha256,byte_size FROM media_assets WHERE id=$5`,
+      [asset, id, `quarantine/${asset}.bin`, `verification-videos/${asset}.mp4`, ticket.upload_id]);
+    await owner.query(`INSERT INTO host_verification_challenges(id,user_id,language,sentences,expires_at)
+      VALUES($1,$2,'en',ARRAY['one','two','three'],now())`, [challenge, id]);
+    await owner.query(`INSERT INTO host_verifications(id,user_id,asset_id,challenge_id,status,decided_at,reviewer_id)
+      VALUES($1,$2,$3,$4,'APPROVED',now(),'fixture-reviewer')`, [randomUUID(), id, asset, challenge]);
+  }
+  const first = (await get('/hosts?languages=ur')).json();
+  assert.equal(first.items.length, 20);
+  assert(first.next_cursor);
+  assert.equal((await get('/hosts?languages=kn&cursor=' + first.next_cursor)).statusCode, 422);
+  // A new host sorting before the cursor must not duplicate or skip the remaining hosts.
+  await owner.query("UPDATE host_profiles SET languages=ARRAY['ur'],video_enabled=false,activated_at=now() WHERE user_id=$1", [host.id]);
+  const second = (await get('/hosts?languages=ur&cursor=' + first.next_cursor)).json();
+  assert.equal(second.items.length, 4);
+  assert.equal(second.next_cursor, null);
+  assert(!Object.hasOwn(second, 'featured'));
+  assert.deepEqual([...first.items, ...second.items].map((item: { id: string }) => item.id), ids.sort().reverse());
+  assert.equal((await get('/hosts?languages=ur&mode=VIDEO')).json().items.length, 0);
+  assert.equal((await get('/hosts?languages=ur&category=AUDIO')).json().items.length, 20);
+  assert.equal((await get('/hosts/presence?ids=' + Array.from({ length: 51 }, () => randomUUID()).join(','))).statusCode, 422);
+  await publishTerms('discovery-new-host-terms', undefined, 'host_terms');
+  assert.equal((await get(`/hosts/${host.id}`)).statusCode, 404);
+  assert.equal((await get(photoPath)).statusCode, 404);
+  assert.equal((await get('/hosts?languages=ur')).json().items.length, 0);
 });

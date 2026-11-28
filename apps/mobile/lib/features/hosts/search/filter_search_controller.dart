@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,7 +100,12 @@ class FilterSearchController extends Notifier<FilterSearchState> {
   FilterSearchState build() {
     ref.onDispose(() => _debounce?.cancel());
     unawaited(Future.microtask(load));
-    return const FilterSearchState(load: FiltersLoading());
+    final filters = ref.read(feedFiltersProvider);
+    return FilterSearchState(
+      load: const FiltersLoading(),
+      mode: CallModeFilter.values.firstWhere((mode) => mode.wire == filters.mode, orElse: () => CallModeFilter.all),
+      languages: filters.languages.toSet(),
+    );
   }
 
   HostsRepository get _repo => ref.read(hostsRepositoryProvider);

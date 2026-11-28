@@ -242,6 +242,33 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> discoveryGetFilters({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/hosts/filters',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<ResponseBody?> discoveryGetHostPhoto(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<ResponseBody>(
+      '/hosts/${Uri.encodeComponent(id)}/photo',
+
+      options: Options(responseType: ResponseType.stream, method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> discoveryGetHostProfile(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/hosts/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
   Future<Object?> walletGetOffer({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/wallet/offer',

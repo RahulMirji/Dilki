@@ -14,6 +14,7 @@ import 'package:dilki_mobile/features/wallet/offer/offer_popup.dart';
 import 'package:dilki_mobile/features/wallet/spin/spin_wheel_popup.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
+import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,7 +28,7 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
   bool _showNewHosts = false;
 
@@ -36,8 +37,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _ctrl.startPresenceUpdates();
+    WidgetsBinding.instance.addObserver(this);
+    _startPresence();
     _scroll.addListener(_onScroll);
+  }
+
+  void _startPresence() =>
+      _ctrl.startPresenceUpdates(isVisible: () => mounted && ModalRoute.of(context)?.isCurrent != false);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startPresence();
+      unawaited(_ctrl.refresh());
+    } else {
+      _ctrl.stopPresenceUpdates();
+    }
   }
 
   void _onScroll() {
@@ -57,6 +72,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     super.dispose();
@@ -97,7 +113,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return true;
   }
 
-  static ImageProvider? _image(String? url) => url == null ? null : NetworkImage(url);
+  ImageProvider? _image(String? url) => hostPhotoImage(ref, url);
 
   @override
   Widget build(BuildContext context) {
