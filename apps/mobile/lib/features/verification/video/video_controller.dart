@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
 import 'package:dilki_mobile/features/verification/video/video_camera.dart';
+import 'package:dilki_mobile/features/verification/video/video_preparer.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,7 +99,7 @@ final class VideoRecording extends VideoState {
   int get sentenceIndex => sentenceAt(challenge.sentences, elapsed, challenge.duration);
 }
 
-/// Recording is complete; the native encoder prepares the exact clip for review and upload.
+/// Recording is complete; the camera finishes the local file for immediate review.
 final class VideoPreparingClip extends VideoState {
   const VideoPreparingClip({required this.challenge, required this.languages});
   final VideoChallenge challenge;
@@ -134,19 +135,33 @@ final class VideoReview extends VideoState {
 }
 
 final class VideoUploading extends VideoState {
-  const VideoUploading({required this.challenge, required this.languages, required this.clip, required this.fraction});
+  const VideoUploading({
+    required this.challenge,
+    required this.languages,
+    required this.clip,
+    required this.fraction,
+    this.preparing = false,
+  });
   final VideoChallenge challenge;
   final ScriptLanguages languages;
   final Uint8List clip;
   final double fraction;
+  final bool preparing;
 }
 
 final class VideoUploadFailed extends VideoState {
-  const VideoUploadFailed({required this.challenge, required this.languages, required this.clip, this.failure});
+  const VideoUploadFailed({
+    required this.challenge,
+    required this.languages,
+    required this.clip,
+    this.failure,
+    this.preparationFailed = false,
+  });
   final VideoChallenge challenge;
   final ScriptLanguages languages;
   final Uint8List clip;
   final AppFailure? failure;
+  final bool preparationFailed;
 }
 
 /// Submitted: the screen goes on to 09A.
@@ -158,7 +173,15 @@ class VideoController extends Notifier<VideoState> {
   Timer? _timer;
   ScriptLanguages? _languages;
   late VideoCamera _camera;
+  late VerificationVideoPreparer _preparer;
+  Uint8List? _preparedSource;
+  Uint8List? _preparedClip;
   int _preparation = 0;
+
+  void _clearPreparedClip() {
+    _preparedSource = null;
+    _preparedClip = null;
+  }
 
   static const _tick = Duration(seconds: 1);
   static const _cameraOpenDeadline = Duration(seconds: 15);
@@ -171,6 +194,7 @@ class VideoController extends Notifier<VideoState> {
     // Watched, not read: a read does not keep the autoDispose camera alive, so the opened
     // camera would be disposed and the next read would get a new one that was never opened.
     _camera = ref.watch(videoCameraProvider);
+    _preparer = ref.watch(verificationVideoPreparerProvider);
     unawaited(Future.microtask(start));
     return const VideoStarting();
   }
@@ -188,6 +212,7 @@ class VideoController extends Notifier<VideoState> {
   /// is a choice, else straight to the script.
   Future<void> start() async {
     if (!ref.mounted) return;
+    _clearPreparedClip();
     final preparation = ++_preparation;
     _timer?.cancel();
     state = const VideoStarting();
@@ -247,6 +272,7 @@ class VideoController extends Notifier<VideoState> {
   /// Camera and mic permission, the script in [language], the camera.
   Future<void> _prepare(String language) async {
     if (!ref.mounted) return;
+    _clearPreparedClip();
     final languages = _languages;
     if (languages == null) return;
     final preparation = ++_preparation;
@@ -376,7 +402,11 @@ class VideoController extends Notifier<VideoState> {
     try {
       final clip = await _camera.stopRecording();
       if (ref.mounted && identical(state, preparing)) {
-        state = VideoReview(challenge: s.challenge, languages: s.languages, clip: Uint8List.fromList(clip));
+        state = VideoReview(
+          challenge: s.challenge,
+          languages: s.languages,
+          clip: clip is Uint8List ? clip : Uint8List.fromList(clip),
+        );
       }
     } on Object {
       if (ref.mounted && identical(state, preparing)) {
@@ -425,7 +455,9 @@ class VideoController extends Notifier<VideoState> {
   Future<void> retake() async {
     if (state
         case VideoReview(:final challenge, :final languages) ||
-            VideoPreparationFailed(:final challenge, :final languages)) {
+            VideoPreparationFailed(:final challenge, :final languages) ||
+            VideoUploadFailed(:final challenge, :final languages)) {
+      _clearPreparedClip();
       await _openCamera(challenge, languages);
     }
   }
@@ -437,11 +469,21 @@ class VideoController extends Notifier<VideoState> {
       _ => (null, null, null),
     };
     if (challenge == null || languages == null || clip == null) return;
-    state = VideoUploading(challenge: challenge, languages: languages, clip: clip, fraction: 0);
+    state = VideoUploading(challenge: challenge, languages: languages, clip: clip, fraction: 0, preparing: true);
+    var preparing = true;
     try {
+      if (!identical(_preparedSource, clip)) {
+        final prepared = await _preparer.prepare(clip);
+        if (!ref.mounted) return;
+        _preparedSource = clip;
+        _preparedClip = prepared;
+      }
+      if (!ref.mounted) return;
+      preparing = false;
+      state = VideoUploading(challenge: challenge, languages: languages, clip: clip, fraction: 0);
       await _repo.submitVideo(
         challengeId: challenge.challengeId,
-        bytes: clip,
+        bytes: _preparedClip!,
         contentType: VideoMediaType.mp4,
         onProgress: (f) {
           if (ref.mounted && state is VideoUploading) {
@@ -458,10 +500,22 @@ class VideoController extends Notifier<VideoState> {
       }
       state = e.code == dailyLimitCode
           ? const VideoDailyLimit()
-          : VideoUploadFailed(challenge: challenge, languages: languages, clip: clip, failure: e);
-    } on AppFailure catch (failure) {
+          : VideoUploadFailed(
+              challenge: challenge,
+              languages: languages,
+              clip: clip,
+              failure: e,
+              preparationFailed: preparing,
+            );
+    } on Object catch (failure) {
       if (ref.mounted) {
-        state = VideoUploadFailed(challenge: challenge, languages: languages, clip: clip, failure: failure);
+        state = VideoUploadFailed(
+          challenge: challenge,
+          languages: languages,
+          clip: clip,
+          failure: AppFailure.from(failure),
+          preparationFailed: preparing,
+        );
       }
     }
   }

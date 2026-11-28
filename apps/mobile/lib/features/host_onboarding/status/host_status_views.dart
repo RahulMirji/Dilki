@@ -1,8 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
+import 'package:dilki_mobile/features/host_onboarding/status/verification_success_mark.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/art_assets.g.dart';
 import 'package:dilki_mobile/shared/art/art_image.dart';
@@ -11,95 +10,82 @@ import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
 
-/// The frames wrap headings with an estimated width table that runs wide; 330 keeps their
-/// line breaks with real glyphs (as on 06.1 and 03A).
-const _headingWidth = 330.0;
-
-Widget _centered(Widget child, {double width = 342}) => Center(
+/// Keep headings balanced while cards and actions follow the screen's full content width.
+Widget _statusHeading(String text, {bool announce = false}) => Center(
   child: ConstrainedBox(
-    constraints: BoxConstraints(maxWidth: width),
-    child: child,
+    constraints: const BoxConstraints(maxWidth: 342),
+    child: Semantics(
+      header: true,
+      liveRegion: announce,
+      child: FText(text, style: AppText.h1, align: TextAlign.center),
+    ),
   ),
 );
 
-/// A screen whose scroll content runs to the bottom of the screen behind the [actions] (which
-/// paint nothing behind themselves), ending 24 px above them: [actionsHeight] is the height of
-/// the action area's children.
-Widget _behindActions(
-  BuildContext context, {
-  required Widget content,
-  required ActionArea actions,
-  double actionsHeight = 56,
-}) {
-  final room = 24 + actionsHeight + ActionArea.bottomGap + MediaQuery.paddingOf(context).bottom;
-  return Stack(
-    fit: StackFit.expand,
-    children: [
-      SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(24, 0, 24, room),
-        child: content,
-      ),
-      Positioned(left: 0, right: 0, bottom: 0, child: actions),
-    ],
-  );
-}
+/// Centers status content in the available safe area and scrolls when text needs more room.
+Widget _statusLayout({required Widget content, Widget? banner}) => DilkiBackground(
+  child: SafeArea(
+    child: Column(
+      children: [
+        if (banner != null) Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 0), child: banner),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: SizedBox(width: double.infinity, child: content),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
 
-/// 10 Verification Pending (`s10_body()`): clock, heading, the expected time, the
-/// notification card and Explore App as Guest User. No back.
+/// 10 Verification Pending: clock, centered review status and expected time. No guest exit.
 class PendingView extends StatelessWidget {
-  const PendingView({super.key, required this.takingLonger, required this.offline, required this.onExplore});
+  const PendingView({super.key, required this.takingLonger, required this.offline, this.onSignOut});
 
   final bool takingLonger;
   final bool offline;
-  final VoidCallback onExplore;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final top = MediaQuery.paddingOf(context).top;
-    return DilkiBackground(
-      child: _behindActions(
-        context,
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (offline) ...[
-              SizedBox(height: top + 16),
-              PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
-              const SizedBox(height: 24),
-            ] else
-              SizedBox(height: top + 40),
-            const HeroArt(ArtAssets.heroClock, height: 160),
-            const SizedBox(height: 24),
-            _centered(
-              Semantics(
-                header: true,
-                child: FText(l.pendingTitle, style: AppText.h1, align: TextAlign.center),
-              ),
-              width: _headingWidth,
+    return _statusLayout(
+      banner: offline ? PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline) : null,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HeroArt(ArtAssets.heroClock, height: 160),
+          const SizedBox(height: 24),
+          _statusHeading(l.pendingTitle),
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: FText(
+              takingLonger ? l.pendingTakingLonger : l.pendingUsually,
+              style: AppText.bodyLarge,
+              align: TextAlign.center,
             ),
-            const SizedBox(height: 8),
-            Semantics(
-              liveRegion: true,
-              child: FText(
-                takingLonger ? l.pendingTakingLonger : l.pendingUsually,
-                style: AppText.bodyLarge,
-                align: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 24),
-            _NotifyCard(text: l.pendingNotify),
-          ],
-        ),
-        actions: ActionArea(
-          children: [DilkiButton(label: l.pendingExploreGuest, kind: DilkiButtonKind.secondary, onPressed: onExplore)],
-        ),
+          ),
+          const SizedBox(height: 24),
+          _NotifyCard(text: l.pendingNotify),
+          if (onSignOut != null) ...[const SizedBox(height: 12), LinkRow(label: l.settingsLogOut, onTap: onSignOut)],
+        ],
       ),
     );
   }
@@ -143,9 +129,7 @@ class PendingBanner extends StatelessWidget {
       PersistentBanner(message: AppLocalizations.of(context).pendingBanner, variant: BannerVariant.clock);
 }
 
-/// 11 A-Approved (`s11_approved()`): girl and badge with confetti, Host Mode pill, heading,
-/// welcome and the Coral Launch Host Dashboard. The art and confetti are centered on the
-/// screen as on the 390 frame (x 195).
+/// 11 Approved: original artwork, one-shot confirmation and the next setup step.
 class ApprovedView extends StatelessWidget {
   const ApprovedView({super.key, required this.onLaunch});
 
@@ -154,61 +138,28 @@ class ApprovedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final dy = MediaQuery.paddingOf(context).top - 47;
-    final art = ArtAssets.heroApproved;
-    return DilkiBackground(
-      child: Stack(
+    return _statusLayout(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned.fill(
-            top: dy,
-            child: const IgnorePointer(child: CustomPaint(painter: _Confetti())),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 150 + dy,
-            child: HeroArt(art, height: art.dy + art.height),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 354 + dy,
-            child: Column(
-              children: [
-                Container(
-                  height: 32,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(color: AppColors.blue, borderRadius: BorderRadius.circular(16)),
-                  child: BaselineBox(
-                    baseline: 21,
-                    style: AppText.label,
-                    child: FText(l.resultHostMode, style: AppText.label, color: AppColors.white),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Semantics(
-                  header: true,
-                  child: FText(l.resultVerified, style: AppText.display, align: TextAlign.center),
-                ),
-                const SizedBox(height: 8),
-                FText(l.resultWelcome, style: AppText.bodyLarge, align: TextAlign.center),
-              ],
+          VerificationSuccessMark(
+            child: Image.asset(
+              'assets/verification/host_verification_success.webp',
+              height: 200,
+              excludeFromSemantics: true,
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: ActionArea(
-              children: [
-                DilkiButton(
-                  label: l.resultLaunchDashboard,
-                  kind: DilkiButtonKind.coral,
-                  iconRight: LucideGlyph.arrowRight,
-                  onPressed: onLaunch,
-                ),
-              ],
-            ),
+          const SizedBox(height: 20),
+          _statusHeading(l.resultVerified, announce: true),
+          const SizedBox(height: 8),
+          FText(l.resultWelcome, style: AppText.bodyLarge, align: TextAlign.center),
+          const SizedBox(height: 16),
+          DilkiButton(
+            label: l.resultContinueSetup,
+            kind: DilkiButtonKind.coral,
+            iconRight: LucideGlyph.arrowRight,
+            onPressed: onLaunch,
           ),
         ],
       ),
@@ -216,51 +167,33 @@ class ApprovedView extends StatelessWidget {
   }
 }
 
-/// `confetti()`: still pieces (the frames draw one moment; nothing moves under reduced motion).
-class _Confetti extends CustomPainter {
-  const _Confetti();
-
-  // (x, y, color, rotation) of the frame's 8 x 14 pieces.
-  static const _pieces = [
-    (84.0, 176.0, AppColors.blue, -20.0),
-    (300.0, 166.0, AppColors.coral, 30.0),
-    (66.0, 256.0, AppColors.coral, 40.0),
-    (318.0, 250.0, AppColors.blue, -30.0),
-    (120.0, 146.0, AppColors.coral, 10.0),
-    (270.0, 138.0, AppColors.blue, 60.0),
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // The pieces are placed around the frame's center line (x 195).
-    final dx = (size.width - 390) / 2;
-    for (final (x, y, c, rot) in _pieces) {
-      canvas
-        ..save()
-        ..translate(dx + x + 4, y + 7)
-        ..rotate(rot * math.pi / 180)
-        ..drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(-4, -7, 8, 14), const Radius.circular(3)),
-          Paint()..color = c,
-        )
-        ..restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Confetti old) => false;
-}
-
-/// 11 B (reason banner and Re-apply Now) and C (permanent: Contact Support only).
+/// 11 B and C share the compact status layout and retain the admin's selected reason.
 class RejectedView extends StatelessWidget {
-  const RejectedView({super.key, required this.reason, required this.onReapply, required this.onContactSupport});
+  const RejectedView({
+    super.key,
+    required this.reason,
+    required this.onReapply,
+    required this.onContactSupport,
+    this.permanent = false,
+    this.retryAt,
+  });
 
-  /// Null: the permanent rejection (C).
-  final RejectReason? reason;
+  final RejectReason reason;
+  final bool permanent;
+  final DateTime? retryAt;
   final VoidCallback? onReapply;
 
   /// Null hides Contact Support (no support link in the config).
   final VoidCallback? onContactSupport;
+
+  static String reasonTitle(AppLocalizations l, RejectReason r) => switch (r) {
+    RejectReason.poorLighting => l.resultReasonPoorLightingTitle,
+    RejectReason.scriptMismatch => l.resultReasonScriptMismatchTitle,
+    RejectReason.livenessFailed => l.resultReasonLivenessFailedTitle,
+    RejectReason.faceNotVisible => l.resultReasonFaceNotVisibleTitle,
+    RejectReason.suspectedMinor => l.resultReasonSuspectedMinorTitle,
+    RejectReason.duplicateAccount => l.resultReasonDuplicateAccountTitle,
+  };
 
   static String reasonText(AppLocalizations l, RejectReason r) => switch (r) {
     RejectReason.poorLighting => l.resultReasonPoorLighting,
@@ -274,41 +207,66 @@ class RejectedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final r = reason;
-    return DilkiBackground(
-      child: _behindActions(
-        context,
-        actionsHeight: r != null ? 56 : 44,
-        content: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: MediaQuery.paddingOf(context).top + 40),
-            const HeroArt(ArtAssets.heroRejected, height: 160),
-            const SizedBox(height: 24),
-            _centered(
-              Semantics(
-                header: true,
-                child: FText(l.resultRejectedTitle, style: AppText.h1, align: TextAlign.center),
+    final retry = retryAt;
+    return _statusLayout(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Image.asset('assets/verification/host_verification_retry.webp', height: 200, excludeFromSemantics: true),
+          const SizedBox(height: 20),
+          _statusHeading(permanent ? l.resultPermanentTitle : l.resultRejectedTitle, announce: true),
+          if (permanent) ...[
+            const SizedBox(height: 8),
+            FText(l.resultPermanentBody, style: AppText.bodyLarge, align: TextAlign.center),
+          ],
+          const SizedBox(height: 16),
+          Semantics(
+            key: const ValueKey('verification-rejection-reason'),
+            liveRegion: true,
+            child: CustomPaint(
+              painter: const GlassPainter(radius: 20, shadow: false),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.coralTint.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FText(l.resultReasonLabel, style: AppText.caption),
+                      const SizedBox(height: 4),
+                      FText(reasonTitle(l, reason), style: AppText.bodyMedium),
+                      if (!permanent) ...[const SizedBox(height: 8), FText(reasonText(l, reason), style: AppText.body)],
+                    ],
+                  ),
+                ),
               ),
-              width: _headingWidth,
             ),
-            if (r != null) ...[
-              const SizedBox(height: 24),
-              PersistentBanner(message: reasonText(l, r), variant: BannerVariant.reason),
-            ] else ...[
-              const SizedBox(height: 12),
-              FText(l.resultPermanentBody, style: AppText.body, align: TextAlign.center),
-            ],
+          ),
+          if (!permanent && onReapply == null) ...[
+            const SizedBox(height: 12),
+            FText(
+              retry == null
+                  ? l.resultRetryUnavailable
+                  : l.resultRetryAfter(DateFormat.yMMMd(l.localeName).add_jm().format(retry.toLocal())),
+              style: AppText.body,
+              align: TextAlign.center,
+            ),
           ],
-        ),
-        actions: ActionArea(
-          children: [
-            if (r != null)
-              DilkiButton(label: l.resultReapply, onPressed: onReapply)
-            else if (onContactSupport != null)
-              LinkRow(label: l.resultContactSupport, onTap: onContactSupport),
-          ],
-        ),
+          const SizedBox(height: 16),
+          if (!permanent)
+            DilkiButton(
+              label: l.resultReapply,
+              kind: DilkiButtonKind.coral,
+              iconRight: LucideGlyph.refreshCw,
+              onPressed: onReapply,
+            )
+          else if (onContactSupport != null)
+            LinkRow(label: l.resultContactSupport, onTap: onContactSupport),
+        ],
       ),
     );
   }

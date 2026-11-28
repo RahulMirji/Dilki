@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/storage/secure_store.dart';
@@ -176,6 +177,51 @@ void main() {
       FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'a', 'dilki.refresh_token': 'r'});
       when(api.getSession).thenAnswer((_) async => _session);
       expect(await _container(api).read(startupProvider.future), const OpenScreen('13'));
+    });
+    test('review decisions while the app is closed open results; completed hosts open dashboard', () async {
+      FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'a', 'dilki.refresh_token': 'r'});
+      final api = _FakeApi();
+      var serverStage = HostOnboardingStage.pending;
+      when(api.getSession).thenAnswer(
+        (_) async => SessionInfo(
+          status: AccountStatus.active,
+          role: serverStage == HostOnboardingStage.active ? UserRole.host : UserRole.user,
+          onboardingStep: serverStage == HostOnboardingStage.active
+              ? OnboardingStep.done
+              : OnboardingStep.hostVerification,
+          hostStage: serverStage,
+          legalAcceptanceRequired: false,
+          strikePending: false,
+        ),
+      );
+      for (final next in {
+        HostOnboardingStage.pending: '10',
+        HostOnboardingStage.rejected: '11',
+        HostOnboardingStage.approved: '11',
+        HostOnboardingStage.active: '24',
+      }.entries) {
+        // Server state changes only after the previous app container has been destroyed.
+        serverStage = next.key;
+        final app = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(api),
+            appVersionProvider.overrideWithValue('1.0.0'),
+            remoteConfigProvider.overrideWith((ref) async => _config),
+            secureStoreProvider.overrideWithValue(SecureStore()),
+          ],
+        );
+        try {
+          expect(await app.read(startupProvider.future), OpenScreen(next.value));
+          final session = app.read(sessionProvider)!;
+          expect(session.hostStage, next.key);
+          if (next.key == HostOnboardingStage.approved || next.key == HostOnboardingStage.rejected) {
+            expect(sessionRedirect(session, Uri.parse('/screen/10')), '/screen/11');
+          }
+        } finally {
+          app.dispose();
+        }
+      }
+      verify(api.getSession).called(4);
     });
     test('maintenance, minimum version, 401 and offline', () async {
       final api = _FakeApi();

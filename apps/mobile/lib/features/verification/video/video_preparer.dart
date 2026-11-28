@@ -3,11 +3,12 @@ import 'dart:io';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Produces the private, metadata-free MP4 that is reviewed and uploaded once per take.
+/// Produces the private, metadata-free upload MP4 after the user submits a reviewed take.
 abstract interface class VerificationVideoPreparer {
-  Future<Uint8List> prepare(String inputPath);
+  Future<Uint8List> prepare(Uint8List recording);
   Future<void> cancel();
 }
 
@@ -19,21 +20,27 @@ class NativeVerificationVideoPreparer implements VerificationVideoPreparer {
   bool _busy = false;
 
   @override
-  Future<Uint8List> prepare(String inputPath) async {
+  Future<Uint8List> prepare(Uint8List recording) async {
     if (_busy) throw const UnexpectedFailure('Video preparation is busy');
     _busy = true;
     final generation = ++_generation;
     Directory? directory;
     String? output;
     try {
+      if (recording.length < 12 || recording.length > 15000000) {
+        throw const ContractFailure('Recorded video size is invalid');
+      }
       final root = await getTemporaryDirectory();
       if (generation != _generation) throw const CancelledFailure();
       directory = await root.createTemp('verification_prepare_');
       if (generation != _generation) throw const CancelledFailure();
+      final input = File('${directory.path}/source.mp4');
+      await input.writeAsBytes(recording, flush: true);
+      if (generation != _generation) throw const CancelledFailure();
       output = '${directory.path}/prepared.mp4';
       _activeOutput = output;
       final result = await _channel
-          .invokeMapMethod<String, dynamic>('prepare', {'inputPath': inputPath, 'outputPath': output})
+          .invokeMapMethod<String, dynamic>('prepare', {'inputPath': input.path, 'outputPath': output})
           .timeout(const Duration(seconds: 95));
       if (generation != _generation) throw const CancelledFailure();
       if (result?['path'] != output) throw const ContractFailure('Prepared video path does not match');
@@ -74,3 +81,9 @@ class NativeVerificationVideoPreparer implements VerificationVideoPreparer {
     if (output != null) await _cancelNative(output);
   }
 }
+
+final verificationVideoPreparerProvider = Provider.autoDispose<VerificationVideoPreparer>((ref) {
+  final preparer = NativeVerificationVideoPreparer();
+  ref.onDispose(preparer.cancel);
+  return preparer;
+});

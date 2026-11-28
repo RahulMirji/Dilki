@@ -1,14 +1,11 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
-import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_views.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/frame_harness.dart';
-
-void _noop() {}
 
 Future<void> _frame(
   WidgetTester t,
@@ -23,30 +20,8 @@ Future<void> _frame(
 
 void main() {
   group('10 Verification Pending', () {
-    testWidgets(
-      'Waiting',
-      (t) => _frame(
-        t,
-        '10_Verification-Pending_Waiting',
-        PendingView(takingLonger: false, offline: false, onExplore: _noop),
-      ),
-    );
-    testWidgets(
-      'Taking-Longer',
-      (t) => _frame(
-        t,
-        '10_Verification-Pending_Taking-Longer',
-        PendingView(takingLonger: true, offline: false, onExplore: _noop),
-      ),
-    );
-    testWidgets(
-      'Offline',
-      (t) => _frame(
-        t,
-        '10_Verification-Pending_Offline',
-        PendingView(takingLonger: false, offline: true, onExplore: _noop),
-      ),
-    );
+    // Waiting, taking-longer and offline layouts were redesigned on 28 Nov 2026.
+    // Responsive layout and behavior are covered by unit/host_completion_test.dart.
     // The component frame places the banner under the T2 top bar of 13; the rest of the frame is
     // a placeholder for 13 (annotation, masked).
     testWidgets(
@@ -72,41 +47,7 @@ void main() {
     );
   });
 
-  group('11 Verification Result', () {
-    testWidgets('A-Approved', (t) => _frame(t, '11_Verification-Result_A-Approved', ApprovedView(onLaunch: _noop)));
-    for (final (name, reason) in [
-      ('Poor-Lighting', RejectReason.poorLighting),
-      ('Script-Mismatch', RejectReason.scriptMismatch),
-      ('Liveness-Failed', RejectReason.livenessFailed),
-      ('Face-Not-Visible', RejectReason.faceNotVisible),
-      ('Suspected-Minor', RejectReason.suspectedMinor),
-      ('Duplicate-Account', RejectReason.duplicateAccount),
-    ]) {
-      testWidgets(
-        'B-Rejected-$name',
-        (t) => _frame(
-          t,
-          '11_Verification-Result_B-Rejected-$name',
-          RejectedView(reason: reason, onReapply: _noop, onContactSupport: _noop),
-        ),
-      );
-    }
-    testWidgets(
-      'C-Permanent-Rejection',
-      (t) => _frame(
-        t,
-        '11_Verification-Result_C-Permanent-Rejection',
-        RejectedView(reason: null, onReapply: _noop, onContactSupport: _noop),
-      ),
-    );
-    testWidgets(
-      'B-Rejected-Hindi',
-      (t) => _frame(
-        t,
-        '11_Verification-Result_B-Rejected-Hindi',
-        RejectedView(reason: RejectReason.poorLighting, onReapply: _noop, onContactSupport: _noop),
-        locale: const Locale('hi'),
-      ),
-    );
-  });
+  // 11 Approved and Rejected use the requested status redesign, documented in README.md.
+  // Responsive layout, reason delivery and actions are covered by host_completion_test.dart
+  // and host_rejection_test.dart instead of the obsolete result frames.
 }

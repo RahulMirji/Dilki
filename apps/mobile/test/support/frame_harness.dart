@@ -67,8 +67,8 @@ Future<void> loadAppFonts() async {
 /// component sheet (00C). [deviceInsets] gives the child the frames' iPhone insets (47 top,
 /// 34 bottom); component sheets have none.
 ///
-/// Frames are rendered with "reduce motion" on, the way the frames are drawn: one still
-/// moment of each animation (spinner, caret, transitions).
+/// Frames default to "reduce motion", the way the frames are drawn: one still
+/// moment of each animation (spinner, caret, transitions). Motion tests can opt out.
 Future<void> pumpFrame(
   WidgetTester tester,
   Widget child, {
@@ -77,11 +77,12 @@ Future<void> pumpFrame(
   List<Override> overrides = const [],
   Size size = frameSize,
   bool deviceInsets = true,
+  bool reduceMotion = true,
 }) async {
   await loadAppFonts();
   EditableText.debugDeterministicCursor = true;
   addTearDown(() => EditableText.debugDeterministicCursor = false);
-  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: reduceMotion);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   if (wideSize != null && size == frameSize) size = wideSize!;
   final insets = deviceInsets

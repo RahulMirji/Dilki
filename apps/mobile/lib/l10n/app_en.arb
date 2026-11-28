@@ -1908,7 +1908,7 @@
   "@pendingTitle": {
     "description": "10 Verification Pending heading"
   },
-  "pendingUsually": "Usually 1 to 2 hours for video, 12 to 24 hours for voice.",
+  "pendingUsually": "Video reviews usually take 1 to 2 hours.",
   "@pendingUsually": {
     "description": "10 under the heading while waiting"
   },
@@ -1916,7 +1916,7 @@
   "@pendingTakingLonger": {
     "description": "10 Taking-Longer copy"
   },
-  "pendingNotify": "We'll let you know as soon as there's a decision.",
+  "pendingNotify": "Your application updates here once a decision is ready.",
   "@pendingNotify": {
     "description": "10 notification card"
   },
@@ -1932,29 +1932,33 @@
   "@resultHostMode": {
     "description": "11 Approved badge"
   },
-  "resultVerified": "You're verified!",
+  "resultVerified": "Verification successful",
   "@resultVerified": {
     "description": "11 Approved heading"
   },
-  "resultWelcome": "Welcome to Dilki hosting.",
+  "resultWelcome": "Your video is approved. Complete the final setup to start hosting.",
   "@resultWelcome": {
     "description": "11 Approved body"
   },
   "resultLaunchDashboard": "Launch Host Dashboard",
+  "resultContinueSetup": "Continue setup",
+  "@resultContinueSetup": {
+    "description": "11 Approved button: continue to current Host Terms before activation"
+  },
   "@resultLaunchDashboard": {
     "description": "11 Approved button: 11A first time, else 24"
   },
-  "resultRejectedTitle": "We couldn't verify you this time",
+  "resultRejectedTitle": "Your video needs another try",
   "@resultRejectedTitle": {
-    "description": "11 Rejected heading"
+    "description": "11 Verification rejection: resultRejectedTitle"
   },
-  "resultReapply": "Re-apply Now",
+  "resultReapply": "Record again",
   "@resultReapply": {
-    "description": "11 Rejected button, opens 07"
+    "description": "11 Verification rejection: resultReapply"
   },
-  "resultPermanentBody": "We can't approve this application.",
+  "resultPermanentBody": "No further recordings can be submitted. Contact support if you think this is a mistake.",
   "@resultPermanentBody": {
-    "description": "11 Permanent rejection body"
+    "description": "11 Verification rejection: resultPermanentBody"
   },
   "resultContactSupport": "Contact Support",
   "@resultContactSupport": {
@@ -1968,13 +1972,13 @@
   "@resultReasonScriptMismatch": {
     "description": "11 reason SCRIPT_MISMATCH"
   },
-  "resultReasonLivenessFailed": "We couldn't confirm the gestures. Follow the prompts and try again.",
+  "resultReasonLivenessFailed": "We couldn’t confirm a live recording. Record a new video yourself and follow the script.",
   "@resultReasonLivenessFailed": {
-    "description": "11 reason LIVENESS_FAILED"
+    "description": "11 Verification rejection: resultReasonLivenessFailed"
   },
-  "resultReasonFaceNotVisible": "We couldn't see your face clearly. Keep it centred in the circle.",
+  "resultReasonFaceNotVisible": "Keep your whole face clearly visible throughout the recording.",
   "@resultReasonFaceNotVisible": {
-    "description": "11 reason FACE_NOT_VISIBLE"
+    "description": "11 Verification rejection: resultReasonFaceNotVisible"
   },
   "resultReasonSuspectedMinor": "We couldn't confirm that you meet our age requirement.",
   "@resultReasonSuspectedMinor": {
@@ -7031,6 +7035,55 @@
   "verifyCameraUnavailable": "Your camera couldn't start. Check that it is available, then try again.",
   "verifyCameraRetry": "Retry camera",
   "verifyVideoPreparing": "Preparing video…",
+  "verifyVideoFinalizing": "Finishing… 100%",
+  "@verifyVideoFinalizing": {
+    "description": "Video bytes uploaded; waiting for server validation and submission to finish."
+  },
   "verifyVideoPreparationFailed": "We couldn't prepare this video. Please record it again.",
-  "verifyVideoSubmitFailed": "We couldn't submit your video. Try again."
+  "verifyVideoSubmitFailed": "We couldn't submit your video. Try again.",
+  "resultPermanentTitle": "This application wasn’t approved",
+  "resultReasonLabel": "Reason for rejection",
+  "resultReasonPoorLightingTitle": "Poor lighting",
+  "resultReasonScriptMismatchTitle": "Script does not match",
+  "resultReasonLivenessFailedTitle": "Liveness check failed",
+  "resultReasonFaceNotVisibleTitle": "Face is not clearly visible",
+  "resultReasonSuspectedMinorTitle": "Applicant may be under 18",
+  "resultReasonDuplicateAccountTitle": "Duplicate account",
+  "resultRetryUnavailable": "Recording is unavailable right now. Please check again later.",
+  "resultRetryAfter": "You can record again after {time}.",
+  "@resultPermanentTitle": {
+    "description": "11 Verification rejection: resultPermanentTitle"
+  },
+  "@resultReasonLabel": {
+    "description": "11 Verification rejection: resultReasonLabel"
+  },
+  "@resultReasonPoorLightingTitle": {
+    "description": "11 Verification rejection: resultReasonPoorLightingTitle"
+  },
+  "@resultReasonScriptMismatchTitle": {
+    "description": "11 Verification rejection: resultReasonScriptMismatchTitle"
+  },
+  "@resultReasonLivenessFailedTitle": {
+    "description": "11 Verification rejection: resultReasonLivenessFailedTitle"
+  },
+  "@resultReasonFaceNotVisibleTitle": {
+    "description": "11 Verification rejection: resultReasonFaceNotVisibleTitle"
+  },
+  "@resultReasonSuspectedMinorTitle": {
+    "description": "11 Verification rejection: resultReasonSuspectedMinorTitle"
+  },
+  "@resultReasonDuplicateAccountTitle": {
+    "description": "11 Verification rejection: resultReasonDuplicateAccountTitle"
+  },
+  "@resultRetryUnavailable": {
+    "description": "11 Verification rejection: resultRetryUnavailable"
+  },
+  "@resultRetryAfter": {
+    "description": "11 Verification rejection: resultRetryAfter",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

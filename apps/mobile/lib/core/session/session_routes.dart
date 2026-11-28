@@ -72,8 +72,8 @@ bool isApprovedHostOrNull(SessionInfo? s) => s != null && isApprovedHost(s);
 ///
 /// - Signed out: the welcome, sign-in and [publicScreens] only; anything else goes to 01.
 /// - Signed in: never the welcome or sign-in; a gate allows only itself and [publicScreens];
-///   open onboarding allows the onboarding steps (a host waiting for verification may also
-///   explore as a guest, 10 "Explore App as Guest User"); [hostScreens] need [isApprovedHost].
+///   open onboarding allows the onboarding steps; pending hosts stay on review, legal or
+///   system screens. [hostScreens] need [isApprovedHost].
 String? sessionRedirect(SessionInfo? session, Uri location) {
   final path = location.path;
   final screen = AppRoutes.screenIdOf(location);
@@ -90,6 +90,9 @@ String? sessionRedirect(SessionInfo? session, Uri location) {
   }
   if (gateScreens.contains(home)) {
     return screen == home || publicScreens.contains(screen) ? null : AppRoutes.screen(home);
+  }
+  if (session.hostStage == HostOnboardingStage.pending && screen != '10' && !publicScreens.contains(screen)) {
+    return AppRoutes.screen(home);
   }
   if (hostScreens.contains(screen) && !isApprovedHost(session)) return AppRoutes.screen(home);
   const verificationScreens = {'07', '08', '09A', '10', '11', '11A'};

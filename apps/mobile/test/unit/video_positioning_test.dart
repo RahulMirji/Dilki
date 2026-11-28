@@ -14,6 +14,7 @@ import 'package:dilki_mobile/features/verification/video/video_viewfinder.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/page_back_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,7 @@ class _Video extends VideoController {
   int setupRetries = 0;
   int retakes = 0;
   final clip = Uint8List(0);
+  void change(VideoState next) => state = next;
 
   void recording() =>
       state = const VideoRecording(challenge: _challenge, languages: _languages, elapsed: Duration(seconds: 1));
@@ -133,6 +135,45 @@ Future<void> _pump(WidgetTester tester, _Video video, {Size size = const Size(44
 }
 
 void main() {
+  testWidgets('system Back cannot leave countdown, recording, finishing or an active upload', (tester) async {
+    final video = _Video(const VideoReady(challenge: _challenge, languages: _languages));
+    await _pump(tester, video);
+    for (final state in [
+      const VideoCountdown(challenge: _challenge, languages: _languages, left: 3),
+      const VideoRecording(challenge: _challenge, languages: _languages, elapsed: Duration.zero),
+      const VideoPreparingClip(challenge: _challenge, languages: _languages),
+      VideoUploading(challenge: _challenge, languages: _languages, clip: video.clip, fraction: 0, preparing: true),
+      VideoUploading(challenge: _challenge, languages: _languages, clip: video.clip, fraction: 1),
+    ]) {
+      video.change(state);
+      await tester.pump();
+      final context = tester.element(find.byType(VideoScreen));
+      expect(ModalRoute.of(context)!.popDisposition, RoutePopDisposition.doNotPop);
+      expect(await Navigator.of(context).maybePop(), isTrue);
+      expect(find.byType(VideoScreen), findsOneWidget);
+    }
+    video.review();
+    await tester.pump();
+    expect(ModalRoute.of(tester.element(find.byType(VideoScreen)))!.popDisposition, RoutePopDisposition.bubble);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('post-submit preparation failure shows recording guidance and an actionable Retake', (tester) async {
+    final video = _Video(
+      VideoUploadFailed(challenge: _challenge, languages: _languages, clip: Uint8List(0), preparationFailed: true),
+    );
+    await _pump(tester, video);
+    final l = AppLocalizations.of(frameContext());
+    expect(find.text(l.verifyVideoPreparationFailed), findsOneWidget);
+    expect(find.text(l.verifyVideoSubmitFailed), findsNothing);
+    await tester.ensureVisible(find.text(l.verifyVideoRetake));
+    await tester.tap(find.text(l.verifyVideoRetake));
+    await tester.pump();
+    expect(video.retakes, 1);
+    expect(_view(tester).actions, isA<VideoActionsStart>());
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('camera setup failure retains the API script, runs the guide and retries the camera', (tester) async {
     final video = _Video(const VideoPreparingCamera(challenge: _challenge, languages: _languages));
     await _pump(tester, video);
@@ -188,6 +229,8 @@ void main() {
     video.review();
     await tester.pumpAndSettle();
     final retake = find.text(l.verifyVideoRetake);
+    await tester.ensureVisible(retake);
+    await tester.pumpAndSettle();
     expect(tester.getRect(retake).bottom, lessThan(997 - 34));
     await tester.tap(retake);
     await tester.pumpAndSettle();
@@ -222,6 +265,7 @@ void main() {
           expect(tester.getRect(find.byType(ScriptCard)), script);
         } else {
           expect(preview.top, frame.top);
+          expect(find.byType(UploadProgress), findsNothing);
           expect(preview.width / preview.height, closeTo(9 / 16, 0.001));
           expect(find.byType(ScriptCard), findsNothing);
         }

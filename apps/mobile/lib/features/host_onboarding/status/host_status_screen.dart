@@ -2,12 +2,16 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_controller.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_views.dart';
 import 'package:dilki_mobile/features/system/external_links.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +30,34 @@ class HostStatusScreen extends ConsumerStatefulWidget {
 }
 
 class _HostStatusScreenState extends ConsumerState<HostStatusScreen> with WidgetsBindingObserver {
+  bool _signingOut = false;
+
+  Future<void> _signOut() async {
+    if (_signingOut) return;
+    _signingOut = true;
+    try {
+      final l = AppLocalizations.of(context);
+      final confirmed = await showDilkiDialog<bool>(
+        context,
+        builder: (dialogContext) => DilkiDialog(
+          title: l.settingsLogOutTitle,
+          body: l.settingsLogOutBody,
+          actions: [
+            DilkiButton(label: l.settingsLogOut, onPressed: () => Navigator.of(dialogContext).pop(true)),
+            DilkiButton(
+              label: l.settingsCancel,
+              kind: DilkiButtonKind.ghost,
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+            ),
+          ],
+        ),
+      );
+      if (confirmed == true && mounted) await ref.read(signOutProvider)();
+    } finally {
+      _signingOut = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,18 +105,20 @@ class _HostStatusScreenState extends ConsumerState<HostStatusScreen> with Widget
       VerificationPending(:final takingLonger) => PendingView(
         takingLonger: takingLonger,
         offline: !isOnline(ref),
-        onExplore: () => context.goScreen('13'),
+        onSignOut: () => unawaited(_signOut()),
       ),
-      VerificationApproved(:final tutorialDone) => ApprovedView(
-        onLaunch: () => context.goScreen(tutorialDone ? '24' : '11A'),
+      VerificationApproved() => ApprovedView(
+        onLaunch: () => context.goScreen(isApprovedHostOrNull(ref.read(sessionProvider)) ? '24' : '11A'),
       ),
-      VerificationRejected(:final reason, :final canReapply) => RejectedView(
+      VerificationRejected(:final reason, :final canReapply, :final retryAt) => RejectedView(
         reason: reason,
+        retryAt: retryAt,
         onReapply: canReapply ? () => context.goScreen('07') : null,
         onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),
-      VerificationRejectedPermanently() => RejectedView(
-        reason: null,
+      VerificationRejectedPermanently(:final reason) => RejectedView(
+        reason: reason,
+        permanent: true,
         onReapply: null,
         onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),

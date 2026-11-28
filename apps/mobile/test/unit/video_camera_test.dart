@@ -2,23 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dilki_mobile/features/verification/video/video_camera.dart';
-import 'package:dilki_mobile/features/verification/video/video_preparer.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _channel = MethodChannel('plugins.flutter.io/camera');
 const _front = [
   {'name': 'front', 'lensFacing': 'front', 'sensorOrientation': 90},
 ];
-
-class _Preparer implements VerificationVideoPreparer {
-  _Preparer(this.check);
-  final Future<Uint8List> Function(String) check;
-  @override
-  Future<Uint8List> prepare(String inputPath) => check(inputPath);
-  @override
-  Future<void> cancel() async {}
-}
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +34,55 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(_channel, null));
 
-  test('stopping releases the native camera before preparation and removes the raw recording', () async {
+  for (final invalid in [false, true]) {
+    test(
+      'capture ${invalid ? 'rejects incomplete tracks' : 'checks track timing'} before returning review bytes',
+      () async {
+        final directory = await Directory.systemTemp.createTemp('dilki_capture_validation_');
+        addTearDown(() => directory.delete(recursive: true));
+        final source = File('${directory.path}/raw.mp4');
+        await source.writeAsBytes([1, 2, 3]);
+        var disposed = false;
+        var validated = false;
+        messenger.setMockMethodCallHandler(_channel, (call) async {
+          switch (call.method) {
+            case 'availableCameras':
+              return _front;
+            case 'create':
+              return {'cameraId': 1};
+            case 'initialize':
+              await initialized(1);
+            case 'stopVideoRecording':
+              return source.path;
+            case 'dispose':
+              disposed = true;
+          }
+          return null;
+        });
+        final camera = PluginVideoCamera(
+          validateRecording: (path) async {
+            expect(disposed, isTrue);
+            expect(path, source.path);
+            expect(await source.exists(), isTrue);
+            validated = true;
+            if (invalid) throw PlatformException(code: 'VIDEO_INVALID');
+          },
+        );
+        addTearDown(camera.close);
+        await camera.open();
+        await camera.startRecording();
+        if (invalid) {
+          await expectLater(camera.stopRecording(), throwsA(isA<PlatformException>()));
+        } else {
+          expect(await camera.stopRecording(), [1, 2, 3]);
+        }
+        expect(validated, isTrue);
+        expect(await source.exists(), isFalse);
+      },
+    );
+  }
+
+  test('stopping releases the native camera and returns the raw recording without encoding', () async {
     final directory = await Directory.systemTemp.createTemp('dilki_camera_release_');
     addTearDown(() => directory.delete(recursive: true));
     final source = File('${directory.path}/raw.mp4');
@@ -65,20 +104,96 @@ void main() {
       }
       return null;
     });
-    final camera = PluginVideoCamera(
-      preparer: _Preparer((path) async {
-        expect(disposed, isTrue, reason: 'Camera and compression must not compete for native GL resources.');
-        expect(path, source.path);
-        expect(await source.exists(), isTrue);
-        return Uint8List.fromList([4, 5, 6]);
-      }),
-    );
+    final camera = PluginVideoCamera();
     addTearDown(camera.close);
     await camera.open();
     await camera.startRecording();
-    expect(await camera.stopRecording(), [4, 5, 6]);
+    expect(await camera.stopRecording(), [1, 2, 3]);
+    expect(disposed, isTrue, reason: 'Camera and playback must not compete for native GL resources.');
     expect(await source.exists(), isFalse);
     await camera.open();
+    expect(creations, 2);
+  });
+
+  testWidgets('a mounted preview detaches before camera disposal without an error widget', (t) async {
+    final directory = await t.runAsync(() => Directory.systemTemp.createTemp('dilki_camera_preview_'));
+    final source = File('${directory!.path}/raw.mp4');
+    await t.runAsync(() => source.writeAsBytes([1, 2, 3]));
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      switch (call.method) {
+        case 'availableCameras':
+          return _front;
+        case 'create':
+          return {'cameraId': 1};
+        case 'initialize':
+          await initialized(1);
+        case 'stopVideoRecording':
+          return source.path;
+      }
+      return null;
+    });
+    final camera = PluginVideoCamera();
+    await t.runAsync(camera.open);
+    await t.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: SizedBox(width: 120, height: 200, child: camera.buildPreview())),
+      ),
+    );
+    await t.runAsync(camera.startRecording);
+    await t.runAsync(camera.stopRecording);
+    await t.pump();
+    expect(find.byType(ErrorWidget), findsNothing);
+    expect(find.byType(Texture), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.runAsync(camera.close);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.runAsync(() => directory.delete(recursive: true));
+  });
+
+  test('reopening waits for the finished recording camera to release its native session', () async {
+    final directory = await Directory.systemTemp.createTemp('dilki_camera_teardown_');
+    final source = File('${directory.path}/raw.mp4');
+    await source.writeAsBytes([1, 2, 3]);
+    final releasing = Completer<void>();
+    final released = Completer<void>();
+    var creations = 0;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      switch (call.method) {
+        case 'availableCameras':
+          return _front;
+        case 'create':
+          return {'cameraId': ++creations};
+        case 'initialize':
+          await initialized((call.arguments as Map)['cameraId'] as int);
+        case 'stopVideoRecording':
+          return source.path;
+        case 'dispose':
+          if (!releasing.isCompleted) {
+            releasing.complete();
+            await released.future;
+          }
+      }
+      return null;
+    });
+    final camera = PluginVideoCamera();
+    addTearDown(() async {
+      if (!released.isCompleted) released.complete();
+      await camera.close();
+      await directory.delete(recursive: true);
+    });
+    await camera.open();
+    await camera.startRecording();
+    final stopped = camera.stopRecording();
+    await releasing.future;
+    final reopened = camera.open();
+    await pumpEventQueue();
+    try {
+      expect(creations, 1, reason: 'A second camera must not initialize during native teardown.');
+    } finally {
+      released.complete();
+      await Future.wait([stopped, reopened]);
+    }
     expect(creations, 2);
   });
 

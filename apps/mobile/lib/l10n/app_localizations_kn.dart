@@ -1410,14 +1410,14 @@ class AppLocalizationsKn extends AppLocalizations {
   String get pendingTitle => 'ಅರ್ಜಿ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ';
 
   @override
-  String get pendingUsually => 'ವೀಡಿಯೊಗೆ ಸಾಮಾನ್ಯವಾಗಿ 1 ರಿಂದ 2 ಗಂಟೆ, ವಾಯ್ಸ್‌ಗೆ 12 ರಿಂದ 24 ಗಂಟೆ ಬೇಕು.';
+  String get pendingUsually => 'ವೀಡಿಯೊ ಪರಿಶೀಲನೆಗೆ ಸಾಮಾನ್ಯವಾಗಿ 1 ರಿಂದ 2 ಗಂಟೆ ಬೇಕಾಗುತ್ತದೆ.';
 
   @override
   String get pendingTakingLonger =>
       'ಇದಕ್ಕೆ ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಸ್ವಲ್ಪ ಹೆಚ್ಚು ಸಮಯ ಬೇಕಾಗುತ್ತಿದೆ. ನಾವು ಇದನ್ನು ನೋಡಿಕೊಳ್ಳುತ್ತಿದ್ದೇವೆ.';
 
   @override
-  String get pendingNotify => 'ನಿರ್ಧಾರವಾದ ತಕ್ಷಣ ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.';
+  String get pendingNotify => 'ನಿರ್ಧಾರ ಸಿದ್ಧವಾದಾಗ ನಿಮ್ಮ ಅರ್ಜಿಯ ಸ್ಥಿತಿ ಇಲ್ಲಿ ಬದಲಾಗುತ್ತದೆ.';
 
   @override
   String get pendingExploreGuest => 'ಅತಿಥಿ ಬಳಕೆದಾರರಾಗಿ ಆ್ಯಪ್ ನೋಡಿ';
@@ -1429,22 +1429,26 @@ class AppLocalizationsKn extends AppLocalizations {
   String get resultHostMode => 'ಹೋಸ್ಟ್ ಮೋಡ್';
 
   @override
-  String get resultVerified => 'ನಿಮ್ಮ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ!';
+  String get resultVerified => 'ಪರಿಶೀಲನೆ ಯಶಸ್ವಿಯಾಗಿದೆ';
 
   @override
-  String get resultWelcome => 'Dilki ಹೋಸ್ಟಿಂಗ್‌ಗೆ ಸ್ವಾಗತ.';
+  String get resultWelcome => 'ನಿಮ್ಮ ವೀಡಿಯೊ ಅನುಮೋದಿಸಲಾಗಿದೆ. ಹೋಸ್ಟಿಂಗ್ ಪ್ರಾರಂಭಿಸಲು ಕೊನೆಯ ಸೆಟಪ್ ಪೂರ್ಣಗೊಳಿಸಿ.';
 
   @override
   String get resultLaunchDashboard => 'ಹೋಸ್ಟ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ';
 
   @override
-  String get resultRejectedTitle => 'ಈ ಬಾರಿ ನಿಮ್ಮನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ';
+  String get resultContinueSetup => 'ಸೆಟಪ್ ಮುಂದುವರಿಸಿ';
 
   @override
-  String get resultReapply => 'ಈಗ ಮತ್ತೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ';
+  String get resultRejectedTitle => 'ನಿಮ್ಮ ವೀಡಿಯೊವನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ';
 
   @override
-  String get resultPermanentBody => 'ಈ ಅರ್ಜಿಯನ್ನು ನಾವು ಅನುಮೋದಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.';
+  String get resultReapply => 'ಮತ್ತೆ ದಾಖಲಿಸಿ';
+
+  @override
+  String get resultPermanentBody =>
+      'ಇನ್ನು ಹೊಸ ವೀಡಿಯೊ ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಇದು ತಪ್ಪು ಎಂದು ಅನಿಸಿದರೆ ಸಹಾಯ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.';
 
   @override
   String get resultContactSupport => 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ';
@@ -1456,10 +1460,11 @@ class AppLocalizationsKn extends AppLocalizations {
   String get resultReasonScriptMismatch => 'ನೀವು ಹೇಳಿದ್ದು ಸ್ಕ್ರಿಪ್ಟ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
-  String get resultReasonLivenessFailed => 'ಸನ್ನೆಗಳನ್ನು ದೃಢೀಕರಿಸಲು ಆಗಲಿಲ್ಲ. ಸೂಚನೆಗಳನ್ನು ಅನುಸರಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  String get resultReasonLivenessFailed =>
+      'ನೇರ ರೆಕಾರ್ಡಿಂಗ್ ಎಂದು ದೃಢಪಡಿಸಲಾಗಲಿಲ್ಲ. ನಿಗದಿತ ಪಠ್ಯವನ್ನು ಅನುಸರಿಸಿ ನೀವೇ ಹೊಸ ವೀಡಿಯೊ ದಾಖಲಿಸಿ.';
 
   @override
-  String get resultReasonFaceNotVisible => 'ನಿಮ್ಮ ಮುಖ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣಲಿಲ್ಲ. ಅದನ್ನು ವೃತ್ತದ ಮಧ್ಯದಲ್ಲಿ ಇರಿಸಿ.';
+  String get resultReasonFaceNotVisible => 'ರೆಕಾರ್ಡಿಂಗ್ ಉದ್ದಕ್ಕೂ ನಿಮ್ಮ ಸಂಪೂರ್ಣ ಮುಖ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣುವಂತೆ ನೋಡಿಕೊಳ್ಳಿ.';
 
   @override
   String get resultReasonSuspectedMinor => 'ನೀವು ನಮ್ಮ ವಯಸ್ಸಿನ ಷರತ್ತನ್ನು ಪೂರೈಸುತ್ತೀರಿ ಎಂದು ದೃಢೀಕರಿಸಲು ಆಗಲಿಲ್ಲ.';
@@ -4927,8 +4932,43 @@ class AppLocalizationsKn extends AppLocalizations {
   String get verifyVideoPreparing => 'ವೀಡಿಯೊ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…';
 
   @override
+  String get verifyVideoFinalizing => 'ಪೂರ್ಣಗೊಳ್ಳುತ್ತಿದೆ… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'ಈ ವೀಡಿಯೊ ಸಿದ್ಧಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ.';
 
   @override
   String get verifyVideoSubmitFailed => 'ನಿಮ್ಮ ವೀಡಿಯೊ ಸಲ್ಲಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get resultPermanentTitle => 'ಈ ಅರ್ಜಿಗೆ ಅನುಮೋದನೆ ಸಿಗಲಿಲ್ಲ';
+
+  @override
+  String get resultReasonLabel => 'ತಿರಸ್ಕಾರದ ಕಾರಣ';
+
+  @override
+  String get resultReasonPoorLightingTitle => 'ಬೆಳಕು ಕಡಿಮೆಯಿದೆ';
+
+  @override
+  String get resultReasonScriptMismatchTitle => 'ನಿಗದಿತ ಪಠ್ಯಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗಿಲ್ಲ';
+
+  @override
+  String get resultReasonLivenessFailedTitle => 'ನೇರ ರೆಕಾರ್ಡಿಂಗ್ ದೃಢಪಟ್ಟಿಲ್ಲ';
+
+  @override
+  String get resultReasonFaceNotVisibleTitle => 'ಮುಖ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣುತ್ತಿಲ್ಲ';
+
+  @override
+  String get resultReasonSuspectedMinorTitle => 'ಅರ್ಜಿದಾರರ ವಯಸ್ಸು 18ಕ್ಕಿಂತ ಕಡಿಮೆ ಇರಬಹುದು';
+
+  @override
+  String get resultReasonDuplicateAccountTitle => 'ನಕಲಿ ಖಾತೆ';
+
+  @override
+  String get resultRetryUnavailable => 'ಈಗ ರೆಕಾರ್ಡಿಂಗ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String resultRetryAfter(String time) {
+    return 'ನೀವು $time ನಂತರ ಮತ್ತೆ ದಾಖಲಿಸಬಹುದು.';
+  }
 }

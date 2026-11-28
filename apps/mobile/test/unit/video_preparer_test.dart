@@ -33,7 +33,7 @@ void main() {
   });
 
   test('reads only the prepared output and removes private temporary copies', () async {
-    final source = File('${cache.path}/source.mp4')..writeAsBytesSync([1, 2, 3]);
+    final recording = Uint8List.fromList(_mp4);
     final cancelled = <String>[];
     messenger.setMockMethodCallHandler(_channel, (call) async {
       final args = call.arguments as Map;
@@ -41,15 +41,17 @@ void main() {
         cancelled.add(args['outputPath'] as String);
         return false;
       }
-      expect(args['inputPath'], source.path);
+      final source = File(args['inputPath'] as String);
+      expect(source.readAsBytesSync(), recording);
+      expect(source.parent.parent.path, cache.path);
       final output = File(args['outputPath'] as String)..writeAsBytesSync(_mp4);
       expect(output.parent.parent.path, cache.path);
       return {'path': output.path, 'size': _mp4.length};
     });
-    expect(await NativeVerificationVideoPreparer().prepare(source.path), _mp4);
+    expect(await NativeVerificationVideoPreparer().prepare(recording), _mp4);
     expect(cancelled, hasLength(1));
     expect(cache.listSync().whereType<Directory>(), isEmpty);
-    expect(source.readAsBytesSync(), [1, 2, 3], reason: 'The camera owns raw-source cleanup.');
+    expect(cache.listSync(), isEmpty, reason: 'Both raw and prepared temporary copies are removed.');
   });
 
   test('rejects output larger than 2MB, cleans files, and allows another take', () async {
@@ -62,10 +64,10 @@ void main() {
       return {'path': output.path, 'size': bytes.length};
     });
     final preparer = NativeVerificationVideoPreparer();
-    await expectLater(preparer.prepare('source'), throwsA(isA<ContractFailure>()));
+    await expectLater(preparer.prepare(Uint8List.fromList(_mp4)), throwsA(isA<ContractFailure>()));
     expect(cache.listSync(), isEmpty);
     large = false;
-    expect(await preparer.prepare('source'), _mp4);
+    expect(await preparer.prepare(Uint8List.fromList(_mp4)), _mp4);
   });
 
   test('cancellation invalidates late native completion without returning stale bytes', () async {
@@ -82,10 +84,10 @@ void main() {
       return native.future;
     });
     final preparer = NativeVerificationVideoPreparer();
-    final preparation = preparer.prepare('source');
+    final preparation = preparer.prepare(Uint8List.fromList(_mp4));
     final failed = expectLater(preparation, throwsA(isA<CancelledFailure>()));
     final output = await started.future;
-    await expectLater(preparer.prepare('other'), throwsA(isA<UnexpectedFailure>()));
+    await expectLater(preparer.prepare(Uint8List.fromList(_mp4)), throwsA(isA<UnexpectedFailure>()));
     await preparer.cancel();
     native.complete({'path': output, 'size': 12});
     await failed;
@@ -98,7 +100,10 @@ void main() {
       _channel,
       (call) async => call.method == 'cancel' ? false : {'path': '${cache.path}/other.mp4', 'size': 12},
     );
-    await expectLater(NativeVerificationVideoPreparer().prepare('source'), throwsA(isA<ContractFailure>()));
+    await expectLater(
+      NativeVerificationVideoPreparer().prepare(Uint8List.fromList(_mp4)),
+      throwsA(isA<ContractFailure>()),
+    );
     expect(cache.listSync(), isEmpty);
   });
 }

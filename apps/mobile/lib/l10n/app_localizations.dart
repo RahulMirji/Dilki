@@ -2588,7 +2588,7 @@ abstract class AppLocalizations {
   /// 10 under the heading while waiting
   ///
   /// In en, this message translates to:
-  /// **'Usually 1 to 2 hours for video, 12 to 24 hours for voice.'**
+  /// **'Video reviews usually take 1 to 2 hours.'**
   String get pendingUsually;
 
   /// 10 Taking-Longer copy
@@ -2600,7 +2600,7 @@ abstract class AppLocalizations {
   /// 10 notification card
   ///
   /// In en, this message translates to:
-  /// **'We\'ll let you know as soon as there\'s a decision.'**
+  /// **'Your application updates here once a decision is ready.'**
   String get pendingNotify;
 
   /// 10 secondary button, opens 13 as a guest
@@ -2624,13 +2624,13 @@ abstract class AppLocalizations {
   /// 11 Approved heading
   ///
   /// In en, this message translates to:
-  /// **'You\'re verified!'**
+  /// **'Verification successful'**
   String get resultVerified;
 
   /// 11 Approved body
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Dilki hosting.'**
+  /// **'Your video is approved. Complete the final setup to start hosting.'**
   String get resultWelcome;
 
   /// 11 Approved button: 11A first time, else 24
@@ -2639,22 +2639,28 @@ abstract class AppLocalizations {
   /// **'Launch Host Dashboard'**
   String get resultLaunchDashboard;
 
-  /// 11 Rejected heading
+  /// 11 Approved button: continue to current Host Terms before activation
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t verify you this time'**
+  /// **'Continue setup'**
+  String get resultContinueSetup;
+
+  /// 11 Verification rejection: resultRejectedTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Your video needs another try'**
   String get resultRejectedTitle;
 
-  /// 11 Rejected button, opens 07
+  /// 11 Verification rejection: resultReapply
   ///
   /// In en, this message translates to:
-  /// **'Re-apply Now'**
+  /// **'Record again'**
   String get resultReapply;
 
-  /// 11 Permanent rejection body
+  /// 11 Verification rejection: resultPermanentBody
   ///
   /// In en, this message translates to:
-  /// **'We can\'t approve this application.'**
+  /// **'No further recordings can be submitted. Contact support if you think this is a mistake.'**
   String get resultPermanentBody;
 
   /// 11 Permanent rejection link
@@ -2675,16 +2681,16 @@ abstract class AppLocalizations {
   /// **'We couldn\'t match what you said to the script. Try again.'**
   String get resultReasonScriptMismatch;
 
-  /// 11 reason LIVENESS_FAILED
+  /// 11 Verification rejection: resultReasonLivenessFailed
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t confirm the gestures. Follow the prompts and try again.'**
+  /// **'We couldn’t confirm a live recording. Record a new video yourself and follow the script.'**
   String get resultReasonLivenessFailed;
 
-  /// 11 reason FACE_NOT_VISIBLE
+  /// 11 Verification rejection: resultReasonFaceNotVisible
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t see your face clearly. Keep it centred in the circle.'**
+  /// **'Keep your whole face clearly visible throughout the recording.'**
   String get resultReasonFaceNotVisible;
 
   /// 11 reason SUSPECTED_MINOR
@@ -8855,6 +8861,12 @@ abstract class AppLocalizations {
   /// **'Preparing video…'**
   String get verifyVideoPreparing;
 
+  /// Video bytes uploaded; waiting for server validation and submission to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing… 100%'**
+  String get verifyVideoFinalizing;
+
   /// No description provided for @verifyVideoPreparationFailed.
   ///
   /// In en, this message translates to:
@@ -8866,6 +8878,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t submit your video. Try again.'**
   String get verifyVideoSubmitFailed;
+
+  /// 11 Verification rejection: resultPermanentTitle
+  ///
+  /// In en, this message translates to:
+  /// **'This application wasn’t approved'**
+  String get resultPermanentTitle;
+
+  /// 11 Verification rejection: resultReasonLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for rejection'**
+  String get resultReasonLabel;
+
+  /// 11 Verification rejection: resultReasonPoorLightingTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Poor lighting'**
+  String get resultReasonPoorLightingTitle;
+
+  /// 11 Verification rejection: resultReasonScriptMismatchTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Script does not match'**
+  String get resultReasonScriptMismatchTitle;
+
+  /// 11 Verification rejection: resultReasonLivenessFailedTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Liveness check failed'**
+  String get resultReasonLivenessFailedTitle;
+
+  /// 11 Verification rejection: resultReasonFaceNotVisibleTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Face is not clearly visible'**
+  String get resultReasonFaceNotVisibleTitle;
+
+  /// 11 Verification rejection: resultReasonSuspectedMinorTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Applicant may be under 18'**
+  String get resultReasonSuspectedMinorTitle;
+
+  /// 11 Verification rejection: resultReasonDuplicateAccountTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate account'**
+  String get resultReasonDuplicateAccountTitle;
+
+  /// 11 Verification rejection: resultRetryUnavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Recording is unavailable right now. Please check again later.'**
+  String get resultRetryUnavailable;
+
+  /// 11 Verification rejection: resultRetryAfter
+  ///
+  /// In en, this message translates to:
+  /// **'You can record again after {time}.'**
+  String resultRetryAfter(String time);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

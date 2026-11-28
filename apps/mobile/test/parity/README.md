@@ -54,6 +54,7 @@ with a comment at the call site that points here. The PR of the phase lists them
 
 | Frame | What differs | Why | Handling |
 |---|---|---|---|
+| 10 Waiting, Taking-Longer, Offline; 11 Approved, Rejected and Permanent Rejection | Centered responsive status layouts, no guest exit, matching approval/retry illustrations, native success animation and explicit admin reasons | Requested host-completion and rejection redesign, 28 Nov 2026 | Obsolete frame comparisons replaced by layout, accessibility and API-flow tests in `test/unit/host_completion_test.dart` and `test/unit/host_rejection_test.dart`; banner parity stays covered |
 | 02, 00C phone field | No chevron after the dial code | Sign-in is India only (product decision, 30 Oct 2026): the country segment shows +91 and opens nothing. Its space stays, so the number keeps the frames' x | Within the limit |
 | 02 Country-Picker | Not built | Same decision: there is no country list | No test |
 | 01, 01.1, 02, 03 | Centered groups move 1 to 3 px sideways: language pill, inline messages, the 02 notice row, button label with arrow | The generator centers with an approximate width table (`tw()` in `_gen/lib.py`); Flutter centers the real glyphs | Within the limit |

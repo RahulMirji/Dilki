@@ -1429,13 +1429,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get pendingTitle => 'விண்ணப்பம் மதிப்பாய்வில் உள்ளது';
 
   @override
-  String get pendingUsually => 'வீடியோவுக்கு வழக்கமாக 1 முதல் 2 மணிநேரம், வாய்ஸுக்கு 12 முதல் 24 மணிநேரம் ஆகும்.';
+  String get pendingUsually => 'வீடியோ பரிசீலனைக்கு வழக்கமாக 1 முதல் 2 மணிநேரம் ஆகும்.';
 
   @override
   String get pendingTakingLonger => 'இதற்கு வழக்கத்தை விடச் சற்று அதிக நேரம் ஆகிறது. நாங்கள் இதைக் கவனித்து வருகிறோம்.';
 
   @override
-  String get pendingNotify => 'முடிவு வந்தவுடன் உங்களுக்குத் தெரிவிப்போம்.';
+  String get pendingNotify => 'முடிவு தயாரானதும் உங்கள் விண்ணப்ப நிலை இங்கே புதுப்பிக்கப்படும்.';
 
   @override
   String get pendingExploreGuest => 'விருந்தினர் பயனராக ஆப்பைப் பாருங்கள்';
@@ -1447,22 +1447,26 @@ class AppLocalizationsTa extends AppLocalizations {
   String get resultHostMode => 'ஹோஸ்ட் பயன்முறை';
 
   @override
-  String get resultVerified => 'நீங்கள் சரிபார்க்கப்பட்டீர்கள்!';
+  String get resultVerified => 'சரிபார்ப்பு வெற்றியடைந்தது';
 
   @override
-  String get resultWelcome => 'Dilki ஹோஸ்டிங்கிற்கு வரவேற்கிறோம்.';
+  String get resultWelcome => 'உங்கள் வீடியோ அங்கீகரிக்கப்பட்டது. ஹோஸ்டிங்கைத் தொடங்க இறுதி அமைப்பை முடிக்கவும்.';
 
   @override
   String get resultLaunchDashboard => 'ஹோஸ்ட் டாஷ்போர்டைத் திற';
 
   @override
-  String get resultRejectedTitle => 'இந்த முறை உங்களைச் சரிபார்க்க முடியவில்லை';
+  String get resultContinueSetup => 'அமைப்பைத் தொடரவும்';
 
   @override
-  String get resultReapply => 'இப்போதே மீண்டும் விண்ணப்பி';
+  String get resultRejectedTitle => 'உங்கள் வீடியோவைச் சரிபார்க்க முடியவில்லை';
 
   @override
-  String get resultPermanentBody => 'இந்த விண்ணப்பத்தை எங்களால் அங்கீகரிக்க முடியாது.';
+  String get resultReapply => 'மீண்டும் பதிவு செய்';
+
+  @override
+  String get resultPermanentBody =>
+      'இனி புதிய வீடியோவைச் சமர்ப்பிக்க முடியாது. இது தவறு என நினைத்தால் ஆதரவைத் தொடர்புகொள்ளுங்கள்.';
 
   @override
   String get resultContactSupport => 'ஆதரவைத் தொடர்புகொள்';
@@ -1476,10 +1480,11 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get resultReasonLivenessFailed =>
-      'சைகைகளை உறுதிப்படுத்த முடியவில்லை. அறிவுறுத்தல்களைப் பின்பற்றி மீண்டும் முயலவும்.';
+      'நேரடிப் பதிவு என்பதை உறுதிப்படுத்த முடியவில்லை. கொடுக்கப்பட்ட உரையைப் பின்பற்றி நீங்களே புதிய வீடியோவைப் பதிவு செய்யுங்கள்.';
 
   @override
-  String get resultReasonFaceNotVisible => 'உங்கள் முகம் தெளிவாகத் தெரியவில்லை. அதை வட்டத்தின் நடுவில் வைக்கவும்.';
+  String get resultReasonFaceNotVisible =>
+      'பதிவு முழுவதும் உங்கள் முழு முகமும் தெளிவாகத் தெரியும்படி பார்த்துக்கொள்ளுங்கள்.';
 
   @override
   String get resultReasonSuspectedMinor =>
@@ -4973,8 +4978,43 @@ class AppLocalizationsTa extends AppLocalizations {
   String get verifyVideoPreparing => 'வீடியோ தயாராகிறது…';
 
   @override
+  String get verifyVideoFinalizing => 'நிறைவடைகிறது… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'இந்த வீடியோவைத் தயாரிக்க முடியவில்லை. மீண்டும் பதிவு செய்யவும்.';
 
   @override
   String get verifyVideoSubmitFailed => 'உங்கள் வீடியோவைச் சமர்ப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get resultPermanentTitle => 'இந்த விண்ணப்பம் அங்கீகரிக்கப்படவில்லை';
+
+  @override
+  String get resultReasonLabel => 'நிராகரிக்கப்பட்டதற்கான காரணம்';
+
+  @override
+  String get resultReasonPoorLightingTitle => 'வெளிச்சம் குறைவு';
+
+  @override
+  String get resultReasonScriptMismatchTitle => 'கொடுக்கப்பட்ட உரையுடன் பொருந்தவில்லை';
+
+  @override
+  String get resultReasonLivenessFailedTitle => 'நேரடிப் பதிவு உறுதியாகவில்லை';
+
+  @override
+  String get resultReasonFaceNotVisibleTitle => 'முகம் தெளிவாகத் தெரியவில்லை';
+
+  @override
+  String get resultReasonSuspectedMinorTitle => 'விண்ணப்பதாரர் 18 வயதுக்குக் குறைவாக இருக்கலாம்';
+
+  @override
+  String get resultReasonDuplicateAccountTitle => 'நகல் கணக்கு';
+
+  @override
+  String get resultRetryUnavailable => 'இப்போது பதிவு செய்ய முடியாது. பின்னர் மீண்டும் பாருங்கள்.';
+
+  @override
+  String resultRetryAfter(String time) {
+    return '$timeக்குப் பிறகு மீண்டும் பதிவு செய்யலாம்.';
+  }
 }

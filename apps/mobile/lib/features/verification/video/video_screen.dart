@@ -222,11 +222,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
         : null;
 
     final Widget? preview = switch (s) {
-      VideoReady() ||
-      VideoCountdown() ||
-      VideoRecording() ||
-      VideoPreparingClip() ||
-      VideoPreparationFailed() => camera.buildPreview(),
+      VideoReady() || VideoCountdown() || VideoRecording() => camera.buildPreview(),
       VideoReview(:final clip) ||
       VideoUploadFailed(:final clip) ||
       VideoUploading(:final clip) => VerificationPlayback(bytes: clip, enabled: s is! VideoUploading),
@@ -248,6 +244,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
             VideoReady(precheck: Precheck.offCentre) => VideoBanner.offCentre,
             VideoReady(precheck: Precheck.faceLost) => VideoBanner.faceLost,
             VideoDailyLimit() => VideoBanner.dailyLimit,
+            VideoUploadFailed(preparationFailed: true) => VideoBanner.preparationFailed,
             VideoUploadFailed(failure: NetworkFailure()) => VideoBanner.uploadPaused,
             VideoUploadFailed() => VideoBanner.uploadFailed,
             VideoPreparationFailed() => VideoBanner.preparationFailed,
@@ -288,7 +285,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
       VideoPreparingClip() => const VideoActionsPrepare(),
       VideoPreparationFailed() => const VideoActionsRetake(),
       VideoReview() => const VideoActionsReview(),
-      VideoUploading(:final fraction) => VideoActionsProgress(fraction),
+      VideoUploading(:final fraction, :final preparing) => VideoActionsProgress(fraction, preparing: preparing),
       VideoUploadFailed() => const VideoActionsTryAgain(),
       VideoCameraFailed() => const VideoActionsRetrySetup(camera: true, enabled: true),
       VideoLoadFailed() => VideoActionsRetrySetup(enabled: online),
@@ -327,7 +324,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
 
     final reopened = state is VideoChoosingLanguage && state.previous != null;
     return PopScope(
-      canPop: !reopened,
+      canPop:
+          !reopened && s is! VideoCountdown && s is! VideoRecording && s is! VideoPreparingClip && s is! VideoUploading,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _ctrl.dismissLanguage();
       },

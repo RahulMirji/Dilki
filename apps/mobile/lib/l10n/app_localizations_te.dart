@@ -1426,13 +1426,13 @@ class AppLocalizationsTe extends AppLocalizations {
   String get pendingTitle => 'దరఖాస్తు సమీక్షలో ఉంది';
 
   @override
-  String get pendingUsually => 'వీడియోకు సాధారణంగా 1 నుండి 2 గంటలు, వాయిస్‌కు 12 నుండి 24 గంటలు పడుతుంది.';
+  String get pendingUsually => 'వీడియో సమీక్షకు సాధారణంగా 1 నుండి 2 గంటలు పడుతుంది.';
 
   @override
   String get pendingTakingLonger => 'దీనికి సాధారణం కంటే కొంచెం ఎక్కువ సమయం పడుతోంది. మేము దీనిపై పని చేస్తున్నాం.';
 
   @override
-  String get pendingNotify => 'నిర్ణయం రాగానే మీకు తెలియజేస్తాం.';
+  String get pendingNotify => 'నిర్ణయం సిద్ధమైనప్పుడు మీ దరఖాస్తు స్థితి ఇక్కడ నవీకరించబడుతుంది.';
 
   @override
   String get pendingExploreGuest => 'అతిథి యూజర్‌గా యాప్‌ను చూడండి';
@@ -1444,22 +1444,25 @@ class AppLocalizationsTe extends AppLocalizations {
   String get resultHostMode => 'హోస్ట్ మోడ్';
 
   @override
-  String get resultVerified => 'మీరు ధృవీకరించబడ్డారు!';
+  String get resultVerified => 'ధృవీకరణ విజయవంతమైంది';
 
   @override
-  String get resultWelcome => 'Dilki హోస్టింగ్‌కు స్వాగతం.';
+  String get resultWelcome => 'మీ వీడియో ఆమోదించబడింది. హోస్టింగ్ ప్రారంభించడానికి చివరి సెటప్ పూర్తి చేయండి.';
 
   @override
   String get resultLaunchDashboard => 'హోస్ట్ డాష్‌బోర్డ్ తెరవండి';
 
   @override
-  String get resultRejectedTitle => 'ఈసారి మిమ్మల్ని ధృవీకరించలేకపోయాం';
+  String get resultContinueSetup => 'సెటప్ కొనసాగించండి';
 
   @override
-  String get resultReapply => 'ఇప్పుడే మళ్లీ దరఖాస్తు చేయండి';
+  String get resultRejectedTitle => 'మీ వీడియోను ధృవీకరించలేకపోయాం';
 
   @override
-  String get resultPermanentBody => 'ఈ దరఖాస్తును మేము ఆమోదించలేము.';
+  String get resultReapply => 'మళ్లీ రికార్డ్ చేయండి';
+
+  @override
+  String get resultPermanentBody => 'ఇక కొత్త వీడియోను సమర్పించలేరు. ఇది పొరపాటు అని భావిస్తే సపోర్ట్‌ను సంప్రదించండి.';
 
   @override
   String get resultContactSupport => 'సపోర్ట్‌ను సంప్రదించండి';
@@ -1471,10 +1474,11 @@ class AppLocalizationsTe extends AppLocalizations {
   String get resultReasonScriptMismatch => 'మీరు చెప్పింది స్క్రిప్ట్‌తో సరిపోలలేదు. మళ్లీ ప్రయత్నించండి.';
 
   @override
-  String get resultReasonLivenessFailed => 'సైగలను నిర్ధారించలేకపోయాం. సూచనలను అనుసరించి మళ్లీ ప్రయత్నించండి.';
+  String get resultReasonLivenessFailed =>
+      'ప్రత్యక్ష రికార్డింగ్ అని నిర్ధారించలేకపోయాం. స్క్రిప్ట్‌ను అనుసరిస్తూ మీరే కొత్త వీడియో రికార్డ్ చేయండి.';
 
   @override
-  String get resultReasonFaceNotVisible => 'మీ ముఖం స్పష్టంగా కనిపించలేదు. దాన్ని వృత్తం మధ్యలో ఉంచండి.';
+  String get resultReasonFaceNotVisible => 'రికార్డింగ్ అంతటా మీ పూర్తి ముఖం స్పష్టంగా కనిపించేలా చూసుకోండి.';
 
   @override
   String get resultReasonSuspectedMinor => 'మీరు మా వయస్సు నిబంధనను పాటిస్తున్నారని నిర్ధారించలేకపోయాం.';
@@ -4944,8 +4948,43 @@ class AppLocalizationsTe extends AppLocalizations {
   String get verifyVideoPreparing => 'వీడియో సిద్ధమవుతోంది…';
 
   @override
+  String get verifyVideoFinalizing => 'పూర్తవుతోంది… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'ఈ వీడియోను సిద్ధం చేయలేకపోయాం. దయచేసి మళ్లీ రికార్డ్ చేయండి.';
 
   @override
   String get verifyVideoSubmitFailed => 'మీ వీడియోను సమర్పించలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get resultPermanentTitle => 'ఈ దరఖాస్తు ఆమోదించబడలేదు';
+
+  @override
+  String get resultReasonLabel => 'తిరస్కరణకు కారణం';
+
+  @override
+  String get resultReasonPoorLightingTitle => 'వెలుతురు తక్కువగా ఉంది';
+
+  @override
+  String get resultReasonScriptMismatchTitle => 'ఇచ్చిన స్క్రిప్ట్‌తో సరిపోలలేదు';
+
+  @override
+  String get resultReasonLivenessFailedTitle => 'ప్రత్యక్ష రికార్డింగ్ నిర్ధారణ కాలేదు';
+
+  @override
+  String get resultReasonFaceNotVisibleTitle => 'ముఖం స్పష్టంగా కనిపించడం లేదు';
+
+  @override
+  String get resultReasonSuspectedMinorTitle => 'దరఖాస్తుదారు వయస్సు 18 కంటే తక్కువగా ఉండవచ్చు';
+
+  @override
+  String get resultReasonDuplicateAccountTitle => 'నకిలీ ఖాతా';
+
+  @override
+  String get resultRetryUnavailable => 'ప్రస్తుతం రికార్డింగ్ అందుబాటులో లేదు. దయచేసి తర్వాత మళ్లీ చూడండి.';
+
+  @override
+  String resultRetryAfter(String time) {
+    return 'మీరు $time తర్వాత మళ్లీ రికార్డ్ చేయవచ్చు.';
+  }
 }

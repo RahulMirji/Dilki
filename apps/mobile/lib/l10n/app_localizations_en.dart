@@ -1405,13 +1405,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingTitle => 'Application Under Review';
 
   @override
-  String get pendingUsually => 'Usually 1 to 2 hours for video, 12 to 24 hours for voice.';
+  String get pendingUsually => 'Video reviews usually take 1 to 2 hours.';
 
   @override
   String get pendingTakingLonger => 'This is taking a little longer than usual. We\'re on it.';
 
   @override
-  String get pendingNotify => 'We\'ll let you know as soon as there\'s a decision.';
+  String get pendingNotify => 'Your application updates here once a decision is ready.';
 
   @override
   String get pendingExploreGuest => 'Explore App as Guest User';
@@ -1423,22 +1423,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resultHostMode => 'Host Mode';
 
   @override
-  String get resultVerified => 'You\'re verified!';
+  String get resultVerified => 'Verification successful';
 
   @override
-  String get resultWelcome => 'Welcome to Dilki hosting.';
+  String get resultWelcome => 'Your video is approved. Complete the final setup to start hosting.';
 
   @override
   String get resultLaunchDashboard => 'Launch Host Dashboard';
 
   @override
-  String get resultRejectedTitle => 'We couldn\'t verify you this time';
+  String get resultContinueSetup => 'Continue setup';
 
   @override
-  String get resultReapply => 'Re-apply Now';
+  String get resultRejectedTitle => 'Your video needs another try';
 
   @override
-  String get resultPermanentBody => 'We can\'t approve this application.';
+  String get resultReapply => 'Record again';
+
+  @override
+  String get resultPermanentBody =>
+      'No further recordings can be submitted. Contact support if you think this is a mistake.';
 
   @override
   String get resultContactSupport => 'Contact Support';
@@ -1450,10 +1454,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resultReasonScriptMismatch => 'We couldn\'t match what you said to the script. Try again.';
 
   @override
-  String get resultReasonLivenessFailed => 'We couldn\'t confirm the gestures. Follow the prompts and try again.';
+  String get resultReasonLivenessFailed =>
+      'We couldn’t confirm a live recording. Record a new video yourself and follow the script.';
 
   @override
-  String get resultReasonFaceNotVisible => 'We couldn\'t see your face clearly. Keep it centred in the circle.';
+  String get resultReasonFaceNotVisible => 'Keep your whole face clearly visible throughout the recording.';
 
   @override
   String get resultReasonSuspectedMinor => 'We couldn\'t confirm that you meet our age requirement.';
@@ -4913,8 +4918,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyVideoPreparing => 'Preparing video…';
 
   @override
+  String get verifyVideoFinalizing => 'Finishing… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'We couldn\'t prepare this video. Please record it again.';
 
   @override
   String get verifyVideoSubmitFailed => 'We couldn\'t submit your video. Try again.';
+
+  @override
+  String get resultPermanentTitle => 'This application wasn’t approved';
+
+  @override
+  String get resultReasonLabel => 'Reason for rejection';
+
+  @override
+  String get resultReasonPoorLightingTitle => 'Poor lighting';
+
+  @override
+  String get resultReasonScriptMismatchTitle => 'Script does not match';
+
+  @override
+  String get resultReasonLivenessFailedTitle => 'Liveness check failed';
+
+  @override
+  String get resultReasonFaceNotVisibleTitle => 'Face is not clearly visible';
+
+  @override
+  String get resultReasonSuspectedMinorTitle => 'Applicant may be under 18';
+
+  @override
+  String get resultReasonDuplicateAccountTitle => 'Duplicate account';
+
+  @override
+  String get resultRetryUnavailable => 'Recording is unavailable right now. Please check again later.';
+
+  @override
+  String resultRetryAfter(String time) {
+    return 'You can record again after $time.';
+  }
 }

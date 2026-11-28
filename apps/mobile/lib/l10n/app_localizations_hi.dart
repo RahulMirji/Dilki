@@ -1402,13 +1402,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get pendingTitle => 'आवेदन की समीक्षा हो रही है';
 
   @override
-  String get pendingUsually => 'वीडियो के लिए आमतौर पर 1 से 2 घंटे, वॉइस के लिए 12 से 24 घंटे लगते हैं।';
+  String get pendingUsually => 'वीडियो की समीक्षा में आमतौर पर 1 से 2 घंटे लगते हैं।';
 
   @override
   String get pendingTakingLonger => 'इसमें सामान्य से थोड़ा ज़्यादा समय लग रहा है। हम इस पर काम कर रहे हैं।';
 
   @override
-  String get pendingNotify => 'फ़ैसला होते ही हम आपको बता देंगे।';
+  String get pendingNotify => 'फ़ैसला तैयार होने पर आपके आवेदन की स्थिति यहाँ बदल जाएगी।';
 
   @override
   String get pendingExploreGuest => 'गेस्ट यूज़र के रूप में ऐप देखें';
@@ -1420,22 +1420,26 @@ class AppLocalizationsHi extends AppLocalizations {
   String get resultHostMode => 'होस्ट मोड';
 
   @override
-  String get resultVerified => 'आप वेरिफ़ाइड हैं!';
+  String get resultVerified => 'वेरिफ़िकेशन सफल हुआ';
 
   @override
-  String get resultWelcome => 'Dilki होस्टिंग में आपका स्वागत है।';
+  String get resultWelcome => 'आपका वीडियो स्वीकृत हो गया है। होस्टिंग शुरू करने के लिए अंतिम सेटअप पूरा करें।';
 
   @override
   String get resultLaunchDashboard => 'होस्ट डैशबोर्ड खोलें';
 
   @override
-  String get resultRejectedTitle => 'इस बार हम आपको सत्यापित नहीं कर सके';
+  String get resultContinueSetup => 'सेटअप जारी रखें';
 
   @override
-  String get resultReapply => 'अभी फिर से आवेदन करें';
+  String get resultRejectedTitle => 'आपका वीडियो सत्यापित नहीं हो पाया';
 
   @override
-  String get resultPermanentBody => 'हम इस आवेदन को मंज़ूरी नहीं दे सकते।';
+  String get resultReapply => 'फिर से रिकॉर्ड करें';
+
+  @override
+  String get resultPermanentBody =>
+      'अब नया वीडियो जमा नहीं किया जा सकता। अगर आपको लगता है कि यह गलती है, तो सपोर्ट से संपर्क करें।';
 
   @override
   String get resultContactSupport => 'सपोर्ट से संपर्क करें';
@@ -1448,10 +1452,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resultReasonLivenessFailed =>
-      'हम इशारों की पुष्टि नहीं कर पाए। निर्देशों का पालन करें और फिर से कोशिश करें।';
+      'हम लाइव रिकॉर्डिंग की पुष्टि नहीं कर पाए। स्क्रिप्ट का पालन करते हुए खुद नया वीडियो रिकॉर्ड करें।';
 
   @override
-  String get resultReasonFaceNotVisible => 'आपका चेहरा साफ़ नहीं दिखा। इसे गोले के बीच में रखें।';
+  String get resultReasonFaceNotVisible => 'पूरी रिकॉर्डिंग में अपना पूरा चेहरा साफ़ दिखाई देने दें।';
 
   @override
   String get resultReasonSuspectedMinor => 'हम पुष्टि नहीं कर पाए कि आप हमारी उम्र की शर्त पूरी करते हैं।';
@@ -4912,8 +4916,43 @@ class AppLocalizationsHi extends AppLocalizations {
   String get verifyVideoPreparing => 'वीडियो तैयार हो रहा है…';
 
   @override
+  String get verifyVideoFinalizing => 'पूरा हो रहा है… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'यह वीडियो तैयार नहीं हो पाया। कृपया फिर से रिकॉर्ड करें।';
 
   @override
   String get verifyVideoSubmitFailed => 'आपका वीडियो जमा नहीं हो पाया। फिर कोशिश करें।';
+
+  @override
+  String get resultPermanentTitle => 'यह आवेदन स्वीकृत नहीं हुआ';
+
+  @override
+  String get resultReasonLabel => 'अस्वीकृति का कारण';
+
+  @override
+  String get resultReasonPoorLightingTitle => 'रोशनी कम है';
+
+  @override
+  String get resultReasonScriptMismatchTitle => 'स्क्रिप्ट से मेल नहीं खाता';
+
+  @override
+  String get resultReasonLivenessFailedTitle => 'लाइव रिकॉर्डिंग की पुष्टि नहीं हुई';
+
+  @override
+  String get resultReasonFaceNotVisibleTitle => 'चेहरा साफ़ दिखाई नहीं दे रहा';
+
+  @override
+  String get resultReasonSuspectedMinorTitle => 'आवेदक की उम्र 18 वर्ष से कम हो सकती है';
+
+  @override
+  String get resultReasonDuplicateAccountTitle => 'डुप्लिकेट अकाउंट';
+
+  @override
+  String get resultRetryUnavailable => 'अभी रिकॉर्डिंग उपलब्ध नहीं है। कृपया बाद में फिर से देखें।';
+
+  @override
+  String resultRetryAfter(String time) {
+    return 'आप $time के बाद फिर से रिकॉर्ड कर सकते हैं।';
+  }
 }
