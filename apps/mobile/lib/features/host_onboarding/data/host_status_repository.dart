@@ -32,10 +32,13 @@ sealed class VerificationStatus {
     'APPROVED' => VerificationApproved(tutorialDone: j.boolean('tutorial_done')),
     'REJECTED' =>
       j.boolean('permanent')
-          ? const VerificationRejectedPermanently()
+          ? VerificationRejectedPermanently(RejectReason.fromWire(j.str('reason')))
           : VerificationRejected(
               RejectReason.fromWire(j.str('reason')),
-              canReapply: j.raw['can_reapply'] == null ? true : j.boolean('can_reapply'),
+              canReapply: j.boolean('can_reapply'),
+              retryAt: j.raw['retry_after'] == null
+                  ? null
+                  : DateTime.now().add(Duration(seconds: j.integer('retry_after'))),
             ),
     final s => throw ContractFailure('unknown verification status "$s"'),
   };
@@ -64,14 +67,17 @@ class VerificationApproved extends VerificationStatus {
 }
 
 class VerificationRejected extends VerificationStatus {
-  const VerificationRejected(this.reason, {this.canReapply = true});
+  const VerificationRejected(this.reason, {this.canReapply = true, this.retryAt});
 
   final RejectReason reason;
   final bool canReapply;
+  final DateTime? retryAt;
 }
 
 class VerificationRejectedPermanently extends VerificationStatus {
-  const VerificationRejectedPermanently();
+  const VerificationRejectedPermanently(this.reason);
+
+  final RejectReason reason;
 }
 
 abstract interface class HostStatusRepository {

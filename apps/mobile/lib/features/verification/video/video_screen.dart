@@ -222,11 +222,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
         : null;
 
     final Widget? preview = switch (s) {
-      VideoReady() ||
-      VideoCountdown() ||
-      VideoRecording() ||
-      VideoPreparingClip() ||
-      VideoPreparationFailed() => camera.buildPreview(),
+      VideoReady() || VideoCountdown() || VideoRecording() => camera.buildPreview(),
       VideoReview(:final clip) ||
       VideoUploadFailed(:final clip) ||
       VideoUploading(:final clip) => VerificationPlayback(bytes: clip, enabled: s is! VideoUploading),
@@ -288,7 +284,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
       VideoPreparingClip() => const VideoActionsPrepare(),
       VideoPreparationFailed() => const VideoActionsRetake(),
       VideoReview() => const VideoActionsReview(),
-      VideoUploading(:final fraction) => VideoActionsProgress(fraction),
+      VideoUploading(:final fraction, :final preparing) => VideoActionsProgress(fraction, preparing: preparing),
       VideoUploadFailed() => const VideoActionsTryAgain(),
       VideoCameraFailed() => const VideoActionsRetrySetup(camera: true, enabled: true),
       VideoLoadFailed() => VideoActionsRetrySetup(enabled: online),

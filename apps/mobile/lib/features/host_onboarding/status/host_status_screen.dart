@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_controller.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_views.dart';
@@ -70,21 +72,19 @@ class _HostStatusScreenState extends ConsumerState<HostStatusScreen> with Widget
           ],
         ),
       ),
-      VerificationPending(:final takingLonger) => PendingView(
-        takingLonger: takingLonger,
-        offline: !isOnline(ref),
-        onExplore: () => context.goScreen('13'),
+      VerificationPending(:final takingLonger) => PendingView(takingLonger: takingLonger, offline: !isOnline(ref)),
+      VerificationApproved() => ApprovedView(
+        onLaunch: () => context.goScreen(isApprovedHostOrNull(ref.read(sessionProvider)) ? '24' : '11A'),
       ),
-      VerificationApproved(:final tutorialDone) => ApprovedView(
-        onLaunch: () => context.goScreen(tutorialDone ? '24' : '11A'),
-      ),
-      VerificationRejected(:final reason, :final canReapply) => RejectedView(
+      VerificationRejected(:final reason, :final canReapply, :final retryAt) => RejectedView(
         reason: reason,
+        retryAt: retryAt,
         onReapply: canReapply ? () => context.goScreen('07') : null,
         onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),
-      VerificationRejectedPermanently() => RejectedView(
-        reason: null,
+      VerificationRejectedPermanently(:final reason) => RejectedView(
+        reason: reason,
+        permanent: true,
         onReapply: null,
         onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),

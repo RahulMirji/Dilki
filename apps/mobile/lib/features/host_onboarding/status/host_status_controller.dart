@@ -30,6 +30,10 @@ class HostStatusController extends Notifier<VerificationStatus?> {
       state = next;
       _poll?.cancel();
       if (_active && next is VerificationPending) _poll = Timer(pollEvery, () => unawaited(refresh()));
+      if (_active && next is VerificationRejected && !next.canReapply && next.retryAt != null) {
+        final wait = next.retryAt!.difference(DateTime.now());
+        _poll = Timer(wait > Duration.zero ? wait : pollEvery, () => unawaited(refresh()));
+      }
     } on AppFailure {
       // Offline or a hiccup: the screen keeps what it shows and tries again later.
       if (ref.mounted) {

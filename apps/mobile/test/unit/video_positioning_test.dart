@@ -14,6 +14,7 @@ import 'package:dilki_mobile/features/verification/video/video_viewfinder.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/page_back_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -222,6 +223,7 @@ void main() {
           expect(tester.getRect(find.byType(ScriptCard)), script);
         } else {
           expect(preview.top, frame.top);
+          expect(find.byType(UploadProgress), findsNothing);
           expect(preview.width / preview.height, closeTo(9 / 16, 0.001));
           expect(find.byType(ScriptCard), findsNothing);
         }

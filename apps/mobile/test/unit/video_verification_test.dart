@@ -6,6 +6,7 @@ import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
 import 'package:dilki_mobile/features/verification/video/video_camera.dart';
 import 'package:dilki_mobile/features/verification/video/video_controller.dart';
+import 'package:dilki_mobile/features/verification/video/video_preparer.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
 import 'package:flutter/services.dart';
@@ -27,6 +28,7 @@ class _Repo implements VerificationRepository {
   AppFailure? challengeError;
   AppFailure? submitError;
   String? submittedChallenge;
+  Uint8List? submittedBytes;
 
   @override
   Future<ScriptLanguages> scriptLanguages() async {
@@ -57,6 +59,7 @@ class _Repo implements VerificationRepository {
     if (submitError != null) throw submitError!;
     onProgress(1);
     submittedChallenge = challengeId;
+    submittedBytes = bytes;
   }
 
   @override
@@ -65,6 +68,23 @@ class _Repo implements VerificationRepository {
   Future<HostLanguages> languages() => throw UnimplementedError();
   @override
   Future<void> saveLanguages(List<String> codes) => throw UnimplementedError();
+}
+
+class _Preparer implements VerificationVideoPreparer {
+  int calls = 0;
+  Completer<Uint8List>? pending;
+  AppFailure? error;
+  final inputs = <Uint8List>[];
+  @override
+  Future<Uint8List> prepare(Uint8List recording) async {
+    calls++;
+    inputs.add(recording);
+    if (error != null) throw error!;
+    return pending == null ? Uint8List.fromList([4, 5, 6]) : await pending!.future;
+  }
+
+  @override
+  Future<void> cancel() async {}
 }
 
 class _Camera implements VideoCamera {
@@ -133,6 +153,7 @@ void main() {
   late _Camera camera;
   late FakeCameraPermission cameraPermission;
   late _Mic mic;
+  late _Preparer preparer;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -140,6 +161,7 @@ void main() {
     camera = _Camera();
     cameraPermission = FakeCameraPermission(CameraAccess.granted);
     mic = _Mic(PermissionAnswer.granted);
+    preparer = _Preparer();
   });
 
   Future<ProviderContainer> start({Locale locale = const Locale('en')}) async {
@@ -147,6 +169,7 @@ void main() {
       overrides: [
         verificationRepositoryProvider.overrideWithValue(repo),
         videoCameraProvider.overrideWithValue(camera),
+        verificationVideoPreparerProvider.overrideWithValue(preparer),
         cameraPermissionProvider.overrideWithValue(cameraPermission),
         devicePermissionsProvider.overrideWithValue(mic),
         localeControllerProvider.overrideWith(() => _FixedLocale(locale)),
@@ -456,7 +479,7 @@ void main() {
     await ctrl(c).cancel();
     expect(camera.discarded, isTrue);
     expect((state(c) as VideoReady).challenge, same(challenge));
-    expect(camera.opens, 2, reason: 'Preparation releases the camera, so Cancel must reopen it.');
+    expect(camera.opens, 2, reason: 'Finishing the take releases the camera, so Cancel must reopen it.');
     camera.preparation!.complete([7, 8, 9]);
     await pending;
     expect(state(c), isA<VideoReady>());
@@ -489,14 +512,18 @@ void main() {
     }
     await ctrl(c).retake();
     expect((state(c) as VideoReady).challenge.challengeId, id);
-    expect(camera.opens, 2, reason: 'Retake opens a fresh camera after preparation releases it.');
+    expect(camera.opens, 2, reason: 'Retake opens a fresh camera after the previous take releases it.');
     await ctrl(c).record();
     for (var i = 0; i < 3 + 15; i++) {
       await ctrl(c).tick();
     }
+    expect(state(c), isA<VideoReview>());
+    expect(preparer.calls, 0, reason: 'Review must not wait for compression.');
+    expect(repo.submittedChallenge, isNull);
     await ctrl(c).submit();
     expect(state(c), isA<VideoSubmitted>());
     expect(repo.submittedChallenge, id);
+    expect(repo.submittedBytes, [4, 5, 6], reason: 'Only prepared bytes reach the upload repository.');
   });
 
   test('a failed upload keeps the clip for Try again', () async {
@@ -512,6 +539,61 @@ void main() {
     repo.submitError = null;
     await ctrl(c).submit();
     expect(state(c), isA<VideoSubmitted>());
+    expect(preparer.calls, 1, reason: 'Upload retries reuse the prepared clip.');
+  });
+
+  test('Submit waits for preparation, blocks duplicate submits and uploads only prepared bytes', () async {
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 15; i++) {
+      await ctrl(c).tick();
+    }
+    final raw = (state(c) as VideoReview).clip;
+    preparer.pending = Completer<Uint8List>();
+    final submitting = ctrl(c).submit();
+    expect((state(c) as VideoUploading).preparing, isTrue);
+    expect(repo.submittedChallenge, isNull);
+    await ctrl(c).submit();
+    expect(preparer.calls, 1);
+    expect(preparer.inputs.single, same(raw));
+    preparer.pending!.complete(Uint8List.fromList([7, 8, 9]));
+    await submitting;
+    expect(repo.submittedBytes, [7, 8, 9]);
+    expect(state(c), isA<VideoSubmitted>());
+  });
+
+  test('preparation failure leaves the original review clip available for retry without uploading it', () async {
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 15; i++) {
+      await ctrl(c).tick();
+    }
+    final raw = (state(c) as VideoReview).clip;
+    preparer.error = const UnexpectedFailure('encoder failed');
+    await ctrl(c).submit();
+    expect((state(c) as VideoUploadFailed).clip, same(raw));
+    expect(repo.submittedBytes, isNull);
+    preparer.error = null;
+    await ctrl(c).submit();
+    expect(state(c), isA<VideoSubmitted>());
+    expect(repo.submittedBytes, [4, 5, 6]);
+  });
+
+  test('leaving during preparation cannot start an upload when encoding completes later', () async {
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 15; i++) {
+      await ctrl(c).tick();
+    }
+    preparer.pending = Completer<Uint8List>();
+    final submitting = ctrl(c).submit();
+    c.dispose();
+    preparer.pending!.complete(Uint8List.fromList([7, 8, 9]));
+    await submitting;
+    expect(repo.submittedBytes, isNull);
   });
 
   group('sentenceAt', () {

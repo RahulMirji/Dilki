@@ -10,7 +10,7 @@
 // and when the bundled assets hold anything but the fonts and the frame art:
 //   6. pubspec.yaml bundles a folder other than assets/art/, or assets/art/ holds a file
 //      that is not one of the ArtSpec images in lib/shared/art/art_assets.g.dart.
-//      The two approved verification-positioning examples are registered separately below.
+//      Approved verification-positioning examples and host-status assets are registered separately below.
 // Files listed in tool/content_gate_allowlist.txt are skipped (each with a reason).
 //
 // Run from apps/mobile:  dart run tool/content_gate.dart
@@ -143,7 +143,13 @@ List<String> _assetProblems() {
     problems.add('assets/avatars: expected exactly the 20 versioned character portraits');
   }
   final verification = Directory('assets/verification');
-  const verificationExpected = {'position_correct.png', 'position_incorrect.png'};
+  const verificationExpected = {
+    'position_correct.png',
+    'position_incorrect.png',
+    'host_verification_success.png',
+    'host_verification_retry.png',
+    'verification_success.gif',
+  };
   final verificationActual = verification.existsSync()
       ? verification
             .listSync(recursive: true)
@@ -153,7 +159,7 @@ List<String> _assetProblems() {
       : <String>{};
   if (verificationActual.difference(verificationExpected).isNotEmpty ||
       verificationExpected.difference(verificationActual).isNotEmpty) {
-    problems.add('assets/verification: expected exactly the two approved positioning examples');
+    problems.add('assets/verification: expected exactly the approved positioning examples and host-status assets');
   }
   return problems;
 }

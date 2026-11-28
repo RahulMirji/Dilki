@@ -9,7 +9,6 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -59,8 +58,9 @@ final class VideoActionsReview extends VideoActions {
 }
 
 final class VideoActionsProgress extends VideoActions {
-  const VideoActionsProgress(this.fraction);
+  const VideoActionsProgress(this.fraction, {this.preparing = false});
   final double fraction;
+  final bool preparing;
 }
 
 final class VideoActionsTryAgain extends VideoActions {
@@ -262,7 +262,7 @@ class VideoView extends StatelessWidget {
                     bottomPadding +
                     (banner == null || playback ? 0 : _Banner(banner!).height(context, copyWidth) + 12);
                 final portraitHeight = (viewport.maxHeight - reservedHeight).clamp(200 * 16 / 9, copyWidth * 16 / 9);
-                final contentWidth = playback ? portraitHeight * 9 / 16 : copyWidth;
+                final contentWidth = copyWidth;
                 return SingleChildScrollView(
                   physics: const ClampingScrollPhysics(),
                   padding: EdgeInsets.only(bottom: bottomPadding),
@@ -310,9 +310,12 @@ class VideoView extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              SizedBox(
-                                height: playback ? portraitHeight : (contentWidth * 0.94).clamp(200, 400),
-                                child: preview,
+                              Center(
+                                child: SizedBox(
+                                  width: playback ? portraitHeight * 9 / 16 : contentWidth,
+                                  height: playback ? portraitHeight : (contentWidth * 0.94).clamp(200, 400),
+                                  child: preview,
+                                ),
                               ),
                               const SizedBox(height: 12),
                               if (banner != null && !playback) ...[_Banner(banner!), const SizedBox(height: 12)],
@@ -400,18 +403,15 @@ class VideoView extends StatelessWidget {
         onPressed: onRetake,
       ),
     ],
+    VideoActionsProgress(preparing: true) => [
+      DilkiButton(label: l.verifyVideoPreparing, loading: true, disabledLoading: true, onPressed: null),
+    ],
     VideoActionsProgress(:final fraction) => [
-      DilkiButton(label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()), loading: true, onPressed: null),
-      if (banner == null)
-        SizedBox(
-          height: 56,
-          child: Center(
-            child: UploadProgress(
-              label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()),
-              fraction: fraction,
-            ),
-          ),
-        ),
+      DilkiButton(
+        label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()),
+        uploadProgress: fraction,
+        onPressed: null,
+      ),
     ],
     VideoActionsTryAgain() => [DilkiButton(label: l.verifyVideoTryAgain, onPressed: onTryAgain)],
     VideoActionsRetrySetup(:final camera, :final enabled) => [

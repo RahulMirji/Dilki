@@ -108,7 +108,9 @@ void main() {
     expect(sessionRedirect(approved, Uri.parse('/screen/11A')), isNull);
     expect(sessionRedirect(_info(_session(stage: 'PENDING')), Uri.parse('/screen/08')), '/screen/10');
     expect(sessionRedirect(_info(_session(stage: 'LANGUAGES')), Uri.parse('/screen/10')), '/screen/09A');
-    expect(sessionRedirect(_info(_session(stage: 'PENDING')), Uri.parse('/screen/13')), isNull);
+    expect(sessionRedirect(_info(_session(stage: 'PENDING')), Uri.parse('/screen/13')), '/screen/10');
+    expect(sessionRedirect(_info(_session(stage: 'PENDING')), Uri.parse('/screen/68')), isNull);
+    expect(sessionRedirect(_info(_session(stage: 'PENDING')), Uri.parse('/screen/64')), isNull);
     expect(screenForSession(_info(_session(stage: 'ACTIVE', legal: true))), '68');
     expect(screenForSession(_info(_session(stage: 'ACTIVE', status: 'UNDERAGE_BLOCKED'))), '06.1');
   });

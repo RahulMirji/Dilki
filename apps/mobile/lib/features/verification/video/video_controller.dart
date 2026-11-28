@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
 import 'package:dilki_mobile/features/verification/video/video_camera.dart';
+import 'package:dilki_mobile/features/verification/video/video_preparer.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,7 +99,7 @@ final class VideoRecording extends VideoState {
   int get sentenceIndex => sentenceAt(challenge.sentences, elapsed, challenge.duration);
 }
 
-/// Recording is complete; the native encoder prepares the exact clip for review and upload.
+/// Recording is complete; the camera finishes the local file for immediate review.
 final class VideoPreparingClip extends VideoState {
   const VideoPreparingClip({required this.challenge, required this.languages});
   final VideoChallenge challenge;
@@ -134,11 +135,18 @@ final class VideoReview extends VideoState {
 }
 
 final class VideoUploading extends VideoState {
-  const VideoUploading({required this.challenge, required this.languages, required this.clip, required this.fraction});
+  const VideoUploading({
+    required this.challenge,
+    required this.languages,
+    required this.clip,
+    required this.fraction,
+    this.preparing = false,
+  });
   final VideoChallenge challenge;
   final ScriptLanguages languages;
   final Uint8List clip;
   final double fraction;
+  final bool preparing;
 }
 
 final class VideoUploadFailed extends VideoState {
@@ -158,6 +166,9 @@ class VideoController extends Notifier<VideoState> {
   Timer? _timer;
   ScriptLanguages? _languages;
   late VideoCamera _camera;
+  late VerificationVideoPreparer _preparer;
+  Uint8List? _preparedSource;
+  Uint8List? _preparedClip;
   int _preparation = 0;
 
   static const _tick = Duration(seconds: 1);
@@ -171,6 +182,7 @@ class VideoController extends Notifier<VideoState> {
     // Watched, not read: a read does not keep the autoDispose camera alive, so the opened
     // camera would be disposed and the next read would get a new one that was never opened.
     _camera = ref.watch(videoCameraProvider);
+    _preparer = ref.watch(verificationVideoPreparerProvider);
     unawaited(Future.microtask(start));
     return const VideoStarting();
   }
@@ -437,11 +449,19 @@ class VideoController extends Notifier<VideoState> {
       _ => (null, null, null),
     };
     if (challenge == null || languages == null || clip == null) return;
-    state = VideoUploading(challenge: challenge, languages: languages, clip: clip, fraction: 0);
+    state = VideoUploading(challenge: challenge, languages: languages, clip: clip, fraction: 0, preparing: true);
     try {
+      if (!identical(_preparedSource, clip)) {
+        final prepared = await _preparer.prepare(clip);
+        if (!ref.mounted) return;
+        _preparedSource = clip;
+        _preparedClip = prepared;
+      }
+      if (!ref.mounted) return;
+      state = VideoUploading(challenge: challenge, languages: languages, clip: clip, fraction: 0);
       await _repo.submitVideo(
         challengeId: challenge.challengeId,
-        bytes: clip,
+        bytes: _preparedClip!,
         contentType: VideoMediaType.mp4,
         onProgress: (f) {
           if (ref.mounted && state is VideoUploading) {
@@ -459,9 +479,14 @@ class VideoController extends Notifier<VideoState> {
       state = e.code == dailyLimitCode
           ? const VideoDailyLimit()
           : VideoUploadFailed(challenge: challenge, languages: languages, clip: clip, failure: e);
-    } on AppFailure catch (failure) {
+    } on Object catch (failure) {
       if (ref.mounted) {
-        state = VideoUploadFailed(challenge: challenge, languages: languages, clip: clip, failure: failure);
+        state = VideoUploadFailed(
+          challenge: challenge,
+          languages: languages,
+          clip: clip,
+          failure: AppFailure.from(failure),
+        );
       }
     }
   }

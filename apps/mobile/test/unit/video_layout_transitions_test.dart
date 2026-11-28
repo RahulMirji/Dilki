@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
 import 'package:dilki_mobile/features/verification/video/positioning_guide.dart';
@@ -6,10 +8,13 @@ import 'package:dilki_mobile/features/verification/video/video_view.dart';
 import 'package:dilki_mobile/features/verification/video/video_viewfinder.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/page_back_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as image;
 
 import '../support/frame_harness.dart';
 
@@ -23,7 +28,7 @@ const _script = VideoScript(
   ],
 );
 
-Widget _page(_Phase phase) => Scaffold(
+Widget _page(_Phase phase, {double fraction = 0.5, bool preparing = false}) => Scaffold(
   body: VideoView(
     camera: const ColoredBox(color: AppColors.slate),
     ring: 0,
@@ -37,7 +42,7 @@ Widget _page(_Phase phase) => Scaffold(
       _Phase.guide || _Phase.ready => const VideoActionsStart(enabled: true),
       _Phase.countdown || _Phase.recording => const VideoActionsCancel(),
       _Phase.review => const VideoActionsReview(),
-      _Phase.submitting => const VideoActionsProgress(0.5),
+      _Phase.submitting => VideoActionsProgress(fraction, preparing: preparing),
       _Phase.failed => const VideoActionsTryAgain(),
     },
     showBack: phase == _Phase.ready || phase == _Phase.guide || phase == _Phase.review,
@@ -101,8 +106,12 @@ void main() {
           find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoRetake),
         );
         expect(video.width / video.height, closeTo(9 / 16, 0.001));
-        expect(video.left, closeTo(submit.left, 0.1));
-        expect(video.right, closeTo(submit.right, 0.1));
+        expect(submit.left, 24);
+        expect(submit.right, size.width - 24);
+        expect(retake.left, submit.left);
+        expect(retake.right, submit.right);
+        expect(video.center.dx, closeTo(size.width / 2, 0.1));
+        expect(video.width, lessThanOrEqualTo(submit.width));
         expect(submit.top, greaterThan(video.bottom));
         expect(retake.bottom, lessThan(size.height - 34));
         expect(find.byType(ScriptCard), findsNothing);
@@ -134,10 +143,10 @@ void main() {
           l.verifyVideoReviewHint,
           l.verifyPositionCorrect,
           l.verifyPositionIncorrect,
-          l.verifyVideoPromptSending,
         ]) {
           expect(find.text(text), findsNothing);
         }
+        expect(find.text(l.verifyVideoPromptSending), findsNothing);
         expect(tester.takeException(), isNull);
       }
     });
@@ -162,6 +171,7 @@ void main() {
       final frame = tester.getRect(find.byType(VideoCapturePreview));
       if (next == _Phase.review || next == _Phase.submitting || next == _Phase.failed) {
         expect(frame.top, preview.top);
+        expect(find.byType(UploadProgress), findsNothing);
         expect(frame.width / frame.height, closeTo(9 / 16, 0.001));
         expect(find.byType(ScriptCard), findsNothing);
         expect(find.byType(PendingScriptCard), findsNothing);
@@ -174,7 +184,7 @@ void main() {
     }
   });
 
-  testWidgets('review, uploading and retry keep the exact video and primary button bounds', (tester) async {
+  testWidgets('upload fills the existing button without moving the video or retry controls', (tester) async {
     final phase = await _pump(tester, _Phase.review, size: const Size(448, 997));
     final video = tester.getRect(find.byType(VideoCapturePreview));
     final submit = tester.getRect(find.byType(DilkiButton).first);
@@ -182,8 +192,67 @@ void main() {
       await _change(tester, phase, next);
       expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
       expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
-      expect(submit.width, video.width);
+      expect(find.byType(UploadProgress), findsNothing);
+      expect(submit.left, 24);
+      expect(submit.right, 448 - 24);
       expect(tester.takeException(), isNull);
     }
   });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('button fill and label follow the real upload percentage in ${locale.languageCode}', (tester) async {
+      for (final fraction in [0.0, 0.5, 1.0]) {
+        await pumpFrame(tester, _page(_Phase.submitting, fraction: fraction), locale: locale);
+        final action = find.byType(DilkiButton);
+        final button = tester.getRect(action);
+        final portrait = tester.getRect(find.byType(VideoCapturePreview));
+        final label = lookupAppLocalizations(locale).verifyVideoUploading((fraction * 100).round());
+        expect(find.descendant(of: action, matching: find.text(label)), findsNWidgets(2));
+        expect(tester.widget<DilkiButton>(action).onPressed, isNull);
+        expect(button.left, 24);
+        expect(button.right, frameSize.width - 24);
+        expect(button.top, greaterThan(portrait.bottom));
+        expect(find.byType(UploadProgress), findsNothing);
+        expect(tester.takeException(), isNull);
+        if (locale.languageCode == 'en') {
+          final frame = await captureFrame(tester);
+          bool isGray(double x) {
+            final pixel = frame.getPixel((x * frameScale).round(), ((button.top + 42) * frameScale).round());
+            return Color.fromARGB(255, pixel.r.toInt(), pixel.g.toInt(), pixel.b.toInt()) == AppColors.disabledButton;
+          }
+
+          expect(isGray(button.left + 24), fraction == 0);
+          expect(isGray(button.right - 24), fraction != 1);
+          if (Platform.environment['VIDEO_PROGRESS_PREVIEWS'] == '1') {
+            await tester.runAsync(() async {
+              final file = File('build/video-preview/upload-${(fraction * 100).round()}.png');
+              await file.parent.create(recursive: true);
+              await file.writeAsBytes(image.encodePng(frame));
+            });
+          }
+        }
+      }
+      await pumpFrame(tester, _page(_Phase.submitting, preparing: true), locale: locale);
+      final preparing = lookupAppLocalizations(locale).verifyVideoPreparing;
+      final button = find.byType(DilkiButton);
+      expect(find.descendant(of: button, matching: find.text(preparing)), findsOneWidget);
+      expect(find.descendant(of: button, matching: find.byType(DilkiSpinner)), findsOneWidget);
+      expect(tester.widget<DilkiButton>(button).onPressed, isNull);
+      expect(tester.widget<DilkiButton>(button).disabledLoading, isTrue);
+      expect(tester.getRect(button).left, 24);
+      expect(tester.getRect(button).right, frameSize.width - 24);
+      expect(tester.getRect(button).top, greaterThan(tester.getRect(find.byType(VideoCapturePreview)).bottom));
+      expect(find.byType(UploadProgress), findsNothing);
+      expect(find.text('0%'), findsNothing);
+      expect(tester.takeException(), isNull);
+      if (locale.languageCode == 'en' && Platform.environment['VIDEO_PROGRESS_PREVIEWS'] == '1') {
+        final frame = await captureFrame(tester);
+        await tester.runAsync(() async {
+          final file = File('build/video-preview/preparing-button.png');
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(image.encodePng(frame));
+        });
+      }
+    });
+  }
 }

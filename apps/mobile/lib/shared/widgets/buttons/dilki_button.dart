@@ -24,6 +24,8 @@ class DilkiButton extends StatefulWidget {
     required this.onPressed,
     this.kind = DilkiButtonKind.primary,
     this.loading = false,
+    this.disabledLoading = false,
+    this.uploadProgress,
     this.iconRight,
     this.iconLeft,
     this.height = 56,
@@ -33,6 +35,12 @@ class DilkiButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final DilkiButtonKind kind;
   final bool loading;
+
+  /// A gray loading state that keeps its label visible beside the spinner.
+  final bool disabledLoading;
+
+  /// Real upload progress, from 0 to 1, shown as a disabled button filling from the left.
+  final double? uploadProgress;
   final LucideGlyph? iconRight;
   final LucideGlyph? iconLeft;
   final double height;
@@ -44,7 +52,8 @@ class DilkiButton extends StatefulWidget {
 class _DilkiButtonState extends State<DilkiButton> {
   bool _pressed = false;
 
-  bool get _enabled => widget.onPressed != null && !widget.loading;
+  bool get _enabled =>
+      widget.onPressed != null && !widget.loading && !widget.disabledLoading && widget.uploadProgress == null;
 
   void _setPressed(bool v) {
     if (_pressed != v) setState(() => _pressed = v);
@@ -53,30 +62,85 @@ class _DilkiButtonState extends State<DilkiButton> {
   @override
   Widget build(BuildContext context) {
     final kind = widget.kind;
-    final disabled = widget.onPressed == null && !widget.loading;
-    final Color labelColor = switch (kind) {
-      DilkiButtonKind.secondary || DilkiButtonKind.ghost => disabled ? AppColors.disabledText : AppColors.blue,
-      DilkiButtonKind.ghostWhite => disabled ? AppColors.disabledText : AppColors.white,
-      _ => AppColors.white,
-    };
+    final progress = widget.uploadProgress?.clamp(0.0, 1.0).toDouble();
+    final disabled = widget.disabledLoading || (widget.onPressed == null && !widget.loading);
+    final Color labelColor = widget.disabledLoading
+        ? AppColors.slate
+        : switch (kind) {
+            DilkiButtonKind.secondary || DilkiButtonKind.ghost => disabled ? AppColors.disabledText : AppColors.blue,
+            DilkiButtonKind.ghostWhite => disabled ? AppColors.disabledText : AppColors.white,
+            _ => AppColors.white,
+          };
 
-    final Widget surface = switch (kind) {
-      DilkiButtonKind.secondary => Glass(radius: widget.height / 2),
-      DilkiButtonKind.ghost || DilkiButtonKind.ghostWhite => const SizedBox.expand(),
-      _ => CustomPaint(
-        painter: _FilledButtonPainter(
-          kind: kind,
-          state: disabled
-              ? _FillState.disabled
-              : _pressed && kind == DilkiButtonKind.primary
-              ? _FillState.pressed
-              : _FillState.normal,
-        ),
-      ),
-    };
+    final Widget surface = progress != null
+        ? const SizedBox.expand()
+        : switch (kind) {
+            DilkiButtonKind.secondary => Glass(radius: widget.height / 2),
+            DilkiButtonKind.ghost || DilkiButtonKind.ghostWhite => const SizedBox.expand(),
+            _ => CustomPaint(
+              painter: _FilledButtonPainter(
+                kind: kind,
+                state: disabled
+                    ? _FillState.disabled
+                    : _pressed && kind == DilkiButtonKind.primary
+                    ? _FillState.pressed
+                    : _FillState.normal,
+              ),
+            ),
+          };
 
     final Widget content;
-    if (widget.loading) {
+    if (progress != null) {
+      Widget label(Color color) => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FText(widget.label, style: AppText.button, color: color, maxLines: 1),
+        ),
+      );
+      content = TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: progress),
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        builder: (context, fraction, _) => ClipRRect(
+          borderRadius: BorderRadius.circular(widget.height / 2),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: AppColors.disabledButton),
+              label(AppColors.slate),
+              ClipRect(
+                clipper: _ButtonProgressClipper(fraction),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomPaint(
+                      painter: _FilledButtonPainter(kind: kind, state: _FillState.normal),
+                    ),
+                    label(AppColors.white),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (widget.loading && widget.disabledLoading) {
+      content = Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DilkiSpinner(color: labelColor, radius: 7),
+              const SizedBox(width: 8),
+              Flexible(
+                child: FText(widget.label, style: AppText.button, color: labelColor, maxLines: 1),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (widget.loading) {
       content = Center(
         child: DilkiSpinner(
           color: kind == DilkiButtonKind.secondary || kind == DilkiButtonKind.ghost ? labelColor : AppColors.white,
@@ -120,6 +184,7 @@ class _DilkiButtonState extends State<DilkiButton> {
       button: true,
       enabled: _enabled,
       label: widget.label,
+      value: progress == null ? null : '${(progress * 100).round()}%',
       onTap: _enabled ? widget.onPressed : null,
       excludeSemantics: true,
       child: GestureDetector(
@@ -136,6 +201,17 @@ class _DilkiButtonState extends State<DilkiButton> {
       ),
     );
   }
+}
+
+class _ButtonProgressClipper extends CustomClipper<Rect> {
+  const _ButtonProgressClipper(this.fraction);
+  final double fraction;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width * fraction, size.height);
+
+  @override
+  bool shouldReclip(_ButtonProgressClipper old) => old.fraction != fraction;
 }
 
 enum _FillState { normal, pressed, disabled }

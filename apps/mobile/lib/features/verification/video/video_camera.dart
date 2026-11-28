@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
-import 'package:dilki_mobile/features/verification/video/video_preparer.dart';
 import 'package:dilki_mobile/shared/camera/live_camera.dart' show FacePresence;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,9 +29,8 @@ abstract final class VideoMediaType {
 }
 
 class PluginVideoCamera implements VideoCamera {
-  PluginVideoCamera({VerificationVideoPreparer? preparer}) : _preparer = preparer ?? NativeVerificationVideoPreparer();
-  final VerificationVideoPreparer _preparer;
   CameraController? _controller;
+  final _preview = ValueNotifier<CameraController?>(null);
   int _generation = 0;
   int _takeGeneration = 0;
 
@@ -41,6 +39,7 @@ class PluginVideoCamera implements VideoCamera {
     final generation = ++_generation;
     final previous = _controller;
     _controller = null;
+    _preview.value = null;
     await previous?.dispose();
     if (generation != _generation) return;
     final cameras = await availableCameras();
@@ -69,21 +68,27 @@ class PluginVideoCamera implements VideoCamera {
       }
       rethrow;
     }
-    if (generation != _generation) await controller.dispose();
+    if (generation != _generation) {
+      await controller.dispose();
+    } else {
+      _preview.value = controller;
+    }
   }
 
   @override
-  Widget buildPreview() {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) return const SizedBox.shrink();
-    final size = controller.value.previewSize;
-    if (size == null) return const SizedBox.shrink();
-    return FittedBox(
-      fit: BoxFit.cover,
-      clipBehavior: Clip.hardEdge,
-      child: SizedBox(width: size.height, height: size.width, child: CameraPreview(controller)),
-    );
-  }
+  Widget buildPreview() => ValueListenableBuilder(
+    valueListenable: _preview,
+    builder: (context, controller, _) {
+      if (controller == null || !controller.value.isInitialized) return const SizedBox.shrink();
+      final size = controller.value.previewSize;
+      if (size == null) return const SizedBox.shrink();
+      return FittedBox(
+        fit: BoxFit.cover,
+        clipBehavior: Clip.hardEdge,
+        child: SizedBox(width: size.height, height: size.width, child: CameraPreview(controller)),
+      );
+    },
+  );
 
   CameraController _open() => _controller ?? (throw CameraException('NotOpen', 'The camera is not open.'));
 
@@ -101,11 +106,13 @@ class PluginVideoCamera implements VideoCamera {
     try {
       if (generation != _takeGeneration) throw const CancelledFailure();
       // Release the camera's encoder, preview texture and GL context before
-      // starting a second media pipeline for preparation.
+      // starting a second media pipeline for local playback or preparation.
+      _preview.value = null;
       if (identical(_controller, controller)) _controller = null;
       await controller.dispose();
       if (generation != _takeGeneration) throw const CancelledFailure();
-      return await _preparer.prepare(file.path);
+      // Review uses the original recording; compression runs only after Submit.
+      return await File(file.path).readAsBytes();
     } finally {
       final source = File(file.path);
       if (await source.exists()) await source.delete();
@@ -115,7 +122,6 @@ class PluginVideoCamera implements VideoCamera {
   @override
   Future<void> discardRecording() async {
     ++_takeGeneration;
-    await _preparer.cancel();
     final controller = _controller;
     if (controller != null && controller.value.isRecordingVideo) {
       final file = await controller.stopVideoRecording();
@@ -131,7 +137,8 @@ class PluginVideoCamera implements VideoCamera {
     ++_takeGeneration;
     final controller = _controller;
     _controller = null;
-    await Future.wait([_preparer.cancel(), if (controller != null) controller.dispose()]);
+    _preview.value = null;
+    await controller?.dispose();
   }
 
   @override
