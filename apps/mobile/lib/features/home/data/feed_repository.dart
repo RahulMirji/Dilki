@@ -47,6 +47,7 @@ class FeedHost {
     this.followers,
     required this.voiceRate,
     required this.videoRate,
+    this.chatEnabled = false,
   });
 
   factory FeedHost.fromJson(Json j) {
@@ -55,12 +56,12 @@ class FeedHost {
       throw const ContractFailure('"voice_rate" and "video_rate" are required (null when the mode is off)');
     }
     final ratingRaw = j.raw['rating'];
-    final rating = ratingRaw is num ? ratingRaw.toDouble() : null;
+    if (ratingRaw != null && ratingRaw is! num) throw const ContractFailure('"rating" must be a number or null');
+    final rating = (ratingRaw as num?)?.toDouble();
     final voice = j.raw['voice_rate'] == null ? null : j.integer('voice_rate');
     final video = j.raw['video_rate'] == null ? null : j.integer('video_rate');
-    if (voice == null && video == null) throw const ContractFailure('a host needs at least one call mode');
-    final age = j.raw['age'] is num ? (j.raw['age'] as num).toInt() : null;
-    final followerCount = j.raw['follower_count'] is num ? (j.raw['follower_count'] as num).toInt() : null;
+    final age = j.raw['age'] == null ? null : j.integer('age');
+    final followerCount = j.raw['follower_count'] == null ? null : j.integer('follower_count');
     final followersRaw = j.strOrNull('followers');
     final followers =
         followersRaw ??
@@ -81,6 +82,7 @@ class FeedHost {
       followers: followers,
       voiceRate: voice,
       videoRate: video,
+      chatEnabled: j.raw.containsKey('chat_enabled') ? j.boolean('chat_enabled') : false,
     );
   }
 
@@ -99,6 +101,7 @@ class FeedHost {
   final String? followers;
   final int? voiceRate;
   final int? videoRate;
+  final bool chatEnabled;
 
   FeedHost withPresence(HostPresence p) => FeedHost(
     id: id,
@@ -114,6 +117,7 @@ class FeedHost {
     followers: followers,
     voiceRate: voiceRate,
     videoRate: videoRate,
+    chatEnabled: chatEnabled,
   );
 }
 

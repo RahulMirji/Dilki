@@ -86,6 +86,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 const messages: Record<string, [string, string]> = {
+  HOST_LANGUAGES_INVALID: ['Choose languages from the list.', 'सूची में से भाषाएँ चुनें।'],
+  HOST_CURSOR_INVALID: ['Refresh the host list and try again.', 'होस्ट की सूची रीफ़्रेश करके फिर कोशिश करें।'],
+  HOST_NOT_FOUND: ['This host is not available.', 'यह होस्ट उपलब्ध नहीं है।'],
   PROFILE_NICKNAME_INVALID: [
     'Use up to 20 letters, numbers, spaces or underscores.',
     '20 अक्षरों तक का नाम लिखें; अंक, स्पेस और अंडरस्कोर मान्य हैं।',

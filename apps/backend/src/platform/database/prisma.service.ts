@@ -5,7 +5,7 @@ import { Environment } from '../config/environment.js';
 
 /** Transaction-local identity prevents pooled connections from leaking media access. */
 export async function bindMediaOwner(tx: Prisma.TransactionClient, userId: string) {
-  await tx.$queryRaw`SELECT set_config('dilki.media_owner', ${userId}, true), set_config('dilki.media_worker', 'off', true)`;
+  await tx.$queryRaw`SELECT set_config('dilki.media_owner', ${userId}, true), set_config('dilki.media_worker', 'off', true), set_config('dilki.media_viewer', '', true)`;
 }
 
 @Injectable()
@@ -27,10 +27,21 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     });
   }
 
-  /** Trusted server workers may scan all owners; never exposed through request input. */
-  mediaWorker<T>(work: (tx: Prisma.TransactionClient) => Promise<T>, options?: { timeout: number }): Promise<T> {
+  /** Shared host avatars are readable only under the actual authenticated viewer. */
+  mediaViewer<T>(userId: string, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     return this.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT set_config('dilki.media_owner', '', true), set_config('dilki.media_worker', 'on', true)`;
+      await tx.$queryRaw`SELECT set_config('dilki.media_owner', '', true), set_config('dilki.media_worker', 'off', true), set_config('dilki.media_viewer', ${userId}, true)`;
+      return work(tx);
+    });
+  }
+
+  /** Trusted server workers may scan all owners; never exposed through request input. */
+  mediaWorker<T>(
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+    options?: { timeout: number },
+  ): Promise<T> {
+    return this.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('dilki.media_owner', '', true), set_config('dilki.media_worker', 'on', true), set_config('dilki.media_viewer', '', true)`;
       return work(tx);
     }, options);
   }
@@ -54,6 +65,7 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT id FROM media_assets LIMIT 0`;
     await this.$queryRaw`SELECT purged_at FROM media_assets LIMIT 0`;
     await this.$queryRaw`SELECT id FROM host_verifications LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM discovery_hosts LIMIT 0`;
     const [review] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
       has_column_privilege(current_user,'host_verifications','status','UPDATE') OR
       has_table_privilege(current_user,'host_verifications','DELETE,TRUNCATE') OR
@@ -66,8 +78,7 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
       FROM pg_class c, pg_roles r
       WHERE c.oid='media_assets'::regclass AND r.rolname=current_user`;
     if (!media?.enabled) throw new Error('Media row-level security migration is required');
-    if (media.bypassed)
-      throw new Error('Runtime database role bypasses media row-level security');
+    if (media.bypassed) throw new Error('Runtime database role bypasses media row-level security');
   }
   async onModuleDestroy() {
     await this.$disconnect();

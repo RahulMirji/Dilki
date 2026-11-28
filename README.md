@@ -2,7 +2,7 @@
 
 A marketplace for one-to-one live voice and video calls with verified hosts, built for India first. Users buy diamonds and pay per minute of a call. Hosts earn diamonds and withdraw them as money.
 
-**Status: before launch.** Flutter connects to real APIs for authentication, legal consent, normal-user onboarding and female-host onboarding through dashboard readiness. Other product slices are still being integrated. The product is called Dilki. This repository and the design repository that `design/` points to still carry the former product name in their addresses until their owners rename them ([ADR-0002](docs/adr/0002-product-name-and-currency.md)).
+**Status: before launch.** Flutter connects to real APIs for authentication, legal consent, normal-user onboarding, female-host onboarding through dashboard readiness, and host discovery with shared profile photos. Other product slices are still being integrated. The product is called Dilki. This repository and the design repository that `design/` points to still carry the former product name in their addresses until their owners rename them ([ADR-0002](docs/adr/0002-product-name-and-currency.md)).
 
 ## What is here
 

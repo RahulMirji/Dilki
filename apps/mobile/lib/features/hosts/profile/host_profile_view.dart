@@ -14,6 +14,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
+import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
@@ -104,7 +105,9 @@ class HostProfileView extends StatelessWidget {
           Positioned(
             left: 12,
             top: 51,
-            child: _MediaButton(glyph: LucideGlyph.arrowLeft, label: l.hostsBack, onTap: onBack),
+            child: PageBackControl(
+              child: _MediaButton(glyph: LucideGlyph.arrowLeft, label: l.hostsBack, onTap: onBack),
+            ),
           ),
           Positioned(
             right: 390 - 282 - 48,
@@ -113,7 +116,7 @@ class HostProfileView extends StatelessWidget {
               glyph: LucideGlyph.heart,
               label: l.hostsFavorite,
               selected: profile?.favorite ?? false,
-              onTap: profile == null ? null : onFavorite,
+              onTap: profile?.favoriteEnabled == true ? onFavorite : null,
             ),
           ),
           Positioned(
@@ -379,10 +382,11 @@ class _Content extends StatelessWidget {
                   children: [
                     const SizedBox(height: 16),
                     _facts(l),
-                    const SizedBox(height: 16),
-                    _stats(l),
-                    const SizedBox(height: 24),
-                    _Bio(text: p.bio, expanded: bioExpanded, readMore: l.hostsReadMore, onReadMore: onReadMore),
+                    if (p.followers != null || p.talkHours != null) ...[const SizedBox(height: 16), _stats(l)],
+                    if (p.bio.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      _Bio(text: p.bio, expanded: bioExpanded, readMore: l.hostsReadMore, onReadMore: onReadMore),
+                    ],
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [for (final lang in p.languages) _ReadonlyChip(lang)]),
                     const SizedBox(height: 24),
@@ -447,9 +451,11 @@ class _Content extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const LucideIcon(LucideGlyph.user, size: 18, color: AppColors.slate),
-          const SizedBox(width: 6),
-          slot(32, caption('${profile.age}')),
+          if (profile.age != null) ...[
+            const LucideIcon(LucideGlyph.user, size: 18, color: AppColors.slate),
+            const SizedBox(width: 6),
+            slot(32, caption('${profile.age}')),
+          ],
           Padding(
             padding: const EdgeInsets.only(top: 1),
             child: profile.state != null
@@ -457,7 +463,8 @@ class _Content extends StatelessWidget {
                 : CountryFlagBox(isoCode: profile.countryCode),
           ),
           const SizedBox(width: 6),
-          slot(68, caption(location)),
+          Expanded(child: caption(location)),
+          const SizedBox(width: 8),
           const LucideIcon(LucideGlyph.languages, size: 18, color: AppColors.slate),
           const SizedBox(width: 6),
           Flexible(child: caption(l.hostsLanguagesCount(profile.languages.length))),
@@ -496,17 +503,20 @@ class _Content extends StatelessWidget {
         radius: 20,
         child: Row(
           children: [
-            column(
-              const LucideIcon(LucideGlyph.users, size: 18, color: AppColors.blue),
-              profile.followers,
-              l.hostsFollowersLabel,
-            ),
-            Container(width: 1, height: 40, color: AppColors.border),
-            column(
-              const LucideIcon(LucideGlyph.clock, size: 18, color: AppColors.slate),
-              l.hostsTalkHours(profile.talkHours),
-              l.hostsTalkTime,
-            ),
+            if (profile.followers != null)
+              column(
+                const LucideIcon(LucideGlyph.users, size: 18, color: AppColors.blue),
+                profile.followers!,
+                l.hostsFollowersLabel,
+              ),
+            if (profile.followers != null && profile.talkHours != null)
+              Container(width: 1, height: 40, color: AppColors.border),
+            if (profile.talkHours != null)
+              column(
+                const LucideIcon(LucideGlyph.clock, size: 18, color: AppColors.slate),
+                l.hostsTalkHours(profile.talkHours!),
+                l.hostsTalkTime,
+              ),
           ],
         ),
       ),

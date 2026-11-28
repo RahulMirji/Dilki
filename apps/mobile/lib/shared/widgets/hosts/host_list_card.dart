@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
@@ -9,12 +12,8 @@ import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
-/// Full-width host card of 13 (`host_list_card()` of the design generator), top to bottom in
-/// one frosted card: the photo across the card (inset 8, radius 20, 326 x 180 at 342 wide,
-/// the height follows the width) with the [StatusBadge] top left and the rating pill top
-/// right; the name; outlined chips for the Indian [state] and each language (they scroll
-/// sideways when they overflow); then one row of two equal Blue call buttons, voice and video,
-/// each with its rate, and a square message button on the right.
+/// Full-width discovery portrait with a fading navy scrim, overlaid host details,
+/// language chips and call controls. The inset frame follows the approved feed mockup.
 ///
 /// A call button is dimmed and does nothing when [onVoice] / [onVideo] is null (the mode is
 /// off or the host cannot take a call now). Every value comes from the API; [photo] null draws
@@ -36,6 +35,7 @@ class HostListCard extends StatelessWidget {
     required this.onVoice,
     required this.onVideo,
     required this.onMessage,
+    this.height,
   });
 
   final String name;
@@ -55,23 +55,21 @@ class HostListCard extends StatelessWidget {
   final VoidCallback? onVideo;
   final VoidCallback? onMessage;
 
+  /// The feed may shorten the card to keep two portraits above the floating controls.
+  final double? height;
+
   static const designWidth = 342.0;
   static const _inset = 8.0;
 
-  /// Photo height over its width (180 / 326 at the design width).
-  static const _photoAspect = 180 / 326;
+  /// The approved portrait container is approximately 81% as tall as its width.
+  static double photoHeight(double width) => (width - 2 * _inset) * 0.81;
 
-  /// Everything under the photo: name row, chips, call buttons and the bottom inset.
-  static const _below = 172.0;
+  /// The photograph contains all details, with only the narrow frame outside it.
+  static double heightFor(double width) => 2 * _inset + photoHeight(width);
 
-  static double photoHeight(double width) => (width - 2 * _inset) * _photoAspect;
-
-  /// The card's height at [width] (360 at the design width).
-  static double heightFor(double width) => _inset + photoHeight(width) + _below;
-
-  static const _name = FStyle(size: 20, weight: FontWeight.w700, lineHeight: 28);
+  static const _name = FStyle(size: 23, weight: FontWeight.w700, lineHeight: 30);
   static const _chip = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 18);
-  static const _button = FStyle(size: 14, weight: FontWeight.w600, lineHeight: 20);
+  static const _button = FStyle(size: 14, weight: FontWeight.w500, lineHeight: 20);
   static const _rating = FStyle(size: 12, weight: FontWeight.w600, lineHeight: 18);
 
   @override
@@ -85,14 +83,9 @@ class HostListCard extends StatelessWidget {
         ? l.homeCardSemantics(name, status, langs, score ?? status)
         : l.homeCardSemanticsWithState(name, status, state, langs, score ?? status);
     return LayoutBuilder(
-      builder: (context, c) {
-        final w = c.maxWidth;
-        final photoH = photoHeight(w);
-        final nameTop = _inset + photoH + 8; // the 48 px name row
-        final chipsTop = nameTop + 56;
-        final buttonsTop = chipsTop + 32 + 12;
-        return SizedBox(
-          height: heightFor(w),
+      builder: (context, constraints) => RepaintBoundary(
+        child: SizedBox(
+          height: height ?? heightFor(constraints.maxWidth),
           child: Stack(
             children: [
               Positioned.fill(
@@ -106,98 +99,93 @@ class HostListCard extends StatelessWidget {
                     onTap: onTap,
                     child: CustomPaint(
                       painter: const GlassPainter(radius: 24),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned(
-                            left: _inset,
-                            right: _inset,
-                            top: _inset,
-                            height: photoH,
-                            child: _Photo(photo: photo),
-                          ),
-                          Positioned(left: 16, top: 16, child: StatusBadge(presence: presence)),
-                          Positioned(
-                            right: 16,
-                            top: 16,
-                            child: followers != null
-                                ? _FollowersPill(followers: followers!)
-                                : rating != null
-                                ? _RatingPill(rating: rating!)
-                                : const SizedBox.shrink(),
-                          ),
-                          Positioned(
-                            left: 16,
-                            right: 16,
-                            top: nameTop,
-                            child: BaselineBox(
-                              baseline: 31,
-                              style: _name,
-                              child: FText(
-                                age != null ? '$name, $age' : name,
-                                style: _name,
-                                color: AppColors.navy,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: chipsTop,
-                            height: 32,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              children: [
-                                if (state != null) _Chip(text: state, glyph: LucideGlyph.mapPin),
-                                for (final lang in languages) _Chip(text: lang),
-                              ],
-                            ),
-                          ),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsets.all(_inset),
+                        child: _Photo(photo: photo),
                       ),
                     ),
                   ),
                 ),
               ),
+              Positioned(left: 16, top: 16, child: StatusBadge(presence: presence)),
               Positioned(
-                left: 16,
                 right: 16,
-                top: buttonsTop,
-                height: 48,
-                child: Row(
+                top: 16,
+                child: followers != null
+                    ? _FollowersPill(followers: followers!)
+                    : rating != null
+                    ? _RatingPill(rating: rating!)
+                    : const SizedBox.shrink(),
+              ),
+              Positioned(
+                left: 22,
+                right: 22,
+                bottom: 14,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: _CallButton(
-                        glyph: LucideGlyph.phone,
-                        text: voiceRate == null ? l.homeCardVoice : l.homeCardRate(voiceRate!),
-                        gem: voiceRate != null,
-                        label: l.homeCardVoiceCall(name),
-                        onTap: onVoice,
+                    ExcludeSemantics(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onTap,
+                        child: FText(
+                          age != null ? '$name, $age' : name,
+                          style: _name,
+                          color: AppColors.white,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _CallButton(
-                        glyph: LucideGlyph.video,
-                        text: videoRate == null ? l.homeCardVideo : l.homeCardRate(videoRate!),
-                        gem: videoRate != null,
-                        label: l.homeCardVideoCall(name),
-                        onTap: onVideo,
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: 26,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          if (state != null) _Chip(text: state, glyph: LucideGlyph.mapPin),
+                          for (final lang in languages) _Chip(text: lang),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    _MessageButton(label: l.homeCardMessage(name), onTap: onMessage),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 44,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _CallButton(
+                              glyph: LucideGlyph.phone,
+                              text: voiceRate == null ? l.homeCardVoice : l.homeCardRate(voiceRate!),
+                              gem: voiceRate != null,
+                              label: l.homeCardVoiceCall(name),
+                              onTap: onVoice,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _CallButton(
+                              glyph: LucideGlyph.video,
+                              text: videoRate == null ? l.homeCardVideo : l.homeCardRate(videoRate!),
+                              gem: videoRate != null,
+                              label: l.homeCardVideoCall(name),
+                              onTap: onVideo,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          _MessageButton(label: l.homeCardMessage(name), onTap: onMessage),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -211,18 +199,110 @@ class _Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
+    key: const ValueKey('host-card-photo'),
     borderRadius: BorderRadius.circular(20),
     child: ColoredBox(
       color: AppColors.blueTint,
-      child: photo == null
-          ? _missing
-          : Image(
-              image: photo!,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => _missing,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (photo == null)
+            _missing
+          else ...[
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16, tileMode: ui.TileMode.clamp),
+              child: Image(
+                image: photo!,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => _missing,
+              ),
             ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // The uploaded avatar is square. Its edges blend into a matching backdrop,
+                // keeping the full head clear rather than enlarging it into a landscape crop.
+                final compactScale = math.min(1.0, constraints.maxHeight / 280);
+                final side = math.min(constraints.maxWidth, constraints.maxHeight) * compactScale;
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox.square(
+                    dimension: side,
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => LinearGradient(
+                        colors: [
+                          AppColors.white.withValues(alpha: 0),
+                          AppColors.white,
+                          AppColors.white,
+                          AppColors.white.withValues(alpha: 0),
+                        ],
+                        stops: const [0, 0.12, 0.88, 1],
+                      ).createShader(bounds),
+                      child: Image(
+                        image: photo!,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => _missing,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            IgnorePointer(
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) => LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppColors.white.withValues(alpha: 0), AppColors.white.withValues(alpha: 0), AppColors.white],
+                  stops: const [0, 0.48, 1],
+                ).createShader(bounds),
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7, tileMode: ui.TileMode.clamp),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compactScale = math.min(1.0, constraints.maxHeight / 280);
+                      final side = math.min(constraints.maxWidth, constraints.maxHeight) * compactScale;
+                      return Align(
+                        alignment: Alignment.topCenter,
+                        child: SizedBox.square(
+                          dimension: side,
+                          child: Image(
+                            image: photo!,
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, _, _) => _missing,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.navy.withValues(alpha: 0),
+                    AppColors.navy.withValues(alpha: 0),
+                    AppColors.navy.withValues(alpha: 0.45),
+                    AppColors.navy.withValues(alpha: 0.96),
+                    AppColors.navy,
+                  ],
+                  stops: const [0, 0.42, 0.66, 0.92, 1],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -306,7 +386,7 @@ class _PillPainter extends CustomPainter {
   bool shouldRepaint(_PillPainter old) => false;
 }
 
-/// Outlined pill, 32 px: 1 px Border outline, Navy 13/500, an optional Blue glyph first.
+/// Translucent outlined pill over the portrait, with a white optional location glyph.
 class _Chip extends StatelessWidget {
   const _Chip({required this.text, this.glyph});
 
@@ -318,26 +398,27 @@ class _Chip extends StatelessWidget {
     padding: const EdgeInsets.only(right: 8),
     child: DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(14),
+        color: AppColors.white.withValues(alpha: 0.04),
+        border: Border.all(color: AppColors.white.withValues(alpha: 0.38)),
       ),
       child: SizedBox(
-        height: 32,
+        height: 26,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (glyph != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 9, 4, 0),
-                child: LucideIcon(glyph!, size: 14, color: AppColors.blue),
+                padding: const EdgeInsets.fromLTRB(10, 6, 4, 0),
+                child: LucideIcon(glyph!, size: 14, color: AppColors.white),
               )
             else
               const SizedBox(width: 12),
             BaselineBox(
-              baseline: 21,
+              baseline: 18,
               style: HostListCard._chip,
-              child: FText(text, style: HostListCard._chip, color: AppColors.navy, maxLines: 1),
+              child: FText(text, style: HostListCard._chip, color: AppColors.white, maxLines: 1),
             ),
             const SizedBox(width: 12),
           ],
@@ -347,7 +428,7 @@ class _Chip extends StatelessWidget {
   );
 }
 
-/// 48 px square (radius 16) Navy button with the White message glyph, at the end of the call row.
+/// A compact blue message button with its own tap target at the end of the call row.
 class _MessageButton extends StatelessWidget {
   const _MessageButton({required this.label, required this.onTap});
 
@@ -361,12 +442,13 @@ class _MessageButton extends StatelessWidget {
       button: true,
       label: label,
       onTap: onTap,
+      enabled: on,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox.square(
-          dimension: 48,
+          dimension: 44,
           child: CustomPaint(
             painter: _CallFill(on: on),
             child: Center(
@@ -383,8 +465,8 @@ class _MessageButton extends StatelessWidget {
   }
 }
 
-/// A call button, 48 px, radius 16: the `g-blue` gradient with the gem + rate on the left and the
-/// mode glyph on the right, all White; Card Border with Disabled Text when [onTap] is null.
+/// A call button over the portrait: blue when available, frosted navy when disabled.
+/// The gem + rate stays on the left and the mode glyph on the right.
 class _CallButton extends StatelessWidget {
   const _CallButton({
     required this.glyph,
@@ -405,7 +487,7 @@ class _CallButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = onTap != null;
-    final accent = on ? AppColors.white : AppColors.disabledText;
+    final accent = AppColors.white.withValues(alpha: on ? 1 : 0.60);
     return Semantics(
       button: true,
       enabled: on,
@@ -423,12 +505,12 @@ class _CallButton extends StatelessWidget {
               const SizedBox(width: 14),
               if (gem)
                 Padding(
-                  padding: const EdgeInsets.only(top: 16, right: 6),
+                  padding: const EdgeInsets.only(top: 14, right: 6),
                   child: LucideIcon(LucideGlyph.gem, size: 16, color: accent),
                 ),
               Expanded(
                 child: BaselineBox(
-                  baseline: 29,
+                  baseline: 27,
                   style: HostListCard._button,
                   child: FText(
                     text,
@@ -440,7 +522,7 @@ class _CallButton extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 15, left: 6, right: 14),
+                padding: const EdgeInsets.only(top: 13, left: 6, right: 14),
                 child: LucideIcon(glyph, size: 18, color: accent),
               ),
             ],
@@ -459,9 +541,9 @@ class _CallFill extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rr = svgRRect(rect, 16);
+    final rr = svgRRect(rect, 14);
     if (!on) {
-      canvas.drawRRect(rr, Paint()..color = AppColors.cardBorder);
+      canvas.drawRRect(rr, Paint()..color = AppColors.white.withValues(alpha: 0.17));
       return;
     }
     canvas.drawRRect(rr, Paint()..shader = AppGradients.blue.shader(rect));

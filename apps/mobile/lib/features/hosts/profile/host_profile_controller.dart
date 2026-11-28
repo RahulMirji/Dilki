@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
+import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 sealed class ProfileLoad {
@@ -51,6 +53,8 @@ class HostProfileController extends Notifier<HostProfileState> {
   static const toastDuration = Duration(seconds: 3);
 
   Timer? _toastTimer;
+  bool _polling = false;
+  Future<void>? _loading;
 
   @override
   HostProfileState build() {
@@ -61,13 +65,23 @@ class HostProfileController extends Notifier<HostProfileState> {
 
   HostsRepository get _repo => ref.read(hostsRepositoryProvider);
 
-  Future<void> load() async {
-    state = state.copyWith(load: const ProfileLoading());
+  Future<void> load() => _loading ??= _load().whenComplete(() => _loading = null);
+
+  /// Foreground refresh keeps the profile visible through transient network failures.
+  Future<void> refresh() => load();
+
+  Future<void> _load() async {
+    final previous = state.load;
+    if (previous is! ProfileReady) state = state.copyWith(load: const ProfileLoading());
     try {
       final p = await _repo.profile(hostId);
       if (ref.mounted) state = state.copyWith(load: ProfileReady(p));
-    } on AppFailure {
-      if (ref.mounted) state = state.copyWith(load: const ProfileFailed());
+    } on AppFailure catch (error) {
+      final transient =
+          error is NetworkFailure || (error is ApiFailure && (error.status == 429 || (error.status ?? 0) >= 500));
+      if (ref.mounted && (previous is! ProfileReady || !transient)) {
+        state = state.copyWith(load: const ProfileFailed());
+      }
     }
   }
 
@@ -76,7 +90,7 @@ class HostProfileController extends Notifier<HostProfileState> {
   /// Optimistic toggle; reverted when the request fails.
   Future<void> toggleFavorite() async {
     final load = state.load;
-    if (load is! ProfileReady) return;
+    if (load is! ProfileReady || !load.profile.favoriteEnabled) return;
     final next = !load.profile.favorite;
     state = state.copyWith(load: ProfileReady(load.profile.withFavorite(next)));
     try {
@@ -86,6 +100,29 @@ class HostProfileController extends Notifier<HostProfileState> {
       if (ref.mounted && now is ProfileReady) {
         state = state.copyWith(load: ProfileReady(now.profile.withFavorite(!next)));
       }
+    }
+  }
+
+  Future<void> pollPresence() async {
+    if (_polling || state.load is! ProfileReady) return;
+    _polling = true;
+    try {
+      final changes = await ref.read(feedRepositoryProvider).presence([hostId]);
+      if (!ref.mounted) return;
+      final load = state.load;
+      final presence = changes[hostId];
+      if (load is ProfileReady && presence != null) {
+        final status = switch (presence) {
+          HostPresence.online => HostStatus.online,
+          HostPresence.busy => HostStatus.busy,
+          HostPresence.offline => HostStatus.offline,
+        };
+        state = state.copyWith(load: ProfileReady(load.profile.withStatus(status)));
+      }
+    } on AppFailure {
+      // Preserve the last response and retry at the next foreground poll.
+    } finally {
+      _polling = false;
     }
   }
 

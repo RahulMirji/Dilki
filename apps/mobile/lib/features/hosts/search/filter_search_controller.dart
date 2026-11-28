@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,7 +100,12 @@ class FilterSearchController extends Notifier<FilterSearchState> {
   FilterSearchState build() {
     ref.onDispose(() => _debounce?.cancel());
     unawaited(Future.microtask(load));
-    return const FilterSearchState(load: FiltersLoading());
+    final filters = ref.read(feedFiltersProvider);
+    return FilterSearchState(
+      load: const FiltersLoading(),
+      mode: CallModeFilter.values.firstWhere((mode) => mode.wire == filters.mode, orElse: () => CallModeFilter.all),
+      languages: filters.languages.toSet(),
+    );
   }
 
   HostsRepository get _repo => ref.read(hostsRepositoryProvider);
@@ -169,13 +175,6 @@ class FilterSearchController extends Notifier<FilterSearchState> {
       if (ref.mounted && request == _request) state = state.copyWith(search: const SearchFailed());
     }
   }
-
-  /// The query parameters of the filtered feed (13).
-  Map<String, String> applyParams() => {
-    'mode': state.mode.wire,
-    if (state.languages.isNotEmpty) 'languages': (state.languages.toList()..sort()).join(','),
-    if (state.ageGroups.isNotEmpty) 'ages': (state.ageGroups.toList()..sort()).join(','),
-  };
 }
 
 final filterSearchControllerProvider = NotifierProvider.autoDispose<FilterSearchController, FilterSearchState>(

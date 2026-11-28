@@ -90,6 +90,9 @@ class HomeLoaded extends HomeState {
 class HomeController extends Notifier<HomeState> {
   Timer? _presenceTimer;
   int _generation = 0;
+  bool _polling = false;
+  Future<void>? _loading;
+  String? _loadKey;
 
   static const presenceInterval = Duration(seconds: 15);
 
@@ -100,7 +103,7 @@ class HomeController extends Notifier<HomeState> {
     ref.listen(localeControllerProvider, (_, _) => unawaited(refresh()));
     ref.onDispose(() => _presenceTimer?.cancel());
     // After build: the load sets the state.
-    unawaited(Future.microtask(() => _load(FeedCategory.popular)));
+    unawaited(Future.microtask(refresh));
     return const HomeLoading();
   }
 
@@ -135,8 +138,8 @@ class HomeController extends Notifier<HomeState> {
         if (saved != null) {
           state = HomeLoaded(
             summary: saved.summary,
-            featured: saved.page.featured,
-            hosts: saved.page.items,
+            featured: [for (final host in saved.page.featured) host.withPresence(HostPresence.offline)],
+            hosts: [for (final host in saved.page.items) host.withPresence(HostPresence.offline)],
             nextCursor: null,
             category: FeedCategory.popular,
             offline: true,
@@ -150,15 +153,26 @@ class HomeController extends Notifier<HomeState> {
   }
 
   /// Pull to refresh (and after the filters changed).
-  Future<void> refresh() async {
+  Future<void> refresh() {
+    final filters = ref.read(feedFiltersProvider);
+    final languages = filters.languages.toList()..sort();
+    final key = '${_category.wire}|${filters.mode}|${languages.join(',')}|${ref.read(localeControllerProvider)}';
+    if (_loading != null && key == _loadKey) return _loading!;
+    _loadKey = key;
     final s = state;
     if (s is HomeLoaded) {
-      if (s.refreshing) return;
       state = s.copyWith(refreshing: true);
     } else if (s is HomeFailed) {
       state = const HomeFailed(refreshing: true);
     }
-    await _load(_category);
+    final pending = _load(_category);
+    _loading = pending;
+    return pending.whenComplete(() {
+      if (identical(_loading, pending)) {
+        _loading = null;
+        _loadKey = null;
+      }
+    });
   }
 
   /// Next page, when the list nears its end.
@@ -178,7 +192,7 @@ class HomeController extends Notifier<HomeState> {
       state = now.copyWith(hosts: [...now.hosts, ...page.items], nextCursor: () => page.nextCursor, loadingMore: false);
     } on AppFailure {
       final now = state;
-      if (ref.mounted && now is HomeLoaded) state = now.copyWith(loadingMore: false);
+      if (ref.mounted && gen == _generation && now is HomeLoaded) state = now.copyWith(loadingMore: false);
     }
   }
 
@@ -194,9 +208,11 @@ class HomeController extends Notifier<HomeState> {
   }
 
   /// Polls `GET /hosts/presence` while 13 is open ([stopPresenceUpdates] when it closes).
-  void startPresenceUpdates() {
+  void startPresenceUpdates({bool Function()? isVisible}) {
     _presenceTimer?.cancel();
-    _presenceTimer = Timer.periodic(presenceInterval, (_) => unawaited(pollPresence()));
+    _presenceTimer = Timer.periodic(presenceInterval, (_) {
+      if (isVisible?.call() ?? true) unawaited(pollPresence());
+    });
   }
 
   void stopPresenceUpdates() {
@@ -206,16 +222,23 @@ class HomeController extends Notifier<HomeState> {
 
   Future<void> pollPresence() async {
     final s = state;
-    if (s is! HomeLoaded || s.offline) return;
+    if (s is! HomeLoaded || s.offline || _polling) return;
+    final generation = _generation;
     final ids = {
       for (final h in [...s.featured, ...s.hosts]) h.id,
     }.toList();
     if (ids.isEmpty) return;
+    _polling = true;
     try {
-      final changes = await _repo.presence(ids);
-      if (ref.mounted) applyPresence(changes);
+      for (var offset = 0; offset < ids.length; offset += 50) {
+        final changes = await _repo.presence(ids.sublist(offset, (offset + 50).clamp(0, ids.length)));
+        if (!ref.mounted || generation != _generation) return;
+        applyPresence(changes);
+      }
     } on AppFailure {
       // The next poll tries again.
+    } finally {
+      _polling = false;
     }
   }
 }

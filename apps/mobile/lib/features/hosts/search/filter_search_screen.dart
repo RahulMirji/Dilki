@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/features/home/home_controller.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/search/filter_search_controller.dart';
 import 'package:dilki_mobile/features/hosts/search/filter_search_view.dart';
+import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,7 +54,7 @@ class _FilterSearchScreenState extends ConsumerState<FilterSearchScreen> {
           online: isOnline(ref),
           queryController: _query,
           queryFocus: _focus,
-          photoOf: (url) => url == null ? null : NetworkImage(url),
+          photoOf: (url) => hostPhotoImage(ref, url),
           onClose: _close,
           onQuery: ctrl.setQuery,
           onRecent: (q) {
@@ -63,7 +67,17 @@ class _FilterSearchScreenState extends ConsumerState<FilterSearchScreen> {
           // The full list is the same API list; the sheet already shows every language.
           onShowAllLanguages: () {},
           onAgeGroup: ctrl.toggleAgeGroup,
-          onApply: () => context.goScreen('13', params: ctrl.applyParams()),
+          onApply: () {
+            ref
+                .read(feedFiltersProvider.notifier)
+                .apply(
+                  FeedFilters(
+                    mode: s.mode == CallModeFilter.all ? null : s.mode.wire,
+                    languages: s.languages.toList()..sort(),
+                  ),
+                );
+            _close();
+          },
           onReset: ctrl.reset,
           onRetry: ctrl.load,
           onHost: (h) => context.pushScreen<void>('16', params: {'id': h.id}),
