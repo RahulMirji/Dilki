@@ -11,6 +11,7 @@ on:
       - 'apps/mobile/**'
       - 'packages/contracts/clients/dart/**'
       - 'tools/check-mobile.sh'
+      - 'tools/test-check-mobile.sh'
       - 'tools/mobile-test-scope.sh'
       - 'tools/mobile-ci-scope.txt'
       - '.github/workflows/mobile.yml'
@@ -20,6 +21,7 @@ on:
       - 'apps/mobile/**'
       - 'packages/contracts/clients/dart/**'
       - 'tools/check-mobile.sh'
+      - 'tools/test-check-mobile.sh'
       - 'tools/mobile-test-scope.sh'
       - 'tools/mobile-ci-scope.txt'
       - '.github/workflows/mobile.yml'
@@ -33,31 +35,70 @@ permissions:
   contents: read
 
 jobs:
-  mobile:
-    name: mobile
+  checks:
+    name: mobile checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # On a pull request this fetches the merge commit and both parents, so the script can diff against HEAD^1.
           fetch-depth: 2
+      - name: Check the test runner
+        run: tools/test-check-mobile.sh
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           # The one place the Flutter version is written (README: pinned in apps/mobile/.fvmrc).
           flutter-version-file: apps/mobile/.fvmrc
           cache: true
-      - name: Check the app
-        run: make mobile-check
+      - name: Localization, privacy, analysis and content checks
+        run: tools/check-mobile.sh --checks-only
+
+  tests:
+    name: mobile tests (${{ matrix.shard }})
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: apps/mobile/.fvmrc
+          cache: true
+      - name: Test shard
+        run: tools/check-mobile.sh --tests-only
         env:
           # A pull request runs the scoped tests (tools/mobile-test-scope.sh), a push runs the full suite.
           # HEAD^1 is the base branch tip: the first parent of the merge commit a pull request checks out.
           MOBILE_TEST_SCOPE: ${{ github.event_name == 'pull_request' && 'scoped' || 'all' }}
           MOBILE_TEST_BASE: HEAD^1
-          # One test in the app's suite is timing-dependent and fails about 1 run in 10 (see tools/check-mobile.sh).
-          # A rerun is announced as a warning on the run. One rerun at most: the suite takes about 10 minutes, so
-          # two reruns could pass the 30 minute job limit and hide a real failure behind a timeout.
-          # Remove this once that test is fixed.
-          MOBILE_TEST_RETRIES: "1"
+          MOBILE_TEST_SHARDS: "4"
+          MOBILE_TEST_SHARD_INDEX: ${{ matrix.shard }}
+
+  # Keep the existing required check name. A skipped or cancelled shard never counts as a pass.
+  mobile:
+    name: mobile
+    if: ${{ always() }}
+    needs: [checks, tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every mobile check
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+        run: |
+          if [ "$CHECKS_RESULT" != success ] || [ "$TESTS_RESULT" != success ]; then
+            echo "Mobile checks or test shards did not pass."
+            exit 1
+          fi

@@ -16,6 +16,7 @@ import {
 } from "../src/modules/verification/domain/verification-policy.js";
 import { MediaConfig } from "../src/modules/uploads/infrastructure/media-config.js";
 import { StorageProvider } from "../src/modules/uploads/infrastructure/storage.provider.js";
+import { backendRoot } from "../src/platform/config/environment.js";
 
 function command(program: string, args: string[]) {
   return execFileSync(program, args, {
@@ -39,10 +40,9 @@ async function fixture(
     "lavfi",
     "-i",
     `testsrc2=size=1280x720:rate=${fps}`,
-    "-f",
-    "lavfi",
-    "-i",
-    "sine=frequency=440:sample_rate=44100",
+    ...(audio === "amr"
+      ? ["-i", join(backendRoot, "test/fixtures/verification-tone.amr")]
+      : ["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100"]),
     "-t",
     "15",
     "-c:v",
@@ -56,14 +56,17 @@ async function fixture(
     ...(fps === 30
       ? []
       : ["-b:v", "500000", "-maxrate:v", "500000", "-bufsize:v", "500000"]),
-    "-c:a",
-    audio === "amr" ? "libopencore_amrnb" : "aac",
-    "-ar",
-    audio === "amr" ? "8000" : "44100",
-    "-ac",
-    "1",
+    // Ubuntu's FFmpeg decodes AMR but does not ship its optional encoder.
+    // Stream-copy our synthetic tone so CI still tests real AMR conversion.
+    ...(audio === "amr"
+      ? ["-c:a", "copy"]
+      : ["-c:a", "aac", "-ar", "44100", "-ac", "1"]),
     "-metadata",
     "title=PRIVATE_TEST_TITLE",
+    "-metadata",
+    "encoder=PRIVATE_TEST_ENCODER",
+    "-metadata:s:v:0",
+    "encoder=PRIVATE_TEST_ENCODER",
     "-metadata",
     "creation_time=2026-01-01T00:00:00Z",
     "-metadata",
@@ -128,9 +131,15 @@ test("verification normalization converts AMR-NB to AAC, caps size and removes p
       data.format.tags,
       ...data.streams.map((s: any) => s.tags),
     ]) {
-      for (const key of Object.keys(tags ?? {})) {
+      for (const [key, value] of Object.entries(tags ?? {})) {
+        // FFmpeg 6 adds this version-free codec label after stripping input
+        // metadata. Never allow an input encoder name or a version through.
+        if (key === "encoder") {
+          assert.equal(value, "Lavc libx264");
+          continue;
+        }
         assert(
-          !/creation_time|location|title|comment|encoder|artist|copyright|make|model/i.test(
+          !/creation_time|location|title|comment|artist|copyright|make|model/i.test(
             key,
           ),
           key,

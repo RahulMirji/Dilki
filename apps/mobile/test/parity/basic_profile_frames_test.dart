@@ -19,6 +19,7 @@ import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/pickers/state_picker_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import '../support/frame_harness.dart';
 
@@ -233,6 +234,9 @@ Future<void> _pump(
 }
 
 void main() {
+  // A shard can start with a filled profile before any MaterialApp is pumped.
+  setUpAll(() => initializeDateFormatting('en'));
+
   group('06 Basic Profile', () {
     testWidgets('Empty', (t) async {
       final f = _Form(const _Data());

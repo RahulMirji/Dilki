@@ -271,7 +271,8 @@ export async function normalizeVerificationVideo(input: Buffer) {
         ...probeOptions,
         "-err_detect",
         "explode",
-        "-autorotate",
+        // Autorotation is enabled by default. Its explicit boolean syntax
+        // differs between the Ubuntu and Homebrew FFmpeg versions.
         "-i",
         source,
         "-map",

@@ -1085,7 +1085,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get verifyMethodPrivacyBody =>
-      'आपका वीडियो सिर्फ़ हमारी रिव्यू टीम देखती है। इसे कभी सार्वजनिक नहीं दिखाया जाता।';
+      'आपका वीडियो सिर्फ़ हमारी रिव्यू टीम देखती है। इसे कभी सार्वजनिक नहीं दिखाया जाता और आपकी समीक्षा पूरी होने के 7 दिन बाद यह अपने आप मिटा दिया जाता है।';
 
   @override
   String get verifyMethodProceed => 'चुने गए तरीके से आगे बढ़ें';
@@ -4870,50 +4870,50 @@ class AppLocalizationsHi extends AppLocalizations {
   String get leaderboardRetry => 'फिर कोशिश करें';
 
   @override
-  String get verifyPositionCorrect => 'Example: Correct position';
+  String get verifyPositionCorrect => 'उदाहरण: सही स्थिति';
 
   @override
-  String get verifyPositionIncorrect => 'Example: Keep your face inside the guide';
+  String get verifyPositionIncorrect => 'उदाहरण: अपना चेहरा गाइड के अंदर रखें';
 
   @override
-  String get verifyPositionSkip => 'Skip';
+  String get verifyPositionSkip => 'छोड़ें';
 
   @override
-  String get verifyPositionReplay => 'Replay guide';
+  String get verifyPositionReplay => 'गाइड फिर देखें';
 
   @override
-  String get verifyScriptPending => 'Your script will appear here once setup is complete.';
+  String get verifyScriptPending => 'सेटअप पूरा होने पर आपकी स्क्रिप्ट यहाँ दिखेगी।';
 
   @override
-  String get verifyVideoReviewTitle => 'Review your\nverification video';
+  String get verifyVideoReviewTitle => 'अपना वेरिफ़िकेशन\nवीडियो देखें';
 
   @override
-  String get verifyVideoSendingTitle => 'Submitting your\nverification video';
+  String get verifyVideoSendingTitle => 'आपका वेरिफ़िकेशन\nवीडियो जमा हो रहा है';
 
   @override
-  String get verifyVideoReviewHint => 'Check your video before submitting.';
+  String get verifyVideoReviewHint => 'जमा करने से पहले अपना वीडियो जाँच लें।';
 
   @override
-  String get verifyVideoPause => 'Pause video';
+  String get verifyVideoPause => 'वीडियो रोकें';
 
   @override
-  String get verifyVideoPlaybackError => 'Couldn\'t play this video.';
+  String get verifyVideoPlaybackError => 'यह वीडियो चल नहीं पाया।';
 
   @override
-  String get verifyVideoPreparingPlayback => 'Preparing playback…';
+  String get verifyVideoPreparingPlayback => 'वीडियो चलाने की तैयारी हो रही है…';
 
   @override
-  String get verifyCameraUnavailable => 'Your camera couldn\'t start. Check that it is available, then try again.';
+  String get verifyCameraUnavailable => 'आपका कैमरा शुरू नहीं हो पाया। जाँचें कि वह उपलब्ध है, फिर कोशिश करें।';
 
   @override
-  String get verifyCameraRetry => 'Retry camera';
+  String get verifyCameraRetry => 'कैमरा फिर शुरू करें';
 
   @override
-  String get verifyVideoPreparing => 'Preparing video…';
+  String get verifyVideoPreparing => 'वीडियो तैयार हो रहा है…';
 
   @override
-  String get verifyVideoPreparationFailed => 'We couldn\'t prepare this video. Please record it again.';
+  String get verifyVideoPreparationFailed => 'यह वीडियो तैयार नहीं हो पाया। कृपया फिर से रिकॉर्ड करें।';
 
   @override
-  String get verifyVideoSubmitFailed => 'We couldn\'t submit your video. Try again.';
+  String get verifyVideoSubmitFailed => 'आपका वीडियो जमा नहीं हो पाया। फिर कोशिश करें।';
 }

@@ -15,7 +15,7 @@
 #
 # The rules:
 #   1. Only these paths count: apps/mobile/, packages/contracts/clients/dart/, tools/check-mobile.sh,
-#      tools/mobile-test-scope.sh, tools/mobile-ci-scope.txt and .github/workflows/mobile.yml.
+#      tools/test-check-mobile.sh, tools/mobile-test-scope.sh, tools/mobile-ci-scope.txt and .github/workflows/mobile.yml.
 #      Every other changed path is ignored.
 #   2. A counted path can be scoped only when it is a file under apps/mobile/lib/features/<area>/, or a *_test.dart
 #      under apps/mobile/test/ outside test/support/ and test/fixtures/. Any other counted path (shared app code,
@@ -87,7 +87,7 @@ while IFS= read -r path; do
       run_all "$path is shared test support" ;;
     apps/mobile/test/*_test.dart)
       changed_tests="$changed_tests${path#apps/mobile/}"$'\n' ;;
-    apps/mobile/* | packages/contracts/clients/dart/* | tools/check-mobile.sh | tools/mobile-test-scope.sh \
+    apps/mobile/* | packages/contracts/clients/dart/* | tools/check-mobile.sh | tools/test-check-mobile.sh | tools/mobile-test-scope.sh \
       | tools/mobile-ci-scope.txt | .github/workflows/mobile.yml)
       run_all "$path can change every test" ;;
   esac

@@ -126,7 +126,11 @@ On pull requests, the mobile CI job does not run every test in `apps/mobile/test
 2. Tests that import any feature area the pull request changes (`apps/mobile/lib/features/<area>/**`), and any test file it changes.
 3. Tests that import no feature code.
 
-A pull request that changes anything else under `apps/mobile` (core, shared, l10n, assets, pubspec, test support or fixtures), the contract Dart client, `tools/check-mobile.sh`, `tools/mobile-test-scope.sh`, `tools/mobile-ci-scope.txt` or the mobile workflow runs the full suite. Pushes to `main` and `dev` always run the full suite. Analyze, the localization check and the content gate always cover the whole app. `make mobile-check` still runs everything locally.
+A pull request that changes anything else under `apps/mobile` (core, shared, l10n, assets, pubspec, test support or fixtures), the contract Dart client, `tools/check-mobile.sh`, `tools/test-check-mobile.sh`, `tools/mobile-test-scope.sh`, `tools/mobile-ci-scope.txt` or the mobile workflow runs the full suite. Pushes to `main` and `dev` always run the full suite. Analyze, the localization check and the content gate always cover the whole app. `make mobile-check` still runs everything locally.
+
+CI first runs `tools/check-mobile.sh --checks-only`: locked dependencies, generated localization, fast language/privacy tests, analysis and the content gate. Only after those pass does it run the selected suite across four parallel shards with `--tests-only`. Each shard stops on its first failure; failed suites are never automatically rerun. The existing `mobile` required check passes only when validation and every shard succeed. Validation has an eight-minute job limit, and each test shard has a ten-minute limit; queue time and cache misses still affect elapsed time.
+
+To reproduce one shard locally, run `MOBILE_TEST_SHARDS=4 MOBILE_TEST_SHARD_INDEX=0 tools/check-mobile.sh --tests-only` from the repository root. Indices range from 0 to 3. Run `make mobile-check` for all checks and the complete suite without sharding.
 
 To add an area when its API ships, add a line to `tools/mobile-ci-scope.txt`. That change itself runs the full suite.
 
