@@ -49,10 +49,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startPresence();
-      unawaited(_ctrl.refresh());
+      if (ModalRoute.of(context)?.isCurrent != false) unawaited(_refresh());
     } else {
       _ctrl.stopPresenceUpdates();
     }
+  }
+
+  Future<void> _refresh() {
+    ref.invalidate(hostPhotoProvider);
+    return _ctrl.refresh();
   }
 
   void _onScroll() {
@@ -66,7 +71,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     if (_scroll.hasClients) {
       unawaited(_scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic));
     }
-    unawaited(_ctrl.refresh());
+    unawaited(_refresh());
     setState(() => _showNewHosts = false);
   }
 
@@ -167,10 +172,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           onHost: (h) => context.pushScreen<void>('16', params: {'id': h.id}),
           // As 16 does: 17 Ringing with the host and the mode. 17 sends a low balance to 30.
           onCall: (h, kind) => context.pushScreen<void>('17', params: {'host': h.id, 'mode': kind.wire}),
-          // As 16 does: 28 with the host; 28 shows a host who does not take chats.
+          // Only exposed for hosts whose feed capability enables chat.
           onMessage: (h) => context.pushScreen<void>('28', params: {'host': h.id}),
           onQuickMatch: () => unawaited(showQuickMatch(context)),
-          onRefresh: _ctrl.refresh,
+          onRefresh: _refresh,
           onNearEnd: () => unawaited(_ctrl.loadMore()),
         ),
       ),

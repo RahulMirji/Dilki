@@ -211,7 +211,12 @@ class _Photo extends StatelessWidget {
           else ...[
             ImageFiltered(
               imageFilter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16, tileMode: ui.TileMode.clamp),
-              child: Image(image: photo!, fit: BoxFit.cover, errorBuilder: (_, _, _) => _missing),
+              child: Image(
+                image: photo!,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => _missing,
+              ),
             ),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -234,7 +239,12 @@ class _Photo extends StatelessWidget {
                         ],
                         stops: const [0, 0.12, 0.88, 1],
                       ).createShader(bounds),
-                      child: Image(image: photo!, fit: BoxFit.contain, errorBuilder: (_, _, _) => _missing),
+                      child: Image(
+                        image: photo!,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => _missing,
+                      ),
                     ),
                   ),
                 );
@@ -259,7 +269,12 @@ class _Photo extends StatelessWidget {
                         alignment: Alignment.topCenter,
                         child: SizedBox.square(
                           dimension: side,
-                          child: Image(image: photo!, fit: BoxFit.contain, errorBuilder: (_, _, _) => _missing),
+                          child: Image(
+                            image: photo!,
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, _, _) => _missing,
+                          ),
                         ),
                       );
                     },
@@ -427,6 +442,7 @@ class _MessageButton extends StatelessWidget {
       button: true,
       label: label,
       onTap: onTap,
+      enabled: on,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

@@ -5432,6 +5432,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -5614,6 +5615,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -10187,6 +10189,10 @@
               "integer",
               "null"
             ]
+          },
+          "chat_enabled": {
+            "type": "boolean",
+            "default": false
           }
         },
         "required": [

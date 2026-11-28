@@ -131,9 +131,9 @@ class HostProfile {
     final photos = j.raw['photos'];
     if (photos is! List || !photos.every((e) => e is String)) throw const ContractFailure('"photos" must be a list');
     int? rate(String key) => j.raw[key] == null ? null : j.integer(key);
-    final rating = j.raw['rating'] is num ? _number(j, 'rating') : null;
+    final rating = j.raw['rating'] == null ? null : _number(j, 'rating');
     final followersRaw = j.strOrNull('followers');
-    final followerCount = j.raw['follower_count'] is num ? (j.raw['follower_count'] as num).toInt() : null;
+    final followerCount = rate('follower_count');
     final followers =
         followersRaw ??
         (followerCount != null
@@ -158,7 +158,7 @@ class HostProfile {
       videoRate: rate('video_rate'),
       chatEnabled: j.boolean('chat_enabled'),
       favorite: j.boolean('favorite'),
-      favoriteEnabled: j.raw['favorite_enabled'] is bool ? j.boolean('favorite_enabled') : true,
+      favoriteEnabled: j.raw.containsKey('favorite_enabled') ? j.boolean('favorite_enabled') : true,
       balance: j.integer('viewer_balance'),
       followers: followers,
       state: j.strOrNull('state'),

@@ -43,7 +43,7 @@ export class ListHostsUseCase {
     @Inject(StorageProvider) private readonly storage: StorageProvider,
   ) {}
 
-  private locale(language?: string) {
+  locale(language?: string) {
     return preferredLanguage(language, profileLocales, 'en');
   }
   private names(codes: string[], locale: ProfileLocale) {
@@ -61,7 +61,8 @@ export class ListHostsUseCase {
     return this.db.mediaViewer(
       viewer,
       (tx) => tx.$queryRaw<DiscoveryHost[]>`
-      SELECT h.*,a.id AS photo_asset_id FROM discovery_hosts h
+      SELECT h.id,h.public_id,h.nickname,h.age,h.state,h.languages,h.activated_at,
+        h.online,h.avatar_preset_id,a.id AS photo_asset_id FROM discovery_hosts h
       LEFT JOIN media_assets a ON a.id=h.avatar_asset_id AND a.user_id=h.id
         AND a.purpose='AVATAR' AND a.status='APPROVED' AND a.object_key IS NOT NULL
       WHERE ${where} ORDER BY h.activated_at DESC,h.id DESC LIMIT ${limit}`,
@@ -145,6 +146,7 @@ export class ListHostsUseCase {
         followers: null,
         voice_rate: null,
         video_rate: null,
+        chat_enabled: false,
       })),
       next_cursor:
         rows.length > pageSize && last
@@ -157,7 +159,7 @@ export class ListHostsUseCase {
 
   async presence(user: UserRecord, ids?: string): Promise<GetHostsPresenceResponse> {
     assertPostOnboardingAccess(user);
-    const requested = [...new Set(ids?.split(',') ?? [])];
+    const requested = [...new Set((ids?.trim() ? ids.split(',') : []).map((id) => id.trim().toLowerCase()))];
     if (requested.length > 50 || requested.some((id) => !uuidPattern.test(id)))
       throw new ApiError('VALIDATION_FAILED', 422);
     if (!requested.length) return { presence: {} };

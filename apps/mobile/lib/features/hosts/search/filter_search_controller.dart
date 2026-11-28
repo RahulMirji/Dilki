@@ -175,13 +175,6 @@ class FilterSearchController extends Notifier<FilterSearchState> {
       if (ref.mounted && request == _request) state = state.copyWith(search: const SearchFailed());
     }
   }
-
-  /// The query parameters of the filtered feed (13).
-  Map<String, String> applyParams() => {
-    'mode': state.mode.wire,
-    if (state.languages.isNotEmpty) 'languages': (state.languages.toList()..sort()).join(','),
-    if (state.ageGroups.isNotEmpty) 'ages': (state.ageGroups.toList()..sort()).join(','),
-  };
 }
 
 final filterSearchControllerProvider = NotifierProvider.autoDispose<FilterSearchController, FilterSearchState>(

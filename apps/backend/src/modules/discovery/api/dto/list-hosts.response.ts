@@ -40,6 +40,7 @@ export class FeedHostResponse {
   @ApiProperty({ type: String, nullable: true }) followers!: string | null;
   @ApiProperty({ type: 'integer', nullable: true }) voice_rate!: number | null;
   @ApiProperty({ type: 'integer', nullable: true }) video_rate!: number | null;
+  @ApiPropertyOptional({ default: false }) chat_enabled?: boolean;
 }
 
 export class ListHostsResponse {

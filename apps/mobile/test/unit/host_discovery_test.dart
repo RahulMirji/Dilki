@@ -9,10 +9,12 @@ import 'package:dilki_mobile/core/theme/app_theme.dart';
 import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/home/home_screen.dart';
+import 'package:dilki_mobile/features/home/home_view.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_screen.dart';
+import 'package:dilki_mobile/features/hosts/search/filter_search_controller.dart';
 import 'package:dilki_mobile/features/hosts/search/filter_search_screen.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -74,17 +76,20 @@ class _Api implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   String presence = 'ONLINE';
   bool paginated = false;
+  int profileStatus = 200;
+  int photoStatus = 200;
+  int hostCount = 1;
   Completer<void>? delayFirstPage;
   bool delayed = false;
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
     requests.add(options);
-    expect(options.headers['Authorization'], 'Bearer viewer');
+    expectSync(options.headers['Authorization'], 'Bearer viewer');
     if (options.uri.path.endsWith('/photo')) {
       return ResponseBody.fromBytes(
         File('assets/avatars/v1-female-01.webp').readAsBytesSync(),
-        200,
+        photoStatus,
         headers: {
           Headers.contentTypeHeader: ['image/webp'],
         },
@@ -108,7 +113,10 @@ class _Api implements HttpClientAdapter {
         final cursor = options.queryParameters['cursor'];
         response = {
           'featured': <Object?>[],
-          'items': [_host(cursor == null ? _id : '00000000-0000-4000-8000-000000000002')],
+          'items': List.generate(
+            hostCount,
+            (i) => _host('00000000-0000-4000-8000-${(i + (cursor == null ? 1 : 2)).toString().padLeft(12, '0')}'),
+          ),
           'next_cursor': paginated && cursor == null ? 'next-page' : null,
         };
       case '/v1/hosts/filters':
@@ -125,7 +133,14 @@ class _Api implements HttpClientAdapter {
           'presence': {for (final id in (options.queryParameters['ids']! as String).split(',')) id: presence},
         };
       case '/v1/hosts/$_id':
+        if (profileStatus != 200) return ResponseBody.fromString('{}', profileStatus);
         response = _profile();
+      case '/v1/hosts/search':
+        response = {
+          'hosts': [
+            {'id': _id, 'name': 'DatabaseHost', 'public_id': '12345678', 'photo_url': _photo, 'status': 'ONLINE'},
+          ],
+        };
       case '/v1/shell/summary':
         response = {
           'nickname': 'Viewer',
@@ -170,6 +185,7 @@ void main() {
     );
     expect(page.items.single.name, 'DatabaseHost');
     expect(page.items.single.voiceRate, isNull);
+    expect(page.items.single.chatEnabled, isFalse);
     expect(api.requests.last.queryParameters['languages'], 'kn');
     final profile = await HostsRemote(dio).profile(_id);
     expect(profile.rating, isNull);
@@ -201,6 +217,58 @@ void main() {
     expect((container.read(homeControllerProvider) as HomeLoaded).listed, hasLength(1));
   });
 
+  test('identical in-flight home refreshes coalesce', () async {
+    final api = _Api();
+    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    addTearDown(container.dispose);
+    container.listen(homeControllerProvider, (_, _) {});
+    await pumpEventQueue();
+    api.delayFirstPage = Completer<void>();
+    final ctrl = container.read(homeControllerProvider.notifier);
+    final first = ctrl.refresh(), second = ctrl.refresh();
+    await pumpEventQueue();
+    expect(api.requests.where((r) => r.uri.path == '/v1/hosts'), hasLength(2));
+    api.delayFirstPage!.complete();
+    await Future.wait([first, second]);
+  });
+
+  test('profile refresh preserves ready data on transient failure', () async {
+    final api = _Api();
+    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    addTearDown(container.dispose);
+    final provider = hostProfileControllerProvider(_id);
+    container.listen(provider, (_, _) {});
+    await pumpEventQueue();
+    final ready = container.read(provider).load;
+    api.profileStatus = 503;
+    final pending = container.read(provider.notifier).refresh();
+    expect(container.read(provider).load, same(ready));
+    await pending;
+    expect(container.read(provider).load, same(ready));
+    api.profileStatus = 200;
+    await container.read(provider.notifier).refresh();
+    expect(container.read(provider).load, isA<ProfileReady>());
+    api.profileStatus = 404;
+    await container.read(provider.notifier).refresh();
+    expect(container.read(provider).load, isA<ProfileFailed>());
+  });
+
+  test('presence batches feeds larger than 50 hosts', () async {
+    final api = _Api()..hostCount = 120;
+    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    addTearDown(container.dispose);
+    container.listen(homeControllerProvider, (_, _) {});
+    await pumpEventQueue();
+    api.presence = 'OFFLINE';
+    await container.read(homeControllerProvider.notifier).pollPresence();
+    final batches = api.requests.where((r) => r.uri.path == '/v1/hosts/presence');
+    expect(batches.map((r) => (r.queryParameters['ids']! as String).split(',').length), [50, 50, 20]);
+    expect(
+      (container.read(homeControllerProvider) as HomeLoaded).hosts.every((h) => h.presence == HostPresence.offline),
+      isTrue,
+    );
+  });
+
   test('presence updates home and profile without reloading profile details', () async {
     final api = _Api();
     final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
@@ -225,6 +293,36 @@ void main() {
     expect(photo, isA<MemoryImage>());
     expect(api.requests.single.uri.origin, 'https://api.test');
     expect(api.requests.single.uri.queryParameters['v'], 'asset');
+  });
+
+  testWidgets('home refresh retries failed photos without a new photo URL', (tester) async {
+    final api = _Api()..photoStatus = 429;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dioProvider.overrideWithValue(_dio(api)),
+          appVersionProvider.overrideWithValue('1.0.0'),
+          onlineProvider.overrideWith((_) => Stream.value(true)),
+        ],
+        retry: (_, _) => null,
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<HostListCard>(find.byType(HostListCard)).photo, isNull);
+    api.photoStatus = 200;
+    final refresh = tester.widget<HomeView>(find.byType(HomeView)).onRefresh();
+    await tester.pumpAndSettle();
+    await refresh;
+    await tester.pumpAndSettle();
+    expect(tester.widget<HostListCard>(find.byType(HostListCard)).photo, isA<MemoryImage>());
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('user sees photo, applies a language filter, then taps through to real profile', (tester) async {
@@ -286,6 +384,13 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
     unawaited(router.push<void>('/screen/14'));
     await tester.pumpAndSettle();
+    final filterController = container.read(filterSearchControllerProvider.notifier);
+    unawaited(filterController.searchNow('DatabaseHost'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(tester.widget<HostPhoto>(find.byType(HostPhoto)).image, isA<MemoryImage>());
+    filterController.setQuery('');
+    await tester.pumpAndSettle();
     final language = find.text('Kannada').last;
     await tester.ensureVisible(language);
     await tester.tap(language);
@@ -310,12 +415,15 @@ void main() {
       (container.read(hostProfileControllerProvider(_id)).load as ProfileReady).profile.status,
       HostStatus.offline,
     );
+    final homeRequests = api.requests.where((r) => r.uri.path == '/v1/home').length;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     final before = api.requests.length;
     await tester.pump(const Duration(seconds: 50));
     expect(api.requests.length, before);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(container.read(hostProfileControllerProvider(_id)).load, isA<ProfileReady>());
     await tester.pumpAndSettle();
+    expect(api.requests.where((r) => r.uri.path == '/v1/home'), hasLength(homeRequests));
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);

@@ -26,7 +26,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { createApp } from '../src/bootstrap.js';
-import { backendRoot } from '../src/platform/config/environment.js';
+import { backendRoot, Environment } from '../src/platform/config/environment.js';
 import { Database } from '../src/platform/database/prisma.service.js';
 import { ValkeyClient } from '../src/platform/cache/valkey.client.js';
 import { OtpProvider } from '../src/modules/auth/application/ports.js';
@@ -1975,6 +1975,36 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   assert.equal((await get(photoPath, host.auth)).statusCode, 200);
   const newlyRegistered = await login({ consent: false });
   assert.equal((await get(photoPath, newlyRegistered.auth)).statusCode, 200);
+  for (const path of ['/home', '/hosts', '/hosts/filters', `/hosts/${host.id}`, `/hosts/presence?ids=${host.id}`]) {
+    assert.equal((await get(path, newlyRegistered.auth)).statusCode, 403, path);
+  }
+  const incomplete = await profileUser();
+  for (const path of ['/home', '/hosts', '/hosts/filters', `/hosts/${host.id}`, `/hosts/presence?ids=${host.id}`]) {
+    assert.equal((await get(path, incomplete.auth)).statusCode, 409, path);
+  }
+  // Photo traffic has its own bounded budget and cannot spend the general API budget.
+  const env = app.get(Environment);
+  const previousLimits = [env.values.AUTH_REQUESTS_PER_USER_PER_MIN, env.values.HOST_PHOTO_REQUESTS_PER_USER_PER_MIN];
+  const apiKey = `${namespace}rl:requests:user:${viewer.id}`;
+  const photoKey = `${namespace}rl:host-photos:user:${viewer.id}`;
+  await redis.redis.del(apiKey, photoKey);
+  env.values.AUTH_REQUESTS_PER_USER_PER_MIN = '2';
+  env.values.HOST_PHOTO_REQUESTS_PER_USER_PER_MIN = '2';
+  try {
+    assert.equal((await get(photoPath)).statusCode, 200);
+    assert.equal((await get(photoPath)).statusCode, 200);
+    assert.equal((await get(photoPath)).statusCode, 429);
+    assert.equal((await get('/home')).statusCode, 200);
+    assert.equal((await get('/hosts/filters')).statusCode, 200);
+    assert.equal((await get('/home')).statusCode, 429);
+  } finally {
+    for (const [index, key] of ['AUTH_REQUESTS_PER_USER_PER_MIN', 'HOST_PHOTO_REQUESTS_PER_USER_PER_MIN'].entries()) {
+      const previous = previousLimits[index];
+      if (previous === undefined) delete env.values[key];
+      else env.values[key] = previous;
+    }
+    await redis.redis.del(apiKey, photoKey);
+  }
   assert.equal((await app.inject({ url: '/v1' + photoPath, headers: headers() })).statusCode, 401);
   assert.equal((await get(`/uploads/${avatar.upload_id}/image`)).statusCode, 404);
   assert.equal((await get(`/uploads/${ticket.upload_id}/image`)).statusCode, 404);
@@ -1986,6 +2016,7 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   assert.equal(await db.mediaViewer(viewer.id, (tx) => tx.$executeRaw`DELETE FROM media_assets WHERE id=${avatar.upload_id}::uuid`), 0);
   const unbound = await db.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets WHERE id=${avatar.upload_id}::uuid`;
   assert.equal(unbound.length, 0);
+  assert.equal((await db.mediaViewer('invalid', (tx) => tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets`)).length, 0);
 
   const filters = await get('/hosts/filters');
   assert.equal(filters.statusCode, 200);
@@ -1998,11 +2029,25 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   assert.equal(card.photo_url, profile.json().photos[0]);
   assert.equal(card.presence, 'OFFLINE');
   assert.equal(card.voice_rate, null);
+  assert.equal(card.chat_enabled, false);
   assert(!(await get('/hosts?languages=ta')).json().items.some((item: { id: string }) => item.id === host.id));
   assert((await get('/hosts?languages=ta,kn')).json().items.some((item: { id: string }) => item.id === host.id));
   assert.equal((await get('/hosts?languages=invalid')).statusCode, 422);
   assert.equal((await get('/hosts?cursor=bad')).statusCode, 422);
   assert.equal((await get('/hosts/presence?ids=bad')).statusCode, 422);
+  assert.deepEqual((await get('/hosts/presence?ids=')).json(), { presence: {} });
+  assert.equal((await get('/hosts/presence?ids=,,')).statusCode, 422);
+  assert.equal((await get('/hosts/bad')).statusCode, 422);
+  assert.equal((await get('/hosts/bad/photo')).statusCode, 422);
+  assert.equal((await get('/hosts?category=NEARBY')).statusCode, 422);
+  for (const path of ['/hosts?languages=kn', '/hosts/filters', `/hosts/${host.id}`]) {
+    const translated = await app.inject({ url: '/v1' + path, headers: { ...viewer.auth, 'accept-language': 'hi' } });
+    assert.equal(translated.headers['content-language'], 'hi');
+    assert.match(String(translated.headers.vary), /Accept-Language/);
+    const body = translated.json();
+    if (path === '/hosts/filters') assert.equal(body.languages.find((item: { code: string }) => item.code === 'kn').label, 'कन्नड़');
+    else assert.deepEqual((path === '/hosts?languages=kn' ? body.items.find((item: { id: string }) => item.id === host.id) : body).languages, ['कन्नड़', 'अंग्रेज़ी']);
+  }
   const localized = await app.inject({ url: `/v1/hosts/${host.id}`, headers: { ...viewer.auth, 'accept-language': 'hi' } });
   assert.deepEqual(localized.json().languages, ['कन्नड़', 'अंग्रेज़ी']);
   const ajv = new Ajv2020({ strict: false, allErrors: true });
@@ -2016,6 +2061,10 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   await post('/users/permissions', { camera: true, microphone: true, notifications: true }, host.auth);
   assert.equal((await post('/host/availability', { online: true }, host.auth)).json().online, true);
   assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'ONLINE');
+  const mixedIds = [host.id, host.id.toUpperCase(), ` ${host.id.toUpperCase()} `].join(',');
+  assert.deepEqual((await get('/hosts/presence?ids=' + encodeURIComponent(mixedIds))).json().presence, { [host.id]: 'ONLINE' });
+  assert.equal((await get('/hosts/presence?ids=' + Array(51).fill(host.id.toUpperCase()).join(','))).statusCode, 200);
+
   assert.equal((await get(`/hosts/${host.id}`)).json().status, 'ONLINE');
   await post('/host/availability', { online: false }, host.auth);
   assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'OFFLINE');
@@ -2084,6 +2133,8 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   assert(!Object.hasOwn(second, 'featured'));
   assert.deepEqual([...first.items, ...second.items].map((item: { id: string }) => item.id), ids.sort().reverse());
   assert.equal((await get('/hosts?languages=ur&mode=VIDEO')).json().items.length, 0);
+  assert.equal((await get('/hosts?languages=ur&category=VIDEO')).json().items.length, 0);
+  assert.equal((await get('/hosts?languages=ur&mode=VOICE')).json().items.length, 20);
   assert.equal((await get('/hosts?languages=ur&category=AUDIO')).json().items.length, 20);
   assert.equal((await get('/hosts/presence?ids=' + Array.from({ length: 51 }, () => randomUUID()).join(','))).statusCode, 422);
   await publishTerms('discovery-new-host-terms', undefined, 'host_terms');

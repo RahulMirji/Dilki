@@ -91,6 +91,8 @@ class HomeController extends Notifier<HomeState> {
   Timer? _presenceTimer;
   int _generation = 0;
   bool _polling = false;
+  Future<void>? _loading;
+  String? _loadKey;
 
   static const presenceInterval = Duration(seconds: 15);
 
@@ -101,7 +103,7 @@ class HomeController extends Notifier<HomeState> {
     ref.listen(localeControllerProvider, (_, _) => unawaited(refresh()));
     ref.onDispose(() => _presenceTimer?.cancel());
     // After build: the load sets the state.
-    unawaited(Future.microtask(() => _load(FeedCategory.popular)));
+    unawaited(Future.microtask(refresh));
     return const HomeLoading();
   }
 
@@ -151,14 +153,26 @@ class HomeController extends Notifier<HomeState> {
   }
 
   /// Pull to refresh (and after the filters changed).
-  Future<void> refresh() async {
+  Future<void> refresh() {
+    final filters = ref.read(feedFiltersProvider);
+    final languages = filters.languages.toList()..sort();
+    final key = '${_category.wire}|${filters.mode}|${languages.join(',')}|${ref.read(localeControllerProvider)}';
+    if (_loading != null && key == _loadKey) return _loading!;
+    _loadKey = key;
     final s = state;
     if (s is HomeLoaded) {
       state = s.copyWith(refreshing: true);
     } else if (s is HomeFailed) {
       state = const HomeFailed(refreshing: true);
     }
-    await _load(_category);
+    final pending = _load(_category);
+    _loading = pending;
+    return pending.whenComplete(() {
+      if (identical(_loading, pending)) {
+        _loading = null;
+        _loadKey = null;
+      }
+    });
   }
 
   /// Next page, when the list nears its end.

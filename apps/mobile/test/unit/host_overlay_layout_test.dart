@@ -106,10 +106,12 @@ void main() {
         }
       }
       expect(tester.takeException(), isNull);
-      final screenshot = await captureFrame(tester);
-      final output = File('build/previews/home-host-overlay-${size.width.toInt()}.png');
-      output.parent.createSync(recursive: true);
-      output.writeAsBytesSync(image.encodePng(screenshot));
+      if (const bool.fromEnvironment('WRITE_HOST_PREVIEWS')) {
+        final screenshot = await captureFrame(tester);
+        final output = File('build/previews/home-host-overlay-${size.width.toInt()}.png');
+        output.parent.createSync(recursive: true);
+        output.writeAsBytesSync(image.encodePng(screenshot));
+      }
     });
   }
 }

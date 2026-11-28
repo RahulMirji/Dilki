@@ -217,7 +217,7 @@ class _FeedBody extends StatelessWidget {
     onTap: () => view.onHost(h),
     onVoice: _call(h, CallKind.voice, h.voiceRate),
     onVideo: _call(h, CallKind.video, h.videoRate),
-    onMessage: () => view.onMessage(h),
+    onMessage: h.chatEnabled ? () => view.onMessage(h) : null,
   );
 
   @override
@@ -233,7 +233,12 @@ class _FeedBody extends StatelessWidget {
           _QuickMatch.buttonTop +
           12;
       final roomForTwo = (constraints.maxHeight - firstCardOffset - bottomControls - cardGap) / 2;
-      final cardHeight = math.min(HostListCard.heightFor(constraints.maxWidth - 48), math.max(228.0, roomForTwo));
+      final naturalHeight = HostListCard.heightFor(constraints.maxWidth - 48);
+      final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+      final compact = feed.banners.isEmpty && view.notice == null && textScale <= 1;
+      final cardHeight = compact
+          ? math.min(naturalHeight, math.max(228.0, roomForTwo))
+          : naturalHeight + math.max(0, textScale - 1) * 100;
       final l = AppLocalizations.of(context);
       final empty = feed.hosts.isEmpty;
       final notice = view.notice;
@@ -298,35 +303,34 @@ class _FeedBody extends StatelessWidget {
           SizedBox(
             height: 300,
             child: _EmptyHint(title: l.homeEmptyTitle, body: l.homeEmptyBody),
-          )
-        else ...[
-          for (final h in feed.hosts)
-            Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, cardGap), child: _card(h, cardHeight)),
-          if (feed.loadingMore)
-            const SizedBox(
-              height: 40,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 12 - 11.2,
-                    child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 88 + 122),
-        ],
+          ),
       ];
       return _PullToRefresh(
         onRefresh: view.onRefresh,
         onNearEnd: view.onNearEnd,
-        child: SingleChildScrollView(
+        child: CustomScrollView(
           controller: controller,
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+            ),
+            SliverList.builder(
+              itemCount: feed.hosts.length,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, cardGap),
+                child: _card(feed.hosts[index], cardHeight),
+              ),
+            ),
+            if (feed.loadingMore)
+              const SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 40,
+                  child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 88 + 122)),
+          ],
         ),
       );
     },
@@ -616,41 +620,40 @@ class _LoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        const Positioned(left: 24, right: 24, top: 12, child: Skeleton(height: 56, radius: 16)),
-        const Positioned(left: 24, right: 24, top: 84, child: Skeleton(height: 140, radius: 20)),
-        const Positioned(left: 24, top: 256, child: Skeleton(width: 100, height: 18)),
-        Positioned(
-          left: 24,
-          right: 24,
-          top: 290,
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final photo = HostListCard.photoHeight(c.maxWidth);
-              return SizedBox(
-                height: HostListCard.heightFor(c.maxWidth),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final height = HostListCard.heightFor(c.maxWidth - 48);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Positioned(left: 24, right: 24, top: 12, child: Skeleton(height: 56, radius: 28)),
+            for (var card = 0; card < 2; card++)
+              Positioned(
+                left: 24,
+                right: 24,
+                top: 84 + card * (height + 8),
+                height: height,
                 child: Glass(
                   radius: 24,
                   child: Stack(
                     children: [
-                      Positioned(left: 8, right: 8, top: 8, child: Skeleton(height: photo, radius: 20)),
-                      const Positioned(left: 16, bottom: 82, child: Skeleton(width: 140, height: 20)),
-                      for (var i = 0; i < 3; i++)
-                        Positioned(
-                          left: 16 + i * 96.0,
-                          bottom: 38,
-                          child: const Skeleton(width: 88, height: 32, radius: 16),
-                        ),
+                      const Positioned.fill(
+                        left: 8,
+                        right: 8,
+                        top: 8,
+                        bottom: 8,
+                        child: Skeleton(height: 0, radius: 20),
+                      ),
+                      const Positioned(left: 22, bottom: 96, child: Skeleton(width: 140, height: 20)),
+                      const Positioned(left: 22, bottom: 64, child: Skeleton(width: 180, height: 26, radius: 13)),
+                      const Positioned(left: 22, right: 22, bottom: 14, child: Skeleton(height: 44, radius: 20)),
                     ],
                   ),
                 ),
-              );
-            },
-          ),
-        ),
-      ],
+              ),
+          ],
+        );
+      },
     );
   }
 }

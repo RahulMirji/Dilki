@@ -49,7 +49,10 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> with Widg
     _presence?.cancel();
     if (state == AppLifecycleState.resumed) {
       _startPresence();
-      unawaited(ref.read(hostProfileControllerProvider(_id).notifier).load());
+      if (ModalRoute.of(context)?.isCurrent != false) {
+        ref.invalidate(hostPhotoProvider);
+        unawaited(ref.read(hostProfileControllerProvider(_id).notifier).refresh());
+      }
     }
   }
 

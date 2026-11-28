@@ -61,6 +61,7 @@ FeedHost _host(
   int? voiceRate = 40,
   int? videoRate = 80,
   String? state = 'Karnataka',
+  bool chatEnabled = true,
 }) => FeedHost(
   id: id,
   name: 'Host $id',
@@ -72,6 +73,7 @@ FeedHost _host(
   rating: 4.8,
   voiceRate: voiceRate,
   videoRate: videoRate,
+  chatEnabled: chatEnabled,
 );
 
 HostsPage _page(List<String> ids, String? next, {List<String> featured = const []}) =>
@@ -239,6 +241,23 @@ void main() {
       await tester.pump();
       return taps;
     }
+
+    testWidgets('unavailable chat cannot open a conversation', (tester) async {
+      final taps = await pump(tester, [_host('HST-1', chatEnabled: false)]);
+      expect(tester.widget<HostListCard>(find.byType(HostListCard)).onMessage, isNull);
+      await tester.tap(find.bySemanticsLabel(en.homeCardMessage('Host HST-1')));
+      expect(taps, isEmpty);
+    });
+
+    testWidgets('long feeds build only nearby cards', (tester) async {
+      await pump(tester, List.generate(120, (i) => _host('HST-$i')));
+      expect(find.byType(HostListCard).evaluate().length, lessThan(10));
+      expect(find.text('Host HST-119'), findsNothing);
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -1200));
+      await tester.pumpAndSettle();
+      expect(find.byType(HostListCard).evaluate().length, lessThan(10));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('one full-width card per host with the state, the rating and no category chips', (tester) async {
       await pump(tester, [_host('HST-1'), _host('HST-2', state: null)]);

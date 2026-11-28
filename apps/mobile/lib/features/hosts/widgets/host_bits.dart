@@ -149,7 +149,13 @@ class HostPhoto extends StatelessWidget {
     }
     return ColoredBox(
       color: AppColors.coralTint,
-      child: Image(image: image, fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true),
+      child: Image(
+        image: image,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => HostPhoto(image: null, iconSize: iconSize),
+      ),
     );
   }
 }

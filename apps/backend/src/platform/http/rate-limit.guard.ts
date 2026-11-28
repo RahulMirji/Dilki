@@ -19,7 +19,10 @@ export class RateLimitGuard implements CanActivate {
     if ((this.scope === 'user') !== Boolean(user)) return true;
     if (!user && request.routeOptions.url === '/v1/health/live') return true;
     const identity = user ? `user:${user.id}` : `ip:${this.policy.hashIp(request.ip)}`;
-    const limit = user
+    const photo = Boolean(user) && request.routeOptions.url === '/v1/hosts/:id/photo';
+    const limit = photo
+      ? this.env.number('HOST_PHOTO_REQUESTS_PER_USER_PER_MIN', 600)
+      : user
       ? this.env.number('AUTH_REQUESTS_PER_USER_PER_MIN', 120)
       : this.env.number('PUBLIC_REQUESTS_PER_IP_PER_MIN', 60);
     let result: number[];
@@ -28,7 +31,7 @@ export class RateLimitGuard implements CanActivate {
       result = (await this.client.redis.eval(
         `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return {n,redis.call('TTL',KEYS[1])}`,
         1,
-        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:requests:${identity}`,
+        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:${photo ? 'host-photos' : 'requests'}:${identity}`,
       )) as number[];
     } catch {
       throw new ApiError('SERVICE_UNAVAILABLE', 503, null, 5);
