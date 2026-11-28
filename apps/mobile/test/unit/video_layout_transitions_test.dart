@@ -184,14 +184,21 @@ void main() {
     }
   });
 
-  testWidgets('upload fills the existing button without moving the video or retry controls', (tester) async {
+  testWidgets('upload keeps its position; failed upload leaves room for Retry, Retake and feedback', (tester) async {
     final phase = await _pump(tester, _Phase.review, size: const Size(448, 997));
     final video = tester.getRect(find.byType(VideoCapturePreview));
     final submit = tester.getRect(find.byType(DilkiButton).first);
     for (final next in [_Phase.submitting, _Phase.failed, _Phase.submitting, _Phase.review]) {
       await _change(tester, phase, next);
-      expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
-      expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
+      if (next == _Phase.failed) {
+        final l = lookupAppLocalizations(const Locale('en'));
+        final retake = find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoRetake);
+        expect(tester.getRect(retake).bottom, lessThan(997 - 34));
+        expect(tester.getRect(find.byType(VideoCapturePreview)).top, video.top);
+      } else {
+        expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
+        expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
+      }
       expect(find.byType(UploadProgress), findsNothing);
       expect(submit.left, 24);
       expect(submit.right, 448 - 24);
@@ -206,9 +213,14 @@ void main() {
         final action = find.byType(DilkiButton);
         final button = tester.getRect(action);
         final portrait = tester.getRect(find.byType(VideoCapturePreview));
-        final label = lookupAppLocalizations(locale).verifyVideoUploading((fraction * 100).round());
+        final l = lookupAppLocalizations(locale);
+        final label = fraction == 1 ? l.verifyVideoFinalizing : l.verifyVideoUploading((fraction * 100).round());
         expect(find.descendant(of: action, matching: find.text(label)), findsNWidgets(2));
         expect(tester.widget<DilkiButton>(action).onPressed, isNull);
+        expect(
+          find.descendant(of: action, matching: find.byType(DilkiSpinner)),
+          fraction == 1 ? findsNWidgets(2) : findsNothing,
+        );
         expect(button.left, 24);
         expect(button.right, frameSize.width - 24);
         expect(button.top, greaterThan(portrait.bottom));
@@ -255,4 +267,27 @@ void main() {
       }
     });
   }
+
+  testWidgets('button states retain the submit baseline and announce percentage only once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await pumpFrame(tester, _page(_Phase.review));
+      final l = lookupAppLocalizations(const Locale('en'));
+      final submit = find.text(l.verifyVideoSubmit);
+      final button = find.ancestor(of: submit, matching: find.byType(DilkiButton));
+      final offset = tester.getTopLeft(submit).dy - tester.getTopLeft(button).dy;
+      for (final preparing in [true, false]) {
+        await pumpFrame(tester, _page(_Phase.submitting, preparing: preparing));
+        final label = preparing ? l.verifyVideoPreparing : l.verifyVideoUploading(50);
+        final text = find.text(label).first;
+        final action = find.byType(DilkiButton);
+        expect(tester.getTopLeft(text).dy - tester.getTopLeft(action).dy, closeTo(offset, 0.01));
+        final node = tester.getSemantics(action).getSemanticsData();
+        expect(node.label, label);
+        expect(node.value, isEmpty);
+      }
+    } finally {
+      semantics.dispose();
+    }
+  });
 }

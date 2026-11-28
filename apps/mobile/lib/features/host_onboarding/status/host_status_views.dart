@@ -55,10 +55,11 @@ Widget _statusLayout({required Widget content, Widget? banner}) => DilkiBackgrou
 
 /// 10 Verification Pending: clock, centered review status and expected time. No guest exit.
 class PendingView extends StatelessWidget {
-  const PendingView({super.key, required this.takingLonger, required this.offline});
+  const PendingView({super.key, required this.takingLonger, required this.offline, this.onSignOut});
 
   final bool takingLonger;
   final bool offline;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +84,7 @@ class PendingView extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           _NotifyCard(text: l.pendingNotify),
+          if (onSignOut != null) ...[const SizedBox(height: 12), LinkRow(label: l.settingsLogOut, onTap: onSignOut)],
         ],
       ),
     );
@@ -143,7 +145,7 @@ class ApprovedView extends StatelessWidget {
         children: [
           VerificationSuccessMark(
             child: Image.asset(
-              'assets/verification/host_verification_success.png',
+              'assets/verification/host_verification_success.webp',
               height: 200,
               excludeFromSemantics: true,
             ),
@@ -211,7 +213,7 @@ class RejectedView extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Image.asset('assets/verification/host_verification_retry.png', height: 200, excludeFromSemantics: true),
+          Image.asset('assets/verification/host_verification_retry.webp', height: 200, excludeFromSemantics: true),
           const SizedBox(height: 20),
           _statusHeading(permanent ? l.resultPermanentTitle : l.resultRejectedTitle, announce: true),
           if (permanent) ...[

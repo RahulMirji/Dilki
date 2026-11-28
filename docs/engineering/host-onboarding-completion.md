@@ -5,7 +5,7 @@ After a video is submitted, the server derives the host's next step from verific
 ## Journey
 
 1. Confirm host languages when required.
-2. Keep pending applications on the centered review screen, with no guest exit.
+2. Keep pending applications on the centered review screen, with no guest exit. A confirmed Log Out action lets the applicant switch accounts.
 3. Read approval or rejection from the existing authenticated status endpoint. Poll every 30 seconds while pending, pause while backgrounded, and refresh on resume.
 4. Show the approved illustration and supplied success animation. Continue setup uses the current session; a tutorial flag alone cannot grant dashboard access.
 5. Load current guidelines and Host Terms, record acceptance, and apply the returned session.
@@ -30,8 +30,8 @@ This change reuses these APIs and the generated transport. It adds no endpoint o
 
 ## Assets
 
-- `apps/mobile/assets/verification/verification_success.gif`: byte-identical copy of the user-supplied GIF, retained as a reference asset. Original size 480 × 480, 13 frames, 1.3 seconds. The current screen uses a native check overlay so its outer edges stay transparent without a white circle or backing.
-- `apps/mobile/assets/verification/host_verification_success.png`: generated with the built-in `image_gen` tool on 28 November 2026. Transparent background, original file retained. This is illustration artwork, not a replacement for Dilki's logo.
+- `docs/engineering/verification_success_reference.gif`: byte-identical copy of the user-supplied GIF, retained outside the app bundle as a reference asset. Original size 480 × 480, 13 frames, 1.3 seconds. The current screen uses a native check overlay so its outer edges stay transparent without a white circle or backing.
+- `apps/mobile/assets/verification/host_verification_success.webp`: generated with the built-in `image_gen` tool on 28 November 2026. Transparent background, resized to 768 × 702 and encoded as WebP for the app. This is illustration artwork, not a replacement for Dilki's logo.
 
 Generation prompt, verbatim:
 
@@ -39,7 +39,7 @@ Generation prompt, verbatim:
 
 ## Verification
 
-The native animation shares the illustration's existing bounds. A blue verification ring and video icon appear over the artwork for 1.5 seconds. A solid green circle with a white tick then replaces the artwork for 1.5 seconds; the app background remains visible outside the circle, with no illustration showing through it or white outer container. When this stage completes, the badge disappears and the illustration returns immediately, without a crossfade or extra delay. The artwork is predecoded so this handoff does not wait for asset loading. The heading and action stay in place. It plays once per screen mount; reduced motion reveals the artwork immediately.
+The native animation shares the illustration's existing bounds. A blue verification ring and video icon appear over the artwork for 1.5 seconds. A solid green circle with a white tick then replaces the artwork for 1.5 seconds; the app background remains visible outside the circle, with no illustration showing through it or white outer container. When this stage completes, the badge disappears and the illustration returns immediately, without a crossfade or extra delay. The artwork stays mounted during the badge so the reveal reuses the decoded image. The heading and action stay in place. It plays once per screen mount; reduced motion reveals the artwork immediately.
 
 `test/unit/host_completion_test.dart` checks centered pending content, the removed guest action, all five languages on small screens with large text, overlay timing and layout stability, and the complete approval/setup/dashboard path through the production repositories with a test HTTP transport. The journey also checks that failed terms acceptance cannot activate the host.
 
@@ -49,7 +49,7 @@ Existing backend integration tests cover durable decisions, language and terms g
 
 Rejection uses the same centered, scrollable safe-area layout as approval, with a 200-pixel illustration and the action directly below the reason card. The card displays a localized title for the exact admin-selected reason plus recording guidance. Liveness guidance refers to a fresh recording and its script, not gestures. Permanent results retain the selected reason, omit recording guidance, and offer the configured support link instead of recording.
 
-Waiting, overdue, offline, approved, rejected, cooldown and permanent status content uses the standard 24-pixel side margins, matching the method screen. No fixed 342-pixel content cap remains. Video review and submission controls also fill that available width; the portrait video is sized independently to preserve its aspect ratio and fit above the actions.
+Waiting, overdue, offline, approved, rejected, cooldown and permanent status content uses the standard 24-pixel side margins, matching the method screen. Cards and actions fill the available width; headings retain a 342-pixel cap for balanced line breaks. Video review and submission controls also fill that available width; the portrait video is sized independently to preserve its aspect ratio and fit above the actions.
 
 The retry subtitle has been removed as requested. The heading leads directly into the reason card.
 
@@ -57,7 +57,7 @@ The existing status endpoint supplies `reason`, `permanent`, `can_reapply`, and 
 
 `test/unit/host_rejection_test.dart` covers all six API reasons, permanent decisions, retry timing, pending-to-rejected navigation through the production HTTP repository, the recording action, and all five languages at large text sizes on a small screen. `test/unit/auth_flow_test.dart` covers fetching a durable rejected session after the previous app container has been destroyed.
 
-Retry artwork: `apps/mobile/assets/verification/host_verification_retry.png`, generated with the built-in `image_gen` tool on 28 November 2026 using the success illustration as the character/style reference. The original transparent alpha is preserved.
+Retry artwork: `apps/mobile/assets/verification/host_verification_retry.webp`, generated with the built-in `image_gen` tool on 28 November 2026 using the success illustration as the character/style reference. The artwork is resized to 768 × 702 and encoded as WebP with transparent alpha preserved. Together, the two bundled status illustrations use about 81 KB.
 
 Generation prompt, verbatim:
 
@@ -67,8 +67,10 @@ Generation prompt, verbatim:
 
 Stopping the camera returns the original recording for local review without running the encoder. The camera preview listens to its availability and detaches before native disposal; the finishing state also removes the live preview. This prevents the disposed-controller error that previously painted a red error box.
 
-Only Submit starts native preparation. The submitting screen retains the same local preview and displays Preparing video before showing upload progress. Preparation keeps the existing metadata removal, audio/timing checks and 2 MB limit. Only the prepared bytes reach the upload repository. A failed upload reuses the prepared result, while a preparation failure keeps the original clip available for retry. The preparer owns private temporary input/output files and cleans both on completion or cancellation.
+Only Submit starts native preparation. The submitting screen retains the same local preview and displays Preparing video before showing upload progress. Preparation keeps the existing metadata removal, audio/timing checks and 2 MB limit. Only the prepared bytes reach the upload repository. A failed upload reuses the prepared result, while a preparation failure keeps the original clip available for retry. Both failures offer Retake so an invalid recording cannot trap the applicant. Preparation failures show recording guidance rather than a network error. The preparer owns private temporary input/output files and cleans both on completion or cancellation.
 
-Preparation keeps the Submit button below the portrait in a gray disabled state, with Preparing video and a spinner inside the button. Once upload starts, that same button fills from left to right with Dilki blue and displays the actual upload percentage. Fill updates ease over 250 ms, or immediately with reduced motion. The label stays readable across the blue fill and gray remainder. No separate progress bar appears above the video, and the video and action keep their positions. Retry restores the existing review controls.
+Preparation keeps the Submit button below the portrait in a gray disabled state, with Preparing video and a spinner inside the button. Once upload starts, that same button fills from left to right with Dilki blue and displays the actual upload percentage. Fill updates ease over 250 ms, or immediately with reduced motion. The label stays readable across the blue fill and gray remainder. No separate progress bar appears above the video, and the video and action keep their positions. At 100%, the button shows Finishing with a spinner while server validation and submission complete. Retry restores the existing review controls. Loading and progress labels retain the Submit baseline, truncate safely on narrow screens, and announce the percentage only once.
 
-Focused camera, preparer, controller, playback and layout tests cover immediate review, mounted-preview disposal, no preparation or upload before Submit, duplicate-submit protection, preparation failure, and reuse after upload failure. Native encoding still takes device-dependent time after Submit; this change moves that work out of preview loading.
+Reopening the camera waits for the previous recording session to finish native disposal. The controller reuses raw Uint8List data instead of cloning it and drops the prepared cache on Retake, startup retry, or a fresh challenge. The existing byte-based playback and preparation interfaces still create their own private temporary files. System Back is blocked during countdown, recording, local finishing, preparation, and upload.
+
+Focused camera, preparer, controller, playback and layout tests cover immediate review, mounted-preview disposal, delayed camera teardown, no preparation or upload before Submit, duplicate-submit protection, recovery from preparation failure, cache replacement, Back handling, accessible progress feedback, and reuse after upload failure. Native encoding still takes device-dependent time after Submit; this change moves that work out of preview loading.

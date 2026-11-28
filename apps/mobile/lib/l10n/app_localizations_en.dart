@@ -4918,13 +4918,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verifyVideoPreparing => 'Preparing video…';
 
   @override
+  String get verifyVideoFinalizing => 'Finishing… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'We couldn\'t prepare this video. Please record it again.';
 
   @override
   String get verifyVideoSubmitFailed => 'We couldn\'t submit your video. Try again.';
-
-  @override
-  String get resultRetryBody => 'Check the reason below before recording a new video.';
 
   @override
   String get resultPermanentTitle => 'This application wasn’t approved';

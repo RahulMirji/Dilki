@@ -89,14 +89,40 @@ class _DilkiButtonState extends State<DilkiButton> {
             ),
           };
 
+    Widget busyLabel(Color color, {required bool spinner}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (spinner) ...[
+              Padding(
+                padding: EdgeInsets.only(top: (widget.height - 14) / 2),
+                child: DilkiSpinner(color: color, radius: 7),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Flexible(
+              child: Padding(
+                padding: EdgeInsets.only(top: 34 - AppText.button.baselineInLine),
+                child: FText(
+                  widget.label,
+                  style: AppText.button,
+                  color: color,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     final Widget content;
     if (progress != null) {
-      Widget label(Color color) => Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: FText(widget.label, style: AppText.button, color: color, maxLines: 1),
-        ),
-      );
       content = TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: progress),
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
@@ -107,7 +133,7 @@ class _DilkiButtonState extends State<DilkiButton> {
             fit: StackFit.expand,
             children: [
               const ColoredBox(color: AppColors.disabledButton),
-              label(AppColors.slate),
+              busyLabel(AppColors.slate, spinner: widget.loading),
               ClipRect(
                 clipper: _ButtonProgressClipper(fraction),
                 child: Stack(
@@ -116,7 +142,7 @@ class _DilkiButtonState extends State<DilkiButton> {
                     CustomPaint(
                       painter: _FilledButtonPainter(kind: kind, state: _FillState.normal),
                     ),
-                    label(AppColors.white),
+                    busyLabel(AppColors.white, spinner: widget.loading),
                   ],
                 ),
               ),
@@ -125,21 +151,7 @@ class _DilkiButtonState extends State<DilkiButton> {
         ),
       );
     } else if (widget.loading && widget.disabledLoading) {
-      content = Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DilkiSpinner(color: labelColor, radius: 7),
-              const SizedBox(width: 8),
-              Flexible(
-                child: FText(widget.label, style: AppText.button, color: labelColor, maxLines: 1),
-              ),
-            ],
-          ),
-        ),
-      );
+      content = busyLabel(labelColor, spinner: true);
     } else if (widget.loading) {
       content = Center(
         child: DilkiSpinner(
@@ -184,7 +196,6 @@ class _DilkiButtonState extends State<DilkiButton> {
       button: true,
       enabled: _enabled,
       label: widget.label,
-      value: progress == null ? null : '${(progress * 100).round()}%',
       onTap: _enabled ? widget.onPressed : null,
       excludeSemantics: true,
       child: GestureDetector(

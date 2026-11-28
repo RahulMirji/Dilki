@@ -146,9 +146,8 @@ List<String> _assetProblems() {
   const verificationExpected = {
     'position_correct.png',
     'position_incorrect.png',
-    'host_verification_success.png',
-    'host_verification_retry.png',
-    'verification_success.gif',
+    'host_verification_success.webp',
+    'host_verification_retry.webp',
   };
   final verificationActual = verification.existsSync()
       ? verification

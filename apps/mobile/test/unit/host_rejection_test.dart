@@ -100,7 +100,7 @@ void main() {
         ),
       );
       expect(find.text(en.resultReasonLabel), findsOneWidget);
-      expect(find.text(en.resultRetryBody), findsNothing);
+      expect(find.text('Check the reason below before recording a new video.'), findsNothing);
       expect(find.text(entry.value), findsOneWidget);
       expect(find.text(RejectedView.reasonText(en, entry.key)), findsOneWidget);
       final card = t.getRect(find.byKey(const ValueKey('verification-rejection-reason')));
@@ -173,7 +173,9 @@ void main() {
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets('rejection remains readable and actionable with large ${locale.languageCode} text', (t) async {
       final l = lookupAppLocalizations(locale);
-      for (final permanent in [false, true]) {
+      for (final mode in ['retry', 'permanent', 'cooldown']) {
+        final permanent = mode == 'permanent';
+        final cooldown = mode == 'cooldown';
         await pumpFrame(
           t,
           Builder(
@@ -183,7 +185,8 @@ void main() {
                 body: RejectedView(
                   reason: RejectReason.livenessFailed,
                   permanent: permanent,
-                  onReapply: () {},
+                  retryAt: cooldown ? DateTime(2100, 1, 2, 13, 30) : null,
+                  onReapply: cooldown ? null : () {},
                   onContactSupport: () {},
                 ),
               ),
@@ -198,6 +201,11 @@ void main() {
         await t.ensureVisible(action);
         await t.pumpAndSettle();
         expect(t.getRect(action).bottom, lessThan(568 - 34));
+        if (cooldown) {
+          expect(t.widget<DilkiButton>(find.byType(DilkiButton)).onPressed, isNull);
+          expect(find.text(l.resultRetryUnavailable), findsNothing);
+          expect(find.textContaining('2100'), findsOneWidget);
+        }
         expect(t.takeException(), isNull);
       }
     });

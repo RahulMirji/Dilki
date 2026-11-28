@@ -1459,7 +1459,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get resultContinueSetup => 'அமைப்பைத் தொடரவும்';
 
   @override
-  String get resultRejectedTitle => 'உங்கள் வீடியோவை மீண்டும் பதிவு செய்யுங்கள்';
+  String get resultRejectedTitle => 'உங்கள் வீடியோவைச் சரிபார்க்க முடியவில்லை';
 
   @override
   String get resultReapply => 'மீண்டும் பதிவு செய்';
@@ -4978,13 +4978,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get verifyVideoPreparing => 'வீடியோ தயாராகிறது…';
 
   @override
+  String get verifyVideoFinalizing => 'நிறைவடைகிறது… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'இந்த வீடியோவைத் தயாரிக்க முடியவில்லை. மீண்டும் பதிவு செய்யவும்.';
 
   @override
   String get verifyVideoSubmitFailed => 'உங்கள் வீடியோவைச் சமர்ப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
-
-  @override
-  String get resultRetryBody => 'புதிய வீடியோவைப் பதிவு செய்வதற்கு முன் கீழே உள்ள காரணத்தைப் பாருங்கள்.';
 
   @override
   String get resultPermanentTitle => 'இந்த விண்ணப்பம் அங்கீகரிக்கப்படவில்லை';

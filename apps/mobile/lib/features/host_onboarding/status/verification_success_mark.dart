@@ -40,7 +40,7 @@ class _VerificationSuccessMarkState extends State<VerificationSuccessMark> with 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _controller,
-    // Predecode the artwork once; revealing it must not wait for asset loading.
+    // Keep the artwork mounted during the badge so revealing it reuses the decoded image.
     child: widget.child,
     builder: (context, illustration) {
       final time = _controller.value;

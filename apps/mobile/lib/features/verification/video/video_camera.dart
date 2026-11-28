@@ -33,10 +33,13 @@ class PluginVideoCamera implements VideoCamera {
   final _preview = ValueNotifier<CameraController?>(null);
   int _generation = 0;
   int _takeGeneration = 0;
+  Future<void>? _recordingDisposal;
 
   @override
   Future<void> open() async {
     final generation = ++_generation;
+    await _recordingDisposal;
+    if (generation != _generation) return;
     final previous = _controller;
     _controller = null;
     _preview.value = null;
@@ -109,7 +112,13 @@ class PluginVideoCamera implements VideoCamera {
       // starting a second media pipeline for local playback or preparation.
       _preview.value = null;
       if (identical(_controller, controller)) _controller = null;
-      await controller.dispose();
+      final disposal = controller.dispose();
+      _recordingDisposal = disposal;
+      try {
+        await disposal;
+      } finally {
+        if (identical(_recordingDisposal, disposal)) _recordingDisposal = null;
+      }
       if (generation != _takeGeneration) throw const CancelledFailure();
       // Review uses the original recording; compression runs only after Submit.
       return await File(file.path).readAsBytes();
@@ -139,6 +148,7 @@ class PluginVideoCamera implements VideoCamera {
     _controller = null;
     _preview.value = null;
     await controller?.dispose();
+    await _recordingDisposal;
   }
 
   @override

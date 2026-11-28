@@ -8861,6 +8861,12 @@ abstract class AppLocalizations {
   /// **'Preparing video…'**
   String get verifyVideoPreparing;
 
+  /// Video bytes uploaded; waiting for server validation and submission to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing… 100%'**
+  String get verifyVideoFinalizing;
+
   /// No description provided for @verifyVideoPreparationFailed.
   ///
   /// In en, this message translates to:
@@ -8872,12 +8878,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We couldn\'t submit your video. Try again.'**
   String get verifyVideoSubmitFailed;
-
-  /// 11 Verification rejection: resultRetryBody
-  ///
-  /// In en, this message translates to:
-  /// **'Check the reason below before recording a new video.'**
-  String get resultRetryBody;
 
   /// 11 Verification rejection: resultPermanentTitle
   ///

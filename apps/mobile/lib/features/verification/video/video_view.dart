@@ -260,6 +260,7 @@ class VideoView extends StatelessWidget {
                     12 +
                     124 +
                     bottomPadding +
+                    (playback && banner != null ? 68 : 0) +
                     (banner == null || playback ? 0 : _Banner(banner!).height(context, copyWidth) + 12);
                 final portraitHeight = (viewport.maxHeight - reservedHeight).clamp(200 * 16 / 9, copyWidth * 16 / 9);
                 final contentWidth = copyWidth;
@@ -408,12 +409,21 @@ class VideoView extends StatelessWidget {
     ],
     VideoActionsProgress(:final fraction) => [
       DilkiButton(
-        label: l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()),
+        label: fraction >= 1 ? l.verifyVideoFinalizing : l.verifyVideoUploading((fraction.clamp(0, 1) * 100).round()),
+        loading: fraction >= 1,
         uploadProgress: fraction,
         onPressed: null,
       ),
     ],
-    VideoActionsTryAgain() => [DilkiButton(label: l.verifyVideoTryAgain, onPressed: onTryAgain)],
+    VideoActionsTryAgain() => [
+      DilkiButton(label: l.verifyVideoTryAgain, onPressed: onTryAgain),
+      DilkiButton(
+        label: l.verifyVideoRetake,
+        kind: DilkiButtonKind.ghost,
+        iconLeft: LucideGlyph.rotateCcw,
+        onPressed: onRetake,
+      ),
+    ],
     VideoActionsRetrySetup(:final camera, :final enabled) => [
       DilkiButton(
         label: camera ? l.verifyCameraRetry : l.verifyVideoTryAgain,

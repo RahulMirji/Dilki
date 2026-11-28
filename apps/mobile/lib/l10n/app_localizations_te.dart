@@ -1456,7 +1456,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get resultContinueSetup => 'సెటప్ కొనసాగించండి';
 
   @override
-  String get resultRejectedTitle => 'మీ వీడియోను మళ్లీ రికార్డ్ చేయండి';
+  String get resultRejectedTitle => 'మీ వీడియోను ధృవీకరించలేకపోయాం';
 
   @override
   String get resultReapply => 'మళ్లీ రికార్డ్ చేయండి';
@@ -4948,13 +4948,13 @@ class AppLocalizationsTe extends AppLocalizations {
   String get verifyVideoPreparing => 'వీడియో సిద్ధమవుతోంది…';
 
   @override
+  String get verifyVideoFinalizing => 'పూర్తవుతోంది… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'ఈ వీడియోను సిద్ధం చేయలేకపోయాం. దయచేసి మళ్లీ రికార్డ్ చేయండి.';
 
   @override
   String get verifyVideoSubmitFailed => 'మీ వీడియోను సమర్పించలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
-
-  @override
-  String get resultRetryBody => 'కొత్త వీడియో రికార్డ్ చేసే ముందు కింద ఉన్న కారణాన్ని చూడండి.';
 
   @override
   String get resultPermanentTitle => 'ఈ దరఖాస్తు ఆమోదించబడలేదు';

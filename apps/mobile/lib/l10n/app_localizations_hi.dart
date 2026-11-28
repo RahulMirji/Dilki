@@ -1432,7 +1432,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get resultContinueSetup => 'सेटअप जारी रखें';
 
   @override
-  String get resultRejectedTitle => 'वीडियो फिर से रिकॉर्ड करें';
+  String get resultRejectedTitle => 'आपका वीडियो सत्यापित नहीं हो पाया';
 
   @override
   String get resultReapply => 'फिर से रिकॉर्ड करें';
@@ -4916,13 +4916,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get verifyVideoPreparing => 'वीडियो तैयार हो रहा है…';
 
   @override
+  String get verifyVideoFinalizing => 'पूरा हो रहा है… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'यह वीडियो तैयार नहीं हो पाया। कृपया फिर से रिकॉर्ड करें।';
 
   @override
   String get verifyVideoSubmitFailed => 'आपका वीडियो जमा नहीं हो पाया। फिर कोशिश करें।';
-
-  @override
-  String get resultRetryBody => 'नया वीडियो रिकॉर्ड करने से पहले नीचे दिया कारण देखें।';
 
   @override
   String get resultPermanentTitle => 'यह आवेदन स्वीकृत नहीं हुआ';

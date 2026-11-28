@@ -581,6 +581,42 @@ void main() {
     expect(repo.submittedBytes, [4, 5, 6]);
   });
 
+  test('an unpreparable take can be replaced without leaving verification', () async {
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 15; i++) {
+      await ctrl(c).tick();
+    }
+    preparer.error = const ContractFailure('Prepared video size is invalid');
+    await ctrl(c).submit();
+    expect(repo.submittedBytes, isNull);
+    await ctrl(c).retake();
+    expect(state(c), isA<VideoReady>());
+  });
+
+  test('raw Uint8List is reused for review and a retake discards its prepared cache', () async {
+    final raw = Uint8List.fromList([1, 2, 3]);
+    camera.preparation = Completer<List<int>>()..complete(raw);
+    final c = await start();
+    await ctrl(c).confirmLanguage();
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 15; i++) {
+      await ctrl(c).tick();
+    }
+    expect((state(c) as VideoReview).clip, same(raw));
+    repo.submitError = const NetworkFailure();
+    await ctrl(c).submit();
+    await ctrl(c).retake();
+    await ctrl(c).record();
+    for (var i = 0; i < 3 + 15; i++) {
+      await ctrl(c).tick();
+    }
+    repo.submitError = null;
+    await ctrl(c).submit();
+    expect(preparer.calls, 2);
+  });
+
   test('leaving during preparation cannot start an upload when encoding completes later', () async {
     final c = await start();
     await ctrl(c).confirmLanguage();

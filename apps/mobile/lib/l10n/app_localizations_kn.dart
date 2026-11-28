@@ -1441,7 +1441,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get resultContinueSetup => 'ಸೆಟಪ್ ಮುಂದುವರಿಸಿ';
 
   @override
-  String get resultRejectedTitle => 'ನಿಮ್ಮ ವೀಡಿಯೊವನ್ನು ಮತ್ತೆ ದಾಖಲಿಸಿ';
+  String get resultRejectedTitle => 'ನಿಮ್ಮ ವೀಡಿಯೊವನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ';
 
   @override
   String get resultReapply => 'ಮತ್ತೆ ದಾಖಲಿಸಿ';
@@ -4932,13 +4932,13 @@ class AppLocalizationsKn extends AppLocalizations {
   String get verifyVideoPreparing => 'ವೀಡಿಯೊ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…';
 
   @override
+  String get verifyVideoFinalizing => 'ಪೂರ್ಣಗೊಳ್ಳುತ್ತಿದೆ… 100%';
+
+  @override
   String get verifyVideoPreparationFailed => 'ಈ ವೀಡಿಯೊ ಸಿದ್ಧಪಡಿಸಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ರೆಕಾರ್ಡ್ ಮಾಡಿ.';
 
   @override
   String get verifyVideoSubmitFailed => 'ನಿಮ್ಮ ವೀಡಿಯೊ ಸಲ್ಲಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
-
-  @override
-  String get resultRetryBody => 'ಹೊಸ ವೀಡಿಯೊ ದಾಖಲಿಸುವ ಮೊದಲು ಕೆಳಗಿನ ಕಾರಣವನ್ನು ನೋಡಿ.';
 
   @override
   String get resultPermanentTitle => 'ಈ ಅರ್ಜಿಗೆ ಅನುಮೋದನೆ ಸಿಗಲಿಲ್ಲ';

@@ -12,6 +12,7 @@ import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_theme.dart';
+import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_controller.dart';
 import 'package:dilki_mobile/features/host_onboarding/status/host_status_screen.dart';
@@ -231,6 +232,43 @@ void main() {
     expect(find.text(en.pendingExploreGuest), findsNothing);
     expect(t.takeException(), isNull);
     await _preview(t, 'pending');
+  });
+
+  testWidgets('pending host can cancel logout or confirm account sign-out without a guest exit', (t) async {
+    var signedOut = 0;
+    await pumpFrame(
+      t,
+      const HostStatusScreen(id: '10'),
+      overrides: [
+        hostStatusRepositoryProvider.overrideWithValue(_Statuses()),
+        signOutProvider.overrideWithValue(() async {
+          signedOut++;
+        }),
+        remoteConfigProvider.overrideWith(
+          (_) async => const RemoteConfig(
+            minSupportedVersion: '1.0.0',
+            maintenance: Maintenance(active: false),
+            features: {},
+            otpLength: 6,
+          ),
+        ),
+      ],
+    );
+    await t.pumpAndSettle();
+    expect(find.text(en.pendingExploreGuest), findsNothing);
+    await t.tap(find.text(en.settingsLogOut));
+    await t.pumpAndSettle();
+    expect(find.text(en.settingsLogOutTitle), findsOneWidget);
+    await t.tap(find.text(en.settingsCancel));
+    await t.pumpAndSettle();
+    expect(signedOut, 0);
+    await t.tap(find.text(en.settingsLogOut));
+    await t.pumpAndSettle();
+    await t.tap(find.byWidgetPredicate((w) => w is DilkiButton && w.label == en.settingsLogOut));
+    await t.pumpAndSettle();
+    expect(signedOut, 1);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('success presents original artwork, completion mark and setup action', (t) async {

@@ -244,6 +244,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
             VideoReady(precheck: Precheck.offCentre) => VideoBanner.offCentre,
             VideoReady(precheck: Precheck.faceLost) => VideoBanner.faceLost,
             VideoDailyLimit() => VideoBanner.dailyLimit,
+            VideoUploadFailed(preparationFailed: true) => VideoBanner.preparationFailed,
             VideoUploadFailed(failure: NetworkFailure()) => VideoBanner.uploadPaused,
             VideoUploadFailed() => VideoBanner.uploadFailed,
             VideoPreparationFailed() => VideoBanner.preparationFailed,
@@ -323,7 +324,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
 
     final reopened = state is VideoChoosingLanguage && state.previous != null;
     return PopScope(
-      canPop: !reopened,
+      canPop:
+          !reopened && s is! VideoCountdown && s is! VideoRecording && s is! VideoPreparingClip && s is! VideoUploading,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _ctrl.dismissLanguage();
       },

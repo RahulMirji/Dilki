@@ -103,6 +103,52 @@ void main() {
     await t.runAsync(() => directory.delete(recursive: true));
   });
 
+  test('reopening waits for the finished recording camera to release its native session', () async {
+    final directory = await Directory.systemTemp.createTemp('dilki_camera_teardown_');
+    final source = File('${directory.path}/raw.mp4');
+    await source.writeAsBytes([1, 2, 3]);
+    final releasing = Completer<void>();
+    final released = Completer<void>();
+    var creations = 0;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      switch (call.method) {
+        case 'availableCameras':
+          return _front;
+        case 'create':
+          return {'cameraId': ++creations};
+        case 'initialize':
+          await initialized((call.arguments as Map)['cameraId'] as int);
+        case 'stopVideoRecording':
+          return source.path;
+        case 'dispose':
+          if (!releasing.isCompleted) {
+            releasing.complete();
+            await released.future;
+          }
+      }
+      return null;
+    });
+    final camera = PluginVideoCamera();
+    addTearDown(() async {
+      if (!released.isCompleted) released.complete();
+      await camera.close();
+      await directory.delete(recursive: true);
+    });
+    await camera.open();
+    await camera.startRecording();
+    final stopped = camera.stopRecording();
+    await releasing.future;
+    final reopened = camera.open();
+    await pumpEventQueue();
+    try {
+      expect(creations, 1, reason: 'A second camera must not initialize during native teardown.');
+    } finally {
+      released.complete();
+      await Future.wait([stopped, reopened]);
+    }
+    expect(creations, 2);
+  });
+
   test('closing pending discovery prevents it from replacing a successful retry', () async {
     final discovery = Completer<List<Map<String, Object>>>();
     final discovering = Completer<void>();
