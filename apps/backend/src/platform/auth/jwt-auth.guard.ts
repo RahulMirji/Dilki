@@ -15,6 +15,9 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    // Admin controllers enforce their own opaque-session guard, never mobile JWTs.
+    if (this.reflector.getAllAndOverride('adminArea', [context.getHandler(), context.getClass()]))
+      return true;
     const route = `${request.method} ${request.routeOptions.url}`;
     if (
       this.reflector.getAllAndOverride('public', [context.getHandler(), context.getClass()]) &&

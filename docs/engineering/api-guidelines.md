@@ -390,26 +390,27 @@ Rules for all of them are in section 3.12. They are called by providers, not by 
 
 ### 2.19 Admin API
 
-Paths here are relative to `https://api.dilki.in/admin/v1`. The documents name one admin route (`POST /admin/v1/verifications/{id}/decision`, `architecture.md` §9.3). `architecture.md` §7.3 names eleven route groups, and `PRD.md` §9 says what each admin module must do. Every other row below is **Proposed**: a starting point drawn from those groups. Lock the routes when the admin screens are designed.
+Paths here are relative to `https://api.dilki.in/admin/v1`. Email/password authentication followed by Resend email OTP, the overview, and host video verification review are implemented for the minimal Next.js workspace in `apps/admin`. Other rows marked **Proposed** reserve later modules described in `architecture.md` §7.3 and `PRD.md` §9.
 
-Rules for the whole admin API: its own JWT audience (`dilki-admin`), Google sign-in plus a TOTP code, an IP allow-list, the role the PRD gives each module (`PRD.md` §9.1), and a row in `audit_log` for every write and for every view of private media. Wallet adjustments, withdrawal approvals and gender overrides need a second admin (maker-checker, table `approvals`). Lists add `total` where an admin needs a count. No other API does.
+The initial admin API uses opaque eight-hour sessions stored separately from mobile JWT sessions. Accounts are provisioned through an owner-only CLI; passwords use Argon2id, followed by a single-use six-digit email code. Codes expire after five minutes, resend after 60 seconds, and retain failed attempts across resends. Five wrong codes lock the account for 15 minutes. Send/password/verification limits also apply by account and IP. Next.js holds tokens in HttpOnly cookies and forwards them server-to-server. Every protected API call verifies live account/session state. Authentication events go to `admin_auth_events`; private-video views and decisions go to append-only `host_verification_events`. A restricted admin database login owns no schema and cannot edit users or audit history. The existing application login retains its restrictions. Google/TOTP, broader role administration, and the general `audit_log` interface remain later work. Wallet adjustments, withdrawal approvals and gender overrides still require the future second-admin approval flow. Lists add `total` only where needed; this queue gets its counts from `/dashboard`.
 
 The Module column holds the PRD admin module (A1 to A13), or Access for sign-in and roles (`launch_phase.md` §2.4).
 
 | Endpoint | Pat | Who | Phase | Module | Shape and notes |
 |---|---|---|---|---|---|
-| `POST /auth/sso` | C | public | Launch | Access | **Proposed.** Body `{ id_token }` (Google). Only allow-listed addresses succeed. 200 `{ challenge_id, totp_required: true }` |
-| `POST /auth/totp` | C | public | Launch | Access | **Proposed.** Body `{ challenge_id, code }`. 200 returns an admin token pair with a short life |
-| `POST /auth/refresh` | C | public | Launch | Access | **Proposed.** Rotates the admin refresh token |
-| `POST /auth/logout` | C | admin | Launch | Access | **Proposed.** Revokes the admin session |
-| `GET /me` | R | admin | Launch | Access | **Proposed.** The admin's roles and permissions. The panel hides what the admin cannot do |
+| `POST /auth/login` | C | public | Launch | Access | Body `{ email, password }`. Valid credentials send an email code and return a pending `challenge_token`, masked email, and expiry/resend timestamps. No full session is issued |
+| `POST /auth/otp/resend` | C | public | Launch | Access | Body `{ challenge_token }`. Invalidates the previous code, preserves failed attempts, and enforces send limits |
+| `POST /auth/otp/verify` | C | public | Launch | Access | Body `{ challenge_token, code }`. Atomically consumes a valid code and returns `session_token` and `expires_at` |
+| `POST /auth/logout` | C | admin | Launch | Access | Revokes the current admin session and records logout |
+| `GET /me` | R | admin | Launch | Access | Returns `id`, `email`, `name`, and optional `avatar_url`. Credentials and session internals are omitted |
 | `GET /admins` | L | admin | Launch | Access | **Proposed.** Admin accounts |
 | `POST /admins` | C | admin | Launch | Access | **Proposed.** Invites an admin with a role |
 | `PATCH /admins/{id}` | C | admin | Launch | Access | **Proposed.** Changes the role or disables the account |
-| `GET /dashboard` | R | admin | Launch | A1 | **Proposed.** Live numbers and queue depths |
-| `GET /verifications` | L | admin | Launch | A2 | **Proposed.** Review queue. Query `status`, `sla` |
-| `GET /verifications/{id}` | R | admin | Launch | A2 | **Proposed.** Application with a 5-minute signed URL for the video. The view is written to `audit_log` |
-| `POST /verifications/{id}/decision` | C | admin | Launch | A2 | Body `{ decision, reason_code, note }`. `APPROVE` creates the host profile and sets the role HOST. `REJECT` maps the reason code to the screen 11 text. A permanent reject blocks re-applying. Sends `verification.result` and a push |
+| `GET /dashboard` | R | admin | Launch | A1 | Pending and overdue counts, approved/rejected today in Asia/Kolkata, and the five oldest pending applications |
+| `GET /verifications` | L | admin | Launch | A2 | Review queue. Query `status`, `cursor`, `limit` (1–25). Pending applications sort oldest first; reviewed filters sort newest submitted first |
+| `GET /verifications/{id}` | R | admin | Launch | A2 | Application, exact recording script, and private playback metadata. R2 URLs last at most five minutes and cannot outlive retention. Expired videos retain readable review metadata. Views are audited |
+| `GET /verifications/{id}/video` | R | admin | Launch | A2 | Local development only. Authenticated MP4 streaming with range requests; filesystem locations never enter browser responses |
+| `POST /verifications/{id}/decision` | C | admin | Launch | A2 | Body `{ decision: APPROVED|REJECTED, reason_code? }`. Rejection requires an existing reason. No notes or permanent rejection control in this UI. Approval preserves language/terms gates and does not immediately change the user role. Identical retries return the existing result; conflicting decisions return 409. Decision and reviewer event commit together. Existing mobile status reads observe the result; push/WebSocket delivery remains later work |
 | `GET /users` | L | admin | Launch | A4 | **Proposed.** Search by id, nickname or phone. The server hashes the phone before looking it up |
 | `GET /users/{id}` | R | admin | Launch | A4 | **Proposed.** Account, status history, wallet summary, recent reports |
 | `POST /users/{id}/force-logout` | C | admin | Launch | A4 | **Proposed.** Revokes every session and closes the socket |

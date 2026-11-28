@@ -472,10 +472,13 @@ test('generated schemas validate every implemented operation and error responses
   assert.equal(logout.body, '');
   writeContract(document);
   assert.equal(
-    Object.values(document.paths).reduce(
-      (n, route) => n + ['get', 'post'].filter((method) => method in route!).length,
-      0,
-    ),
+    Object.entries(document.paths)
+      .filter(([path]) => !path.startsWith('/admin/v1/'))
+      .map(([, route]) => route)
+      .reduce(
+        (n, route) => n + ['get', 'post'].filter((method) => method in route!).length,
+        0,
+      ),
     38,
   );
 });
