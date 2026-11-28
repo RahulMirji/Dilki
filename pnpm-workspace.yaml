@@ -1,5 +1,6 @@
 packages:
   - apps/backend
+  - apps/admin
 allowBuilds:
   '@prisma/engines': true
   prisma: true

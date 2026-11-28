@@ -93,7 +93,7 @@ export async function createApp(
     adapter.getInstance().addContentTypeParser('video/mp4',
       {parseAs:'buffer',bodyLimit:15_000_000}, (_request,body,done) => done(null,body));
   }
-  app.setGlobalPrefix('v1');
+  app.setGlobalPrefix('v1', { exclude: ['admin/v1/{*path}'] });
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(
     new ValidationPipe({

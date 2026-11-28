@@ -19,9 +19,11 @@
     "legal:seed:local": "node dist/scripts/seed-legal-samples.js",
     "media:publish-presets": "node dist/scripts/publish-avatar-presets.js",
     "underage:unblock": "node dist/scripts/unblock-underage.js",
-    "host:review": "node dist/scripts/review-host-verification.js"
+    "host:review": "node dist/scripts/review-host-verification.js",
+    "admin:manage": "node dist/scripts/manage-admin.js"
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
     "@aws-sdk/client-s3": "3.1177.0",
     "@aws-sdk/s3-request-presigner": "3.1177.0",
     "@nestjs/common": "12.6.0",

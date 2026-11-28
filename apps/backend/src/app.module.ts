@@ -4,6 +4,7 @@ import { HealthController } from './platform/health/api/health.controller.js';
 import { GetLivenessUseCase } from './platform/health/application/get-liveness.use-case.js';
 import { GetReadinessUseCase } from './platform/health/application/get-readiness.use-case.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { AdminAccessModule } from './modules/admin-access/index.js';
 import { LegalModule } from './modules/legal/legal.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { LocalUploadsModule, UploadsModule } from './modules/uploads/uploads.module.js';
@@ -20,6 +21,7 @@ import { UpsertDeviceUseCase } from './modules/devices/application/upsert-device
   imports: [
     PlatformModule,
     AuthModule,
+    AdminAccessModule,
     LegalModule,
     UsersModule,
     UploadsModule,

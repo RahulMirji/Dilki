@@ -16,6 +16,8 @@ export function writeContract(document: ReturnType<typeof openapi>) {
 export function dartClient(document: ReturnType<typeof openapi>) {
   const methods: string[] = [];
   for (const [path, item] of Object.entries(document.paths)) {
+    // The mobile transport must never send mobile credentials to the separate admin API.
+    if (path.startsWith('/admin/v1/')) continue;
     for (const method of httpMethods) {
       const operation = item?.[method];
       if (!operation?.operationId) continue;

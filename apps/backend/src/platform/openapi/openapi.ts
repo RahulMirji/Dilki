@@ -39,7 +39,7 @@ export function openapi(app: NestFastifyApplication) {
             ['X-Device-Id', 'uuid'],
             ['X-App-Version', undefined],
             ['Accept-Language', undefined],
-          ].map(([name, format]) => ({
+          ].filter(() => !path.startsWith('/admin/v1/')).map(([name, format]) => ({
             name: name!,
             in: 'header' as const,
             required:
