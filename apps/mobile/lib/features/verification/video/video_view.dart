@@ -217,17 +217,6 @@ class VideoView extends StatelessWidget {
                 // Fixed control slots keep the title still when the language chip's
                 // chevron disappears during recording or review.
                 final inlineHeading = viewport.maxWidth >= 384 && MediaQuery.textScalerOf(context).scale(18) <= 27;
-                final headingWidth = inlineHeading ? viewport.maxWidth - 272 : copyWidth;
-                final titleHeight = _StableCopy.maxHeight(context, titleTexts, AppText.h4, headingWidth);
-                final controlHeight = (MediaQuery.textScalerOf(context).scale(AppText.label.lineHeight) + 14).clamp(
-                  48.0,
-                  double.infinity,
-                );
-                final headerHeight =
-                    (inlineHeading
-                        ? titleHeight.clamp(controlHeight, double.infinity)
-                        : controlHeight + 8 + titleHeight) +
-                    8;
                 final leading = showBack
                     ? TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back)
                     : actions is VideoActionsCancel || actions is VideoActionsPrepare
@@ -254,15 +243,6 @@ class VideoView extends StatelessWidget {
                     style: AppText.h4,
                   ),
                 );
-                final reservedHeight =
-                    headerHeight +
-                    12 +
-                    12 +
-                    124 +
-                    bottomPadding +
-                    (playback ? 68 : 0) +
-                    (banner == null || playback ? 0 : _Banner(banner!).height(context, copyWidth) + 12);
-                final portraitHeight = (viewport.maxHeight - reservedHeight).clamp(200 * 16 / 9, copyWidth * 16 / 9);
                 final contentWidth = copyWidth;
                 return SingleChildScrollView(
                   physics: const ClampingScrollPhysics(),
@@ -313,8 +293,8 @@ class VideoView extends StatelessWidget {
                             children: [
                               Center(
                                 child: SizedBox(
-                                  width: playback ? portraitHeight * 9 / 16 : contentWidth,
-                                  height: playback ? portraitHeight : (contentWidth * 0.94).clamp(200, 400),
+                                  width: contentWidth,
+                                  height: playback ? contentWidth * 16 / 9 : (contentWidth * 0.94).clamp(200, 400),
                                   child: preview,
                                 ),
                               ),

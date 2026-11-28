@@ -229,6 +229,8 @@ void main() {
     video.review();
     await tester.pumpAndSettle();
     final retake = find.text(l.verifyVideoRetake);
+    await tester.ensureVisible(retake);
+    await tester.pumpAndSettle();
     expect(tester.getRect(retake).bottom, lessThan(997 - 34));
     await tester.tap(retake);
     await tester.pumpAndSettle();

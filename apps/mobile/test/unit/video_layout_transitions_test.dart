@@ -93,9 +93,7 @@ Future<void> _change(WidgetTester tester, ValueNotifier<_Phase> phase, _Phase ne
 void main() {
   for (final locale in AppLocalizations.supportedLocales) {
     for (final size in [frameSize, const Size(448, 997)]) {
-      testWidgets('review aligns portrait and actions without scrolling in ${locale.languageCode} at $size', (
-        tester,
-      ) async {
+      testWidgets('review gives portrait and actions equal widths in ${locale.languageCode} at $size', (tester) async {
         await _pump(tester, _Phase.review, locale: locale, size: size);
         final l = lookupAppLocalizations(locale);
         final video = tester.getRect(find.byType(VideoCapturePreview));
@@ -111,9 +109,15 @@ void main() {
         expect(retake.left, submit.left);
         expect(retake.right, submit.right);
         expect(video.center.dx, closeTo(size.width / 2, 0.1));
-        expect(video.width, lessThanOrEqualTo(submit.width));
+        expect(video.left, submit.left);
+        expect(video.right, submit.right);
         expect(submit.top, greaterThan(video.bottom));
-        expect(retake.bottom, lessThan(size.height - 34));
+        await tester.ensureVisible(find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoRetake));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoRetake)).bottom,
+          lessThanOrEqualTo(size.height - 34),
+        );
         expect(find.byType(ScriptCard), findsNothing);
         expect(tester.takeException(), isNull);
       });
@@ -192,10 +196,12 @@ void main() {
       await _change(tester, phase, next);
       expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
       expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
+      expect(video.left, submit.left);
+      expect(video.right, submit.right);
       if (next == _Phase.failed) {
         final l = lookupAppLocalizations(const Locale('en'));
         final retake = find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoRetake);
-        expect(tester.getRect(retake).bottom, lessThan(997 - 34));
+        expect(tester.getRect(retake).top, greaterThan(submit.bottom));
         expect(tester.getRect(find.byType(VideoCapturePreview)).top, video.top);
       }
       expect(find.byType(UploadProgress), findsNothing);
@@ -210,6 +216,8 @@ void main() {
       for (final fraction in [0.0, 0.5, 1.0]) {
         await pumpFrame(tester, _page(_Phase.submitting, fraction: fraction), locale: locale);
         final action = find.byType(DilkiButton);
+        await tester.ensureVisible(action);
+        await tester.pump(const Duration(milliseconds: 300));
         final button = tester.getRect(action);
         final portrait = tester.getRect(find.byType(VideoCapturePreview));
         final l = lookupAppLocalizations(locale);

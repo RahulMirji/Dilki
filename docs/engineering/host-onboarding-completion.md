@@ -49,7 +49,7 @@ Existing backend integration tests cover durable decisions, language and terms g
 
 Rejection uses the same centered, scrollable safe-area layout as approval, with a 200-pixel illustration and the action directly below the reason card. The card displays a localized title for the exact admin-selected reason plus recording guidance. Liveness guidance refers to a fresh recording and its script, not gestures. Permanent results retain the selected reason, omit recording guidance, and offer the configured support link instead of recording.
 
-Waiting, overdue, offline, approved, rejected, cooldown and permanent status content uses the standard 24-pixel side margins, matching the method screen. Cards and actions fill the available width; headings retain a 342-pixel cap for balanced line breaks. Video review and submission controls also fill that available width; the portrait video is sized independently to preserve its aspect ratio and fit above the actions.
+Waiting, overdue, offline, approved, rejected, cooldown and permanent status content uses the standard 24-pixel side margins, matching the method screen. Cards and actions fill the available width; headings retain a 342-pixel cap for balanced line breaks. Video review, upload and retry use the same full available width for the preview and Submit button. The preview preserves its 9:16 ratio; shorter viewports scroll instead of narrowing or cropping it.
 
 The retry subtitle has been removed as requested. The heading leads directly into the reason card.
 
