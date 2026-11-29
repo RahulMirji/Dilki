@@ -1082,11 +1082,13 @@ void main() {
       expect(find.text(en.dashProfilePreview), findsNothing);
     });
 
-    testWidgets('24 unavailable metrics explain activity and earnings without shortcut cards', (t) async {
+    testWidgets('24 unavailable metrics show placeholders without shortcut cards', (t) async {
       repo.onStats = () async =>
           const HostStats(diamonds: 0, callsCompleted: 0, talkSeconds: 0, missedCalls: 0, available: false);
       await pumpScreen(t, '24');
-      expect(find.text(en.dashMetricsUnavailableBody), findsOneWidget);
+      expect(find.text(en.dashMetricUnavailable), findsNWidgets(4));
+      expect(find.text(en.dashMetricsUnavailableBody), findsNothing);
+      expect(find.text('0'), findsNothing);
       expect(find.text(en.dashHealthTitle), findsNothing);
       expect(find.text(en.dashLinkCallHistory), findsNothing);
       expect(find.descendant(of: find.byType(DashboardView), matching: find.text(en.dashLinkEarnings)), findsNothing);

@@ -10,10 +10,12 @@ import 'package:dilki_mobile/features/host_ops/host_ops_format.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/host_dashboard_art.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/icons/power_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/adaptive_scroll_body.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -39,6 +41,14 @@ class DashboardView extends StatelessWidget {
   });
 
   static const onlineFillKey = ValueKey('dashboard-online-fill');
+  static const availabilityCardKey = ValueKey('dashboard-availability-card');
+  static const availabilityButtonKey = ValueKey('dashboard-availability-button');
+  static const powerIconKey = ValueKey('dashboard-power-icon');
+  static const onlineIndicatorKey = ValueKey('dashboard-online-indicator');
+  static const voiceCardKey = ValueKey('dashboard-voice-card');
+  static const videoCardKey = ValueKey('dashboard-video-card');
+  static const voiceSwitchKey = ValueKey('dashboard-voice-switch');
+  static const videoSwitchKey = ValueKey('dashboard-video-switch');
   static const headphonesMotionKey = ValueKey('dashboard-headphones-motion');
   static const preferencesHeadingKey = ValueKey('dashboard-preferences-heading');
   static const preferencesPanelKey = ValueKey('dashboard-preferences-panel');
@@ -59,8 +69,7 @@ class DashboardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final loaded = state is DashboardLoaded ? state as DashboardLoaded : null;
-    return CustomPaint(
-      painter: const _DashboardBackground(),
+    return DilkiBackground.dashboard(
       child: SafeArea(
         bottom: false,
         child: AdaptiveScrollBody(
@@ -329,14 +338,17 @@ class _AvailabilityCardState extends State<_AvailabilityCard> with TickerProvide
         : a.online
         ? l.dashGoOffline
         : l.dashGoOnline;
-    final disabled = state.saving || a.onCall || a.onlineElsewhere || (!deviceOnline && !a.online);
+    final unavailable = a.onCall || a.onlineElsewhere || (!deviceOnline && !a.online);
+    final disabled = state.saving || unavailable;
+    // Channel writes share the request lock, but must not flash the presence action.
+    final dimmed = unavailable || state.pendingOnline != null;
     final onTap = disabled
         ? null
         : state.connectionUncertain && deviceOnline
         ? widget.onRetry
         : () => widget.onChanged(!a.online);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
+    final card = ClipRRect(
+      borderRadius: BorderRadius.circular(21.6),
       child: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -351,182 +363,187 @@ class _AvailabilityCardState extends State<_AvailabilityCard> with TickerProvide
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < 330;
-              return Stack(
-                children: [
-                  Positioned(
-                    right: compact ? 6 : 10,
-                    top: 8,
-                    child: ExcludeSemantics(
-                      child: AnimatedBuilder(
-                        animation: _ring,
-                        child: Image.asset(
-                          HostDashboardArt.headphones,
-                          width: compact ? 78 : 100,
-                          height: compact ? 78 : 100,
-                        ),
-                        builder: (context, child) {
-                          final t = _ring.value;
-                          final envelope = math.sin(math.pi * t) * (1 - t);
-                          final wave = math.sin(t * math.pi * 10) * envelope;
-                          return Transform.rotate(
-                            key: DashboardView.headphonesMotionKey,
-                            angle: wave * 0.055,
-                            child: Transform.translate(offset: Offset(wave * 1.8, -envelope * 0.8), child: child),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 21.6, vertical: 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        Padding(
-                          padding: EdgeInsets.only(right: compact ? 42 : 65),
-                          child: Row(
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: a.online && !a.onlineElsewhere
-                                      ? AppColors.success
-                                      : HostDashboardColors.mutedDot,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(child: FText(l.dashHostAvailability, style: HostDashboardText.eyebrow)),
+                              Semantics(liveRegion: true, child: FText(title, style: HostDashboardText.availability)),
+                              const SizedBox(height: 3.6),
+                              FText(body, style: HostDashboardText.availabilityBody),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Padding(
-                          padding: EdgeInsets.only(right: compact ? 32 : 64),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: FText(title, style: HostDashboardText.availability),
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.only(right: compact ? 0 : 56),
-                          child: FText(body, style: HostDashboardText.availabilityBody),
-                        ),
-                        const SizedBox(height: 10),
-                        Semantics(
-                          button: true,
-                          enabled: !disabled,
-                          toggled: a.online,
-                          label: l.dashMasterSwitch,
-                          onTap: onTap,
-                          excludeSemantics: true,
-                          child: GestureDetector(
-                            onTap: onTap,
-                            behavior: HitTestBehavior.opaque,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              child: Center(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(30),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          HostDashboardColors.white,
-                                          HostDashboardColors.lavender.withValues(alpha: 0.94),
-                                        ],
-                                      ),
-                                    ),
-                                    child: AnimatedBuilder(
-                                      animation: _fill,
-                                      builder: (context, _) {
-                                        final progress = Curves.easeInOutCubic.transform(_fill.value);
-                                        final color = Color.lerp(
-                                          HostDashboardColors.blue,
-                                          HostDashboardColors.onlineInk,
-                                          progress,
-                                        )!;
-                                        return Stack(
-                                          children: [
-                                            Positioned.fill(
-                                              child: ExcludeSemantics(
-                                                child: Align(
-                                                  alignment: AlignmentDirectional.centerStart,
-                                                  child: FractionallySizedBox(
-                                                    key: DashboardView.onlineFillKey,
-                                                    widthFactor: progress,
-                                                    heightFactor: 1,
-                                                    child: const DecoratedBox(
-                                                      decoration: BoxDecoration(
-                                                        gradient: LinearGradient(
-                                                          begin: Alignment.topCenter,
-                                                          end: Alignment.bottomCenter,
-                                                          colors: [
-                                                            HostDashboardColors.onlineLight,
-                                                            HostDashboardColors.onlineGreen,
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            Container(
-                                              width: double.infinity,
-                                              constraints: const BoxConstraints(minHeight: 36),
-                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                              foregroundDecoration: BoxDecoration(
-                                                borderRadius: BorderRadius.circular(30),
-                                                border: Border.all(
-                                                  color: HostDashboardColors.white.withValues(alpha: 0.9),
-                                                ),
-                                              ),
-                                              child: Opacity(
-                                                opacity: disabled ? 0.65 : 1,
-                                                child: Row(
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  children: [
-                                                    Flexible(
-                                                      child: FText(
-                                                        action,
-                                                        style: HostDashboardText.action,
-                                                        color: color,
-                                                        align: TextAlign.center,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    LucideIcon(
-                                                      a.online ? LucideGlyph.arrowLeft : LucideGlyph.arrowRight,
-                                                      size: 20,
-                                                      color: color,
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ),
-                              ),
+                        const SizedBox(width: 9),
+                        ExcludeSemantics(
+                          child: AnimatedBuilder(
+                            animation: _ring,
+                            child: Image.asset(
+                              HostDashboardArt.headphones,
+                              width: compact ? 75.6 : 93.6,
+                              height: compact ? 75.6 : 93.6,
                             ),
+                            builder: (context, child) {
+                              final t = _ring.value;
+                              final envelope = math.sin(math.pi * t) * (1 - t);
+                              final wave = math.sin(t * math.pi * 10) * envelope;
+                              return Transform.rotate(
+                                key: DashboardView.headphonesMotionKey,
+                                angle: wave * 0.055,
+                                child: Transform.translate(offset: Offset(wave * 1.62, -envelope * 0.72), child: child),
+                              );
+                            },
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12.6),
+                    ConstrainedBox(
+                      key: DashboardView.availabilityButtonKey,
+                      constraints: const BoxConstraints(minHeight: 47.142),
+                      child: Center(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(27),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  HostDashboardColors.white,
+                                  HostDashboardColors.lavender.withValues(alpha: 0.94),
+                                ],
+                              ),
+                            ),
+                            child: AnimatedBuilder(
+                              animation: _fill,
+                              builder: (context, _) {
+                                final progress = Curves.easeInOutCubic.transform(_fill.value);
+                                final color = Color.lerp(
+                                  HostDashboardColors.blue,
+                                  HostDashboardColors.onlineInk,
+                                  progress,
+                                )!;
+                                return Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: ExcludeSemantics(
+                                        child: Align(
+                                          alignment: AlignmentDirectional.centerStart,
+                                          child: FractionallySizedBox(
+                                            key: DashboardView.onlineFillKey,
+                                            widthFactor: progress,
+                                            heightFactor: 1,
+                                            child: const DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    HostDashboardColors.onlineLight,
+                                                    HostDashboardColors.onlineGreen,
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: double.infinity,
+                                      constraints: const BoxConstraints(minHeight: 47.142),
+                                      padding: const EdgeInsets.symmetric(horizontal: 14.4, vertical: 11.871),
+                                      foregroundDecoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(27),
+                                        border: Border.all(color: HostDashboardColors.white.withValues(alpha: 0.9)),
+                                      ),
+                                      child: Opacity(
+                                        opacity: dimmed ? 0.65 : 1,
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            SizedBox.square(
+                                              dimension: 21.6,
+                                              child: Stack(
+                                                clipBehavior: Clip.none,
+                                                alignment: Alignment.center,
+                                                children: [
+                                                  const PowerIcon(
+                                                    key: DashboardView.powerIconKey,
+                                                    size: 19.8,
+                                                    color: HostDashboardColors.blue,
+                                                  ),
+                                                  Positioned(
+                                                    top: -0.9,
+                                                    right: -0.9,
+                                                    child: Opacity(
+                                                      key: DashboardView.onlineIndicatorKey,
+                                                      opacity: progress,
+                                                      child: Container(
+                                                        width: 7.2,
+                                                        height: 7.2,
+                                                        decoration: BoxDecoration(
+                                                          color: AppColors.success,
+                                                          shape: BoxShape.circle,
+                                                          border: Border.all(
+                                                            color: HostDashboardColors.white,
+                                                            width: 1.26,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 9),
+                                            Flexible(
+                                              child: FText(
+                                                action,
+                                                style: HostDashboardText.action,
+                                                color: color,
+                                                align: TextAlign.center,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               );
             },
           ),
         ),
       ),
+    );
+    return Semantics(
+      key: DashboardView.availabilityCardKey,
+      button: true,
+      enabled: !disabled,
+      toggled: a.online,
+      label: l.dashMasterSwitch,
+      value: title,
+      hint: action,
+      liveRegion: true,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: card),
     );
   }
 }
@@ -542,6 +559,32 @@ class _PreferencesCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final a = state.availability;
     final disabled = state.saving || !deviceOnline || state.connectionUncertain || a.onlineElsewhere;
+    final cards = [
+      _PreferenceCard(
+        key: DashboardView.voiceCardKey,
+        switchKey: DashboardView.voiceSwitchKey,
+        glyph: LucideGlyph.phone,
+        title: l.dashVoiceCalls,
+        caption: l.dashVoiceCallsBody,
+        startColor: HostDashboardColors.voiceLight,
+        accent: HostDashboardColors.voiceBlue,
+        on: a.voice,
+        disabled: disabled,
+        onChanged: (value) => onChanged(HostChannel.voice, value),
+      ),
+      _PreferenceCard(
+        key: DashboardView.videoCardKey,
+        switchKey: DashboardView.videoSwitchKey,
+        glyph: LucideGlyph.video,
+        title: l.dashVideoCalls,
+        caption: l.dashVideoCallsBody,
+        startColor: HostDashboardColors.videoLight,
+        accent: HostDashboardColors.videoPurple,
+        on: a.video,
+        disabled: disabled,
+        onChanged: (value) => onChanged(HostChannel.video, value),
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -550,140 +593,241 @@ class _PreferencesCard extends StatelessWidget {
           child: Row(
             key: DashboardView.preferencesHeadingKey,
             children: [
-              Container(
-                width: 33,
-                height: 33,
-                decoration: BoxDecoration(color: HostDashboardColors.lavender, borderRadius: BorderRadius.circular(10)),
-                child: const Center(
-                  child: LucideIcon(LucideGlyph.slidersHorizontal, size: 21, color: HostDashboardColors.blue),
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Semantics(
-                  header: true,
-                  child: FText(l.dashCallPreferences, style: HostDashboardText.preferences),
-                ),
+                child: Semantics(header: true, child: FText(l.dashCallPreferences, style: HostDashboardText.today)),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        _Surface(
+        const SizedBox(height: 14),
+        LayoutBuilder(
           key: DashboardView.preferencesPanelKey,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Column(
-              children: [
-                _PreferenceRow(
-                  glyph: LucideGlyph.phone,
-                  title: l.dashVoiceCalls,
-                  on: a.voice,
-                  disabled: disabled,
-                  onChanged: (value) => onChanged(HostChannel.voice, value),
-                ),
-                const SizedBox(
-                  height: 1,
-                  width: double.infinity,
-                  child: ColoredBox(color: HostDashboardColors.divider),
-                ),
-                _PreferenceRow(
-                  glyph: LucideGlyph.video,
-                  title: l.dashVideoCalls,
-                  on: a.video,
-                  disabled: disabled,
-                  onChanged: (value) => onChanged(HostChannel.video, value),
-                ),
-              ],
-            ),
-          ),
+          builder: (context, constraints) {
+            final stack = constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(16) > 20;
+            if (stack) return Column(children: [cards[0], const SizedBox(height: 12), cards[1]]);
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: cards[0]),
+                  const SizedBox(width: 10),
+                  Expanded(child: cards[1]),
+                ],
+              ),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-class _PreferenceRow extends StatelessWidget {
-  const _PreferenceRow({
+class _PreferenceCard extends StatelessWidget {
+  const _PreferenceCard({
+    super.key,
+    required this.switchKey,
     required this.glyph,
     required this.title,
+    required this.caption,
+    required this.startColor,
+    required this.accent,
     required this.on,
     required this.disabled,
     required this.onChanged,
   });
+  final Key switchKey;
   final LucideGlyph glyph;
   final String title;
+  final String caption;
+  final Color startColor;
+  final Color accent;
   final bool on;
   final bool disabled;
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 7),
-    child: Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(color: HostDashboardColors.iconTile, borderRadius: BorderRadius.circular(12)),
-          child: Center(child: LucideIcon(glyph, size: 23, color: HostDashboardColors.blue, strokeWidth: 1.8)),
-        ),
-        const SizedBox(width: 16),
-        Expanded(child: FText(title, style: HostDashboardText.preferenceTitle)),
-        const SizedBox(width: 10),
-        Semantics(
-          toggled: on,
-          enabled: !disabled,
-          label: title,
-          onTap: disabled ? null : () => onChanged(!on),
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: disabled ? null : () => onChanged(!on),
-            child: SizedBox(
-              width: 50,
-              height: 48,
-              child: Center(
-                child: Opacity(
-                  opacity: disabled ? 0.5 : 1,
-                  child: Container(
-                    width: 48,
-                    height: 26,
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: on
-                          ? const LinearGradient(colors: [HostDashboardColors.heroBlue, HostDashboardColors.blue])
-                          : null,
-                      color: on ? null : AppColors.disabledButton,
-                    ),
-                    child: Align(
-                      alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+  Widget build(BuildContext context) {
+    final onTap = disabled ? null : () => onChanged(!on);
+    return Semantics(
+      toggled: on,
+      enabled: !disabled,
+      label: title,
+      value: caption,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(21),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                HostDashboardColors.white.withValues(alpha: 0.93),
+                Color.lerp(HostDashboardColors.white, accent, 0.045)!,
+              ],
+            ),
+            boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.045), blurRadius: 20, offset: const Offset(0, 8))],
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(color: HostDashboardColors.white, width: 1.4),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(21),
+            child: CustomPaint(
+              painter: _PreferenceWave(accent),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
                       child: Container(
-                        width: 22,
-                        height: 22,
+                        width: 38,
+                        height: 38,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: HostDashboardColors.white,
-                          boxShadow: [
-                            BoxShadow(
-                              color: HostDashboardColors.ink.withValues(alpha: 0.1),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(13),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [startColor, accent],
+                          ),
+                        ),
+                        child: Center(
+                          child: glyph == LucideGlyph.phone
+                              ? const SizedBox.square(dimension: 26, child: CustomPaint(painter: _FilledPhonePainter()))
+                              : const LucideIcon(
+                                  LucideGlyph.video,
+                                  size: 26,
+                                  color: HostDashboardColors.white,
+                                  strokeWidth: 2.4,
+                                ),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(child: FText(title, style: HostDashboardText.preferenceTitle)),
+                        const SizedBox(width: 5),
+                        Opacity(
+                          opacity: disabled ? 0.5 : 1,
+                          child: _PreferenceSwitch(key: switchKey, on: on),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    FText(caption, style: HostDashboardText.preferenceBody),
+                  ],
                 ),
               ),
             ),
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+/// The entire card owns interaction; this is the animated switch's visual state.
+class _PreferenceSwitch extends StatelessWidget {
+  const _PreferenceSwitch({super.key, required this.on});
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180);
+    return AnimatedContainer(
+      duration: duration,
+      curve: Curves.easeInOut,
+      width: 42,
+      height: 24,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: on ? HostDashboardColors.voiceBlue : AppColors.disabledButton,
+      ),
+      child: AnimatedAlign(
+        duration: duration,
+        curve: Curves.easeInOut,
+        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: HostDashboardColors.white,
+            boxShadow: [
+              BoxShadow(
+                color: HostDashboardColors.ink.withValues(alpha: 0.13),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PreferenceWave extends CustomPainter {
+  const _PreferenceWave(this.accent);
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height * 0.93)
+      ..cubicTo(
+        size.width * 0.23,
+        size.height * 0.68,
+        size.width * 0.3,
+        size.height * 1.08,
+        size.width * 0.56,
+        size.height * 0.92,
+      )
+      ..cubicTo(
+        size.width * 0.75,
+        size.height * 0.82,
+        size.width * 0.88,
+        size.height * 0.75,
+        size.width,
+        size.height * 0.73,
+      )
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [accent.withValues(alpha: 0.06), accent.withValues(alpha: 0.14)],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PreferenceWave oldDelegate) => oldDelegate.accent != accent;
+}
+
+class _FilledPhonePainter extends CustomPainter {
+  const _FilledPhonePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24);
+    canvas.drawPath(LucideIcon.pathOf(LucideGlyph.phone), Paint()..color = HostDashboardColors.white);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_FilledPhonePainter oldDelegate) => false;
 }
 
 class _TodayHeading extends StatelessWidget {
@@ -784,9 +928,6 @@ class _Metrics extends StatelessWidget {
           PersistentBanner(message: l.dashStatsError, variant: BannerVariant.error),
           const SizedBox(height: 8),
           DilkiButton(label: l.dashRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-        ] else if (stats != null && !stats.available) ...[
-          const SizedBox(height: 12),
-          FText(l.dashMetricsUnavailableBody, style: HostDashboardText.preferenceBody),
         ] else if (available &&
             stats.diamonds == 0 &&
             stats.callsCompleted == 0 &&
@@ -845,7 +986,7 @@ class _MetricCard extends StatelessWidget {
 }
 
 class _Surface extends StatelessWidget {
-  const _Surface({super.key, required this.child, this.accent = false});
+  const _Surface({required this.child, this.accent = false});
   final Widget child;
   final bool accent;
 
@@ -903,41 +1044,4 @@ class _MetricRays extends CustomPainter {
 
   @override
   bool shouldRepaint(_MetricRays oldDelegate) => false;
-}
-
-class _DashboardBackground extends CustomPainter {
-  const _DashboardBackground();
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = HostDashboardColors.cream);
-    final blue = Rect.fromLTWH(size.width - 175, -90, 330, 390);
-    canvas.drawOval(
-      blue,
-      Paint()
-        ..color = HostDashboardColors.blueCloud.withValues(alpha: 0.86)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 46),
-    );
-    final coral = Rect.fromLTWH(-145, size.height - 330, 260, 460);
-    canvas.drawOval(
-      coral,
-      Paint()
-        ..color = HostDashboardColors.coral.withValues(alpha: 0.95)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 45),
-    );
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = HostDashboardColors.white.withValues(alpha: 0.7);
-    final top = Path()
-      ..moveTo(size.width - 77, -20)
-      ..cubicTo(size.width - 80, 80, size.width - 30, 145, size.width + 25, 174);
-    canvas.drawPath(top, arc);
-    final bottom = Path()
-      ..moveTo(-35, size.height - 190)
-      ..cubicTo(20, size.height - 155, 55, size.height - 105, 62, size.height + 15);
-    canvas.drawPath(bottom, arc..color = HostDashboardColors.white.withValues(alpha: 0.48));
-  }
-
-  @override
-  bool shouldRepaint(_DashboardBackground oldDelegate) => false;
 }
