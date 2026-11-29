@@ -23,9 +23,12 @@ class MyProfile {
     this.avatarPresetId,
   });
 
-  /// Overview fields may be absent while their feature is unavailable.
+  /// Nullable account values must still be present in the API response.
   factory MyProfile.fromJson(Object? body) {
     final j = Json.of(body);
+    for (final key in ['nickname', 'avatar_url', 'date_of_birth', 'gender', 'state', 'languages', 'phone_masked']) {
+      if (!j.raw.containsKey(key)) throw ContractFailure('"$key" is missing');
+    }
     final nickname = j.strOrNull('nickname');
     if (nickname != null && nickname.trim().isEmpty) throw const ContractFailure('"nickname" is empty');
     final gender = j.strOrNull('gender');
@@ -38,8 +41,8 @@ class MyProfile {
       dateOfBirth: dob == null ? null : _date(dob),
       gender: gender == null ? null : Gender.fromWire(gender),
       stateCode: j.strOrNull('state'),
-      languageCodes: j.raw['languages'] == null ? const [] : j.strings('languages'),
-      phoneMasked: j.strOrNull('phone_masked'),
+      languageCodes: j.strings('languages'),
+      phoneMasked: j.str('phone_masked'),
     );
   }
 

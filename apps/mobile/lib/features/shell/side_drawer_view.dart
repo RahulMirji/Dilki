@@ -75,6 +75,7 @@ class SideDrawerView extends StatelessWidget {
     this.pressed,
     this.labels,
     this.scrollController,
+    this.dashboardBackground = false,
   });
 
   final ShellState state;
@@ -93,6 +94,7 @@ class SideDrawerView extends StatelessWidget {
   /// Labels drawn instead of the localized ones (the Hindi-Labels frame mixes languages).
   final Map<DrawerEntry, String>? labels;
   final ScrollController? scrollController;
+  final bool dashboardBackground;
 
   String _label(AppLocalizations l, DrawerEntry entry) => labels?[entry] ?? entry.label(l);
 
@@ -106,6 +108,7 @@ class SideDrawerView extends StatelessWidget {
     final openProfile = failed ? onRetry : onProfile;
     return SideDrawer(
       progress: progress,
+      dashboardBackground: dashboardBackground,
       header: Semantics(
         button: true,
         label: failed ? l.drawerLoadError : l.drawerProfileSettings,

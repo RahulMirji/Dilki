@@ -36,6 +36,11 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
 
   bool get _host => isApprovedHostOrNull(ref.read(sessionProvider));
 
+  void _retry() {
+    unawaited(ref.read(settingsProfileControllerProvider.notifier).load());
+    if (ref.read(profileOptionsProvider).hasError) ref.invalidate(profileOptionsProvider);
+  }
+
   Future<void> _logOut() async {
     if (_loggingOut) return;
     _loggingOut = true;
@@ -98,12 +103,18 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(onlineProvider, (previous, next) {
+      if (previous?.value == false && next.value == true && ref.read(profileOptionsProvider).hasError) {
+        ref.invalidate(profileOptionsProvider);
+      }
+    });
     final host = isApprovedHostOrNull(ref.watch(sessionProvider));
     final features = ref.watch(remoteConfigProvider).value?.features;
     final state = ref.watch(settingsProfileControllerProvider);
     final shell = ref.watch(shellControllerProvider);
     final summary = shell is ShellLoaded ? shell.summary : null;
-    final options = ref.watch(profileOptionsProvider).value;
+    final optionState = ref.watch(profileOptionsProvider);
+    final options = optionState.value;
     final profile = state is SettingsProfileLoaded ? state.profile : null;
     final avatarUrl = switch (state) {
       SettingsProfileLoaded(:final profile) => profile.avatarUrl,
@@ -121,14 +132,15 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
       fallbackName: summary?.nickname,
       stateName: options?.stateByCode(profile?.stateCode)?.name,
       languageNames: {for (final choice in options?.languages ?? const <ProfileChoice>[]) choice.code: choice.name},
+      optionsFailed: optionState.hasError,
       onBack: () => context.canPop() ? context.pop() : context.goScreen(_host ? '26' : '13'),
-      onRetry: () => unawaited(ref.read(settingsProfileControllerProvider.notifier).load()),
+      onRetry: _retry,
       onOpen: (d) => unawaited(_open(d)),
     );
     final page = AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: !host || widget.hostTabRoot
-          ? AppShell(tab: host ? ShellTab.hostProfile : ShellTab.profile, child: view)
+          ? AppShell(tab: host ? ShellTab.hostProfile : ShellTab.profile, dashboardStyle: true, child: view)
           : Scaffold(body: view),
     );
     return page;

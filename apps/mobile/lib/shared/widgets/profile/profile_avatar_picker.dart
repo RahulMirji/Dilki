@@ -41,6 +41,8 @@ class ProfileAvatarPicker extends StatefulWidget {
     required this.gender,
     required this.selectedPresetId,
     required this.onPreset,
+    this.personalAvatar,
+    this.onPersonal,
   });
 
   final ProfileAvatarUi avatar;
@@ -48,6 +50,8 @@ class ProfileAvatarPicker extends StatefulWidget {
   final String? gender;
   final String? selectedPresetId;
   final ValueChanged<PresetAvatarTheme>? onPreset;
+  final ProfileAvatarUi? personalAvatar;
+  final VoidCallback? onPersonal;
 
   @override
   State<ProfileAvatarPicker> createState() => _ProfileAvatarPickerState();
@@ -72,7 +76,13 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
     super.didUpdateWidget(oldWidget);
     if (widget.selectedPresetId == null) {
       // A newly picked personal photo stays in the centered holder.
-      if (oldWidget.selectedPresetId != null ||
+      if (widget.personalAvatar != null) {
+        if (oldWidget.personalAvatar == null ||
+            widget.personalAvatar?.photo != oldWidget.personalAvatar?.photo ||
+            widget.personalAvatar?.accepted != oldWidget.personalAvatar?.accepted) {
+          _personalPage = _activePage;
+        }
+      } else if (oldWidget.selectedPresetId != null ||
           widget.avatar.photo != oldWidget.avatar.photo ||
           widget.avatar.uploading != oldWidget.avatar.uploading ||
           widget.avatar.rejected != oldWidget.avatar.rejected) {
@@ -95,17 +105,24 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
 
   void _commitSettledPage() {
     if (widget.onPreset == null || _presets.isEmpty) return;
+    if (widget.personalAvatar != null && _activePage == _personalPage) {
+      if (widget.selectedPresetId != null) widget.onPersonal?.call();
+      return;
+    }
     if (widget.selectedPresetId == null && _activePage == _personalPage) return;
     final preset = _presets[_activePage % _presets.length];
     if (preset.id != widget.selectedPresetId) widget.onPreset?.call(preset);
   }
 
-  Widget _face({required double size, ImageProvider? image, bool personal = false}) => DilkiAvatar(
-    size: size - 6,
-    image: personal && widget.avatar.rejected ? null : image,
-    initial: personal && !widget.avatar.rejected ? widget.avatar.initial : null,
-    busy: personal && widget.avatar.uploading,
-  );
+  Widget _face({required double size, ImageProvider? image, bool personal = false}) {
+    final avatar = personal ? widget.personalAvatar ?? widget.avatar : widget.avatar;
+    return DilkiAvatar(
+      size: size - 6,
+      image: personal && avatar.rejected ? null : image,
+      initial: personal && !avatar.rejected ? avatar.initial : null,
+      busy: personal && avatar.uploading,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,10 +196,16 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
                         final centered = page == _activePage;
                         final hasPersonalSurface =
                             widget.avatar.photo != null || widget.avatar.uploading || widget.avatar.rejected;
-                        final personal = widget.selectedPresetId == null && hasPersonalSurface && page == _personalPage;
+                        final personal =
+                            page == _personalPage &&
+                            (widget.personalAvatar != null || (widget.selectedPresetId == null && hasPersonalSurface));
                         void select() {
                           if (centered) {
-                            if (!personal) widget.onPreset?.call(preset);
+                            if (personal) {
+                              widget.onPersonal?.call();
+                            } else {
+                              widget.onPreset?.call(preset);
+                            }
                           } else {
                             unawaited(
                               pages.animateToPage(
@@ -211,7 +234,9 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
                                           : 0.66 - 0.28 * (distance - 1).clamp(0.0, 1.0)) *
                                       edgeFade,
                                   child: Semantics(
-                                    label: '$genderLabel ${page % _presets.length + 1}',
+                                    label: personal && widget.personalAvatar != null
+                                        ? l.profilePhotoSheetTitle
+                                        : '$genderLabel ${page % _presets.length + 1}',
                                     button: true,
                                     selected: centered,
                                     enabled: widget.onPreset != null,
@@ -232,7 +257,9 @@ class _ProfileAvatarPickerState extends State<ProfileAvatarPicker> {
                                         ),
                                         child: _face(
                                           size: size,
-                                          image: personal ? widget.avatar.photo : AssetImage(preset.assetPath),
+                                          image: personal
+                                              ? (widget.personalAvatar ?? widget.avatar).photo
+                                              : AssetImage(preset.assetPath),
                                           personal: personal,
                                         ),
                                       ),

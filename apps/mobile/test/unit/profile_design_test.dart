@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/features/settings/data/my_profile.dart';
 import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
 import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
@@ -49,8 +50,19 @@ class _AccountResponse implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+MyProfile _fixture([Map<String, Object?> fields = const {}]) => MyProfile.fromJson({
+  'nickname': null,
+  'avatar_url': null,
+  'date_of_birth': null,
+  'gender': null,
+  'state': null,
+  'languages': <String>[],
+  'phone_masked': '',
+  ...fields,
+});
+
 void main() {
-  test('real account response without public_id remains usable with independent optional fields', () async {
+  test('real account response accepts nullable values but rejects missing required fields', () async {
     final repo = MyProfileRemote(Dio()..httpClientAdapter = _AccountResponse());
     final profile = await repo.load();
     expect(profile.nickname, 'Saved name');
@@ -58,10 +70,7 @@ void main() {
     expect(profile.dateOfBirth, DateTime(1998, 3, 12));
     expect(profile.phoneMasked, '+91******1234');
     expect(repo.canUpdate, isTrue);
-    final missing = MyProfile.fromJson({});
-    expect(missing.nickname, isNull);
-    expect(missing.dateOfBirth, isNull);
-    expect(missing.languageCodes, isEmpty);
+    expect(() => MyProfile.fromJson({}), throwsA(isA<ContractFailure>()));
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
@@ -73,7 +82,7 @@ void main() {
             t.platformDispatcher.textScaleFactorTestValue = 1.3;
             addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
             final view = SettingsProfileView(
-              state: SettingsProfileLoaded(MyProfile.fromJson({})),
+              state: SettingsProfileLoaded(_fixture()),
               host: host,
               tabRoot: true,
               online: true,
@@ -144,7 +153,7 @@ void main() {
         Directory(output).createSync(recursive: true);
         File('$output/${host ? 'host' : 'user'}-loading.png').writeAsBytesSync(img.encodePng(await captureFrame(t)));
       }
-      await pumpFrame(t, page(SettingsProfileLoaded(MyProfile.fromJson({'nickname': 'Shreya M'}))));
+      await pumpFrame(t, page(SettingsProfileLoaded(_fixture({'nickname': 'Shreya M'}))));
       expect(find.descendant(of: card, matching: find.byType(Skeleton)), findsNothing);
       expect(find.text('Shreya M'), findsOneWidget);
       expect(t.getSize(card).height, height);
@@ -156,7 +165,7 @@ void main() {
       await pumpFrame(
         t,
         SettingsProfileView(
-          state: SettingsProfileLoaded(MyProfile.fromJson({'public_id': '12345678'})),
+          state: SettingsProfileLoaded(_fixture({'public_id': '12345678'})),
           host: host,
           tabRoot: true,
           online: true,
@@ -244,6 +253,7 @@ void main() {
         state: SettingsProfileLoaded(
           MyProfile.fromJson({
             'nickname': 'Shreya M',
+            'avatar_url': null,
             'public_id': '12345678',
             'date_of_birth': '1998-03-12',
             'gender': 'FEMALE',

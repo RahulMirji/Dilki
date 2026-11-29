@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
-import 'package:dilki_mobile/core/theme/avatar_palette.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
 import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
 import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart'
@@ -11,6 +13,7 @@ import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controlle
 import 'package:dilki_mobile/features/onboarding/profile/camera/avatar_camera_screen.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/settings/data/my_profile.dart';
 import 'package:dilki_mobile/features/settings/edit/edit_profile_controller.dart';
 import 'package:dilki_mobile/features/settings/edit/edit_profile_view.dart';
 import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
@@ -20,6 +23,7 @@ import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/pickers/state_picker_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_avatar_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +47,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool _dialogOpen = false;
   bool _photoBusy = false;
   bool _leaving = false;
+  bool _closing = false;
   Uint8List? _previewBytes;
   ImageProvider? _preview;
 
@@ -78,11 +83,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     );
   }
 
-  void _close() {
+  Future<void> _close() async {
+    setState(() => _closing = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     if (context.canPop()) {
       context.pop();
     } else {
-      context.goScreen('40');
+      context.goScreen(isApprovedHostOrNull(ref.read(sessionProvider)) ? '26' : '40');
     }
   }
 
@@ -127,7 +135,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (s is EditProfileReady && s.saving) return;
     if (await _confirmLeave() && mounted) {
       _leaving = true;
-      _close();
+      await _close();
     }
   }
 
@@ -144,7 +152,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               current.profile.avatarUrl != null &&
               current.profile.avatarPresetId == null);
       final choice = await showAvatarChoiceSheet(context, hasAvatar: hasPersonalPhoto);
-      if (choice == null || !mounted) return;
+      if (choice == null || !mounted || _leaving) return;
       final Uint8List? picked;
       switch (choice) {
         case TakePhotoAction():
@@ -152,23 +160,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         case PickGalleryAction():
           picked = await ref.read(photoPickerProvider).pick(PhotoSource.gallery, maxDimension: rules.maxDimension);
         case RemovePhotoAction():
-          final presets = AvatarPalette.presets.where((preset) => preset.gender == current.profile.gender?.wire);
-          if (presets.isEmpty) {
-            _ctrl.removePhoto();
-          } else {
-            _ctrl.selectPreset(presets.first);
-          }
+          _ctrl.removePhoto();
           return;
         case RetryPhotoAction():
           return;
       }
-      if (picked == null || !mounted) return;
+      if (picked == null || !mounted || _leaving) return;
       if (picked.length > rules.maxInputBytes) {
         _showToast(EditProfileToast.photoFailed);
         return;
       }
       final jpeg = await ref.read(avatarEncoderProvider)(picked, rules);
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
       final ok = await _ctrl.uploadPhoto(jpeg);
       if (!ok && mounted) _showToast(EditProfileToast.photoFailed);
     } on Object {
@@ -194,26 +197,34 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       // Opens with the current state in view, five rows from the top.
       initialScrollOffset: selected < 5 ? 0 : (selected - 5) * StatePickerSheet.rowHeight,
     );
-    if (picked != null && mounted) _ctrl.setStateCode(picked.id);
+    if (picked != null && mounted && !_leaving) _ctrl.setStateCode(picked.id);
   }
 
   Future<void> _save() async {
+    if (_leaving) return;
     _unfocus();
+    final draft = ref.read(editProfileControllerProvider);
+    final languagesChanged = draft is EditProfileReady && draft.change.languageCodes != null;
     final outcome = await _ctrl.save();
     if (!mounted || outcome == null) return;
     switch (outcome) {
       case SaveOutcome.saved:
         final saved = ref.read(editProfileControllerProvider);
         if (saved is EditProfileReady) {
-          ref.read(settingsProfileControllerProvider.notifier).acceptSaved(saved.profile);
+          if (ref.exists(settingsProfileControllerProvider)) {
+            ref.read(settingsProfileControllerProvider.notifier).acceptSaved(saved.profile);
+          }
           final shell = ref.read(shellControllerProvider.notifier);
           shell.acceptProfileIdentity(nickname: saved.profile.nickname, avatarUrl: saved.profile.avatarUrl);
           unawaited(shell.refresh(force: true));
+          if (languagesChanged && ref.exists(dashboardControllerProvider)) {
+            unawaited(ref.read(dashboardControllerProvider.notifier).refresh());
+          }
         }
         _showToast(EditProfileToast.saved);
         _leaving = true;
         await Future<void>.delayed(_toastDuration);
-        if (mounted) _close();
+        if (mounted) await _close();
       case SaveOutcome.failed:
         _showToast(EditProfileToast.saveFailed);
       case SaveOutcome.invalid:
@@ -221,17 +232,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
   }
 
-  ImageProvider? _avatarImage(EditProfileReady r) {
-    final bytes = switch (r.photo) {
+  ImageProvider? _photoImage(EditPhoto photo, MyProfile profile) {
+    final bytes = switch (photo) {
       EditPhotoUploading(:final bytes) || EditPhotoReady(:final bytes) => bytes,
       EditPhotoCurrent() || EditPhotoRemoved() || EditPhotoPreset() => null,
     };
     if (bytes == null) {
       _previewBytes = null;
       _preview = null;
-      if (r.photo case EditPhotoPreset(:final preset)) return AssetImage(preset.assetPath);
-      final url = r.profile.avatarUrl;
-      return r.photo is EditPhotoCurrent ? accountAvatarImage(ref, url) : null;
+      if (photo case EditPhotoPreset(:final preset)) return AssetImage(preset.assetPath);
+      return photo is EditPhotoCurrent ? accountAvatarImage(ref, profile.avatarUrl) : null;
     }
     if (!identical(bytes, _previewBytes)) {
       _previewBytes = bytes;
@@ -294,7 +304,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           languages: r.options.editableLanguages,
           selectedLanguages: r.languageCodes,
           languagesMax: r.options.languagesMax,
-          avatarImage: _avatarImage(r),
+          avatarImage: _photoImage(r.photo, r.profile),
+          personalAvatar: r.personalPhoto == null
+              ? null
+              : ProfileAvatarUi(
+                  photo: _photoImage(r.personalPhoto!, r.profile),
+                  initial: r.nickname.trim().isEmpty ? null : r.nickname.trim().characters.first.toUpperCase(),
+                  accepted:
+                      r.personalPhoto is EditPhotoReady ||
+                      (r.personalPhoto is EditPhotoCurrent && r.profile.avatarUrl != null),
+                ),
           avatarGender: r.profile.gender?.wire,
           selectedAvatarPresetId: switch (r.photo) {
             EditPhotoPreset(:final preset) => preset.id,
@@ -304,7 +323,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           avatarInitial: r.nickname.trim().isEmpty ? null : r.nickname.trim().characters.first.toUpperCase(),
           uploading: r.uploading,
           canSave: r.canSave,
-          saving: r.saving,
+          saving: r.saving || _leaving,
           canPersist: r.canPersist,
           dirty: r.dirty,
         ),
@@ -312,6 +331,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         onRetry: () => unawaited(_ctrl.load()),
         onPhoto: r.options.avatar == null ? null : () => unawaited(_photo(r.options.avatar!)),
         onAvatarPreset: r.options.avatar == null ? null : _ctrl.selectPreset,
+        onPersonalAvatar: _ctrl.restorePersonalPhoto,
         onNicknameChanged: _ctrl.setNickname,
         onState: () => unawaited(_pickState(r)),
         onLocked: (dob) => _showToast(dob ? EditProfileToast.dobLocked : EditProfileToast.genderLocked),
@@ -322,7 +342,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
     final dirty = s is EditProfileReady && s.dirty && !_leaving;
     return PopScope(
-      canPop: !dirty,
+      canPop: _closing || (!dirty && !_leaving && !(s is EditProfileReady && s.saving)),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_back());
       },

@@ -52,6 +52,7 @@ class SettingsProfileView extends StatelessWidget {
     this.stateName,
     this.languageNames = const {},
     this.tabRoot,
+    this.optionsFailed = false,
   });
   final SettingsProfileState state;
   final bool host;
@@ -70,6 +71,7 @@ class SettingsProfileView extends StatelessWidget {
   final String? stateName;
   final Map<String, String> languageNames;
   final bool? tabRoot;
+  final bool optionsFailed;
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +109,7 @@ class SettingsProfileView extends StatelessWidget {
           onEdit: () => onOpen(SettingsDestination.editProfile),
           host: host,
         ),
-        if (state is SettingsProfileFailed)
+        if (state is SettingsProfileFailed || optionsFailed)
           PersistentBanner(
             message: l.settingsLoadError,
             variant: BannerVariant.warning,

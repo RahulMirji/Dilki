@@ -112,7 +112,7 @@ class ProfileOptions {
   /// Without it the profile photo edit control is disabled.
   final AvatarRules? avatar;
 
-  /// Choices offered in Edit Profile; saved legacy codes stay intact until languages are edited.
+  /// Choices offered in Edit Profile; saved legacy codes are preserved on every edit.
   List<ProfileChoice> get editableLanguages => languages
       .where((language) => !const {'or', 'ur', 'pa', 'gu', 'ml', 'mr'}.contains(language.code))
       .toList(growable: false);

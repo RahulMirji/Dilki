@@ -9722,7 +9722,8 @@
           },
           "state": {
             "type": "string",
-            "example": "KA"
+            "example": "KA",
+            "maxLength": 3
           },
           "languages": {
             "minItems": 1,

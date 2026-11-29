@@ -49,10 +49,13 @@ Future<void> _pump(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const DilkiBackground.dashboard(child: SizedBox.expand()),
+          host
+              ? const DilkiBackground.dashboard(child: SizedBox.expand())
+              : const DilkiBackground(child: SizedBox.expand()),
           SideDrawerView(
             state: state,
             host: host,
+            dashboardBackground: host,
             progress: 1,
             version: null,
             avatarImage: MemoryImage(File('assets/avatars/v1-female-01.webp').readAsBytesSync()),
@@ -73,6 +76,64 @@ Future<void> _pump(
 }
 
 void main() {
+  for (final dashboard in [false, true]) {
+    for (final size in [const Size(320, 568), const Size(390, 844), const Size(448, 997)]) {
+      for (final progress in [0.45, 1.0]) {
+        testWidgets(
+          '${dashboard ? 'host' : 'user'} drawer artwork matches the full viewport at $size, progress $progress',
+          (t) async {
+            Widget scene({required bool drawer}) => Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (dashboard)
+                    const DilkiBackground.dashboard(child: SizedBox.expand())
+                  else
+                    const DilkiBackground(child: SizedBox.expand()),
+                  if (drawer)
+                    SideDrawer(
+                      progress: progress,
+                      dashboardBackground: dashboard,
+                      header: const SizedBox.shrink(),
+                      groups: const [],
+                      logOut: DrawerItem(label: 'Log Out', glyph: LucideGlyph.logOut, onTap: () {}),
+                      version: null,
+                      closeLabel: 'Close',
+                      onClose: () {},
+                    ),
+                ],
+              ),
+            );
+            await pumpFrame(t, scene(drawer: false), size: size);
+            final page = await captureFrame(t);
+            await pumpFrame(t, scene(drawer: true), size: size);
+            final drawer = await captureFrame(t);
+            final edge = sideDrawerWidth(size.width) * progress;
+            var difference = 0.0;
+            var samples = 0;
+            // Compare the cloud/curve on the inside of the seam with the unobscured
+            // page at the same global coordinates, including during the drawer slide.
+            for (var x = ((edge - 10) * frameScale).round(); x < ((edge - 4) * frameScale).round(); x += 2) {
+              for (var y = 0; y < (size.height * frameScale).round(); y += 3) {
+                final expected = page.getPixel(x, y);
+                final actual = drawer.getPixel(x, y);
+                difference +=
+                    (actual.r - expected.r).abs() + (actual.g - expected.g).abs() + (actual.b - expected.b).abs();
+                samples += 3;
+              }
+            }
+            expect(
+              difference / samples,
+              lessThan(1),
+              reason: 'Drawer clouds and arcs must retain the page coordinates',
+            );
+            expect(t.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
   for (final host in [false, true]) {
     testWidgets('${host ? 'host' : 'user'} drawer matches the compact shared design and existing app colors', (
       t,

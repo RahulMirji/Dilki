@@ -210,6 +210,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                   child: SideDrawerView(
                     state: state,
                     host: host,
+                    dashboardBackground: widget.dashboardStyle,
                     progress: _drawer.value,
                     version: version,
                     avatarImage: accountAvatarImage(ref, url),

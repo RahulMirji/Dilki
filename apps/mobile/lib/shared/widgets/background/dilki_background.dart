@@ -113,18 +113,20 @@ class DashboardCloudPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = HostDashboardColors.cream);
     final blue = Rect.fromLTWH(size.width - 175, -90, 330, 390);
+    // Image filters keep the same cloud when the drawer clips this full-screen
+    // canvas. Mask-filter oval blurs change near the panel's narrower clip.
     canvas.drawOval(
       blue,
       Paint()
         ..color = HostDashboardColors.blueCloud.withValues(alpha: 0.86)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 46),
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
     );
     final coral = Rect.fromLTWH(-145, size.height - 330, 260, 460);
     canvas.drawOval(
       coral,
       Paint()
         ..color = HostDashboardColors.coral.withValues(alpha: 0.95)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 45),
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 45, sigmaY: 45, tileMode: TileMode.decal),
     );
     final arc = Paint()
       ..style = PaintingStyle.stroke

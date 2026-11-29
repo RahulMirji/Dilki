@@ -18,7 +18,7 @@ export class UpdateMyProfileRequest {
   @MaxLength(200)
   nickname?: string;
 
-  @ApiPropertyOptional({ example: "KA" })
+  @ApiPropertyOptional({ example: "KA", maxLength: 3 })
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MaxLength(3)

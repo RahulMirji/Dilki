@@ -286,18 +286,7 @@ class ProfileIdentityCard extends StatelessWidget {
             child: loading
                 ? Skeleton(width: compact ? 56 : 68, height: compact ? 56 : 68, radius: compact ? 28 : 34)
                 : image == null
-                ? compact
-                      ? const DilkiAvatar(size: 56)
-                      : const SizedBox.square(
-                          dimension: 68,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              LucideIcon(LucideGlyph.user, color: HostDashboardColors.slate, size: 27),
-                              ProfileValue(null, style: ProfileText.caption),
-                            ],
-                          ),
-                        )
+                ? DilkiAvatar(size: compact ? 56 : 68, initial: profileText(name)?.characters.first.toUpperCase())
                 : DilkiAvatar(size: compact ? 56 : 68, image: image),
           ),
           SizedBox(width: compact ? 12 : 16),

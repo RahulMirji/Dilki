@@ -88,6 +88,7 @@ class EditProfileReady extends EditProfileState {
     this.nicknameProblem,
     this.saving = false,
     this.canPersist = true,
+    this.personalPhoto,
   });
 
   /// As loaded (or as last saved).
@@ -99,6 +100,9 @@ class EditProfileReady extends EditProfileState {
   final String? stateCode;
   final List<String> languageCodes;
   final EditPhoto photo;
+
+  /// Retains the personal/empty choice while the carousel previews a character.
+  final EditPhoto? personalPhoto;
 
   final NicknameProblem? nicknameProblem;
   final bool saving;
@@ -155,6 +159,7 @@ class EditProfileReady extends EditProfileState {
     EditPhoto? photo,
     NicknameProblem? Function()? nicknameProblem,
     bool? saving,
+    EditPhoto? Function()? personalPhoto,
   }) => EditProfileReady(
     profile: profile ?? this.profile,
     options: options,
@@ -165,6 +170,7 @@ class EditProfileReady extends EditProfileState {
     nicknameProblem: nicknameProblem == null ? this.nicknameProblem : nicknameProblem(),
     saving: saving ?? this.saving,
     canPersist: canPersist,
+    personalPhoto: personalPhoto == null ? this.personalPhoto : personalPhoto(),
   );
 }
 
@@ -201,6 +207,7 @@ class EditProfileController extends Notifier<EditProfileState> {
         stateCode: profile.stateCode,
         languageCodes: profile.languageCodes,
         photo: const EditPhotoCurrent(),
+        personalPhoto: profile.avatarPresetId == null ? const EditPhotoCurrent() : null,
         canPersist: ref.read(myProfileRepositoryProvider).canUpdate,
       );
     } on AppFailure catch (f) {
@@ -231,7 +238,7 @@ class EditProfileController extends Notifier<EditProfileState> {
     if (r == null || r.saving) return;
     final choices = r.options.editableLanguages.map((language) => language.code).toSet();
     if (!choices.contains(code)) return;
-    final list = r.languageCodes.where(choices.contains).toList();
+    final list = [...r.languageCodes];
     if (list.contains(code)) {
       list.remove(code);
     } else if (list.length < r.options.languagesMax) {
@@ -246,7 +253,18 @@ class EditProfileController extends Notifier<EditProfileState> {
     final r = _ready;
     if (r == null || r.saving) return;
     _upload++;
-    state = r.copyWith(photo: const EditPhotoRemoved());
+    if (r.photo is EditPhotoReady && r.profile.avatarPresetId != null) {
+      state = r.copyWith(photo: const EditPhotoCurrent(), personalPhoto: () => null);
+    } else {
+      state = r.copyWith(photo: const EditPhotoRemoved(), personalPhoto: () => const EditPhotoRemoved());
+    }
+  }
+
+  void restorePersonalPhoto() {
+    final r = _ready;
+    if (r == null || r.saving || r.personalPhoto == null) return;
+    _upload++;
+    state = r.copyWith(photo: r.personalPhoto);
   }
 
   void selectPreset(PresetAvatarTheme preset) {
@@ -277,6 +295,7 @@ class EditProfileController extends Notifier<EditProfileState> {
       }
       state = now.copyWith(
         photo: EditPhotoReady(bytes: jpeg, uploadId: result.uploadId),
+        personalPhoto: () => EditPhotoReady(bytes: jpeg, uploadId: result.uploadId),
       );
       return true;
     } on AppFailure {
@@ -301,6 +320,7 @@ class EditProfileController extends Notifier<EditProfileState> {
         stateCode: saved.stateCode,
         languageCodes: saved.languageCodes,
         photo: const EditPhotoCurrent(),
+        personalPhoto: saved.avatarPresetId == null ? const EditPhotoCurrent() : null,
         canPersist: r.canPersist,
       );
       return SaveOutcome.saved;

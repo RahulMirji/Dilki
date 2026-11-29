@@ -52,6 +52,7 @@ class EditProfileForm {
     required this.saving,
     this.avatarGender,
     this.selectedAvatarPresetId,
+    this.personalAvatar,
     this.canPersist = true,
     this.dirty = false,
   });
@@ -73,6 +74,7 @@ class EditProfileForm {
   final ImageProvider? avatarImage;
   final String? avatarGender;
   final String? selectedAvatarPresetId;
+  final ProfileAvatarUi? personalAvatar;
   final String? avatarInitial;
   final bool uploading;
   final bool canSave;
@@ -95,6 +97,7 @@ class EditProfileView extends StatelessWidget {
     this.scrollController,
     this.onPhoto,
     this.onAvatarPreset,
+    this.onPersonalAvatar,
     this.onNicknameChanged,
     this.onState,
     this.onLocked,
@@ -113,6 +116,7 @@ class EditProfileView extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback? onPhoto;
   final ValueChanged<PresetAvatarTheme>? onAvatarPreset;
+  final VoidCallback? onPersonalAvatar;
   final ValueChanged<String>? onNicknameChanged;
   final VoidCallback? onState;
 
@@ -220,9 +224,7 @@ class _Form extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final atLimit =
-        form.selectedLanguages.where((code) => form.languages.any((language) => language.code == code)).length >=
-        form.languagesMax;
+    final atLimit = form.selectedLanguages.length >= form.languagesMax;
     final error = form.nicknameError;
     final editable = form.canPersist && !form.saving;
     final gender = form.gender;
@@ -245,6 +247,8 @@ class _Form extends StatelessWidget {
             ),
             gender: form.avatarGender,
             selectedPresetId: form.selectedAvatarPresetId,
+            personalAvatar: form.personalAvatar,
+            onPersonal: editable && !form.uploading ? host.onPersonalAvatar : null,
             onPhoto: editable && !form.uploading ? host.onPhoto : null,
             onPreset: editable && !form.uploading ? host.onAvatarPreset : null,
           ),
@@ -281,6 +285,7 @@ class _Form extends StatelessWidget {
           const SizedBox(height: 4),
           DilkiPickerField(
             fieldHeight: _fieldHeight,
+            look: editable ? DilkiInputLook.normal : DilkiInputLook.disabled,
             value: form.stateName,
             hint: l.profileStateHint,
             glyph: LucideGlyph.chevronDown,

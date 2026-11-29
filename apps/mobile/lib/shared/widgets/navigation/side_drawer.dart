@@ -37,6 +37,7 @@ class SideDrawer extends StatelessWidget {
     this.toast,
     this.pressed,
     this.scrollController,
+    this.dashboardBackground = false,
   });
 
   static const logoutKey = ValueKey('drawer-logout');
@@ -54,83 +55,90 @@ class SideDrawer extends StatelessWidget {
   /// The label of a row drawn pressed (tests draw the pressed frame with it).
   final String? pressed;
   final ScrollController? scrollController;
+  final bool dashboardBackground;
 
   @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final pad = MediaQuery.paddingOf(context);
-    final width = sideDrawerWidth(size.width);
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: Semantics(
-            button: true,
-            label: closeLabel,
-            onTap: onClose,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = constraints.biggest;
+      final pad = MediaQuery.paddingOf(context);
+      final width = sideDrawerWidth(size.width);
+      final panelLeft = -(1 - progress) * width;
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: Semantics(
+              button: true,
+              label: closeLabel,
               onTap: onClose,
-              child: ColoredBox(color: AppColors.navy.withValues(alpha: 0.4 * progress)),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onClose,
+                child: ColoredBox(color: AppColors.navy.withValues(alpha: 0.4 * progress)),
+              ),
             ),
           ),
-        ),
-        Positioned(
-          left: -(1 - progress) * width,
-          top: 0,
-          bottom: 0,
-          width: width,
-          child: Semantics(
-            scopesRoute: true,
-            explicitChildNodes: true,
-            child: CustomPaint(
-              painter: const _PanelPainter(),
-              child: SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    controller: scrollController,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                header,
-                                const SizedBox(height: 16),
-                                for (var group = 0; group < groups.length; group++) ...[
-                                  for (final item in groups[group])
-                                    DrawerRow(item: item, pressed: item.label == pressed),
-                                  if (group < groups.length - 1)
-                                    const Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                      child: ColoredBox(color: HostDashboardColors.divider, child: SizedBox(height: 1)),
-                                    ),
-                                ],
-                              ],
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 24),
-                              child: Column(
+          Positioned(
+            left: panelLeft,
+            top: 0,
+            bottom: 0,
+            width: width,
+            child: Semantics(
+              scopesRoute: true,
+              explicitChildNodes: true,
+              child: CustomPaint(
+                painter: _PanelPainter(viewport: size, panelLeft: panelLeft, dashboard: dashboardBackground),
+                child: SafeArea(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      controller: scrollController,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  DrawerRow(
-                                    key: logoutKey,
-                                    item: logOut,
-                                    destructive: true,
-                                    pressed: logOut.label == pressed,
-                                  ),
-                                  if (version != null) ...[
-                                    const SizedBox(height: 8),
-                                    FText(version!, style: ProfileText.caption, align: TextAlign.center),
+                                  header,
+                                  const SizedBox(height: 16),
+                                  for (var group = 0; group < groups.length; group++) ...[
+                                    for (final item in groups[group])
+                                      DrawerRow(item: item, pressed: item.label == pressed),
+                                    if (group < groups.length - 1)
+                                      const Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                        child: ColoredBox(
+                                          color: HostDashboardColors.divider,
+                                          child: SizedBox(height: 1),
+                                        ),
+                                      ),
                                   ],
                                 ],
                               ),
-                            ),
-                          ],
+                              Padding(
+                                padding: const EdgeInsets.only(top: 24),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    DrawerRow(
+                                      key: logoutKey,
+                                      item: logOut,
+                                      destructive: true,
+                                      pressed: logOut.label == pressed,
+                                    ),
+                                    if (version != null) ...[
+                                      const SizedBox(height: 8),
+                                      FText(version!, style: ProfileText.caption, align: TextAlign.center),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -139,17 +147,17 @@ class SideDrawer extends StatelessWidget {
               ),
             ),
           ),
-        ),
-        if (toast != null)
-          Positioned(
-            left: 16,
-            width: width - 32,
-            bottom: pad.bottom + 88,
-            child: DilkiToast(message: toast!),
-          ),
-      ],
-    );
-  }
+          if (toast != null)
+            Positioned(
+              left: 16,
+              width: width - 32,
+              bottom: pad.bottom + 88,
+              child: DilkiToast(message: toast!),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// Content-sized, accessible menu row with the app's icon tiles and trailing values.
@@ -230,9 +238,13 @@ class _DrawerRowState extends State<DrawerRow> {
   }
 }
 
-/// Reuse the existing app canvas across the full panel, including its footer.
+/// Clip the page's full-screen canvas into the panel without moving its artwork.
 class _PanelPainter extends CustomPainter {
-  const _PanelPainter();
+  const _PanelPainter({required this.viewport, required this.panelLeft, required this.dashboard});
+
+  final Size viewport;
+  final double panelLeft;
+  final bool dashboard;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -240,10 +252,17 @@ class _PanelPainter extends CustomPainter {
     paintSvgShadow(canvas, RRect.fromRectAndRadius(rect, Radius.zero), AppShadows.large);
     canvas.save();
     canvas.clipRect(rect);
-    const DashboardCloudPainter().paint(canvas, size);
+    // Cancel the panel's slide so both sides of its edge use the same coordinates.
+    canvas.translate(-panelLeft, 0);
+    if (dashboard) {
+      const DashboardCloudPainter().paint(canvas, viewport);
+    } else {
+      const CloudPainter().paint(canvas, viewport);
+    }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_PanelPainter oldDelegate) => false;
+  bool shouldRepaint(_PanelPainter oldDelegate) =>
+      oldDelegate.viewport != viewport || oldDelegate.panelLeft != panelLeft || oldDelegate.dashboard != dashboard;
 }
