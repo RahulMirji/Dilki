@@ -272,9 +272,17 @@ class ScriptLanguageHeader extends StatelessWidget {
       final compact = hasTitle && heading.width > constraints.maxWidth - 2 * (expandedWidth + 32);
       final side = (compact ? 48.0 : expandedWidth) + 32;
       final width = (constraints.maxWidth - 2 * side).clamp(1.0, double.infinity);
-      final fit = heading.width > width ? width / heading.width : 1.0;
+      var copyWidth = text?.contains('\n') == true && heading.width > width ? heading.width : width;
+      heading.maxLines = 2;
+      heading.layout(maxWidth: copyWidth);
+      // Copy without a manual break may wrap; shrink only if two lines still cannot fit.
+      while (heading.didExceedMaxLines) {
+        copyWidth *= 1.1;
+        heading.layout(maxWidth: copyWidth);
+      }
+      final fit = (width / copyWidth).clamp(0.0, 1.0);
       final lineHeight = heading.computeLineMetrics().firstOrNull?.height ?? AppText.h4.lineHeight;
-      final top = (48 - lineHeight * fit) / 2;
+      final top = ((48 - lineHeight * fit) / 2).clamp(0.0, double.infinity);
       // Reserve two lines through capture, review and upload so the preview does not jump.
       final height = !hasTitle ? 48.0 : (24 + scaler.scale(AppText.h4.lineHeight) * 1.5).clamp(48.0, double.infinity);
       heading.dispose();
@@ -293,7 +301,10 @@ class ScriptLanguageHeader extends StatelessWidget {
                   header: true,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: FText(text, style: AppText.h4, align: TextAlign.center, maxLines: 2),
+                    child: SizedBox(
+                      width: copyWidth,
+                      child: FText(text, style: AppText.h4, align: TextAlign.center, maxLines: 2),
+                    ),
                   ),
                 ),
               ),

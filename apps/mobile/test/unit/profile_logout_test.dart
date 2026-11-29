@@ -21,7 +21,9 @@ import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -112,10 +114,15 @@ class _ThemeStore implements ThemeChoiceStore {
   Future<void> write(String value) async {}
 }
 
-Future<(ProviderContainer, GoRouter, _Auth)> _pump(WidgetTester t, UserRole role, _ProfileState mode) async {
+Future<(ProviderContainer, GoRouter, _Auth)> _pump(
+  WidgetTester t,
+  UserRole role,
+  _ProfileState mode, {
+  Size size = const Size(390, 844),
+}) async {
   FlutterSecureStorage.setMockInitialValues({'dilki.access_token': 'access', 'dilki.refresh_token': 'refresh'});
   t.view
-    ..physicalSize = const Size(390, 844)
+    ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final auth = _Auth();
@@ -200,6 +207,27 @@ Future<(ProviderContainer, GoRouter, _Auth)> _pump(WidgetTester t, UserRole role
 
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
+  for (final mode in [_ProfileState.failed, _ProfileState.loading, _ProfileState.loaded]) {
+    testWidgets('host logout remains above navigation and opens one dialog at compact size in ${mode.name}', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pump(t, UserRole.host, mode, size: const Size(320, 568));
+      final logout = find.byWidgetPredicate((w) => w is DilkiButton && w.label == en.settingsLogOut);
+      await t.ensureVisible(logout);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.getRect(logout).bottom, lessThanOrEqualTo(t.getRect(find.byType(DilkiBottomNav)).top));
+      final action = t.widget<DilkiButton>(logout).onPressed!;
+      action();
+      action();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(SettingsLogOutDialog), findsOneWidget);
+      await t.tap(find.text(en.settingsCancel));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('host logout preserves the unsaved-changes guard and a failed save keeps the session', (t) async {
     final (container, _, auth) = await _pump(t, UserRole.host, _ProfileState.loaded);
     await t.enterText(find.byType(EditableText), 'Unsaved greeting');

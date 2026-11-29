@@ -7091,7 +7091,7 @@
   "dashConnectingTitle": "Going online…",
   "dashDisconnectingTitle": "Going offline…",
   "dashElsewhereTitle": "Online elsewhere",
-  "dashElsewhereBody": "This host is online on another device. Go offline there or wait for its connection to expire.",
+  "dashElsewhereBody": "You’re online on another device. Go offline there or wait for its connection to expire.",
   "dashReconnectingTitle": "Checking connection",
   "dashReconnectingBody": "Availability cannot be confirmed. Reconnecting…",
   "dashActivityUnavailable": "Activity will appear here when calling is available.",

@@ -165,7 +165,7 @@ export class ProfileSetupService {
             permissions_updated_at=now()
         WHERE user_id=${userId}::uuid AND device_id=${ctx.deviceId}::uuid`;
       if (user.role === 'HOST' && (!body.camera || !body.microphone || !body.notifications))
-        await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL
+        await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
           WHERE user_id=${userId}::uuid AND online_device_id=${ctx.deviceId}::uuid`;
       if (user.onboarding_step === 'DONE') return user;
       const [result] = await tx.$queryRaw<

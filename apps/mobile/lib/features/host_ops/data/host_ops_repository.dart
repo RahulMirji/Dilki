@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/session/session_reply.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/data/permissions_api.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -64,7 +66,7 @@ class HostRequirements {
   final bool languagesConfirmed;
   final List<String> missing;
 
-  bool get complete => languagesConfirmed && languages.isNotEmpty && termsAccepted;
+  bool get complete => languagesConfirmed && languages.isNotEmpty && termsAccepted && missing.isEmpty;
 }
 
 /// `GET /host/availability` and the answer of `POST /host/availability`.
@@ -384,9 +386,11 @@ class HostCallsCache {
   }
 }
 
+typedef HostPermissionsSync = Future<void> Function({bool force});
+
 class HostOpsRemote implements HostOpsRepository {
   HostOpsRemote(this._dio, this._cache, this._scope, {this.syncPermissions});
-  final Future<void> Function()? syncPermissions;
+  final HostPermissionsSync? syncPermissions;
 
   final Dio _dio;
   final HostCallsCache _cache;
@@ -413,7 +417,7 @@ class HostOpsRemote implements HostOpsRepository {
     bool renew = false,
   }) async {
     try {
-      if (online == true || channels.isNotEmpty) await syncPermissions?.call();
+      if (online == true) await syncPermissions?.call(force: !renew);
       final elapsed = Stopwatch()..start();
       final res = await _dio.post<Object?>(
         '/host/availability',
@@ -474,24 +478,30 @@ class HostOpsRemote implements HostOpsRepository {
 
 final hostCallsCacheProvider = Provider<HostCallsCache>((ref) => HostCallsCache(SharedPreferences.getInstance));
 
+/// Recheck OS permissions on renewal, but write only changes or an explicit Online action.
+final hostPermissionsSyncProvider = Provider<HostPermissionsSync>((ref) {
+  SessionInfo? lastSession;
+  Set<AppPermission>? lastGranted;
+  return ({bool force = false}) async {
+    final permissions = ref.read(devicePermissionsProvider);
+    final granted = <AppPermission>{};
+    for (final permission in AppPermission.values) {
+      if (await permissions.status(permission) == PermissionAnswer.granted) granted.add(permission);
+    }
+    final sessions = ref.read(sessionReplyProvider);
+    final scope = sessions.capture();
+    if (!force && scope != null && identical(scope, lastSession) && setEquals(granted, lastGranted)) return;
+    final session = await ref.read(permissionsApiProvider).save(granted);
+    if (!identical(sessions.capture(), scope)) throw const CancelledFailure();
+    sessions.apply({'session': session.raw}, scope);
+    lastSession = sessions.capture();
+    lastGranted = granted;
+  };
+});
+
 final hostOpsRepositoryProvider = Provider<HostOpsRepository>((ref) {
-  return HostOpsRemote(
-    ref.watch(dioProvider),
-    ref.watch(hostCallsCacheProvider),
-    () {
-      final shell = ref.read(shellControllerProvider);
-      return shell is ShellLoaded ? shell.summary.publicId : null;
-    },
-    syncPermissions: () async {
-      final permissions = ref.read(devicePermissionsProvider);
-      final granted = <AppPermission>{};
-      for (final permission in AppPermission.values) {
-        if (await permissions.status(permission) == PermissionAnswer.granted) granted.add(permission);
-      }
-      final sessions = ref.read(sessionReplyProvider);
-      final scope = sessions.capture();
-      final session = await ref.read(permissionsApiProvider).save(granted);
-      sessions.apply({'session': session.raw}, scope);
-    },
-  );
+  return HostOpsRemote(ref.watch(dioProvider), ref.watch(hostCallsCacheProvider), () {
+    final shell = ref.read(shellControllerProvider);
+    return shell is ShellLoaded ? shell.summary.publicId : null;
+  }, syncPermissions: ref.watch(hostPermissionsSyncProvider));
 });

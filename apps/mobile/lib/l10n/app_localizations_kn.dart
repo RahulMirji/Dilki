@@ -1099,7 +1099,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get verifyMethodProceed => 'ಆಯ್ಕೆಮಾಡಿದ ವಿಧಾನದೊಂದಿಗೆ ಮುಂದುವರಿಸಿ';
 
   @override
-  String get verifyVideoTitle => 'ಸ್ಕ್ರಿಪ್ಟ್ ಜೋರಾಗಿ ಓದಿ';
+  String get verifyVideoTitle => 'ನಿಮ್ಮ ಪರಿಶೀಲನೆ\nವೀಡಿಯೊ ರೆಕಾರ್ಡ್ ಮಾಡಿ';
 
   @override
   String get verifyVideoSubtitle => 'ಮುಖವನ್ನು ವೃತ್ತದಲ್ಲಿ ಇಟ್ಟು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ.';
@@ -4983,7 +4983,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get dashElsewhereBody =>
-      'ಈ ಹೋಸ್ಟ್ ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಆನ್‌ಲೈನ್ ಇದ್ದಾರೆ. ಅಲ್ಲಿ ಆಫ್‌ಲೈನ್ ಆಗಿ ಅಥವಾ ಸಂಪರ್ಕದ ಅವಧಿ ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ.';
+      'ನೀವು ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಆನ್‌ಲೈನ್ ಇದ್ದೀರಿ. ಅಲ್ಲಿ ಆಫ್‌ಲೈನ್ ಆಗಿ ಅಥವಾ ಸಂಪರ್ಕದ ಅವಧಿ ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ.';
 
   @override
   String get dashReconnectingTitle => 'ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ';

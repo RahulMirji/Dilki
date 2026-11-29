@@ -1118,7 +1118,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get verifyMethodProceed => 'தேர்ந்தெடுத்த முறையில் தொடர்க';
 
   @override
-  String get verifyVideoTitle => 'ஸ்கிரிப்டை உரக்கப் படியுங்கள்';
+  String get verifyVideoTitle => 'சரிபார்ப்பு வீடியோவை\nபதிவு செய்யுங்கள்';
 
   @override
   String get verifyVideoSubtitle => 'முகத்தை வட்டத்தில் வைத்துத் தெளிவாகப் படியுங்கள்.';
@@ -5029,7 +5029,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get dashElsewhereBody =>
-      'இந்த ஹோஸ்ட் வேறு சாதனத்தில் ஆன்லைனில் உள்ளார். அங்கே ஆஃப்லைனுக்கு மாறவும் அல்லது இணைப்பு காலாவதியாகும் வரை காத்திருக்கவும்.';
+      'நீங்கள் வேறு சாதனத்தில் ஆன்லைனில் உள்ளீர்கள். அங்கே ஆஃப்லைனுக்கு மாறவும் அல்லது இணைப்பு காலாவதியாகும் வரை காத்திருக்கவும்.';
 
   @override
   String get dashReconnectingTitle => 'இணைப்பு சரிபார்க்கப்படுகிறது';

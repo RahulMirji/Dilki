@@ -8960,7 +8960,7 @@ abstract class AppLocalizations {
   /// Host dashboard availability, preview, or unavailable activity state.
   ///
   /// In en, this message translates to:
-  /// **'This host is online on another device. Go offline there or wait for its connection to expire.'**
+  /// **'You’re online on another device. Go offline there or wait for its connection to expire.'**
   String get dashElsewhereBody;
 
   /// Host dashboard availability, preview, or unavailable activity state.

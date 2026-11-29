@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -178,6 +179,41 @@ void main() {
     expect(api.requests.single.path, '/uploads/$_id/image');
     expect(api.requests.single.headers['Authorization'], 'Bearer viewer');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('personal avatar retries after connectivity returns without leaving the screen', (tester) async {
+    final api = _Photos()..status = 503;
+    final online = StreamController<bool>();
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => online.stream)],
+      retry: (_, _) => null,
+    );
+    addTearDown(() async {
+      container.dispose();
+      await online.close();
+    });
+    ImageProvider? photo;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (_, ref, _) {
+            photo = accountAvatarImage(ref, 'http://127.0.0.1:8080/v1/uploads/$_id/image');
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    online.add(false);
+    await tester.pumpAndSettle();
+    expect(photo, isNull);
+    expect(api.requests, hasLength(1));
+    api.status = 200;
+    online.add(true);
+    await tester.pumpAndSettle();
+    expect(photo, isA<MemoryImage>());
+    expect(api.requests, hasLength(2));
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('profile photo decode failures render the missing-photo fallback', (tester) async {

@@ -60,10 +60,12 @@ class DashboardLoaded extends DashboardState {
   final bool saveFailed;
 
   bool get permissionsDone =>
-      granted.length == AppPermission.values.length && !rejectedRequirements.contains('PERMISSIONS');
+      granted.length == AppPermission.values.length && !missingRequirements.contains('PERMISSIONS');
+
+  Set<String> get missingRequirements => {...availability.requirements.missing, ...rejectedRequirements};
 
   /// Everything the host needs before going online is in place.
-  bool get readyToGoOnline => permissionsDone && availability.requirements.complete && rejectedRequirements.isEmpty;
+  bool get readyToGoOnline => permissionsDone && availability.requirements.complete && missingRequirements.isEmpty;
 
   DashboardLoaded copyWith({
     HostAvailability? availability,
@@ -115,6 +117,7 @@ class DashboardController extends Notifier<DashboardState> {
   _PresenceLifecycle? _lifecycle;
   bool _active = true;
   bool _renewing = false;
+  bool _renewAgain = false;
   bool _ownsLease = false;
   int _generation = 0;
   int _statsGeneration = 0;
@@ -151,6 +154,9 @@ class DashboardController extends Notifier<DashboardState> {
         _statsGeneration++;
         _heartbeat?.cancel();
         _expiry?.cancel();
+        _ownsLease = false;
+        _expiresAt = null;
+        _renewAgain = false;
         _releasePresence?.call();
         _releasePresence = null;
         state = const DashboardLoading();
@@ -194,7 +200,7 @@ class DashboardController extends Notifier<DashboardState> {
 
   /// Loads again; a failure keeps what is on screen, or shows the error when there is nothing.
   Future<void> refresh({bool renewOwnedLease = false}) async {
-    if (_renewing || (state is DashboardLoaded && (state as DashboardLoaded).saving)) return;
+    if (state is DashboardLoaded && (state as DashboardLoaded).saving) return;
     final generation = ++_generation;
     try {
       final availability = await _repo.availability();
@@ -277,7 +283,6 @@ class DashboardController extends Notifier<DashboardState> {
     final s = state;
     if (s is! DashboardLoaded ||
         s.saving ||
-        _renewing ||
         s.availability.onlineElsewhere ||
         s.connectionUncertain ||
         s.availability.channel(channel) == on) {
@@ -294,7 +299,7 @@ class DashboardController extends Notifier<DashboardState> {
   /// Goes online or offline. Going online without what it needs answers [MasterResult.blocked].
   Future<MasterResult> setMaster(bool on) async {
     var s = state;
-    if (s is! DashboardLoaded || s.saving || _renewing || s.availability.onCall || s.availability.onlineElsewhere) {
+    if (s is! DashboardLoaded || s.saving || s.availability.onCall || s.availability.onlineElsewhere) {
       return MasterResult.done;
     }
     if (s.availability.online == on && !s.connectionUncertain) return MasterResult.done;
@@ -350,12 +355,15 @@ class DashboardController extends Notifier<DashboardState> {
     if (next != null) {
       _accept(next);
       final applied =
-          (online == null || next.online == online) &&
+          (online == null || (next.online == online && (online != true || next.ownedByThisDevice))) &&
           channels.entries.every((entry) => next!.channel(entry.key) == entry.value);
       if (state case final DashboardLoaded current when failure != null && !applied) {
         state = current.copyWith(
           saveFailed: code != HostOpsRepository.notReadyCode && code != 'HOST_ONLINE_ON_ANOTHER_DEVICE',
           saveErrorCode: code,
+          rejectedRequirements: failure is ApiFailure && failure.details['missing'] is List
+              ? (failure.details['missing'] as List).whereType<String>().toSet()
+              : const {},
         );
       }
       if (applied) {
@@ -389,6 +397,7 @@ class DashboardController extends Notifier<DashboardState> {
   void setActive(bool active) {
     _active = active;
     _heartbeat?.cancel();
+    if (!active) _renewAgain = false;
     if (active) unawaited(_reconnect());
   }
 
@@ -421,11 +430,14 @@ class DashboardController extends Notifier<DashboardState> {
   Future<void> _renewLease() async {
     final s = state;
     if (!_active ||
-        _renewing ||
         s is! DashboardLoaded ||
         !s.availability.online ||
         !s.availability.ownedByThisDevice ||
         s.connectionUncertain) {
+      return;
+    }
+    if (_renewing) {
+      _renewAgain = true;
       return;
     }
     if (s.saving) {
@@ -439,7 +451,6 @@ class DashboardController extends Notifier<DashboardState> {
     }
     _renewing = true;
     final generation = ++_generation;
-    state = s.copyWith(saving: true);
     try {
       final next = await _repo.setAvailability(online: true, leaseId: s.availability.leaseId, renew: true);
       if (ref.mounted && generation == _generation) _accept(next);
@@ -457,8 +468,11 @@ class DashboardController extends Notifier<DashboardState> {
     } finally {
       _renewing = false;
       if (ref.mounted && generation == _generation) {
-        if (state case final DashboardLoaded current when current.saving) state = current.copyWith(saving: false);
         _scheduleHeartbeat();
+      }
+      if (ref.mounted && _renewAgain) {
+        _renewAgain = false;
+        unawaited(_renewLease());
       }
     }
   }
@@ -480,6 +494,7 @@ class DashboardController extends Notifier<DashboardState> {
       }
     }
     await refreshPermissions(clearRejection: true);
+    await _syncPermissions();
     return blocked;
   }
 
@@ -490,7 +505,21 @@ class DashboardController extends Notifier<DashboardState> {
     } on Object {
       // Settings could not open; the permissions are read again either way.
     }
-    if (ref.mounted) await refreshPermissions(clearRejection: true);
+    if (ref.mounted) {
+      await refreshPermissions(clearRejection: true);
+      await _syncPermissions();
+    }
+  }
+
+  Future<void> _syncPermissions() async {
+    try {
+      await ref.read(hostPermissionsSyncProvider)(force: true);
+      if (ref.mounted) await refresh();
+    } on Object {
+      if (state case final DashboardLoaded current when ref.mounted) {
+        state = current.copyWith(connectionUncertain: true);
+      }
+    }
   }
 }
 

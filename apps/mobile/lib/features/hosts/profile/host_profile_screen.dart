@@ -93,7 +93,8 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> with Widg
     ref.listen(onlineProvider, (previous, next) {
       if (previous?.value == false &&
           next.value == true &&
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          (WidgetsBinding.instance.lifecycleState == null ||
+              WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) &&
           ModalRoute.of(context)?.isCurrent != false) {
         ref.invalidate(hostPhotoProvider);
         unawaited(ref.read(hostProfileControllerProvider(_id).notifier).refresh());

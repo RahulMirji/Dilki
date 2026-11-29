@@ -77,6 +77,7 @@ class _Api implements HttpClientAdapter {
   String presence = 'ONLINE';
   bool paginated = false;
   int profileStatus = 200;
+  bool homeOffline = false;
   int presenceStatus = 200;
   int photoStatus = 200;
   int hostCount = 1;
@@ -99,6 +100,7 @@ class _Api implements HttpClientAdapter {
     final Object response;
     switch (options.uri.path) {
       case '/v1/home':
+        if (homeOffline) throw DioException.connectionError(requestOptions: options, reason: 'offline');
         response = {
           'balance': 0,
           'me': {'nickname': 'Viewer', 'avatar_url': null},
@@ -375,6 +377,8 @@ void main() {
     final navigation = ValueNotifier(0);
     addTearDown(navigation.dispose);
     final api = _Api();
+    final connection = StreamController<bool>.broadcast();
+    addTearDown(connection.close);
     final router = GoRouter(
       initialLocation: '/screen/13',
       routes: [
@@ -398,7 +402,7 @@ void main() {
         overrides: [
           dioProvider.overrideWithValue(_dio(api)),
           appVersionProvider.overrideWithValue('1.0.0'),
-          onlineProvider.overrideWith((_) => Stream.value(true)),
+          onlineProvider.overrideWith((_) => connection.stream),
         ],
         retry: (_, _) => null,
         child: MaterialApp.router(
@@ -410,6 +414,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    connection.add(true);
     await tester.pumpAndSettle();
     final home = tester.widget<HostListCard>(find.byType(HostListCard));
     expect(home.name, 'DatabaseHost');
@@ -450,6 +456,17 @@ void main() {
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(HostPhoto).first).dy, 0);
     expect(api.requests.any((r) => r.uri.path == '/v1/hosts/$_id'), isTrue);
+    connection.add(false);
+    api.homeOffline = true;
+    final offlineRefresh = container.read(homeControllerProvider.notifier).refresh();
+    await tester.pumpAndSettle();
+    await offlineRefresh;
+    expect((container.read(homeControllerProvider) as HomeLoaded).offline, isTrue);
+    api.homeOffline = false;
+    connection.add(true);
+    await tester.pumpAndSettle();
+    expect(find.byType(HostProfileScreen), findsOneWidget);
+    expect((container.read(homeControllerProvider) as HomeLoaded).offline, isFalse);
     api.presence = 'OFFLINE';
     await tester.pump(const Duration(seconds: 15));
     await tester.pumpAndSettle();
@@ -465,7 +482,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     expect(container.read(hostProfileControllerProvider(_id)).load, isA<ProfileReady>());
     await tester.pumpAndSettle();
-    expect(api.requests.where((r) => r.uri.path == '/v1/home'), hasLength(homeRequests));
+    expect(api.requests.where((r) => r.uri.path == '/v1/home'), hasLength(homeRequests + 1));
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);

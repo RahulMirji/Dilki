@@ -189,6 +189,7 @@ class _FakeHostOps implements HostOpsRepository {
 
   bool chat;
   var failSet = false;
+  final leases = <String?>[];
 
   @override
   Future<HostAvailability> availability() async => _availability(chat: chat);
@@ -200,6 +201,7 @@ class _FakeHostOps implements HostOpsRepository {
     String? leaseId,
     bool renew = false,
   }) async {
+    leases.add(leaseId);
     if (failSet) throw const NetworkFailure();
     chat = channels[HostChannel.chat] ?? chat;
     return _availability(chat: chat);
@@ -541,6 +543,7 @@ void main() {
       hostOps.failSet = false;
       expect(await ctrl(c, host: true).turnChatOn(), isTrue);
       expect(read(c, host: true).chatOff, isFalse);
+      expect(hostOps.leases, everyElement('00000000-0000-4000-8000-000000000001'));
     });
   });
 

@@ -4969,7 +4969,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashElsewhereBody =>
-      'This host is online on another device. Go offline there or wait for its connection to expire.';
+      'You’re online on another device. Go offline there or wait for its connection to expire.';
 
   @override
   String get dashReconnectingTitle => 'Checking connection';

@@ -2242,3 +2242,78 @@ test('dashboard closes the host discovery loop with owned leases, durable channe
     assert(validate(body), JSON.stringify(validate.errors));
   }
 });
+
+for (const byRefresh of [false, true]) {
+  test(`host logout releases only the owning device lease (${byRefresh ? 'refresh' : 'access'})`, async () => {
+    const host = await hostApplicant(), { application } = await submittedHost(host);
+    await post('/host/languages', { languages: ['en'] }, host.auth);
+    await reviewHostVerification(owner, application.id, 'logout-reviewer', 'APPROVED');
+    const terms = (await app.inject({ url: '/v1/host/tutorial', headers: host.auth })).json().terms.version;
+    await post('/host/terms/accept', { version: terms }, host.auth);
+    const permissions = { camera: true, microphone: true, notifications: true };
+    await post('/users/permissions', permissions, host.auth);
+    const live = (await post('/host/availability', { online: true }, host.auth)).json();
+    const second = await login({ phone: host.phone, consent: false });
+    await post('/users/permissions', permissions, second.auth);
+    const logout = (account: typeof second) => post('/auth/logout', byRefresh ? { refresh_token: account.body.refresh_token } : {}, byRefresh ? account.h : account.auth);
+    assert.equal((await logout(second)).statusCode, 204);
+    const stillLive = (await app.inject({ url: '/v1/host/availability', headers: host.auth })).json();
+    assert.equal(stillLive.online, true);
+    assert.equal(stillLive.lease_id, live.lease_id);
+    const replacement = await login({ phone: host.phone, consent: false });
+    await post('/users/permissions', permissions, replacement.auth);
+    const [signedOut] = await Promise.all([
+      logout(host),
+      post('/host/availability', { online: true, renew: true, lease_id: live.lease_id }, host.auth),
+    ]);
+    assert.equal(signedOut.statusCode, 204);
+    const offline = (await app.inject({ url: '/v1/host/availability', headers: replacement.auth })).json();
+    assert.equal(offline.online, false);
+    assert.notEqual(offline.lease_id, live.lease_id);
+    const [row] = (await owner.query('SELECT online_until,online_device_id FROM host_profiles WHERE user_id=$1', [host.id])).rows;
+    assert.equal(row.online_until, null);
+    assert.equal(row.online_device_id, null);
+    const acquired = await post('/host/availability', { online: true, lease_id: offline.lease_id }, replacement.auth);
+    assert.equal(acquired.statusCode, 200, acquired.body);
+  });
+}
+
+test('revoked permissions and updated host terms invalidate presence without a phantom device conflict', async () => {
+  const host = await hostApplicant(), { application } = await submittedHost(host);
+  await post('/host/languages', { languages: ['en'] }, host.auth);
+  await reviewHostVerification(owner, application.id, 'terms-presence-reviewer', 'APPROVED');
+  const terms = (await app.inject({ url: '/v1/host/tutorial', headers: host.auth })).json().terms.version;
+  await post('/host/terms/accept', { version: terms }, host.auth);
+  const permissions = { camera: true, microphone: true, notifications: true };
+  await post('/users/permissions', permissions, host.auth);
+  const live = (await post('/host/availability', { online: true }, host.auth)).json();
+  await post('/users/permissions', { ...permissions, microphone: false }, host.auth);
+  const revoked = (await app.inject({ url: '/v1/host/availability', headers: host.auth })).json();
+  assert.equal(revoked.online, false);
+  assert.notEqual(revoked.lease_id, live.lease_id);
+  await post('/users/permissions', permissions, host.auth);
+  const restarted = (await post('/host/availability', { online: true, lease_id: revoked.lease_id }, host.auth)).json();
+  const second = await login({ phone: host.phone, consent: false });
+  await post('/users/permissions', permissions, second.auth);
+  await publishTerms('presence-updated-host-terms', undefined, 'host_terms');
+  const blocked = await post('/host/availability', { online: true, lease_id: restarted.lease_id }, second.auth);
+  assert.equal(blocked.statusCode, 409, blocked.body);
+  assert.equal(blocked.json().error.code, 'HOST_NOT_READY');
+  assert.deepEqual(blocked.json().error.details.missing, ['TERMS']);
+  const latest = (await app.inject({ url: '/v1/host/tutorial', headers: second.auth })).json().terms.version;
+  await post('/host/terms/accept', { version: latest }, second.auth);
+  const ready = (await app.inject({ url: '/v1/host/availability', headers: second.auth })).json();
+  assert.notEqual(ready.lease_id, restarted.lease_id);
+  assert.equal((await post('/host/availability', { online: true, lease_id: ready.lease_id }, second.auth)).statusCode, 200);
+});
+
+test('runtime startup refuses an unapplied presence schema', async () => {
+  const candidate = new Database(new Environment(process.env));
+  await owner.query('ALTER TABLE host_profiles RENAME COLUMN presence_version TO presence_version_missing');
+  try {
+    await assert.rejects(candidate.onModuleInit(), /presence_version/);
+  } finally {
+    await candidate.$disconnect();
+    await owner.query('ALTER TABLE host_profiles RENAME COLUMN presence_version_missing TO presence_version');
+  }
+});

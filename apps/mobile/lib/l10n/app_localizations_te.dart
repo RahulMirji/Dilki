@@ -1115,7 +1115,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get verifyMethodProceed => 'ఎంచుకున్న పద్ధతితో కొనసాగించండి';
 
   @override
-  String get verifyVideoTitle => 'స్క్రిప్ట్‌ను గట్టిగా చదవండి';
+  String get verifyVideoTitle => 'మీ ధృవీకరణ వీడియోను\nరికార్డ్ చేయండి';
 
   @override
   String get verifyVideoSubtitle => 'మీ ముఖాన్ని వృత్తంలో ఉంచి స్పష్టంగా చదవండి.';
@@ -4999,7 +4999,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get dashElsewhereBody =>
-      'ఈ హోస్ట్ మరో పరికరంలో ఆన్‌లైన్‌లో ఉన్నారు. అక్కడ ఆఫ్‌లైన్‌కి మారండి లేదా కనెక్షన్ గడువు ముగిసే వరకు వేచి ఉండండి.';
+      'మీరు మరో పరికరంలో ఆన్‌లైన్‌లో ఉన్నారు. అక్కడ ఆఫ్‌లైన్‌కి మారండి లేదా కనెక్షన్ గడువు ముగిసే వరకు వేచి ఉండండి.';
 
   @override
   String get dashReconnectingTitle => 'కనెక్షన్ తనిఖీ చేస్తోంది';

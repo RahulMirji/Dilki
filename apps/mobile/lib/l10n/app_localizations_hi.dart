@@ -1091,7 +1091,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get verifyMethodProceed => 'चुने गए तरीके से आगे बढ़ें';
 
   @override
-  String get verifyVideoTitle => 'स्क्रिप्ट ज़ोर से पढ़ें';
+  String get verifyVideoTitle => 'अपना सत्यापन\nवीडियो रिकॉर्ड करें';
 
   @override
   String get verifyVideoSubtitle => 'अपना चेहरा गोले में रखें और साफ़ पढ़ें।';
@@ -4967,7 +4967,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get dashElsewhereBody =>
-      'यह होस्ट दूसरे डिवाइस पर ऑनलाइन है। वहाँ ऑफ़लाइन हों या कनेक्शन समाप्त होने तक प्रतीक्षा करें।';
+      'आप दूसरे डिवाइस पर ऑनलाइन हैं। वहाँ ऑफ़लाइन हों या कनेक्शन समाप्त होने तक प्रतीक्षा करें।';
 
   @override
   String get dashReconnectingTitle => 'कनेक्शन जाँचा जा रहा है';

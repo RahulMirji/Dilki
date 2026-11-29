@@ -16,6 +16,7 @@ import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_view.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:dilki_mobile/features/host_ops/history/history_controller.dart';
 import 'package:dilki_mobile/features/host_ops/history/history_screen.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/data/permissions_api.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -195,12 +196,31 @@ class _FakePermissions implements DevicePermissions {
   Future<void> openSettings() async => settingsOpened++;
 }
 
+class _PermissionsApi extends PermissionsApi {
+  _PermissionsApi() : super(Dio());
+  int writes = 0;
+  @override
+  Future<SessionInfo> save(Set<AppPermission> granted) async {
+    writes++;
+    return SessionInfo.fromJson(
+      Json.of({
+        'status': 'ACTIVE',
+        'role': 'HOST',
+        'onboarding_step': 'DONE',
+        'legal_acceptance_required': false,
+        'strike_pending': false,
+      }),
+    );
+  }
+}
+
 final _allGranted = {for (final p in AppPermission.values) p: PermissionAnswer.granted};
 
 ProviderContainer _container(_FakeRepo repo, {_FakePermissions? permissions}) {
   final c = ProviderContainer(
     overrides: [
       hostOpsRepositoryProvider.overrideWithValue(repo),
+      hostPermissionsSyncProvider.overrideWithValue(({bool force = false}) async {}),
       devicePermissionsProvider.overrideWithValue(permissions ?? _FakePermissions(_allGranted)),
       onlineProvider.overrideWith((ref) => Stream.value(true)),
     ],
@@ -397,6 +417,29 @@ void main() {
     });
   });
 
+  test('permission sync skips unchanged renewals but persists revocations and explicit Online checks', () async {
+    final permissions = _FakePermissions({..._allGranted});
+    final api = _PermissionsApi();
+    final c = ProviderContainer(
+      overrides: [
+        devicePermissionsProvider.overrideWithValue(permissions),
+        permissionsApiProvider.overrideWithValue(api),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.read(sessionProvider.notifier).set(_activeHost);
+    final sync = c.read(hostPermissionsSyncProvider);
+    await sync(force: true);
+    await sync();
+    await sync();
+    expect(api.writes, 1);
+    permissions.answers[AppPermission.microphone] = PermissionAnswer.denied;
+    await sync();
+    expect(api.writes, 2);
+    await sync(force: true);
+    expect(api.writes, 3);
+  });
+
   // ---------------------------------------------------------------- repository
   group('HostOpsRemote', () {
     late _Server server;
@@ -441,6 +484,21 @@ void main() {
         'lease_id': '00000000-0000-4000-8000-000000000001',
         'renew': true,
       });
+    });
+
+    test('heartbeats request cached permission checks and channel toggles skip permission sync', () async {
+      final forces = <bool>[];
+      final remote = HostOpsRemote(
+        Dio(BaseOptions(baseUrl: 'http://mock.test/v1'))..httpClientAdapter = server,
+        HostCallsCache(SharedPreferences.getInstance),
+        () => scope,
+        syncPermissions: ({bool force = false}) async => forces.add(force),
+      );
+      server.answers.addAll(List.generate(3, (_) => (200, _availabilityJson(online: true))));
+      await remote.setAvailability(online: true);
+      await remote.setAvailability(online: true, leaseId: 'lease', renew: true);
+      await remote.setAvailability(channels: {HostChannel.video: false});
+      expect(forces, [true, false]);
     });
 
     test('HOST_NOT_READY comes out as an ApiFailure with the code', () async {
@@ -883,6 +941,7 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           hostOpsRepositoryProvider.overrideWithValue(repo),
+          hostPermissionsSyncProvider.overrideWithValue(({bool force = false}) async {}),
           devicePermissionsProvider.overrideWithValue(perms ?? _FakePermissions(_allGranted)),
           shellRepositoryProvider.overrideWithValue(shellRepo),
           onlineProvider.overrideWith((ref) => Stream.value(online)),
@@ -1143,6 +1202,98 @@ void main() {
       expect(await ctrl.setMaster(true), MasterResult.blocked);
       expect(_loaded(c).rejectedRequirements, {'TERMS'});
       expect(_loaded(c).readyToGoOnline, isFalse);
+    });
+
+    test('server rejection details survive a successful reconciliation and permission repair', () async {
+      final repo = _FakeRepo();
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      repo.onSet = ({online, channels = const {}}) async => throw const ApiFailure(
+        status: 409,
+        code: HostOpsRepository.notReadyCode,
+        details: {
+          'missing': ['PERMISSIONS', 'LANGUAGES', 'TERMS'],
+        },
+      );
+      expect(await ctrl.setMaster(true), MasterResult.blocked);
+      expect(_loaded(c).missingRequirements, {'PERMISSIONS', 'LANGUAGES', 'TERMS'});
+      expect(_loaded(c).permissionsDone, isFalse);
+      expect(_loaded(c).readyToGoOnline, isFalse);
+      await ctrl.requestPermissions();
+      expect(_loaded(c).readyToGoOnline, isTrue);
+    });
+
+    test('server missing permissions block readiness before a write', () async {
+      final body = _availabilityJson();
+      (body['requirements'] as Map)['missing'] = ['PERMISSIONS'];
+      final repo = _FakeRepo()..onAvailability = () async => HostAvailability.fromJson(Json.of(body));
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      expect(_loaded(c).permissionsDone, isFalse);
+      expect(await ctrl.setMaster(true), MasterResult.blocked);
+      expect(repo.sets, isEmpty);
+    });
+
+    test('another device winning Online is a failed mutation rather than success', () async {
+      final repo = _FakeRepo();
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      repo.onSet = ({online, channels = const {}}) async =>
+          throw const ApiFailure(status: 409, code: 'HOST_ONLINE_ON_ANOTHER_DEVICE');
+      repo.onAvailability = () async =>
+          HostAvailability.fromJson(Json.of(_availabilityJson(online: true)..['owned_by_this_device'] = false));
+      expect(await ctrl.setMaster(true), MasterResult.failed);
+      expect(_loaded(c).saveErrorCode, 'HOST_ONLINE_ON_ANOTHER_DEVICE');
+      expect(_loaded(c).availability.ownedByThisDevice, isFalse);
+    });
+
+    testWidgets('an in-flight heartbeat leaves controls available and cannot overwrite Offline', (t) async {
+      final repo = _FakeRepo()..onAvailability = () async => _availability(online: true);
+      final c = _container(repo);
+      c.read(sessionProvider.notifier).set(_activeHost);
+      final subscription = c.listen(dashboardControllerProvider, (_, _) {});
+      await t.pump();
+      final heartbeat = Completer<HostAvailability>();
+      repo.onSet = ({online, channels = const {}}) => heartbeat.future;
+      await t.pump(DashboardController.heartbeatEvery);
+      expect(_loaded(c).saving, isFalse);
+      repo.onSet = ({online, channels = const {}}) async => _availability(online: false);
+      expect(await c.read(dashboardControllerProvider.notifier).setMaster(false), MasterResult.done);
+      expect(repo.sets, hasLength(2));
+      heartbeat.complete(_availability(online: true));
+      await t.pump();
+      expect(_loaded(c).availability.online, isFalse);
+      subscription.close();
+      c.dispose();
+      await t.pump();
+    });
+
+    testWidgets('resume reconciles while a previous heartbeat is still pending', (t) async {
+      final repo = _FakeRepo()..onAvailability = () async => _availability(online: true);
+      final c = _container(repo);
+      c.read(sessionProvider.notifier).set(_activeHost);
+      final subscription = c.listen(dashboardControllerProvider, (_, _) {});
+      await t.pump();
+      final heartbeat = Completer<HostAvailability>();
+      repo.onSet = ({online, channels = const {}}) => heartbeat.future;
+      await t.pump(DashboardController.heartbeatEvery);
+      final ctrl = c.read(dashboardControllerProvider.notifier);
+      ctrl.setActive(false);
+      var reads = 0;
+      repo.onAvailability = () async {
+        reads++;
+        return _availability(online: true);
+      };
+      ctrl.setActive(true);
+      await t.pump();
+      expect(reads, 1);
+      repo.onSet = ({online, channels = const {}}) async => _availability(online: true);
+      heartbeat.complete(_availability(online: true));
+      await t.pump();
+      expect(repo.sets, hasLength(2));
+      subscription.close();
+      c.dispose();
+      await t.pump();
     });
 
     test('a committed save with a lost response is reconciled', () async {

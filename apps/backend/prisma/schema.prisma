@@ -286,6 +286,7 @@ model HostProfile {
   chat_enabled           Boolean   @default(true)
   online_until           DateTime? @db.Timestamptz(3)
   online_device_id        String?   @db.Uuid
+  presence_version        String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   @@map("host_profiles")
 }
 

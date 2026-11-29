@@ -84,6 +84,7 @@ class DashboardView extends StatelessWidget {
                     state: loaded,
                     deviceOnline: deviceOnline,
                     onChanged: onMaster,
+                    onRetry: onRetry,
                   ),
                 ],
               ),
@@ -140,10 +141,8 @@ class DashboardView extends StatelessWidget {
       if (s.saveFailed) PersistentBanner(message: l.dashSaveError, variant: BannerVariant.error),
       if (s.saveErrorCode == 'HOST_CHANNEL_REQUIRED')
         PersistentBanner(message: l.dashChannelsHint, variant: BannerVariant.warning),
-      if (a.onlineElsewhere || s.saveErrorCode == 'HOST_ONLINE_ON_ANOTHER_DEVICE')
+      if (!a.onlineElsewhere && s.saveErrorCode == 'HOST_ONLINE_ON_ANOTHER_DEVICE')
         PersistentBanner(message: l.dashElsewhereBody, variant: BannerVariant.warning),
-      if (s.connectionUncertain && deviceOnline)
-        PersistentBanner(message: l.dashReconnectingBody, variant: BannerVariant.warning),
       if (!deviceOnline) PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
       if (s.notice != null && !a.online)
         PersistentBanner(message: l.dashAutoOffline(s.notice!.missedCalls), variant: BannerVariant.warning),
@@ -217,10 +216,17 @@ class _Header extends StatelessWidget {
 }
 
 class _AvailabilityCard extends StatefulWidget {
-  const _AvailabilityCard({super.key, required this.state, required this.deviceOnline, required this.onChanged});
+  const _AvailabilityCard({
+    super.key,
+    required this.state,
+    required this.deviceOnline,
+    required this.onChanged,
+    required this.onRetry,
+  });
   final DashboardLoaded state;
   final bool deviceOnline;
   final ValueChanged<bool> onChanged;
+  final VoidCallback onRetry;
 
   @override
   State<_AvailabilityCard> createState() => _AvailabilityCardState();
@@ -318,11 +324,17 @@ class _AvailabilityCardState extends State<_AvailabilityCard> with TickerProvide
         ? l.dashConnectingTitle
         : pending == false
         ? l.dashDisconnectingTitle
+        : state.connectionUncertain && deviceOnline
+        ? l.dashRetry
         : a.online
         ? l.dashGoOffline
         : l.dashGoOnline;
-    final disabled = state.saving || a.onCall || a.onlineElsewhere || (!connected && !a.online);
-    final onTap = disabled ? null : () => widget.onChanged(!a.online);
+    final disabled = state.saving || a.onCall || a.onlineElsewhere || (!deviceOnline && !a.online);
+    final onTap = disabled
+        ? null
+        : state.connectionUncertain && deviceOnline
+        ? widget.onRetry
+        : () => widget.onChanged(!a.online);
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: DecoratedBox(

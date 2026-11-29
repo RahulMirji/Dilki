@@ -9,6 +9,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/caret.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -559,6 +560,7 @@ class _GreetingBox extends StatelessWidget {
                   textField: true,
                   label: hint,
                   child: EditableText(
+                    contextMenuBuilder: buildSelectionToolbar,
                     controller: controller,
                     focusNode: focusNode,
                     style: _text.textStyle(color: AppColors.navy),

@@ -15,7 +15,9 @@ import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/adaptive_scroll_body.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +37,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
 
   /// The unsaved-changes dialog is open. A second leave while it is open is ignored.
   bool _dialogOpen = false;
+  bool _loggingOut = false;
 
   /// Hides the "Saved" toast after a moment.
   Timer? _toastTimer;
@@ -113,9 +116,15 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
   }
 
   Future<void> _logOut() async {
-    FocusScope.of(context).unfocus();
-    if (!await _confirmLeave() || !mounted) return;
-    await confirmProfileLogout(context, ref);
+    if (_loggingOut) return;
+    _loggingOut = true;
+    try {
+      FocusScope.of(context).unfocus();
+      if (!await _confirmLeave() || !mounted) return;
+      await confirmProfileLogout(context, ref);
+    } finally {
+      _loggingOut = false;
+    }
   }
 
   @override
@@ -138,52 +147,72 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
 
     final body = switch (s) {
       HostProfileLoading() => DilkiBackground(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Center(child: DilkiSpinner(color: AppColors.blue)),
-                const SizedBox(height: 24),
-                DilkiButton(
-                  label: strings.settingsLogOut,
-                  kind: DilkiButtonKind.destructive,
-                  onPressed: () => unawaited(_logOut()),
-                ),
-              ],
+        child: SafeArea(
+          bottom: false,
+          child: AdaptiveScrollBody(
+            mainAxisAlignment: MainAxisAlignment.center,
+            padding: EdgeInsets.only(
+              top: 24,
+              bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 24,
             ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: DilkiSpinner(color: AppColors.blue)),
+                    const SizedBox(height: 24),
+                    DilkiButton(
+                      label: strings.settingsLogOut,
+                      kind: DilkiButtonKind.destructive,
+                      onPressed: () => unawaited(_logOut()),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
       HostProfileFailed() => DilkiBackground(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: EmptyState(
-              glyph: LucideGlyph.cloudOff,
-              title: strings.hostProfileLoadError,
-              actionGap: 20,
-              actions: [
-                Center(
-                  child: SizedBox(
-                    width: 160,
-                    child: DilkiButton(
-                      label: strings.hostProfileRetry,
-                      kind: DilkiButtonKind.secondary,
-                      onPressed: () => unawaited(_ctrl.load()),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DilkiButton(
-                  label: strings.settingsLogOut,
-                  kind: DilkiButtonKind.destructive,
-                  onPressed: () => unawaited(_logOut()),
-                ),
-              ],
+        child: SafeArea(
+          bottom: false,
+          child: AdaptiveScrollBody(
+            mainAxisAlignment: MainAxisAlignment.center,
+            padding: EdgeInsets.only(
+              top: 24,
+              bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 24,
             ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: EmptyState(
+                  glyph: LucideGlyph.cloudOff,
+                  title: strings.hostProfileLoadError,
+                  actionGap: 20,
+                  actions: [
+                    Center(
+                      child: SizedBox(
+                        width: 160,
+                        child: DilkiButton(
+                          label: strings.hostProfileRetry,
+                          kind: DilkiButtonKind.secondary,
+                          onPressed: () => unawaited(_ctrl.load()),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DilkiButton(
+                      label: strings.settingsLogOut,
+                      kind: DilkiButtonKind.destructive,
+                      onPressed: () => unawaited(_logOut()),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

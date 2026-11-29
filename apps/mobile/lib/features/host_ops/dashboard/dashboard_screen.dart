@@ -81,12 +81,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 done:
                     languages.isNotEmpty &&
                     s.availability.requirements.languagesConfirmed &&
-                    !s.rejectedRequirements.contains('LANGUAGES'),
+                    !s.missingRequirements.contains('LANGUAGES'),
                 detail: languages.isEmpty ? null : languages.join(', '),
               ),
               BeforeOnlineRow(
                 item: BeforeOnlineItem.terms,
-                done: s.availability.requirements.termsAccepted && !s.rejectedRequirements.contains('TERMS'),
+                done: s.availability.requirements.termsAccepted && !s.missingRequirements.contains('TERMS'),
               ),
             ],
             onFix: (item) => unawaited(_fix(context, item)),

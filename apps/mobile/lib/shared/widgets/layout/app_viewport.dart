@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature;
 
-import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:flutter/widgets.dart';
 
 /// The app-wide coordinate space around the Navigator, including its overlays.
@@ -61,25 +61,24 @@ class AppViewport extends StatelessWidget {
                 ),
           ],
         );
-        return CustomPaint(
-          painter: const CloudPainter(),
-          child: Center(
-            child: SizedBox(
-              width: width,
-              height: size.height,
-              child: ClipRect(
-                child: FittedBox(
-                  fit: BoxFit.fill,
-                  child: SizedBox(
-                    width: logicalSize.width,
-                    height: logicalSize.height,
-                    child: MediaQuery(data: adapted, child: child),
-                  ),
+        final content = Center(
+          child: SizedBox(
+            width: width,
+            height: size.height,
+            child: ClipRect(
+              child: FittedBox(
+                fit: BoxFit.fill,
+                child: SizedBox(
+                  width: logicalSize.width,
+                  height: logicalSize.height,
+                  child: MediaQuery(data: adapted, child: child),
                 ),
               ),
             ),
           ),
         );
+        // Routes own their canvas. Neutral tablet margins avoid restarting their arcs.
+        return side > 0 ? ColoredBox(color: AppColors.cream, child: content) : content;
       },
     );
   }

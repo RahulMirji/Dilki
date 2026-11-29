@@ -149,7 +149,7 @@ void main() {
           )..layout();
           final lines = painter.computeLineMetrics();
           expect(lines.length, title.contains('\n') ? 2 : 1);
-          final fit = tester.getRect(text).width / painter.width;
+          final fit = tester.getRect(text).width / tester.getSize(text).width;
           expect(
             tester.getRect(text).top + lines.first.height * fit / 2,
             closeTo(tester.getCenter(find.byType(ScriptLanguageChip)).dy, 1),
@@ -204,6 +204,35 @@ void main() {
       await tester.tap(chip);
     }
     expect(opened, 3);
+  });
+
+  testWidgets('headings without explicit breaks wrap into two readable lines on compact screens', (tester) async {
+    const title = 'Record your verification video';
+    await pumpFrame(
+      tester,
+      const Scaffold(
+        body: ScriptLanguageHeader(
+          leading: SizedBox.square(dimension: 48),
+          language: ScriptLanguage(code: 'en', name: 'English', nativeName: 'English'),
+          title: title,
+        ),
+      ),
+      size: const Size(320, 568),
+    );
+    final text = find.text(title);
+    final rich = tester.widget<RichText>(find.descendant(of: text, matching: find.byType(RichText)));
+    final painter = TextPainter(
+      text: rich.text,
+      textDirection: TextDirection.ltr,
+      textScaler: rich.textScaler,
+      strutStyle: rich.strutStyle,
+      maxLines: rich.maxLines,
+    )..layout(maxWidth: tester.getSize(text).width);
+    expect(painter.computeLineMetrics().length, 2);
+    expect(painter.didExceedMaxLines, isFalse);
+    expect(tester.getRect(text).height, greaterThan(35));
+    painter.dispose();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('recording owns its existing header inside the real page wrapper', (tester) async {

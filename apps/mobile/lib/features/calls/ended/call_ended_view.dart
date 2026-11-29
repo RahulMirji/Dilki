@@ -8,6 +8,7 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
@@ -500,6 +501,7 @@ class _CommentField extends StatelessWidget {
                   label: hint,
                   textField: true,
                   child: EditableText(
+                    contextMenuBuilder: buildSelectionToolbar,
                     controller: controller,
                     focusNode: focusNode ?? FocusNode(),
                     style: _text.textStyle(color: AppColors.navy),

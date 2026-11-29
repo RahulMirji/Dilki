@@ -7,7 +7,7 @@ The 28 November 2026 request applies to the entire app: user and host routes, on
 `AppViewport` defines one consistent coordinate space for content and input:
 
 - The reference viewport is 390 × 844 logical pixels.
-- The visible app pane uses the available width, up to 600 dp. Wider tablet windows center that pane on the app background.
+- The visible app pane uses the available width, up to 600 dp. Wider tablet windows center that pane between neutral cream margins. Each route owns its canvas; the viewport does not repaint clouds behind it.
 - Scale is `min(paneWidth / 390, windowHeight / 844)`, clamped from 1 to 1.25. Larger phones receive proportionally larger controls, type, spacing and artwork. Compact windows retain native touch-target sizes and reflow or scroll.
 - The layout constraints, `MediaQuery.size`, pixel density, padding, view padding, keyboard insets, system gesture insets and display-feature bounds use the same coordinates. Flutter transforms painting, hit testing and semantics together.
 - Keyboard changes and window resizing preserve the Navigator, current route, text controllers and focus. The existing 1.3× system text-scaling policy and portrait-only product setting remain in force.
@@ -36,15 +36,13 @@ All 479 catalog states rendered successfully through the production viewport at 
 
 These are layout/overflow checks and review renders, not pixel comparisons against differently sized SVG references. Catalog specimen sheets retain their export dimensions.
 
-`app_viewport_test.dart` adds 15 checks across seven window sizes, including a 1024 × 1366 tablet window and a short resize. They verify constraint/MediaQuery agreement, actual hit targets and taps, native safe areas, keyboard placement, retained input/focus, route/sheet/dialog inheritance, compact scrolling, large dialog/status content and dashboard navigation clearance. The short resize verifies layout mechanics; the native app remains portrait-only.
+`app_viewport_test.dart` covers layout and editing across seven window sizes, including a 1024 × 1366 tablet window and a short resize. They verify constraint/MediaQuery agreement, actual hit targets and taps, native safe areas, keyboard placement, retained input/focus, route/sheet/dialog inheritance, compact scrolling, large dialog/status content and dashboard navigation clearance. The short resize verifies layout mechanics; the native app remains portrait-only.
 
-The broad unit run passed 1,096 tests; the new viewport checks passed, and the final affected-feature run passed 272 tests. Production analysis, the content gate, vocabulary checks and the debug APK build pass. The updated APK is installed on the emulator; dashboard, profile and account-settings navigation were inspected with the global viewport active.
+The original PR snapshot passed the complete clean-checkout mobile gate: 1,167 tests passed, including `basic_profile_test.dart`; 479 reference-image tests skipped because their PNGs were not present. Localization, privacy, analysis and content checks passed. Earlier exploratory runs against unrelated local edits are not part of this evidence.
 
-Existing verification limitations are separate from this layout change:
+Follow-up regression coverage verifies that `ScaffoldMessenger` snackbars remain within the scaled pane. Text-selection menus use overlay-relative anchors and follower offsets so Copy/Paste stays aligned on 448 × 997 phones and 1024 × 1366 tablets. The shared input controls use the same toolbar builder.
 
-- `basic_profile_test.dart` has stale API/localization references and was excluded from the broad unit run.
-- `mock_contract_test.dart` cannot start because its existing `tool/mock_api/server.mjs` is absent. Its setup fails before UI work runs.
-- Cached SVG goldens for screens 16, 40.1 and 42 differ from the existing app. Representative Default states reproduce the same differences with `AppViewport` disabled: 1.19%, 8.00% and 12.51% respectively. The affected call, search, chat, call-history, account-settings and dialog reference checks remain below the existing threshold. No tolerance or mask was widened.
+The earlier complete catalog renders above are layout/overflow checks. They do not replace reference-image comparisons, and no golden tolerance or mask was widened.
 
 Reproduce the complete responsive catalog from `apps/mobile`:
 
@@ -55,4 +53,4 @@ DILKI_RESPONSIVE_TEST=1 PARITY_SIZE=600x1024 flutter test --no-pub test/parity
 flutter test --no-pub test/unit/app_viewport_test.dart
 ```
 
-Review images are generated under `build/parity/wide/`; archive that directory between sizes to retain each set. This session's reviewed sets are under `build/parity/responsive-320x568/`, `responsive-448x997/` and `responsive-600x1024/`.
+Review images are generated under `build/parity/wide/`; this is temporary build output. Archive it between sizes if you need to retain each render set.

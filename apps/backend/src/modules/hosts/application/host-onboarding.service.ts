@@ -127,7 +127,10 @@ export class HostOnboardingService {
         UserRecord[]
       >`UPDATE users SET role='HOST',onboarding_step='DONE' WHERE id=${userId}::uuid RETURNING *`;
       await tx.$executeRaw`UPDATE host_profiles SET activated_at=COALESCE(activated_at,now()),
-        online_until=CASE WHEN ${inserted}>0 THEN NULL ELSE online_until END WHERE user_id=${userId}::uuid`;
+        online_until=CASE WHEN ${inserted}>0 THEN NULL ELSE online_until END,
+        online_device_id=CASE WHEN ${inserted}>0 THEN NULL ELSE online_device_id END,
+        presence_version=CASE WHEN ${inserted}>0 THEN gen_random_uuid() ELSE presence_version END
+        WHERE user_id=${userId}::uuid`;
       if (inserted)
         await tx.$executeRaw`INSERT INTO auth_events(id,type,user_id,device_id,ip_hash,result)
         VALUES(${uuid()}::uuid,'HOST_TERMS_ACCEPTED',${userId}::uuid,${ctx.deviceId}::uuid,${this.policy.hashIp(ctx.ip)},'SUCCESS')`;
@@ -216,8 +219,9 @@ export class HostOnboardingService {
         online_device_id: string | null;
         presence_version: string;
         lease_active: boolean;
-      }[]>`SELECT *,COALESCE(online_until>clock_timestamp(),false) AS lease_active
-        FROM host_profiles WHERE user_id=${userId}::uuid FOR UPDATE`;
+      }[]>`SELECT p.*,COALESCE(p.online_until>clock_timestamp() AND
+          (SELECT online FROM discovery_hosts WHERE id=p.user_id),false) AS lease_active
+        FROM host_profiles p WHERE p.user_id=${userId}::uuid FOR UPDATE`;
       if (!profile) throw new ApiError('HOST_NOT_READY', 409);
       if (profile.lease_active && profile.online_device_id !== ctx.deviceId)
         throw new ApiError('HOST_ONLINE_ON_ANOTHER_DEVICE', 409);

@@ -50,7 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startPresence();
-      if (ModalRoute.of(context)?.isCurrent != false) unawaited(_refresh());
+      unawaited(_refresh());
     } else {
       _ctrl.stopPresenceUpdates();
     }
@@ -129,8 +129,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     ref.listen(onlineProvider, (previous, next) {
       if (previous?.value == false &&
           next.value == true &&
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
-          ModalRoute.of(context)?.isCurrent != false) {
+          (WidgetsBinding.instance.lifecycleState == null ||
+              WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed)) {
         unawaited(_refresh());
       }
     });

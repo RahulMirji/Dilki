@@ -9,6 +9,7 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
 import 'package:dilki_mobile/shared/widgets/layout/adaptive_scroll_body.dart';
 import 'package:dilki_mobile/shared/widgets/layout/app_viewport.dart';
 import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
@@ -41,6 +42,75 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+  }
+
+  for (final size in [const Size(448, 997), const Size(1024, 1366)]) {
+    testWidgets('ScaffoldMessenger snackbars stay inside the scaled pane at $size', (t) async {
+      addTearDown(t.view.reset);
+      var pressed = false;
+      await pump(
+        t,
+        Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text('Saved'),
+                    action: SnackBarAction(label: 'Undo', onPressed: () => pressed = true),
+                  ),
+                ),
+                child: const Text('Show'),
+              ),
+            ),
+          ),
+        ),
+        size,
+      );
+      await t.tap(find.text('Show'));
+      await t.pumpAndSettle();
+      final rect = t.getRect(find.byType(SnackBar));
+      final paneWidth = size.width.clamp(0.0, AppViewport.maxPaneWidth);
+      final side = (size.width - paneWidth) / 2;
+      expect(rect.left, greaterThanOrEqualTo(side - 0.1));
+      expect(rect.right, lessThanOrEqualTo(side + paneWidth + 0.1));
+      await t.tap(find.text('Undo'));
+      expect(pressed, isTrue);
+    });
+
+    testWidgets('text selection toolbar stays aligned and tappable at $size', (t) async {
+      addTearDown(t.view.reset);
+      final controller = TextEditingController(text: 'Hello Dilki');
+      addTearDown(controller.dispose);
+      await pump(
+        t,
+        Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: TextField(controller: controller, contextMenuBuilder: buildSelectionToolbar),
+            ),
+          ),
+        ),
+        size,
+      );
+      await t.tap(find.byType(TextField));
+      controller.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+      final editable = t.state<EditableTextState>(find.byType(EditableText));
+      expect(editable.showToolbar(), isTrue);
+      await t.pumpAndSettle();
+      final copy = find.text('Copy');
+      expect(copy, findsOneWidget);
+      final rect = t.getRect(copy);
+      final paneWidth = size.width.clamp(0.0, AppViewport.maxPaneWidth);
+      final side = (size.width - paneWidth) / 2;
+      expect(rect.left, greaterThanOrEqualTo(side));
+      expect(rect.right, lessThanOrEqualTo(side + paneWidth));
+      await t.tap(copy);
+      await t.pumpAndSettle();
+      expect(find.text('Copy'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
   }
 
   for (final size in [

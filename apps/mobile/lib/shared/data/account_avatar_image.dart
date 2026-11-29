@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:flutter/widgets.dart';
@@ -5,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final _privateAvatarImageProvider = FutureProvider.autoDispose.family<ImageProvider, String>((ref, id) async {
   ref.watch(sessionProvider.select((session) => (session != null, session?.status)));
+  ref.listen(onlineProvider, (previous, next) {
+    if (previous?.value == false && next.value == true) ref.invalidateSelf();
+  });
   final bytes = await ref.watch(uploadsApiProvider).avatarBytes(id);
   return MemoryImage(bytes);
 });
