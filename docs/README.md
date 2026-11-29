@@ -11,6 +11,7 @@ Prose and images only. Code lives in `apps/`, `packages/`, `infra/` and `tools/`
 | Building the backend | [`backend-and-portability.md`](./architecture/backend-and-portability.md) | [API guidelines](./engineering/api-guidelines.md) and [endpoint file index](./engineering/api-endpoint-files.md) |
 | Running the local VM and database | [`01-local-vm.md`](./infra/01-local-vm.md) | [`02-base-stack.md`](./infra/02-base-stack.md) |
 | Planning or reviewing scope | [`launch_phase.md`](./planning/launch_phase.md) | [`tasks.md`](./planning/tasks.md) |
+| Tracking first-release implementation | [`launch-pending-features.md`](./planning/launch-pending-features.md) | [`handoff.md`](./engineering/handoffs/handoff.md) |
 
 ## What is where
 
@@ -19,7 +20,7 @@ Prose and images only. Code lives in `apps/`, `packages/`, `infra/` and `tools/`
 | [`product/`](./product/) | What the product is | `PRD.md`, `design.md`, `glossary.md` |
 | [`architecture/`](./architecture/) | How it is built | `architecture.md` (Oct, GCP era, partly replaced), `backend-and-portability.md` (Nov, newer) |
 | [`engineering/`](./engineering/) | How to work | `repo-structure.md`, `api-guidelines.md`, `api-endpoint-files.md`, `env_setup.md`, `handoffs/` |
-| [`planning/`](./planning/) | Plans, costs and open work | `tasks.md`, `launch_phase.md`, `ui_implementation_phases.md`, `infra_cost_plan.md` |
+| [`planning/`](./planning/) | Plans, costs and open work | `launch-pending-features.md`, `tasks.md`, `launch_phase.md`, `ui_implementation_phases.md`, `infra_cost_plan.md` |
 | [`infra/`](./infra/) | Runbooks for the code in `infra/` | `01-local-vm.md`, `02-base-stack.md` |
 | [`adr/`](./adr/) | Decisions and why | `0001-…`, `0002-…`, `0003-…`, and the log `memory.md` |
 | [`archive/`](./archive/) | Full originals that the compact files replaced | `PRD.full.md`, `design.full.md` |
