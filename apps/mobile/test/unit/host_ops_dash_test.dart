@@ -12,6 +12,7 @@ import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_screen.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_view.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:dilki_mobile/features/host_ops/history/history_controller.dart';
 import 'package:dilki_mobile/features/host_ops/history/history_screen.dart';
@@ -20,6 +21,7 @@ import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -37,14 +39,24 @@ Map<String, Object?> _availabilityJson({
   bool terms = true,
   Object? autoOffline,
 }) => {
+  'owned_by_this_device': true,
+  'lease_id': '00000000-0000-4000-8000-000000000001',
+  'expires_at': online ? '2026-11-28T00:00:45Z' : null,
+  'server_time': '2026-11-28T00:00:00Z',
   'online': online,
   'on_call': onCall,
   'channels': {'voice': voice, 'video': video, 'chat': chat},
-  'requirements': {'languages': languages, 'terms_accepted': terms},
+  'requirements': {
+    'languages': languages,
+    'terms_accepted': terms,
+    'languages_confirmed': languages.isNotEmpty,
+    'missing': <String>[],
+  },
   'auto_offline': autoOffline,
 };
 
 const _statsJson = <String, Object?>{
+  'available': true,
   'today': {'diamonds': 480, 'calls_completed': 12, 'talk_seconds': 4800, 'missed_calls': 1},
 };
 
@@ -138,14 +150,19 @@ class _FakeRepo implements HostOpsRepository {
   Future<HostCallsPage> Function(HostCallsQuery q) onCalls = (_) async => _page([_answeredJson()]);
   Future<HostCallsPage?> Function(HostCallsQuery q) onCached = (_) async => null;
   final queries = <HostCallsQuery>[];
-  final sets = <({bool? online, Map<HostChannel, bool> channels})>[];
+  final sets = <({bool? online, Map<HostChannel, bool> channels, String? leaseId, bool renew})>[];
 
   @override
   Future<HostAvailability> availability() => onAvailability();
 
   @override
-  Future<HostAvailability> setAvailability({bool? online, Map<HostChannel, bool> channels = const {}}) {
-    sets.add((online: online, channels: channels));
+  Future<HostAvailability> setAvailability({
+    bool? online,
+    Map<HostChannel, bool> channels = const {},
+    String? leaseId,
+    bool renew = false,
+  }) {
+    sets.add((online: online, channels: channels, leaseId: leaseId, renew: renew));
     return onSet(online: online, channels: channels);
   }
 
@@ -185,6 +202,7 @@ ProviderContainer _container(_FakeRepo repo, {_FakePermissions? permissions}) {
     overrides: [
       hostOpsRepositoryProvider.overrideWithValue(repo),
       devicePermissionsProvider.overrideWithValue(permissions ?? _FakePermissions(_allGranted)),
+      onlineProvider.overrideWith((ref) => Stream.value(true)),
     ],
     retry: (_, _) => null,
   );
@@ -415,6 +433,16 @@ void main() {
       });
     });
 
+    test('heartbeat posts the lease token and explicit renewal without changing channels', () async {
+      server.answers.add((200, _availabilityJson(online: true)));
+      await repo.setAvailability(online: true, leaseId: '00000000-0000-4000-8000-000000000001', renew: true);
+      expect(server.requests.single.data, {
+        'online': true,
+        'lease_id': '00000000-0000-4000-8000-000000000001',
+        'renew': true,
+      });
+    });
+
     test('HOST_NOT_READY comes out as an ApiFailure with the code', () async {
       server.answers.add((
         409,
@@ -504,14 +532,14 @@ void main() {
       expect(c.read(dashboardControllerProvider), isA<DashboardLoading>());
       await pumpEventQueue();
       final s = _loaded(c);
-      expect(s.stats.diamonds, 480);
+      expect(s.stats!.diamonds, 480);
       expect(s.permissionsDone, isTrue);
       expect(s.readyToGoOnline, isTrue);
     });
 
     test('a failed first load is the error state; Try again loads', () async {
       var fail = true;
-      repo.onStats = () async => fail ? throw const NetworkFailure() : _stats;
+      repo.onAvailability = () async => fail ? throw const NetworkFailure() : _availability();
       final ctrl = await _dashboard(c);
       expect(c.read(dashboardControllerProvider), isA<DashboardFailed>());
       fail = false;
@@ -913,6 +941,44 @@ void main() {
       expect(find.text(en.dashOnlineTitle), findsOneWidget);
     });
 
+    testWidgets('24 sends one light haptic after Online confirmation; failed saves and heartbeats stay silent', (
+      t,
+    ) async {
+      final haptics = <Object?>[];
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      var live = false;
+      var fail = false;
+      repo.onAvailability = () async => _availability(online: live);
+      repo.onSet = ({online, channels = const {}}) async {
+        if (fail) throw const NetworkFailure();
+        live = online ?? live;
+        return _availability(online: live);
+      };
+      await pumpScreen(t, '24');
+      expect(haptics, isEmpty);
+      await t.tap(find.bySemanticsLabel(en.dashMasterSwitch));
+      await t.pumpAndSettle();
+      expect(find.text(en.dashOnlineTitle), findsOneWidget);
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      await t.pump(DashboardController.heartbeatEvery);
+      await t.pumpAndSettle();
+      expect(haptics, hasLength(1));
+      await t.tap(find.bySemanticsLabel(en.dashMasterSwitch));
+      await t.pumpAndSettle();
+      expect(find.text(en.dashOfflineTitle), findsOneWidget);
+      expect(haptics, hasLength(1));
+      fail = true;
+      await t.tap(find.bySemanticsLabel(en.dashMasterSwitch));
+      await t.pumpAndSettle();
+      expect(find.text(en.dashOfflineTitle), findsOneWidget);
+      expect(haptics, hasLength(1));
+    });
+
     testWidgets('24 going online without the terms opens the sheet; Fix on terms opens 11A', (t) async {
       repo.onAvailability = () async => _availability(terms: false);
       await pumpScreen(t, '24');
@@ -936,7 +1002,7 @@ void main() {
 
     testWidgets('24 error state has Try again', (t) async {
       var fail = true;
-      repo.onStats = () async => fail ? throw const NetworkFailure() : _stats;
+      repo.onAvailability = () async => fail ? throw const NetworkFailure() : _availability();
       await pumpScreen(t, '24');
       expect(find.text(en.dashErrorTitle), findsOneWidget);
       fail = false;
@@ -946,21 +1012,27 @@ void main() {
       expect(find.text('480'), findsOneWidget);
     });
 
-    testWidgets('24 offline device shows the offline banner and No connection', (t) async {
+    testWidgets('24 keeps the offline banner without health or shortcut cards', (t) async {
       await pumpScreen(t, '24', online: false);
       expect(find.text(en.offlineBanner), findsOneWidget);
-      expect(find.text(en.dashHealthNoConnection), findsOneWidget);
-      expect(find.text(en.dashHealthAttention), findsOneWidget);
-      expect(find.text(en.dashHealthSubtitleIssue), findsOneWidget);
-      expect(find.text(en.dashHealthAllReady), findsNothing);
+      expect(find.text(en.dashReconnectingTitle), findsOneWidget);
+      expect(find.text(en.dashHealthTitle), findsNothing);
+      expect(find.text(en.dashHealthAttention), findsNothing);
+      expect(find.text(en.dashLinkCallHistory), findsNothing);
+      expect(find.descendant(of: find.byType(DashboardView), matching: find.text(en.dashLinkEarnings)), findsNothing);
+      expect(find.text(en.dashProfilePreview), findsNothing);
     });
 
-    testWidgets('24 the quick link opens 25', (t) async {
+    testWidgets('24 unavailable metrics explain activity and earnings without shortcut cards', (t) async {
+      repo.onStats = () async =>
+          const HostStats(diamonds: 0, callsCompleted: 0, talkSeconds: 0, missedCalls: 0, available: false);
       await pumpScreen(t, '24');
-      await t.scrollUntilVisible(find.text(en.dashLinkCallHistory), 200, scrollable: find.byType(Scrollable).first);
-      await t.tap(find.text(en.dashLinkCallHistory));
-      await t.pumpAndSettle();
-      expect(repo.queries, hasLength(1));
+      expect(find.text(en.dashMetricsUnavailableBody), findsOneWidget);
+      expect(find.text(en.dashHealthTitle), findsNothing);
+      expect(find.text(en.dashLinkCallHistory), findsNothing);
+      expect(find.descendant(of: find.byType(DashboardView), matching: find.text(en.dashLinkEarnings)), findsNothing);
+      expect(find.text(en.dashProfilePreview), findsNothing);
+      expect(repo.queries, isEmpty);
     });
 
     testWidgets('25 lists calls under Today and Yesterday-style headers and opens the detail sheet', (t) async {
@@ -1036,16 +1108,215 @@ void main() {
     });
   });
 
+  group('dashboard reliability', () {
+    test('stats failure leaves availability usable', () async {
+      final repo = _FakeRepo()..onStats = () async => throw const NetworkFailure();
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      expect(_loaded(c).statsFailed, isTrue);
+      expect(_loaded(c).stats, isNull);
+      expect(await ctrl.setMaster(true), MasterResult.done);
+      expect(_loaded(c).availability.online, isTrue);
+    });
+
+    test('rapid Online taps serialize permission checks and send one write', () async {
+      final repo = _FakeRepo();
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      await Future.wait([ctrl.setMaster(true), ctrl.setMaster(true)]);
+      expect(repo.sets, hasLength(1));
+      expect(repo.sets.single.leaseId, isNotNull);
+    });
+
+    test('server missing requirements survive an unavailable reconciliation read', () async {
+      final repo = _FakeRepo();
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      repo.onSet = ({online, channels = const {}}) async => throw const ApiFailure(
+        status: 409,
+        code: HostOpsRepository.notReadyCode,
+        details: {
+          'missing': ['TERMS'],
+        },
+      );
+      repo.onAvailability = () async => throw const NetworkFailure();
+      expect(await ctrl.setMaster(true), MasterResult.blocked);
+      expect(_loaded(c).rejectedRequirements, {'TERMS'});
+      expect(_loaded(c).readyToGoOnline, isFalse);
+    });
+
+    test('a committed save with a lost response is reconciled', () async {
+      final repo = _FakeRepo();
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      repo.onSet = ({online, channels = const {}}) async {
+        repo.onAvailability = () async => _availability(online: true);
+        throw const NetworkFailure(timedOut: true);
+      };
+      expect(await ctrl.setMaster(true), MasterResult.done);
+      expect(_loaded(c).availability.online, isTrue);
+      expect(_loaded(c).saveFailed, isFalse);
+      expect(_loaded(c).connectionUncertain, isFalse);
+    });
+
+    test('failed reconciliation exposes uncertainty without claiming offline success', () async {
+      final repo = _FakeRepo()..onAvailability = () async => _availability(online: true);
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      repo.onSet = ({online, channels = const {}}) async => throw const NetworkFailure();
+      repo.onAvailability = () async => throw const NetworkFailure();
+      expect(await ctrl.setMaster(false), MasterResult.failed);
+      expect(_loaded(c).availability.online, isTrue);
+      expect(_loaded(c).connectionUncertain, isTrue);
+    });
+
+    test('a refresh started before a write cannot overwrite the confirmed result', () async {
+      final repo = _FakeRepo();
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      final old = Completer<HostAvailability>();
+      repo.onAvailability = () => old.future;
+      final refresh = ctrl.refresh();
+      repo.onSet = ({online, channels = const {}}) async => _availability(online: true);
+      expect(await ctrl.setMaster(true), MasterResult.done);
+      old.complete(_availability());
+      await refresh;
+      expect(_loaded(c).availability.online, isTrue);
+    });
+
+    test('the final live Voice or Video channel cannot be disabled', () async {
+      final repo = _FakeRepo()..onAvailability = () async => _availability(online: true, video: false);
+      final c = _container(repo);
+      final ctrl = await _dashboard(c);
+      await ctrl.setChannel(HostChannel.voice, false);
+      expect(repo.sets, isEmpty);
+      expect(_loaded(c).saveErrorCode, 'HOST_CHANNEL_REQUIRED');
+      expect(_loaded(c).availability.voice, isTrue);
+    });
+
+    testWidgets('another device owns the lease and never receives this device heartbeat', (t) async {
+      final elsewhere = HostAvailability.fromJson(
+        Json.of(_availabilityJson(online: true)..['owned_by_this_device'] = false),
+      );
+      final repo = _FakeRepo()..onAvailability = () async => elsewhere;
+      final c = _container(repo);
+      c.read(sessionProvider.notifier).set(_activeHost);
+      try {
+        c.listen(dashboardControllerProvider, (_, _) {});
+        await t.pump();
+        await t.pump(const Duration(seconds: 30));
+        final ctrl = c.read(dashboardControllerProvider.notifier);
+        await ctrl.setMaster(false);
+        await ctrl.setChannel(HostChannel.chat, true);
+        expect(_loaded(c).availability.onlineElsewhere, isTrue);
+        expect(repo.sets, isEmpty);
+      } finally {
+        c.dispose();
+        await t.pump();
+      }
+    });
+
+    testWidgets('failed heartbeats expire locally and resume cannot reacquire an expired lease', (t) async {
+      var expired = false;
+      final repo = _FakeRepo()..onAvailability = () async => _availability(online: true);
+      final c = _container(repo);
+      c.read(sessionProvider.notifier).set(_activeHost);
+      try {
+        c.listen(dashboardControllerProvider, (_, _) {});
+        await t.pump();
+        final ctrl = c.read(dashboardControllerProvider.notifier);
+        repo.onSet = ({online, channels = const {}}) async => throw const NetworkFailure();
+        repo.onAvailability = () async => expired ? _availability() : throw const NetworkFailure();
+        await t.pump(const Duration(seconds: 15));
+        expect(_loaded(c).connectionUncertain, isTrue);
+        await t.pump(const Duration(seconds: 30));
+        expect(_loaded(c).availability.online, isFalse);
+        final writes = repo.sets.length;
+        ctrl.setActive(false);
+        expired = true;
+        ctrl.setActive(true);
+        await t.pump();
+        expect(_loaded(c).availability.online, isFalse);
+        expect(repo.sets.length, writes);
+      } finally {
+        c.dispose();
+        await t.pump();
+      }
+    });
+
+    testWidgets('reconnect refreshes before immediately renewing an owned live lease', (t) async {
+      final events = <String>[];
+      final repo = _FakeRepo()
+        ..onAvailability = () async {
+          events.add('read');
+          return _availability(online: true);
+        };
+      final c = _container(repo);
+      c.read(sessionProvider.notifier).set(_activeHost);
+      try {
+        c.listen(dashboardControllerProvider, (_, _) {});
+        await t.pump();
+        final ctrl = c.read(dashboardControllerProvider.notifier);
+        ctrl.setActive(false);
+        repo.onSet = ({online, channels = const {}}) async {
+          events.add('renew');
+          return _availability(online: true);
+        };
+        events.clear();
+        ctrl.setActive(true);
+        await t.pump();
+        expect(events, ['read', 'renew']);
+        expect(repo.sets.single.renew, isTrue);
+        expect(repo.sets.single.leaseId, isNotNull);
+      } finally {
+        c.dispose();
+        await t.pump();
+      }
+    });
+
+    testWidgets('an in-flight renewal cannot restore state after sign-out', (t) async {
+      final repo = _FakeRepo()..onAvailability = () async => _availability(online: true);
+      final c = _container(repo);
+      c.read(sessionProvider.notifier).set(_activeHost);
+      try {
+        c.listen(dashboardControllerProvider, (_, _) {});
+        await t.pump();
+        final response = Completer<HostAvailability>();
+        repo.onSet = ({online, channels = const {}}) => response.future;
+        await t.pump(const Duration(seconds: 15));
+        c.read(sessionProvider.notifier).clear();
+        response.complete(_availability(online: true));
+        await t.pump();
+        expect(c.read(dashboardControllerProvider), isA<DashboardLoading>());
+        await t.pump(const Duration(seconds: 60));
+        expect(repo.sets, hasLength(1));
+      } finally {
+        c.dispose();
+        await t.pump();
+      }
+    });
+  });
+
   test('the photo fixtures this suite relies on exist', () {
     expect(File('test/fixtures/photos/priya.jpg').existsSync(), isTrue);
   });
 }
+
+const _activeHost = SessionInfo(
+  status: AccountStatus.active,
+  role: UserRole.host,
+  onboardingStep: OnboardingStep.done,
+  legalAcceptanceRequired: false,
+  strikePending: false,
+  hostStage: HostOnboardingStage.active,
+);
 
 class _ShellRepo implements ShellRepository {
   @override
   Future<ShellSummary> summary() async => const ShellSummary(
     nickname: 'Priya',
     publicId: '4821930',
+    hostId: '00000000-0000-4000-8000-000000000001',
     avatarUrl: null,
     diamondBalance: 0,
     availableEarnings: 12400,

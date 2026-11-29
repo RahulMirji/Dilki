@@ -1694,10 +1694,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashOnCallTitle => 'அழைப்பில்';
 
   @override
-  String get dashOfflineCaption => 'அழைப்புகளைப் பெற ஆன்லைனுக்கு வாருங்கள்.';
+  String get dashOfflineCaption => 'நீங்கள் கிடைப்பதைக் காட்ட ஆன்லைனுக்கு மாறவும்.';
 
   @override
-  String get dashOnlineCaption => 'இப்போது அழைப்புகளைப் பெறலாம்.';
+  String get dashOnlineCaption => 'நீங்கள் கிடைப்பதை மற்ற பயனர்கள் பார்க்கலாம்.';
 
   @override
   String get dashOnCallCaption => 'நீங்கள் இப்போது அழைப்பில் உள்ளீர்கள்.';
@@ -5017,4 +5017,81 @@ class AppLocalizationsTa extends AppLocalizations {
   String resultRetryAfter(String time) {
     return '$timeக்குப் பிறகு மீண்டும் பதிவு செய்யலாம்.';
   }
+
+  @override
+  String get dashConnectingTitle => 'ஆன்லைனுக்கு மாறுகிறது…';
+
+  @override
+  String get dashDisconnectingTitle => 'ஆஃப்லைனுக்கு மாறுகிறது…';
+
+  @override
+  String get dashElsewhereTitle => 'வேறு சாதனத்தில் ஆன்லைன்';
+
+  @override
+  String get dashElsewhereBody =>
+      'இந்த ஹோஸ்ட் வேறு சாதனத்தில் ஆன்லைனில் உள்ளார். அங்கே ஆஃப்லைனுக்கு மாறவும் அல்லது இணைப்பு காலாவதியாகும் வரை காத்திருக்கவும்.';
+
+  @override
+  String get dashReconnectingTitle => 'இணைப்பு சரிபார்க்கப்படுகிறது';
+
+  @override
+  String get dashReconnectingBody => 'கிடைக்கும் நிலையை உறுதிப்படுத்த முடியவில்லை. மீண்டும் இணைக்கிறது…';
+
+  @override
+  String get dashActivityUnavailable => 'அழைப்பு வசதி கிடைக்கும்போது செயல்பாடு இங்கே தோன்றும்.';
+
+  @override
+  String get dashEarningsUnavailable => 'வருமானம் இன்னும் கிடைக்கவில்லை. வருமான இருப்பு இன்னும் கணக்கிடப்படவில்லை.';
+
+  @override
+  String get dashStatsError => 'செயல்பாட்டை ஏற்ற முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get dashNoActivity => 'இன்னும் செயல்பாடு இல்லை.';
+
+  @override
+  String get dashProfilePreview => 'முன்னோட்டம்';
+
+  @override
+  String get dashChannelsPreviewHint =>
+      'உங்கள் சேனல் விருப்பங்கள் சேமிக்கப்பட்டன. அழைப்புகளும் அரட்டையும் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get dashReviewRequirements => 'தேவைகளைப் பார்க்கவும்';
+
+  @override
+  String get dashWelcomeBack => 'மீண்டும் வருக 👋';
+
+  @override
+  String get dashHostAvailability => 'ஹோஸ்ட் கிடைக்கும் நிலை';
+
+  @override
+  String get dashGoOnline => 'ஆன்லைனில் செல்லவும்';
+
+  @override
+  String get dashGoOffline => 'ஆஃப்லைனில் செல்லவும்';
+
+  @override
+  String get dashCallPreferences => 'அழைப்பு விருப்பங்கள்';
+
+  @override
+  String get dashCallPreferencesBody => 'அழைப்புகளை எப்படிப் பெற விரும்புகிறீர்கள் என்பதைத் தேர்வு செய்யவும்.';
+
+  @override
+  String get dashVoiceCalls => 'குரல் அழைப்புகள்';
+
+  @override
+  String get dashVoiceCallsBody => 'பயனர்களிடமிருந்து குரல் அழைப்புகளைப் பெறுங்கள்';
+
+  @override
+  String get dashVideoCalls => 'வீடியோ அழைப்புகள்';
+
+  @override
+  String get dashVideoCallsBody => 'பயனர்களிடமிருந்து வீடியோ அழைப்புகளைப் பெறுங்கள்';
+
+  @override
+  String get dashMetricUnavailable => '—';
+
+  @override
+  String get dashMetricsUnavailableBody => 'செயல்பாடும் வருமானமும் இன்னும் கிடைக்கவில்லை.';
 }

@@ -25,6 +25,18 @@ checkout every parity test skips (`~512` in the counter) and `flutter test` stil
 "All tests passed!"; run with `PARITY_REQUIRED=1` (a merge check, CI) to make a missing reference
 fail instead.
 
+## Responsive catalog checks
+
+`DILKI_RESPONSIVE_TEST=1` wraps each full-screen fixture's Navigator with production `AppViewport`. Combined with `PARITY_SIZE`, this renders every catalog state at the requested window size and exercises its layout assertions. It does not claim pixel parity with a differently sized reference. Component specimen sheets retain their export canvas. Captures include the complete viewport, while `frameContext()` remains inside the Navigator for modal interactions.
+
+```sh
+DILKI_RESPONSIVE_TEST=1 PARITY_SIZE=320x568 flutter test --no-pub test/parity
+DILKI_RESPONSIVE_TEST=1 PARITY_SIZE=448x997 flutter test --no-pub test/parity
+DILKI_RESPONSIVE_TEST=1 PARITY_SIZE=600x1024 flutter test --no-pub test/parity
+```
+
+See [the app-wide layout policy](../../../../docs/engineering/responsive-layout.md) for scaling, scrolling, safe areas, and regression coverage.
+
 ## Known: the brand name and the logo
 The design set is pinned to a commit that still carries the old product name (78 of its 512 frames draw it in a text element) and still uses the older logo art. Until the set is regenerated, frames that draw either one differ from the app. Measured on the pilot frames (2026-11-20): the three 01 Splash frames and the four 01.1 Language Sheet frames are over the limit, with or without the rename, and the rename moves them by 0.1 to 0.44 percentage points. Do not tune the threshold or the app to hide this. Regenerate the design set (ADR-0002).
 
@@ -54,6 +66,8 @@ with a comment at the call site that points here. The PR of the phase lists them
 
 | Frame | What differs | Why | Handling |
 |---|---|---|---|
+| 04 Gender artwork | Two detailed character portraits replace the old hero and choice thumbnails | Requested artwork refresh, 29 Nov 2026; see [assets and prompts](../../../../docs/engineering/gender-selection-illustrations.md) | Original SVGs are historical. Nine-state responsive renders and existing onboarding controller/interaction tests verify the update. The pre-change screen already differs from its cached SVG; no threshold or masks were widened |
+| 24 Host Dashboard, all states and readiness sheets | Complete native reconstruction of the user-supplied image, real identity, Voice/Video preferences, honest metrics, scoped navigation and responsive readiness | Approved dashboard redesign, 28 Nov 2026; see [design and artwork provenance](../../../../docs/engineering/host-dashboard-design.md) | Obsolete screen 24 comparisons replaced by `test/unit/host_ops_dash_test.dart`, `host_dashboard_layout_test.dart`, and `host_discovery_test.dart`. Loading/Error have layout and retry coverage. Unchanged screen 25 and shared shell keep SVG parity. Re-export approved screen 24 references before enforcing new pixel parity; no tolerance or masks were widened |
 | 10 Waiting, Taking-Longer, Offline; 11 Approved, Rejected and Permanent Rejection | Centered responsive status layouts, no guest exit, matching approval/retry illustrations, native success animation and explicit admin reasons | Requested host-completion and rejection redesign, 28 Nov 2026 | Obsolete frame comparisons replaced by layout, accessibility and API-flow tests in `test/unit/host_completion_test.dart` and `test/unit/host_rejection_test.dart`; banner parity stays covered |
 | 02, 00C phone field | No chevron after the dial code | Sign-in is India only (product decision, 30 Oct 2026): the country segment shows +91 and opens nothing. Its space stays, so the number keeps the frames' x | Within the limit |
 | 02 Country-Picker | Not built | Same decision: there is no country list | No test |

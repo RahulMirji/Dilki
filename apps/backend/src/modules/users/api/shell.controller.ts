@@ -24,9 +24,10 @@ export class ShellController {
     return {
       nickname: user.nickname ?? '',
       public_id: user.public_id ?? '',
+      host_id: approvedHost ? user.id : null,
       avatar_url: user.avatar_url,
       diamond_balance: 0,
-      available_earnings: approvedHost ? 0 : null,
+      available_earnings: null,
       is_approved_host: approvedHost,
       unread_chats: 0,
     };

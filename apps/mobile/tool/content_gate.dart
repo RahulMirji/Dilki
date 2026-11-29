@@ -16,6 +16,9 @@
 // Run from apps/mobile:  dart run tool/content_gate.dart
 import 'dart:io';
 
+import 'package:dilki_mobile/shared/art/gender_art.dart';
+import 'package:dilki_mobile/shared/art/host_dashboard_art.dart';
+
 final _visibleText = RegExp(
   r'''(?:\b(?:Text|FText|SelectableText)\(\s*|\bTextSpan\(\s*text:\s*|\b(?:label|hintText|labelText|semanticLabel|semanticsLabel|message|tooltip|title|helperText|errorText):\s*)(['"])((?:\\.|(?!\1).)*)\1''',
 );
@@ -122,6 +125,10 @@ List<String> _assetProblems() {
   final known = registry.existsSync()
       ? RegExp(r"ArtSpec\('assets/art/([^']+)'").allMatches(registry.readAsStringSync()).map((m) => m.group(1)!).toSet()
       : <String>{};
+  // Approved dashboard artwork is independent of the generated SVG-frame registry.
+  known.add(HostDashboardArt.headphones.substring('assets/art/'.length));
+  // Approved character portraits are shared by the gender hero and option cards.
+  known.addAll([GenderArt.male, GenderArt.female].map((asset) => asset.substring('assets/art/'.length)));
   final art = Directory('assets/art');
   if (art.existsSync()) {
     for (final f in art.listSync(recursive: true).whereType<File>()) {

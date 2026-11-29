@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/theme/host_dashboard_theme.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -28,9 +29,19 @@ class BottomNavItem {
 /// pill (`min(cell - 8, 72)` x 56, radius 22), the 24 px icon 12 px from the top and the
 /// 12/600 label (11/600 with five tabs) on the baseline 53, Blue when active, else Tertiary.
 class DilkiBottomNav extends StatefulWidget {
-  const DilkiBottomNav({super.key, required this.items, required this.active, required this.onTap, this.pressed});
+  const DilkiBottomNav({
+    super.key,
+    required this.items,
+    required this.active,
+    required this.onTap,
+    this.pressed,
+    this.dashboardStyle = false,
+  });
 
   final List<BottomNavItem> items;
+
+  /// Scoped appearance for the redesigned host dashboard.
+  final bool dashboardStyle;
   final int active;
   final ValueChanged<int> onTap;
 
@@ -58,18 +69,19 @@ class _DilkiBottomNavState extends State<DilkiBottomNav> {
     final n = widget.items.length;
     final labelStyle = FStyle(size: n > 4 ? 11 : 12, weight: FontWeight.w600, lineHeight: 16);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, gap),
+      padding: EdgeInsets.fromLTRB(widget.dashboardStyle ? 12 : 16, 0, widget.dashboardStyle ? 12 : 16, gap),
       child: SizedBox(
         height: DilkiBottomNav.barHeight,
         child: RepaintBoundary(
           child: CustomPaint(
-            painter: const _BarPainter(),
+            painter: _BarPainter(dashboardStyle: widget.dashboardStyle),
             child: Row(
               children: [
                 for (var i = 0; i < n; i++)
                   Expanded(
                     child: _Tab(
                       item: widget.items[i],
+                      dashboardStyle: widget.dashboardStyle,
                       active: i == widget.active,
                       pressed: widget.pressed == i || _down == i,
                       labelStyle: labelStyle,
@@ -89,6 +101,7 @@ class _DilkiBottomNavState extends State<DilkiBottomNav> {
 class _Tab extends StatelessWidget {
   const _Tab({
     required this.item,
+    required this.dashboardStyle,
     required this.active,
     required this.pressed,
     required this.labelStyle,
@@ -97,6 +110,7 @@ class _Tab extends StatelessWidget {
   });
 
   final BottomNavItem item;
+  final bool dashboardStyle;
   final bool active;
   final bool pressed;
   final FStyle labelStyle;
@@ -105,7 +119,9 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.blue : AppColors.tertiary;
+    final color = dashboardStyle
+        ? (active ? HostDashboardColors.blue : HostDashboardColors.slate)
+        : (active ? AppColors.blue : AppColors.tertiary);
     return Semantics(
       button: true,
       selected: active,
@@ -133,7 +149,9 @@ class _Tab extends StatelessWidget {
                     height: 56,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: AppColors.blueTint.withValues(alpha: active ? 1 : 0.6),
+                        color: (dashboardStyle ? HostDashboardColors.lavender : AppColors.blueTint).withValues(
+                          alpha: active ? 1 : 0.6,
+                        ),
                         borderRadius: BorderRadius.circular(22),
                       ),
                     ),
@@ -200,15 +218,16 @@ class _Badge extends StatelessWidget {
 }
 
 class _BarPainter extends CustomPainter {
-  const _BarPainter();
+  const _BarPainter({required this.dashboardStyle});
+  final bool dashboardStyle;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rrect = svgRRect(Offset.zero & size, size.height / 2);
+    final rrect = svgRRect(Offset.zero & size, dashboardStyle ? 22 : size.height / 2);
     canvas.drawRRect(rrect, Paint()..color = AppColors.cream.withValues(alpha: 0.6));
     paintGlass(canvas, rrect, opacity: 0.8);
   }
 
   @override
-  bool shouldRepaint(_BarPainter oldDelegate) => false;
+  bool shouldRepaint(_BarPainter oldDelegate) => dashboardStyle != oldDelegate.dashboardStyle;
 }

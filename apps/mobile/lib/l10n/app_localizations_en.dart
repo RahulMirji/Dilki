@@ -1666,10 +1666,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashOnCallTitle => 'On a call';
 
   @override
-  String get dashOfflineCaption => 'Go online to receive calls.';
+  String get dashOfflineCaption => 'Go online when you’re ready.';
 
   @override
-  String get dashOnlineCaption => 'You can receive calls now.';
+  String get dashOnlineCaption => 'Other users can see that you are available.';
 
   @override
   String get dashOnCallCaption => 'You\'re in a call right now.';
@@ -4957,4 +4957,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String resultRetryAfter(String time) {
     return 'You can record again after $time.';
   }
+
+  @override
+  String get dashConnectingTitle => 'Going online…';
+
+  @override
+  String get dashDisconnectingTitle => 'Going offline…';
+
+  @override
+  String get dashElsewhereTitle => 'Online elsewhere';
+
+  @override
+  String get dashElsewhereBody =>
+      'This host is online on another device. Go offline there or wait for its connection to expire.';
+
+  @override
+  String get dashReconnectingTitle => 'Checking connection';
+
+  @override
+  String get dashReconnectingBody => 'Availability cannot be confirmed. Reconnecting…';
+
+  @override
+  String get dashActivityUnavailable => 'Activity will appear here when calling is available.';
+
+  @override
+  String get dashEarningsUnavailable => 'Earnings are not available yet. No earnings balance has been calculated.';
+
+  @override
+  String get dashStatsError => 'Activity could not be loaded. Try again.';
+
+  @override
+  String get dashNoActivity => 'No activity yet.';
+
+  @override
+  String get dashProfilePreview => 'Preview';
+
+  @override
+  String get dashChannelsPreviewHint => 'Your channel preferences are saved. Calls and chat are not available yet.';
+
+  @override
+  String get dashReviewRequirements => 'Review requirements';
+
+  @override
+  String get dashWelcomeBack => 'Welcome back 👋';
+
+  @override
+  String get dashHostAvailability => 'HOST AVAILABILITY';
+
+  @override
+  String get dashGoOnline => 'Go Online';
+
+  @override
+  String get dashGoOffline => 'Go Offline';
+
+  @override
+  String get dashCallPreferences => 'Call Preferences';
+
+  @override
+  String get dashCallPreferencesBody => 'Choose how you want to take calls.';
+
+  @override
+  String get dashVoiceCalls => 'Voice Calls';
+
+  @override
+  String get dashVoiceCallsBody => 'Receive voice calls from users';
+
+  @override
+  String get dashVideoCalls => 'Video Calls';
+
+  @override
+  String get dashVideoCallsBody => 'Receive video calls from users';
+
+  @override
+  String get dashMetricUnavailable => '—';
+
+  @override
+  String get dashMetricsUnavailableBody => 'Activity and earnings aren’t available yet.';
 }

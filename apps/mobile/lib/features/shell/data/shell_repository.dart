@@ -15,6 +15,7 @@ class ShellSummary {
     required this.availableEarnings,
     required this.isApprovedHost,
     required this.unreadChats,
+    this.hostId,
   });
 
   /// Every key is required; `avatar_url` and `available_earnings` are present but may be null
@@ -30,6 +31,7 @@ class ShellSummary {
     return ShellSummary(
       nickname: j.str('nickname'),
       publicId: j.str('public_id'),
+      hostId: j.strOrNull('host_id'),
       avatarUrl: j.strOrNull('avatar_url'),
       diamondBalance: j.integer('diamond_balance'),
       availableEarnings: earnings as int?,
@@ -40,6 +42,7 @@ class ShellSummary {
 
   final String nickname;
   final String publicId;
+  final String? hostId;
   final String? avatarUrl;
   final int diamondBalance;
 

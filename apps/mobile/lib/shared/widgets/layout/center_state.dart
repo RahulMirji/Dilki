@@ -4,6 +4,8 @@ import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/layout/adaptive_scroll_body.dart';
+import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
@@ -49,6 +51,43 @@ class CenterState extends StatelessWidget {
     return DilkiBackground(
       child: LayoutBuilder(
         builder: (context, c) {
+          final media = MediaQuery.of(context);
+          if (c.maxHeight < 720 || media.textScaler.scale(16) > 20.8 || media.viewInsets.bottom > 0) {
+            // Compact windows use measured flow so long translations cannot cross the actions.
+            return SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+                child: UnderActionArea(
+                  actions: actions.isEmpty ? const SizedBox.shrink() : ActionArea(children: actions),
+                  builder: (context, endPadding) => AdaptiveScrollBody(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    padding: EdgeInsets.fromLTRB(24, 24, 24, endPadding + 24),
+                    children: [
+                      Semantics(
+                        liveRegion: true,
+                        container: true,
+                        child: Column(
+                          children: [
+                            IconHero(glyph: glyph, color: color, background: background),
+                            const SizedBox(height: 32),
+                            if (title != null)
+                              Semantics(
+                                header: true,
+                                child: FText(title, style: AppText.h2, align: TextAlign.center),
+                              ),
+                            if (title != null && body != null) const SizedBox(height: 8),
+                            if (body != null) FText(body, style: AppText.body, align: TextAlign.center),
+                            if (extra != null) ...[const SizedBox(height: 24), extra],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
           final shift = (c.maxHeight - 844) / 2;
           return Stack(
             children: [

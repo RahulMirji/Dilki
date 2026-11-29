@@ -89,13 +89,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     }
   }
 
-  Widget page(BuildContext context, Widget child) => PageBackFrame(
+  Widget page(BuildContext context, Widget child, {bool isHome = false}) => PageBackFrame(
     navigation: history,
     navigateBack: navigateBack,
     onBack: () {
       final session = ref.read(sessionProvider);
       final location = router.routerDelegate.currentConfiguration.uri;
-      if (AppRoutes.screenIdOf(location) == '64') return null;
+      // Home owns its full-screen header and canvas, even after visiting another route.
+      if (isHome || AppRoutes.screenIdOf(location) == '64') return null;
       final enabled =
           router.canPop() ||
           history.previous(session) != null ||
@@ -126,8 +127,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         // Every screen of the design set has a builder (test/unit/navigation_test.dart), so an
         // unknown ID is only a typo'd or stale link: it goes to the splash, which routes on.
         redirect: (context, state) => screenBuilders.containsKey(state.pathParameters['id']) ? null : AppRoutes.splash,
-        builder: (context, state) =>
-            page(context, screenBuilders[state.pathParameters['id']]!(state.uri.queryParameters)),
+        builder: (context, state) => page(
+          context,
+          screenBuilders[state.pathParameters['id']]!(state.uri.queryParameters),
+          isHome: state.pathParameters['id'] == '13' || state.pathParameters['id'] == '24',
+        ),
       ),
     ],
   );

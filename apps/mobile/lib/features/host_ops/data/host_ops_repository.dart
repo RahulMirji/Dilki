@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_reply.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/data/permissions_api.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
@@ -43,16 +44,27 @@ class AutoOfflineNotice {
 /// What must be true before the host can go online, as far as the server knows. The device
 /// permissions are checked on the device.
 class HostRequirements {
-  const HostRequirements({required this.languages, required this.termsAccepted});
+  const HostRequirements({
+    required this.languages,
+    required this.termsAccepted,
+    this.languagesConfirmed = true,
+    this.missing = const [],
+  });
 
-  factory HostRequirements.fromJson(Json j) =>
-      HostRequirements(languages: j.strings('languages'), termsAccepted: j.boolean('terms_accepted'));
+  factory HostRequirements.fromJson(Json j) => HostRequirements(
+    languages: j.strings('languages'),
+    termsAccepted: j.boolean('terms_accepted'),
+    languagesConfirmed: j.boolean('languages_confirmed'),
+    missing: j.strings('missing'),
+  );
 
   /// The languages the host speaks, as names in the user's language. Empty: none chosen.
   final List<String> languages;
   final bool termsAccepted;
+  final bool languagesConfirmed;
+  final List<String> missing;
 
-  bool get complete => languages.isNotEmpty && termsAccepted;
+  bool get complete => languagesConfirmed && languages.isNotEmpty && termsAccepted;
 }
 
 /// `GET /host/availability` and the answer of `POST /host/availability`.
@@ -65,12 +77,25 @@ class HostAvailability {
     required this.chat,
     required this.requirements,
     required this.autoOffline,
+    this.ownedByThisDevice = true,
+    this.leaseId,
+    this.leaseRemaining,
   });
 
-  factory HostAvailability.fromJson(Json j) {
+  factory HostAvailability.fromJson(Json j, {Duration responseAge = Duration.zero}) {
     final channels = j.obj('channels');
+    final expires = j.dateTimeOrNull('expires_at');
+    final serverTime = j.dateTimeOrNull('server_time');
+    if (serverTime == null || !j.raw.containsKey('expires_at')) {
+      throw const ContractFailure('availability needs server time and expiry');
+    }
+    final online = j.boolean('online');
+    if (online && expires == null) throw const ContractFailure('online availability needs expiry');
     return HostAvailability(
-      online: j.boolean('online'),
+      online: online,
+      ownedByThisDevice: j.boolean('owned_by_this_device'),
+      leaseId: j.str('lease_id'),
+      leaseRemaining: expires == null ? null : expires.difference(serverTime) - responseAge,
       onCall: j.boolean('on_call'),
       voice: channels.boolean('voice'),
       video: channels.boolean('video'),
@@ -81,6 +106,11 @@ class HostAvailability {
   }
 
   final bool online;
+  final bool ownedByThisDevice;
+  final String? leaseId;
+  final Duration? leaseRemaining;
+
+  bool get onlineElsewhere => online && !ownedByThisDevice;
   final bool onCall;
   final bool voice;
   final bool video;
@@ -105,6 +135,22 @@ class HostAvailability {
     chat: c == HostChannel.chat ? on : chat,
     requirements: requirements,
     autoOffline: autoOffline,
+    ownedByThisDevice: ownedByThisDevice,
+    leaseId: leaseId,
+    leaseRemaining: leaseRemaining,
+  );
+
+  HostAvailability withOnline(bool value) => HostAvailability(
+    online: value,
+    onCall: onCall,
+    voice: voice,
+    video: video,
+    chat: chat,
+    requirements: requirements,
+    autoOffline: autoOffline,
+    ownedByThisDevice: ownedByThisDevice,
+    leaseId: leaseId,
+    leaseRemaining: value ? leaseRemaining : null,
   );
 }
 
@@ -115,11 +161,13 @@ class HostStats {
     required this.callsCompleted,
     required this.talkSeconds,
     required this.missedCalls,
+    this.available = true,
   });
 
   factory HostStats.fromJson(Json j) {
     final t = j.obj('today');
     final stats = HostStats(
+      available: j.boolean('available'),
       diamonds: t.integer('diamonds'),
       callsCompleted: t.integer('calls_completed'),
       talkSeconds: t.integer('talk_seconds'),
@@ -131,6 +179,7 @@ class HostStats {
     return stats;
   }
 
+  final bool available;
   final int diamonds;
   final int callsCompleted;
   final int talkSeconds;
@@ -291,7 +340,12 @@ abstract interface class HostOpsRepository {
 
   /// Sets the given fields and answers with the state the server now has. A host that is not
   /// ready to go online gets an [ApiFailure] with [notReadyCode].
-  Future<HostAvailability> setAvailability({bool? online, Map<HostChannel, bool> channels = const {}});
+  Future<HostAvailability> setAvailability({
+    bool? online,
+    Map<HostChannel, bool> channels = const {},
+    String? leaseId,
+    bool renew = false,
+  });
 
   Future<HostStats> stats();
 
@@ -343,25 +397,34 @@ class HostOpsRemote implements HostOpsRepository {
   @override
   Future<HostAvailability> availability() async {
     try {
+      final elapsed = Stopwatch()..start();
       final res = await _dio.get<Object?>('/host/availability');
-      return HostAvailability.fromJson(Json.of(res.data));
+      return HostAvailability.fromJson(Json.of(res.data), responseAge: elapsed.elapsed);
     } on Object catch (e) {
       throw AppFailure.from(e);
     }
   }
 
   @override
-  Future<HostAvailability> setAvailability({bool? online, Map<HostChannel, bool> channels = const {}}) async {
+  Future<HostAvailability> setAvailability({
+    bool? online,
+    Map<HostChannel, bool> channels = const {},
+    String? leaseId,
+    bool renew = false,
+  }) async {
     try {
-      if (online == true) await syncPermissions?.call();
+      if (online == true || channels.isNotEmpty) await syncPermissions?.call();
+      final elapsed = Stopwatch()..start();
       final res = await _dio.post<Object?>(
         '/host/availability',
         data: {
           'online': ?online,
+          'lease_id': ?leaseId,
+          if (renew) 'renew': true,
           if (channels.isNotEmpty) 'channels': {for (final e in channels.entries) e.key.name: e.value},
         },
       );
-      return HostAvailability.fromJson(Json.of(res.data));
+      return HostAvailability.fromJson(Json.of(res.data), responseAge: elapsed.elapsed);
     } on Object catch (e) {
       throw AppFailure.from(e);
     }
@@ -425,7 +488,10 @@ final hostOpsRepositoryProvider = Provider<HostOpsRepository>((ref) {
       for (final permission in AppPermission.values) {
         if (await permissions.status(permission) == PermissionAnswer.granted) granted.add(permission);
       }
-      await ref.read(permissionsApiProvider).save(granted);
+      final sessions = ref.read(sessionReplyProvider);
+      final scope = sessions.capture();
+      final session = await ref.read(permissionsApiProvider).save(granted);
+      sessions.apply({'session': session.raw}, scope);
     },
   );
 });

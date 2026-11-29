@@ -52,6 +52,7 @@ class HostProfileView extends StatelessWidget {
     required this.onSave,
     this.onDialogSave,
     this.onDialogDiscard,
+    this.onLogOut,
   });
 
   final HostCoverLook cover;
@@ -80,6 +81,7 @@ class HostProfileView extends StatelessWidget {
   final VoidCallback onSave;
   final VoidCallback? onDialogSave;
   final VoidCallback? onDialogDiscard;
+  final VoidCallback? onLogOut;
 
   static const contentTop = 103.0;
 
@@ -253,6 +255,10 @@ class HostProfileView extends StatelessWidget {
           ),
         ),
       ),
+      if (onLogOut != null) ...[
+        const SizedBox(height: 16),
+        DilkiButton(label: l.settingsLogOut, kind: DilkiButtonKind.destructive, onPressed: onLogOut),
+      ],
     ],
   );
 }

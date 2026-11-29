@@ -167,12 +167,18 @@ class _FakeRepo implements ChatRepository {
 
 HostAvailability _availability({required bool chat}) => HostAvailability.fromJson(
   Json.of({
+    'owned_by_this_device': true,
+    'lease_id': '00000000-0000-4000-8000-000000000001',
+    'expires_at': '2026-11-28T00:00:45Z',
+    'server_time': '2026-11-28T00:00:00Z',
     'online': true,
     'on_call': false,
     'channels': {'voice': true, 'video': true, 'chat': chat},
     'requirements': {
       'languages': ['English'],
       'terms_accepted': true,
+      'languages_confirmed': true,
+      'missing': <String>[],
     },
     'auto_offline': null,
   }),
@@ -188,7 +194,12 @@ class _FakeHostOps implements HostOpsRepository {
   Future<HostAvailability> availability() async => _availability(chat: chat);
 
   @override
-  Future<HostAvailability> setAvailability({bool? online, Map<HostChannel, bool> channels = const {}}) async {
+  Future<HostAvailability> setAvailability({
+    bool? online,
+    Map<HostChannel, bool> channels = const {},
+    String? leaseId,
+    bool renew = false,
+  }) async {
     if (failSet) throw const NetworkFailure();
     chat = channels[HostChannel.chat] ?? chat;
     return _availability(chat: chat);

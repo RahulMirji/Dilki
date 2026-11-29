@@ -8,7 +8,9 @@
   "scripts": {
     "generate": "prisma generate",
     "build": "pnpm generate && tsc -p tsconfig.json",
-    "dev": "pnpm build && node --watch dist/src/main.js",
+    "dev": "pnpm build && pnpm run --parallel \"/^dev:(api|worker)$/\"",
+    "dev:api": "node --watch dist/src/main.js",
+    "dev:worker": "node --watch dist/src/worker.js",
     "start": "node dist/src/main.js",
     "worker": "node dist/src/worker.js",
     "smoke:sms": "pnpm build && node dist/scripts/smoke-sms.js",

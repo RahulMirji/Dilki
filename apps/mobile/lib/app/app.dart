@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/storage/account_caches.dart';
 import 'package:dilki_mobile/core/theme/app_theme.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/layout/app_viewport.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,7 +32,8 @@ class DilkiApp extends ConsumerWidget {
       routerConfig: ref.watch(routerProvider),
       // Product decision recorded in the README (review M-16): text scales up to 1.3x, the
       // largest size the fixed frame layouts were checked at.
-      builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!),
+      builder: (context, child) =>
+          MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: AppViewport(child: child!)),
     );
   }
 }

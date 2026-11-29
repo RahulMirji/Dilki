@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/layout/app_viewport.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:flutter/widgets.dart';
 
@@ -26,6 +29,10 @@ class OnboardingForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
+    // Keep related fields/actions together; balance additional tall-window space.
+    final extraTop = mq.viewInsets.bottom > 0
+        ? 0.0
+        : math.min(56.0, math.max(0.0, mq.size.height - AppViewport.referenceSize.height) / 3);
     return DilkiBackground(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -38,7 +45,7 @@ class OnboardingForm extends StatelessWidget {
               physics: const ClampingScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
                 24,
-                0,
+                extraTop,
                 24,
                 (mq.viewInsets.bottom > 0 ? mq.viewInsets.bottom : mq.padding.bottom) + 24,
               ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
@@ -317,8 +318,8 @@ class _Still extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    physics: const NeverScrollableScrollPhysics(),
-    padding: EdgeInsets.fromLTRB(24, top + (MediaQuery.sizeOf(context).height - 844) / 2, 24, 0),
+    physics: const ClampingScrollPhysics(),
+    padding: EdgeInsets.fromLTRB(24, math.max(0, top + (MediaQuery.sizeOf(context).height - 844) / 2), 24, 16),
     child: child,
   );
 }

@@ -2142,3 +2142,103 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   assert.equal((await get(photoPath)).statusCode, 404);
   assert.equal((await get('/hosts?languages=ur')).json().items.length, 0);
 });
+
+test('dashboard closes the host discovery loop with owned leases, durable channels and honest stats', async () => {
+  const host = await hostApplicant(), { application } = await submittedHost(host);
+  await post('/host/languages', { languages: ['en', 'hi'] }, host.auth);
+  await reviewHostVerification(owner, application.id, 'dashboard-reviewer', 'APPROVED');
+  const get = (path: string, auth = host.auth) => app.inject({ url: '/v1' + path, headers: auth });
+  const terms = (await get('/host/tutorial')).json().terms.version;
+  await post('/host/terms/accept', { version: terms }, host.auth);
+  const viewer = await profileUser();
+  await post('/users/profile', validProfile(), viewer.auth);
+  await post('/users/permissions', { camera: false, microphone: false, notifications: false }, viewer.auth);
+  const initial = (await get('/host/availability')).json();
+  assert.equal(initial.online, false);
+  assert.deepEqual(initial.requirements.missing, ['PERMISSIONS']);
+  const blocked = await post('/host/availability', { online: true, lease_id: initial.lease_id }, host.auth);
+  assert.equal(blocked.statusCode, 409);
+  assert.deepEqual(blocked.json().error.details.missing, ['PERMISSIONS']);
+  await post('/users/permissions', { camera: true, microphone: true, notifications: true }, host.auth);
+  const saved = await post('/host/availability', { channels: { video: false, chat: false }, lease_id: initial.lease_id }, host.auth);
+  assert.equal(saved.statusCode, 200, saved.body);
+  assert.equal(saved.json().expires_at, null);
+  assert.deepEqual((await get('/host/availability')).json().channels, { voice: true, video: false, chat: false });
+  const started = await post('/host/availability', { online: true, lease_id: initial.lease_id }, host.auth);
+  assert.equal(started.statusCode, 200, started.body);
+  let live = started.json();
+  assert.notEqual(live.lease_id, initial.lease_id);
+  assert.equal(live.owned_by_this_device, true);
+  const duration = Date.parse(live.expires_at) - Date.parse(live.server_time);
+  assert(duration > 44_000 && duration <= 45_000, `Unexpected remaining lease: ${duration} ms`);
+  assert.equal((await get(`/hosts/${host.id}`, viewer.auth)).json().status, 'ONLINE');
+  const card = (await get('/hosts', viewer.auth)).json().items.find((item: { id: string }) => item.id === host.id);
+  assert.equal(card.presence, 'ONLINE');
+  assert.deepEqual(card.languages, ['English', 'Hindi']);
+
+  const second = await login({ phone: host.phone, consent: false });
+  await post('/users/permissions', { camera: true, microphone: true, notifications: true }, second.auth);
+  const elsewhere = (await get('/host/availability', second.auth)).json();
+  assert.equal(elsewhere.online, true);
+  assert.equal(elsewhere.owned_by_this_device, false);
+  assert.equal('online_device_id' in elsewhere, false);
+  for (const body of [{ online: false }, { online: true, renew: true }, { channels: { chat: true } }]) {
+    const conflict = await post('/host/availability', { ...body, lease_id: live.lease_id }, second.auth);
+    assert.equal(conflict.statusCode, 409, conflict.body);
+    assert.equal(conflict.json().error.code, 'HOST_ONLINE_ON_ANOTHER_DEVICE');
+  }
+  assert.equal((await post('/host/availability', { online: true, renew: true }, host.auth)).statusCode, 422);
+  assert.equal((await post('/host/availability', { online: true, renew: true, lease_id: live.lease_id }, host.auth)).statusCode, 200);
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()+interval '5 seconds' WHERE user_id=$1", [host.id]);
+  const channels = await post('/host/availability', { channels: { chat: true }, lease_id: live.lease_id }, host.auth);
+  assert.equal(channels.statusCode, 200, channels.body);
+  assert(Date.parse(channels.json().expires_at) - Date.parse(channels.json().server_time) <= 5_000);
+  const noChannels = await post('/host/availability', { channels: { voice: false }, lease_id: live.lease_id }, host.auth);
+  assert.equal(noChannels.statusCode, 409);
+  assert.deepEqual(noChannels.json().error.details.missing, ['CHANNELS']);
+
+  const stopped = await post('/host/availability', { online: false, lease_id: live.lease_id }, host.auth);
+  assert.equal(stopped.statusCode, 200, stopped.body);
+  assert.equal(stopped.json().online, false);
+  assert.notEqual(stopped.json().lease_id, live.lease_id);
+  for (const body of [{ online: true, renew: true }, { online: true }, { channels: { video: true } }]) {
+    const stale = await post('/host/availability', { ...body, lease_id: live.lease_id }, host.auth);
+    assert.equal(stale.statusCode, 409, stale.body);
+    assert.equal(stale.json().error.code, 'HOST_AVAILABILITY_CHANGED');
+  }
+  assert.equal((await get(`/hosts/presence?ids=${host.id}`, viewer.auth)).json().presence[host.id], 'OFFLINE');
+  assert.equal((await get(`/hosts/${host.id}`, viewer.auth)).json().status, 'OFFLINE');
+  live = (await post('/host/availability', { online: true, lease_id: stopped.json().lease_id }, host.auth)).json();
+  const race = await Promise.all([
+    post('/host/availability', { online: true, renew: true, lease_id: live.lease_id }, host.auth),
+    post('/host/availability', { online: false, lease_id: live.lease_id }, host.auth),
+  ]);
+  assert.equal(race[1].statusCode, 200, race[1].body);
+  assert.equal((await get('/host/availability')).json().online, false);
+  live = (await post('/host/availability', { online: true, lease_id: race[1].json().lease_id }, host.auth)).json();
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()-interval '1 second' WHERE user_id=$1", [host.id]);
+  assert.equal((await get('/host/availability')).json().online, false);
+  assert.equal((await get(`/hosts/presence?ids=${host.id}`, viewer.auth)).json().presence[host.id], 'OFFLINE');
+  const expired = await post('/host/availability', { online: true, renew: true, lease_id: live.lease_id }, host.auth);
+  assert.equal(expired.statusCode, 409);
+  assert.equal(expired.json().error.code, 'HOST_LEASE_EXPIRED');
+  const recovered = await post('/host/availability', { online: true, lease_id: live.lease_id }, second.auth);
+  assert.equal(recovered.statusCode, 200, recovered.body);
+  assert.notEqual(recovered.json().lease_id, live.lease_id);
+  assert.equal((await get('/host/availability')).json().owned_by_this_device, false);
+  await post('/users/permissions', { camera: true, microphone: false, notifications: true }, second.auth);
+  assert.equal((await get(`/hosts/${host.id}`, viewer.auth)).json().status, 'OFFLINE');
+  await post('/users/permissions', { camera: true, microphone: true, notifications: true }, second.auth);
+  assert.equal((await get('/host/availability', second.auth)).json().online, false);
+  const summary = (await get('/shell/summary')).json(), stats = (await get('/host/stats')).json();
+  assert.equal(summary.host_id, host.id);
+  assert.equal(summary.available_earnings, null);
+  assert.equal(stats.available, false);
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  (addFormats as unknown as (value: Ajv2020) => void)(ajv);
+  ajv.addSchema(openapi(app), 'dashboard');
+  for (const [name, body] of [['HostAvailabilityResponse', recovered.json()], ['HostStatsResponse', stats], ['GetShellSummaryResponse', summary]] as const) {
+    const validate = ajv.getSchema(`dashboard#/components/schemas/${name}`)!;
+    assert(validate(body), JSON.stringify(validate.errors));
+  }
+});

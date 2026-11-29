@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/theme/app_theme.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/layout/app_viewport.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -34,6 +35,7 @@ final Size? wideSize = () {
   return Size(p[0], p[1]);
 }();
 final _frameKey = GlobalKey(debugLabel: 'frame');
+final _contextKey = GlobalKey(debugLabel: 'frame-context');
 
 bool _fontsLoaded = false;
 
@@ -96,6 +98,7 @@ Future<void> pumpFrame(
     ..viewInsets = FakeViewPadding(bottom: keyboard * frameScale);
   addTearDown(tester.view.reset);
 
+  final responsive = deviceInsets && Platform.environment['DILKI_RESPONSIVE_TEST'] == '1';
   await tester.pumpWidget(
     ProviderScope(
       overrides: overrides,
@@ -106,7 +109,18 @@ Future<void> pumpFrame(
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: appLocalizationsDelegates,
-        home: RepaintBoundary(key: _frameKey, child: child),
+        builder: responsive
+            ? (context, navigator) => RepaintBoundary(
+                key: _frameKey,
+                child: AppViewport(child: navigator!),
+              )
+            : null,
+        home: responsive
+            ? KeyedSubtree(key: _contextKey, child: child)
+            : RepaintBoundary(
+                key: _frameKey,
+                child: KeyedSubtree(key: _contextKey, child: child),
+              ),
       ),
     ),
   );
@@ -128,7 +142,7 @@ Future<void> settleAssets(WidgetTester tester) async {
 }
 
 /// The context inside the frame (for opening sheets in a test).
-BuildContext frameContext() => _frameKey.currentContext!;
+BuildContext frameContext() => _contextKey.currentContext!;
 
 Future<img.Image> captureFrame(WidgetTester tester) async {
   final boundary = _frameKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;

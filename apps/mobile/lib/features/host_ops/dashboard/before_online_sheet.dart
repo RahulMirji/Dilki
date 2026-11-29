@@ -34,24 +34,29 @@ class BeforeOnlineSheet extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
     return DilkiSheet(
-      child: Padding(
-        padding: EdgeInsets.only(top: 24, bottom: 24 + (bottom == 0 ? 34 : bottom)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Semantics(header: true, child: FText(l.dashBeforeTitle, style: AppText.h3)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.only(top: 24, bottom: 24 + (bottom == 0 ? 34 : bottom)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Semantics(header: true, child: FText(l.dashBeforeTitle, style: AppText.h3)),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: FText(l.dashBeforeBody, style: AppText.body),
+                ),
+                const SizedBox(height: 16),
+                for (final (i, row) in rows.indexed) _Row(row: row, last: i == rows.length - 1, onFix: onFix),
+              ],
             ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: FText(l.dashBeforeBody, style: AppText.body),
-            ),
-            const SizedBox(height: 16),
-            for (final (i, row) in rows.indexed) _Row(row: row, last: i == rows.length - 1, onFix: onFix),
-          ],
+          ),
         ),
       ),
     );
@@ -74,49 +79,53 @@ class _Row extends StatelessWidget {
       BeforeOnlineItem.terms => (l.dashTermsLabel, l.dashTermsDetail),
     };
     final detail = row.detail ?? hint;
-    return SizedBox(
-      height: 64,
-      child: Stack(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
         children: [
-          Positioned(
-            left: 24,
-            top: 20,
-            child: LucideIcon(
-              row.done ? LucideGlyph.checkCircle : LucideGlyph.alertCircle,
-              size: 24,
-              color: row.done ? AppColors.success : AppColors.warning,
-            ),
-          ),
-          Positioned(left: 60, right: 72, top: 0, child: LineText(label, style: AppText.label, baseline: 28)),
-          Positioned(left: 60, right: 72, top: 0, child: LineText(detail, style: AppText.caption, baseline: 46)),
-          if (row.done)
-            Positioned(
-              right: 24,
-              top: 0,
-              child: LineText(l.dashDone, style: AppText.label, baseline: 37, color: AppColors.success),
-            )
-          else
-            Positioned(
-              right: 0,
-              top: 10,
-              child: Tap(
-                label: l.dashFixSemantics(label),
-                onTap: () => onFix(row.item),
-                child: SizedBox(
-                  width: 72,
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 24),
-                    child: Align(
-                      alignment: Alignment.topRight,
-                      child: LineText(l.dashFix, style: AppText.label, baseline: 27, color: AppColors.blue),
-                    ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              children: [
+                LucideIcon(
+                  row.done ? LucideGlyph.checkCircle : LucideGlyph.alertCircle,
+                  size: 24,
+                  color: row.done ? AppColors.success : AppColors.warning,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FText(label, style: AppText.label),
+                      const SizedBox(height: 4),
+                      FText(detail, style: AppText.caption),
+                    ],
                   ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                if (row.done)
+                  FText(l.dashDone, style: AppText.label, color: AppColors.success)
+                else
+                  Tap(
+                    label: l.dashFixSemantics(label),
+                    onTap: () => onFix(row.item),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                      child: Center(
+                        child: FText(l.dashFix, style: AppText.label, color: AppColors.blue),
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          ),
           if (!last)
-            const Positioned(left: 60, right: 24, bottom: 0, height: 1, child: ColoredBox(color: AppColors.cardBorder)),
+            const SizedBox(
+              height: 1,
+              width: double.infinity,
+              child: ColoredBox(color: AppColors.cardBorder),
+            ),
         ],
       ),
     );

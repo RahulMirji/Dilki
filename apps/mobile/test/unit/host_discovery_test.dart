@@ -77,6 +77,7 @@ class _Api implements HttpClientAdapter {
   String presence = 'ONLINE';
   bool paginated = false;
   int profileStatus = 200;
+  int presenceStatus = 200;
   int photoStatus = 200;
   int hostCount = 1;
   Completer<void>? delayFirstPage;
@@ -129,6 +130,7 @@ class _Api implements HttpClientAdapter {
           ],
         };
       case '/v1/hosts/presence':
+        if (presenceStatus != 200) return ResponseBody.fromString('{}', presenceStatus);
         response = {
           'presence': {for (final id in (options.queryParameters['ids']! as String).split(',')) id: presence},
         };
@@ -197,7 +199,10 @@ void main() {
 
   test('filter changes reset pagination and later filters win while refresh is in flight', () async {
     final api = _Api()..paginated = true;
-    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => Stream.value(true))],
+      retry: (_, _) => null,
+    );
     addTearDown(container.dispose);
     container.listen(homeControllerProvider, (_, _) {});
     await pumpEventQueue();
@@ -219,7 +224,10 @@ void main() {
 
   test('identical in-flight home refreshes coalesce', () async {
     final api = _Api();
-    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => Stream.value(true))],
+      retry: (_, _) => null,
+    );
     addTearDown(container.dispose);
     container.listen(homeControllerProvider, (_, _) {});
     await pumpEventQueue();
@@ -234,7 +242,10 @@ void main() {
 
   test('profile refresh preserves ready data on transient failure', () async {
     final api = _Api();
-    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => Stream.value(true))],
+      retry: (_, _) => null,
+    );
     addTearDown(container.dispose);
     final provider = hostProfileControllerProvider(_id);
     container.listen(provider, (_, _) {});
@@ -255,7 +266,10 @@ void main() {
 
   test('presence batches feeds larger than 50 hosts', () async {
     final api = _Api()..hostCount = 120;
-    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => Stream.value(true))],
+      retry: (_, _) => null,
+    );
     addTearDown(container.dispose);
     container.listen(homeControllerProvider, (_, _) {});
     await pumpEventQueue();
@@ -271,7 +285,10 @@ void main() {
 
   test('presence updates home and profile without reloading profile details', () async {
     final api = _Api();
-    final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => Stream.value(true))],
+      retry: (_, _) => null,
+    );
     addTearDown(container.dispose);
     container.listen(homeControllerProvider, (_, _) {});
     container.listen(hostProfileControllerProvider(_id), (_, _) {});
@@ -285,9 +302,34 @@ void main() {
     expect(api.requests.where((r) => r.uri.path == '/v1/hosts/$_id'), hasLength(1));
   });
 
-  test('host photo provider uses authenticated API transport', () async {
+  test('failed presence checks label both surfaces uncertain and successful polling clears the warning', () async {
     final api = _Api();
     final container = ProviderContainer(overrides: [dioProvider.overrideWithValue(_dio(api))], retry: (_, _) => null);
+    addTearDown(container.dispose);
+    container.listen(homeControllerProvider, (_, _) {});
+    container.listen(hostProfileControllerProvider(_id), (_, _) {});
+    await pumpEventQueue();
+    api.presenceStatus = 503;
+    await container.read(homeControllerProvider.notifier).pollPresence();
+    await container.read(hostProfileControllerProvider(_id).notifier).pollPresence();
+    expect((container.read(homeControllerProvider) as HomeLoaded).presenceUncertain, isTrue);
+    expect(container.read(hostProfileControllerProvider(_id)).presenceUncertain, isTrue);
+    api.presenceStatus = 200;
+    api.presence = 'OFFLINE';
+    await container.read(homeControllerProvider.notifier).pollPresence();
+    await container.read(hostProfileControllerProvider(_id).notifier).pollPresence();
+    expect((container.read(homeControllerProvider) as HomeLoaded).presenceUncertain, isFalse);
+    final profile = container.read(hostProfileControllerProvider(_id));
+    expect(profile.presenceUncertain, isFalse);
+    expect((profile.load as ProfileReady).profile.status, HostStatus.offline);
+  });
+
+  test('host photo provider uses authenticated API transport', () async {
+    final api = _Api();
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => Stream.value(true))],
+      retry: (_, _) => null,
+    );
     addTearDown(container.dispose);
     final photo = await container.read(hostPhotoProvider('/hosts/$_id/photo?v=asset').future);
     expect(photo, isA<MemoryImage>());

@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/features/host_ops/profile/data/host_profile_repository.dart';
 import 'package:dilki_mobile/features/host_ops/profile/host_profile_controller.dart';
 import 'package:dilki_mobile/features/host_ops/profile/host_profile_view.dart';
+import 'package:dilki_mobile/features/settings/profile/profile_logout.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -111,6 +112,12 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     unawaited(_ctrl.load());
   }
 
+  Future<void> _logOut() async {
+    FocusScope.of(context).unfocus();
+    if (!await _confirmLeave() || !mounted) return;
+    await confirmProfileLogout(context, ref);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<HostProfileState>(hostProfileControllerProvider, (previous, next) {
@@ -130,8 +137,25 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     final online = isOnline(ref);
 
     final body = switch (s) {
-      HostProfileLoading() => const DilkiBackground(
-        child: Center(child: DilkiSpinner(color: AppColors.blue)),
+      HostProfileLoading() => DilkiBackground(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(child: DilkiSpinner(color: AppColors.blue)),
+                const SizedBox(height: 24),
+                DilkiButton(
+                  label: strings.settingsLogOut,
+                  kind: DilkiButtonKind.destructive,
+                  onPressed: () => unawaited(_logOut()),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
       HostProfileFailed() => DilkiBackground(
         child: Center(
@@ -151,6 +175,12 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
                       onPressed: () => unawaited(_ctrl.load()),
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                DilkiButton(
+                  label: strings.settingsLogOut,
+                  kind: DilkiButtonKind.destructive,
+                  onPressed: () => unawaited(_logOut()),
                 ),
               ],
             ),
@@ -179,6 +209,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         onEditLanguages: () => unawaited(_editLanguages()),
         onAccount: () => unawaited(context.pushScreen<void>('40')),
         onSwitchUser: () => unawaited(_switchToUser()),
+        onLogOut: () => unawaited(_logOut()),
         onSave: () => unawaited(_ctrl.save()),
         onDialogSave: null,
         onDialogDiscard: null,

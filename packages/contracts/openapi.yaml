@@ -9843,6 +9843,13 @@
           "public_id": {
             "type": "string"
           },
+          "host_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "avatar_url": {
             "type": [
               "string",
@@ -9871,6 +9878,7 @@
         "required": [
           "nickname",
           "public_id",
+          "host_id",
           "avatar_url",
           "diamond_balance",
           "available_earnings",
@@ -11209,13 +11217,24 @@
               "type": "string"
             }
           },
+          "languages_confirmed": {
+            "type": "boolean"
+          },
           "terms_accepted": {
             "type": "boolean"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "languages",
-          "terms_accepted"
+          "languages_confirmed",
+          "terms_accepted",
+          "missing"
         ]
       },
       "HostAvailabilityResponse": {
@@ -11223,6 +11242,24 @@
         "properties": {
           "online": {
             "type": "boolean"
+          },
+          "owned_by_this_device": {
+            "type": "boolean"
+          },
+          "lease_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
           },
           "on_call": {
             "type": "boolean"
@@ -11243,6 +11280,10 @@
         },
         "required": [
           "online",
+          "owned_by_this_device",
+          "lease_id",
+          "expires_at",
+          "server_time",
           "on_call",
           "channels",
           "requirements",
@@ -11269,6 +11310,13 @@
         "properties": {
           "online": {
             "type": "boolean"
+          },
+          "renew": {
+            "type": "boolean"
+          },
+          "lease_id": {
+            "type": "string",
+            "format": "uuid"
           },
           "channels": {
             "$ref": "#/components/schemas/HostChannelsRequest"
@@ -11302,11 +11350,15 @@
       "HostStatsResponse": {
         "type": "object",
         "properties": {
+          "available": {
+            "type": "boolean"
+          },
           "today": {
             "$ref": "#/components/schemas/HostTodayStatsResponse"
           }
         },
         "required": [
+          "available",
           "today"
         ]
       },

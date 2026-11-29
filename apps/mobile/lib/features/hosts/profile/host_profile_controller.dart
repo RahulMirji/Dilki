@@ -30,18 +30,24 @@ enum ProfileToast { chatOff, lowBalance }
 enum CallMode { voice, video }
 
 class HostProfileState {
-  const HostProfileState({required this.load, this.bioExpanded = false, this.toast});
+  const HostProfileState({required this.load, this.bioExpanded = false, this.toast, this.presenceUncertain = false});
 
   final ProfileLoad load;
+  final bool presenceUncertain;
   final bool bioExpanded;
   final ProfileToast? toast;
 
-  HostProfileState copyWith({ProfileLoad? load, bool? bioExpanded, ProfileToast? Function()? toast}) =>
-      HostProfileState(
-        load: load ?? this.load,
-        bioExpanded: bioExpanded ?? this.bioExpanded,
-        toast: toast == null ? this.toast : toast(),
-      );
+  HostProfileState copyWith({
+    ProfileLoad? load,
+    bool? bioExpanded,
+    ProfileToast? Function()? toast,
+    bool? presenceUncertain,
+  }) => HostProfileState(
+    load: load ?? this.load,
+    bioExpanded: bioExpanded ?? this.bioExpanded,
+    toast: toast == null ? this.toast : toast(),
+    presenceUncertain: presenceUncertain ?? this.presenceUncertain,
+  );
 }
 
 /// 16 Host Profile for the host [hostId].
@@ -54,6 +60,7 @@ class HostProfileController extends Notifier<HostProfileState> {
 
   Timer? _toastTimer;
   bool _polling = false;
+  int _generation = 0;
   Future<void>? _loading;
 
   @override
@@ -71,16 +78,21 @@ class HostProfileController extends Notifier<HostProfileState> {
   Future<void> refresh() => load();
 
   Future<void> _load() async {
+    final generation = ++_generation;
     final previous = state.load;
     if (previous is! ProfileReady) state = state.copyWith(load: const ProfileLoading());
     try {
       final p = await _repo.profile(hostId);
-      if (ref.mounted) state = state.copyWith(load: ProfileReady(p));
+      if (ref.mounted && generation == _generation) {
+        state = state.copyWith(load: ProfileReady(p), presenceUncertain: false);
+      }
     } on AppFailure catch (error) {
       final transient =
           error is NetworkFailure || (error is ApiFailure && (error.status == 429 || (error.status ?? 0) >= 500));
-      if (ref.mounted && (previous is! ProfileReady || !transient)) {
+      if (ref.mounted && generation == _generation && (previous is! ProfileReady || !transient)) {
         state = state.copyWith(load: const ProfileFailed());
+      } else if (ref.mounted && generation == _generation) {
+        state = state.copyWith(presenceUncertain: true);
       }
     }
   }
@@ -104,11 +116,12 @@ class HostProfileController extends Notifier<HostProfileState> {
   }
 
   Future<void> pollPresence() async {
-    if (_polling || state.load is! ProfileReady) return;
+    if (_polling || _loading != null || state.load is! ProfileReady) return;
+    final generation = _generation;
     _polling = true;
     try {
       final changes = await ref.read(feedRepositoryProvider).presence([hostId]);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       final load = state.load;
       final presence = changes[hostId];
       if (load is ProfileReady && presence != null) {
@@ -117,10 +130,11 @@ class HostProfileController extends Notifier<HostProfileState> {
           HostPresence.busy => HostStatus.busy,
           HostPresence.offline => HostStatus.offline,
         };
-        state = state.copyWith(load: ProfileReady(load.profile.withStatus(status)));
+        state = state.copyWith(load: ProfileReady(load.profile.withStatus(status)), presenceUncertain: false);
       }
     } on AppFailure {
       // Preserve the last response and retry at the next foreground poll.
+      if (ref.mounted && generation == _generation) state = state.copyWith(presenceUncertain: true);
     } finally {
       _polling = false;
     }

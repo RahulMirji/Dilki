@@ -4,9 +4,9 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
-import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/legal/data/legal_models.dart';
 import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
+import 'package:dilki_mobile/features/settings/profile/profile_logout.dart';
 import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
 import 'package:dilki_mobile/features/settings/profile/settings_profile_view.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
@@ -15,7 +15,6 @@ import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/features/welcome/language_sheet.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
-import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -35,14 +34,12 @@ class SettingsProfileScreen extends ConsumerStatefulWidget {
 class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
   Timer? _toastTimer;
   bool _idCopied = false;
-  final _loggingOut = ValueNotifier<bool>(false);
 
   bool get _host => isApprovedHostOrNull(ref.read(sessionProvider));
 
   @override
   void dispose() {
     _toastTimer?.cancel();
-    _loggingOut.dispose();
     super.dispose();
   }
 
@@ -87,7 +84,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
       case SettingsDestination.privacy:
         await context.pushScreen<void>('68', params: {'type': LegalTypes.privacy});
       case SettingsDestination.logOut:
-        await _logOut();
+        await confirmProfileLogout(context, ref);
       case SettingsDestination.delete:
         await context.pushScreen<void>('42');
     }
@@ -105,30 +102,6 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
       ),
     ),
   );
-
-  Future<void> _logOut() async {
-    await showDilkiDialog<void>(
-      context,
-      barrierDismissible: false,
-      builder: (ctx) => ValueListenableBuilder<bool>(
-        valueListenable: _loggingOut,
-        builder: (ctx, busy, _) => SettingsLogOutDialog(
-          busy: busy,
-          onCancel: () => Navigator.of(ctx).pop(),
-          onConfirm: () async {
-            if (_loggingOut.value) return;
-            _loggingOut.value = true;
-            try {
-              // Local sign-out first; the router guard then opens 01 and drops this dialog.
-              await ref.read(signOutProvider)();
-            } finally {
-              if (mounted) _loggingOut.value = false;
-            }
-          },
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

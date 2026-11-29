@@ -39,8 +39,10 @@ class HostProfileView extends StatelessWidget {
     required this.onMessage,
     required this.onCall,
     required this.onRetry,
+    this.preview = false,
   });
 
+  final bool preview;
   final HostProfileState state;
   final bool online;
   final ScrollController scrollController;
@@ -94,14 +96,15 @@ class HostProfileView extends StatelessWidget {
                     ),
                   ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: load is ProfileFailed
-                ? _Bar.retry(label: l.hostsTryAgain, onRetry: onRetry)
-                : _Bar(profile: profile, onMessage: onMessage, onCall: onCall),
-          ),
+          if (!preview || load is ProfileFailed)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: load is ProfileFailed
+                  ? _Bar.retry(label: l.hostsTryAgain, onRetry: onRetry)
+                  : _Bar(profile: profile, onMessage: onMessage, onCall: onCall),
+            ),
           Positioned(
             left: 12,
             top: 51,
@@ -109,25 +112,27 @@ class HostProfileView extends StatelessWidget {
               child: _MediaButton(glyph: LucideGlyph.arrowLeft, label: l.hostsBack, onTap: onBack),
             ),
           ),
-          Positioned(
-            right: 390 - 282 - 48,
-            top: 51,
-            child: _MediaButton(
-              glyph: LucideGlyph.heart,
-              label: l.hostsFavorite,
-              selected: profile?.favorite ?? false,
-              onTap: profile?.favoriteEnabled == true ? onFavorite : null,
+          if (!preview)
+            Positioned(
+              right: 390 - 282 - 48,
+              top: 51,
+              child: _MediaButton(
+                glyph: LucideGlyph.heart,
+                label: l.hostsFavorite,
+                selected: profile?.favorite ?? false,
+                onTap: profile?.favoriteEnabled == true ? onFavorite : null,
+              ),
             ),
-          ),
-          Positioned(
-            right: 390 - 330 - 48,
-            top: 51,
-            child: _MediaButton(
-              glyph: LucideGlyph.moreVertical,
-              label: l.hostsMore,
-              onTap: profile == null ? null : onMore,
+          if (!preview)
+            Positioned(
+              right: 390 - 330 - 48,
+              top: 51,
+              child: _MediaButton(
+                glyph: LucideGlyph.moreVertical,
+                label: l.hostsMore,
+                onTap: profile == null ? null : onMore,
+              ),
             ),
-          ),
           if (load is ProfileFailed)
             Positioned(
               left: 24,
@@ -135,12 +140,15 @@ class HostProfileView extends StatelessWidget {
               top: 456,
               child: PersistentBanner(message: l.hostsProfileError, variant: BannerVariant.error),
             ),
-          if (!online)
+          if (!online || state.presenceUncertain)
             Positioned(
               left: 24,
               right: 24,
               top: 111,
-              child: PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
+              child: PersistentBanner(
+                message: !online ? l.offlineBanner : l.dashReconnectingBody,
+                variant: !online ? BannerVariant.offline : BannerVariant.warning,
+              ),
             ),
           if (toast != null)
             Positioned(

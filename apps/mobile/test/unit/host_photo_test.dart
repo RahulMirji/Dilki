@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -154,6 +155,30 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('dashboard personal photos use authenticated transport across emulator and server origins', (
+    tester,
+  ) async {
+    final api = _Photos();
+    ImageProvider? photo;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(_dio(api))],
+        child: Consumer(
+          builder: (_, ref, _) {
+            photo = accountAvatarImage(ref, 'http://127.0.0.1:8080/v1/uploads/$_id/image');
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(photo, isA<MemoryImage>());
+    expect(api.requests.single.uri.origin, 'https://api.test');
+    expect(api.requests.single.path, '/uploads/$_id/image');
+    expect(api.requests.single.headers['Authorization'], 'Bearer viewer');
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('profile photo decode failures render the missing-photo fallback', (tester) async {
     await tester.pumpWidget(MaterialApp(home: HostPhoto(image: MemoryImage(Uint8List.fromList([0, 1, 2])))));
