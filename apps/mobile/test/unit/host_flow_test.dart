@@ -215,15 +215,21 @@ void main() {
       expect(await repository.applicationStatus(), ApplicationStatus.none);
       expect((await repository.scriptLanguages()).defaultCode, 'en');
       expect((await repository.challenge('en')).duration, const Duration(seconds: 15));
+      final progress = <double>[];
       Future<void> submit() => repository.submitVideo(
         challengeId: 'challenge',
         bytes: Uint8List.fromList([1, 2, 3]),
         contentType: 'video/mp4',
-        onProgress: (_) {},
+        onProgress: progress.add,
       );
       await expectLater(submit(), throwsA(isA<ApiFailure>()));
+      expect(progress.last, 1);
+      progress.clear();
       await expectLater(submit(), throwsA(isA<ApiFailure>()));
+      expect(progress, [1], reason: 'Already uploaded bytes must not appear as a fresh 0% upload.');
+      progress.clear();
       await submit();
+      expect(progress, [1]);
       expect(current!.hostStage, HostOnboardingStage.languages);
       expect(api.requests.where((r) => r.path == '/uploads/sign'), hasLength(1));
       expect(storage.requests, hasLength(1));

@@ -3,6 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class GetShellSummaryResponse {
   @ApiProperty() nickname!: string;
   @ApiProperty() public_id!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true }) host_id!: string | null;
   @ApiProperty({ type: String, nullable: true }) avatar_url!: string | null;
   @ApiProperty({ type: 'integer', minimum: 0 }) diamond_balance!: number;
   @ApiProperty({ type: 'integer', minimum: 0, nullable: true })

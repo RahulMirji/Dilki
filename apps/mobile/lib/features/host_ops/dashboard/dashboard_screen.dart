@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/before_online_sheet.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_view.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
@@ -28,9 +31,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   DashboardController get _ctrl => ref.read(dashboardControllerProvider.notifier);
 
   Future<void> _master(bool on) async {
+    final before = ref.read(dashboardControllerProvider);
+    final wasOffline = before is DashboardLoaded && !before.availability.online;
     final result = await _ctrl.setMaster(on);
-    if (!mounted || result != MasterResult.blocked) return;
-    await _showBeforeOnline();
+    if (!mounted) return;
+    final current = ref.read(dashboardControllerProvider);
+    if (on &&
+        wasOffline &&
+        result == MasterResult.done &&
+        current is DashboardLoaded &&
+        current.availability.online &&
+        current.availability.ownedByThisDevice &&
+        !current.connectionUncertain &&
+        isOnline(ref)) {
+      // A single light platform haptic follows success, never a tap, retry or heartbeat.
+      await HapticFeedback.lightImpact();
+    }
+    if (mounted && result == MasterResult.blocked) await _showBeforeOnline();
   }
 
   Future<void> _showBeforeOnline() async {
@@ -41,15 +58,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           final s = ref.watch(dashboardControllerProvider);
           if (s is! DashboardLoaded) return const SizedBox.shrink();
           final languages = s.availability.requirements.languages;
+          final l = AppLocalizations.of(context);
           return BeforeOnlineSheet(
             rows: [
-              BeforeOnlineRow(item: BeforeOnlineItem.permissions, done: s.permissionsDone),
+              BeforeOnlineRow(
+                item: BeforeOnlineItem.permissions,
+                done: s.permissionsDone,
+                detail: s.permissionsDone || s.granted.length == AppPermission.values.length
+                    ? null
+                    : [
+                        for (final permission in AppPermission.values)
+                          if (!s.granted.contains(permission))
+                            switch (permission) {
+                              AppPermission.camera => l.permissionsCamera,
+                              AppPermission.microphone => l.permissionsMicrophone,
+                              AppPermission.notifications => l.permissionsNotifications,
+                            },
+                      ].join(', '),
+              ),
               BeforeOnlineRow(
                 item: BeforeOnlineItem.languages,
-                done: languages.isNotEmpty,
+                done:
+                    languages.isNotEmpty &&
+                    s.availability.requirements.languagesConfirmed &&
+                    !s.missingRequirements.contains('LANGUAGES'),
                 detail: languages.isEmpty ? null : languages.join(', '),
               ),
-              BeforeOnlineRow(item: BeforeOnlineItem.terms, done: s.availability.requirements.termsAccepted),
+              BeforeOnlineRow(
+                item: BeforeOnlineItem.terms,
+                done: s.availability.requirements.termsAccepted && !s.missingRequirements.contains('TERMS'),
+              ),
             ],
             onFix: (item) => unawaited(_fix(context, item)),
           );
@@ -95,19 +133,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       value: SystemUiOverlayStyle.dark,
       child: AppShell(
         tab: ShellTab.hostDashboard,
-        child: DashboardView(
-          state: s,
-          name: nickname == null || nickname.isEmpty ? null : nickname,
-          avatar: accountAvatarImage(ref, summary?.avatarUrl),
-          initial: nickname == null || nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
-          deviceOnline: isOnline(ref),
-          onAvatar: () => AppShell.openDrawer(context),
-          onMaster: (on) => unawaited(_master(on)),
-          onChannel: (channel, on) => unawaited(_ctrl.setChannel(channel, on)),
-          onRetry: () => unawaited(_ctrl.load()),
-          onHistory: () => context.goScreen('25'),
-          onEarnings: () => unawaited(context.pushScreen<void>('32')),
-          onProfile: () => unawaited(context.pushScreen<void>('26')),
+        dashboardStyle: true,
+        child: Builder(
+          builder: (context) => DashboardView(
+            state: s,
+            name: nickname == null || nickname.isEmpty ? null : nickname,
+            avatar: accountAvatarImage(ref, summary?.avatarUrl),
+            initial: nickname == null || nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
+            deviceOnline: isOnline(ref),
+            onAvatar: () => AppShell.openDrawer(context),
+            onMaster: (on) => unawaited(_master(on)),
+            onChannel: (channel, on) => unawaited(_ctrl.setChannel(channel, on)),
+            onRetry: () => unawaited(_ctrl.load()),
+            date: ref.watch(clockProvider)(),
+          ),
         ),
       ),
     );

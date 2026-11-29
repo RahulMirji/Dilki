@@ -1091,7 +1091,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get verifyMethodProceed => 'चुने गए तरीके से आगे बढ़ें';
 
   @override
-  String get verifyVideoTitle => 'स्क्रिप्ट ज़ोर से पढ़ें';
+  String get verifyVideoTitle => 'अपना सत्यापन\nवीडियो रिकॉर्ड करें';
 
   @override
   String get verifyVideoSubtitle => 'अपना चेहरा गोले में रखें और साफ़ पढ़ें।';
@@ -1663,10 +1663,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dashOnCallTitle => 'कॉल पर';
 
   @override
-  String get dashOfflineCaption => 'कॉल पाने के लिए ऑनलाइन हो जाएँ।';
+  String get dashOfflineCaption => 'अपनी उपलब्धता दिखाने के लिए ऑनलाइन हों।';
 
   @override
-  String get dashOnlineCaption => 'अब आप कॉल पा सकते हैं।';
+  String get dashOnlineCaption => 'दूसरे उपयोगकर्ता देख सकते हैं कि आप उपलब्ध हैं।';
 
   @override
   String get dashOnCallCaption => 'आप अभी कॉल पर हैं।';
@@ -4955,4 +4955,80 @@ class AppLocalizationsHi extends AppLocalizations {
   String resultRetryAfter(String time) {
     return 'आप $time के बाद फिर से रिकॉर्ड कर सकते हैं।';
   }
+
+  @override
+  String get dashConnectingTitle => 'ऑनलाइन हो रहे हैं…';
+
+  @override
+  String get dashDisconnectingTitle => 'ऑफ़लाइन हो रहे हैं…';
+
+  @override
+  String get dashElsewhereTitle => 'दूसरे डिवाइस पर ऑनलाइन';
+
+  @override
+  String get dashElsewhereBody =>
+      'आप दूसरे डिवाइस पर ऑनलाइन हैं। वहाँ ऑफ़लाइन हों या कनेक्शन समाप्त होने तक प्रतीक्षा करें।';
+
+  @override
+  String get dashReconnectingTitle => 'कनेक्शन जाँचा जा रहा है';
+
+  @override
+  String get dashReconnectingBody => 'उपलब्धता की पुष्टि नहीं हो सकी। फिर से कनेक्ट हो रहे हैं…';
+
+  @override
+  String get dashActivityUnavailable => 'कॉलिंग उपलब्ध होने पर आपकी गतिविधि यहाँ दिखेगी।';
+
+  @override
+  String get dashEarningsUnavailable => 'कमाई अभी उपलब्ध नहीं है। कमाई की शेष राशि की गणना नहीं हुई है।';
+
+  @override
+  String get dashStatsError => 'गतिविधि लोड नहीं हो सकी। फिर से कोशिश करें।';
+
+  @override
+  String get dashNoActivity => 'अभी कोई गतिविधि नहीं है।';
+
+  @override
+  String get dashProfilePreview => 'प्रीव्यू';
+
+  @override
+  String get dashChannelsPreviewHint => 'आपकी चैनल प्राथमिकताएँ सहेजी गई हैं। कॉल और चैट अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get dashReviewRequirements => 'ज़रूरी चीज़ें देखें';
+
+  @override
+  String get dashWelcomeBack => 'वापस स्वागत है 👋';
+
+  @override
+  String get dashHostAvailability => 'होस्ट उपलब्धता';
+
+  @override
+  String get dashGoOnline => 'ऑनलाइन जाएँ';
+
+  @override
+  String get dashGoOffline => 'ऑफ़लाइन जाएँ';
+
+  @override
+  String get dashCallPreferences => 'कॉल प्राथमिकताएँ';
+
+  @override
+  String get dashCallPreferencesBody => 'चुनें कि आप कॉल कैसे लेना चाहते हैं।';
+
+  @override
+  String get dashVoiceCalls => 'वॉइस कॉल';
+
+  @override
+  String get dashVoiceCallsBody => 'यूज़र्स से वॉइस कॉल पाएँ';
+
+  @override
+  String get dashVideoCalls => 'वीडियो कॉल';
+
+  @override
+  String get dashVideoCallsBody => 'यूज़र्स से वीडियो कॉल पाएँ';
+
+  @override
+  String get dashMetricUnavailable => '—';
+
+  @override
+  String get dashMetricsUnavailableBody => 'गतिविधि और कमाई अभी उपलब्ध नहीं हैं।';
 }

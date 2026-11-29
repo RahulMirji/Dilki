@@ -14,10 +14,14 @@ class AppShellView extends StatelessWidget {
     required this.onTab,
     this.pressed,
     this.overlay,
+    this.dashboardStyle = false,
   });
 
   final ShellTab tab;
   final Widget child;
+
+  /// Uses the approved dashboard reference styling on the dashboard root only.
+  final bool dashboardStyle;
 
   /// Drawn over the bar (a tab root's toast or dialog, which the frames paint above the bar).
   final Widget? overlay;
@@ -60,6 +64,7 @@ class AppShellView extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: DilkiBottomNav(
+              dashboardStyle: dashboardStyle,
               items: [
                 for (final t in tabs)
                   BottomNavItem(

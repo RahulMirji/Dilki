@@ -113,18 +113,25 @@ class _Api implements HttpClientAdapter {
       case '/host/availability':
         expect(active, isTrue);
         response = {
+          'owned_by_this_device': false,
+          'lease_id': '00000000-0000-4000-8000-000000000001',
+          'expires_at': null,
+          'server_time': '2026-11-28T00:00:00Z',
           'online': false,
           'on_call': false,
           'channels': {'voice': true, 'video': true, 'chat': true},
           'requirements': {
             'languages': ['English'],
             'terms_accepted': true,
+            'languages_confirmed': true,
+            'missing': <String>[],
           },
           'auto_offline': null,
         };
       case '/host/stats':
         expect(active, isTrue);
         response = {
+          'available': false,
           'today': {'diamonds': 0, 'calls_completed': 0, 'talk_seconds': 0, 'missed_calls': 0},
         };
       default:

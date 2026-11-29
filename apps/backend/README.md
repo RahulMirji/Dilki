@@ -2,6 +2,8 @@
 
 ## Verification video processing
 
+`pnpm backend:dev` builds and starts both the API and background worker. Keep both running: uploaded videos remain queued until the worker processes them. Production runs the existing `start` and `worker` entrypoints as separate supervised processes.
+
 The mobile app prepares each recording before review as H.264/AAC MP4, with a 2,000,000-byte maximum and identifying metadata removed. It signs the checksum of those prepared bytes, uploads to private quarantine, calls `POST /v1/uploads/{id}/complete`, then polls the asset until processing finishes. Completion accepts a bodyless POST; callers must not label an empty body as JSON. A successful storage PUT is reused when completion is retried.
 
 The verification worker verifies size/checksum, scans the source for malware, and runs bounded FFmpeg decoding/re-encoding. It accepts the existing H.264/AAC and Android H.264/AMR-NB camera formats, normalizes orientation into pixels, emits H.264/AAC with one video and one audio track, strips identifying metadata and chapters, enforces the 2 MB output cap, and checks that the full recording was preserved. FFmpeg and ffprobe must be installed. The output is scanned again before publication. Local/test scanning uses the existing deterministic stub; production requires ClamAV and fails closed when scanning is unavailable.
@@ -15,6 +17,8 @@ The owner-only review CLI and authenticated admin API generate fresh, short-live
 The [Next.js admin workspace](../admin/README.md) adds email/password and Resend email OTP authentication, an overview, and the host verification queue at `/admin/v1`. It uses a separate restricted PostgreSQL login and opaque admin sessions. Admin configuration is optional; unavailable configuration never grants access. The existing mobile role cannot read admin credentials or write review decisions. Approval preserves host onboarding and terms requirements. Follow the admin README to provision the separate login, grant access, bootstrap an account, and configure email delivery.
 
 The authentication, legal-consent, profile, avatar-upload and female-host-onboarding slices run on NestJS/Fastify, PostgreSQL and Valkey. They implement OTP send/verify, token refresh, logout, session retrieval, device registration, versioned legal documents and consent, permanent gender selection, profile setup, private verification video, human review, host activation, dashboard readiness, startup config and health endpoints. Other feature files reserve the later API slices described in the [catalogue](../../docs/engineering/api-guidelines.md).
+
+Host dashboard availability requires additive migration `202611280004_host_presence_ownership`. Apply migrations before deploying this backend. Availability responses carry device ownership, expiry/server timestamps, and a lease generation. Renewals (`renew: true` with `online: true` and `lease_id`) can only extend the owning device's active lease; preferences never renew it. Shell summaries expose the host discovery ID and return null for unavailable earnings; host stats explicitly return `available: false`. [Dashboard lifecycle and rollback details](../../docs/engineering/host-onboarding-completion.md#host-dashboard-and-discovery).
 
 ## Local setup
 

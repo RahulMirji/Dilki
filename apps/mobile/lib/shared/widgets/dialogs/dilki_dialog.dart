@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 
 import 'package:dilki_mobile/core/theme/app_effects.dart';
@@ -51,35 +53,42 @@ class DilkiDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Semantics(
-          scopesRoute: true,
-          namesRoute: true,
-          explicitChildNodes: true,
-          label: title,
-          child: CustomPaint(
-            painter: const _DialogPainter(),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (icon != null) ...[
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconBox(icon!, color: iconColor, background: iconBackground),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  FText(title, style: AppText.h3),
-                  const SizedBox(height: 8),
-                  FText(body, style: AppText.body),
-                  const SizedBox(height: 24),
-                  for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(height: 12), actions[i]],
-                ],
+    final media = MediaQuery.of(context);
+    final vertical = math.max(24.0, math.max(media.padding.top, media.padding.bottom));
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 24, vertical: vertical),
+          child: Semantics(
+            scopesRoute: true,
+            namesRoute: true,
+            explicitChildNodes: true,
+            label: title,
+            child: CustomPaint(
+              painter: const _DialogPainter(),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (icon != null) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconBox(icon!, color: iconColor, background: iconBackground),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      FText(title, style: AppText.h3),
+                      const SizedBox(height: 8),
+                      FText(body, style: AppText.body),
+                      const SizedBox(height: 24),
+                      for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(height: 12), actions[i]],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

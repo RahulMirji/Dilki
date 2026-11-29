@@ -42,7 +42,14 @@ sealed class AppFailure implements Exception {
 
 /// The server answered with an error envelope: `{"error": {"code", "message", "retry_after"}}`.
 class ApiFailure extends AppFailure {
-  const ApiFailure({required this.status, required this.code, this.message, this.retryAfter, this.attemptsLeft});
+  const ApiFailure({
+    required this.status,
+    required this.code,
+    this.message,
+    this.retryAfter,
+    this.attemptsLeft,
+    this.details = const {},
+  });
 
   factory ApiFailure.fromResponse(Response<dynamic>? response) {
     final status = response?.statusCode;
@@ -59,6 +66,7 @@ class ApiFailure extends AppFailure {
         message: err['message'] is String ? err['message'] as String : null,
         retryAfter: retry is num ? Duration(seconds: retry.round()) : null,
         attemptsLeft: attempts is num ? attempts.toInt() : null,
+        details: details is Map ? details.map((key, value) => MapEntry(key.toString(), value)) : const {},
       );
     }
     return ApiFailure(status: status, code: 'HTTP_${status ?? 0}');
@@ -72,6 +80,7 @@ class ApiFailure extends AppFailure {
   final String? message;
   final Duration? retryAfter;
   final int? attemptsLeft;
+  final Map<String, Object?> details;
 
   @override
   String toString() => 'ApiFailure($status, $code)';

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_controller.dart';
@@ -49,7 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startPresence();
-      if (ModalRoute.of(context)?.isCurrent != false) unawaited(_refresh());
+      unawaited(_refresh());
     } else {
       _ctrl.stopPresenceUpdates();
     }
@@ -125,6 +126,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     ref.listen(homeControllerProvider, (_, next) {
       if (next is HomeLoaded && !next.offline && !ref.read(offerPopupProvider)) unawaited(_maybeShowOffer(next));
     });
+    ref.listen(onlineProvider, (previous, next) {
+      if (previous?.value == false &&
+          next.value == true &&
+          (WidgetsBinding.instance.lifecycleState == null ||
+              WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed)) {
+        unawaited(_refresh());
+      }
+    });
+    final connected = isOnline(ref);
     final s = ref.watch(homeControllerProvider);
     final filters = ref.watch(feedFiltersProvider);
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -137,6 +147,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         HomeFeedUi(banners: s.summary.banners, hosts: s.listed, refreshing: s.refreshing, loadingMore: s.loadingMore),
         s.offline
             ? HomeNotice.offline
+            : !connected || s.presenceUncertain
+            ? HomeNotice.presenceUnconfirmed
             : s.summary.verificationPending
             ? HomeNotice.guestPending
             : null,

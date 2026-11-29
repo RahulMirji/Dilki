@@ -180,8 +180,13 @@ export class PrismaSessionRepository extends SessionRepository {
 
   async logout(session: SessionRecord, user: UserRecord, ctx: ClientContext) {
     await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM sessions WHERE id=${session.id}::uuid FOR UPDATE`;
+      // Match presence writes: account, session, then host profile.
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${user.id}::uuid FOR UPDATE`;
+      const [current] = await tx.$queryRaw<SessionRecord[]>`SELECT * FROM sessions WHERE id=${session.id}::uuid FOR UPDATE`;
+      if (!current || current.revoked_at) return;
       await this.revoke(tx, session.id, 'LOGOUT');
+      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
+        WHERE user_id=${user.id}::uuid AND online_device_id=${session.device_id}::uuid`;
       await tx.$executeRaw`UPDATE devices SET push_token=NULL,voip_token=NULL WHERE user_id=${user.id}::uuid AND device_id=${session.device_id}::uuid`;
       await this.event(tx, 'LOGOUT', user, ctx);
     });
@@ -190,10 +195,11 @@ export class PrismaSessionRepository extends SessionRepository {
   async logoutByRefresh(raw: string, ctx: ClientContext) {
     const hash = tokenHash(raw);
     const [found] = await this.db.$queryRaw<
-      { session_id: string }[]
-    >`SELECT session_id FROM refresh_tokens WHERE token_hash=${hash}`;
+      { session_id: string; user_id: string }[]
+    >`SELECT r.session_id,s.user_id FROM refresh_tokens r JOIN sessions s ON s.id=r.session_id WHERE r.token_hash=${hash}`;
     if (!found) return;
     await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${found.user_id}::uuid FOR UPDATE`;
       const [session] = await tx.$queryRaw<
         SessionRecord[]
       >`SELECT * FROM sessions WHERE id=${found.session_id}::uuid FOR UPDATE`;
@@ -203,6 +209,8 @@ export class PrismaSessionRepository extends SessionRepository {
       >`SELECT * FROM users WHERE id=${session.user_id}::uuid`;
       if (!user) return;
       await this.revoke(tx, session.id, 'LOGOUT');
+      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
+        WHERE user_id=${user.id}::uuid AND online_device_id=${session.device_id}::uuid`;
       await tx.$executeRaw`UPDATE devices SET push_token=NULL,voip_token=NULL WHERE user_id=${user.id}::uuid AND device_id=${session.device_id}::uuid`;
       await this.event(tx, 'LOGOUT', user, ctx);
     });

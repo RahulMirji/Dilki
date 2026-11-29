@@ -26,6 +26,7 @@ class AppShell extends ConsumerStatefulWidget {
     required this.tab,
     required this.child,
     this.overlay,
+    this.dashboardStyle = false,
     this.confirmLeave,
     this.isTabRoot = true,
   });
@@ -37,6 +38,9 @@ class AppShell extends ConsumerStatefulWidget {
   /// on [tab] then opens the tab's root instead of doing nothing.
   final bool isTabRoot;
   final Widget child;
+
+  /// Uses the approved dashboard reference styling on the dashboard root only.
+  final bool dashboardStyle;
 
   /// Asked before the shell leaves this tab root for another tab or a mode switch (`goScreen`
   /// replaces the page, so a `PopScope` inside the tab never hears about it). Null: leave at
@@ -176,6 +180,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
       children: [
         AppShellView(
           tab: widget.tab,
+          dashboardStyle: widget.dashboardStyle,
           unreadChats: summary?.unreadChats,
           onTab: _onTab,
           overlay: widget.overlay,

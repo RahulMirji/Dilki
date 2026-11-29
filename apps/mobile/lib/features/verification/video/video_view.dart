@@ -11,7 +11,6 @@ import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
 /// The banner under the timer of 08 (in place of the prompt bar).
@@ -181,7 +180,6 @@ class VideoView extends StatelessWidget {
     final lang = language;
     final playback =
         actions is VideoActionsReview || actions is VideoActionsProgress || actions is VideoActionsTryAgain;
-    final titleTexts = [l.verifyVideoTitle, l.verifyVideoReviewTitle, l.verifyVideoSendingTitle];
     final preview = Semantics(
       container: true,
       explicitChildNodes: true,
@@ -214,35 +212,11 @@ class VideoView extends StatelessWidget {
               builder: (context, viewport) {
                 final bottomPadding = 24 + MediaQuery.paddingOf(context).bottom;
                 final copyWidth = viewport.maxWidth - 48;
-                // Fixed control slots keep the title still when the language chip's
-                // chevron disappears during recording or review.
-                final inlineHeading = viewport.maxWidth >= 384 && MediaQuery.textScalerOf(context).scale(18) <= 27;
                 final leading = showBack
                     ? TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back)
                     : actions is VideoActionsCancel || actions is VideoActionsPrepare
                     ? TopBarButton(glyph: LucideGlyph.x, onTap: onCancel, semanticLabel: l.verifyVideoCancel)
                     : const SizedBox.square(dimension: 48);
-                final trailing = SizedBox(
-                  width: 112,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: lang == null
-                        ? const SizedBox.square(dimension: 48)
-                        : ScriptLanguageChip(language: lang, onTap: onChangeLanguage),
-                  ),
-                );
-                final heading = Semantics(
-                  header: true,
-                  child: _StableCopy(
-                    texts: titleTexts,
-                    active: actions is VideoActionsProgress
-                        ? l.verifyVideoSendingTitle
-                        : actions is VideoActionsReview || actions is VideoActionsTryAgain
-                        ? l.verifyVideoReviewTitle
-                        : l.verifyVideoTitle,
-                    style: AppText.h4,
-                  ),
-                );
                 final contentWidth = copyWidth;
                 return SingleChildScrollView(
                   physics: const ClampingScrollPhysics(),
@@ -254,34 +228,16 @@ class VideoView extends StatelessWidget {
                       PageBackControl(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: inlineHeading
-                              ? Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 136,
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(left: 12),
-                                        child: Align(alignment: Alignment.centerLeft, child: leading),
-                                      ),
-                                    ),
-                                    Expanded(child: heading),
-                                    SizedBox(
-                                      width: 136,
-                                      child: Padding(padding: const EdgeInsets.only(right: 24), child: trailing),
-                                    ),
-                                  ],
-                                )
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 12, right: 24),
-                                      child: Row(children: [leading, const Spacer(), trailing]),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: heading),
-                                  ],
-                                ),
+                          child: ScriptLanguageHeader(
+                            leading: leading,
+                            language: lang,
+                            onChangeLanguage: onChangeLanguage,
+                            title: actions is VideoActionsProgress
+                                ? l.verifyVideoSendingTitle
+                                : actions is VideoActionsReview || actions is VideoActionsTryAgain
+                                ? l.verifyVideoReviewTitle
+                                : l.verifyVideoTitle,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -415,12 +371,7 @@ class VideoView extends StatelessWidget {
 }
 
 /// Reserve the same space for every phase's copy, including longer translations.
-class _StableCopy extends StatelessWidget {
-  const _StableCopy({required this.texts, required this.active, required this.style});
-  final List<String> texts;
-  final String active;
-  final FStyle style;
-
+abstract final class _StableCopy {
   static double maxHeight(BuildContext context, List<String> texts, FStyle style, double width) {
     var height = 0.0;
     for (final text in texts.toSet()) {
@@ -438,22 +389,6 @@ class _StableCopy extends StatelessWidget {
     }
     return height;
   }
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: active,
-    excludeSemantics: true,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        for (final text in texts.toSet())
-          Opacity(
-            opacity: text == active ? 1 : 0,
-            child: FText(text, style: style, align: TextAlign.center),
-          ),
-      ],
-    ),
-  );
 }
 
 class _Banner extends StatelessWidget {

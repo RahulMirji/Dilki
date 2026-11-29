@@ -6,6 +6,7 @@ import 'package:dilki_mobile/features/chat/conversation/data/conversation_reposi
     show ChatResync, MessageArrived, chatEventsProvider;
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -453,8 +454,13 @@ class ChatListController extends Notifier<ChatListState> {
     if (!host || state.turningOn) return false;
     state = state.copyWith(turningOn: true);
     try {
-      final a = await ref.read(hostOpsRepositoryProvider).setAvailability(channels: {HostChannel.chat: true});
+      final repo = ref.read(hostOpsRepositoryProvider);
+      final before = await repo.availability();
+      final a = await repo.setAvailability(channels: {HostChannel.chat: true}, leaseId: before.leaseId);
       if (ref.mounted) state = state.copyWith(chatOff: !a.chat);
+      if (ref.mounted && ref.exists(dashboardControllerProvider)) {
+        await ref.read(dashboardControllerProvider.notifier).refresh();
+      }
       return a.chat;
     } on AppFailure {
       return false;

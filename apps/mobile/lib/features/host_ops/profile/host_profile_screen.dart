@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/features/host_ops/profile/data/host_profile_repository.dart';
 import 'package:dilki_mobile/features/host_ops/profile/host_profile_controller.dart';
 import 'package:dilki_mobile/features/host_ops/profile/host_profile_view.dart';
+import 'package:dilki_mobile/features/settings/profile/profile_logout.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -14,7 +15,9 @@ import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/layout/adaptive_scroll_body.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +37,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
 
   /// The unsaved-changes dialog is open. A second leave while it is open is ignored.
   bool _dialogOpen = false;
+  bool _loggingOut = false;
 
   /// Hides the "Saved" toast after a moment.
   Timer? _toastTimer;
@@ -111,6 +115,18 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     unawaited(_ctrl.load());
   }
 
+  Future<void> _logOut() async {
+    if (_loggingOut) return;
+    _loggingOut = true;
+    try {
+      FocusScope.of(context).unfocus();
+      if (!await _confirmLeave() || !mounted) return;
+      await confirmProfileLogout(context, ref);
+    } finally {
+      _loggingOut = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<HostProfileState>(hostProfileControllerProvider, (previous, next) {
@@ -130,30 +146,73 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
     final online = isOnline(ref);
 
     final body = switch (s) {
-      HostProfileLoading() => const DilkiBackground(
-        child: Center(child: DilkiSpinner(color: AppColors.blue)),
+      HostProfileLoading() => DilkiBackground(
+        child: SafeArea(
+          bottom: false,
+          child: AdaptiveScrollBody(
+            mainAxisAlignment: MainAxisAlignment.center,
+            padding: EdgeInsets.only(
+              top: 24,
+              bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 24,
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: DilkiSpinner(color: AppColors.blue)),
+                    const SizedBox(height: 24),
+                    DilkiButton(
+                      label: strings.settingsLogOut,
+                      kind: DilkiButtonKind.destructive,
+                      onPressed: () => unawaited(_logOut()),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       HostProfileFailed() => DilkiBackground(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: EmptyState(
-              glyph: LucideGlyph.cloudOff,
-              title: strings.hostProfileLoadError,
-              actionGap: 20,
-              actions: [
-                Center(
-                  child: SizedBox(
-                    width: 160,
-                    child: DilkiButton(
-                      label: strings.hostProfileRetry,
-                      kind: DilkiButtonKind.secondary,
-                      onPressed: () => unawaited(_ctrl.load()),
-                    ),
-                  ),
-                ),
-              ],
+        child: SafeArea(
+          bottom: false,
+          child: AdaptiveScrollBody(
+            mainAxisAlignment: MainAxisAlignment.center,
+            padding: EdgeInsets.only(
+              top: 24,
+              bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 24,
             ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: EmptyState(
+                  glyph: LucideGlyph.cloudOff,
+                  title: strings.hostProfileLoadError,
+                  actionGap: 20,
+                  actions: [
+                    Center(
+                      child: SizedBox(
+                        width: 160,
+                        child: DilkiButton(
+                          label: strings.hostProfileRetry,
+                          kind: DilkiButtonKind.secondary,
+                          onPressed: () => unawaited(_ctrl.load()),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DilkiButton(
+                      label: strings.settingsLogOut,
+                      kind: DilkiButtonKind.destructive,
+                      onPressed: () => unawaited(_logOut()),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -179,6 +238,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> {
         onEditLanguages: () => unawaited(_editLanguages()),
         onAccount: () => unawaited(context.pushScreen<void>('40')),
         onSwitchUser: () => unawaited(_switchToUser()),
+        onLogOut: () => unawaited(_logOut()),
         onSave: () => unawaited(_ctrl.save()),
         onDialogSave: null,
         onDialogDiscard: null,

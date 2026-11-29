@@ -57,7 +57,7 @@ export class HostsController {
   @ApiOperation({ operationId: 'hostGetAvailability' })
   @ApiOkResponse({ type: HostAvailabilityResponse })
   availability(@Req() req: AuthenticatedRequest) {
-    return this.hosts.availability(req.principal.user, req.headers['accept-language']);
+    return this.hosts.availability(req.principal.user, req.headers['accept-language'], clientContext(req).deviceId);
   }
   @Post('availability')
   @HttpCode(200)

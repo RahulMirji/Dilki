@@ -90,6 +90,16 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> with Widg
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(onlineProvider, (previous, next) {
+      if (previous?.value == false &&
+          next.value == true &&
+          (WidgetsBinding.instance.lifecycleState == null ||
+              WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) &&
+          ModalRoute.of(context)?.isCurrent != false) {
+        ref.invalidate(hostPhotoProvider);
+        unawaited(ref.read(hostProfileControllerProvider(_id).notifier).refresh());
+      }
+    });
     final provider = hostProfileControllerProvider(_id);
     final s = ref.watch(provider);
     final ctrl = ref.read(provider.notifier);
@@ -99,6 +109,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> with Widg
         resizeToAvoidBottomInset: false,
         body: HostProfileView(
           state: s,
+          preview: widget.params['preview'] == 'true',
           online: isOnline(ref),
           scrollController: _scroll,
           photoOf: (url) => hostPhotoImage(ref, url),

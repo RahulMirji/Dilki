@@ -191,13 +191,16 @@ class FilterSearchView extends StatelessWidget {
               _SectionLabel(l.hostsRecentSearches, link: l.hostsClearAll, onLink: onClearRecent),
               SizedBox(
                 height: 36,
-                child: Row(
-                  children: [
-                    for (final (i, r) in f.recentSearches.indexed) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      _RecentChip(label: r, onTap: () => onRecent(r)),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final (i, r) in f.recentSearches.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        _RecentChip(label: r, onTap: () => onRecent(r)),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -248,7 +251,10 @@ class FilterSearchView extends StatelessWidget {
 
   Widget _search(AppLocalizations l) {
     return switch (state.search) {
-      SearchIdle() || SearchRunning() => Column(children: [for (var i = 0; i < 5; i++) const _SkeletonRow()]),
+      SearchIdle() || SearchRunning() => ListView(
+        padding: EdgeInsets.zero,
+        children: [for (var i = 0; i < 5; i++) const _SkeletonRow()],
+      ),
       SearchResults(:final hosts) => ListView(
         padding: EdgeInsets.zero,
         children: [for (final h in hosts) _ResultRow(host: h, photo: photoOf(h.photoUrl), onTap: () => onHost(h))],

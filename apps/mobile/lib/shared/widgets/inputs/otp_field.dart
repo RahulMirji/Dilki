@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/caret.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -120,6 +121,7 @@ class _OtpFieldState extends State<OtpField> {
                 child: Semantics(
                   label: widget.semanticLabel,
                   child: TextField(
+                    contextMenuBuilder: buildSelectionToolbar,
                     controller: widget.controller,
                     focusNode: widget.focusNode,
                     enabled: !disabled,

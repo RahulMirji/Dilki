@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
@@ -409,7 +410,7 @@ class _LoadingList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -472,13 +473,13 @@ class _EmptyBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Mid-screen: a taller or shorter screen than the 844 frame moves it by half the difference.
-          SizedBox(height: 89 + (MediaQuery.sizeOf(context).height - 844) / 2),
+          SizedBox(height: math.max(0, 89 + (MediaQuery.sizeOf(context).height - 844) / 2)),
           const Center(
             child: _StateCircle(
               glyph: LucideGlyph.phone,
@@ -520,13 +521,13 @@ class _ErrorBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Mid-screen: a taller or shorter screen than the 844 frame moves it by half the difference.
-          SizedBox(height: 69 + (MediaQuery.sizeOf(context).height - 844) / 2),
+          SizedBox(height: math.max(0, 69 + (MediaQuery.sizeOf(context).height - 844) / 2)),
           const Center(
             child: _StateCircle(
               glyph: LucideGlyph.refreshCw,

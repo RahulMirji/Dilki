@@ -27,7 +27,7 @@ import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
 /// The banner above the search row.
-enum HomeNotice { offline, guestPending, error }
+enum HomeNotice { offline, guestPending, error, presenceUnconfirmed }
 
 /// Resolves an API image URL (null when there is none).
 typedef ImageFor = ImageProvider? Function(String? url);
@@ -250,11 +250,13 @@ class _FeedBody extends StatelessWidget {
             child: PersistentBanner(
               message: switch (notice) {
                 HomeNotice.offline => l.homeOfflineCached,
+                HomeNotice.presenceUnconfirmed => l.dashReconnectingBody,
                 HomeNotice.guestPending => l.homeGuestPending,
                 HomeNotice.error => l.homeLoadError,
               },
               variant: switch (notice) {
                 HomeNotice.offline => BannerVariant.offline,
+                HomeNotice.presenceUnconfirmed => BannerVariant.warning,
                 HomeNotice.guestPending => BannerVariant.clock,
                 HomeNotice.error => BannerVariant.error,
               },

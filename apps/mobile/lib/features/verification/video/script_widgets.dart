@@ -168,9 +168,10 @@ class _Line extends StatelessWidget {
 /// The script language chip at the TopBar's right edge: 35 px White pill with a
 /// Border edge, the languages icon, the language in itself and, when it can change, a chevron.
 class ScriptLanguageChip extends StatelessWidget {
-  const ScriptLanguageChip({super.key, required this.language, required this.onTap});
+  const ScriptLanguageChip({super.key, required this.language, required this.onTap, this.compact = false});
   final ScriptLanguage language;
   final VoidCallback? onTap;
+  final bool compact;
 
   static final _style = AppText.label;
 
@@ -191,7 +192,7 @@ class ScriptLanguageChip extends StatelessWidget {
             widthFactor: 1,
             heightFactor: 1,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 35),
+              constraints: BoxConstraints(minHeight: 35, minWidth: compact ? 48 : 0),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
                 color: AppColors.white,
@@ -200,14 +201,17 @@ class ScriptLanguageChip extends StatelessWidget {
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const LucideIcon(LucideGlyph.languages, color: AppColors.blue, size: 18),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: FText(language.nativeName, style: _style, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ),
-                  if (onTap != null) ...[
+                  if (!compact) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: FText(language.nativeName, style: _style, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                  if (!compact && onTap != null) ...[
                     const SizedBox(width: 2),
                     const LucideIcon(LucideGlyph.chevronDown, color: AppColors.slate, size: 18),
                   ],
@@ -219,6 +223,103 @@ class ScriptLanguageChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps the first heading line level with navigation, yielding label space to long copy.
+class ScriptLanguageHeader extends StatelessWidget {
+  const ScriptLanguageHeader({
+    super.key,
+    required this.leading,
+    required this.language,
+    this.title,
+    this.onChangeLanguage,
+  });
+
+  final Widget leading;
+  final ScriptLanguage? language;
+  final String? title;
+  final VoidCallback? onChangeLanguage;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final text = title;
+      final hasTitle = text != null && text.isNotEmpty;
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      final heading = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: text == null ? AppText.h4.textStyle() : AppText.h4.textStyle(text: text),
+        ),
+        strutStyle: AppText.h4.strut,
+        textScaler: scaler,
+        textDirection: direction,
+      )..layout();
+      final languageName = language?.nativeName;
+      final label = TextPainter(
+        text: TextSpan(
+          text: languageName,
+          style: languageName == null ? AppText.label.textStyle() : AppText.label.textStyle(text: languageName),
+        ),
+        textScaler: scaler,
+        textDirection: direction,
+      )..layout();
+      final expandedWidth = (label.width + 40 + (onChangeLanguage == null ? 0 : 20)).clamp(
+        48.0,
+        constraints.maxWidth - 100,
+      );
+      final compact = hasTitle && heading.width > constraints.maxWidth - 2 * (expandedWidth + 32);
+      final side = (compact ? 48.0 : expandedWidth) + 32;
+      final width = (constraints.maxWidth - 2 * side).clamp(1.0, double.infinity);
+      var copyWidth = text?.contains('\n') == true && heading.width > width ? heading.width : width;
+      heading.maxLines = 2;
+      heading.layout(maxWidth: copyWidth);
+      // Copy without a manual break may wrap; shrink only if two lines still cannot fit.
+      while (heading.didExceedMaxLines) {
+        copyWidth *= 1.1;
+        heading.layout(maxWidth: copyWidth);
+      }
+      final fit = (width / copyWidth).clamp(0.0, 1.0);
+      final lineHeight = heading.computeLineMetrics().firstOrNull?.height ?? AppText.h4.lineHeight;
+      final top = ((48 - lineHeight * fit) / 2).clamp(0.0, double.infinity);
+      // Reserve two lines through capture, review and upload so the preview does not jump.
+      final height = !hasTitle ? 48.0 : (24 + scaler.scale(AppText.h4.lineHeight) * 1.5).clamp(48.0, double.infinity);
+      heading.dispose();
+      label.dispose();
+      return SizedBox(
+        height: height,
+        child: Stack(
+          children: [
+            Positioned(left: 12, top: 0, child: leading),
+            if (text != null && text.isNotEmpty)
+              Positioned(
+                left: side,
+                right: side,
+                top: top,
+                child: Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: copyWidth,
+                      child: FText(text, style: AppText.h4, align: TextAlign.center, maxLines: 2),
+                    ),
+                  ),
+                ),
+              ),
+            if (language case final language?)
+              Positioned(
+                right: 24,
+                top: 0,
+                width: compact ? 48 : expandedWidth,
+                child: ScriptLanguageChip(language: language, onTap: onChangeLanguage, compact: compact),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// The 3-2-1 before the take, centred on the viewfinder: a 112 px Navy 48% disc with the

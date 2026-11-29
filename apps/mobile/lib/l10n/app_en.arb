@@ -939,7 +939,9 @@
     "description": "06 Photo-Sheet row: camera"
   },
   "profileChoosePhoto": "Choose photo",
-  "@profileChoosePhoto": { "description": "Profile photo sheet gallery tile label" },
+  "@profileChoosePhoto": {
+    "description": "Profile photo sheet gallery tile label"
+  },
   "profileChooseFromGallery": "Choose from gallery",
   "@profileChooseFromGallery": {
     "description": "06 Photo-Sheet row: gallery"
@@ -2290,11 +2292,11 @@
   "@dashOnCallTitle": {
     "description": "24 Host Dashboard: master card title while the host is in a call."
   },
-  "dashOfflineCaption": "Go online to receive calls.",
+  "dashOfflineCaption": "Go online when you’re ready.",
   "@dashOfflineCaption": {
     "description": "24 Host Dashboard: master card caption while offline."
   },
-  "dashOnlineCaption": "You can receive calls now.",
+  "dashOnlineCaption": "Other users can see that you are available.",
   "@dashOnlineCaption": {
     "description": "24 Host Dashboard: master card caption while online."
   },
@@ -7085,5 +7087,69 @@
         "type": "String"
       }
     }
-  }
+  },
+  "dashConnectingTitle": "Going online…",
+  "dashDisconnectingTitle": "Going offline…",
+  "dashElsewhereTitle": "Online elsewhere",
+  "dashElsewhereBody": "You’re online on another device. Go offline there or wait for its connection to expire.",
+  "dashReconnectingTitle": "Checking connection",
+  "dashReconnectingBody": "Availability cannot be confirmed. Reconnecting…",
+  "dashActivityUnavailable": "Activity will appear here when calling is available.",
+  "dashEarningsUnavailable": "Earnings are not available yet. No earnings balance has been calculated.",
+  "dashStatsError": "Activity could not be loaded. Try again.",
+  "dashNoActivity": "No activity yet.",
+  "dashProfilePreview": "Preview",
+  "dashChannelsPreviewHint": "Your channel preferences are saved. Calls and chat are not available yet.",
+  "@dashConnectingTitle": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashDisconnectingTitle": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashElsewhereTitle": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashElsewhereBody": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashReconnectingTitle": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashReconnectingBody": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashActivityUnavailable": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashEarningsUnavailable": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashStatsError": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashNoActivity": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashProfilePreview": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "@dashChannelsPreviewHint": {
+    "description": "Host dashboard availability, preview, or unavailable activity state."
+  },
+  "dashReviewRequirements": "Review requirements",
+  "@dashReviewRequirements": {
+    "description": "Opens the dashboard readiness checklist."
+  },
+  "dashWelcomeBack": "Welcome back 👋",
+  "dashHostAvailability": "HOST AVAILABILITY",
+  "dashGoOnline": "Go Online",
+  "dashGoOffline": "Go Offline",
+  "dashCallPreferences": "Call Preferences",
+  "dashCallPreferencesBody": "Choose how you want to take calls.",
+  "dashVoiceCalls": "Voice Calls",
+  "dashVoiceCallsBody": "Receive voice calls from users",
+  "dashVideoCalls": "Video Calls",
+  "dashVideoCallsBody": "Receive video calls from users",
+  "dashMetricUnavailable": "—",
+  "dashMetricsUnavailableBody": "Activity and earnings aren’t available yet."
 }

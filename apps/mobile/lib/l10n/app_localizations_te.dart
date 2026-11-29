@@ -1115,7 +1115,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get verifyMethodProceed => 'ఎంచుకున్న పద్ధతితో కొనసాగించండి';
 
   @override
-  String get verifyVideoTitle => 'స్క్రిప్ట్‌ను గట్టిగా చదవండి';
+  String get verifyVideoTitle => 'మీ ధృవీకరణ వీడియోను\nరికార్డ్ చేయండి';
 
   @override
   String get verifyVideoSubtitle => 'మీ ముఖాన్ని వృత్తంలో ఉంచి స్పష్టంగా చదవండి.';
@@ -1686,10 +1686,10 @@ class AppLocalizationsTe extends AppLocalizations {
   String get dashOnCallTitle => 'కాల్‌లో ఉన్నారు';
 
   @override
-  String get dashOfflineCaption => 'కాల్‌లు అందుకోవడానికి ఆన్‌లైన్‌కి రండి.';
+  String get dashOfflineCaption => 'మీరు అందుబాటులో ఉన్నారని చూపడానికి ఆన్‌లైన్‌కి మారండి.';
 
   @override
-  String get dashOnlineCaption => 'ఇప్పుడు మీరు కాల్‌లు అందుకోవచ్చు.';
+  String get dashOnlineCaption => 'మీరు అందుబాటులో ఉన్నారని ఇతర వినియోగదారులు చూడగలరు.';
 
   @override
   String get dashOnCallCaption => 'మీరు ఇప్పుడు కాల్‌లో ఉన్నారు.';
@@ -4987,4 +4987,80 @@ class AppLocalizationsTe extends AppLocalizations {
   String resultRetryAfter(String time) {
     return 'మీరు $time తర్వాత మళ్లీ రికార్డ్ చేయవచ్చు.';
   }
+
+  @override
+  String get dashConnectingTitle => 'ఆన్‌లైన్‌కి మారుతోంది…';
+
+  @override
+  String get dashDisconnectingTitle => 'ఆఫ్‌లైన్‌కి మారుతోంది…';
+
+  @override
+  String get dashElsewhereTitle => 'మరో పరికరంలో ఆన్‌లైన్';
+
+  @override
+  String get dashElsewhereBody =>
+      'మీరు మరో పరికరంలో ఆన్‌లైన్‌లో ఉన్నారు. అక్కడ ఆఫ్‌లైన్‌కి మారండి లేదా కనెక్షన్ గడువు ముగిసే వరకు వేచి ఉండండి.';
+
+  @override
+  String get dashReconnectingTitle => 'కనెక్షన్ తనిఖీ చేస్తోంది';
+
+  @override
+  String get dashReconnectingBody => 'అందుబాటును నిర్ధారించలేకపోయాం. మళ్లీ కనెక్ట్ అవుతోంది…';
+
+  @override
+  String get dashActivityUnavailable => 'కాలింగ్ అందుబాటులోకి వచ్చినప్పుడు కార్యకలాపాలు ఇక్కడ కనిపిస్తాయి.';
+
+  @override
+  String get dashEarningsUnavailable => 'ఆదాయం ఇంకా అందుబాటులో లేదు. ఆదాయ నిల్వ ఇంకా లెక్కించలేదు.';
+
+  @override
+  String get dashStatsError => 'కార్యకలాపాలను లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get dashNoActivity => 'ఇంకా కార్యకలాపాలు లేవు.';
+
+  @override
+  String get dashProfilePreview => 'ప్రివ్యూ';
+
+  @override
+  String get dashChannelsPreviewHint => 'మీ ఛానల్ ప్రాధాన్యతలు సేవ్ అయ్యాయి. కాల్స్, చాట్ ఇంకా అందుబాటులో లేవు.';
+
+  @override
+  String get dashReviewRequirements => 'అవసరాలను చూడండి';
+
+  @override
+  String get dashWelcomeBack => 'తిరిగి స్వాగతం 👋';
+
+  @override
+  String get dashHostAvailability => 'హోస్ట్ అందుబాటు';
+
+  @override
+  String get dashGoOnline => 'ఆన్‌లైన్‌కు వెళ్లండి';
+
+  @override
+  String get dashGoOffline => 'ఆఫ్‌లైన్‌కు వెళ్లండి';
+
+  @override
+  String get dashCallPreferences => 'కాల్ ప్రాధాన్యతలు';
+
+  @override
+  String get dashCallPreferencesBody => 'కాల్స్ ఎలా స్వీకరించాలో ఎంచుకోండి.';
+
+  @override
+  String get dashVoiceCalls => 'వాయిస్ కాల్స్';
+
+  @override
+  String get dashVoiceCallsBody => 'వినియోగదారుల నుంచి వాయిస్ కాల్స్ స్వీకరించండి';
+
+  @override
+  String get dashVideoCalls => 'వీడియో కాల్స్';
+
+  @override
+  String get dashVideoCallsBody => 'వినియోగదారుల నుంచి వీడియో కాల్స్ స్వీకరించండి';
+
+  @override
+  String get dashMetricUnavailable => '—';
+
+  @override
+  String get dashMetricsUnavailableBody => 'కార్యకలాపాలు, ఆదాయాలు ఇంకా అందుబాటులో లేవు.';
 }

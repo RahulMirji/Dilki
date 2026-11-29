@@ -43,6 +43,7 @@ class HomeLoaded extends HomeState {
     required this.offline,
     this.refreshing = false,
     this.loadingMore = false,
+    this.presenceUncertain = false,
   });
 
   final HomeSummary summary;
@@ -55,6 +56,7 @@ class HomeLoaded extends HomeState {
   final bool offline;
   final bool refreshing;
   final bool loadingMore;
+  final bool presenceUncertain;
 
   bool get isEmpty => featured.isEmpty && hosts.isEmpty;
 
@@ -73,6 +75,7 @@ class HomeLoaded extends HomeState {
     String? Function()? nextCursor,
     bool? refreshing,
     bool? loadingMore,
+    bool? presenceUncertain,
   }) => HomeLoaded(
     summary: summary,
     featured: featured ?? this.featured,
@@ -82,6 +85,7 @@ class HomeLoaded extends HomeState {
     offline: offline,
     refreshing: refreshing ?? this.refreshing,
     loadingMore: loadingMore ?? this.loadingMore,
+    presenceUncertain: presenceUncertain ?? this.presenceUncertain,
   );
 }
 
@@ -148,7 +152,7 @@ class HomeController extends Notifier<HomeState> {
         }
       }
       // A failed refresh keeps what is on screen.
-      state = current is HomeLoaded ? current.copyWith(refreshing: false) : const HomeFailed();
+      state = current is HomeLoaded ? current.copyWith(refreshing: false, presenceUncertain: true) : const HomeFailed();
     }
   }
 
@@ -222,7 +226,7 @@ class HomeController extends Notifier<HomeState> {
 
   Future<void> pollPresence() async {
     final s = state;
-    if (s is! HomeLoaded || s.offline || _polling) return;
+    if (s is! HomeLoaded || s.offline || s.refreshing || _polling) return;
     final generation = _generation;
     final ids = {
       for (final h in [...s.featured, ...s.hosts]) h.id,
@@ -235,8 +239,14 @@ class HomeController extends Notifier<HomeState> {
         if (!ref.mounted || generation != _generation) return;
         applyPresence(changes);
       }
+      if (state case final HomeLoaded current when ref.mounted && generation == _generation) {
+        state = current.copyWith(presenceUncertain: false);
+      }
     } on AppFailure {
       // The next poll tries again.
+      if (state case final HomeLoaded current when ref.mounted && generation == _generation) {
+        state = current.copyWith(presenceUncertain: true);
+      }
     } finally {
       _polling = false;
     }

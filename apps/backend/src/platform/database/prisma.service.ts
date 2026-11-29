@@ -66,6 +66,7 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT purged_at FROM media_assets LIMIT 0`;
     await this.$queryRaw`SELECT id FROM host_verifications LIMIT 0`;
     await this.$queryRaw`SELECT id FROM discovery_hosts LIMIT 0`;
+    await this.$queryRaw`SELECT presence_version FROM host_profiles LIMIT 0`;
     const [review] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
       has_column_privilege(current_user,'host_verifications','status','UPDATE') OR
       has_table_privilege(current_user,'host_verifications','DELETE,TRUNCATE') OR

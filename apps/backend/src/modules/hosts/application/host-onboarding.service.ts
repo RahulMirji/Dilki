@@ -127,7 +127,10 @@ export class HostOnboardingService {
         UserRecord[]
       >`UPDATE users SET role='HOST',onboarding_step='DONE' WHERE id=${userId}::uuid RETURNING *`;
       await tx.$executeRaw`UPDATE host_profiles SET activated_at=COALESCE(activated_at,now()),
-        online_until=CASE WHEN ${inserted}>0 THEN NULL ELSE online_until END WHERE user_id=${userId}::uuid`;
+        online_until=CASE WHEN ${inserted}>0 THEN NULL ELSE online_until END,
+        online_device_id=CASE WHEN ${inserted}>0 THEN NULL ELSE online_device_id END,
+        presence_version=CASE WHEN ${inserted}>0 THEN gen_random_uuid() ELSE presence_version END
+        WHERE user_id=${userId}::uuid`;
       if (inserted)
         await tx.$executeRaw`INSERT INTO auth_events(id,type,user_id,device_id,ip_hash,result)
         VALUES(${uuid()}::uuid,'HOST_TERMS_ACCEPTED',${userId}::uuid,${ctx.deviceId}::uuid,${this.policy.hashIp(ctx.ip)},'SUCCESS')`;
@@ -143,26 +146,44 @@ export class HostOnboardingService {
     )
       throw new ApiError('HOST_NOT_READY', 409);
   }
-  async availability(user: UserRecord, acceptLanguage?: string) {
+  async availability(user: UserRecord, acceptLanguage?: string, deviceId?: string, tx = this.db as Prisma.TransactionClient | Database) {
     this.assertHost(user);
-    const [profile] = await this.db.$queryRaw<
-      {
-        languages: string[];
-        voice_enabled: boolean;
-        video_enabled: boolean;
-        chat_enabled: boolean;
-        online_until: Date | null;
-      }[]
-    >`SELECT * FROM host_profiles WHERE user_id=${user.id}::uuid`;
+    const [profile] = await tx.$queryRaw<{
+      languages: string[];
+      languages_confirmed_at: Date | null;
+      voice_enabled: boolean;
+      video_enabled: boolean;
+      chat_enabled: boolean;
+      online_until: Date | null;
+      online_device_id: string | null;
+      presence_version: string;
+      server_time: Date;
+      effective_online: boolean;
+      camera_granted: boolean | null;
+      microphone_granted: boolean | null;
+      notifications_granted: boolean | null;
+    }[]>`SELECT p.*,clock_timestamp() AS server_time,
+      COALESCE((SELECT online FROM discovery_hosts WHERE id=p.user_id),false)
+        AND COALESCE(p.online_until>clock_timestamp(),false) AS effective_online,
+      d.camera_granted,d.microphone_granted,d.notifications_granted
+      FROM host_profiles p LEFT JOIN devices d ON d.user_id=p.user_id AND d.device_id=${deviceId ?? null}::uuid
+      WHERE p.user_id=${user.id}::uuid`;
     if (!profile) throw new ApiError('HOST_NOT_READY', 409);
     const locale = this.locale(acceptLanguage),
-      terms = user.host_onboarding?.terms_accepted ?? false;
+      terms = user.host_onboarding?.terms_accepted ?? false,
+      languages = !!profile.languages_confirmed_at && !!profile.languages.length;
+    const missing: string[] = [];
+    if (!terms) missing.push('TERMS');
+    if (!languages) missing.push('LANGUAGES');
+    if (!profile.camera_granted || !profile.microphone_granted || !profile.notifications_granted)
+      missing.push('PERMISSIONS');
+    if (!profile.voice_enabled && !profile.video_enabled) missing.push('CHANNELS');
     return {
-      online:
-        terms &&
-        !!profile.languages.length &&
-        !!profile.online_until &&
-        profile.online_until.getTime() > Date.now(),
+      online: profile.effective_online,
+      owned_by_this_device: profile.effective_online && profile.online_device_id === deviceId,
+      lease_id: profile.presence_version,
+      expires_at: profile.effective_online ? profile.online_until!.toISOString() : null,
+      server_time: profile.server_time.toISOString(),
       on_call: false,
       channels: {
         voice: profile.voice_enabled,
@@ -173,7 +194,9 @@ export class HostOnboardingService {
         languages: profile.languages.map(
           (code) => profileLanguages.find((l) => l.code === code)?.names[locale] ?? code,
         ),
+        languages_confirmed: languages,
         terms_accepted: terms,
+        missing,
       },
       auto_offline: null,
     };
@@ -184,27 +207,35 @@ export class HostOnboardingService {
     ctx: ClientContext,
     body: SetHostAvailabilityRequest,
   ) {
-    const user = await this.db.$transaction(async (tx) => {
+    if (body.renew && (body.online !== true || !body.lease_id || body.channels))
+      throw new ApiError('VALIDATION_FAILED', 422);
+    return this.db.$transaction(async (tx) => {
       const current = await lockHostAccount(tx, userId, sessionId, ctx);
       this.assertHost(current);
-      const [profile] = await tx.$queryRaw<
-        {
-          voice_enabled: boolean;
-          video_enabled: boolean;
-          online_until: Date | null;
-          online_device_id: string | null;
-        }[]
-      >`SELECT * FROM host_profiles WHERE user_id=${userId}::uuid FOR UPDATE`;
+      const [profile] = await tx.$queryRaw<{
+        voice_enabled: boolean;
+        video_enabled: boolean;
+        online_until: Date | null;
+        online_device_id: string | null;
+        presence_version: string;
+        lease_active: boolean;
+      }[]>`SELECT p.*,COALESCE(p.online_until>clock_timestamp() AND
+          (SELECT online FROM discovery_hosts WHERE id=p.user_id),false) AS lease_active
+        FROM host_profiles p WHERE p.user_id=${userId}::uuid FOR UPDATE`;
       if (!profile) throw new ApiError('HOST_NOT_READY', 409);
+      if (profile.lease_active && profile.online_device_id !== ctx.deviceId)
+        throw new ApiError('HOST_ONLINE_ON_ANOTHER_DEVICE', 409);
+      if (body.lease_id && body.lease_id !== profile.presence_version)
+        throw new ApiError('HOST_AVAILABILITY_CHANGED', 409);
+      if (body.renew && !profile.lease_active)
+        throw new ApiError('HOST_LEASE_EXPIRED', 409);
       const voice = body.channels?.voice ?? profile.voice_enabled,
-        video = body.channels?.video ?? profile.video_enabled;
-      const [device] = await tx.$queryRaw<
-        { camera_granted: boolean; microphone_granted: boolean; notifications_granted: boolean }[]
-      >`SELECT * FROM devices
-        WHERE user_id=${userId}::uuid AND device_id=${ctx.deviceId}::uuid`;
-      const online =
-        body.online ?? (!!profile.online_until && profile.online_until.getTime() > Date.now());
+        video = body.channels?.video ?? profile.video_enabled,
+        online = body.online ?? profile.lease_active;
       if (online) {
+        const [device] = await tx.$queryRaw<{
+          camera_granted: boolean; microphone_granted: boolean; notifications_granted: boolean;
+        }[]>`SELECT * FROM devices WHERE user_id=${userId}::uuid AND device_id=${ctx.deviceId}::uuid`;
         const missing = [];
         if (!current.host_onboarding?.terms_accepted) missing.push('TERMS');
         if (!current.host_onboarding?.languages_confirmed) missing.push('LANGUAGES');
@@ -212,23 +243,25 @@ export class HostOnboardingService {
           missing.push('PERMISSIONS');
         if (!voice && !video) missing.push('CHANNELS');
         if (missing.length) throw new ApiError('HOST_NOT_READY', 409, { missing });
-        if (
-          profile.online_until &&
-          profile.online_until.getTime() > Date.now() &&
-          profile.online_device_id !== ctx.deviceId
-        )
-          throw new ApiError('HOST_ONLINE_ON_ANOTHER_DEVICE', 409);
       }
+      // Channel preferences neither renew nor acquire presence. Only explicit Online or a
+      // matching live renewal extends the lease; Offline invalidates every pending renewal.
+      const version = body.online === false || (body.online === true && !body.renew && !profile.lease_active)
+        ? uuid() : profile.presence_version;
       await tx.$executeRaw`UPDATE host_profiles SET voice_enabled=${voice},video_enabled=${video},
         chat_enabled=COALESCE(${body.channels?.chat ?? null},chat_enabled),
-        online_until=${online ? new Date(Date.now() + 45_000) : null},online_device_id=${online ? ctx.deviceId : null}::uuid WHERE user_id=${userId}::uuid`;
-      return current;
+        online_until=CASE WHEN ${body.online === false} THEN NULL
+          WHEN ${body.online === true} THEN date_trunc('milliseconds',clock_timestamp())+interval '45 seconds' ELSE online_until END,
+        online_device_id=CASE WHEN ${body.online === false} THEN NULL
+          WHEN ${body.online === true} THEN ${ctx.deviceId}::uuid ELSE online_device_id END,
+        presence_version=${version}::uuid WHERE user_id=${userId}::uuid`;
+      return this.availability(current, ctx.locale, ctx.deviceId, tx);
     });
-    return this.availability(user, ctx.locale);
   }
   stats(user: UserRecord) {
     this.assertHost(user);
     // No calls or ledger journals exist in this slice; newly activated hosts have zero activity.
-    return { today: { diamonds: 0, calls_completed: 0, talk_seconds: 0, missed_calls: 0 } };
+    // Availability is explicit: these placeholders are not measured activity or earnings.
+    return { available: false, today: { diamonds: 0, calls_completed: 0, talk_seconds: 0, missed_calls: 0 } };
   }
 }

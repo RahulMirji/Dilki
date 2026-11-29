@@ -122,39 +122,119 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
-    testWidgets('record and review headings share the navigation row in ${locale.languageCode}', (tester) async {
-      final phase = await _pump(tester, _Phase.ready, locale: locale);
-      final l = lookupAppLocalizations(locale);
-      for (final next in [_Phase.ready, _Phase.recording, _Phase.review, _Phase.submitting]) {
-        await _change(tester, phase, next);
-        final title = next == _Phase.submitting
-            ? l.verifyVideoSendingTitle
-            : next == _Phase.review
-            ? l.verifyVideoReviewTitle
-            : l.verifyVideoTitle;
-        final heading = find.ancestor(of: find.text(title), matching: find.byType(Row)).first;
-        expect(heading, findsOneWidget);
-        expect(find.descendant(of: heading, matching: find.byType(ScriptLanguageChip)), findsOneWidget);
-        final titleCenter = tester.getCenter(find.text(title));
-        expect(titleCenter.dx, closeTo(frameSize.width / 2, 0.1));
-        expect(titleCenter.dy, closeTo(tester.getCenter(find.byType(ScriptLanguageChip)).dy, 0.1));
-        if (next != _Phase.submitting) {
-          expect(find.descendant(of: heading, matching: find.byType(TopBarButton)), findsOneWidget);
-          expect(titleCenter.dy, closeTo(tester.getCenter(find.byType(TopBarButton)).dy, 0.1));
+    testWidgets('phase headings align their first line with navigation in ${locale.languageCode}', (tester) async {
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final (size, scale) in [(frameSize, 1.0), (const Size(448, 997), 1.3), (const Size(320, 568), 1.6)]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        final phase = await _pump(tester, _Phase.ready, locale: locale, size: size);
+        final l = lookupAppLocalizations(locale);
+        for (final next in [_Phase.ready, _Phase.recording, _Phase.review, _Phase.submitting]) {
+          await _change(tester, phase, next);
+          final title = next == _Phase.submitting
+              ? l.verifyVideoSendingTitle
+              : next == _Phase.review
+              ? l.verifyVideoReviewTitle
+              : l.verifyVideoTitle;
+          final text = find.text(title);
+          expect(tester.getCenter(text).dx, closeTo(size.width / 2, 0.1));
+          expect(tester.getRect(text).left, greaterThanOrEqualTo(24));
+          expect(tester.getRect(text).right, lessThanOrEqualTo(size.width - 24));
+          final rich = tester.widget<RichText>(find.descendant(of: text, matching: find.byType(RichText)));
+          final painter = TextPainter(
+            text: rich.text,
+            textDirection: rich.textDirection ?? Directionality.of(tester.element(text)),
+            textScaler: rich.textScaler,
+            strutStyle: rich.strutStyle,
+            maxLines: rich.maxLines,
+          )..layout();
+          final lines = painter.computeLineMetrics();
+          expect(lines.length, title.contains('\n') ? 2 : 1);
+          final fit = tester.getRect(text).width / tester.getSize(text).width;
+          expect(
+            tester.getRect(text).top + lines.first.height * fit / 2,
+            closeTo(tester.getCenter(find.byType(ScriptLanguageChip)).dy, 1),
+          );
+          if (locale.languageCode == 'en') {
+            expect(tester.widget<ScriptLanguageChip>(find.byType(ScriptLanguageChip)).compact, isTrue);
+          }
+          expect(painter.didExceedMaxLines, isFalse, reason: 'The full title must fit without truncation.');
+          painter.dispose();
+          if (next != _Phase.submitting) {
+            expect(
+              tester.getCenter(find.byType(TopBarButton)).dy,
+              closeTo(tester.getCenter(find.byType(ScriptLanguageChip)).dy, 0.1),
+            );
+          }
+          for (final copy in [
+            l.verifyVideoSubtitle,
+            l.verifyVideoReviewHint,
+            l.verifyPositionCorrect,
+            l.verifyPositionIncorrect,
+          ]) {
+            expect(find.text(copy), findsNothing);
+          }
+          expect(find.text(l.verifyVideoPromptSending), findsNothing);
+          expect(tester.takeException(), isNull);
         }
-        for (final text in [
-          l.verifyVideoSubtitle,
-          l.verifyVideoReviewHint,
-          l.verifyPositionCorrect,
-          l.verifyPositionIncorrect,
-        ]) {
-          expect(find.text(text), findsNothing);
-        }
-        expect(find.text(l.verifyVideoPromptSending), findsNothing);
-        expect(tester.takeException(), isNull);
       }
     });
   }
+
+  testWidgets('language label expands for short or absent headings and retains its action when compact', (
+    tester,
+  ) async {
+    var opened = 0;
+    for (final title in <String?>['Submitting your\nverification video', 'Verify', null]) {
+      final longTitle = title?.contains('\n') ?? false;
+      await pumpFrame(
+        tester,
+        Scaffold(
+          body: ScriptLanguageHeader(
+            leading: const SizedBox.square(dimension: 48),
+            language: const ScriptLanguage(code: 'en', name: 'English', nativeName: 'English'),
+            title: title,
+            onChangeLanguage: () => opened++,
+          ),
+        ),
+      );
+      final chip = find.byType(ScriptLanguageChip);
+      expect(tester.widget<ScriptLanguageChip>(chip).compact, longTitle);
+      expect(find.text('English'), longTitle ? findsNothing : findsOneWidget);
+      expect(tester.getSize(chip).height, greaterThanOrEqualTo(48));
+      await tester.tap(chip);
+    }
+    expect(opened, 3);
+  });
+
+  testWidgets('headings without explicit breaks wrap into two readable lines on compact screens', (tester) async {
+    const title = 'Record your verification video';
+    await pumpFrame(
+      tester,
+      const Scaffold(
+        body: ScriptLanguageHeader(
+          leading: SizedBox.square(dimension: 48),
+          language: ScriptLanguage(code: 'en', name: 'English', nativeName: 'English'),
+          title: title,
+        ),
+      ),
+      size: const Size(320, 568),
+    );
+    final text = find.text(title);
+    final rich = tester.widget<RichText>(find.descendant(of: text, matching: find.byType(RichText)));
+    final painter = TextPainter(
+      text: rich.text,
+      textDirection: TextDirection.ltr,
+      textScaler: rich.textScaler,
+      strutStyle: rich.strutStyle,
+      maxLines: rich.maxLines,
+    )..layout(maxWidth: tester.getSize(text).width);
+    expect(painter.computeLineMetrics().length, 2);
+    expect(painter.didExceedMaxLines, isFalse);
+    expect(tester.getRect(text).height, greaterThan(35));
+    painter.dispose();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('recording owns its existing header inside the real page wrapper', (tester) async {
     final phase = await _pump(tester, _Phase.ready);
     final languageY = tester.getTopLeft(find.byType(ScriptLanguageChip)).dy;

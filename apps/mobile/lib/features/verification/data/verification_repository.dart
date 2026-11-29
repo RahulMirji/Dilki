@@ -224,6 +224,8 @@ class VerificationRemote implements VerificationRepository {
       }
       _sent = true;
     }
+    // A retry can reuse uploaded bytes; keep the UI in finalizing rather than at 0%.
+    onProgress(1);
     try {
       var status = await _uploads.complete(ticket.uploadId);
       for (final delay in Uploader.pollDelays) {

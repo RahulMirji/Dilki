@@ -8,6 +8,7 @@ import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/caret.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -605,6 +606,7 @@ class _ComposerInput extends StatelessWidget {
                     child: Semantics(
                       label: l.chatConvMessageField,
                       child: TextField(
+                        contextMenuBuilder: buildSelectionToolbar,
                         controller: controller,
                         focusNode: focusNode,
                         enabled: enabled,

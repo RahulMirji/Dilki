@@ -1099,7 +1099,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get verifyMethodProceed => 'ಆಯ್ಕೆಮಾಡಿದ ವಿಧಾನದೊಂದಿಗೆ ಮುಂದುವರಿಸಿ';
 
   @override
-  String get verifyVideoTitle => 'ಸ್ಕ್ರಿಪ್ಟ್ ಜೋರಾಗಿ ಓದಿ';
+  String get verifyVideoTitle => 'ನಿಮ್ಮ ಪರಿಶೀಲನೆ\nವೀಡಿಯೊ ರೆಕಾರ್ಡ್ ಮಾಡಿ';
 
   @override
   String get verifyVideoSubtitle => 'ಮುಖವನ್ನು ವೃತ್ತದಲ್ಲಿ ಇಟ್ಟು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ.';
@@ -1673,10 +1673,10 @@ class AppLocalizationsKn extends AppLocalizations {
   String get dashOnCallTitle => 'ಕರೆಯಲ್ಲಿದ್ದೀರಿ';
 
   @override
-  String get dashOfflineCaption => 'ಕರೆಗಳನ್ನು ಪಡೆಯಲು ಆನ್‌ಲೈನ್ ಆಗಿ.';
+  String get dashOfflineCaption => 'ನೀವು ಲಭ್ಯವಿರುವುದನ್ನು ತೋರಿಸಲು ಆನ್‌ಲೈನ್ ಆಗಿ.';
 
   @override
-  String get dashOnlineCaption => 'ಈಗ ನೀವು ಕರೆಗಳನ್ನು ಪಡೆಯಬಹುದು.';
+  String get dashOnlineCaption => 'ನೀವು ಲಭ್ಯವಿರುವುದು ಇತರ ಬಳಕೆದಾರರಿಗೆ ಕಾಣಿಸುತ್ತದೆ.';
 
   @override
   String get dashOnCallCaption => 'ನೀವು ಈಗ ಕರೆಯಲ್ಲಿದ್ದೀರಿ.';
@@ -4971,4 +4971,80 @@ class AppLocalizationsKn extends AppLocalizations {
   String resultRetryAfter(String time) {
     return 'ನೀವು $time ನಂತರ ಮತ್ತೆ ದಾಖಲಿಸಬಹುದು.';
   }
+
+  @override
+  String get dashConnectingTitle => 'ಆನ್‌ಲೈನ್ ಆಗುತ್ತಿದೆ…';
+
+  @override
+  String get dashDisconnectingTitle => 'ಆಫ್‌ಲೈನ್ ಆಗುತ್ತಿದೆ…';
+
+  @override
+  String get dashElsewhereTitle => 'ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಆನ್‌ಲೈನ್';
+
+  @override
+  String get dashElsewhereBody =>
+      'ನೀವು ಬೇರೆ ಸಾಧನದಲ್ಲಿ ಆನ್‌ಲೈನ್ ಇದ್ದೀರಿ. ಅಲ್ಲಿ ಆಫ್‌ಲೈನ್ ಆಗಿ ಅಥವಾ ಸಂಪರ್ಕದ ಅವಧಿ ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ.';
+
+  @override
+  String get dashReconnectingTitle => 'ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ';
+
+  @override
+  String get dashReconnectingBody => 'ಲಭ್ಯತೆಯನ್ನು ದೃಢಪಡಿಸಲಾಗಿಲ್ಲ. ಮತ್ತೆ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…';
+
+  @override
+  String get dashActivityUnavailable => 'ಕರೆ ಸೌಲಭ್ಯ ಲಭ್ಯವಾದಾಗ ಚಟುವಟಿಕೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.';
+
+  @override
+  String get dashEarningsUnavailable => 'ಗಳಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಗಳಿಕೆಯ ಮೊತ್ತವನ್ನು ಇನ್ನೂ ಲೆಕ್ಕ ಹಾಕಿಲ್ಲ.';
+
+  @override
+  String get dashStatsError => 'ಚಟುವಟಿಕೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get dashNoActivity => 'ಇನ್ನೂ ಯಾವುದೇ ಚಟುವಟಿಕೆ ಇಲ್ಲ.';
+
+  @override
+  String get dashProfilePreview => 'ಪೂರ್ವವೀಕ್ಷಣೆ';
+
+  @override
+  String get dashChannelsPreviewHint => 'ನಿಮ್ಮ ಚಾನಲ್ ಆದ್ಯತೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ. ಕರೆಗಳು ಮತ್ತು ಚಾಟ್ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
+  String get dashReviewRequirements => 'ಅಗತ್ಯಗಳನ್ನು ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String get dashWelcomeBack => 'ಮತ್ತೆ ಸ್ವಾಗತ 👋';
+
+  @override
+  String get dashHostAvailability => 'ಹೋಸ್ಟ್ ಲಭ್ಯತೆ';
+
+  @override
+  String get dashGoOnline => 'ಆನ್‌ಲೈನ್‌ಗೆ ಬನ್ನಿ';
+
+  @override
+  String get dashGoOffline => 'ಆಫ್‌ಲೈನ್‌ಗೆ ಹೋಗಿ';
+
+  @override
+  String get dashCallPreferences => 'ಕರೆ ಆದ್ಯತೆಗಳು';
+
+  @override
+  String get dashCallPreferencesBody => 'ಕರೆಗಳನ್ನು ಹೇಗೆ ಸ್ವೀಕರಿಸಬೇಕೆಂದು ಆರಿಸಿ.';
+
+  @override
+  String get dashVoiceCalls => 'ಧ್ವನಿ ಕರೆಗಳು';
+
+  @override
+  String get dashVoiceCallsBody => 'ಬಳಕೆದಾರರಿಂದ ಧ್ವನಿ ಕರೆಗಳನ್ನು ಸ್ವೀಕರಿಸಿ';
+
+  @override
+  String get dashVideoCalls => 'ವೀಡಿಯೊ ಕರೆಗಳು';
+
+  @override
+  String get dashVideoCallsBody => 'ಬಳಕೆದಾರರಿಂದ ವೀಡಿಯೊ ಕರೆಗಳನ್ನು ಸ್ವೀಕರಿಸಿ';
+
+  @override
+  String get dashMetricUnavailable => '—';
+
+  @override
+  String get dashMetricsUnavailableBody => 'ಚಟುವಟಿಕೆ ಮತ್ತು ಗಳಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.';
 }

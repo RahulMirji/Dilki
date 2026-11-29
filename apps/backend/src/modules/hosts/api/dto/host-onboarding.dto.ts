@@ -6,6 +6,7 @@ import {
   IsArray,
   IsBoolean,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateIf,
@@ -64,6 +65,9 @@ export class HostChannelsRequest {
 }
 export class SetHostAvailabilityRequest {
   @ApiPropertyOptional() @ValidateIf((_, v) => v !== undefined) @IsBoolean() online?: boolean;
+  @ApiPropertyOptional() @ValidateIf((_, v) => v !== undefined) @IsBoolean() renew?: boolean;
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf((_, v) => v !== undefined) @IsUUID() lease_id?: string;
   @ApiPropertyOptional({ type: HostChannelsRequest })
   @ValidateIf((_, v) => v !== undefined)
   @ValidateNested()
@@ -77,10 +81,16 @@ export class HostChannelsResponse {
 }
 export class HostRequirementsResponse {
   @ApiProperty({ type: [String] }) languages!: string[];
+  @ApiProperty() languages_confirmed!: boolean;
   @ApiProperty() terms_accepted!: boolean;
+  @ApiProperty({ type: [String] }) missing!: string[];
 }
 export class HostAvailabilityResponse {
   @ApiProperty() online!: boolean;
+  @ApiProperty() owned_by_this_device!: boolean;
+  @ApiProperty({ format: 'uuid' }) lease_id!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) expires_at!: string | null;
+  @ApiProperty({ format: 'date-time' }) server_time!: string;
   @ApiProperty() on_call!: boolean;
   @ApiProperty({ type: HostChannelsResponse }) channels!: HostChannelsResponse;
   @ApiProperty({ type: HostRequirementsResponse }) requirements!: HostRequirementsResponse;
@@ -93,5 +103,6 @@ export class HostTodayStatsResponse {
   @ApiProperty({ type: 'integer' }) missed_calls!: number;
 }
 export class HostStatsResponse {
+  @ApiProperty() available!: boolean;
   @ApiProperty({ type: HostTodayStatsResponse }) today!: HostTodayStatsResponse;
 }

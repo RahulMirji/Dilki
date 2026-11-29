@@ -3050,13 +3050,13 @@ abstract class AppLocalizations {
   /// 24 Host Dashboard: master card caption while offline.
   ///
   /// In en, this message translates to:
-  /// **'Go online to receive calls.'**
+  /// **'Go online when you’re ready.'**
   String get dashOfflineCaption;
 
   /// 24 Host Dashboard: master card caption while online.
   ///
   /// In en, this message translates to:
-  /// **'You can receive calls now.'**
+  /// **'Other users can see that you are available.'**
   String get dashOnlineCaption;
 
   /// 24 Host Dashboard: master card caption while in a call.
@@ -8938,6 +8938,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can record again after {time}.'**
   String resultRetryAfter(String time);
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Going online…'**
+  String get dashConnectingTitle;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Going offline…'**
+  String get dashDisconnectingTitle;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Online elsewhere'**
+  String get dashElsewhereTitle;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re online on another device. Go offline there or wait for its connection to expire.'**
+  String get dashElsewhereBody;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking connection'**
+  String get dashReconnectingTitle;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability cannot be confirmed. Reconnecting…'**
+  String get dashReconnectingBody;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity will appear here when calling is available.'**
+  String get dashActivityUnavailable;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings are not available yet. No earnings balance has been calculated.'**
+  String get dashEarningsUnavailable;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity could not be loaded. Try again.'**
+  String get dashStatsError;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet.'**
+  String get dashNoActivity;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get dashProfilePreview;
+
+  /// Host dashboard availability, preview, or unavailable activity state.
+  ///
+  /// In en, this message translates to:
+  /// **'Your channel preferences are saved. Calls and chat are not available yet.'**
+  String get dashChannelsPreviewHint;
+
+  /// Opens the dashboard readiness checklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Review requirements'**
+  String get dashReviewRequirements;
+
+  /// No description provided for @dashWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back 👋'**
+  String get dashWelcomeBack;
+
+  /// No description provided for @dashHostAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'HOST AVAILABILITY'**
+  String get dashHostAvailability;
+
+  /// No description provided for @dashGoOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Go Online'**
+  String get dashGoOnline;
+
+  /// No description provided for @dashGoOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Go Offline'**
+  String get dashGoOffline;
+
+  /// No description provided for @dashCallPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Call Preferences'**
+  String get dashCallPreferences;
+
+  /// No description provided for @dashCallPreferencesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you want to take calls.'**
+  String get dashCallPreferencesBody;
+
+  /// No description provided for @dashVoiceCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Calls'**
+  String get dashVoiceCalls;
+
+  /// No description provided for @dashVoiceCallsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive voice calls from users'**
+  String get dashVoiceCallsBody;
+
+  /// No description provided for @dashVideoCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Calls'**
+  String get dashVideoCalls;
+
+  /// No description provided for @dashVideoCallsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive video calls from users'**
+  String get dashVideoCallsBody;
+
+  /// No description provided for @dashMetricUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get dashMetricUnavailable;
+
+  /// No description provided for @dashMetricsUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity and earnings aren’t available yet.'**
+  String get dashMetricsUnavailableBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

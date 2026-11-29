@@ -1,10 +1,11 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
 import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/art/art_assets.g.dart';
-import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/art/gender_art.dart';
+import 'package:dilki_mobile/shared/widgets/art/decor.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
@@ -60,7 +61,7 @@ class GenderView extends StatelessWidget {
           const SizedBox(height: 4),
         ] else
           const SizedBox(height: 12),
-        const HeroArt(ArtAssets.heroGender, height: 150),
+        const _GenderHero(),
         const SizedBox(height: 16),
         FText(l.genderTitle, style: AppText.h1, align: TextAlign.center),
         const SizedBox(height: 8),
@@ -74,7 +75,7 @@ class GenderView extends StatelessWidget {
         OptionCard(
           title: l.genderFemale,
           description: l.genderFemaleDescription,
-          leading: const OptionArt(ArtAssets.faceGirl),
+          leading: const _GenderPortrait(asset: GenderArt.female, background: AppColors.coralTint),
           state: _state(Gender.female),
           onTap: locked ? null : () => onSelect(Gender.female),
         ),
@@ -82,7 +83,10 @@ class GenderView extends StatelessWidget {
         OptionCard(
           title: l.genderMale,
           description: l.genderMaleDescription,
-          leading: OptionArt(selected == Gender.male ? ArtAssets.faceBoySelected : ArtAssets.faceBoy),
+          leading: _GenderPortrait(
+            asset: GenderArt.male,
+            background: selected == Gender.male ? AppColors.white : AppColors.blueTint,
+          ),
           state: _state(Gender.male),
           onTap: locked ? null : () => onSelect(Gender.male),
         ),
@@ -91,6 +95,67 @@ class GenderView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The same characters appear in the hero and their corresponding choice cards.
+class _GenderHero extends StatelessWidget {
+  const _GenderHero();
+
+  @override
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: SizedBox(
+      height: 150,
+      child: Center(
+        child: SizedBox(
+          width: 238,
+          height: 150,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                top: 6,
+                child: _GenderPortrait(asset: GenderArt.male, background: AppColors.blueTint, size: 144),
+              ),
+              Positioned(
+                right: 0,
+                top: 6,
+                child: _GenderPortrait(asset: GenderArt.female, background: AppColors.coralTint, size: 144),
+              ),
+              Positioned(left: 12, top: 0, child: Sparks(color: AppColors.blue, scale: 0.8)),
+              Positioned(right: 12, top: 0, child: Sparks(color: AppColors.coral, flip: true, scale: 0.8)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _GenderPortrait extends StatelessWidget {
+  const _GenderPortrait({required this.asset, required this.background, this.size = 56});
+
+  final String asset;
+  final Color background;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: ClipOval(
+        child: ColoredBox(
+          color: background,
+          child: Image.asset(
+            asset,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The confirm dialog of 04 ("Confirm Male?" / "Confirm Female?"). Opened with

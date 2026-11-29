@@ -484,19 +484,19 @@ class _WeakCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return SizedBox(
-      height: 156,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 156),
       child: Glass(
         radius: 24,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Semantics(liveRegion: true, child: FText(l.inCallWeakTitle, style: AppText.h4)),
-              const Spacer(),
+              const SizedBox(height: 8),
               DilkiButton(label: l.inCallWeakOk, kind: DilkiButtonKind.secondary, onPressed: onDismiss),
-              const SizedBox(height: 16),
             ],
           ),
         ),

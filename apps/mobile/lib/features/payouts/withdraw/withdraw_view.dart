@@ -13,6 +13,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/caret.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
@@ -365,6 +366,7 @@ class _AmountInput extends StatelessWidget {
                       child: Semantics(
                         label: l.withdrawAmountField,
                         child: TextField(
+                          contextMenuBuilder: buildSelectionToolbar,
                           controller: controller,
                           focusNode: focusNode,
                           enabled: enabled,
