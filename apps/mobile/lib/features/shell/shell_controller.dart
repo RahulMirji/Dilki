@@ -30,7 +30,7 @@ class ShellFailed extends ShellState {
 class ShellController extends Notifier<ShellState> {
   var _loading = false;
 
-  /// Bumped on every (re)build: an answer for an earlier session is dropped.
+  /// Bumped for reads and saved identities; earlier session or request responses are dropped.
   var _generation = 0;
 
   @override
@@ -43,9 +43,30 @@ class ShellController extends Notifier<ShellState> {
     return const ShellLoading();
   }
 
-  Future<void> refresh() async {
-    if (_loading) return;
-    final generation = _generation;
+  /// Publish the acknowledged identity immediately, even if the next refresh is offline.
+  void acceptProfileIdentity({required String? nickname, required String? avatarUrl}) {
+    _generation++;
+    _loading = false;
+    final current = state;
+    if (current is! ShellLoaded) return;
+    final summary = current.summary;
+    state = ShellLoaded(
+      ShellSummary(
+        nickname: nickname ?? summary.nickname,
+        publicId: summary.publicId,
+        hostId: summary.hostId,
+        avatarUrl: avatarUrl,
+        diamondBalance: summary.diamondBalance,
+        availableEarnings: summary.availableEarnings,
+        isApprovedHost: summary.isApprovedHost,
+        unreadChats: summary.unreadChats,
+      ),
+    );
+  }
+
+  Future<void> refresh({bool force = false}) async {
+    if (_loading && !force) return;
+    final generation = ++_generation;
     _loading = true;
     // A reload keeps what is shown; only a failed state goes back to loading.
     if (state is ShellFailed) state = const ShellLoading();

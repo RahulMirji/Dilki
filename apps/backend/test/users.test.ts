@@ -2317,3 +2317,158 @@ test('runtime startup refuses an unapplied presence schema', async () => {
     await owner.query('ALTER TABLE host_profiles RENAME COLUMN presence_version_missing TO presence_version');
   }
 });
+
+// Profile editing uses the real authenticated HTTP, database and media pipelines.
+async function editableProfileAccount() {
+  const user = await profileUser();
+  const saved = await post('/users/profile', { ...validProfile(), avatar_preset_id: 'v1-male-01' }, user.auth);
+  assert.equal(saved.statusCode, 200, saved.body);
+  const completed = await post('/users/permissions', { camera: false, microphone: false, notifications: false }, user.auth);
+  assert.equal(completed.statusCode, 200, completed.body);
+  return user;
+}
+const patchProfile = (user: Awaited<ReturnType<typeof login>>, payload: object) =>
+  app.inject({ method: 'PATCH', url: '/v1/users/me', headers: user.auth, payload });
+
+test('profile editing persists sparse changes and retains immutable fields across another device', async () => {
+  const user = await editableProfileAccount();
+  const before = (await me(user)).json();
+  const update = await patchProfile(user, { nickname: '  Kavya_New  ', state: 'MH', languages: ['en', 'kn'] });
+  assert.equal(update.statusCode, 200, update.body);
+  assert.equal(update.json().nickname, 'Kavya_New');
+  assert.equal(update.json().state, 'MH');
+  assert.deepEqual(update.json().languages, ['en', 'kn']);
+  for (const key of ['id', 'date_of_birth', 'gender', 'role', 'status', 'onboarding_step', 'avatar_url', 'avatar_preset_id'])
+    assert.deepEqual(update.json()[key], before[key], key);
+  const read = (await me(user)).json();
+  assert.deepEqual(read, update.json());
+  const summary = await app.inject({ url: '/v1/shell/summary', headers: user.auth });
+  assert.equal(summary.json().nickname, 'Kavya_New');
+  const anotherDevice = await login({ phone: user.phone });
+  assert.equal((await me(anotherDevice)).json().nickname, 'Kavya_New');
+  const noChange = await patchProfile(user, {});
+  assert.equal(noChange.statusCode, 200, noChange.body);
+  assert.deepEqual(noChange.json(), read);
+  const { rows: [audit] } = await owner.query("SELECT count(*)::int AS count FROM auth_events WHERE user_id=$1 AND type='PROFILE_UPDATED'", [user.id]);
+  assert.equal(audit.count, 1);
+  const schema = openapi(app);
+  assert.equal(schema.paths['/v1/users/me']?.patch?.operationId, 'usersUpdateMe');
+});
+
+test('profile editing rejects immutable identity, invalid choices, foreign or unfinished photos without partial writes', async () => {
+  const user = await editableProfileAccount();
+  const before = (await me(user)).json();
+  for (const payload of [
+    { date_of_birth: '1999-01-01' }, { gender: 'FEMALE' }, { role: 'HOST' },
+    { id: randomUUID() }, { phone_e164: '+916299999999' }, { avatar_url: 'https://example.test/photo.jpg' },
+    { nickname: null }, { state: null }, { languages: null }, { state: 'XX' },
+    { avatar_preset_id: null }, { avatar_preset_id: 'unknown' }, { avatar_preset_id: 'v1-female-01' },
+    { avatar_preset_id: 'v1-male-02', avatar_upload_id: null },
+    { languages: [] }, { languages: ['en', 'en'] }, { languages: ['unknown'] },
+    { languages: ['en', 'hi', 'kn', 'ta', 'te', 'mr'] }, { nickname: 'Invalid!' }, { nickname: 'Name 98765' },
+  ]) {
+    const result = await patchProfile(user, payload);
+    assert.equal(result.statusCode, 422, JSON.stringify(payload) + ': ' + result.body);
+    assert.deepEqual((await me(user)).json(), before);
+  }
+  const bytes = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#5577aa' } }).jpeg().toBuffer();
+  const pending = await signedAvatar(user, bytes);
+  const other = await editableProfileAccount();
+  const foreign = await signedAvatar(other, bytes);
+  for (const upload of [pending.upload_id, foreign.upload_id, randomUUID()]) {
+    const result = await patchProfile(user, { nickname: 'NotSaved', avatar_upload_id: upload });
+    assert.equal(result.statusCode, 422, result.body);
+    assert.equal(result.json().error.code, 'PROFILE_AVATAR_INVALID');
+    assert.deepEqual((await me(user)).json(), before);
+  }
+});
+
+test('profile editing attaches only an approved owned avatar, replaces it and explicitly removes it', async () => {
+  const user = await editableProfileAccount();
+  for (const color of ['#5577bb', '#bb7755']) {
+    const bytes = await sharp({ create: { width: 256, height: 256, channels: 3, background: color } }).jpeg().toBuffer();
+    const ticket = await signedAvatar(user, bytes);
+    assert.equal((await uploadBytes(ticket, bytes)).statusCode, 204);
+    const completed = await post(`/uploads/${ticket.upload_id}/complete`, {}, user.auth);
+    assert.equal(completed.statusCode, 202, completed.body);
+    await processor().run();
+    const saved = await patchProfile(user, { avatar_upload_id: ticket.upload_id });
+    assert.equal(saved.statusCode, 200, saved.body);
+    assert.equal(saved.json().avatar_upload_id, ticket.upload_id);
+    assert.equal(saved.json().avatar_preset_id, null);
+    assert(saved.json().avatar_url.endsWith(`/uploads/${ticket.upload_id}/image`));
+    assert.equal((await me(user)).json().avatar_url, saved.json().avatar_url);
+    assert.equal((await app.inject({ url: '/v1/shell/summary', headers: user.auth })).json().avatar_url, saved.json().avatar_url);
+    const image = await app.inject({ url: `/v1/uploads/${ticket.upload_id}/image`, headers: user.auth });
+    assert.equal(image.statusCode, 200, image.body);
+    assert.equal(image.headers['content-type'], 'image/webp');
+  }
+  const preset = await patchProfile(user, { avatar_preset_id: 'v1-male-03' });
+  assert.equal(preset.statusCode, 200, preset.body);
+  assert.equal(preset.json().avatar_preset_id, 'v1-male-03');
+  assert.equal(preset.json().avatar_upload_id, null);
+  assert(preset.json().avatar_url.endsWith('/presets/v1-male-03.webp'));
+  assert.equal((await me(user)).json().avatar_preset_id, 'v1-male-03');
+  assert.equal((await app.inject({ url: '/v1/shell/summary', headers: user.auth })).json().avatar_url, preset.json().avatar_url);
+  const removed = await patchProfile(user, { avatar_upload_id: null });
+  assert.equal(removed.statusCode, 200, removed.body);
+  assert.equal(removed.json().avatar_url, null);
+  assert.equal(removed.json().avatar_upload_id, null);
+  assert.equal(removed.json().avatar_preset_id, null);
+  assert.equal((await me(user)).json().avatar_url, null);
+});
+
+test('profile editing serializes sparse writes and rolls back a failed audit without changing the saved account', async () => {
+  const user = await editableProfileAccount();
+  const results = await Promise.all([patchProfile(user, { nickname: 'ConcurrentEdit' }), patchProfile(user, { state: 'MH' })]);
+  for (const response of results) assert.equal(response.statusCode, 200, response.body);
+  const saved = (await me(user)).json();
+  assert.equal(saved.nickname, 'ConcurrentEdit');
+  assert.equal(saved.state, 'MH');
+  await owner.query('REVOKE INSERT ON auth_events FROM dilki_app');
+  try {
+    assert.equal((await patchProfile(user, { nickname: 'MustRollback' })).statusCode, 500);
+  } finally {
+    await owner.query('GRANT INSERT ON auth_events TO dilki_app');
+  }
+  assert.deepEqual((await me(user)).json(), saved);
+  const newAccount = await login();
+  assert.equal((await patchProfile(newAccount, { nickname: 'NoBypass' })).statusCode, 409);
+  await owner.query("UPDATE users SET status='SUSPENDED' WHERE id=$1", [user.id]);
+  assert.equal((await patchProfile(user, { nickname: 'Restricted' })).statusCode, 403);
+});
+
+test('profile editing keeps host languages and public discovery synchronized while preserving the host language limit', async () => {
+  const host = await hostApplicant(), { application } = await submittedHost(host);
+  await post('/host/languages', { languages: ['en', 'hi'] }, host.auth);
+  await reviewHostVerification(owner, application.id, 'profile-reviewer', 'APPROVED');
+  const terms = (await app.inject({ url: '/v1/host/tutorial', headers: host.auth })).json().terms.version;
+  assert.equal((await post('/host/terms/accept', { version: terms }, host.auth)).statusCode, 200);
+  assert.equal((await post('/users/permissions', { camera: true, microphone: true, notifications: true }, host.auth)).statusCode, 200);
+  const viewer = await editableProfileAccount();
+  const languageCodes = ['en', 'hi', 'kn', 'ta', 'te', 'mr', 'bn', 'gu'];
+  const options = (await app.inject({ url: '/v1/profile/options', headers: host.auth })).json();
+  assert.equal(options.languages.max, 8);
+  for (const code of languageCodes) assert(options.languages.options.some((row: { code: string }) => row.code === code));
+  // Older host onboarding stored confirmed languages separately from the account.
+  await owner.query('UPDATE host_profiles SET languages=$2::text[] WHERE user_id=$1', [host.id, languageCodes]);
+  assert.deepEqual((await me(host)).json().languages, languageCodes);
+  assert.equal((await patchProfile(host, { nickname: 'RetainedLanguages' })).statusCode, 200);
+  assert.deepEqual((await me(host)).json().languages, languageCodes);
+  const updated = await patchProfile(host, { nickname: 'UpdatedHost', state: 'MH', languages: languageCodes, avatar_preset_id: 'v1-female-02' });
+  assert.equal(updated.statusCode, 200, updated.body);
+  assert.equal(updated.json().avatar_preset_id, 'v1-female-02');
+  assert.deepEqual(updated.json().languages, languageCodes);
+  const { rows: [saved] } = await owner.query('SELECT u.languages AS account,p.languages AS host FROM users u JOIN host_profiles p ON p.user_id=u.id WHERE u.id=$1', [host.id]);
+  assert.deepEqual(saved.account, languageCodes);
+  assert.deepEqual(saved.host, languageCodes);
+  // Editing only the name must retain all eight confirmed host languages.
+  assert.equal((await patchProfile(host, { nickname: 'UpdatedHostAgain' })).statusCode, 200);
+  assert.deepEqual((await me(host)).json().languages, languageCodes);
+  const publicProfile = await app.inject({ url: `/v1/hosts/${host.id}`, headers: viewer.auth });
+  assert.equal(publicProfile.statusCode, 200, publicProfile.body);
+  assert.equal(publicProfile.json().name, 'UpdatedHostAgain');
+  assert.equal(publicProfile.json().state, 'Maharashtra');
+  assert.equal(publicProfile.json().languages.length, 8);
+  assert(publicProfile.json().languages.includes('Kannada'));
+});

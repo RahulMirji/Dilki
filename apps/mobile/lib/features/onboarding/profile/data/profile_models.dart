@@ -112,18 +112,23 @@ class ProfileOptions {
   /// Without it the profile photo edit control is disabled.
   final AvatarRules? avatar;
 
+  /// Choices offered in Edit Profile; saved legacy codes are preserved on every edit.
+  List<ProfileChoice> get editableLanguages => languages
+      .where((language) => !const {'or', 'ur', 'pa', 'gu', 'ml', 'mr'}.contains(language.code))
+      .toList(growable: false);
+
   /// The launch languages shown on Profile Setup, falling back to server choices so Save stays usable.
   List<ProfileChoice> get setupLanguages {
     const preferredOrder = ['kn', 'hi', 'te', 'ta'];
-    final preferred = [
-      for (final code in preferredOrder) ...languages.where((choice) => choice.code == code),
-    ];
+    final preferred = [for (final code in preferredOrder) ...languages.where((choice) => choice.code == code)];
     if (preferred.length == preferredOrder.length) return preferred;
     final seen = {for (final choice in preferred) choice.code};
     final limit = math.max(preferredOrder.length, languagesMin);
     return [
       ...preferred,
-      ...languages.where((choice) => !seen.contains(choice.code)).take((limit - preferred.length).clamp(0, languages.length)),
+      ...languages
+          .where((choice) => !seen.contains(choice.code))
+          .take((limit - preferred.length).clamp(0, languages.length)),
     ];
   }
 

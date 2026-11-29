@@ -897,7 +897,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get hostsSearchTitle => 'ಹುಡುಕಾಟ ಮತ್ತು ಫಿಲ್ಟರ್‌ಗಳು';
 
   @override
-  String get hostsSearchHint => 'ಹೆಸರು ಅಥವಾ ಹೋಸ್ಟ್ ID ಮೂಲಕ ಹುಡುಕಿ';
+  String get hostsSearchHint => 'ಹೆಸರಿನಿಂದ ಹೋಸ್ಟ್‌ಗಳನ್ನು ಹುಡುಕಿ';
 
   @override
   String get hostsClose => 'ಮುಚ್ಚಿ';
@@ -1278,7 +1278,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get homeMenu => 'ಮೆನು ತೆರೆಯಿರಿ';
 
   @override
-  String get homeSearchHint => 'ಹೆಸರು ಅಥವಾ ಹೋಸ್ಟ್ ID ಮೂಲಕ ಹುಡುಕಿ';
+  String get homeSearchHint => 'ಹೆಸರಿನಿಂದ ಹೋಸ್ಟ್‌ಗಳನ್ನು ಹುಡುಕಿ';
 
   @override
   String get homeFilters => 'ಫಿಲ್ಟರ್‌ಗಳು';
@@ -5047,4 +5047,63 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get dashMetricsUnavailableBody => 'ಚಟುವಟಿಕೆ ಮತ್ತು ಗಳಿಕೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
+  String get profilePersonalDetails => 'ವೈಯಕ್ತಿಕ ವಿವರಗಳು';
+
+  @override
+  String get profilePhoneLabel => 'ಫೋನ್ ಸಂಖ್ಯೆ';
+
+  @override
+  String get profileWalletTitle => 'ನಿಮ್ಮ ವಾಲೆಟ್';
+
+  @override
+  String get profileDiamondBalance => 'ಡೈಮಂಡ್ ಬ್ಯಾಲೆನ್ಸ್';
+
+  @override
+  String get profileUserAccount => 'ವೈಯಕ್ತಿಕ ಪ್ರೊಫೈಲ್';
+
+  @override
+  String get profileHostAccount => 'ಹೋಸ್ಟ್ ಪ್ರೊಫೈಲ್';
+
+  @override
+  String profileId(String id) {
+    return 'ಐಡಿ: $id';
+  }
+
+  @override
+  String get profileValueUnavailable => 'ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ';
+
+  @override
+  String get profileCoverTitle => 'ಕವರ್ ಫೋಟೋ';
+
+  @override
+  String get profileIntroAudioTitle => 'ಪರಿಚಯ ಆಡಿಯೊ';
+
+  @override
+  String get profileIntroRecord => 'ಪರಿಚಯ ರೆಕಾರ್ಡ್ ಮಾಡಿ';
+
+  @override
+  String get profileDuration => 'ಅವಧಿ';
+
+  @override
+  String get profileCallRatesTitle => 'ಕರೆ ದರಗಳು';
+
+  @override
+  String get profileRateUnit => 'ಡೈಮಂಡ್ / ನಿಮಿಷ';
+
+  @override
+  String get profileRateLimits => 'ಅನುಮತಿಸಿದ ಮಿತಿ';
+
+  @override
+  String get profileEditingUnavailable => 'ಪ್ರೊಫೈಲ್ ಸಂಪಾದನೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
+  String get profileAudioLimit => 'ಗರಿಷ್ಠ ಅವಧಿ';
+
+  @override
+  String get profileMediaReview => 'ಪರಿಶೀಲನೆ ಸ್ಥಿತಿ';
+
+  @override
+  String get profileAudioUpload => 'ಆಡಿಯೊ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ';
 }

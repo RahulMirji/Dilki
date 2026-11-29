@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The Theme row of 40 and its sheet. There is no dark palette yet (open decision D5), so the
-/// row is behind the `theme_picker` feature flag of `GET /config` and the choice is only stored.
+/// row stays visible; `theme_picker` controls interaction and the choice is only stored.
 enum ThemeChoice {
   system('system'),
   light('light'),
@@ -14,7 +14,7 @@ enum ThemeChoice {
 
   final String stored;
 
-  /// The feature flag of `GET /config` (`features.theme_picker`) that shows the Theme row.
+  /// The feature flag of `GET /config` (`features.theme_picker`) that enables the Theme row.
   static const featureFlag = 'theme_picker';
 }
 

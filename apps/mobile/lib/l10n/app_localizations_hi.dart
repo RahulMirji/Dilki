@@ -889,7 +889,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get hostsSearchTitle => 'खोज और फ़िल्टर';
 
   @override
-  String get hostsSearchHint => 'नाम या होस्ट ID से खोजें';
+  String get hostsSearchHint => 'नाम से होस्ट खोजें';
 
   @override
   String get hostsClose => 'बंद करें';
@@ -1270,7 +1270,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get homeMenu => 'मेन्यू खोलें';
 
   @override
-  String get homeSearchHint => 'नाम या होस्ट ID से खोजें';
+  String get homeSearchHint => 'नाम से होस्ट खोजें';
 
   @override
   String get homeFilters => 'फ़िल्टर';
@@ -5031,4 +5031,63 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get dashMetricsUnavailableBody => 'गतिविधि और कमाई अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get profilePersonalDetails => 'व्यक्तिगत जानकारी';
+
+  @override
+  String get profilePhoneLabel => 'फ़ोन नंबर';
+
+  @override
+  String get profileWalletTitle => 'आपका वॉलेट';
+
+  @override
+  String get profileDiamondBalance => 'डायमंड बैलेंस';
+
+  @override
+  String get profileUserAccount => 'व्यक्तिगत प्रोफ़ाइल';
+
+  @override
+  String get profileHostAccount => 'होस्ट प्रोफ़ाइल';
+
+  @override
+  String profileId(String id) {
+    return 'आईडी: $id';
+  }
+
+  @override
+  String get profileValueUnavailable => 'अभी उपलब्ध नहीं';
+
+  @override
+  String get profileCoverTitle => 'कवर फ़ोटो';
+
+  @override
+  String get profileIntroAudioTitle => 'परिचय ऑडियो';
+
+  @override
+  String get profileIntroRecord => 'परिचय रिकॉर्ड करें';
+
+  @override
+  String get profileDuration => 'अवधि';
+
+  @override
+  String get profileCallRatesTitle => 'कॉल दरें';
+
+  @override
+  String get profileRateUnit => 'डायमंड / मिनट';
+
+  @override
+  String get profileRateLimits => 'अनुमत सीमा';
+
+  @override
+  String get profileEditingUnavailable => 'प्रोफ़ाइल संपादन अभी उपलब्ध नहीं है।';
+
+  @override
+  String get profileAudioLimit => 'अधिकतम अवधि';
+
+  @override
+  String get profileMediaReview => 'समीक्षा स्थिति';
+
+  @override
+  String get profileAudioUpload => 'ऑडियो अपलोड करें';
 }

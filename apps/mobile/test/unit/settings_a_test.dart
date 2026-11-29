@@ -10,13 +10,19 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/theme/avatar_palette.dart';
+import 'package:dilki_mobile/core/theme/host_dashboard_theme.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/account/restore/data/account_api.dart';
 import 'package:dilki_mobile/features/account/restore/data/account_deletion.dart';
 import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
+import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
 import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart' show Gender;
+import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart' show avatarEncoderProvider;
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
+import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
 import 'package:dilki_mobile/features/settings/data/deletion_repository.dart';
 import 'package:dilki_mobile/features/settings/data/my_profile.dart';
@@ -31,6 +37,10 @@ import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_avatar_picker.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
+import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -42,6 +52,7 @@ import '../support/frame_harness.dart';
 Map<String, Object?> _meJson() => {
   'nickname': 'Aarav',
   'public_id': '4821930',
+  'phone_masked': '+91******1234',
   'avatar_url': null,
   'date_of_birth': '1998-03-12',
   'gender': 'MALE',
@@ -52,6 +63,9 @@ Map<String, Object?> _meJson() => {
 MyProfile _me() => MyProfile.fromJson(_meJson());
 
 class _ProfileRepo implements MyProfileRepository {
+  @override
+  bool get canUpdate => supportsUpdate;
+  bool supportsUpdate = true;
   _ProfileRepo(this.profile);
 
   MyProfile profile;
@@ -82,15 +96,35 @@ final _optionsJson = File('test/fixtures/profile/options.json').readAsStringSync
 
 class _OptionsApi implements ProfileApi {
   AppFailure? failure;
+  int calls = 0;
 
   @override
   Future<ProfileOptions> options() async {
+    calls++;
     if (failure != null) throw failure!;
     return ProfileOptions.fromJson(jsonDecode(_optionsJson));
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+class _AvatarApi implements UploadsApi {
+  @override
+  Future<Uint8List> avatarBytes(String id) async => File('assets/avatars/v1-male-01.webp').readAsBytesSync();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+class _Dashboard extends DashboardController {
+  int refreshes = 0;
+  @override
+  DashboardState build() => const DashboardLoading();
+  @override
+  Future<void> refresh({bool renewOwnedLease = false}) async {
+    refreshes++;
+  }
 }
 
 class _Uploader implements Uploader {
@@ -110,6 +144,16 @@ class _Uploader implements Uploader {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+class _PhotoPicker implements PhotoPicker {
+  PhotoSource? source;
+
+  @override
+  Future<Uint8List?> pick(PhotoSource source, {required int maxDimension, bool rearCamera = false}) async {
+    this.source = source;
+    return File('assets/avatars/v1-male-01.webp').readAsBytesSync();
+  }
 }
 
 Map<String, Object?> _deletionJson({bool pending = false}) => {
@@ -274,11 +318,13 @@ void main() {
       expect(p.languageCodes, ['hi', 'en']);
     });
 
-    test('a nullable key may be null; a missing or malformed required field is a ContractFailure', () {
+    test('nullable values remain unavailable; missing required fields and malformed values fail', () {
       final nulls = MyProfile.fromJson({..._meJson(), 'gender': null, 'state': null});
       expect(nulls.gender, isNull);
       expect(nulls.stateCode, isNull);
-      for (final key in ['nickname', 'public_id', 'avatar_url', 'date_of_birth', 'gender', 'state', 'languages']) {
+      expect(() => MyProfile.fromJson({..._meJson()}..remove('public_id')), returnsNormally);
+      expect(() => MyProfile.fromJson({..._meJson(), 'languages': null}), throwsA(isA<ContractFailure>()));
+      for (final key in ['nickname', 'avatar_url', 'date_of_birth', 'gender', 'state', 'languages', 'phone_masked']) {
         expect(() => MyProfile.fromJson({..._meJson()}..remove(key)), throwsA(isA<ContractFailure>()), reason: key);
       }
       expect(() => MyProfile.fromJson({..._meJson(), 'nickname': '  '}), throwsA(isA<ContractFailure>()));
@@ -362,8 +408,10 @@ void main() {
       bool theme = false,
       bool online = true,
       Future<void> Function()? signOut,
+      _OptionsApi? api,
     }) => [
       myProfileRepositoryProvider.overrideWithValue(repo),
+      profileApiProvider.overrideWithValue(api ?? _OptionsApi()),
       shellRepositoryProvider.overrideWithValue(_ShellRepo()),
       sessionProvider.overrideWith(() => _FixedSession(role)),
       remoteConfigProvider.overrideWith((ref) async => _config(theme: theme)),
@@ -379,20 +427,42 @@ void main() {
     testWidgets('shows the account and opens the rows by design ID', (t) async {
       await pump(t, overrides(_ProfileRepo(_me())));
       expect(find.text('Aarav'), findsOneWidget);
-      expect(find.text('ID: 4821930'), findsOneWidget);
+      expect(find.text('ID: 4821930'), findsNothing);
       expect(find.text('Dilki v1.0.0'), findsOneWidget);
-      expect(find.text('Theme'), findsNothing, reason: 'the theme_picker flag is off');
+      expect(find.text('Theme'), findsOneWidget, reason: 'unsupported components stay visible');
 
+      await t.ensureVisible(find.text('Blocked users'));
       await t.tap(find.text('Blocked users'));
       await t.pumpAndSettle();
       expect(find.textContaining('screen 41'), findsOneWidget);
+    });
+
+    testWidgets('the user wallet leads the sections and purchase history opens below Wallet', (t) async {
+      final router = await pump(t, overrides(_ProfileRepo(_me())));
+      final wallet = find.byKey(const ValueKey('profile-wallet'));
+      final personal = find.byKey(const ValueKey('profile-personal-details'));
+      expect(t.getRect(wallet).top, lessThan(t.getRect(personal).top));
+      expect(find.text('Activity'), findsNothing);
+      final openWallet = find.descendant(of: wallet, matching: find.text('Wallet'));
+      final history = find.descendant(of: wallet, matching: find.text('Purchase history'));
+      expect(t.getRect(openWallet).bottom, lessThan(t.getRect(history).top));
+      await t.ensureVisible(openWallet);
+      await t.tap(openWallet);
+      await t.pumpAndSettle();
+      expect(find.textContaining('screen 30'), findsOneWidget);
+      router.pop();
+      await t.pumpAndSettle();
+      await t.ensureVisible(history);
+      await t.tap(history);
+      await t.pumpAndSettle();
+      expect(find.textContaining('screen 31'), findsOneWidget);
     });
 
     testWidgets('Edit opens 40.1 and the card reloads on the way back', (t) async {
       final repo = _ProfileRepo(_me());
       final router = await pump(t, overrides(repo));
       expect(repo.loads, 1);
-      await t.tap(find.text('Edit'));
+      await t.tap(find.bySemanticsLabel('Edit profile'));
       await t.pumpAndSettle();
       expect(find.textContaining('screen 40.1'), findsOneWidget);
       router.pop();
@@ -412,6 +482,7 @@ void main() {
       await pump(t, overrides(_ProfileRepo(_me()), theme: true));
       expect(find.text('Theme'), findsOneWidget);
       expect(find.text('System'), findsOneWidget);
+      await t.ensureVisible(find.text('Theme'));
       await t.tap(find.text('Theme'));
       await t.pumpAndSettle();
       await t.tap(find.text('Light'));
@@ -457,11 +528,25 @@ void main() {
       final repo = _ProfileRepo(_me())..loadFailure = const NetworkFailure();
       await pump(t, overrides(repo));
       expect(find.text("Couldn't load your profile."), findsOneWidget);
-      expect(find.text('Edit profile'), findsOneWidget, reason: 'the menu still works');
+      expect(find.bySemanticsLabel('Edit profile'), findsOneWidget, reason: 'the menu still works');
       repo.loadFailure = null;
       await t.tap(find.text('Try again'));
       await t.pumpAndSettle();
       expect(find.text('Aarav'), findsOneWidget);
+    });
+
+    testWidgets('Try again recovers failed reference options as well as the profile', (t) async {
+      final api = _OptionsApi()..failure = const NetworkFailure();
+      await pump(t, overrides(_ProfileRepo(_me()), api: api));
+      expect(find.text("Couldn't load your profile."), findsOneWidget);
+      expect(find.text('KA'), findsOneWidget);
+      final calls = api.calls;
+      api.failure = null;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(api.calls, greaterThan(calls));
+      expect(find.text('Karnataka'), findsOneWidget);
+      expect(find.text("Couldn't load your profile."), findsNothing);
     });
 
     testWidgets('offline shows the banner above the card', (t) async {
@@ -476,6 +561,18 @@ void main() {
       await t.tap(find.bySemanticsLabel('Back'));
       await t.pumpAndSettle();
       expect(find.textContaining('screen 26'), findsOneWidget);
+    });
+    test('saved profile takes precedence over a previously started read', () async {
+      final repo = _ProfileRepo(_me())..gate = Completer<void>();
+      final c = ProviderContainer(overrides: [myProfileRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(c.dispose);
+      c.listen(settingsProfileControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      final saved = MyProfile.fromJson({..._meJson(), 'nickname': 'Saved_Name'});
+      c.read(settingsProfileControllerProvider.notifier).acceptSaved(saved);
+      repo.gate!.complete();
+      await pumpEventQueue();
+      expect((c.read(settingsProfileControllerProvider) as SettingsProfileLoaded).profile.nickname, 'Saved_Name');
     });
   });
 
@@ -496,6 +593,25 @@ void main() {
     EditProfileReady ready(ProviderContainer c) => c.read(editProfileControllerProvider) as EditProfileReady;
     EditProfileController ctrl(ProviderContainer c) => c.read(editProfileControllerProvider.notifier);
 
+    test('preset edits retain drafts on failure, reject other genders and become pristine when reverted', () async {
+      final repo = _ProfileRepo(MyProfile.fromJson({..._meJson(), 'avatar_preset_id': 'v1-male-01'}));
+      final c = container(repo);
+      await pumpEventQueue();
+      final original = AvatarPalette.presets.first;
+      final next = AvatarPalette.presets[1];
+      ctrl(c).selectPreset(AvatarPalette.presets.last);
+      expect(ready(c).dirty, isFalse);
+      ctrl(c).selectPreset(next);
+      expect(ready(c).change.toJson(), {'avatar_preset_id': next.id});
+      repo.updateFailure = const NetworkFailure();
+      expect(await ctrl(c).save(), SaveOutcome.failed);
+      expect(ready(c).photo, isA<EditPhotoPreset>());
+      expect(ready(c).canSave, isTrue);
+      ctrl(c).selectPreset(original);
+      expect(ready(c).dirty, isFalse);
+      expect(ready(c).change.isEmpty, isTrue);
+    });
+
     test('loads the account with the options; nothing to save until something changes', () async {
       final c = container(_ProfileRepo(_me()));
       expect(c.read(editProfileControllerProvider), isA<EditProfileLoading>());
@@ -505,6 +621,19 @@ void main() {
       expect(r.stateCode, 'KA');
       expect(r.dirty, isFalse);
       expect(r.canSave, isFalse);
+    });
+
+    test('reserved profile saving preserves the draft without issuing a write', () async {
+      final repo = _ProfileRepo(_me())..supportsUpdate = false;
+      final c = container(repo);
+      await pumpEventQueue();
+      ctrl(c).setNickname('Updated name');
+      expect(ready(c).dirty, isTrue);
+      expect(ready(c).canPersist, isFalse);
+      expect(ready(c).canSave, isFalse);
+      expect(await ctrl(c).save(), isNull);
+      expect(repo.changes, isEmpty);
+      expect(ready(c).nickname, 'Updated name');
     });
 
     test('a failure of either load fails the page; Try again recovers', () async {
@@ -520,6 +649,43 @@ void main() {
       final c2 = container(repo);
       await pumpEventQueue();
       expect(c2.read(editProfileControllerProvider), isA<EditProfileFailed>());
+    });
+
+    test('a failed save retains every changed field and locks the draft during the request', () async {
+      final repo = _ProfileRepo(_me())..updateFailure = const NetworkFailure();
+      final c = container(repo);
+      await pumpEventQueue();
+      final editor = ctrl(c);
+      editor.setNickname('Saved_Name');
+      editor.setStateCode('MH');
+      editor.toggleLanguage('kn');
+      expect(await editor.uploadPhoto(Uint8List.fromList([1, 2, 3])), isTrue);
+      final change = ready(c).change.toJson();
+      repo.gate = Completer<void>();
+      final pending = editor.save();
+      expect(ready(c).saving, isTrue);
+      editor.setNickname('IgnoredWhileSaving');
+      editor.setStateCode('KA');
+      editor.toggleLanguage('hi');
+      editor.removePhoto();
+      expect(ready(c).change.toJson(), change);
+      repo.gate!.complete();
+      expect(await pending, SaveOutcome.failed);
+      expect(ready(c).dirty, isTrue);
+      expect(ready(c).saving, isFalse);
+      expect(ready(c).change.toJson(), change);
+      repo.gate = null;
+      repo.updateFailure = null;
+      repo.profile = MyProfile.fromJson({
+        ..._meJson(),
+        'nickname': 'Saved_Name',
+        'state': 'MH',
+        'languages': ['hi', 'en', 'kn'],
+      });
+      expect(await editor.save(), SaveOutcome.saved);
+      expect(ready(c).dirty, isFalse);
+      expect(ready(c).profile.nickname, 'Saved_Name');
+      expect(repo.changes, [change, change]);
     });
 
     test('the nickname is checked as typed: 3 to 20 letters, numbers, underscores or spaces', () async {
@@ -554,6 +720,27 @@ void main() {
       expect(ready(c).stateCode, 'KA');
       ctrl(c).setStateCode('MH');
       expect(ready(c).stateCode, 'MH');
+    });
+
+    test('language toggles preserve unlisted saved languages and count them toward the limit', () async {
+      final repo = _ProfileRepo(
+        MyProfile.fromJson({
+          ..._meJson(),
+          'languages': ['en', 'mr'],
+        }),
+      );
+      final c = container(repo);
+      await pumpEventQueue();
+      ctrl(c).setNickname('Aarav_K');
+      expect(ready(c).change.toJson(), {'nickname': 'Aarav_K'});
+      ctrl(c).toggleLanguage('mr');
+      expect(ready(c).languageCodes, ['en', 'mr']);
+      ctrl(c).toggleLanguage('kn');
+      expect(ready(c).languageCodes, ['en', 'mr', 'kn']);
+      ctrl(c).toggleLanguage('hi');
+      ctrl(c).toggleLanguage('ta');
+      ctrl(c).toggleLanguage('te');
+      expect(ready(c).languageCodes, ['en', 'mr', 'kn', 'hi', 'ta']);
     });
 
     test('Save sends only the changed fields and takes the saved profile as the new base', () async {
@@ -631,6 +818,21 @@ void main() {
       ctrl(c2).removePhoto();
       expect(ready(c2).dirty, isFalse);
     });
+
+    test('previewing a character can return to the saved or newly uploaded personal photo', () async {
+      final repo = _ProfileRepo(MyProfile.fromJson({..._meJson(), 'avatar_url': 'https://x/photo'}));
+      final c = container(repo);
+      await pumpEventQueue();
+      ctrl(c).selectPreset(AvatarPalette.presets[2]);
+      ctrl(c).restorePersonalPhoto();
+      expect(ready(c).photo, isA<EditPhotoCurrent>());
+      expect(ready(c).dirty, isFalse);
+      await ctrl(c).uploadPhoto(Uint8List.fromList([1, 2]));
+      ctrl(c).selectPreset(AvatarPalette.presets[3]);
+      ctrl(c).restorePersonalPhoto();
+      expect(ready(c).photo, isA<EditPhotoReady>());
+      expect(ready(c).change.toJson(), {'avatar_upload_id': 'upl_1'});
+    });
   });
 
   group('EditProfileScreen', () {
@@ -638,6 +840,7 @@ void main() {
       myProfileRepositoryProvider.overrideWithValue(repo),
       profileApiProvider.overrideWithValue(api ?? _OptionsApi()),
       uploaderProvider.overrideWithValue(_Uploader()),
+      shellRepositoryProvider.overrideWithValue(_ShellRepo()),
       onlineProvider.overrideWith((ref) => Stream.value(online)),
     ];
 
@@ -649,8 +852,289 @@ void main() {
       return router;
     }
 
-    Finder save() => find.widgetWithText(DilkiButton, 'Save');
-    bool saveEnabled(WidgetTester t) => t.widget<DilkiButton>(save()).onPressed != null;
+    Finder save() => find.byType(ProfileEditButton);
+    bool saveEnabled(WidgetTester t) => t.widget<ProfileEditButton>(save()).canSave;
+
+    testWidgets('an empty saved avatar shows the initial, not a falsely selected first character', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      final holder = find.byKey(const ValueKey('profile-avatar-holder'));
+      expect(find.descendant(of: holder, matching: find.byType(Image)), findsNothing);
+      expect(find.descendant(of: holder, matching: find.text('A')), findsOneWidget);
+      expect(saveEnabled(t), isFalse);
+    });
+
+    testWidgets('swiping away from a personal photo and back restores it without other draft loss', (t) async {
+      final repo = _ProfileRepo(
+        MyProfile.fromJson({
+          ..._meJson(),
+          'avatar_url': 'https://api.test/v1/uploads/11111111-1111-4111-8111-111111111111/image',
+        }),
+      );
+      await pump(t, [...overrides(repo), uploadsApiProvider.overrideWithValue(_AvatarApi())]);
+      final carousel = find.byKey(const ValueKey('profile-avatar-presets'));
+      final gesture = await t.startGesture(t.getCenter(carousel));
+      await gesture.moveBy(const Offset(-45, 0));
+      await t.pump();
+      await gesture.moveBy(const Offset(-45, 0));
+      await t.pump();
+      await gesture.moveBy(const Offset(-55, 0));
+      await gesture.up();
+      await t.pumpAndSettle();
+      expect(saveEnabled(t), isTrue);
+      final back = await t.startGesture(t.getCenter(carousel));
+      await back.moveBy(const Offset(45, 0));
+      await t.pump();
+      await back.moveBy(const Offset(45, 0));
+      await t.pump();
+      await back.moveBy(const Offset(55, 0));
+      await back.up();
+      await t.pumpAndSettle();
+      expect(saveEnabled(t), isFalse);
+      final holder = find.byKey(const ValueKey('profile-avatar-holder'));
+      expect(find.descendant(of: holder, matching: find.byType(Image)), findsOneWidget);
+      expect(repo.changes, isEmpty);
+    });
+
+    testWidgets('Remove photo clears a saved personal photo and sends an explicit null', (t) async {
+      final repo = _ProfileRepo(
+        MyProfile.fromJson({
+          ..._meJson(),
+          'avatar_url': 'https://api.test/v1/uploads/11111111-1111-4111-8111-111111111111/image',
+        }),
+      );
+      await pump(t, [...overrides(repo), uploadsApiProvider.overrideWithValue(_AvatarApi())]);
+      await t.tap(find.bySemanticsLabel('Change photo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Remove photo'));
+      await t.pumpAndSettle();
+      final holder = find.byKey(const ValueKey('profile-avatar-holder'));
+      expect(find.descendant(of: holder, matching: find.byType(Image)), findsNothing);
+      await t.tap(save());
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(repo.changes, [
+        {'avatar_upload_id': null},
+      ]);
+    });
+
+    testWidgets('successful save locks the toast window, blocks back and does not start unused account reads', (
+      t,
+    ) async {
+      final repo = _ProfileRepo(_me());
+      await pump(t, overrides(repo));
+      final container = ProviderScope.containerOf(t.element(find.byType(EditProfileScreen)));
+      expect(container.exists(settingsProfileControllerProvider), isFalse);
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      await t.tap(save());
+      await t.pump();
+      await t.pump();
+      expect(find.text('Profile updated'), findsOneWidget);
+      expect(t.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      final statePicker = t.widget<DilkiPickerField>(find.byType(DilkiPickerField));
+      expect(statePicker.look, DilkiInputLook.disabled);
+      expect(statePicker.onTap, isNull);
+      expect(container.exists(settingsProfileControllerProvider), isFalse);
+      expect(repo.loads, 1);
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(find.byType(EditProfileScreen), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.byType(EditProfileScreen), findsNothing);
+      expect(find.textContaining('screen 40'), findsOneWidget);
+    });
+
+    testWidgets('saving host languages refreshes an already mounted dashboard without creating one', (t) async {
+      final dashboard = _Dashboard();
+      final repo = _ProfileRepo(_me());
+      await pump(t, [...overrides(repo), dashboardControllerProvider.overrideWith(() => dashboard)]);
+      final container = ProviderScope.containerOf(t.element(find.byType(EditProfileScreen)));
+      final subscription = container.listen(dashboardControllerProvider, (_, _) {});
+      await t.tap(find.text('Kannada'));
+      await t.pump();
+      await t.tap(save());
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(dashboard.refreshes, 1);
+      subscription.close();
+    });
+
+    testWidgets('a host editor opened as a root returns to host Profile after saving', (t) async {
+      await _pumpApp(
+        t,
+        initial: '40.1',
+        screens: {'40.1': () => const EditProfileScreen()},
+        overrides: [
+          ...overrides(_ProfileRepo(_me())),
+          sessionProvider.overrideWith(() => _FixedSession(UserRole.host)),
+        ],
+      );
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      await t.tap(save());
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.textContaining('screen 26'), findsOneWidget);
+    });
+
+    testWidgets('only the header saves; locked labels sit above their fields and age is at the right', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      expect(find.byType(ProfileEditButton), findsOneWidget);
+      expect(find.widgetWithText(DilkiButton, 'Save'), findsNothing);
+      final dob = find.text('12 / 03 / 1998');
+      final gender = find.text('Male');
+      final dobField = find.ancestor(of: dob, matching: find.byType(Glass));
+      final genderField = find.ancestor(of: gender, matching: find.byType(Glass));
+      expect(dobField, findsOneWidget);
+      expect(genderField, findsOneWidget);
+      for (final field in [find.byType(DilkiTextInput), find.byType(DilkiPickerField), dobField, genderField]) {
+        expect(t.getSize(field).height, closeTo(50.4, 0.01));
+      }
+      for (final label in ['Nickname', 'State', 'Date of birth', 'Gender', 'Languages you speak']) {
+        expect(t.widget<Text>(find.text(label)).style!.fontSize, closeTo(15.4, 0.01));
+      }
+      expect(t.getRect(find.text('Date of birth')).bottom, lessThanOrEqualTo(t.getRect(dobField).top));
+      expect(t.getRect(find.text('Gender')).bottom, lessThanOrEqualTo(t.getRect(genderField).top));
+      expect(t.getRect(dobField).left, t.getRect(genderField).left);
+      final age = find.textContaining(RegExp(r'^Age \d+$'));
+      expect(t.getCenter(age).dx, greaterThan(t.getCenter(dobField).dx));
+      expect(t.getRect(dobField).right - t.getRect(age).right, closeTo(58, 1));
+      for (final name in ['Hindi', 'English', 'Kannada', 'Tamil', 'Telugu', 'Bengali']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      for (final name in ['Odia', 'Urdu', 'Punjabi', 'Gujarati', 'Malayalam', 'Marathi']) {
+        expect(find.text(name), findsNothing);
+      }
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('locked fields and the header save remain usable on a small phone with large text', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      t.view.physicalSize = const Size(320, 568);
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpAndSettle();
+      for (final (label, value) in [('Date of birth', '12 / 03 / 1998'), ('Gender', 'Male')]) {
+        final field = find.ancestor(of: find.text(value), matching: find.byType(Glass));
+        await t.ensureVisible(field);
+        await t.pump();
+        expect(t.getRect(find.text(label)).bottom, lessThanOrEqualTo(t.getRect(field).top));
+        expect(t.takeException(), isNull);
+      }
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      expect(saveEnabled(t), isTrue);
+      expect(t.getRect(save()).bottom, lessThan(200));
+    });
+
+    for (final gender in ['MALE', 'FEMALE']) {
+      testWidgets('$gender edit profile reuses the onboarding carousel and saves a preset on swipe', (t) async {
+        final repo = _ProfileRepo(MyProfile.fromJson({..._meJson(), 'gender': gender}));
+        await pump(t, overrides(repo));
+        final picker = t.widget<ProfileAvatarPicker>(find.byType(ProfileAvatarPicker));
+        expect(picker.gender, gender);
+        expect(find.text('Change photo'), findsNothing);
+        expect(find.byKey(const ValueKey('profile-avatar-presets')), findsOneWidget);
+        expect(saveEnabled(t), isFalse);
+        final gesture = await t.startGesture(t.getCenter(find.byKey(const ValueKey('profile-avatar-presets'))));
+        await gesture.moveBy(const Offset(-45, 0));
+        await t.pump();
+        await gesture.moveBy(const Offset(-45, 0));
+        await t.pump();
+        await gesture.moveBy(const Offset(-55, 0));
+        await gesture.up();
+        await t.pumpAndSettle();
+        expect(
+          t.widget<PageView>(find.byType(PageView)).controller!.page,
+          greaterThan(10000),
+          reason: 'The carousel should settle on the next portrait',
+        );
+        final selected = t.widget<ProfileAvatarPicker>(find.byType(ProfileAvatarPicker)).selectedPresetId;
+        expect(selected, isNotNull, reason: 'Settling a swipe must select its centered portrait');
+        expect(saveEnabled(t), isTrue);
+        expect(AvatarPalette.presets.singleWhere((preset) => preset.id == selected).gender, gender);
+        await t.ensureVisible(save());
+        await t.tap(save());
+        await t.pumpAndSettle(const Duration(seconds: 2));
+        expect(repo.changes, [
+          {'avatar_preset_id': selected},
+        ]);
+      });
+    }
+
+    testWidgets('the pencil uses onboarding photo actions and gallery processing without the old sheet', (t) async {
+      final repo = _ProfileRepo(MyProfile.fromJson({..._meJson(), 'avatar_preset_id': 'v1-male-01'}));
+      final picker = _PhotoPicker();
+      await pump(t, [
+        ...overrides(repo),
+        photoPickerProvider.overrideWithValue(picker),
+        avatarEncoderProvider.overrideWithValue((bytes, rules) async => bytes),
+      ]);
+      await t.tap(find.bySemanticsLabel('Add photo'));
+      await t.pumpAndSettle();
+      expect(find.byType(AvatarChoiceSheet), findsOneWidget);
+      expect(find.text('Remove photo'), findsNothing);
+      final l = lookupAppLocalizations(const Locale('en'));
+      await t.tap(find.bySemanticsLabel(l.profileChoosePhoto));
+      await t.pumpAndSettle();
+      expect(picker.source, PhotoSource.gallery);
+      expect(saveEnabled(t), isTrue);
+      expect(t.widget<ProfileAvatarPicker>(find.byType(ProfileAvatarPicker)).selectedPresetId, isNull);
+      await t.ensureVisible(save());
+      await t.tap(save());
+      await t.pumpAndSettle(const Duration(seconds: 2));
+      expect(repo.changes, [
+        {'avatar_upload_id': 'upl_1'},
+      ]);
+    });
+
+    testWidgets('removing a pending personal photo restores the saved character without choosing preset 01', (t) async {
+      final repo = _ProfileRepo(MyProfile.fromJson({..._meJson(), 'avatar_preset_id': 'v1-male-03'}));
+      await pump(t, overrides(repo));
+      final container = ProviderScope.containerOf(t.element(find.byType(EditProfileScreen)));
+      await container
+          .read(editProfileControllerProvider.notifier)
+          .uploadPhoto(File('assets/avatars/v1-male-03.webp').readAsBytesSync());
+      await t.pumpAndSettle();
+      expect(saveEnabled(t), isTrue);
+      await t.tap(find.bySemanticsLabel('Change photo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Remove photo'));
+      await t.pumpAndSettle();
+      expect(t.widget<ProfileAvatarPicker>(find.byType(ProfileAvatarPicker)).selectedPresetId, 'v1-male-03');
+      expect(saveEnabled(t), isFalse);
+      expect(repo.changes, isEmpty);
+    });
+
+    testWidgets('unavailable editing keeps fields visible without enabled mutation controls', (t) async {
+      final repo = _ProfileRepo(_me())..supportsUpdate = false;
+      await pump(t, overrides(repo));
+      expect(find.text('Profile editing is not available yet.'), findsOneWidget);
+      expect(find.text('Aarav'), findsOneWidget);
+      expect(t.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      expect(t.widget<DilkiPickerField>(find.byType(DilkiPickerField)).look, DilkiInputLook.disabled);
+      expect(saveEnabled(t), isFalse);
+      expect(repo.changes, isEmpty);
+    });
+
+    testWidgets('saved unlisted languages count toward the visible language selection limit', (t) async {
+      final repo = _ProfileRepo(
+        MyProfile.fromJson({
+          ..._meJson(),
+          'languages': ['en', 'mr', 'ml', 'gu', 'pa'],
+        }),
+      );
+      await pump(t, overrides(repo));
+      await t.ensureVisible(find.text('Hindi'));
+      await t.tap(find.text('Hindi'));
+      await t.pump();
+      final container = ProviderScope.containerOf(t.element(find.byType(EditProfileScreen)));
+      expect((container.read(editProfileControllerProvider) as EditProfileReady).languageCodes, [
+        'en',
+        'mr',
+        'ml',
+        'gu',
+        'pa',
+      ]);
+      expect(saveEnabled(t), isFalse);
+    });
 
     testWidgets('shows the account; Save turns on with a change, saves, toasts and goes back', (t) async {
       final repo = _ProfileRepo(_me());
@@ -660,12 +1144,15 @@ void main() {
       expect(find.text('12 / 03 / 1998'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
       expect(saveEnabled(t), isFalse);
+      expect(find.byKey(ProfileEditButton.filledKey), findsNothing);
 
       await t.enterText(find.byType(EditableText), 'Aarav_K');
       await t.pump();
       expect(find.text('7/20'), findsOneWidget);
       expect(saveEnabled(t), isTrue);
-      await t.tap(save());
+      final surface = t.widget<DecoratedBox>(find.byKey(ProfileEditButton.filledKey));
+      expect((surface.decoration as BoxDecoration).color, HostDashboardColors.blue);
+      await t.tap(find.byKey(ProfileEditButton.filledKey));
       await t.pump();
       await t.pump();
       expect(repo.changes, [
@@ -675,6 +1162,21 @@ void main() {
       await t.pumpAndSettle(const Duration(seconds: 2));
       expect(find.textContaining('screen 40'), findsOneWidget);
       expect(find.byType(EditProfileScreen), findsNothing);
+    });
+
+    testWidgets('reverting a small edit restores the disabled pale Save check', (t) async {
+      await pump(t, overrides(_ProfileRepo(_me())));
+      await t.enterText(find.byType(EditableText), 'Aarav_K');
+      await t.pump();
+      expect(find.byKey(ProfileEditButton.filledKey), findsOneWidget);
+      await t.enterText(find.byType(EditableText), 'Aarav');
+      await t.pump();
+      expect(find.byKey(ProfileEditButton.filledKey), findsNothing);
+      final action = t.widget<ProfileEditButton>(find.byType(ProfileEditButton));
+      expect(action.saveMode, isTrue);
+      expect(action.changed, isFalse);
+      expect(action.canSave, isFalse);
+      expect(saveEnabled(t), isFalse);
     });
 
     testWidgets('a short nickname shows the rule and keeps Save off', (t) async {

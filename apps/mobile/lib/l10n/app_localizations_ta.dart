@@ -906,7 +906,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get hostsSearchTitle => 'தேடல் & வடிப்பான்கள்';
 
   @override
-  String get hostsSearchHint => 'பெயர் அல்லது ஹோஸ்ட் ID மூலம் தேடுங்கள்';
+  String get hostsSearchHint => 'பெயர் மூலம் ஹோஸ்ட்களைத் தேடுங்கள்';
 
   @override
   String get hostsClose => 'மூடு';
@@ -1297,7 +1297,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get homeMenu => 'மெனுவைத் திற';
 
   @override
-  String get homeSearchHint => 'பெயர் அல்லது ஹோஸ்ட் ID மூலம் தேடுங்கள்';
+  String get homeSearchHint => 'பெயர் மூலம் ஹோஸ்ட்களைத் தேடுங்கள்';
 
   @override
   String get homeFilters => 'வடிப்பான்கள்';
@@ -5094,4 +5094,63 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get dashMetricsUnavailableBody => 'செயல்பாடும் வருமானமும் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get profilePersonalDetails => 'தனிப்பட்ட விவரங்கள்';
+
+  @override
+  String get profilePhoneLabel => 'தொலைபேசி எண்';
+
+  @override
+  String get profileWalletTitle => 'உங்கள் வாலெட்';
+
+  @override
+  String get profileDiamondBalance => 'டைமண்ட் இருப்பு';
+
+  @override
+  String get profileUserAccount => 'தனிப்பட்ட சுயவிவரம்';
+
+  @override
+  String get profileHostAccount => 'ஹோஸ்ட் சுயவிவரம்';
+
+  @override
+  String profileId(String id) {
+    return 'ஐடி: $id';
+  }
+
+  @override
+  String get profileValueUnavailable => 'இன்னும் கிடைக்கவில்லை';
+
+  @override
+  String get profileCoverTitle => 'அட்டைப்படம்';
+
+  @override
+  String get profileIntroAudioTitle => 'அறிமுக ஆடியோ';
+
+  @override
+  String get profileIntroRecord => 'அறிமுகத்தைப் பதிவு செய்';
+
+  @override
+  String get profileDuration => 'கால அளவு';
+
+  @override
+  String get profileCallRatesTitle => 'அழைப்புக் கட்டணங்கள்';
+
+  @override
+  String get profileRateUnit => 'டைமண்ட்கள் / நிமிடம்';
+
+  @override
+  String get profileRateLimits => 'அனுமதிக்கப்பட்ட வரம்பு';
+
+  @override
+  String get profileEditingUnavailable => 'சுயவிவரத் திருத்தம் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get profileAudioLimit => 'அதிகபட்ச கால அளவு';
+
+  @override
+  String get profileMediaReview => 'மதிப்பாய்வு நிலை';
+
+  @override
+  String get profileAudioUpload => 'ஆடியோவைப் பதிவேற்று';
 }

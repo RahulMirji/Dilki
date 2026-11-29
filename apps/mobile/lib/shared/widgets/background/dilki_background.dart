@@ -1,8 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
-
 import 'package:dilki_mobile/core/theme/app_effects.dart';
+import 'package:dilki_mobile/core/theme/host_dashboard_theme.dart';
 import 'package:flutter/widgets.dart';
 
 /// The Dilki canvas: Cream with the blurred Blue cloud (top right) and Coral cloud
@@ -12,7 +12,10 @@ import 'package:flutter/widgets.dart';
 /// Geometry is in the 390 x 844 frame space; the Blue cloud is anchored to the right edge and
 /// the Coral cloud to the bottom edge, so other screen sizes keep the same corners.
 class DilkiBackground extends StatelessWidget {
-  const DilkiBackground({super.key, this.child});
+  const DilkiBackground({super.key, this.child}) : dashboard = false;
+  const DilkiBackground.dashboard({super.key, this.child}) : dashboard = true;
+
+  final bool dashboard;
 
   final Widget? child;
 
@@ -24,7 +27,7 @@ class DilkiBackground extends StatelessWidget {
       return child ?? const SizedBox.shrink();
     }
     return _DilkiCanvas(
-      child: CustomPaint(painter: const CloudPainter(), child: child),
+      child: CustomPaint(painter: dashboard ? const DashboardCloudPainter() : const CloudPainter(), child: child),
     );
   }
 }
@@ -102,4 +105,43 @@ class CloudPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CloudPainter oldDelegate) => false;
+}
+
+class DashboardCloudPainter extends CustomPainter {
+  const DashboardCloudPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = HostDashboardColors.cream);
+    final blue = Rect.fromLTWH(size.width - 175, -90, 330, 390);
+    // Image filters keep the same cloud when the drawer clips this full-screen
+    // canvas. Mask-filter oval blurs change near the panel's narrower clip.
+    canvas.drawOval(
+      blue,
+      Paint()
+        ..color = HostDashboardColors.blueCloud.withValues(alpha: 0.86)
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
+    );
+    final coral = Rect.fromLTWH(-145, size.height - 330, 260, 460);
+    canvas.drawOval(
+      coral,
+      Paint()
+        ..color = HostDashboardColors.coral.withValues(alpha: 0.95)
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 45, sigmaY: 45, tileMode: TileMode.decal),
+    );
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = HostDashboardColors.white.withValues(alpha: 0.7);
+    final top = Path()
+      ..moveTo(size.width - 77, -20)
+      ..cubicTo(size.width - 80, 80, size.width - 30, 145, size.width + 25, 174);
+    canvas.drawPath(top, arc);
+    final bottom = Path()
+      ..moveTo(-35, size.height - 190)
+      ..cubicTo(20, size.height - 155, 55, size.height - 105, 62, size.height + 15);
+    canvas.drawPath(bottom, arc..color = HostDashboardColors.white.withValues(alpha: 0.48));
+  }
+
+  @override
+  bool shouldRepaint(DashboardCloudPainter oldDelegate) => false;
 }

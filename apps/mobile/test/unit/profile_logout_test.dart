@@ -10,9 +10,9 @@ import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/storage/secure_store.dart';
 import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
-import 'package:dilki_mobile/features/host_ops/profile/data/host_profile_repository.dart';
-import 'package:dilki_mobile/features/host_ops/profile/host_profile_controller.dart';
-import 'package:dilki_mobile/features/host_ops/profile/host_profile_screen.dart';
+import 'package:dilki_mobile/features/host_ops/host_ops_routes.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
+import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/settings/data/my_profile.dart';
 import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
 import 'package:dilki_mobile/features/settings/profile/settings_profile_screen.dart';
@@ -20,10 +20,11 @@ import 'package:dilki_mobile/features/settings/profile/settings_profile_view.dar
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/shell/side_drawer_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -48,6 +49,8 @@ class _Auth implements AuthRepository {
 }
 
 class _UserProfile implements MyProfileRepository {
+  @override
+  bool get canUpdate => true;
   _UserProfile(this.mode);
   final _ProfileState mode;
   final pending = Completer<MyProfile>();
@@ -66,29 +69,6 @@ class _UserProfile implements MyProfileRepository {
       languageCodes: const ['en'],
     );
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
-}
-
-class _HostProfile implements HostProfileRepository {
-  _HostProfile(this.mode);
-  final _ProfileState mode;
-  final pending = Completer<HostProfile>();
-
-  @override
-  Future<HostProfile> load() async {
-    if (mode == _ProfileState.loading) return pending.future;
-    if (mode == _ProfileState.failed) throw const NetworkFailure();
-    return const HostProfile(
-      cover: ProfileCover(url: null, status: ProfileMediaStatus.none),
-      greeting: 'Hello',
-      languages: ['English'],
-    );
-  }
-
-  @override
-  Future<HostProfile> update(HostProfileChange change) async => throw const NetworkFailure();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -132,7 +112,17 @@ Future<(ProviderContainer, GoRouter, _Auth)> _pump(
       appVersionProvider.overrideWithValue('1.0.0'),
       authRepositoryProvider.overrideWithValue(auth),
       myProfileRepositoryProvider.overrideWithValue(_UserProfile(mode)),
-      hostProfileRepositoryProvider.overrideWithValue(_HostProfile(mode)),
+      profileOptionsProvider.overrideWith(
+        (ref) async => const ProfileOptions(
+          nicknameMaxLength: 20,
+          minAge: 18,
+          maxAge: 100,
+          languagesMin: 1,
+          languagesMax: 8,
+          languages: [],
+          states: [],
+        ),
+      ),
       shellRepositoryProvider.overrideWithValue(_Shell()),
       onlineProvider.overrideWith((ref) => Stream.value(false)),
       themeChoiceStoreProvider.overrideWithValue(_ThemeStore()),
@@ -174,7 +164,8 @@ Future<(ProviderContainer, GoRouter, _Auth)> _pump(
         path: '/screen/:id',
         builder: (_, state) => switch (state.pathParameters['id']) {
           '40' => const SettingsProfileScreen(),
-          '26' => const HostProfileScreen(),
+          '26' => const SettingsProfileScreen(hostTabRoot: true),
+          '40.1' => const Scaffold(body: Text('Edit account')),
           _ => AppShell(tab: host ? ShellTab.hostDashboard : ShellTab.explore, child: const SizedBox.expand()),
         },
       ),
@@ -207,6 +198,58 @@ Future<(ProviderContainer, GoRouter, _Auth)> _pump(
 
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
+  test('host Profile route opens account settings directly', () {
+    final page = hostOpsScreens['26']!({});
+    expect(page, isA<SettingsProfileScreen>());
+    expect((page as SettingsProfileScreen).hostTabRoot, isTrue);
+  });
+
+  for (final role in UserRole.values) {
+    testWidgets('${role.name} Profile hides IDs and opens editing from the name-line pencil', (t) async {
+      final (_, router, _) = await _pump(t, role, _ProfileState.loaded);
+      expect(find.text(role == UserRole.host ? en.settingsHostTitle : en.settingsTitle), findsWidgets);
+      expect(find.text('12345678'), findsNothing);
+      expect(find.text('ID: 12345678'), findsNothing);
+      expect(find.text(en.drawerSwitchToUser), findsNothing);
+      expect(find.byKey(const ValueKey('profile-cover')), findsNothing);
+      expect(find.byKey(const ValueKey('profile-greeting')), findsNothing);
+      expect(find.byKey(const ValueKey('profile-intro-audio')), findsNothing);
+      expect(find.byKey(const ValueKey('profile-rates')), findsNothing);
+      expect(find.text(en.settingsEditProfile), findsNothing);
+      await t.tap(find.byKey(ProfileIdentityCard.editKey));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(router.canPop(), isTrue);
+      expect(find.text('Edit account'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  for (final role in UserRole.values) {
+    testWidgets('${role.name} drawer hides IDs and opens editing from its pencil', (t) async {
+      final (_, router, _) = await _pump(t, role, _ProfileState.loaded);
+      AppShell.openDrawer(t.element(find.byKey(ProfileIdentityCard.editKey)));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(SideDrawerView), findsOneWidget);
+      expect(find.textContaining('12345678'), findsNothing);
+      expect(find.text(en.drawerSwitchToUser), findsNothing);
+      expect(find.bySemanticsLabel(en.drawerCopyId), findsNothing);
+      await t.tap(
+        find.descendant(of: find.byType(SideDrawerView), matching: find.bySemanticsLabel(en.drawerEditProfile)),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(router.canPop(), isTrue);
+      expect(find.text('Edit account'), findsOneWidget);
+      expect(find.byType(SideDrawerView), findsNothing);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   for (final mode in [_ProfileState.failed, _ProfileState.loading, _ProfileState.loaded]) {
     testWidgets('host logout remains above navigation and opens one dialog at compact size in ${mode.name}', (t) async {
       t.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -227,39 +270,6 @@ void main() {
       await t.pumpWidget(const SizedBox.shrink());
     });
   }
-
-  testWidgets('host logout preserves the unsaved-changes guard and a failed save keeps the session', (t) async {
-    final (container, _, auth) = await _pump(t, UserRole.host, _ProfileState.loaded);
-    await t.enterText(find.byType(EditableText), 'Unsaved greeting');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await t.pump();
-    final logout = find.text(en.settingsLogOut);
-    await t.ensureVisible(logout);
-    await t.pump(const Duration(milliseconds: 100));
-    await t.tap(logout);
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.text(en.hostProfileUnsavedTitle), findsOneWidget);
-    await t.tap(find.descendant(of: find.byType(DilkiDialog), matching: find.text(en.hostProfileSave)));
-    await t.pump(const Duration(milliseconds: 400));
-    expect(find.text(en.settingsLogOutTitle), findsNothing);
-    expect(container.read(sessionProvider)?.role, UserRole.host);
-    expect((container.read(hostProfileControllerProvider) as HostProfileLoaded).greeting, 'Unsaved greeting');
-    expect(auth.calls, isEmpty);
-
-    await t.ensureVisible(logout);
-    await t.pump(const Duration(milliseconds: 100));
-    await t.tap(logout);
-    await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text(en.hostProfileDiscard));
-    await t.pump(const Duration(milliseconds: 400));
-    expect(find.text(en.settingsLogOutTitle), findsOneWidget);
-    await t.tap(find.text(en.settingsCancel));
-    await t.pump(const Duration(milliseconds: 300));
-    expect((container.read(hostProfileControllerProvider) as HostProfileLoaded).greeting, 'Hello');
-    expect(container.read(sessionProvider)?.role, UserRole.host);
-    expect(auth.calls, isEmpty);
-    await t.pumpWidget(const SizedBox.shrink());
-  });
 
   for (final role in UserRole.values) {
     for (final mode in _ProfileState.values) {

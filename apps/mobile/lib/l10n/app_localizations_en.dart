@@ -892,7 +892,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostsSearchTitle => 'Search & filters';
 
   @override
-  String get hostsSearchHint => 'Search by name or Host ID';
+  String get hostsSearchHint => 'Search hosts by name';
 
   @override
   String get hostsClose => 'Close';
@@ -1273,7 +1273,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeMenu => 'Open menu';
 
   @override
-  String get homeSearchHint => 'Search by name or Host ID';
+  String get homeSearchHint => 'Search hosts by name';
 
   @override
   String get homeFilters => 'Filters';
@@ -5033,4 +5033,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashMetricsUnavailableBody => 'Activity and earnings aren’t available yet.';
+
+  @override
+  String get profilePersonalDetails => 'Personal details';
+
+  @override
+  String get profilePhoneLabel => 'Phone number';
+
+  @override
+  String get profileWalletTitle => 'Your wallet';
+
+  @override
+  String get profileDiamondBalance => 'Diamond balance';
+
+  @override
+  String get profileUserAccount => 'PERSONAL PROFILE';
+
+  @override
+  String get profileHostAccount => 'HOST PROFILE';
+
+  @override
+  String profileId(String id) {
+    return 'ID: $id';
+  }
+
+  @override
+  String get profileValueUnavailable => 'Not available yet';
+
+  @override
+  String get profileCoverTitle => 'Cover photo';
+
+  @override
+  String get profileIntroAudioTitle => 'Intro audio';
+
+  @override
+  String get profileIntroRecord => 'Record introduction';
+
+  @override
+  String get profileDuration => 'Duration';
+
+  @override
+  String get profileCallRatesTitle => 'Call rates';
+
+  @override
+  String get profileRateUnit => 'diamonds / min';
+
+  @override
+  String get profileRateLimits => 'Allowed range';
+
+  @override
+  String get profileEditingUnavailable => 'Profile editing is not available yet.';
+
+  @override
+  String get profileAudioLimit => 'Maximum length';
+
+  @override
+  String get profileMediaReview => 'Review status';
+
+  @override
+  String get profileAudioUpload => 'Upload audio';
 }

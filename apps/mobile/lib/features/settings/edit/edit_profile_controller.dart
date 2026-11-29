@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/theme/avatar_palette.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/settings/data/my_profile.dart';
@@ -11,6 +12,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The nickname's length as the counter and the limit count it: user-perceived characters.
 int editNicknameLength(String nickname) => nickname.characters.length;
+
+/// An absent saved name starts an empty editable draft, never a display placeholder.
+String _nicknameOf(MyProfile profile) => switch (profile.nickname) {
+  null => '',
+  final name => name,
+};
 
 /// The nickname rules the server enforces on `PATCH /users/me` (letters, numbers, spaces,
 /// underscore; at least 3).
@@ -47,6 +54,12 @@ class EditPhotoRemoved extends EditPhoto {
   const EditPhotoRemoved();
 }
 
+class EditPhotoPreset extends EditPhoto {
+  const EditPhotoPreset(this.preset);
+
+  final PresetAvatarTheme preset;
+}
+
 /// What a save ended with, for the screen to show.
 enum SaveOutcome { saved, failed, invalid }
 
@@ -74,6 +87,8 @@ class EditProfileReady extends EditProfileState {
     required this.photo,
     this.nicknameProblem,
     this.saving = false,
+    this.canPersist = true,
+    this.personalPhoto,
   });
 
   /// As loaded (or as last saved).
@@ -86,8 +101,12 @@ class EditProfileReady extends EditProfileState {
   final List<String> languageCodes;
   final EditPhoto photo;
 
+  /// Retains the personal/empty choice while the carousel previews a character.
+  final EditPhoto? personalPhoto;
+
   final NicknameProblem? nicknameProblem;
   final bool saving;
+  final bool canPersist;
 
   bool get _languagesChanged {
     final a = languageCodes.toSet();
@@ -100,17 +119,19 @@ class EditProfileReady extends EditProfileState {
 
   /// The draft differs from what is saved.
   bool get dirty =>
-      _nickname != profile.nickname ||
+      _nickname != _nicknameOf(profile) ||
       stateCode != profile.stateCode ||
       _languagesChanged ||
       photo is EditPhotoReady ||
       photo is EditPhotoUploading ||
+      (photo is EditPhotoPreset && (photo as EditPhotoPreset).preset.id != profile.avatarPresetId) ||
       (photo is EditPhotoRemoved && profile.avatarUrl != null);
 
   bool get uploading => photo is EditPhotoUploading;
 
   /// Save is offered: something changed, nothing is uploading, the draft is valid.
   bool get canSave =>
+      canPersist &&
       dirty &&
       !uploading &&
       !saving &&
@@ -119,12 +140,13 @@ class EditProfileReady extends EditProfileState {
       languageCodes.length <= options.languagesMax;
 
   ProfileChange get change => ProfileChange(
-    nickname: _nickname == profile.nickname ? null : _nickname,
+    nickname: _nickname == _nicknameOf(profile) ? null : _nickname,
     stateCode: stateCode == profile.stateCode ? null : stateCode,
     languageCodes: _languagesChanged ? languageCodes : null,
     avatar: switch (photo) {
       EditPhotoReady(:final uploadId) => AvatarReplace(uploadId),
       EditPhotoRemoved() when profile.avatarUrl != null => const AvatarRemove(),
+      EditPhotoPreset(:final preset) when preset.id != profile.avatarPresetId => AvatarPresetReplace(preset.id),
       _ => null,
     },
   );
@@ -137,6 +159,7 @@ class EditProfileReady extends EditProfileState {
     EditPhoto? photo,
     NicknameProblem? Function()? nicknameProblem,
     bool? saving,
+    EditPhoto? Function()? personalPhoto,
   }) => EditProfileReady(
     profile: profile ?? this.profile,
     options: options,
@@ -146,6 +169,8 @@ class EditProfileReady extends EditProfileState {
     photo: photo ?? this.photo,
     nicknameProblem: nicknameProblem == null ? this.nicknameProblem : nicknameProblem(),
     saving: saving ?? this.saving,
+    canPersist: canPersist,
+    personalPhoto: personalPhoto == null ? this.personalPhoto : personalPhoto(),
   );
 }
 
@@ -178,10 +203,12 @@ class EditProfileController extends Notifier<EditProfileState> {
       state = EditProfileReady(
         profile: profile,
         options: options,
-        nickname: profile.nickname,
+        nickname: _nicknameOf(profile),
         stateCode: profile.stateCode,
         languageCodes: profile.languageCodes,
         photo: const EditPhotoCurrent(),
+        personalPhoto: profile.avatarPresetId == null ? const EditPhotoCurrent() : null,
+        canPersist: ref.read(myProfileRepositoryProvider).canUpdate,
       );
     } on AppFailure catch (f) {
       if (!ref.mounted) return;
@@ -192,7 +219,7 @@ class EditProfileController extends Notifier<EditProfileState> {
   /// Checks the characters and length as typed; the server's filter answers on save.
   void setNickname(String value) {
     final r = _ready;
-    if (r == null) return;
+    if (r == null || r.saving) return;
     final length = editNicknameLength(value.trim());
     final valid =
         length >= editNicknameMinLength && length <= r.options.nicknameMaxLength && _nicknameChars.hasMatch(value);
@@ -201,14 +228,16 @@ class EditProfileController extends Notifier<EditProfileState> {
 
   void setStateCode(String code) {
     final r = _ready;
-    if (r == null || r.options.stateByCode(code) == null) return;
+    if (r == null || r.saving || r.options.stateByCode(code) == null) return;
     state = r.copyWith(stateCode: code);
   }
 
   /// Adds or removes a language within the server's limits.
   void toggleLanguage(String code) {
     final r = _ready;
-    if (r == null) return;
+    if (r == null || r.saving) return;
+    final choices = r.options.editableLanguages.map((language) => language.code).toSet();
+    if (!choices.contains(code)) return;
     final list = [...r.languageCodes];
     if (list.contains(code)) {
       list.remove(code);
@@ -222,15 +251,35 @@ class EditProfileController extends Notifier<EditProfileState> {
 
   void removePhoto() {
     final r = _ready;
-    if (r == null) return;
+    if (r == null || r.saving) return;
     _upload++;
-    state = r.copyWith(photo: const EditPhotoRemoved());
+    if (r.photo is EditPhotoReady && r.profile.avatarPresetId != null) {
+      state = r.copyWith(photo: const EditPhotoCurrent(), personalPhoto: () => null);
+    } else {
+      state = r.copyWith(photo: const EditPhotoRemoved(), personalPhoto: () => const EditPhotoRemoved());
+    }
+  }
+
+  void restorePersonalPhoto() {
+    final r = _ready;
+    if (r == null || r.saving || r.personalPhoto == null) return;
+    _upload++;
+    state = r.copyWith(photo: r.personalPhoto);
+  }
+
+  void selectPreset(PresetAvatarTheme preset) {
+    final r = _ready;
+    if (r == null || r.saving || !AvatarPalette.presets.contains(preset) || preset.gender != r.profile.gender?.wire) {
+      return;
+    }
+    _upload++;
+    state = r.copyWith(photo: EditPhotoPreset(preset));
   }
 
   /// Uploads a cropped photo; a failure goes back to the photo before. Returns false then.
   Future<bool> uploadPhoto(Uint8List jpeg) async {
     final r = _ready;
-    if (r == null) return false;
+    if (r == null || r.saving) return false;
     final before = r.photo;
     final run = ++_upload;
     state = r.copyWith(photo: EditPhotoUploading(jpeg));
@@ -246,6 +295,7 @@ class EditProfileController extends Notifier<EditProfileState> {
       }
       state = now.copyWith(
         photo: EditPhotoReady(bytes: jpeg, uploadId: result.uploadId),
+        personalPhoto: () => EditPhotoReady(bytes: jpeg, uploadId: result.uploadId),
       );
       return true;
     } on AppFailure {
@@ -266,10 +316,12 @@ class EditProfileController extends Notifier<EditProfileState> {
       state = EditProfileReady(
         profile: saved,
         options: r.options,
-        nickname: saved.nickname,
+        nickname: _nicknameOf(saved),
         stateCode: saved.stateCode,
         languageCodes: saved.languageCodes,
         photo: const EditPhotoCurrent(),
+        personalPhoto: saved.avatarPresetId == null ? const EditPhotoCurrent() : null,
+        canPersist: r.canPersist,
       );
       return SaveOutcome.saved;
     } on AppFailure catch (f) {

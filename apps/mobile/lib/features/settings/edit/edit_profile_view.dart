@@ -1,33 +1,33 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/theme/avatar_palette.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
-import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
-import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_avatar_picker.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
-import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+const _fieldHeight = DilkiInputBox.height * 0.9;
+
 /// What the page body shows.
 enum EditProfileBody { loading, failed, form }
 
-/// The toasts of 40.1, 24 px above the Save button.
+/// The toasts of 40.1, above the bottom safe area.
 enum EditProfileToast { dobLocked, genderLocked, saved, saveFailed, photoFailed }
 
 /// The form's values, already formatted for display.
@@ -50,6 +50,11 @@ class EditProfileForm {
     required this.uploading,
     required this.canSave,
     required this.saving,
+    this.avatarGender,
+    this.selectedAvatarPresetId,
+    this.personalAvatar,
+    this.canPersist = true,
+    this.dirty = false,
   });
 
   final TextEditingController nicknameController;
@@ -58,8 +63,8 @@ class EditProfileForm {
   final int nicknameMax;
   final String? nicknameError;
   final String? stateName;
-  final DateTime dateOfBirth;
-  final int age;
+  final DateTime? dateOfBirth;
+  final int? age;
 
   /// Null when the account has no gender on record (the row is left out).
   final String? gender;
@@ -67,15 +72,19 @@ class EditProfileForm {
   final List<String> selectedLanguages;
   final int languagesMax;
   final ImageProvider? avatarImage;
+  final String? avatarGender;
+  final String? selectedAvatarPresetId;
+  final ProfileAvatarUi? personalAvatar;
   final String? avatarInitial;
   final bool uploading;
   final bool canSave;
   final bool saving;
+  final bool canPersist;
+  final bool dirty;
 }
 
-/// 40.1 Edit Profile (`s401()` in `_gen/screens_h.py`): the avatar with "Change photo", the
-/// nickname, the State picker, the locked date of birth and gender, the languages, and Save
-/// directly after the form.
+/// 40.1 Edit Profile (`s401()` in `_gen/screens_h.py`): the shared onboarding avatar picker, the
+/// nickname, State, locked date of birth and gender, languages, and the top save check.
 class EditProfileView extends StatelessWidget {
   const EditProfileView({
     super.key,
@@ -87,6 +96,8 @@ class EditProfileView extends StatelessWidget {
     this.toast,
     this.scrollController,
     this.onPhoto,
+    this.onAvatarPreset,
+    this.onPersonalAvatar,
     this.onNicknameChanged,
     this.onState,
     this.onLocked,
@@ -104,6 +115,8 @@ class EditProfileView extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onRetry;
   final VoidCallback? onPhoto;
+  final ValueChanged<PresetAvatarTheme>? onAvatarPreset;
+  final VoidCallback? onPersonalAvatar;
   final ValueChanged<String>? onNicknameChanged;
   final VoidCallback? onState;
 
@@ -111,9 +124,6 @@ class EditProfileView extends StatelessWidget {
   final ValueChanged<bool>? onLocked;
   final ValueChanged<String>? onLanguage;
   final VoidCallback? onSave;
-
-  /// Space between the profile fields and Save.
-  static const double formGap = 16;
 
   @override
   Widget build(BuildContext context) {
@@ -123,19 +133,16 @@ class EditProfileView extends StatelessWidget {
     final topBar = DilkiTopBar(
       title: l.editProfileTitle,
       leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+      trailing: form == null
+          ? null
+          : ProfileEditButton(
+              saveMode: true,
+              changed: form.dirty,
+              saving: form.saving,
+              canSave: form.canSave && online,
+              onSave: onSave,
+            ),
     );
-    final actions = form == null
-        ? const SizedBox.shrink()
-        : ActionArea(
-            inline: true,
-            children: [
-              DilkiButton(
-                label: l.editProfileSave,
-                loading: form.saving,
-                onPressed: form.canSave && online ? onSave : null,
-              ),
-            ],
-          );
     final Widget content = switch (body) {
       EditProfileBody.loading => Center(
         child: Semantics(
@@ -160,13 +167,12 @@ class EditProfileView extends StatelessWidget {
       EditProfileBody.form => SingleChildScrollView(
         controller: scrollController,
         physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(24, 16, 24, mq.viewInsets.bottom + mq.padding.bottom + 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Form(form: form!, online: online, host: this),
-            actions,
-          ],
+        padding: EdgeInsets.fromLTRB(0, 16, 0, mq.viewInsets.bottom + mq.padding.bottom + 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: _Form(form: form!, online: online, host: this),
+          ),
         ),
       ),
     };
@@ -186,8 +192,7 @@ class EditProfileView extends StatelessWidget {
             Positioned(
               left: 24,
               right: 24,
-              // `toast(666)`: 24 px above the 56 px button that ends 16 px above the home inset.
-              bottom: mq.padding.bottom + ActionArea.bottomGap + 56 + 24,
+              bottom: mq.padding.bottom + mq.viewInsets.bottom + 24,
               child: DilkiToast(
                 message: switch (toast) {
                   EditProfileToast.dobLocked => l.editProfileDobLocked,
@@ -221,194 +226,146 @@ class _Form extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final atLimit = form.selectedLanguages.length >= form.languagesMax;
     final error = form.nicknameError;
+    final editable = form.canPersist && !form.saving;
     final gender = form.gender;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!online) ...[
-          PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
-          const SizedBox(height: 12),
-        ],
-        _AvatarBlock(
-          image: form.avatarImage,
-          initial: form.avatarInitial,
-          uploading: form.uploading,
-          label: l.editProfileChangePhoto,
-          onPhoto: host.onPhoto,
-        ),
-        const SizedBox(height: 8),
-        _FieldLabel(
-          label: l.profileNicknameLabel,
-          counter: l.profileNicknameCount(form.nicknameCount, form.nicknameMax),
-        ),
-        const SizedBox(height: 4),
-        DilkiTextInput(
-          controller: form.nicknameController,
-          focusNode: form.nicknameFocus,
-          hint: l.profileNicknameHint,
-          semanticLabel: l.profileNicknameLabel,
-          look: error == null ? DilkiInputLook.normal : DilkiInputLook.error,
-          onChanged: host.onNicknameChanged,
-          inputFormatters: [LengthLimitingTextInputFormatter(form.nicknameMax)],
-          textInputAction: TextInputAction.done,
-          autofillHints: const [AutofillHints.nickname],
-        ),
-        if (error != null) ...[
+        for (final child in <Widget>[
+          if (!form.canPersist) ...[PersistentBanner(message: l.profileEditingUnavailable), const SizedBox(height: 12)],
+          if (!online) ...[
+            PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
+            const SizedBox(height: 12),
+          ],
+          ProfileAvatarPicker(
+            key: ValueKey(form.avatarGender),
+            avatar: ProfileAvatarUi(
+              photo: form.avatarImage,
+              initial: form.avatarInitial,
+              uploading: form.uploading,
+              accepted: form.avatarImage != null,
+            ),
+            gender: form.avatarGender,
+            selectedPresetId: form.selectedAvatarPresetId,
+            personalAvatar: form.personalAvatar,
+            onPersonal: editable && !form.uploading ? host.onPersonalAvatar : null,
+            onPhoto: editable && !form.uploading ? host.onPhoto : null,
+            onPreset: editable && !form.uploading ? host.onAvatarPreset : null,
+          ),
           const SizedBox(height: 8),
-          InlineMessage(message: error),
-          // 16 px after the message's 19 px line; InlineMessage is 20 px for one line (its icon).
-          const SizedBox(height: 15),
-        ] else
+          _FieldLabel(
+            label: l.profileNicknameLabel,
+            counter: l.profileNicknameCount(form.nicknameCount, form.nicknameMax),
+          ),
+          const SizedBox(height: 4),
+          DilkiTextInput(
+            fieldHeight: _fieldHeight,
+            controller: form.nicknameController,
+            focusNode: form.nicknameFocus,
+            hint: l.profileNicknameHint,
+            semanticLabel: l.profileNicknameLabel,
+            look: !editable
+                ? DilkiInputLook.disabled
+                : error == null
+                ? DilkiInputLook.normal
+                : DilkiInputLook.error,
+            onChanged: host.onNicknameChanged,
+            inputFormatters: [LengthLimitingTextInputFormatter(form.nicknameMax)],
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.nickname],
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 8),
+            InlineMessage(message: error),
+            // 16 px after the message's 19 px line; InlineMessage is 20 px for one line (its icon).
+            const SizedBox(height: 15),
+          ] else
+            const SizedBox(height: 16),
+          _FieldLabel(label: l.profileStateLabel),
+          const SizedBox(height: 4),
+          DilkiPickerField(
+            fieldHeight: _fieldHeight,
+            look: editable ? DilkiInputLook.normal : DilkiInputLook.disabled,
+            value: form.stateName,
+            hint: l.profileStateHint,
+            glyph: LucideGlyph.chevronDown,
+            semanticLabel: l.profileStateLabel,
+            onTap: editable ? host.onState : null,
+          ),
           const SizedBox(height: 16),
-        _FieldLabel(label: l.profileStateLabel),
-        const SizedBox(height: 4),
-        DilkiPickerField(
-          value: form.stateName,
-          hint: l.profileStateHint,
-          glyph: LucideGlyph.chevronDown,
-          semanticLabel: l.profileStateLabel,
-          onTap: host.onState,
-        ),
-        const SizedBox(height: 16),
-        Glass(
-          radius: 20,
-          shadow: false,
-          child: Column(
+          _FieldLabel(label: l.profileDobLabel),
+          const SizedBox(height: 4),
+          _LockedField(
+            label: l.profileDobLabel,
+            value: form.dateOfBirth == null ? l.dashMetricUnavailable : l.editProfileDobValue(form.dateOfBirth!),
+            pill: form.age == null ? l.dashMetricUnavailable : l.profileAge(form.age!),
+            onTap: host.onLocked == null ? null : () => host.onLocked!(true),
+          ),
+          const SizedBox(height: 16),
+          _FieldLabel(label: l.editProfileGender),
+          const SizedBox(height: 4),
+          _LockedField(
+            label: l.editProfileGender,
+            value: gender ?? l.dashMetricUnavailable,
+            onTap: host.onLocked == null ? null : () => host.onLocked!(false),
+          ),
+          const SizedBox(height: 8),
+          FText(l.editProfileLockedNote, style: AppText.notice),
+          const SizedBox(height: 16),
+          _FieldLabel(label: l.profileLanguagesLabel),
+          const SizedBox(height: 8 - DilkiChip.touchPadding),
+          DilkiChipWrap(
             children: [
-              _LockedRow(
-                label: l.profileDobLabel,
-                value: l.editProfileDobValue(form.dateOfBirth),
-                pill: l.profileAge(form.age),
-                last: gender == null,
-                onTap: host.onLocked == null ? null : () => host.onLocked!(true),
-              ),
-              if (gender != null)
-                _LockedRow(
-                  label: l.editProfileGender,
-                  value: gender,
-                  last: true,
-                  onTap: host.onLocked == null ? null : () => host.onLocked!(false),
+              for (final lang in form.languages)
+                DilkiChip(
+                  label: lang.name,
+                  state: !editable
+                      ? DilkiChipState.disabled
+                      : form.selectedLanguages.contains(lang.code)
+                      ? DilkiChipState.selected
+                      : atLimit
+                      ? DilkiChipState.disabled
+                      : DilkiChipState.unselected,
+                  onTap: () => host.onLanguage?.call(lang.code),
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: 8),
-        FText(l.editProfileLockedNote, style: AppText.notice),
-        const SizedBox(height: 16),
-        _FieldLabel(label: l.profileLanguagesLabel),
-        const SizedBox(height: 8 - DilkiChip.touchPadding),
-        DilkiChipWrap(
-          children: [
-            for (final lang in form.languages)
-              DilkiChip(
-                label: lang.name,
-                state: form.selectedLanguages.contains(lang.code)
-                    ? DilkiChipState.selected
-                    : atLimit
-                    ? DilkiChipState.disabled
-                    : DilkiChipState.unselected,
-                onTap: () => host.onLanguage?.call(lang.code),
-              ),
-          ],
-        ),
-        const SizedBox(height: 24 - DilkiChip.touchPadding),
-      ],
-    );
-  }
-}
-
-/// The 72 px avatar (centered), its camera badge, and the "Change photo" link row 4 px under it.
-class _AvatarBlock extends StatelessWidget {
-  const _AvatarBlock({
-    required this.image,
-    required this.initial,
-    required this.uploading,
-    required this.label,
-    required this.onPhoto,
-  });
-
-  final ImageProvider? image;
-  final String? initial;
-  final bool uploading;
-  final String label;
-  final VoidCallback? onPhoto;
-
-  static const double size = 72;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: Semantics(
-            button: onPhoto != null,
-            label: label,
-            onTap: onPhoto,
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onPhoto,
-              child: SizedBox.square(
-                dimension: size,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    DilkiAvatar(size: size, image: image, initial: initial, busy: uploading),
-                    // Camera badge: Cream ring r 14 and Blue r 12 at (+62, +62), camera 14 White.
-                    Positioned(
-                      left: 48,
-                      top: 48,
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: const BoxDecoration(color: AppColors.cream, shape: BoxShape.circle),
-                        alignment: Alignment.center,
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: const BoxDecoration(color: AppColors.blue, shape: BoxShape.circle),
-                          padding: const EdgeInsets.all(5),
-                          child: const LucideIcon(LucideGlyph.camera, size: 14, color: AppColors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          const SizedBox(height: 24 - DilkiChip.touchPadding),
+        ])
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: child is ProfileAvatarPicker ? 0 : 24),
+            child: child,
           ),
-        ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 44,
-          child: LinkRow(label: label, onTap: onPhoto),
-        ),
       ],
     );
   }
 }
 
-/// A field label (14/600 Navy) and an optional counter (12/500 Slate, right) on the baseline 15
-/// of a 20 px row.
+/// A field label (15.4/600 Navy) and an optional counter (12/500 Slate, right).
+/// Natural height keeps labels above their fields when text is enlarged.
 class _FieldLabel extends StatelessWidget {
   const _FieldLabel({required this.label, this.counter});
 
   final String label;
   final String? counter;
 
+  static final _style = AppText.label.copyWith(
+    size: AppText.label.size * 1.1,
+    lineHeight: AppText.label.lineHeight * 1.1,
+  );
+
   @override
   Widget build(BuildContext context) {
     final counter = this.counter;
-    return SizedBox(
-      height: 20,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 22),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(child: LineText(label, style: AppText.label, baseline: 15)),
+          Expanded(child: FText(label, style: _style)),
           if (counter != null) ...[
             const SizedBox(width: 12),
-            LineText(counter, style: AppText.caption, baseline: 15, align: TextAlign.end),
+            FText(counter, style: AppText.caption, align: TextAlign.end),
           ],
         ],
       ),
@@ -416,80 +373,41 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
-/// `locked_card()` row: 56 high, the 12/500 Slate label on the baseline 22, the 15/500 value on
-/// the baseline 42 with an optional muted pill 10 px after it, an 18 px lock on the right, and a
-/// divider between rows. Tapping it explains why it is locked.
-class _LockedRow extends StatelessWidget {
-  const _LockedRow({required this.label, required this.value, required this.last, required this.onTap, this.pill});
+/// An input-shaped locked value. Its label sits above the field, like Nickname and State.
+class _LockedField extends StatelessWidget {
+  const _LockedField({required this.label, required this.value, required this.onTap, this.pill});
 
   final String label;
   final String value;
   final String? pill;
-  final bool last;
   final VoidCallback? onTap;
 
-  /// Where the label's line box ends (its baseline is 22).
-  static final double _labelBottom = 22 - AppText.caption.baselineInLine + AppText.caption.lineHeight;
-
   @override
-  Widget build(BuildContext context) {
-    final pill = this.pill;
-    return Tap(
-      label: [label, value, ?pill].join(', '),
-      onTap: onTap,
-      child: SizedBox(
-        height: 56,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 16,
-              right: 44,
-              top: 0,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LineText(label, style: AppText.caption, baseline: 22),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Flexible(
-                        child: LineText(value, style: AppText.bodyMedium, baseline: 42 - _labelBottom),
-                      ),
-                      if (pill != null) ...[
-                        const SizedBox(width: 10),
-                        // Centered on y 37 of the row.
-                        Transform.translate(
-                          offset: Offset(0, 37 - 13 - _labelBottom),
-                          child: _MutedPill(label: pill),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const Positioned(
-              right: 18,
-              top: 19,
-              child: LucideIcon(LucideGlyph.lock, size: 18, color: AppColors.tertiary),
-            ),
-            if (!last)
-              const Positioned(
-                left: 16,
-                right: 16,
-                bottom: 0,
-                height: 1,
-                child: ColoredBox(color: AppColors.cardBorder),
-              ),
-          ],
+  Widget build(BuildContext context) => Tap(
+    label: [label, value, ?pill].join(', '),
+    onTap: onTap,
+    child: Glass(
+      radius: _fieldHeight / 2,
+      shadow: false,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _fieldHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11.2),
+          child: Row(
+            children: [
+              Expanded(child: FText(value, style: AppText.input)),
+              if (pill != null) ...[const SizedBox(width: 12), _MutedPill(label: pill!)],
+              const SizedBox(width: 12),
+              const LucideIcon(LucideGlyph.lock, size: 20, color: AppColors.slate),
+            ],
+          ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// The read-only "Age 28" pill (`age_pill(muted=True)`): 26 high, Card Border fill, radius 13,
-/// 13/600 Slate on the baseline 17.5, 10 px on each side.
+/// Read-only age, aligned at the field's trailing edge before the lock.
 class _MutedPill extends StatelessWidget {
   const _MutedPill({required this.label});
 
@@ -498,67 +416,9 @@ class _MutedPill extends StatelessWidget {
   static final _style = AppText.notice.copyWith(weight: FontWeight.w600, color: AppColors.slate);
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: DilkiPickerField.accessoryHeight,
-      decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(13)),
-      child: IntrinsicWidth(
-        stepWidth: 1,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: BaselineBox(
-            baseline: 17.5,
-            style: _style,
-            child: FText(label, style: _style, align: TextAlign.center, maxLines: 1),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The photo sheet of 40.1 (`overflow_sheet()`): rows of 56 with a 24 px icon at x 24 and the
-/// 15/500 label at x 60 on the baseline 33; Remove photo in Error.
-class EditPhotoSheet extends StatelessWidget {
-  const EditPhotoSheet({super.key, required this.onSelect});
-
-  final ValueChanged<PhotoSourceChoice> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    Widget row(PhotoSourceChoice choice, String label, LucideGlyph glyph, Color color) => Tap(
-      label: label,
-      onTap: () => onSelect(choice),
-      child: SizedBox(
-        height: 56,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 24, top: 16),
-              child: LucideIcon(glyph, color: color),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: LineText(label, style: AppText.bodyMedium, baseline: 33, color: color),
-            ),
-          ],
-        ),
-      ),
-    );
-    return DilkiSheet(
-      child: Padding(
-        padding: EdgeInsets.only(top: 24, bottom: 24 + MediaQuery.paddingOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            row(PhotoSourceChoice.camera, l.profileTakePhoto, LucideGlyph.camera, AppColors.navy),
-            row(PhotoSourceChoice.gallery, l.profileChooseFromGallery, LucideGlyph.image, AppColors.navy),
-            row(PhotoSourceChoice.remove, l.profileRemovePhoto, LucideGlyph.trash2, AppColors.error),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(16)),
+    child: FText(label, style: _style, align: TextAlign.center, maxLines: 1),
+  );
 }

@@ -1161,7 +1161,7 @@
   "@hostsSearchTitle": {
     "description": "14 Filter & Search: sheet title"
   },
-  "hostsSearchHint": "Search by name or Host ID",
+  "hostsSearchHint": "Search hosts by name",
   "@hostsSearchHint": {
     "description": "14: search field placeholder"
   },
@@ -1727,7 +1727,7 @@
   "@homeMenu": {
     "description": "13: avatar button that opens the side drawer (00.1)"
   },
-  "homeSearchHint": "Search by name or Host ID",
+  "homeSearchHint": "Search hosts by name",
   "@homeSearchHint": {
     "description": "13: read-only search row, opens 14"
   },
@@ -7151,5 +7151,86 @@
   "dashVideoCalls": "Video Calls",
   "dashVideoCallsBody": "Receive video calls from users",
   "dashMetricUnavailable": "—",
-  "dashMetricsUnavailableBody": "Activity and earnings aren’t available yet."
+  "dashMetricsUnavailableBody": "Activity and earnings aren’t available yet.",
+  "profilePersonalDetails": "Personal details",
+  "@profilePersonalDetails": {
+    "description": "Complete user and host Profile tabs: profilePersonalDetails"
+  },
+  "profilePhoneLabel": "Phone number",
+  "@profilePhoneLabel": {
+    "description": "Complete user and host Profile tabs: profilePhoneLabel"
+  },
+  "profileWalletTitle": "Your wallet",
+  "@profileWalletTitle": {
+    "description": "Complete user and host Profile tabs: profileWalletTitle"
+  },
+  "profileDiamondBalance": "Diamond balance",
+  "@profileDiamondBalance": {
+    "description": "Complete user and host Profile tabs: profileDiamondBalance"
+  },
+  "profileUserAccount": "PERSONAL PROFILE",
+  "@profileUserAccount": {
+    "description": "Complete user and host Profile tabs: profileUserAccount"
+  },
+  "profileHostAccount": "HOST PROFILE",
+  "@profileHostAccount": {
+    "description": "Complete user and host Profile tabs: profileHostAccount"
+  },
+  "profileId": "ID: {id}",
+  "@profileId": {
+    "description": "Complete user and host Profile tabs: profileId",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "profileValueUnavailable": "Not available yet",
+  "@profileValueUnavailable": {
+    "description": "Complete user and host Profile tabs: profileValueUnavailable"
+  },
+  "profileCoverTitle": "Cover photo",
+  "@profileCoverTitle": {
+    "description": "Complete user and host Profile tabs: profileCoverTitle"
+  },
+  "profileIntroAudioTitle": "Intro audio",
+  "@profileIntroAudioTitle": {
+    "description": "Complete user and host Profile tabs: profileIntroAudioTitle"
+  },
+  "profileIntroRecord": "Record introduction",
+  "@profileIntroRecord": {
+    "description": "Complete user and host Profile tabs: profileIntroRecord"
+  },
+  "profileDuration": "Duration",
+  "@profileDuration": {
+    "description": "Complete user and host Profile tabs: profileDuration"
+  },
+  "profileCallRatesTitle": "Call rates",
+  "@profileCallRatesTitle": {
+    "description": "Complete user and host Profile tabs: profileCallRatesTitle"
+  },
+  "profileRateUnit": "diamonds / min",
+  "@profileRateUnit": {
+    "description": "Complete user and host Profile tabs: profileRateUnit"
+  },
+  "profileRateLimits": "Allowed range",
+  "@profileRateLimits": {
+    "description": "Complete user and host Profile tabs: profileRateLimits"
+  },
+  "profileEditingUnavailable": "Profile editing is not available yet.",
+  "@profileEditingUnavailable": {
+    "description": "Complete user and host Profile tabs: profileEditingUnavailable"
+  },
+  "profileAudioLimit": "Maximum length",
+  "@profileAudioLimit": {
+    "description": "Complete user and host Profile tabs: profileAudioLimit"
+  },
+  "profileMediaReview": "Review status",
+  "@profileMediaReview": {
+    "description": "Complete host profile: profileMediaReview"
+  },
+  "profileAudioUpload": "Upload audio",
+  "@profileAudioUpload": {
+    "description": "Complete host profile: profileAudioUpload"
+  }
 }
