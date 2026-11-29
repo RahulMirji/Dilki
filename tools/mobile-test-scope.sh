@@ -16,7 +16,7 @@
 # The rules:
 #   1. Only these paths count: apps/mobile/, packages/contracts/clients/dart/, tools/check-mobile.sh,
 #      tools/test-check-mobile.sh, tools/mobile-test-scope.sh, tools/mobile-ci-scope.txt and .github/workflows/mobile.yml.
-#      Every other changed path is ignored.
+#      Markdown and every other changed path are ignored.
 #   2. A counted path can be scoped only when it is a file under apps/mobile/lib/features/<area>/, or a *_test.dart
 #      under apps/mobile/test/ outside test/support/ and test/fixtures/. Any other counted path (shared app code,
 #      l10n, assets, pubspec, test support, the contract client, these scripts, the workflow) can change every test,
@@ -74,6 +74,7 @@ while IFS= read -r path; do
   path="${path#./}"
   [ -n "$path" ] || continue
   case "$path" in
+    *.md) continue ;; # Documentation does not widen an otherwise scoped code change.
     '"'*)
       run_all "git quoted the path $path" ;;
     apps/mobile/lib/features/*/*)

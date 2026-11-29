@@ -95,3 +95,19 @@ if run --unknown; then
 fi
 expect_count '^flutter' 0
 echo 'mobile runner: ok'
+
+# A README next to a feature change must not widen its selected tests to the whole suite.
+scope_repo="$temporary/scope"
+mkdir -p "$scope_repo/tools" "$scope_repo/apps/mobile/test/unit"
+cp "$tools_dir/mobile-test-scope.sh" "$tools_dir/mobile-ci-scope.txt" "$scope_repo/tools/"
+printf "import 'package:dilki_mobile/features/auth/auth.dart';\n" > "$scope_repo/apps/mobile/test/unit/auth_test.dart"
+printf "import 'package:dilki_mobile/features/chat/chat.dart';\n" > "$scope_repo/apps/mobile/test/unit/chat_test.dart"
+printf "import 'package:dilki_mobile/features/payouts/payouts.dart';\n" > "$scope_repo/apps/mobile/test/unit/payouts_test.dart"
+selection="$(MOBILE_TEST_SCOPE=scoped MOBILE_TEST_CHANGED=$'apps/mobile/README.md\napps/mobile/lib/features/chat/chat.dart' "$scope_repo/tools/mobile-test-scope.sh")"
+expected=$'test/unit/auth_test.dart\ntest/unit/chat_test.dart'
+[ "$selection" = "$expected" ] || { echo "Markdown widened feature scope: $selection" >&2; exit 1; }
+selection="$(MOBILE_TEST_SCOPE=scoped MOBILE_TEST_CHANGED=$'packages/contracts/clients/dart/README.md\napps/mobile/lib/features/chat/chat.dart' "$scope_repo/tools/mobile-test-scope.sh")"
+[ "$selection" = "$expected" ] || { echo "Contract documentation widened feature scope: $selection" >&2; exit 1; }
+selection="$(MOBILE_TEST_SCOPE=scoped MOBILE_TEST_CHANGED=apps/mobile/lib/shared/widget.dart "$scope_repo/tools/mobile-test-scope.sh")"
+[ "$selection" = ALL ] || { echo 'Shared code must still select the full suite' >&2; exit 1; }
+echo 'mobile documentation scope: ok'

@@ -1,0 +1,53 @@
+name: admin
+
+# Admin imports Flutter's fonts and logo directly, so those assets are build inputs too.
+on:
+  pull_request:
+    paths:
+      - 'apps/admin/**'
+      - 'apps/mobile/assets/fonts/**'
+      - 'apps/mobile/assets/art/4.0x/logo_mark.png'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.node-version'
+      - '.npmrc'
+      - '.github/workflows/admin.yml'
+      - '!apps/admin/**/*.md'
+  push:
+    branches: [main, dev]
+    paths:
+      - 'apps/admin/**'
+      - 'apps/mobile/assets/fonts/**'
+      - 'apps/mobile/assets/art/4.0x/logo_mark.png'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.node-version'
+      - '.npmrc'
+      - '.github/workflows/admin.yml'
+      - '!apps/admin/**/*.md'
+permissions:
+  contents: read
+concurrency:
+  group: admin-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    name: admin build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm admin:build

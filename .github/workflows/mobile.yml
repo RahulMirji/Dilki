@@ -1,8 +1,8 @@
 name: mobile
 
 # The Flutter app: the same steps as `make mobile-check` (tools/check-mobile.sh). It runs only when the app or this
-# workflow changes. It does not fetch the design submodule: the parity tests skip themselves when there are no
-# reference images (apps/mobile/test/parity/README.md).
+# workflow changes, excluding Markdown-only edits. It does not fetch the design submodule: the parity tests skip
+# themselves when there are no reference images (apps/mobile/test/parity/README.md).
 # On a pull request only the tests of the features with a real backend API and of the features the pull request
 # changes run (tools/mobile-ci-scope.txt, tools/mobile-test-scope.sh). Pushes to main and dev run the full suite.
 on:
@@ -15,6 +15,8 @@ on:
       - 'tools/mobile-test-scope.sh'
       - 'tools/mobile-ci-scope.txt'
       - '.github/workflows/mobile.yml'
+      - '!apps/mobile/**/*.md'
+      - '!packages/contracts/clients/dart/**/*.md'
   push:
     branches: [main, dev]
     paths:
@@ -25,6 +27,8 @@ on:
       - 'tools/mobile-test-scope.sh'
       - 'tools/mobile-ci-scope.txt'
       - '.github/workflows/mobile.yml'
+      - '!apps/mobile/**/*.md'
+      - '!packages/contracts/clients/dart/**/*.md'
 
 # Cancel an older run only for a pull request. Every push to main or dev keeps its own run (see checks.yml).
 concurrency:
