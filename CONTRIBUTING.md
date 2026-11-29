@@ -57,6 +57,12 @@ The pull request title follows the same form, because a squash merge uses it as 
 | Workflow files are valid | `make check-workflows` |
 | No secrets in the history | `make check-secrets` |
 
+## CI routing
+
+Backend, admin and mobile build/test workflows run only for their code and build inputs, on pull requests and pushes to `dev`/`main`. Markdown-only changes skip those expensive workflows. Backend also watches contracts, shared preset media and bundled avatar copies; admin watches the Flutter fonts/logo it imports. Shared Node manifests, lockfile and runtime configuration run backend and admin checks. A workflow change validates its own pipeline.
+
+Lightweight repository documentation/vocabulary, shell/Compose, workflow-lint and secret checks remain enabled on every pull request and integrated push. They protect shared repository rules without building the applications. A relevant mobile push runs the full Flutter suite; pull requests retain feature-based test selection. Before enabling branch protection, account for [required checks skipped by path filters](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks).
+
 ## Where does it go
 
 | You are adding | It goes in |
