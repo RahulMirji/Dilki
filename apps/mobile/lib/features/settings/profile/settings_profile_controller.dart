@@ -36,6 +36,12 @@ class SettingsProfileController extends Notifier<SettingsProfileState> {
     return const SettingsProfileLoading();
   }
 
+  /// A saved response takes precedence over an older account read still in flight.
+  void acceptSaved(MyProfile profile) {
+    _run++;
+    state = SettingsProfileLoaded(profile);
+  }
+
   /// First load, Try again, and the refresh after 40.1. Keeps the card while it reloads.
   Future<void> load() async {
     final run = ++_run;

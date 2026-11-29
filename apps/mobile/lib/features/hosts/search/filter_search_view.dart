@@ -401,7 +401,7 @@ class _SkeletonRow extends StatelessWidget {
   );
 }
 
-/// A search result (`list_row()`): frosted tile, 48 px photo, name and Host ID, status badge.
+/// A search result (`list_row()`): frosted tile, 48 px photo, name and status badge.
 class _ResultRow extends StatelessWidget {
   const _ResultRow({required this.host, required this.photo, required this.onTap});
 
@@ -425,22 +425,7 @@ class _ResultRow extends StatelessWidget {
               child: SizedBox.square(dimension: 48, child: HostPhoto(image: photo, iconSize: 20)),
             ),
           ),
-          Positioned(
-            left: 84,
-            right: 120,
-            top: 0,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LineText(host.name, style: AppText.bodyMedium, baseline: 32),
-                LineText(
-                  host.publicId,
-                  style: AppText.caption,
-                  baseline: 51 - 32 - (22 - AppText.bodyMedium.baselineInLine),
-                ),
-              ],
-            ),
-          ),
+          Positioned(left: 84, right: 120, top: 0, child: LineText(host.name, style: AppText.bodyMedium, baseline: 40)),
           Positioned(right: 24, top: 24, child: StatusBadge(presence: presenceOf(host.status))),
         ],
       ),

@@ -21,12 +21,14 @@ class DilkiInputBox extends StatelessWidget {
     this.focused = false,
     this.look = DilkiInputLook.normal,
     required this.child,
+    this.boxHeight = height,
   });
 
   final bool empty;
   final bool focused;
   final DilkiInputLook look;
   final Widget child;
+  final double boxHeight;
 
   static const double height = 56;
 
@@ -42,7 +44,7 @@ class DilkiInputBox extends StatelessWidget {
     final error = look == DilkiInputLook.error;
     final disabled = look == DilkiInputLook.disabled;
     return SizedBox(
-      height: height,
+      height: boxHeight,
       child: CustomPaint(
         painter: _InputPainter(
           shadow: empty && !focused && look == DilkiInputLook.normal,
@@ -114,6 +116,7 @@ class DilkiTextInput extends StatelessWidget {
     this.unfocusedDisplay,
     this.unfocusedSemanticsValue,
     this.sensitive = false,
+    this.fieldHeight = DilkiInputBox.height,
   });
 
   final TextEditingController controller;
@@ -141,11 +144,12 @@ class DilkiTextInput extends StatelessWidget {
   /// A value the keyboard must not correct, suggest or learn (PAN, bank details, UPI ID):
   /// autocorrect, suggestions and the keyboard's personalised learning are off.
   final bool sensitive;
+  final double fieldHeight;
 
   @override
   Widget build(BuildContext context) {
     final disabled = look == DilkiInputLook.disabled;
-    final textTop = DilkiInputBox.baseline - AppText.input.baselineInLine;
+    final textTop = DilkiInputBox.baseline + (fieldHeight - DilkiInputBox.height) / 2 - AppText.input.baselineInLine;
     return ListenableBuilder(
       listenable: Listenable.merge([controller, focusNode]),
       builder: (context, _) {
@@ -153,6 +157,7 @@ class DilkiTextInput extends StatelessWidget {
         final display = empty || focusNode.hasFocus ? null : unfocusedDisplay?.call(controller.text);
         final valueColor = disabled ? AppColors.disabledText : AppColors.navy;
         return DilkiInputBox(
+          boxHeight: fieldHeight,
           empty: empty,
           focused: focusNode.hasFocus,
           look: look,
@@ -161,7 +166,7 @@ class DilkiTextInput extends StatelessWidget {
             children: [
               if (leadingGlyph != null) ...[
                 Padding(
-                  padding: const EdgeInsets.only(left: 16, top: (DilkiInputBox.height - 20) / 2),
+                  padding: EdgeInsets.only(left: 16, top: (fieldHeight - 20) / 2),
                   child: LucideIcon(leadingGlyph!, size: 20, color: AppColors.slate),
                 ),
                 const SizedBox(width: DilkiInputBox.textLeftAfterIcon - 36),
@@ -230,7 +235,7 @@ class DilkiTextInput extends StatelessWidget {
                           controller: controller,
                           focusNode: focusNode,
                           style: AppText.input,
-                          top: DilkiInputBox.height / 2 - BlinkingCaret.height / 2 - textTop,
+                          top: fieldHeight / 2 - BlinkingCaret.height / 2 - textTop,
                         ),
                       ),
                     ],
@@ -260,6 +265,7 @@ class DilkiPickerField extends StatelessWidget {
     this.focused = false,
     this.look = DilkiInputLook.normal,
     this.accessory,
+    this.fieldHeight = DilkiInputBox.height,
   });
 
   final String? value;
@@ -272,6 +278,7 @@ class DilkiPickerField extends StatelessWidget {
 
   /// Vertically centered, right edge 44 px from the field's right edge.
   final Widget? accessory;
+  final double fieldHeight;
 
   /// Height of an [accessory] (the age pill).
   static const double accessoryHeight = 26;
@@ -291,6 +298,7 @@ class DilkiPickerField extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: disabled ? null : onTap,
         child: DilkiInputBox(
+          boxHeight: fieldHeight,
           empty: value == null,
           focused: focused,
           look: look,
@@ -302,7 +310,7 @@ class DilkiPickerField extends StatelessWidget {
                 right: 44,
                 top: 0,
                 child: BaselineBox(
-                  baseline: DilkiInputBox.baseline,
+                  baseline: DilkiInputBox.baseline + (fieldHeight - DilkiInputBox.height) / 2,
                   style: style,
                   child: FText(
                     value ?? hint,
@@ -313,11 +321,10 @@ class DilkiPickerField extends StatelessWidget {
                   ),
                 ),
               ),
-              if (accessory != null)
-                Positioned(right: 44, top: (DilkiInputBox.height - accessoryHeight) / 2, child: accessory!),
+              if (accessory != null) Positioned(right: 44, top: (fieldHeight - accessoryHeight) / 2, child: accessory!),
               Positioned(
                 right: 16,
-                top: (DilkiInputBox.height - 20) / 2,
+                top: (fieldHeight - 20) / 2,
                 child: LucideIcon(glyph, size: 20, color: AppColors.slate),
               ),
             ],

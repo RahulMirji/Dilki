@@ -11,8 +11,6 @@ import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 00 App Shell around a tab-root screen: `AppShell(tab: ShellTab.explore, child: HomeScreen())`.
@@ -63,12 +61,9 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     duration: const Duration(milliseconds: 300),
     reverseDuration: const Duration(milliseconds: 250),
   );
-  Timer? _toastTimer;
-  bool _idCopied = false;
 
   @override
   void dispose() {
-    _toastTimer?.cancel();
     _drawer.dispose();
     super.dispose();
   }
@@ -110,24 +105,16 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   }
 
   void _onEntry(DrawerEntry e) => unawaited(
-    _then(
-      () => e.switchesMode
-          ? unawaited(_guarded(() => context.goScreen(e.screenId)))
-          : unawaited(context.pushScreen<void>(e.screenId)),
-    ),
+    _then(() {
+      if (e == DrawerEntry.profileSettings && widget.tab.isHost) {
+        unawaited(_guarded(() => context.goScreen('26')));
+      } else if (e.switchesMode) {
+        unawaited(_guarded(() => context.goScreen(e.screenId)));
+      } else {
+        unawaited(context.pushScreen<void>(e.screenId));
+      }
+    }),
   );
-
-  Future<void> _onCopy(String id) async {
-    final l = AppLocalizations.of(context);
-    await Clipboard.setData(ClipboardData(text: id));
-    if (!mounted) return;
-    unawaited(SemanticsService.sendAnnouncement(View.of(context), l.drawerIdCopied, Directionality.of(context)));
-    _toastTimer?.cancel();
-    setState(() => _idCopied = true);
-    _toastTimer = Timer(const Duration(milliseconds: 1500), () {
-      if (mounted) setState(() => _idCopied = false);
-    });
-  }
 
   Future<void> _onLogOut() async {
     final l = AppLocalizations.of(context);
@@ -225,11 +212,10 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                     progress: _drawer.value,
                     version: version,
                     avatarImage: accountAvatarImage(ref, url),
-                    idCopied: _idCopied,
                     onEntry: _onEntry,
                     onProfile: () => _onEntry(DrawerEntry.profileSettings),
                     onPill: () => unawaited(_then(() => unawaited(context.pushScreen<void>(host ? '32' : '30')))),
-                    onCopy: (id) => unawaited(_onCopy(id)),
+                    onEditProfile: () => unawaited(_then(() => unawaited(context.pushScreen<void>('40.1')))),
                     onLogOut: () => unawaited(_onLogOut()),
                     onClose: () => unawaited(_closeDrawer()),
                     onRetry: () => unawaited(ref.read(shellControllerProvider.notifier).refresh()),

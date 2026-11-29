@@ -330,8 +330,8 @@ void main() {
         scroll.jumpTo(scroll.position.maxScrollExtent);
         await t.pumpAndSettle();
       }
-      final note = find.text(lookupAppLocalizations(const Locale('en')).dashMetricsUnavailableBody);
-      final gap = t.getTopLeft(find.byType(DilkiBottomNav)).dy - t.getBottomLeft(note).dy;
+      final metrics = find.descendant(of: find.byType(DashboardView), matching: find.byType(Wrap));
+      final gap = t.getTopLeft(find.byType(DilkiBottomNav)).dy - t.getBottomLeft(metrics).dy;
       expect(gap, inInclusiveRange(14, 22), reason: 'spare space belongs between sections, not below the content');
       expect(t.takeException(), isNull);
     });

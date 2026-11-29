@@ -104,3 +104,9 @@ test('avatar options expose only the confirmed gender and none before selection'
   }
   assert.equal(get.execute('en', null).options.avatar.presets.length, 0);
 });
+
+test('approved host profile editing uses its existing eight-language limit', () => {
+  const get = new GetProfileOptionsUseCase(storage);
+  assert.equal(get.execute('en', 'FEMALE', 'HOST').options.languages.max, 8);
+  assert.equal(get.execute('en', 'FEMALE', 'USER').options.languages.max, 5);
+});

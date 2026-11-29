@@ -3,7 +3,7 @@ import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:flutter/painting.dart';
 
 /// Colors sampled from the host dashboard reference approved on 28 Nov 2026.
-/// Other screens retain the original design-set palette.
+/// The host dashboard and both owner Profile tabs share this palette.
 abstract final class HostDashboardColors {
   static const cream = Color(0xFFFFF5E2);
   static const ink = Color(0xFF080F2D);

@@ -903,7 +903,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get hostsSearchTitle => 'సెర్చ్ & ఫిల్టర్‌లు';
 
   @override
-  String get hostsSearchHint => 'పేరు లేదా హోస్ట్ ID తో వెతకండి';
+  String get hostsSearchHint => 'పేరుతో హోస్ట్‌లను వెతకండి';
 
   @override
   String get hostsClose => 'మూసివేయండి';
@@ -1294,7 +1294,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get homeMenu => 'మెనూ తెరవండి';
 
   @override
-  String get homeSearchHint => 'పేరు లేదా హోస్ట్ ID తో వెతకండి';
+  String get homeSearchHint => 'పేరుతో హోస్ట్‌లను వెతకండి';
 
   @override
   String get homeFilters => 'ఫిల్టర్‌లు';
@@ -5063,4 +5063,63 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get dashMetricsUnavailableBody => 'కార్యకలాపాలు, ఆదాయాలు ఇంకా అందుబాటులో లేవు.';
+
+  @override
+  String get profilePersonalDetails => 'వ్యక్తిగత వివరాలు';
+
+  @override
+  String get profilePhoneLabel => 'ఫోన్ నంబర్';
+
+  @override
+  String get profileWalletTitle => 'మీ వాలెట్';
+
+  @override
+  String get profileDiamondBalance => 'డైమండ్ బ్యాలెన్స్';
+
+  @override
+  String get profileUserAccount => 'వ్యక్తిగత ప్రొఫైల్';
+
+  @override
+  String get profileHostAccount => 'హోస్ట్ ప్రొఫైల్';
+
+  @override
+  String profileId(String id) {
+    return 'ఐడి: $id';
+  }
+
+  @override
+  String get profileValueUnavailable => 'ఇంకా అందుబాటులో లేదు';
+
+  @override
+  String get profileCoverTitle => 'కవర్ ఫోటో';
+
+  @override
+  String get profileIntroAudioTitle => 'పరిచయ ఆడియో';
+
+  @override
+  String get profileIntroRecord => 'పరిచయాన్ని రికార్డ్ చేయండి';
+
+  @override
+  String get profileDuration => 'వ్యవధి';
+
+  @override
+  String get profileCallRatesTitle => 'కాల్ రేట్లు';
+
+  @override
+  String get profileRateUnit => 'డైమండ్లు / నిమిషం';
+
+  @override
+  String get profileRateLimits => 'అనుమతించిన పరిధి';
+
+  @override
+  String get profileEditingUnavailable => 'ప్రొఫైల్ సవరణ ఇంకా అందుబాటులో లేదు.';
+
+  @override
+  String get profileAudioLimit => 'గరిష్ట వ్యవధి';
+
+  @override
+  String get profileMediaReview => 'సమీక్ష స్థితి';
+
+  @override
+  String get profileAudioUpload => 'ఆడియో అప్‌లోడ్ చేయండి';
 }

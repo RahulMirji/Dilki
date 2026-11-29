@@ -2,21 +2,24 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/core/theme/avatar_palette.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
-import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart' show ageOn;
+import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
+import 'package:dilki_mobile/features/onboarding/profile/basic_profile_controller.dart'
+    show ageOn, avatarEncoderProvider;
+import 'package:dilki_mobile/features/onboarding/profile/camera/avatar_camera_screen.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:dilki_mobile/features/settings/edit/edit_profile_controller.dart';
 import 'package:dilki_mobile/features/settings/edit/edit_profile_view.dart';
+import 'package:dilki_mobile/features/settings/profile/settings_profile_controller.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
-import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
-import 'package:dilki_mobile/shared/widgets/pickers/photo_source_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/pickers/state_picker_sheet.dart';
-import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -131,52 +134,43 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Future<void> _photo(AvatarRules rules) async {
     if (_photoBusy) return;
     _unfocus();
-    final l = AppLocalizations.of(context);
-    final choice = await showDilkiSheet<PhotoSourceChoice>(
-      context,
-      builder: (sheetContext) => EditPhotoSheet(onSelect: (c) => Navigator.of(sheetContext).pop(c)),
-    );
-    if (choice == null || !mounted) return;
-    if (choice == PhotoSourceChoice.remove) {
-      _ctrl.removePhoto();
-      return;
-    }
     _photoBusy = true;
     try {
-      var source = choice == PhotoSourceChoice.camera ? PhotoSource.camera : PhotoSource.gallery;
-      while (mounted) {
-        // Twice the output size, so zooming in on the crop keeps full resolution.
-        final bytes = await ref.read(photoPickerProvider).pick(source, maxDimension: rules.maxDimension * 2);
-        if (bytes == null || !mounted) return;
-        final image = await decodePhoto(bytes);
-        if (!mounted) {
-          image.dispose();
+      final current = ref.read(editProfileControllerProvider);
+      if (current is! EditProfileReady || current.saving || current.uploading) return;
+      final hasPersonalPhoto =
+          current.photo is EditPhotoReady ||
+          (current.photo is EditPhotoCurrent &&
+              current.profile.avatarUrl != null &&
+              current.profile.avatarPresetId == null);
+      final choice = await showAvatarChoiceSheet(context, hasAvatar: hasPersonalPhoto);
+      if (choice == null || !mounted) return;
+      final Uint8List? picked;
+      switch (choice) {
+        case TakePhotoAction():
+          picked = await pushAvatarCamera(context);
+        case PickGalleryAction():
+          picked = await ref.read(photoPickerProvider).pick(PhotoSource.gallery, maxDimension: rules.maxDimension);
+        case RemovePhotoAction():
+          final presets = AvatarPalette.presets.where((preset) => preset.gender == current.profile.gender?.wire);
+          if (presets.isEmpty) {
+            _ctrl.removePhoto();
+          } else {
+            _ctrl.selectPreset(presets.first);
+          }
           return;
-        }
-        final outcome = await pushCropScreen(
-          context,
-          image: image,
-          maxDimension: rules.maxDimension,
-          maxBytes: rules.maxBytes,
-          labels: CropLabels(
-            close: l.profileClose,
-            hint: l.profileCropHint,
-            usePhoto: l.profileUsePhoto,
-            chooseAnother: l.profileChooseAnother,
-            area: l.profileCropArea,
-          ),
-        );
-        switch (outcome) {
-          case CropUsed(:final jpeg):
-            final ok = await _ctrl.uploadPhoto(jpeg);
-            if (!ok && mounted) _showToast(EditProfileToast.photoFailed);
-            return;
-          case CropChooseAnother():
-            source = PhotoSource.gallery;
-          case CropFailed() || null:
-            return;
-        }
+        case RetryPhotoAction():
+          return;
       }
+      if (picked == null || !mounted) return;
+      if (picked.length > rules.maxInputBytes) {
+        _showToast(EditProfileToast.photoFailed);
+        return;
+      }
+      final jpeg = await ref.read(avatarEncoderProvider)(picked, rules);
+      if (!mounted) return;
+      final ok = await _ctrl.uploadPhoto(jpeg);
+      if (!ok && mounted) _showToast(EditProfileToast.photoFailed);
     } on Object {
       // A photo the platform could not give or decode: the form keeps the photo it had.
       if (mounted) _showToast(EditProfileToast.photoFailed);
@@ -209,6 +203,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (!mounted || outcome == null) return;
     switch (outcome) {
       case SaveOutcome.saved:
+        final saved = ref.read(editProfileControllerProvider);
+        if (saved is EditProfileReady) {
+          ref.read(settingsProfileControllerProvider.notifier).acceptSaved(saved.profile);
+          final shell = ref.read(shellControllerProvider.notifier);
+          shell.acceptProfileIdentity(nickname: saved.profile.nickname, avatarUrl: saved.profile.avatarUrl);
+          unawaited(shell.refresh(force: true));
+        }
         _showToast(EditProfileToast.saved);
         _leaving = true;
         await Future<void>.delayed(_toastDuration);
@@ -223,11 +224,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   ImageProvider? _avatarImage(EditProfileReady r) {
     final bytes = switch (r.photo) {
       EditPhotoUploading(:final bytes) || EditPhotoReady(:final bytes) => bytes,
-      EditPhotoCurrent() || EditPhotoRemoved() => null,
+      EditPhotoCurrent() || EditPhotoRemoved() || EditPhotoPreset() => null,
     };
     if (bytes == null) {
       _previewBytes = null;
       _preview = null;
+      if (r.photo case EditPhotoPreset(:final preset)) return AssetImage(preset.assetPath);
       final url = r.profile.avatarUrl;
       return r.photo is EditPhotoCurrent ? accountAvatarImage(ref, url) : null;
     }
@@ -283,24 +285,33 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           nicknameError: _nicknameError(l, r.nicknameProblem),
           stateName: r.options.stateByCode(r.stateCode)?.name,
           dateOfBirth: r.profile.dateOfBirth,
-          age: ageOn(r.profile.dateOfBirth, today),
+          age: r.profile.dateOfBirth == null ? null : ageOn(r.profile.dateOfBirth!, today),
           gender: switch (r.profile.gender) {
             Gender.male => l.genderMale,
             Gender.female => l.genderFemale,
             null => null,
           },
-          languages: r.options.languages,
+          languages: r.options.editableLanguages,
           selectedLanguages: r.languageCodes,
           languagesMax: r.options.languagesMax,
           avatarImage: _avatarImage(r),
+          avatarGender: r.profile.gender?.wire,
+          selectedAvatarPresetId: switch (r.photo) {
+            EditPhotoPreset(:final preset) => preset.id,
+            EditPhotoCurrent() => r.profile.avatarPresetId,
+            _ => null,
+          },
           avatarInitial: r.nickname.trim().isEmpty ? null : r.nickname.trim().characters.first.toUpperCase(),
           uploading: r.uploading,
           canSave: r.canSave,
           saving: r.saving,
+          canPersist: r.canPersist,
+          dirty: r.dirty,
         ),
         onBack: () => unawaited(_back()),
         onRetry: () => unawaited(_ctrl.load()),
         onPhoto: r.options.avatar == null ? null : () => unawaited(_photo(r.options.avatar!)),
+        onAvatarPreset: r.options.avatar == null ? null : _ctrl.selectPreset,
         onNicknameChanged: _ctrl.setNickname,
         onState: () => unawaited(_pickState(r)),
         onLocked: (dob) => _showToast(dob ? EditProfileToast.dobLocked : EditProfileToast.genderLocked),

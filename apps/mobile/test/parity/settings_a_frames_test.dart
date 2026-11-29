@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/onboarding/profile/avatar_choice_sheet.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/settings/data/my_profile.dart';
 import 'package:dilki_mobile/features/settings/data/theme_choice.dart';
@@ -80,7 +81,6 @@ Future<void> _s40(
     avatarImage: host ? _priya : null,
     scrollController: scrollController,
     onBack: _noop,
-    onCopyId: (_) {},
     onRetry: _noop,
     onOpen: (_) {},
   );
@@ -133,6 +133,7 @@ Future<void> _s401(
       uploading: false,
       canSave: canSave,
       saving: saving,
+      dirty: canSave || saving,
     ),
     onBack: _noop,
     onRetry: _noop,
@@ -210,14 +211,6 @@ void main() {
     testWidgets('Default', (t) => _s40(t, '40_Profile-Settings_Default'));
     testWidgets('Scrolled', (t) => _s40(t, '40_Profile-Settings_Scrolled', scroll: 520));
     testWidgets(
-      'ID-Copied',
-      (t) => _s40(
-        t,
-        '40_Profile-Settings_ID-Copied',
-        overlay: const Stack(fit: StackFit.expand, children: [SettingsIdCopiedToast(host: false)]),
-      ),
-    );
-    testWidgets(
       'Theme-Sheet',
       (t) => _s40(
         t,
@@ -282,7 +275,8 @@ void main() {
     );
     testWidgets(
       'Photo-Sheet',
-      (t) => _s401(t, '40.1_Edit-Profile_Photo-Sheet', overlay: _sheetOverlay(EditPhotoSheet(onSelect: (_) {}))),
+      (t) =>
+          _s401(t, '40.1_Edit-Profile_Photo-Sheet', overlay: _sheetOverlay(const AvatarChoiceSheet(hasAvatar: true))),
     );
     testWidgets(
       'Saving',

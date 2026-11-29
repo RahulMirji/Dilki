@@ -47,6 +47,7 @@ class ProfileApi {
 final profileApiProvider = Provider<ProfileApi>((ref) => ProfileApi(ref.watch(dioProvider)));
 
 /// The options for the open 06 screen (loaded again on `ref.invalidate`, the screen's retry).
-final profileOptionsProvider = FutureProvider.autoDispose<ProfileOptions>(
-  (ref) => ref.watch(profileApiProvider).options(),
-);
+final profileOptionsProvider = FutureProvider.autoDispose<ProfileOptions>((ref) {
+  ref.watch(localeControllerProvider);
+  return ref.watch(profileApiProvider).options();
+});

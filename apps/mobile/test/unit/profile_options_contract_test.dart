@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
@@ -73,7 +74,7 @@ void main() {
   test('the form options provider loads through the actual API adapter', () async {
     final adapter = _OptionsAdapter(_options());
     final container = ProviderContainer(
-      overrides: [profileApiProvider.overrideWithValue(_api(adapter))],
+      overrides: [profileApiProvider.overrideWithValue(_api(adapter)), savedLocaleCodeProvider.overrideWithValue('en')],
       retry: (_, _) => null,
     );
     addTearDown(container.dispose);

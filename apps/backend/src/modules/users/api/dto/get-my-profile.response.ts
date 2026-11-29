@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { genders, type Gender } from '../../application/ports.js';
 
-/** Account fields available before the separate profile-completion slice. */
+/** Saved account fields shared by onboarding and profile editing. */
 export class GetMyProfileResponse {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({

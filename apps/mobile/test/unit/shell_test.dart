@@ -136,6 +136,30 @@ void main() {
       await pumpEventQueue();
       expect((c.read(shellControllerProvider) as ShellLoaded).summary.publicId, 'B');
     });
+    test('saved identity wins over an older summary and survives an offline refresh', () async {
+      final stale = Completer<ShellSummary>();
+      repo.results
+        ..add(() => ShellSummary.fromJson(Json.of(_json)))
+        ..add(() => stale.future)
+        ..add(() => throw const NetworkFailure());
+      c.listen(shellControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      final ctrl = c.read(shellControllerProvider.notifier);
+      final oldLoad = ctrl.refresh();
+      await pumpEventQueue();
+      ctrl.acceptProfileIdentity(nickname: 'Saved account', avatarUrl: 'https://api.test/new-avatar');
+      expect((c.read(shellControllerProvider) as ShellLoaded).summary.nickname, 'Saved account');
+      await ctrl.refresh(force: true);
+      stale.complete(ShellSummary.fromJson(Json.of(_json)));
+      await oldLoad;
+      final summary = (c.read(shellControllerProvider) as ShellLoaded).summary;
+      expect(summary.nickname, 'Saved account');
+      expect(summary.avatarUrl, 'https://api.test/new-avatar');
+      expect(summary.diamondBalance, 1250);
+      expect(summary.unreadChats, 3);
+      ctrl.acceptProfileIdentity(nickname: 'Saved account', avatarUrl: null);
+      expect((c.read(shellControllerProvider) as ShellLoaded).summary.avatarUrl, isNull);
+    });
   });
 
   group('account caches', () {
@@ -183,7 +207,7 @@ void main() {
       expect(user, ['40', '30', '31', '41', '60', '01.1', '59', '65', '63']);
       expect(DrawerEntry.groups(host: false, canSwitchToHost: true).first, [DrawerEntry.switchToHost]);
       final host = DrawerEntry.groups(host: true, canSwitchToHost: true).expand((g) => g).map((e) => e.screenId);
-      expect(host, ['13', '40', '32', '25', '60', '01.1', '59', '65', '63']);
+      expect(host, ['40', '32', '25', '60', '01.1', '59', '65', '63']);
     });
   });
 

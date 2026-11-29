@@ -1664,7 +1664,7 @@ abstract class AppLocalizations {
   /// 14: search field placeholder
   ///
   /// In en, this message translates to:
-  /// **'Search by name or Host ID'**
+  /// **'Search hosts by name'**
   String get hostsSearchHint;
 
   /// Semantics label of the close (x) button of a sheet
@@ -2336,7 +2336,7 @@ abstract class AppLocalizations {
   /// 13: read-only search row, opens 14
   ///
   /// In en, this message translates to:
-  /// **'Search by name or Host ID'**
+  /// **'Search hosts by name'**
   String get homeSearchHint;
 
   /// 13: filters button semantics, opens 14
@@ -9088,6 +9088,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Activity and earnings aren’t available yet.'**
   String get dashMetricsUnavailableBody;
+
+  /// Complete user and host Profile tabs: profilePersonalDetails
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get profilePersonalDetails;
+
+  /// Complete user and host Profile tabs: profilePhoneLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get profilePhoneLabel;
+
+  /// Complete user and host Profile tabs: profileWalletTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet'**
+  String get profileWalletTitle;
+
+  /// Complete user and host Profile tabs: profileDiamondBalance
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond balance'**
+  String get profileDiamondBalance;
+
+  /// Complete user and host Profile tabs: profileUserAccount
+  ///
+  /// In en, this message translates to:
+  /// **'PERSONAL PROFILE'**
+  String get profileUserAccount;
+
+  /// Complete user and host Profile tabs: profileHostAccount
+  ///
+  /// In en, this message translates to:
+  /// **'HOST PROFILE'**
+  String get profileHostAccount;
+
+  /// Complete user and host Profile tabs: profileId
+  ///
+  /// In en, this message translates to:
+  /// **'ID: {id}'**
+  String profileId(String id);
+
+  /// Complete user and host Profile tabs: profileValueUnavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Not available yet'**
+  String get profileValueUnavailable;
+
+  /// Complete user and host Profile tabs: profileCoverTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Cover photo'**
+  String get profileCoverTitle;
+
+  /// Complete user and host Profile tabs: profileIntroAudioTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Intro audio'**
+  String get profileIntroAudioTitle;
+
+  /// Complete user and host Profile tabs: profileIntroRecord
+  ///
+  /// In en, this message translates to:
+  /// **'Record introduction'**
+  String get profileIntroRecord;
+
+  /// Complete user and host Profile tabs: profileDuration
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get profileDuration;
+
+  /// Complete user and host Profile tabs: profileCallRatesTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Call rates'**
+  String get profileCallRatesTitle;
+
+  /// Complete user and host Profile tabs: profileRateUnit
+  ///
+  /// In en, this message translates to:
+  /// **'diamonds / min'**
+  String get profileRateUnit;
+
+  /// Complete user and host Profile tabs: profileRateLimits
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed range'**
+  String get profileRateLimits;
+
+  /// Complete user and host Profile tabs: profileEditingUnavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Profile editing is not available yet.'**
+  String get profileEditingUnavailable;
+
+  /// Complete user and host Profile tabs: profileAudioLimit
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum length'**
+  String get profileAudioLimit;
+
+  /// Complete host profile: profileMediaReview
+  ///
+  /// In en, this message translates to:
+  /// **'Review status'**
+  String get profileMediaReview;
+
+  /// Complete host profile: profileAudioUpload
+  ///
+  /// In en, this message translates to:
+  /// **'Upload audio'**
+  String get profileAudioUpload;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

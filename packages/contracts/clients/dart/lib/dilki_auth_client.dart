@@ -159,6 +159,15 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> usersUpdateMe(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/users/me',
+      data: body,
+      options: Options(method: 'PATCH', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
   Future<Object?> profileGetOptions({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/profile/options',

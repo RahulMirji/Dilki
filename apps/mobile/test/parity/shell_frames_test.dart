@@ -65,7 +65,6 @@ Widget _drawer({
   ShellSummary summary = _user,
   bool host = false,
   double progress = 1,
-  bool copied = false,
   DrawerEntry? pressed,
   Map<DrawerEntry, String>? labels,
   ScrollController? scroll,
@@ -81,11 +80,10 @@ Widget _drawer({
         progress: progress,
         version: '1.0.0',
         avatarImage: host ? _priya : null,
-        idCopied: copied,
         onEntry: (_) {},
         onProfile: _noop,
         onPill: _noop,
-        onCopy: (_) {},
+        onEditProfile: _noop,
         onLogOut: _noop,
         onClose: _noop,
         onRetry: _noop,
@@ -173,7 +171,6 @@ void main() {
       'Row-Pressed',
       (t) => _expect(t, '00.1_Side-Drawer_Row-Pressed', _drawer(pressed: DrawerEntry.recharge), [_behindScrim(1)]),
     );
-    testWidgets('ID-Copied', (t) => _expect(t, '00.1_Side-Drawer_ID-Copied', _drawer(copied: true), [_behindScrim(1)]));
     testWidgets(
       'Long-Nickname',
       (t) => _expect(

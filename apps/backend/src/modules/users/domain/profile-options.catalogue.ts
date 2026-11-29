@@ -15,6 +15,11 @@ export const profileRules = {
   languages: { min: 1, max: 5 },
 } as const;
 
+/** Approved hosts retain the eight-language limit used by host onboarding. */
+export function profileLanguageRules(role: string) {
+  return { ...profileRules.languages, max: role === 'HOST' ? 8 : profileRules.languages.max };
+}
+
 export const profileLanguages = [
   {
     code: 'hi',

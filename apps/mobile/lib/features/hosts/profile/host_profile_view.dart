@@ -420,7 +420,7 @@ class _Content extends StatelessWidget {
   }
 
   Widget _header(AppLocalizations l) => SizedBox(
-    height: 64,
+    height: 40,
     child: Stack(
       children: [
         Positioned(
@@ -440,12 +440,6 @@ class _Content extends StatelessWidget {
           ),
         ),
         Positioned(right: 24, top: 6, child: StatusBadge(presence: presenceOf(profile.status))),
-        Positioned(
-          left: 24,
-          right: 24,
-          top: 0,
-          child: LineText(l.hostsHostId(profile.publicId), style: AppText.caption, baseline: 52),
-        ),
       ],
     ),
   );

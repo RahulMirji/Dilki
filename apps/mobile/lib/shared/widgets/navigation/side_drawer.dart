@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/theme/app_fonts.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
@@ -231,9 +232,7 @@ class _DrawerRowState extends State<DrawerRow> {
   }
 }
 
-/// The drawer's account card: frosted glass 12 px in from the panel sides, radius 24, 236
-/// high; inside it the 72 px avatar, the H3 nickname, the ID caption with its copy button,
-/// the [pill] and the Edit profile link (child positions from `drawer()`).
+/// The drawer's frosted account card with photo, nickname, edit pencil, and balance pill.
 class DrawerAccountCard extends StatelessWidget {
   const DrawerAccountCard({
     super.key,
@@ -241,9 +240,6 @@ class DrawerAccountCard extends StatelessWidget {
     required this.onAvatar,
     required this.avatarLabel,
     required this.name,
-    required this.idLabel,
-    required this.copyLabel,
-    required this.onCopy,
     required this.pill,
     required this.pillRight,
     required this.editLabel,
@@ -253,12 +249,7 @@ class DrawerAccountCard extends StatelessWidget {
   final Widget avatar;
   final VoidCallback? onAvatar;
   final String avatarLabel;
-
-  /// The nickname; null while loading (a skeleton bar is drawn by the caller in [avatar]'s place).
   final Widget name;
-  final Widget idLabel;
-  final String copyLabel;
-  final VoidCallback? onCopy;
   final Widget? pill;
 
   /// The pill's right edge from the card's left edge.
@@ -267,91 +258,47 @@ class DrawerAccountCard extends StatelessWidget {
   final VoidCallback? onEdit;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: SizedBox(
-        height: 236,
-        child: CustomPaint(
-          painter: const _CardPainter(),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: 12,
-                top: 15,
-                child: Semantics(
-                  button: true,
-                  label: avatarLabel,
-                  onTap: onAvatar,
-                  child: GestureDetector(onTap: onAvatar, child: avatar),
-                ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: SizedBox(
+      height: 212,
+      child: CustomPaint(
+        painter: const _CardPainter(),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 12,
+              top: 15,
+              child: Semantics(
+                button: true,
+                label: avatarLabel,
+                onTap: onAvatar,
+                child: GestureDetector(onTap: onAvatar, child: avatar),
               ),
-              // H3 on the baseline 177 (card top 56).
-              Positioned(left: 12, right: 12, top: 121 - AppText.h3.baselineInLine, child: name),
-              Positioned(
-                left: 12,
-                top: 144 - AppText.caption.baselineInLine,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    idLabel,
-                    Semantics(
-                      button: true,
-                      label: copyLabel,
-                      onTap: onCopy,
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onCopy,
-                        // 44 hit area; the 16 px icon 8 px after the text, 131 from the card top.
-                        child: Transform.translate(
-                          offset: const Offset(-4, -10.64),
-                          child: const SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 12, top: 10),
-                              child: Align(
-                                alignment: Alignment.topLeft,
-                                child: LucideIcon(LucideGlyph.copy, size: 16, color: AppColors.slate),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            Positioned(left: 12, right: 56, top: 121 - AppText.h3.baselineInLine, child: name),
+            Positioned(
+              right: 0,
+              top: 121 - AppText.h3.baselineInLine + AppText.h3.lineHeight / 2 - 24,
+              child: TopBarButton(
+                glyph: LucideGlyph.pencil,
+                semanticLabel: editLabel,
+                onTap: onEdit,
+                color: AppColors.blue,
               ),
-              if (pill != null)
-                Positioned(
-                  left: 0,
-                  width: pillRight,
-                  top: 163,
-                  child: Align(alignment: Alignment.centerRight, child: pill),
-                ),
+            ),
+            if (pill != null)
               Positioned(
-                left: 12,
-                top: 231 - AppText.label.baselineInLine,
-                child: Semantics(
-                  button: true,
-                  label: editLabel,
-                  onTap: onEdit,
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onEdit,
-                    child: FText(editLabel, style: AppText.label, color: AppColors.blue),
-                  ),
-                ),
+                left: 0,
+                width: pillRight,
+                top: 156,
+                child: Align(alignment: Alignment.centerRight, child: pill),
               ),
-            ],
-          ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// DiamondPill (frosted, 40 high): gem 20 at 14, the 14/600 label at 42, and with [plus] a
