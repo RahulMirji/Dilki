@@ -10,6 +10,7 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/side_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -143,7 +144,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   }
 
   void _onDragUpdate(DragUpdateDetails d) {
-    final w = MediaQuery.sizeOf(context).width * 0.75;
+    final w = sideDrawerWidth(MediaQuery.sizeOf(context).width);
     _drawer.value = (_drawer.value + d.primaryDelta! / w).clamp(0, 1);
   }
 
@@ -214,7 +215,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                     avatarImage: accountAvatarImage(ref, url),
                     onEntry: _onEntry,
                     onProfile: () => _onEntry(DrawerEntry.profileSettings),
-                    onPill: () => unawaited(_then(() => unawaited(context.pushScreen<void>(host ? '32' : '30')))),
                     onEditProfile: () => unawaited(_then(() => unawaited(context.pushScreen<void>('40.1')))),
                     onLogOut: () => unawaited(_onLogOut()),
                     onClose: () => unawaited(_closeDrawer()),

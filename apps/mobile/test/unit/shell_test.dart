@@ -204,10 +204,10 @@ void main() {
     });
     test('menu groups', () {
       final user = DrawerEntry.groups(host: false, canSwitchToHost: false).expand((g) => g).map((e) => e.screenId);
-      expect(user, ['40', '30', '31', '41', '60', '01.1', '59', '65', '63']);
+      expect(user, ['40', '30', '31', '60', '01.1', '59', '65']);
       expect(DrawerEntry.groups(host: false, canSwitchToHost: true).first, [DrawerEntry.switchToHost]);
       final host = DrawerEntry.groups(host: true, canSwitchToHost: true).expand((g) => g).map((e) => e.screenId);
-      expect(host, ['40', '32', '25', '60', '01.1', '59', '65', '63']);
+      expect(host, ['40', '32', '25', '60', '01.1', '59', '65']);
     });
   });
 

@@ -1,33 +1,29 @@
-import 'dart:ui' as ui;
-
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
-import 'package:dilki_mobile/core/theme/app_fonts.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/theme/host_dashboard_theme.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
 /// One row of the side drawer menu.
 class DrawerItem {
-  const DrawerItem({required this.label, required this.glyph, required this.onTap});
+  const DrawerItem({required this.label, required this.glyph, required this.onTap, this.value});
   final String label;
   final LucideGlyph glyph;
   final VoidCallback onTap;
+  final String? value;
 }
 
-/// Width of the drawer panel: 75% of the screen (292 of 390).
-double sideDrawerWidth(double screenWidth) => (screenWidth * 0.75).roundToDouble();
+/// A phone drawer leaves a visible scrim; larger screens cap the panel at 360 px.
+double sideDrawerWidth(double screenWidth) => (screenWidth * 0.86).clamp(0.0, 360.0).roundToDouble();
 
-/// The side drawer over its screen (`drawer()` in the design generator, 00.1).
-///
-/// [progress] runs 0 (closed) to 1 (open): the Navy scrim fades in to 40% and the panel
-/// slides in from the left. The panel: Cream with the `sh-lg` shadow and two blurred clouds,
-/// the [header] (from 9 px below the status bar), a Border divider, the scrolling [groups]
-/// (8 px top padding, Border dividers between groups), a Card Border line, the pinned
-/// [logOut] row 13 px below it and the [version] caption.
+/// Shared user/host drawer with the existing dashboard canvas and glass surfaces.
+/// The footer sits at the bottom when content fits. The entire drawer scrolls when
+/// compact screens or enlarged text need more room, keeping every action reachable.
 class SideDrawer extends StatelessWidget {
   const SideDrawer({
     super.key,
@@ -43,6 +39,7 @@ class SideDrawer extends StatelessWidget {
     this.scrollController,
   });
 
+  static const logoutKey = ValueKey('drawer-logout');
   final double progress;
   final Widget header;
   final List<List<DrawerItem>> groups;
@@ -51,7 +48,7 @@ class SideDrawer extends StatelessWidget {
   final String closeLabel;
   final VoidCallback onClose;
 
-  /// A toast over the drawer ("ID copied"), 88 px above the bottom safe area.
+  /// A toast over the drawer, 88 px above the bottom safe area.
   final String? toast;
 
   /// The label of a row drawn pressed (tests draw the pressed frame with it).
@@ -62,8 +59,7 @@ class SideDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
-    final w = sideDrawerWidth(size.width);
-    final offset = (1 - progress) * w;
+    final width = sideDrawerWidth(size.width);
     return Stack(
       children: [
         Positioned.fill(
@@ -79,64 +75,75 @@ class SideDrawer extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: -offset,
+          left: -(1 - progress) * width,
           top: 0,
           bottom: 0,
-          width: w,
+          width: width,
           child: Semantics(
             scopesRoute: true,
             explicitChildNodes: true,
             child: CustomPaint(
               painter: const _PanelPainter(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: pad.top + 9),
-                  header,
-                  const SizedBox(height: 11),
-                  const ColoredBox(color: AppColors.border, child: SizedBox(height: 1)),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (var g = 0; g < groups.length; g++) ...[
-                            for (final item in groups[g]) DrawerRow(item: item, pressed: item.label == pressed),
-                            if (g < groups.length - 1)
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(24, 8, 24, 8),
-                                child: ColoredBox(color: AppColors.border, child: SizedBox(height: 1)),
+              child: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    controller: scrollController,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                header,
+                                const SizedBox(height: 16),
+                                for (var group = 0; group < groups.length; group++) ...[
+                                  for (final item in groups[group])
+                                    DrawerRow(item: item, pressed: item.label == pressed),
+                                  if (group < groups.length - 1)
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                      child: ColoredBox(color: HostDashboardColors.divider, child: SizedBox(height: 1)),
+                                    ),
+                                ],
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 24),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  DrawerRow(
+                                    key: logoutKey,
+                                    item: logOut,
+                                    destructive: true,
+                                    pressed: logOut.label == pressed,
+                                  ),
+                                  if (version != null) ...[
+                                    const SizedBox(height: 8),
+                                    FText(version!, style: ProfileText.caption, align: TextAlign.center),
+                                  ],
+                                ],
                               ),
+                            ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                  const ColoredBox(color: AppColors.cardBorder, child: SizedBox(height: 1)),
-                  const SizedBox(height: 13),
-                  DrawerRow(item: logOut, pressed: logOut.label == pressed),
-                  // Caption 12/500 on the baseline 26 below the row (line top 13.64).
-                  SizedBox(
-                    height: 31.64,
-                    child: version == null
-                        ? null
-                        : Padding(
-                            padding: const EdgeInsets.only(left: 24, top: 13.64),
-                            child: FText(version!, style: AppText.caption, maxLines: 1),
-                          ),
-                  ),
-                  SizedBox(height: pad.bottom + 18.36),
-                ],
+                ),
               ),
             ),
           ),
         ),
         if (toast != null)
           Positioned(
-            left: 24,
-            right: 24,
+            left: 16,
+            width: width - 32,
             bottom: pad.bottom + 88,
             child: DilkiToast(message: toast!),
           ),
@@ -145,13 +152,12 @@ class SideDrawer extends StatelessWidget {
   }
 }
 
-/// A drawer row (`menu_row()` with x 0, pad 24, no chevron): 24 px icon at x 24, Body
-/// Medium label at x 60. One line: 56 high, baseline 33. A label that needs two lines in the
-/// row's 192 px makes the row 64 high, the two lines centered (Hindi-Labels). Pressed: Blue Tint.
+/// Content-sized, accessible menu row with the app's icon tiles and trailing values.
 class DrawerRow extends StatefulWidget {
-  const DrawerRow({super.key, required this.item, this.pressed = false});
+  const DrawerRow({super.key, required this.item, this.pressed = false, this.destructive = false});
   final DrawerItem item;
   final bool pressed;
+  final bool destructive;
 
   @override
   State<DrawerRow> createState() => _DrawerRowState();
@@ -160,32 +166,16 @@ class DrawerRow extends StatefulWidget {
 class _DrawerRowState extends State<DrawerRow> {
   bool _down = false;
 
-  bool _wraps(BuildContext context) {
-    final style = AppText.bodyMedium;
-    final painter = TextPainter(
-      text: TextSpan(
-        text: widget.item.label,
-        style: style.textStyle(text: widget.item.label),
-      ),
-      strutStyle: style.strut,
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: 192);
-    final lines = painter.computeLineMetrics().length;
-    painter.dispose();
-    return lines > 1;
-  }
-
-  void _set(bool v) => setState(() => _down = v);
+  void _set(bool value) => setState(() => _down = value);
 
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final wraps = _wraps(context);
-    final label = FText(item.label, style: AppText.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis);
+    final destructive = widget.destructive;
+    final color = destructive ? AppColors.coral : HostDashboardColors.ink;
     return Semantics(
       button: true,
-      label: item.label,
+      label: [item.label, ?item.value].join(', '),
       onTap: item.onTap,
       excludeSemantics: true,
       child: GestureDetector(
@@ -194,35 +184,43 @@ class _DrawerRowState extends State<DrawerRow> {
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
         onTap: item.onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: widget.pressed || _down ? AppColors.blueTint : null),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: wraps ? 64 : 56),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: destructive
+                ? AppColors.coralTint
+                : widget.pressed || _down
+                ? AppColors.blueTint
+                : null,
+            borderRadius: BorderRadius.circular(16),
+            border: destructive ? Border.all(color: AppColors.white.withValues(alpha: 0.8)) : null,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Row(
               children: [
-                const SizedBox(width: 24),
-                Padding(
-                  padding: EdgeInsets.only(top: wraps ? 20 : 16),
-                  child: LucideIcon(item.glyph, size: 24, color: AppColors.navy),
-                ),
+                if (destructive)
+                  SizedBox.square(
+                    dimension: 36,
+                    child: Center(child: LucideIcon(item.glyph, color: color, size: 22)),
+                  )
+                else
+                  ProfileIconTile(item.glyph, size: 36),
                 const SizedBox(width: 12),
                 Expanded(
-                  // Indian-script labels sit in a two-line slot at the top (h - 44) / 2, as the
-                  // frames draw translated labels (Hindi-Labels), wrapped or not.
-                  child: wraps || containsIndic(item.label)
-                      ? Padding(padding: EdgeInsets.fromLTRB(0, wraps ? 10 : 6, 24, wraps ? 10 : 6), child: label)
-                      : Padding(
-                          padding: const EdgeInsets.only(right: 24),
-                          child: SizedBox(
-                            height: 56,
-                            child: Align(
-                              alignment: Alignment.topLeft,
-                              child: BaselineBox(baseline: 33, style: AppText.bodyMedium, child: label),
-                            ),
-                          ),
-                        ),
+                  child: FText(item.label, style: AppText.button, color: color),
                 ),
+                if (item.value != null) ...[
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.38),
+                    child: FText(item.value!, style: ProfileText.caption, align: TextAlign.end),
+                  ),
+                ],
+                if (!destructive) ...[
+                  const SizedBox(width: 8),
+                  const LucideIcon(LucideGlyph.chevronRight, size: 18, color: HostDashboardColors.slate),
+                ],
               ],
             ),
           ),
@@ -232,152 +230,7 @@ class _DrawerRowState extends State<DrawerRow> {
   }
 }
 
-/// The drawer's frosted account card with photo, nickname, edit pencil, and balance pill.
-class DrawerAccountCard extends StatelessWidget {
-  const DrawerAccountCard({
-    super.key,
-    required this.avatar,
-    required this.onAvatar,
-    required this.avatarLabel,
-    required this.name,
-    required this.pill,
-    required this.pillRight,
-    required this.editLabel,
-    required this.onEdit,
-  });
-
-  final Widget avatar;
-  final VoidCallback? onAvatar;
-  final String avatarLabel;
-  final Widget name;
-  final Widget? pill;
-
-  /// The pill's right edge from the card's left edge.
-  final double pillRight;
-  final String editLabel;
-  final VoidCallback? onEdit;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: SizedBox(
-      height: 212,
-      child: CustomPaint(
-        painter: const _CardPainter(),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 12,
-              top: 15,
-              child: Semantics(
-                button: true,
-                label: avatarLabel,
-                onTap: onAvatar,
-                child: GestureDetector(onTap: onAvatar, child: avatar),
-              ),
-            ),
-            Positioned(left: 12, right: 56, top: 121 - AppText.h3.baselineInLine, child: name),
-            Positioned(
-              right: 0,
-              top: 121 - AppText.h3.baselineInLine + AppText.h3.lineHeight / 2 - 24,
-              child: TopBarButton(
-                glyph: LucideGlyph.pencil,
-                semanticLabel: editLabel,
-                onTap: onEdit,
-                color: AppColors.blue,
-              ),
-            ),
-            if (pill != null)
-              Positioned(
-                left: 0,
-                width: pillRight,
-                top: 156,
-                child: Align(alignment: Alignment.centerRight, child: pill),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// DiamondPill (frosted, 40 high): gem 20 at 14, the 14/600 label at 42, and with [plus] a
-/// 28 px Blue Tint circle with a Blue plus 6 px from the right edge.
-class DiamondPill extends StatelessWidget {
-  const DiamondPill({super.key, required this.label, required this.plus, required this.onTap, this.semanticsLabel});
-  final String label;
-  final bool plus;
-  final VoidCallback? onTap;
-  final String? semanticsLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticsLabel ?? label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: CustomPaint(
-          painter: const _PillPainter(),
-          child: SizedBox(
-            height: 40,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(width: 14),
-                const LucideIcon(LucideGlyph.gem, size: 20, color: AppColors.blue),
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 40,
-                  child: BaselineBox(
-                    baseline: 25,
-                    style: AppText.label,
-                    child: FText(label, style: AppText.label, maxLines: 1),
-                  ),
-                ),
-                if (plus) ...[
-                  const SizedBox(width: 10),
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
-                    alignment: Alignment.center,
-                    child: const LucideIcon(LucideGlyph.plus, size: 18, color: AppColors.blue),
-                  ),
-                  const SizedBox(width: 6),
-                ] else
-                  const SizedBox(width: 14),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PillPainter extends CustomPainter {
-  const _PillPainter();
-  @override
-  void paint(Canvas canvas, Size size) => paintGlass(canvas, svgRRect(Offset.zero & size, size.height / 2));
-  @override
-  bool shouldRepaint(_PillPainter oldDelegate) => false;
-}
-
-class _CardPainter extends CustomPainter {
-  const _CardPainter();
-  @override
-  void paint(Canvas canvas, Size size) => paintGlass(canvas, svgRRect(Offset.zero & size, 24));
-  @override
-  bool shouldRepaint(_CardPainter oldDelegate) => false;
-}
-
-/// Cream panel with the `sh-lg` shadow, and the clipped blurred clouds: Blue ellipse at
-/// (240, 40) 140 x 130 at 36%, Coral ellipse at (20, 820) 120 x 110 at 24.5%. The Coral
-/// cloud keeps its distance from the bottom edge.
+/// Reuse the existing app canvas across the full panel, including its footer.
 class _PanelPainter extends CustomPainter {
   const _PanelPainter();
 
@@ -385,27 +238,9 @@ class _PanelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     paintSvgShadow(canvas, RRect.fromRectAndRadius(rect, Radius.zero), AppShadows.large);
-    canvas.drawRect(rect, Paint()..color = AppColors.cream);
     canvas.save();
     canvas.clipRect(rect);
-    canvas.saveLayer(
-      rect.inflate(90),
-      Paint()
-        ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: AppShadows.blurXl,
-          sigmaY: AppShadows.blurXl,
-          tileMode: TileMode.decal,
-        ),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(240, 40), width: 280, height: 260),
-      Paint()..color = AppColors.blue.withValues(alpha: 0.36),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(20, size.height - 24), width: 240, height: 220),
-      Paint()..color = AppColors.coral.withValues(alpha: 0.245),
-    );
-    canvas.restore();
+    const DashboardCloudPainter().paint(canvas, size);
     canvas.restore();
   }
 

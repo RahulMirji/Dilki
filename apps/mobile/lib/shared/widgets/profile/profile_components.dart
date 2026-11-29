@@ -250,7 +250,15 @@ class ProfileEditButton extends StatelessWidget {
 }
 
 class ProfileIdentityCard extends StatelessWidget {
-  const ProfileIdentityCard({super.key, this.name, this.image, this.loading = false, this.onEdit, this.host = false});
+  const ProfileIdentityCard({
+    super.key,
+    this.name,
+    this.image,
+    this.loading = false,
+    this.onEdit,
+    this.host = false,
+    this.compact = false,
+  });
   static const editKey = ValueKey('profile-edit-pencil');
   static const nameKey = ValueKey('profile-display-name');
   final String? name;
@@ -258,12 +266,14 @@ class ProfileIdentityCard extends StatelessWidget {
   final bool loading;
   final VoidCallback? onEdit;
   final bool host;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return ProfileCard(
       highlight: true,
+      padding: EdgeInsets.all(compact ? 16 : 20),
       child: Row(
         children: [
           Container(
@@ -274,21 +284,23 @@ class ProfileIdentityCard extends StatelessWidget {
               border: Border.all(color: HostDashboardColors.lavender, width: 2),
             ),
             child: loading
-                ? const Skeleton(width: 68, height: 68, radius: 34)
+                ? Skeleton(width: compact ? 56 : 68, height: compact ? 56 : 68, radius: compact ? 28 : 34)
                 : image == null
-                ? const SizedBox.square(
-                    dimension: 68,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        LucideIcon(LucideGlyph.user, color: HostDashboardColors.slate, size: 27),
-                        ProfileValue(null, style: ProfileText.caption),
-                      ],
-                    ),
-                  )
-                : DilkiAvatar(size: 68, image: image),
+                ? compact
+                      ? const DilkiAvatar(size: 56)
+                      : const SizedBox.square(
+                          dimension: 68,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              LucideIcon(LucideGlyph.user, color: HostDashboardColors.slate, size: 27),
+                              ProfileValue(null, style: ProfileText.caption),
+                            ],
+                          ),
+                        )
+                : DilkiAvatar(size: compact ? 56 : 68, image: image),
           ),
-          const SizedBox(width: 16),
+          SizedBox(width: compact ? 12 : 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +329,7 @@ class ProfileIdentityCard extends StatelessWidget {
                     ),
                   )
                 else
-                  ProfileValue(name, key: nameKey, style: ProfileText.name),
+                  ProfileValue(name, key: nameKey, style: compact ? HostDashboardText.today : ProfileText.name),
               ],
             ),
           ),

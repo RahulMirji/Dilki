@@ -1,14 +1,9 @@
-import 'package:dilki_mobile/core/theme/app_text.dart';
-import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/side_drawer.dart';
-import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 /// A row of the 00.1 menu and the screen it opens.
 enum DrawerEntry {
@@ -37,20 +32,20 @@ enum DrawerEntry {
       ? const [
           [profileSettings, earnings, callHistory],
           [notifications, language],
-          [safety, help, about],
+          [safety, help],
         ]
       : [
           if (canSwitchToHost) const [switchToHost],
           const [profileSettings, recharge, transactions],
-          const [blocked, notifications, language],
-          const [safety, help, about],
+          const [notifications, language],
+          const [safety, help],
         ];
 
   String label(AppLocalizations l) => switch (this) {
     switchToHost => l.drawerSwitchToHost,
     profileSettings => l.drawerProfileSettings,
-    recharge => l.drawerRecharge,
-    transactions => l.drawerTransactions,
+    recharge => l.navWallet,
+    transactions => l.settingsPurchaseHistory,
     earnings => l.drawerEarnings,
     callHistory => l.drawerCallHistory,
     blocked => l.drawerBlocked,
@@ -62,7 +57,7 @@ enum DrawerEntry {
   };
 }
 
-/// 00.1 Side Drawer drawing one state.
+/// One drawer design with role-specific wallet and history destinations.
 class SideDrawerView extends StatelessWidget {
   const SideDrawerView({
     super.key,
@@ -73,7 +68,6 @@ class SideDrawerView extends StatelessWidget {
     required this.avatarImage,
     required this.onEntry,
     required this.onProfile,
-    required this.onPill,
     required this.onEditProfile,
     required this.onLogOut,
     required this.onClose,
@@ -84,17 +78,12 @@ class SideDrawerView extends StatelessWidget {
   });
 
   final ShellState state;
-
-  /// Host mode (opened from 24): the host menu and the earnings pill.
   final bool host;
   final double progress;
   final String? version;
-
-  /// The account photo (from `avatar_url`); null draws the initial.
   final ImageProvider? avatarImage;
   final ValueChanged<DrawerEntry> onEntry;
   final VoidCallback onProfile;
-  final VoidCallback onPill;
   final VoidCallback onEditProfile;
   final VoidCallback onLogOut;
   final VoidCallback onClose;
@@ -105,39 +94,47 @@ class SideDrawerView extends StatelessWidget {
   final Map<DrawerEntry, String>? labels;
   final ScrollController? scrollController;
 
-  String _label(AppLocalizations l, DrawerEntry e) => labels?[e] ?? e.label(l);
-
-  /// The nickname as the frames fit it: whole when narrower than 240 px, else its first 16
-  /// characters and an ellipsis.
-  static String fitNickname(String name, TextScaler scaler) {
-    final p = TextPainter(
-      text: TextSpan(
-        text: name,
-        style: AppText.h3.textStyle(text: name),
-      ),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    final fits = p.width < 240;
-    p.dispose();
-    if (fits) return name;
-    final chars = name.characters;
-    return '${chars.take(16)}…';
-  }
+  String _label(AppLocalizations l, DrawerEntry entry) => labels?[entry] ?? entry.label(l);
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final s = state;
-    final summary = s is ShellLoaded ? s.summary : null;
+    final current = state;
+    final summary = current is ShellLoaded ? current.summary : null;
     final groups = DrawerEntry.groups(host: host, canSwitchToHost: summary?.isApprovedHost ?? false);
+    final failed = current is ShellFailed;
+    final openProfile = failed ? onRetry : onProfile;
     return SideDrawer(
       progress: progress,
-      header: _header(context, l, summary),
+      header: Semantics(
+        button: true,
+        label: failed ? l.drawerLoadError : l.drawerProfileSettings,
+        onTap: openProfile,
+        explicitChildNodes: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: openProfile,
+          child: ProfileIdentityCard(
+            compact: true,
+            host: host,
+            name: summary?.nickname ?? (failed ? l.drawerLoadError : null),
+            image: summary == null ? null : avatarImage,
+            loading: current is ShellLoading,
+            onEdit: onEditProfile,
+          ),
+        ),
+      ),
       groups: [
-        for (final g in groups)
-          [for (final e in g) DrawerItem(label: _label(l, e), glyph: e.glyph, onTap: () => onEntry(e))],
+        for (final group in groups)
+          [
+            for (final entry in group)
+              DrawerItem(
+                label: _label(l, entry),
+                glyph: entry.glyph,
+                value: entry == DrawerEntry.language ? l.languageNativeName : null,
+                onTap: () => onEntry(entry),
+              ),
+          ],
       ],
       logOut: DrawerItem(label: l.drawerLogOut, glyph: LucideGlyph.logOut, onTap: onLogOut),
       version: version == null ? null : l.drawerVersion(version!),
@@ -145,50 +142,6 @@ class SideDrawerView extends StatelessWidget {
       onClose: onClose,
       pressed: pressed == null ? null : _label(l, pressed!),
       scrollController: scrollController,
-    );
-  }
-
-  Widget _header(BuildContext context, AppLocalizations l, ShellSummary? summary) {
-    final numbers = NumberFormat.decimalPattern(l.localeName);
-    final Widget name;
-    Widget? pill;
-    if (summary != null) {
-      name = FText(
-        fitNickname(summary.nickname, MediaQuery.textScalerOf(context)),
-        style: AppText.h3,
-        maxLines: 1,
-        overflow: TextOverflow.clip,
-      );
-      final earnings = summary.availableEarnings;
-      pill = host
-          ? (earnings == null
-                ? null
-                : DiamondPill(label: l.drawerAvailable(numbers.format(earnings)), plus: false, onTap: onPill))
-          : DiamondPill(label: numbers.format(summary.diamondBalance), plus: true, onTap: onPill);
-    } else if (state is ShellFailed) {
-      name = Semantics(
-        button: true,
-        onTap: onRetry,
-        child: GestureDetector(
-          onTap: onRetry,
-          child: FText(l.drawerLoadError, style: AppText.caption, maxLines: 2),
-        ),
-      );
-    } else {
-      name = const Align(alignment: Alignment.centerLeft, child: Skeleton(width: 140, height: 22));
-    }
-    final initial = summary == null || summary.nickname.isEmpty
-        ? null
-        : summary.nickname.characters.first.toUpperCase();
-    return DrawerAccountCard(
-      avatar: DilkiAvatar(size: 72, image: summary == null ? null : avatarImage, initial: initial),
-      avatarLabel: l.drawerProfileSettings,
-      onAvatar: summary == null ? null : onProfile,
-      name: name,
-      pill: pill,
-      pillRight: host ? 208 : 132,
-      editLabel: l.drawerEditProfile,
-      onEdit: onEditProfile,
     );
   }
 }

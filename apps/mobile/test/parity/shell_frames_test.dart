@@ -9,6 +9,7 @@ import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/features/shell/side_drawer_view.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/side_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -82,7 +83,6 @@ Widget _drawer({
         avatarImage: host ? _priya : null,
         onEntry: (_) {},
         onProfile: _noop,
-        onPill: _noop,
         onEditProfile: _noop,
         onLogOut: _noop,
         onClose: _noop,
@@ -96,7 +96,7 @@ Widget _drawer({
 );
 
 /// The screen behind the scrim (13 or 24, another screen's content), right of the panel.
-Rect _behindScrim(double progress) => Rect.fromLTRB(292 * progress, 0, 390, 844);
+Rect _behindScrim(double progress) => Rect.fromLTRB(sideDrawerWidth(390) * progress, 0, 390, 844);
 
 Future<void> _expect(
   WidgetTester t,
@@ -233,7 +233,9 @@ void main() {
     );
     testWidgets(
       'Closing',
-      (t) => _expect(t, '00.1_Side-Drawer_Closing', _drawer(progress: 72 / 292), [_behindScrim(72 / 292)]),
+      (t) => _expect(t, '00.1_Side-Drawer_Closing', _drawer(progress: 72 / sideDrawerWidth(390)), [
+        _behindScrim(72 / sideDrawerWidth(390)),
+      ]),
     );
   });
 }
