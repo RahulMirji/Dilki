@@ -895,6 +895,8 @@
   "notifPrefsQuietTo": "வரை",
   "notifPrefsQuietPick": "தேர்ந்தெடு",
   "notifPrefsQuietSave": "சேமி",
+  "notifPrefsQuietTurnOff": "அமைதி நேரத்தை அணை",
+  "notifPrefsQuietSameTime": "வேறு முடிவு நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "notifPrefsQuietDone": "முடிந்தது",
   "notifPrefsQuietHour": "மணி",
   "notifPrefsQuietMinute": "நிமிடம்",

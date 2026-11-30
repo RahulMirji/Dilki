@@ -159,8 +159,9 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
     return ok;
   }
 
-  /// Saves quiet hours from the sheet (not optimistic: the sheet waits for the answer).
-  Future<bool> setQuietHours(QuietHours hours) async {
+  /// Saves quiet hours from the sheet, or turns them off with null (not optimistic: the sheet
+  /// waits for the answer).
+  Future<bool> setQuietHours(QuietHours? hours) async {
     if (state is! NotifPrefsLoaded) return false;
     try {
       final (seq, server) = await _save(QuietHoursChange(hours));

@@ -17,6 +17,7 @@ import 'package:dilki_mobile/features/settings/help/help_screen.dart';
 import 'package:dilki_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
 import 'package:dilki_mobile/features/settings/notifications/notification_prefs_controller.dart';
 import 'package:dilki_mobile/features/settings/notifications/notification_prefs_screen.dart';
+import 'package:dilki_mobile/features/settings/notifications/quiet_hours_sheet.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -292,6 +293,61 @@ ProviderContainer _helpContainer(_FakeHelp repo, [HelpCache? cache]) {
 void main() {
   // ================================================================ 60
   group('NotificationPrefsRemote', () {
+    test('the backend shapes parse: user and online host, quiet hours with a timezone, no presence', () {
+      // As returned by apps/backend notification-preferences.service.ts (#32).
+      final user = NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'OTHER',
+              'categories': [
+                {'key': 'chat_messages', 'enabled': true, 'lock': null},
+                {'key': 'offers', 'enabled': false, 'lock': null},
+                {'key': 'payments', 'enabled': true, 'lock': null},
+                {'key': 'account_safety', 'enabled': true, 'lock': 'SECURITY'},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': {'from': '22:30', 'to': '07:00', 'timezone': 'Asia/Kolkata'},
+        }),
+      );
+      expect(user.groups.single.categories.map((c) => c.key), [
+        NotifCategoryKey.chatMessages,
+        NotifCategoryKey.offers,
+        NotifCategoryKey.payments,
+        NotifCategoryKey.accountSafety,
+      ]);
+      expect(user.presenceFrequency, isNull, reason: 'the frequency tabs stay hidden');
+      expect(user.quietHours, const QuietHours(from: '22:30', to: '07:00'));
+      final host = NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'HOST_ALERTS',
+              'categories': [
+                {'key': 'incoming_calls', 'enabled': true, 'lock': 'ONLINE'},
+                {'key': 'chat_requests', 'enabled': true, 'lock': null},
+                {'key': 'payouts_kyc', 'enabled': true, 'lock': 'SECURITY'},
+              ],
+            },
+            {
+              'kind': 'OTHER',
+              'categories': [
+                {'key': 'chat_messages', 'enabled': true, 'lock': null},
+                {'key': 'account_safety', 'enabled': true, 'lock': 'SECURITY'},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': null,
+        }),
+      );
+      expect(host.groups.map((g) => g.kind), [NotifGroupKind.hostAlerts, NotifGroupKind.other]);
+      expect(host.category(NotifCategoryKey.incomingCalls)!.lock, NotifLock.online);
+      expect(host.quietHours, isNull);
+    });
+
     test('maps groups, locks, frequency and quiet hours; PATCH sends one change', () async {
       final server = _Server(200, _prefsJson());
       final repo = NotificationPrefsRemote(_dio(server));
@@ -592,6 +648,56 @@ void main() {
       await t.pumpAndSettle();
       expect(repo.saves.single, isA<QuietHoursChange>());
       expect(find.text('No presence or promotion alerts during these hours.'), findsNothing);
+    });
+
+    testWidgets('quiet hours: Turn off sends null and the row says Off', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel(RegExp('^Quiet hours, ')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Turn off quiet hours'));
+      await t.pumpAndSettle();
+      expect((repo.saves.single as QuietHoursChange).quietHours, isNull);
+      expect(repo.saves.single.toJson(), {'quiet_hours': null});
+      expect(find.text('Off'), findsOneWidget);
+    });
+
+    testWidgets('quiet hours: the same start and end time cannot be saved', (t) async {
+      await _phone(t);
+      var saves = 0;
+      final router = _router(
+        '60',
+        (_) => Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: QuietHoursSheet(
+              initial: null,
+              onSave: (_) async {
+                saves++;
+                return true;
+              },
+              onPick: (context, current, title) async => '09:00',
+            ),
+          ),
+        ),
+      );
+      await _pumpApp(t, router, overrides(_FakePrefs(), _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      expect(find.text('Turn off quiet hours'), findsNothing, reason: 'quiet hours are off already');
+      // Both pickers show the hint until a time is chosen; each tap picks 09:00.
+      await t.tap(find.text('Choose').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Choose').first);
+      await t.pumpAndSettle();
+      expect(find.text('Choose a different end time.'), findsOneWidget);
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(saves, 0);
     });
   });
 

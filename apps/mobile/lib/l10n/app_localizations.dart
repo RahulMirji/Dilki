@@ -5471,6 +5471,18 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get notifPrefsQuietSave;
 
+  /// 60 Quiet-Hours sheet: ghost button, shown when quiet hours are on, that turns them off
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off quiet hours'**
+  String get notifPrefsQuietTurnOff;
+
+  /// 60 Quiet-Hours sheet: message when From and To are the same time
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different end time.'**
+  String get notifPrefsQuietSameTime;
+
   /// 60 Notification Preferences: time wheel sheet button.
   ///
   /// In en, this message translates to:

@@ -895,6 +895,8 @@
   "notifPrefsQuietTo": "ವರೆಗೆ",
   "notifPrefsQuietPick": "ಆಯ್ಕೆಮಾಡಿ",
   "notifPrefsQuietSave": "ಉಳಿಸಿ",
+  "notifPrefsQuietTurnOff": "ಶಾಂತ ಸಮಯ ಆಫ್ ಮಾಡಿ",
+  "notifPrefsQuietSameTime": "ಬೇರೆ ಮುಕ್ತಾಯ ಸಮಯ ಆಯ್ಕೆಮಾಡಿ.",
   "notifPrefsQuietDone": "ಆಯಿತು",
   "notifPrefsQuietHour": "ಗಂಟೆ",
   "notifPrefsQuietMinute": "ನಿಮಿಷ",

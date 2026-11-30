@@ -4262,6 +4262,14 @@
   "@notifPrefsQuietSave": {
     "description": "60 Notification Preferences: quiet hours sheet button."
   },
+  "notifPrefsQuietTurnOff": "Turn off quiet hours",
+  "@notifPrefsQuietTurnOff": {
+    "description": "60 Quiet-Hours sheet: ghost button, shown when quiet hours are on, that turns them off"
+  },
+  "notifPrefsQuietSameTime": "Choose a different end time.",
+  "@notifPrefsQuietSameTime": {
+    "description": "60 Quiet-Hours sheet: message when From and To are the same time"
+  },
   "notifPrefsQuietDone": "Done",
   "@notifPrefsQuietDone": {
     "description": "60 Notification Preferences: time wheel sheet button."

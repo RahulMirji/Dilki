@@ -3018,6 +3018,12 @@ class AppLocalizationsKn extends AppLocalizations {
   String get notifPrefsQuietSave => 'ಉಳಿಸಿ';
 
   @override
+  String get notifPrefsQuietTurnOff => 'ಶಾಂತ ಸಮಯ ಆಫ್ ಮಾಡಿ';
+
+  @override
+  String get notifPrefsQuietSameTime => 'ಬೇರೆ ಮುಕ್ತಾಯ ಸಮಯ ಆಯ್ಕೆಮಾಡಿ.';
+
+  @override
   String get notifPrefsQuietDone => 'ಆಯಿತು';
 
   @override
