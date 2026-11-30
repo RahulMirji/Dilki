@@ -5090,4 +5090,127 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get profileAudioUpload => 'ऑडियो अपलोड करें';
+
+  @override
+  String get callNonBillable => 'टेस्ट कॉल · कोई शुल्क नहीं';
+
+  @override
+  String get callConnectingAudio => 'ऑडियो कनेक्ट हो रहा है…';
+
+  @override
+  String get callAudioResult => 'ऑडियो कॉल';
+
+  @override
+  String get callEndReasonTitle => 'परिणाम';
+
+  @override
+  String get callEndHungUp => 'कॉल पूरी हुई';
+
+  @override
+  String get callEndCancelled => 'कॉलर ने रद्द किया';
+
+  @override
+  String get callEndDeclined => 'होस्ट ने मना किया';
+
+  @override
+  String get callEndNoAnswer => 'कोई जवाब नहीं';
+
+  @override
+  String get callEndUnavailable => 'होस्ट उपलब्ध नहीं';
+
+  @override
+  String get callEndDropped => 'कनेक्शन टूट गया';
+
+  @override
+  String get callEndOther => 'कॉल समाप्त हुई';
+
+  @override
+  String get callControlAudio => 'ऑडियो';
+
+  @override
+  String get callControlEnd => 'समाप्त';
+
+  @override
+  String get callControlAnswer => 'जवाब दें';
+
+  @override
+  String get callAgain => 'फिर कॉल करें';
+
+  @override
+  String get callKeepVoice => 'वॉइस जारी रखें';
+
+  @override
+  String get callAcceptVideo => 'वीडियो स्वीकारें';
+
+  @override
+  String get callVoiceContinues => 'वॉइस कॉल जारी है';
+
+  @override
+  String get callVideoUnavailableTitle => 'वीडियो कॉल जल्द आ रही है';
+
+  @override
+  String get callVideoUnavailableBody => 'आप यह वॉइस कॉल जारी रख सकते हैं।';
+
+  @override
+  String get callControlEmojis => 'इमोजी';
+
+  @override
+  String get callMinimize => 'कॉल छोटी करें';
+
+  @override
+  String get callFloatingSoon => 'फ़्लोटिंग कॉल जल्द आ रही है। कॉल जारी रखने के लिए Dilki खुला रखें।';
+
+  @override
+  String get callChatSoon => 'चैट जल्द आ रही है। आपकी कॉल जारी है।';
+
+  @override
+  String get callReactionsSoon => 'रिएक्शन जल्द आ रहे हैं। आपकी कॉल जारी है।';
+
+  @override
+  String get callPreviewOnly => 'जल्द आ रहा है';
+
+  @override
+  String get callShowControls => 'कॉल कंट्रोल दिखाएँ';
+
+  @override
+  String get callHideControls => 'कॉल कंट्रोल छिपाएँ';
+
+  @override
+  String get callSwapVideo => 'वीडियो प्रीव्यू बदलें';
+
+  @override
+  String get callReactionLove => '❤️';
+
+  @override
+  String get callReactionLoveLabel => 'प्यार';
+
+  @override
+  String get callReactionSmile => '😊';
+
+  @override
+  String get callReactionSmileLabel => 'मुस्कान';
+
+  @override
+  String get callReactionLaugh => '😂';
+
+  @override
+  String get callReactionLaughLabel => 'हँसी';
+
+  @override
+  String get callReactionClap => '👏';
+
+  @override
+  String get callReactionClapLabel => 'तालियाँ';
+
+  @override
+  String get callReactionWave => '👋';
+
+  @override
+  String get callReactionWaveLabel => 'हाथ हिलाएँ';
+
+  @override
+  String get callReactionCelebrate => '🎉';
+
+  @override
+  String get callReactionCelebrateLabel => 'जश्न';
 }

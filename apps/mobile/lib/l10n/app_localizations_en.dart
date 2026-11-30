@@ -5092,4 +5092,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileAudioUpload => 'Upload audio';
+
+  @override
+  String get callNonBillable => 'Test call · no charge';
+
+  @override
+  String get callConnectingAudio => 'Connecting audio…';
+
+  @override
+  String get callAudioResult => 'Audio call';
+
+  @override
+  String get callEndReasonTitle => 'Result';
+
+  @override
+  String get callEndHungUp => 'Call completed';
+
+  @override
+  String get callEndCancelled => 'Caller cancelled';
+
+  @override
+  String get callEndDeclined => 'Host declined';
+
+  @override
+  String get callEndNoAnswer => 'No answer';
+
+  @override
+  String get callEndUnavailable => 'Host unavailable';
+
+  @override
+  String get callEndDropped => 'Connection lost';
+
+  @override
+  String get callEndOther => 'Call ended';
+
+  @override
+  String get callControlAudio => 'Audio';
+
+  @override
+  String get callControlEnd => 'End';
+
+  @override
+  String get callControlAnswer => 'Answer';
+
+  @override
+  String get callAgain => 'Call again';
+
+  @override
+  String get callKeepVoice => 'Keep voice';
+
+  @override
+  String get callAcceptVideo => 'Accept video';
+
+  @override
+  String get callVoiceContinues => 'Voice stays connected';
+
+  @override
+  String get callVideoUnavailableTitle => 'Video calling is coming soon';
+
+  @override
+  String get callVideoUnavailableBody => 'You can continue this voice call.';
+
+  @override
+  String get callControlEmojis => 'Emojis';
+
+  @override
+  String get callMinimize => 'Minimize call';
+
+  @override
+  String get callFloatingSoon => 'Floating calls are coming soon. Keep Dilki open to continue this call.';
+
+  @override
+  String get callChatSoon => 'Chat is coming soon. Your call stays connected.';
+
+  @override
+  String get callReactionsSoon => 'Reactions are coming soon. Your call stays connected.';
+
+  @override
+  String get callPreviewOnly => 'Coming soon';
+
+  @override
+  String get callShowControls => 'Show call controls';
+
+  @override
+  String get callHideControls => 'Hide call controls';
+
+  @override
+  String get callSwapVideo => 'Swap video previews';
+
+  @override
+  String get callReactionLove => '❤️';
+
+  @override
+  String get callReactionLoveLabel => 'Love';
+
+  @override
+  String get callReactionSmile => '😊';
+
+  @override
+  String get callReactionSmileLabel => 'Smile';
+
+  @override
+  String get callReactionLaugh => '😂';
+
+  @override
+  String get callReactionLaughLabel => 'Laugh';
+
+  @override
+  String get callReactionClap => '👏';
+
+  @override
+  String get callReactionClapLabel => 'Clap';
+
+  @override
+  String get callReactionWave => '👋';
+
+  @override
+  String get callReactionWaveLabel => 'Wave';
+
+  @override
+  String get callReactionCelebrate => '🎉';
+
+  @override
+  String get callReactionCelebrateLabel => 'Celebrate';
 }

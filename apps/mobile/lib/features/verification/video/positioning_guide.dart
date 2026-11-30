@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 enum PositioningExample { correct, incorrect }
 
 abstract final class PositioningGuideArt {
-  static const correct = 'assets/verification/position_correct.png';
-  static const incorrect = 'assets/verification/position_incorrect.png';
+  static const correct = 'assets/verification/position_correct.webp';
+  static const incorrect = 'assets/verification/position_incorrect.webp';
 }
 
 class PositioningGuideImage extends StatelessWidget {

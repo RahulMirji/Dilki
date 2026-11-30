@@ -14,7 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// The widget is 120 wide; its top is the track's top (the label baseline sits 24 below).
 class IncomingCountdown extends ConsumerStatefulWidget {
-  const IncomingCountdown({super.key, required this.deadline, required this.total});
+  const IncomingCountdown({super.key, required this.deadline, required this.total, this.onLightBackground = false});
+  final bool onLightBackground;
 
   final DateTime deadline;
 
@@ -91,7 +92,11 @@ class _IncomingCountdownState extends ConsumerState<IncomingCountdown> {
                   child: FText(
                     text,
                     style: _label,
-                    color: urgent ? AppColors.coralTint : AppColors.white,
+                    color: widget.onLightBackground
+                        ? (urgent ? AppColors.error : AppColors.slate)
+                        : urgent
+                        ? AppColors.coralTint
+                        : AppColors.white,
                     align: TextAlign.center,
                     maxLines: 1,
                   ),

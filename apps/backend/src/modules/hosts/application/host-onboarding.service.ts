@@ -162,10 +162,12 @@ export class HostOnboardingService {
       camera_granted: boolean | null;
       microphone_granted: boolean | null;
       notifications_granted: boolean | null;
+      on_call: boolean;
     }[]>`SELECT p.*,clock_timestamp() AS server_time,
       COALESCE((SELECT online FROM discovery_hosts WHERE id=p.user_id),false)
         AND COALESCE(p.online_until>clock_timestamp(),false) AS effective_online,
-      d.camera_granted,d.microphone_granted,d.notifications_granted
+      d.camera_granted,d.microphone_granted,d.notifications_granted,
+      EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=p.user_id) AS on_call
       FROM host_profiles p LEFT JOIN devices d ON d.user_id=p.user_id AND d.device_id=${deviceId ?? null}::uuid
       WHERE p.user_id=${user.id}::uuid`;
     if (!profile) throw new ApiError('HOST_NOT_READY', 409);
@@ -184,7 +186,7 @@ export class HostOnboardingService {
       lease_id: profile.presence_version,
       expires_at: profile.effective_online ? profile.online_until!.toISOString() : null,
       server_time: profile.server_time.toISOString(),
-      on_call: false,
+      on_call: profile.on_call,
       channels: {
         voice: profile.voice_enabled,
         video: profile.video_enabled,

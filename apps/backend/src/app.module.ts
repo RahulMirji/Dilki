@@ -12,6 +12,7 @@ import { DiscoveryModule } from './modules/discovery/discovery.module.js';
 import { WalletModule } from './modules/wallet/wallet.module.js';
 import { VerificationModule } from './modules/verification/verification.module.js';
 import { HostsModule } from './modules/hosts/hosts.module.js';
+import { CallsModule } from './modules/calls/index.js';
 import { ConfigController } from './modules/config/api/config.controller.js';
 import { GetPublicConfigUseCase } from './modules/config/application/get-public-config.use-case.js';
 import { DevicesController } from './modules/devices/api/devices.controller.js';
@@ -29,6 +30,7 @@ import { UpsertDeviceUseCase } from './modules/devices/application/upsert-device
     WalletModule,
     VerificationModule,
     HostsModule,
+    CallsModule,
   ],
   controllers: [HealthController, ConfigController, DevicesController],
   providers: [

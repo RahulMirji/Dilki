@@ -1,25 +1,29 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { createHash } from 'node:crypto';
-import { Database } from '../../../platform/database/prisma.service.js';
-import { ApiError } from '../../../platform/http/api-exception.filter.js';
-import { preferredLanguage } from '../../../platform/http/accept-language.js';
+import { Inject, Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { createHash } from "node:crypto";
+import { Database } from "../../../platform/database/prisma.service.js";
+import { ApiError } from "../../../platform/http/api-exception.filter.js";
+import { preferredLanguage } from "../../../platform/http/accept-language.js";
 import {
   profileLanguages,
   profileLocales,
   profileStates,
   type ProfileLocale,
-} from '../../users/domain/profile-options.catalogue.js';
-import { StorageProvider } from '../../uploads/infrastructure/storage.provider.js';
-import type { HostFiltersResponse, HostProfileResponse } from '../api/dto/host-profile.response.js';
-import { assertPostOnboardingAccess } from '../../../platform/auth/onboarding-access.js';
-import type { UserRecord } from '../../auth/application/ports.js';
-import type { ListHostsRequest } from '../api/dto/list-hosts.request.js';
+} from "../../users/domain/profile-options.catalogue.js";
+import { StorageProvider } from "../../uploads/infrastructure/storage.provider.js";
+import type {
+  HostFiltersResponse,
+  HostProfileResponse,
+} from "../api/dto/host-profile.response.js";
+import { assertPostOnboardingAccess } from "../../../platform/auth/onboarding-access.js";
+import type { UserRecord } from "../../auth/application/ports.js";
+import { CallsService } from "../../calls/index.js";
+import type { ListHostsRequest } from "../api/dto/list-hosts.request.js";
 import type {
   GetHomeResponse,
   GetHostsPresenceResponse,
   ListHostsResponse,
-} from '../api/dto/list-hosts.response.js';
+} from "../api/dto/list-hosts.response.js";
 
 interface DiscoveryHost {
   id: string;
@@ -30,10 +34,14 @@ interface DiscoveryHost {
   languages: string[];
   activated_at: Date;
   online: boolean;
+  busy: boolean;
+  voice_enabled: boolean;
+  video_enabled: boolean;
   avatar_preset_id: string | null;
   photo_asset_id: string | null;
 }
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pageSize = 20;
 
 @Injectable()
@@ -41,14 +49,17 @@ export class ListHostsUseCase {
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
+    @Inject(CallsService) private readonly calls: CallsService,
   ) {}
 
   locale(language?: string) {
-    return preferredLanguage(language, profileLocales, 'en');
+    return preferredLanguage(language, profileLocales, "en");
   }
   private names(codes: string[], locale: ProfileLocale) {
     return codes.map(
-      (code) => profileLanguages.find((item) => item.code === code)?.names[locale] ?? code,
+      (code) =>
+        profileLanguages.find((item) => item.code === code)?.names[locale] ??
+        code,
     );
   }
   private photo(host: DiscoveryHost) {
@@ -62,7 +73,8 @@ export class ListHostsUseCase {
       viewer,
       (tx) => tx.$queryRaw<DiscoveryHost[]>`
       SELECT h.id,h.public_id,h.nickname,h.age,h.state,h.languages,h.activated_at,
-        h.online,h.avatar_preset_id,a.id AS photo_asset_id FROM discovery_hosts h
+        h.online,h.voice_enabled,h.video_enabled,EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy,
+        h.avatar_preset_id,a.id AS photo_asset_id FROM discovery_hosts h
       LEFT JOIN media_assets a ON a.id=h.avatar_asset_id AND a.user_id=h.id
         AND a.purpose='AVATAR' AND a.status='APPROVED' AND a.object_key IS NOT NULL
       WHERE ${where} ORDER BY h.activated_at DESC,h.id DESC LIMIT ${limit}`,
@@ -73,15 +85,15 @@ export class ListHostsUseCase {
     return {
       balance: 0,
       me: {
-        nickname: user.nickname ?? '',
+        nickname: user.nickname ?? "",
         avatar_url: user.avatar_url,
       },
       banners: [],
-      categories: ['POPULAR', 'NEW', 'VIDEO', 'AUDIO'],
+      categories: ["POPULAR", "NEW", "VIDEO", "AUDIO"],
       host_verification_pending:
-        user.role === 'USER' &&
-        user.intended_role === 'HOST' &&
-        user.onboarding_step === 'HOST_VERIFICATION',
+        user.role === "USER" &&
+        user.intended_role === "HOST" &&
+        user.onboarding_step === "HOST_VERIFICATION",
     };
   }
 
@@ -91,27 +103,32 @@ export class ListHostsUseCase {
     language?: string,
   ): Promise<ListHostsResponse> {
     assertPostOnboardingAccess(user);
-    const languages = [...new Set(query.languages?.split(',') ?? [])].sort();
-    if (languages.some((code) => !profileLanguages.some((item) => item.code === code)))
-      throw new ApiError('HOST_LANGUAGES_INVALID', 422);
-    if (query.category === 'NEARBY') throw new ApiError('VALIDATION_FAILED', 422);
-    const category = query.category ?? 'POPULAR';
-    const filterKey = createHash('sha256')
+    const languages = [...new Set(query.languages?.split(",") ?? [])].sort();
+    if (
+      languages.some(
+        (code) => !profileLanguages.some((item) => item.code === code),
+      )
+    )
+      throw new ApiError("HOST_LANGUAGES_INVALID", 422);
+    if (query.category === "NEARBY")
+      throw new ApiError("VALIDATION_FAILED", 422);
+    const category = query.category ?? "POPULAR";
+    const filterKey = createHash("sha256")
       .update(JSON.stringify([category, query.mode ?? null, languages]))
-      .digest('hex')
+      .digest("hex")
       .slice(0, 16);
     let after = Prisma.sql`true`;
     if (query.cursor) {
       try {
         if (!/^[A-Za-z0-9_-]+$/.test(query.cursor)) throw new Error();
         const decoded: unknown = JSON.parse(
-          Buffer.from(query.cursor, 'base64url').toString('utf8'),
+          Buffer.from(query.cursor, "base64url").toString("utf8"),
         );
         if (!Array.isArray(decoded) || decoded.length !== 3) throw new Error();
         const [time, id, key] = decoded;
         if (
-          typeof time !== 'string' ||
-          typeof id !== 'string' ||
+          typeof time !== "string" ||
+          typeof id !== "string" ||
           !uuidPattern.test(id) ||
           key !== filterKey ||
           new Date(time).toISOString() !== time
@@ -119,13 +136,13 @@ export class ListHostsUseCase {
           throw new Error();
         after = Prisma.sql`(h.activated_at,h.id)<(${new Date(time)},${id}::uuid)`;
       } catch {
-        throw new ApiError('HOST_CURSOR_INVALID', 422);
+        throw new ApiError("HOST_CURSOR_INVALID", 422);
       }
     }
     const where = Prisma.sql`${after}
       AND ${languages.length ? Prisma.sql`h.languages && ARRAY[${Prisma.join(languages)}]::text[]` : Prisma.sql`true`}
-      AND ${category === 'VIDEO' || query.mode === 'VIDEO' ? Prisma.sql`h.video_enabled` : Prisma.sql`true`}
-      AND ${category === 'AUDIO' || query.mode === 'VOICE' ? Prisma.sql`h.voice_enabled` : Prisma.sql`true`}`;
+      AND ${category === "VIDEO" || query.mode === "VIDEO" ? Prisma.sql`h.video_enabled` : Prisma.sql`true`}
+      AND ${category === "AUDIO" || query.mode === "VOICE" ? Prisma.sql`h.voice_enabled` : Prisma.sql`true`}`;
     const rows = await this.rows(user.id, where),
       page = rows.slice(0, pageSize);
     const locale = this.locale(language),
@@ -136,9 +153,12 @@ export class ListHostsUseCase {
         id: host.id,
         name: host.nickname,
         photo_url: this.photo(host),
-        presence: host.online ? 'ONLINE' : 'OFFLINE',
-        country: 'IN',
-        state: profileStates.find((item) => item.code === host.state)?.names[locale] ?? host.state,
+        presence: host.busy ? "BUSY" : host.online ? "ONLINE" : "OFFLINE",
+        country: "IN",
+        state:
+          profileStates.find((item) => item.code === host.state)?.names[
+            locale
+          ] ?? host.state,
         age: host.age,
         languages: this.names(host.languages, locale),
         rating: null,
@@ -147,28 +167,59 @@ export class ListHostsUseCase {
         voice_rate: null,
         video_rate: null,
         chat_enabled: false,
+        non_billable_video:
+          user.role === "USER" &&
+          host.video_enabled &&
+          this.calls.enabled(user.id) &&
+          this.calls.enabled(host.id),
+        non_billable_voice:
+          user.role === "USER" &&
+          host.voice_enabled &&
+          this.calls.enabled(user.id) &&
+          this.calls.enabled(host.id),
       })),
       next_cursor:
         rows.length > pageSize && last
           ? Buffer.from(
-              JSON.stringify([last.activated_at.toISOString(), last.id, filterKey]),
-            ).toString('base64url')
+              JSON.stringify([
+                last.activated_at.toISOString(),
+                last.id,
+                filterKey,
+              ]),
+            ).toString("base64url")
           : null,
     };
   }
 
-  async presence(user: UserRecord, ids?: string): Promise<GetHostsPresenceResponse> {
+  async presence(
+    user: UserRecord,
+    ids?: string,
+  ): Promise<GetHostsPresenceResponse> {
     assertPostOnboardingAccess(user);
-    const requested = [...new Set((ids?.trim() ? ids.split(',') : []).map((id) => id.trim().toLowerCase()))];
+    const requested = [
+      ...new Set(
+        (ids?.trim() ? ids.split(",") : []).map((id) =>
+          id.trim().toLowerCase(),
+        ),
+      ),
+    ];
     if (requested.length > 50 || requested.some((id) => !uuidPattern.test(id)))
-      throw new ApiError('VALIDATION_FAILED', 422);
+      throw new ApiError("VALIDATION_FAILED", 422);
     if (!requested.length) return { presence: {} };
-    const rows = await this.db.$queryRaw<{ id: string; online: boolean }[]>`
-      SELECT id,online FROM discovery_hosts WHERE id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})`;
-    const online = new Map(rows.map((row) => [row.id, row.online]));
+    const rows = await this.db.$queryRaw<
+      { id: string; online: boolean; busy: boolean }[]
+    >`
+      SELECT id,online,EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy
+      FROM discovery_hosts h WHERE id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})`;
+    const online = new Map(
+      rows.map((row) => [
+        row.id,
+        row.busy ? "BUSY" : row.online ? "ONLINE" : "OFFLINE",
+      ]),
+    );
     return {
       presence: Object.fromEntries(
-        requested.map((id) => [id, online.get(id) ? 'ONLINE' : 'OFFLINE']),
+        requested.map((id) => [id, online.get(id) ?? "OFFLINE"]),
       ),
     };
   }
@@ -186,24 +237,30 @@ export class ListHostsUseCase {
     };
   }
 
-  async profile(user: UserRecord, id: string, language?: string): Promise<HostProfileResponse> {
+  async profile(
+    user: UserRecord,
+    id: string,
+    language?: string,
+  ): Promise<HostProfileResponse> {
     assertPostOnboardingAccess(user);
     const [host] = await this.rows(user.id, Prisma.sql`h.id=${id}::uuid`, 1);
-    if (!host) throw new ApiError('HOST_NOT_FOUND', 404);
+    if (!host) throw new ApiError("HOST_NOT_FOUND", 404);
     const locale = this.locale(language),
       photo = this.photo(host);
     return {
       id: host.id,
       public_id: host.public_id,
       name: host.nickname,
-      status: host.online ? 'ONLINE' : 'OFFLINE',
+      status: host.busy ? "BUSY" : host.online ? "ONLINE" : "OFFLINE",
       age: host.age,
-      country: { code: 'IN', name: 'India' },
-      state: profileStates.find((item) => item.code === host.state)?.names[locale] ?? host.state,
+      country: { code: "IN", name: "India" },
+      state:
+        profileStates.find((item) => item.code === host.state)?.names[locale] ??
+        host.state,
       languages: this.names(host.languages, locale),
       photos: photo ? [photo] : [],
       intro_url: null,
-      bio: '',
+      bio: "",
       rating: null,
       review_count: null,
       talk_hours: null,
@@ -214,6 +271,16 @@ export class ListHostsUseCase {
       favorite: false,
       favorite_enabled: false,
       viewer_balance: 0,
+      non_billable_video:
+        user.role === "USER" &&
+        host.video_enabled &&
+        this.calls.enabled(user.id) &&
+        this.calls.enabled(host.id),
+      non_billable_voice:
+        user.role === "USER" &&
+        host.voice_enabled &&
+        this.calls.enabled(user.id) &&
+        this.calls.enabled(host.id),
     };
   }
 
@@ -230,6 +297,6 @@ export class ListHostsUseCase {
     if (host?.object_key) return this.storage.read(host.object_key);
     if (host?.avatar_preset_id)
       return this.storage.read(`presets/${host.avatar_preset_id}.webp`, true);
-    throw new ApiError('HOST_NOT_FOUND', 404);
+    throw new ApiError("HOST_NOT_FOUND", 404);
   }
 }

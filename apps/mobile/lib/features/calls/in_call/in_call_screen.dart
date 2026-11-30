@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
@@ -46,7 +47,6 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     _ => null,
   };
   final _chat = TextEditingController();
-  final _messages = <InCallMessage>[];
   bool _sheetOpen = false;
   bool _leaving = false;
 
@@ -190,26 +190,24 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   Future<void> _openChat(String name) => showDilkiSheet<void>(
     context,
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (context, setSheet) => InCallChatDrawer(
-        name: name,
-        messages: List.unmodifiable(_messages),
-        controller: _chat,
-        onSend: (text) {
-          final t = text.trim();
-          if (t.isEmpty) return;
-          setSheet(() => _messages.add(InCallMessage(text: t, mine: true)));
-          _chat.clear();
-        },
-        onClose: () => Navigator.of(sheetContext).pop(),
-      ),
+    builder: (sheetContext) => InCallChatDrawer(
+      name: name,
+      messages: const [],
+      available: false,
+      controller: _chat,
+      onSend: (_) {},
+      onClose: () => Navigator.of(sheetContext).pop(),
     ),
   );
+
+  void _minimizePreview() => _toast(AppLocalizations.of(context).callFloatingSoon);
+
+  Future<void> _openReactions() => showDilkiSheet<void>(context, builder: (_) => const CallReactionsSheet());
 
   @override
   Widget build(BuildContext context) {
     final id = _callId;
-    if (id == null) return const ColoredBox(color: AppColors.navy);
+    if (id == null) return const DilkiBackground(child: SizedBox.expand());
     final l = AppLocalizations.of(context);
     final provider = inCallControllerProvider(id);
     final state = ref.watch(provider);
@@ -228,13 +226,12 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     });
 
     final Widget body = switch (state) {
-      InCallLoading() => ColoredBox(
-        color: AppColors.navy,
+      InCallLoading() => DilkiBackground(
         child: Center(
           child: Semantics(
             label: l.inCallLoading,
             liveRegion: true,
-            child: const DilkiSpinner(color: AppColors.white),
+            child: const DilkiSpinner(color: AppColors.blue),
           ),
         ),
       ),
@@ -245,7 +242,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
           body: l.inCallLoadFailedBody,
           actions: [
             DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
-            LinkRow(label: l.inCallLeave, onTap: _toEnded),
+            LinkRow(
+              label: l.inCallLeave,
+              onTap: () {
+                unawaited(_ctrl.end());
+                _toEnded();
+              },
+            ),
           ],
         ),
       ),
@@ -253,15 +256,15 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     };
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: state is InCallLive && state.call.kind == CallKind.voice
-          ? SystemUiOverlayStyle.dark
-          : SystemUiOverlayStyle.light,
+      value: state is InCallLive && state.call.kind == CallKind.video
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && state is InCallLive && !state.ended) unawaited(_ctrl.end());
         },
-        child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.navy, body: body),
+        child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.cream, body: body),
       ),
     );
   }
@@ -288,10 +291,9 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     }
   }
 
-  /// 20 Request Video, or the 20.1 card while the request waits; null for the host and video calls.
+  /// The pending request sits above the dock; its video action stays in the dock.
   Widget? _upgrade(InCallLive s) {
     if (!s.showsRequestVideo) return null;
-    final l = AppLocalizations.of(context);
     final ask = s.videoAsk;
     if (ask != null) {
       return VideoAskCard(
@@ -302,13 +304,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         onCancel: () => unawaited(_ctrl.cancelVideoRequest()),
       );
     }
-    final now = ref.read(clockProvider)();
-    final until = s.videoCooldownUntil;
-    final wait = until == null ? 0 : (until.difference(now).inMilliseconds / 1000).ceil();
-    return RequestVideoPill(
-      label: wait > 0 ? l.videoRequestWait(wait) : l.videoRequest,
-      onPressed: s.canRequestVideoAt(now) ? () => unawaited(_ctrl.requestVideo()) : null,
-    );
+    return null;
   }
 
   Widget _live(InCallLive s) {
@@ -318,10 +314,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final low = billing?.low ?? false;
     final grace = billing?.graceSeconds;
     final media = ref.read(callMediaProvider);
-    final photo = switch (peer.photoUrl) {
-      final url? => NetworkImage(url),
-      null => null,
-    };
+    final photo = callPeerPhotoImage(ref, peer.photoUrl);
     final moderation = s.moderation;
     final view = s.call.kind == CallKind.voice
         ? VoiceCallView(
@@ -332,11 +325,18 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
             media: s.media,
             photo: photo,
             reconnecting: s.media.quality == CallLinkQuality.reconnecting,
+            connecting: s.call.status == CallStatus.connecting,
+            nonBillable: s.call.nonBillable,
             reducedMotion: MediaQuery.disableAnimationsOf(context),
             graceSeconds: grace,
             lowBalance: low,
             ending: s.ending,
             upgrade: _upgrade(s),
+            onVideo: s.canRequestVideoAt(ref.read(clockProvider)()) ? () => unawaited(_ctrl.requestVideo()) : null,
+            onMore: () => unawaited(_openSafety()),
+            onMinimize: _minimizePreview,
+            onChat: () => unawaited(_openChat(peer.name)),
+            onEmojis: () => unawaited(_openReactions()),
             onMute: () => unawaited(_ctrl.toggleMute()),
             onEnd: () => unawaited(_ctrl.end()),
             onSpeaker: () => unawaited(_ctrl.toggleSpeaker()),
@@ -363,8 +363,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
             lowBalance: low,
             ending: s.ending,
             onShield: () => unawaited(_openSafety()),
+            onMinimize: _minimizePreview,
             onMute: () => unawaited(_ctrl.toggleMute()),
             onCamera: () => unawaited(_ctrl.toggleCamera()),
+            onSpeaker: () => unawaited(_ctrl.toggleSpeaker()),
             onEnd: () => unawaited(_ctrl.end()),
             onChat: () => unawaited(_openChat(peer.name)),
             onFlip: () => unawaited(_ctrl.flipCamera()),

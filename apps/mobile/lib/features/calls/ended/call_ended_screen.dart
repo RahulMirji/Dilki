@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/calls/ended/call_ended_controller.dart';
 import 'package:dilki_mobile/features/calls/ended/call_ended_view.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
+import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -15,6 +18,13 @@ import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+// A retry offers the real host only while the server still admits a voice call.
+final _callAgainProvider = FutureProvider.autoDispose.family<bool, ({String id, CallKind kind})>((ref, key) async {
+  final host = await ref.watch(hostsRepositoryProvider).profile(key.id);
+  return host.status == HostStatus.online &&
+      (key.kind == CallKind.video ? host.nonBillableVideo : host.nonBillableVoice);
+});
 
 /// 23 Call Ended. Route param `call` (required; missing -> Home 13). Users leave to 13, hosts to 24;
 /// back does the same, so the ended call never returns.
@@ -66,6 +76,12 @@ class _CallEndedScreenState extends ConsumerState<CallEndedScreen> {
       if (next is CallEndedLoaded && next.done && !(prev is CallEndedLoaded && prev.done)) _leave(next.summary.role);
     });
     final role = state is CallEndedLoaded ? state.summary.role : null;
+    final peerId = state is CallEndedLoaded && state.summary.nonBillable && role == CallRole.user
+        ? state.summary.counterpart.id
+        : null;
+    final kind = state is CallEndedLoaded ? state.summary.kind : CallKind.voice;
+    final canCallAgain =
+        peerId != null && (ref.watch(_callAgainProvider((id: peerId, kind: kind))).asData?.value ?? false);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -107,10 +123,10 @@ class _CallEndedScreenState extends ConsumerState<CallEndedScreen> {
               addFavorite: s.addFavorite,
               submitting: s.submitting,
               banner: s.banner,
-              photo: switch (s.summary.counterpart.photoUrl) {
-                final url? => NetworkImage(url),
-                null => null,
-              },
+              photo: callPeerPhotoImage(ref, s.summary.counterpart.photoUrl),
+              onCallAgain: canCallAgain
+                  ? () => context.goScreen('17', params: {'host': peerId, 'mode': kind.wire})
+                  : null,
               onClose: () => _leave(s.summary.role),
               onSkip: () => _leave(s.summary.role),
               onSubmit: () => unawaited(ctrl.submit(_comment.text)),

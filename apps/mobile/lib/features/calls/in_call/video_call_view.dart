@@ -1,14 +1,13 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
-import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_video_scene.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_design.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -20,15 +19,9 @@ import 'package:flutter/widgets.dart';
 /// What 19 draws in the middle of the call, besides the banners.
 enum VideoCenter { none, reconnecting, weak }
 
-/// 19 Video Call, drawn from one state (`video_call()` in the design generator): the other
-/// person full-bleed, the header (name, timer, per-minute charge), the shield button, your PiP,
-/// an optional banner at y 259, the weak-connection card or the reconnecting spinner, and the
-/// control panel. Overlays (22 sheet, 38, chat drawer, shield sheet) are stacked by the screen.
-///
-/// The header, shield, PiP and banner follow the top of the screen (the shield and PiP from the
-/// right edge), the centre cards stay centred in the height and the control panel keeps its
-/// distance from the bottom ([CallFrame]).
-class VideoCallView extends StatelessWidget {
+/// Full-bleed remote video with floating header, local preview and call controls.
+/// Media and moderation state remain caller-owned; this view never simulates video.
+class VideoCallView extends StatefulWidget {
   const VideoCallView({
     super.key,
     required this.name,
@@ -54,23 +47,25 @@ class VideoCallView extends StatelessWidget {
     required this.onFlip,
     required this.onAddDiamonds,
     required this.onDismissWeak,
+    this.onSpeaker,
+    this.onMinimize,
     this.ending = false,
   });
 
   final String name;
   final bool verified;
 
-  /// "03:25".
+  /// The authoritative elapsed call time, such as "03:25".
   final String timer;
 
   /// Diamonds per minute this user pays; null on the host's side (no ticker).
   final int? rate;
   final CallMediaState media;
 
-  /// The full-bleed picture behind the call (the remote video's poster).
+  /// The full-bleed poster while a remote video surface is unavailable.
   final ImageProvider? remotePhoto;
 
-  /// The other side's profile photo (the avatar when their camera is off).
+  /// The other side's profile photo when their camera is off.
   final ImageProvider? remoteAvatar;
   final ImageProvider? localPhoto;
   final String? localInitial;
@@ -79,7 +74,7 @@ class VideoCallView extends StatelessWidget {
   final VideoCenter center;
   final int? graceSeconds;
 
-  /// The 22 sheet is open: the countdown banner states the balance too.
+  /// The recharge sheet is open: the countdown banner states the balance too.
   final bool graceSheetOpen;
   final bool lowBalance;
   final bool ending;
@@ -90,191 +85,255 @@ class VideoCallView extends StatelessWidget {
   final VoidCallback onChat;
   final VoidCallback onFlip;
   final VoidCallback onAddDiamonds;
+  final VoidCallback? onSpeaker;
+  final VoidCallback? onMinimize;
 
-  /// Closes the weak-connection card; the call stays on video.
+  /// Closes the weak-connection card without pretending the mode changed.
   final VoidCallback onDismissWeak;
 
-  static const _name = FStyle(size: 20, weight: FontWeight.w700, lineHeight: 26);
-  static const _meta = FStyle(size: 13, weight: FontWeight.w600, lineHeight: 18);
-
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: AppColors.navy,
-    child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))),
-  );
+  State<VideoCallView> createState() => _VideoCallViewState();
+}
 
-  Widget _build(BuildContext context, CallFrame f) {
+class _VideoCallViewState extends State<VideoCallView> {
+  bool _chromeVisible = true;
+  bool _localIsMain = false;
+
+  void _toggleChrome() => setState(() => _chromeVisible = !_chromeVisible);
+  void _swapVideos() => setState(() => _localIsMain = !_localIsMain);
+
+  Widget _surface({required bool local, bool preview = false}) {
     final l = AppLocalizations.of(context);
-    final dy = f.top;
-    final my = f.middle;
-    final by = f.bottom;
-    final remoteOff = !media.remoteCameraOn;
-    final noFace = !media.remoteFaceVisible && !remoteOff;
-    final dim = switch (center) {
-      VideoCenter.reconnecting || VideoCenter.weak => 0.45,
-      VideoCenter.none => noFace ? 0.15 : 0.0,
-    };
-    final grace = graceSeconds;
-    final Widget? banner = grace != null || lowBalance
-        ? LowBalanceBanner(graceSeconds: grace, sheetOpen: graceSheetOpen, onAdd: onAddDiamonds)
-        : !media.ownFaceVisible
-        ? PersistentBanner(
-            message: l.inCallOwnFaceHidden(name),
-            variant: BannerVariant.warning,
-            glyph: LucideGlyph.scanFace,
-          )
-        : media.screenRecording
-        ? PersistentBanner(message: l.inCallRecording(name), variant: BannerVariant.info)
-        : null;
-
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: remoteOff
-              ? _RemoteCameraOff(name: name, photo: remoteAvatar)
-              : CallVideoScene(photo: remotePhoto, video: remoteVideo, blur: noFace, dim: dim),
-        ),
-        Positioned(
-          left: 24,
-          right: 96,
-          top: dy,
-          child: _CallHeader(name: name, verified: verified, timer: timer, rate: rate),
-        ),
-        // x 318 and 270 on the frame: 24 px from the right edge.
-        Positioned(
-          right: 24,
-          top: 55 + dy,
-          child: _GlassIconButton(glyph: LucideGlyph.shield, label: l.inCallSafety, onTap: onShield),
-        ),
-        Positioned(
-          right: 24,
-          top: 115 + dy,
-          child: _Pip(
-            photo: localPhoto,
-            video: localVideo,
-            cameraOff: !media.cameraOn,
-            initial: localInitial,
-            blurred: !media.ownFaceVisible,
+    final cameraOn = local ? widget.media.cameraOn : widget.media.remoteCameraOn;
+    final faceVisible = local ? widget.media.ownFaceVisible : widget.media.remoteFaceVisible;
+    final name = local ? widget.localInitial ?? l.videoCallSelfPreview : widget.name;
+    final photo = local ? widget.localPhoto : widget.remoteAvatar;
+    if (!cameraOn) {
+      if (preview) {
+        return ColoredBox(
+          color: AppColors.creamSurface,
+          child: Center(
+            child: CallAvatar(name: name, photo: photo, diameter: 56),
           ),
-        ),
-        if (banner != null) Positioned(left: 24, right: 24, top: 259 + dy, child: banner),
-        if (noFace && center == VideoCenter.none)
-          Positioned(
-            left: 24,
-            right: 24,
-            top: 318 + my,
-            child: _FaceNotice(name: name),
-          ),
-        if (center == VideoCenter.reconnecting)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 400 - 19 + my,
-            child: Semantics(
-              liveRegion: true,
-              label: l.inCallReconnecting,
-              excludeSemantics: true,
-              child: Column(
-                children: [
-                  const DilkiSpinner(color: AppColors.white, radius: 18),
-                  // The label's baseline is at y 450, 50 px under the spinner's centre (400).
-                  SizedBox(
-                    height: 40,
-                    child: BaselineBox(
-                      baseline: 31,
-                      style: AppText.h4,
-                      child: FText(l.inCallReconnecting, style: AppText.h4, color: AppColors.white),
-                    ),
-                  ),
-                ],
+        );
+      }
+      return DilkiBackground(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: CallIdentity(
+              name: name,
+              photo: photo,
+              verified: !local && widget.verified,
+              speaking: !local && widget.media.remoteSpeaking && widget.center == VideoCenter.none,
+              status: FText(
+                local ? l.inCallStartVideo : l.inCallRemoteCameraOff(widget.name),
+                style: AppText.body,
+                color: AppColors.slate,
+                align: TextAlign.center,
               ),
             ),
           ),
-        if (center == VideoCenter.weak)
-          Positioned(
-            left: 24,
-            right: 24,
-            top: 330 + my,
-            child: _WeakCard(onDismiss: onDismissWeak),
-          ),
-        Positioned(
-          left: 16,
-          right: 16,
-          top: 680 + by,
-          child: _Controls(
-            muted: media.muted,
-            cameraOff: !media.cameraOn,
-            ending: ending,
-            onMute: onMute,
-            onCamera: onCamera,
-            onEnd: onEnd,
-            onChat: onChat,
-            onFlip: onFlip,
-          ),
         ),
-      ],
+      );
+    }
+    return _VideoSurface(
+      photo: local ? widget.localPhoto : widget.remotePhoto,
+      video: local ? widget.localVideo : widget.remoteVideo,
+      blurred: !faceVisible,
     );
   }
-
-  static Widget _line(String text, FStyle style, double baseline, {Color color = AppColors.white}) => BaselineBox(
-    baseline: baseline,
-    style: style,
-    child: FText(text, style: style, color: color, maxLines: 1, overflow: TextOverflow.ellipsis),
-  );
-}
-
-/// `call_head()`: the name (20/700) on the baseline 84 with the Blue badge after it, then the
-/// timer, a 1 px divider and the gem + "-80/min" (13/600) on the baseline 106. The frame places
-/// the badge and ticker from estimated text widths, so they follow the measured text here with the
-/// generator's gaps (badge 6 + 2, divider 6, gem 8, rate 4).
-class _CallHeader extends StatelessWidget {
-  const _CallHeader({required this.name, required this.verified, required this.timer, required this.rate});
-
-  final String name;
-  final bool verified;
-  final String timer;
-  final int? rate;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final rate = this.rate;
-    return SizedBox(
-      height: 116,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final noFace = !widget.media.remoteFaceVisible && widget.media.remoteCameraOn;
+    final rate = widget.rate;
+    final Widget? banner = widget.graceSeconds != null || widget.lowBalance
+        ? LowBalanceBanner(
+            graceSeconds: widget.graceSeconds,
+            sheetOpen: widget.graceSheetOpen,
+            onAdd: widget.onAddDiamonds,
+          )
+        : !widget.media.ownFaceVisible
+        ? PersistentBanner(
+            message: l.inCallOwnFaceHidden(widget.name),
+            variant: BannerVariant.warning,
+            glyph: LucideGlyph.scanFace,
+          )
+        : widget.media.screenRecording
+        ? PersistentBanner(message: l.inCallRecording(widget.name), variant: BannerVariant.info)
+        : null;
+    return ColoredBox(
+      color: AppColors.navy,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          SizedBox(
-            height: 90,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Semantics(
+            button: true,
+            label: _chromeVisible ? l.callHideControls : l.callShowControls,
+            onTap: _toggleChrome,
+            child: GestureDetector(
+              key: const ValueKey('call-main-video'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _toggleChrome,
+              child: _surface(local: _localIsMain),
+            ),
+          ),
+          if (_chromeVisible)
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.navy.withValues(alpha: 0.65),
+                      AppColors.navy.withValues(alpha: 0.50),
+                      AppColors.navy.withValues(alpha: 0),
+                      AppColors.navy.withValues(alpha: 0),
+                      AppColors.navy.withValues(alpha: 0.20),
+                    ],
+                    stops: const [0, 0.20, 0.38, 0.72, 1],
+                  ),
+                ),
+              ),
+            ),
+          SafeArea(
+            child: Column(
               children: [
-                Flexible(child: VideoCallView._line(name, VideoCallView._name, 84)),
-                if (verified)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 9, top: 68),
-                    child: LucideIcon(LucideGlyph.badgeCheck, size: 20, color: AppColors.blue),
+                if (_chromeVisible)
+                  GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: _toggleChrome,
+                    child: CallPeerHeader(
+                      key: const ValueKey('call-video-chrome'),
+                      name: widget.name,
+                      subtitle: rate == null ? widget.timer : '${widget.timer} · ${l.inCallRate(rate)}',
+                      verified: widget.verified,
+                      onMinimize: widget.onMinimize,
+                      onSafety: widget.onShield,
+                      overVideo: true,
+                    ),
+                  ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final flipClearance = _chromeVisible && _localIsMain ? 60.0 : 0.0;
+                      final preferred = _chromeVisible ? const Size(128, 216) : const Size(92, 156);
+                      final scale = math.min(
+                        1.0,
+                        math.min(
+                          (constraints.maxWidth - 32).clamp(0.0, double.infinity) / preferred.width,
+                          (constraints.maxHeight - flipClearance - 24).clamp(0.0, double.infinity) / preferred.height,
+                        ),
+                      );
+                      return Stack(
+                        children: [
+                          if (_chromeVisible && (widget.center != VideoCenter.none || noFace))
+                            Positioned.fill(
+                              child: Center(
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                                  child: widget.center == VideoCenter.reconnecting
+                                      ? _ConnectionNotice(message: l.inCallReconnecting)
+                                      : widget.center == VideoCenter.weak
+                                      ? _WeakCard(onDismiss: widget.onDismissWeak)
+                                      : _FaceNotice(name: widget.name),
+                                ),
+                              ),
+                            ),
+                          if (_chromeVisible && _localIsMain)
+                            Positioned(
+                              top: 12,
+                              right: 16,
+                              child: _FloatingAction(
+                                key: const ValueKey('call-camera-flip'),
+                                glyph: LucideGlyph.refreshCw,
+                                label: l.inCallFlip,
+                                onTap: widget.ending || !widget.media.cameraOn ? null : widget.onFlip,
+                              ),
+                            ),
+                          Positioned(
+                            right: 16,
+                            bottom: 12,
+                            width: preferred.width * scale,
+                            height: preferred.height * scale,
+                            child: Semantics(
+                              button: true,
+                              label: l.callSwapVideo,
+                              value: _localIsMain ? widget.name : l.videoCallSelfPreview,
+                              child: GestureDetector(
+                                key: const ValueKey('call-picture-in-picture'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _swapVideos,
+                                child: _PictureInPicture(
+                                  surface: _surface(local: !_localIsMain, preview: true),
+                                  flip: _chromeVisible && !_localIsMain
+                                      ? _FloatingAction(
+                                          key: const ValueKey('call-camera-flip'),
+                                          glyph: LucideGlyph.refreshCw,
+                                          label: l.inCallFlip,
+                                          onTap: widget.ending || !widget.media.cameraOn ? null : widget.onFlip,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                if (_chromeVisible && banner != null)
+                  Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: banner),
+                if (_chromeVisible)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: CallControls(
+                      key: const ValueKey('call-video-controls'),
+                      columns: 5,
+                      showLabels: false,
+                      overVideo: true,
+                      actions: [
+                        CallControlAction(
+                          glyph: LucideGlyph.messageCircle,
+                          label: l.inCallChat,
+                          onPressed: widget.ending ? null : widget.onChat,
+                        ),
+                        CallControlAction(
+                          glyph: widget.media.route == AudioRoute.bluetooth
+                              ? LucideGlyph.bluetooth
+                              : LucideGlyph.volume2,
+                          label: l.callControlAudio,
+                          selected: widget.media.route == AudioRoute.speaker,
+                          onPressed: widget.ending ? null : widget.onSpeaker,
+                        ),
+                        CallControlAction(
+                          glyph: widget.media.cameraOn ? LucideGlyph.video : LucideGlyph.videoOff,
+                          label: widget.media.cameraOn ? l.inCallStopVideo : l.inCallStartVideo,
+                          selected: !widget.media.cameraOn,
+                          onPressed: widget.ending ? null : widget.onCamera,
+                        ),
+                        CallControlAction(
+                          glyph: widget.media.muted ? LucideGlyph.micOff : LucideGlyph.mic,
+                          label: widget.media.muted ? l.inCallUnmute : l.inCallMute,
+                          selected: widget.media.muted,
+                          onPressed: widget.ending ? null : widget.onMute,
+                        ),
+                        CallControlAction(
+                          glyph: LucideGlyph.phoneOff,
+                          label: l.callControlEnd,
+                          destructive: true,
+                          busy: widget.ending,
+                          onPressed: widget.ending ? null : widget.onEnd,
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
-          ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              VideoCallView._line(timer, VideoCallView._meta, 16),
-              if (rate != null) ...[
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, top: 6),
-                  child: Container(width: 1, height: 12, color: AppColors.white.withValues(alpha: 0.5)),
-                ),
-                const Padding(
-                  padding: EdgeInsets.only(left: 6, top: 4),
-                  child: LucideIcon(LucideGlyph.gem, size: 14, color: AppColors.white),
-                ),
-                const SizedBox(width: 4),
-                VideoCallView._line(l.inCallRate(rate), VideoCallView._meta, 16),
-              ],
-            ],
           ),
         ],
       ),
@@ -282,159 +341,113 @@ class _CallHeader extends StatelessWidget {
   }
 }
 
-/// A 48 px White 18% circle with a White 45% rim and a White icon (19 shield).
-class _GlassIconButton extends StatelessWidget {
-  const _GlassIconButton({required this.glyph, required this.label, required this.onTap});
-
-  final LucideGlyph glyph;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: AppColors.white.withValues(alpha: 0.18),
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.white.withValues(alpha: 0.45)),
-        ),
-        child: Center(child: LucideIcon(glyph, color: AppColors.white)),
-      ),
-    ),
-  );
-}
-
-/// Your camera, 96 x 128 at radius 20 with a White 85% 2 px rim (Warning when your face is not
-/// detected and the other side sees you blurred). Camera off: your avatar on Navy.
-class _Pip extends StatelessWidget {
-  const _Pip({
-    required this.photo,
-    required this.video,
-    required this.cameraOff,
-    required this.initial,
-    required this.blurred,
-  });
-
+/// The supplied video occupies the whole available surface. There is no fixed-height
+/// crop, opaque bottom band, or header that reduces the remote participant's video.
+class _VideoSurface extends StatelessWidget {
+  const _VideoSurface({this.photo, this.video, this.blurred = false});
   final ImageProvider? photo;
   final Widget? video;
-  final bool cameraOff;
-  final String? initial;
   final bool blurred;
 
   @override
   Widget build(BuildContext context) {
     final image = photo;
-    Widget content;
-    if (cameraOff) {
-      content = ColoredBox(
-        color: AppColors.navy,
-        child: Center(child: DilkiAvatar(size: 48, initial: initial)),
-      );
-    } else {
-      final picture =
-          video ??
-          (image == null
-              ? const ColoredBox(color: AppColors.blueTint)
-              : Image(image: image, fit: BoxFit.cover, excludeFromSemantics: true, gaplessPlayback: true));
-      content = blurred
-          ? Stack(
-              fit: StackFit.expand,
-              children: [
-                // `blur_defs('blr-pip', 9)` over the Blue Tint fill: the SVG filter region is the picture
-                // plus 10%, so the blur fades out at the edges and the tint shows through there.
-                const ColoredBox(color: AppColors.blueTint),
-                ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9, tileMode: TileMode.decal),
-                  child: picture,
-                ),
-                ColoredBox(color: AppColors.navy.withValues(alpha: 0.3)),
-                const Center(child: LucideIcon(LucideGlyph.scanFace, size: 32, color: AppColors.white)),
-              ],
-            )
-          : ColoredBox(color: AppColors.blueTint, child: picture);
-    }
+    final surface =
+        video ??
+        (image == null
+            ? const ColoredBox(color: AppColors.navy)
+            : Image(image: image, fit: BoxFit.cover, excludeFromSemantics: true, gaplessPlayback: true));
     return ExcludeSemantics(
-      child: SizedBox(
-        width: 96,
-        height: 128,
-        // The frame's Navy 30% backing with the `sh-card` shadow, under the clipped picture; the rim on top.
-        child: CustomPaint(
-          painter: const _PipBackPainter(),
-          foregroundPainter: _RimPainter(
-            radius: 20,
-            rim: (blurred ? AppColors.warning : AppColors.white).withValues(alpha: 0.85),
-            width: 2,
-          ),
-          child: ClipRRect(borderRadius: BorderRadius.circular(20), child: content),
-        ),
+      child: ClipRect(
+        child: blurred
+            ? ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: surface)
+            : surface,
       ),
     );
   }
 }
 
-/// The other side turned the camera off: Navy, their 72 px avatar at y 380 and a 13/500 line,
-/// centred in the screen's height ([CallFrame.middle]).
-class _RemoteCameraOff extends StatelessWidget {
-  const _RemoteCameraOff({required this.name, required this.photo});
-
-  final String name;
-  final ImageProvider? photo;
+class _FloatingAction extends StatelessWidget {
+  const _FloatingAction({super.key, required this.glyph, required this.label, required this.onTap});
+  final LucideGlyph glyph;
+  final String label;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    const style = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 18);
-    return ColoredBox(
-      color: AppColors.navy,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final dy = CallFrame.of(context, c).middle;
-          return Stack(
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 380 - 36 + dy,
-                child: Center(
-                  child: DilkiAvatar(size: 72, image: photo, initial: name.isEmpty ? null : name.characters.first),
-                ),
-              ),
-              Positioned(
-                left: 24,
-                right: 24,
-                top: dy,
-                child: BaselineBox(
-                  baseline: 444,
-                  style: style,
-                  child: FText(
-                    l.inCallRemoteCameraOff(name),
-                    style: style,
-                    color: AppColors.white,
-                    align: TextAlign.center,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: label,
+    excludeSemantics: true,
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Glass(
+          radius: 24,
+          opacity: 0.92,
+          child: Center(child: LucideIcon(glyph, color: onTap == null ? AppColors.disabledText : AppColors.navy)),
+        ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// `face_notice()`: a frosted card (342 x 172, radius 24, 90%) with the scan-face disc, the H4 title
-/// and a Notice line, over the blurred remote video.
+/// Only presentation changes when the preview is tapped; the SDK room and tracks
+/// stay owned by the existing media session. Hidden chrome leaves both feeds visible.
+class _PictureInPicture extends StatelessWidget {
+  const _PictureInPicture({required this.surface, required this.flip});
+  final Widget surface;
+  final Widget? flip;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.white.withValues(alpha: 0.85), width: 1.5),
+      boxShadow: [BoxShadow(color: AppColors.navy.withValues(alpha: 0.16), blurRadius: 16, offset: const Offset(0, 6))],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(16.5),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          surface,
+          if (flip != null) Positioned(right: 4, top: 4, child: flip!),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ConnectionNotice extends StatelessWidget {
+  const _ConnectionNotice({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Glass(
+      radius: 24,
+      opacity: 0.94,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const DilkiSpinner(color: AppColors.blue, radius: 16),
+            const SizedBox(height: 16),
+            FText(message, style: AppText.body, align: TextAlign.center),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _FaceNotice extends StatelessWidget {
   const _FaceNotice({required this.name});
-
   final String name;
 
   @override
@@ -442,30 +455,19 @@ class _FaceNotice extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return Semantics(
       liveRegion: true,
-      child: SizedBox(
-        height: 172,
-        child: Glass(
-          radius: 24,
-          opacity: 0.9,
+      child: Glass(
+        radius: 24,
+        opacity: 0.94,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 22),
-              Container(
-                width: 52,
-                height: 52,
-                decoration: const BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
-                child: const Center(child: LucideIcon(LucideGlyph.scanFace, size: 28, color: AppColors.blue)),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: 294,
-                child: FText(l.inCallFaceHiddenTitle(name), style: AppText.h4, align: TextAlign.center),
-              ),
-              const SizedBox(height: 4),
-              SizedBox(
-                width: 280,
-                child: FText(l.inCallFaceHiddenBody(name), style: AppText.notice, align: TextAlign.center),
-              ),
+              const LucideIcon(LucideGlyph.scanFace, size: 28, color: AppColors.blue),
+              const SizedBox(height: 12),
+              FText(l.inCallFaceHiddenTitle(name), style: AppText.h4, align: TextAlign.center),
+              const SizedBox(height: 8),
+              FText(l.inCallFaceHiddenBody(name), style: AppText.notice, align: TextAlign.center),
             ],
           ),
         ),
@@ -474,271 +476,28 @@ class _FaceNotice extends StatelessWidget {
   }
 }
 
-/// The weak-connection card: frosted, radius 24, the H4 notice and one OK button. A video call
-/// stays on video: there is no switch to audio.
 class _WeakCard extends StatelessWidget {
   const _WeakCard({required this.onDismiss});
-
   final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 156),
-      child: Glass(
-        radius: 24,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(liveRegion: true, child: FText(l.inCallWeakTitle, style: AppText.h4)),
-              const SizedBox(height: 8),
-              DilkiButton(label: l.inCallWeakOk, kind: DilkiButtonKind.secondary, onPressed: onDismiss),
-            ],
-          ),
+    return Glass(
+      radius: 24,
+      opacity: 0.94,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(liveRegion: true, child: FText(l.inCallWeakTitle, style: AppText.h4)),
+            const SizedBox(height: 16),
+            DilkiButton(label: l.inCallWeakOk, kind: DilkiButtonKind.secondary, onPressed: onDismiss),
+          ],
         ),
       ),
     );
   }
-}
-
-/// `video_controls()`: the frosted dark panel (358 x 128, radius 32) with Mute, Video, the red End
-/// Call, Chat and Flip, each with a 12 px White label under it. The panel spans the screen less
-/// 16 px each side; End Call sits at its centre and the others keep their share of its width
-/// (frame x 56, 126, 264, 334 on the 358 px panel).
-class _Controls extends StatelessWidget {
-  const _Controls({
-    required this.muted,
-    required this.cameraOff,
-    required this.ending,
-    required this.onMute,
-    required this.onCamera,
-    required this.onEnd,
-    required this.onChat,
-    required this.onFlip,
-  });
-
-  final bool muted;
-  final bool cameraOff;
-  final bool ending;
-  final VoidCallback onMute;
-  final VoidCallback onCamera;
-  final VoidCallback onEnd;
-  final VoidCallback onChat;
-  final VoidCallback onFlip;
-
-  static const _label = FStyle(size: 12, weight: FontWeight.w500, lineHeight: 16);
-  static const _endLabel = FStyle(size: 12, weight: FontWeight.w600, lineHeight: 16);
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return LayoutBuilder(builder: (context, c) => _build(l, c.maxWidth));
-  }
-
-  Widget _build(AppLocalizations l, double width) {
-    // The frame centre x of a control, mapped onto the panel (x 16 to 374 on the frame).
-    double at(double frameX) => width / 2 + (frameX - 195) * width / 358;
-    Widget small(double cx, LucideGlyph glyph, String label, bool on, VoidCallback onTap) => Positioned(
-      left: at(cx) - 36,
-      top: 0,
-      width: 72,
-      height: 128,
-      child: Semantics(
-        button: true,
-        toggled: on,
-        label: label,
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 10,
-                top: 730 - 680 - 26,
-                child: CustomPaint(
-                  painter: _DiscPainter(on: on),
-                  child: SizedBox.square(
-                    dimension: 52,
-                    child: Center(child: LucideIcon(glyph, size: 22, color: on ? AppColors.white : AppColors.navy)),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: BaselineBox(
-                  baseline: 778 - 680,
-                  style: _label,
-                  child: FText(label, style: _label, color: AppColors.white, align: TextAlign.center),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    return SizedBox(
-      height: 128,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _RimPainter(
-                radius: 32,
-                fill: AppColors.navy.withValues(alpha: 0.35),
-                rim: AppColors.white.withValues(alpha: 0.25),
-                width: 1.2,
-              ),
-            ),
-          ),
-          small(56, muted ? LucideGlyph.micOff : LucideGlyph.mic, muted ? l.inCallUnmute : l.inCallMute, muted, onMute),
-          small(
-            126,
-            cameraOff ? LucideGlyph.videoOff : LucideGlyph.video,
-            cameraOff ? l.inCallStartVideo : l.inCallStopVideo,
-            cameraOff,
-            onCamera,
-          ),
-          small(264, LucideGlyph.messageCircle, l.inCallChat, false, onChat),
-          small(334, LucideGlyph.camera, l.inCallFlip, false, onFlip),
-          Positioned(
-            left: at(195) - 40,
-            top: 0,
-            width: 80,
-            height: 128,
-            child: Semantics(
-              button: true,
-              label: l.inCallEndCall,
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: ending ? null : onEnd,
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: 6,
-                      top: 728 - 680 - 34,
-                      child: CustomPaint(
-                        painter: const _EndPainter(),
-                        child: SizedBox.square(
-                          dimension: 68,
-                          child: Center(
-                            child: ending
-                                ? const DilkiSpinner(color: AppColors.white)
-                                : const LucideIcon(LucideGlyph.phoneOff, size: 28, color: AppColors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      child: BaselineBox(
-                        baseline: 784 - 680,
-                        style: _endLabel,
-                        child: FText(
-                          l.inCallEndCall,
-                          style: _endLabel,
-                          color: AppColors.white,
-                          align: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// An optional fill and a stroke centred on the edge (SVG `stroke` on a rect), so a rim covers
-/// half its width outside the shape as the frames draw it.
-class _RimPainter extends CustomPainter {
-  const _RimPainter({required this.radius, required this.rim, required this.width, this.fill});
-
-  final double radius;
-  final Color rim;
-  final double width;
-  final Color? fill;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = svgRRect(Offset.zero & size, radius);
-    final f = fill;
-    if (f != null) canvas.drawRRect(rrect, Paint()..color = f);
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..color = rim,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RimPainter old) =>
-      old.rim != rim || old.fill != fill || old.width != width || old.radius != radius;
-}
-
-class _PipBackPainter extends CustomPainter {
-  const _PipBackPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = svgRRect(Offset.zero & size, 20);
-    paintSvgShadow(canvas, rrect, AppShadows.card);
-    canvas.drawRRect(rrect, Paint()..color = AppColors.navy.withValues(alpha: 0.3));
-  }
-
-  @override
-  bool shouldRepaint(_PipBackPainter old) => false;
-}
-
-/// A small control disc: White 92%, or the `g-blue` gradient when the control is on.
-class _DiscPainter extends CustomPainter {
-  const _DiscPainter({required this.on});
-
-  final bool on;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rrect = svgRRect(rect, size.width / 2);
-    canvas.drawRRect(
-      rrect,
-      on
-          ? (Paint()..shader = AppGradients.blue.shader(rect))
-          : (Paint()..color = AppColors.white.withValues(alpha: 0.92)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_DiscPainter old) => old.on != on;
-}
-
-/// The End Call disc: Error red with the `gl-red` glow.
-class _EndPainter extends CustomPainter {
-  const _EndPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = svgRRect(Offset.zero & size, size.width / 2);
-    paintSvgShadow(canvas, rrect, AppShadows.glowRed);
-    canvas.drawRRect(rrect, Paint()..color = AppColors.error);
-  }
-
-  @override
-  bool shouldRepaint(_EndPainter old) => false;
 }

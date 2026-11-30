@@ -2,28 +2,15 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_halo.dart';
-import 'package:dilki_mobile/features/calls/widgets/waveform.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_design.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/art/art_assets.g.dart';
-import 'package:dilki_mobile/shared/art/art_image.dart';
-import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
-/// 20 Voice Call, drawn from one state (`voice_call()` in the design generator): the Dilki mark
-/// and name, the frosted per-minute pill, an optional banner at y 111, the photo in its halo at
-/// y 318, the name, the timer (or the reconnecting or host-muted line), the Bluetooth pill, the
-/// waveform and Mute / End Call / Speaker.
-///
-/// The brand row and the banner follow the top of the screen, the photo-to-waveform group stays
-/// centred in the height and the controls keep their distance from the bottom ([CallFrame]);
-/// every group is centred on the screen's width.
+/// The voice-call identity, truthful connection state, and six primary controls.
+/// The media connection belongs to the application; this view only emits user actions.
 class VoiceCallView extends StatelessWidget {
   const VoiceCallView({
     super.key,
@@ -34,11 +21,18 @@ class VoiceCallView extends StatelessWidget {
     required this.media,
     required this.photo,
     this.reconnecting = false,
+    this.connecting = false,
+    this.nonBillable = false,
     this.reducedMotion = false,
     this.graceSeconds,
     this.lowBalance = false,
     this.ending = false,
     this.upgrade,
+    this.onVideo,
+    this.onMore,
+    this.onChat,
+    this.onEmojis,
+    this.onMinimize,
     required this.onMute,
     required this.onEnd,
     required this.onSpeaker,
@@ -52,226 +46,178 @@ class VoiceCallView extends StatelessWidget {
   final CallMediaState media;
   final ImageProvider? photo;
   final bool reconnecting;
+  final bool connecting;
+  final bool nonBillable;
 
-  /// The system asks to reduce motion: no rings or orbit dots, and a still waveform.
+  /// Respects the system's reduced-motion preference for the speaking treatment.
   final bool reducedMotion;
   final int? graceSeconds;
   final bool lowBalance;
   final bool ending;
 
-  /// Switching to video (20 Request Video, the 20.1 card): laid out across the width, its bottom
-  /// 16 px above the controls, over the waveform when it is taller than the gap.
+  /// An actual pending video request or other call-owned status, above the dock.
   final Widget? upgrade;
+  final VoidCallback? onVideo;
+  final VoidCallback? onMore;
+  final VoidCallback? onChat;
+  final VoidCallback? onEmojis;
+  final VoidCallback? onMinimize;
   final VoidCallback onMute;
   final VoidCallback onEnd;
   final VoidCallback onSpeaker;
   final VoidCallback onAddDiamonds;
 
-  static const _brand = FStyle(size: 18, weight: FontWeight.w700, lineHeight: 26);
-  static const _pill = FStyle(size: 14, weight: FontWeight.w600, lineHeight: 20);
-  static const _name = FStyle(size: 30, weight: FontWeight.w700, lineHeight: 38, letterSpacing: -0.5);
-  static const _sub = FStyle(size: 15, weight: FontWeight.w500, lineHeight: 22, color: AppColors.slate);
-
-  static const double _cy = 318;
-
   @override
-  Widget build(BuildContext context) =>
-      DilkiBackground(child: LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c))));
-
-  Widget _build(BuildContext context, CallFrame f) {
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final dy = f.top;
-    final my = f.middle;
-    final by = f.bottom;
-    final cx = f.cx;
+    final language = Localizations.localeOf(context).languageCode;
+    final compactScript = language == 'ta' || language == 'te';
+    final hostMuted = media.remoteMuted && !reconnecting && !connecting;
+    final subtitle = connecting
+        ? l.callConnectingAudio
+        : reconnecting
+        ? l.inCallReconnecting
+        : hostMuted
+        ? l.inCallHostMuted(name)
+        : timer;
     final rate = this.rate;
-    final reduced = reducedMotion;
-    final bluetooth = media.route == AudioRoute.bluetooth;
-    final hostMuted = media.remoteMuted && !reconnecting;
-    final grace = graceSeconds;
-    const logo = ArtAssets.logoMark;
-    const logoScale = 40 / 168;
-
-    Widget line(String text, FStyle style, double baseline, {TextAlign align = TextAlign.start, Color? color}) =>
-        BaselineBox(
-          baseline: baseline,
-          style: style,
-          child: FText(text, style: style, color: color, align: align, maxLines: 1, overflow: TextOverflow.ellipsis),
-        );
-
-    final sub = reconnecting ? l.inCallReconnecting : (hostMuted ? l.inCallHostMuted(name) : timer);
-
-    return Stack(
-      children: [
-        Positioned(
-          left: 46 + logo.dx * logoScale,
-          top: 79 + dy + logo.dy * logoScale,
-          width: logo.width * logoScale,
-          height: logo.height * logoScale,
-          child: const FittedBox(child: ArtImage(logo)),
-        ),
-        Positioned(left: 72, right: 160, top: dy, child: line(l.inCallBrand, _brand, 85)),
-        if (rate != null)
-          Positioned(
-            right: 24,
-            top: 59 + dy,
-            child: SizedBox(
-              height: 40,
-              child: Glass(
-                radius: 20,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 16),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.only(top: 10),
-                        child: LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue),
+    return CallCanvas(
+      child: Column(
+        children: [
+          CallPeerHeader(
+            name: name,
+            subtitle: subtitle,
+            verified: verified,
+            onMinimize: ending ? null : onMinimize,
+            onSafety: ending ? null : onMore,
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: (constraints.maxHeight - 16).clamp(0, double.infinity)),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CallAvatar(
+                            name: name,
+                            photo: photo,
+                            diameter: constraints.maxHeight < 220
+                                ? 96
+                                : constraints.maxHeight < 340
+                                ? 128
+                                : 160,
+                            speaking:
+                                media.remoteSpeaking && !hostMuted && !reconnecting && !connecting && !reducedMotion,
+                          ),
+                          if (media.quality == CallLinkQuality.weak && !reconnecting) ...[
+                            const SizedBox(height: 16),
+                            FText(
+                              l.inCallWeakTitle,
+                              style: AppText.notice,
+                              color: AppColors.slate,
+                              align: TextAlign.center,
+                            ),
+                          ],
+                          if (media.route == AudioRoute.bluetooth) ...[
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const LucideIcon(LucideGlyph.bluetooth, color: AppColors.blue, size: 18),
+                                const SizedBox(width: 6),
+                                Flexible(child: FText(l.inCallBluetooth, style: AppText.caption)),
+                              ],
+                            ),
+                          ],
+                          if (graceSeconds != null || lowBalance) ...[
+                            const SizedBox(height: 20),
+                            LowBalanceBanner(graceSeconds: graceSeconds, onAdd: onAddDiamonds),
+                          ],
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      line(l.inCallRate(rate), _pill, 25),
-                    ],
+                    ),
                   ),
-                ),
+                  if (upgrade != null) ...[
+                    ColoredBox(color: AppColors.cream.withValues(alpha: 0.72)),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: (constraints.maxHeight - 16).clamp(0, double.infinity),
+                          ),
+                          child: upgrade!,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
-        if (grace != null || lowBalance)
-          Positioned(
-            left: 24,
-            right: 24,
-            top: 111 + dy,
-            child: LowBalanceBanner(graceSeconds: grace, onAdd: onAddDiamonds),
-          ),
-        Positioned(
-          left: cx - CallHalo.extentFor(84) / 2,
-          top: _cy - CallHalo.extentFor(84) / 2 + my,
-          child: CallHalo(photo: photo, radius: 84, rings: !reduced, dots: !reduced, semanticLabel: name),
-        ),
-        if (reconnecting)
-          Positioned(
-            left: cx - 84,
-            top: _cy - 84 + my,
-            child: Container(
-              width: 168,
-              height: 168,
-              decoration: BoxDecoration(color: AppColors.navy.withValues(alpha: 0.35), shape: BoxShape.circle),
-              child: const Center(child: DilkiSpinner(color: AppColors.white, radius: 16)),
+          if (nonBillable || rate != null) ...[
+            const SizedBox(height: 8),
+            Glass(
+              radius: 20,
+              shadow: false,
+              opacity: 0.65,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: FText(
+                  nonBillable ? l.callNonBillable : l.inCallRate(rate!),
+                  style: compactScript ? AppText.caption.copyWith(size: 11, lineHeight: 16) : AppText.caption,
+                  color: AppColors.slate,
+                  align: TextAlign.center,
+                ),
+              ),
             ),
-          ),
-        // The frame centres the name on x 184 (11 px left of the centre) and puts the 26 px badge
-        // at x 226 (31 px right of the centre).
-        Positioned(
-          left: 0,
-          right: 2 * 11,
-          top: _cy + my,
-          child: Center(child: line(name, _name, 160, align: TextAlign.center)),
-        ),
-        if (verified)
-          Positioned(
-            left: cx + 31,
-            top: _cy + 140 + my,
-            child: const LucideIcon(LucideGlyph.badgeCheck, size: 26, color: AppColors.blue),
-          ),
-        Positioned(
-          left: 24,
-          right: 24,
-          top: _cy + my,
-          child: Semantics(
-            liveRegion: reconnecting || hostMuted,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (hostMuted)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 174, right: 6),
-                    child: LucideIcon(LucideGlyph.micOff, size: 18, color: AppColors.coral),
-                  ),
-                Flexible(child: line(sub, _sub, 188, color: hostMuted ? AppColors.coral : null)),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: CallControls(
+              columns: 3,
+              actions: [
+                CallControlAction(
+                  glyph: media.route == AudioRoute.bluetooth ? LucideGlyph.bluetooth : LucideGlyph.volume2,
+                  label: l.inCallSpeaker,
+                  selected: media.route == AudioRoute.speaker,
+                  onPressed: ending ? null : onSpeaker,
+                ),
+                CallControlAction(glyph: LucideGlyph.video, label: l.homeCardVideo, onPressed: ending ? null : onVideo),
+                CallControlAction(
+                  glyph: media.muted ? LucideGlyph.micOff : LucideGlyph.mic,
+                  label: media.muted ? l.inCallUnmute : l.inCallMute,
+                  selected: media.muted,
+                  onPressed: ending ? null : onMute,
+                ),
+                CallControlAction(
+                  glyph: LucideGlyph.smile,
+                  label: l.callControlEmojis,
+                  onPressed: ending ? null : onEmojis,
+                ),
+                CallControlAction(
+                  glyph: LucideGlyph.messageCircle,
+                  label: l.inCallChat,
+                  onPressed: ending ? null : onChat,
+                ),
+                CallControlAction(
+                  glyph: LucideGlyph.phoneOff,
+                  label: l.callControlEnd,
+                  destructive: true,
+                  busy: ending,
+                  onPressed: ending ? null : onEnd,
+                ),
               ],
             ),
           ),
-        ),
-        if (bluetooth)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: _cy + 204 + my,
-            child: Center(
-              child: SizedBox(
-                height: 32,
-                child: Glass(
-                  radius: 16,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 7),
-                          child: LucideIcon(LucideGlyph.bluetooth, size: 18, color: AppColors.navy),
-                        ),
-                        const SizedBox(width: 6),
-                        line(l.inCallBluetooth, _pill, 21),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        Positioned(
-          left: cx - 150,
-          width: 300,
-          top: _cy + (bluetooth ? 272 : 256) - Waveform.height / 2 + my,
-          // `g-wave` fades each 3.5 px bar to 60% at its sides: about 87% Blue on average.
-          child: Waveform(live: !reduced && !reconnecting, color: AppColors.blue.withValues(alpha: 0.87)),
-        ),
-        if (upgrade case final upgrade?)
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: f.size.height - (730 - 40 + by) + 16,
-            child: Center(child: upgrade),
-          ),
-        // The controls are centred at x 96, 195 and 294: 99 px either side of the centre.
-        Positioned(
-          left: cx - 99 - 50,
-          top: 730 - 32 + by,
-          child: CallButton(
-            glyph: media.muted ? LucideGlyph.micOff : LucideGlyph.mic,
-            label: media.muted ? l.inCallMuted : l.inCallMute,
-            kind: media.muted ? CallButtonKind.on : CallButtonKind.glass,
-            onPressed: ending ? null : onMute,
-          ),
-        ),
-        Positioned(
-          left: cx - 50,
-          top: 730 - 40 + by,
-          child: CallButton(
-            glyph: LucideGlyph.phoneOff,
-            label: l.inCallEndCall,
-            kind: CallButtonKind.end,
-            diameter: 80,
-            labelColor: AppColors.navy,
-            loading: ending,
-            onPressed: onEnd,
-          ),
-        ),
-        Positioned(
-          left: cx + 99 - 50,
-          top: 730 - 32 + by,
-          child: CallButton(
-            glyph: LucideGlyph.volume2,
-            label: l.inCallSpeaker,
-            kind: media.route == AudioRoute.speaker ? CallButtonKind.on : CallButtonKind.glass,
-            onPressed: ending ? null : onSpeaker,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
