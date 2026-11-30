@@ -6440,6 +6440,62 @@
   "@reportGoBack": {
     "description": "39 button of the broken-link state."
   },
+  "blockConfirmTitle": "Block {name}?",
+  "@blockConfirmTitle": {
+    "description": "39 Block-Dialog (from 16 Block): title",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      }
+    }
+  },
+  "blockConfirmBody": "They won't be able to find, call or message you. You can unblock them later in Blocked users.",
+  "@blockConfirmBody": {
+    "description": "39 Block-Dialog: body. Blocking needs no reason or report."
+  },
+  "blockConfirm": "Block",
+  "@blockConfirm": {
+    "description": "39 Block-Dialog: destructive confirm button"
+  },
+  "blockCancel": "Cancel",
+  "@blockCancel": {
+    "description": "39 Block-Dialog: closes without blocking and goes back"
+  },
+  "blockFailed": "Couldn't block {name}. Try again.",
+  "@blockFailed": {
+    "description": "39 Block-Dialog: message when the block failed",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      }
+    }
+  },
+  "blockFailedOffline": "You're offline. Connect to block {name}.",
+  "@blockFailedOffline": {
+    "description": "39 Block-Dialog: message when the block failed for lack of a connection",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      }
+    }
+  },
+  "blockDone": "{name} blocked",
+  "@blockDone": {
+    "description": "Toast after a block went through",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Priya"
+      }
+    }
+  },
+  "reportScreenshotUnavailable": "Screenshots can't be attached yet. Describe what happened below.",
+  "@reportScreenshotUnavailable": {
+    "description": "39: note under the disabled screenshot tile while evidence uploads are not available"
+  },
   "chatConvMissingTitle": "Chat not available",
   "@chatConvMissingTitle": {
     "description": "28 opened without a thread or a host (a stale or malformed link)."

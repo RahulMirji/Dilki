@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
 import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
@@ -128,6 +129,11 @@ class ReportController extends Notifier<ReportState> {
   /// `report_evidence` limit of `architecture.md` §11.2.
   static const evidenceMaxBytes = 5 * 1024 * 1024;
 
+  /// The server does not accept report evidence yet (issue #30 ships text reports only), so the
+  /// sheet shows the screenshot tile disabled and [pickScreenshot] does nothing. Flip this when
+  /// `REPORT_EVIDENCE` uploads and `evidence_asset_ids` are served.
+  static const evidenceAvailable = false;
+
   /// Bumped when a screenshot is picked or removed; progress of an older upload is dropped.
   int _shotGeneration = 0;
   Future<void>? _upload;
@@ -162,6 +168,7 @@ class ReportController extends Notifier<ReportState> {
 
   /// Picks a screenshot from the gallery and uploads it at once.
   Future<void> pickScreenshot() async {
+    if (!evidenceAvailable) return;
     if (state.phase == ReportPhase.submitting || state.phase == ReportPhase.done) return;
     if (state.shot is ShotUploading) return;
     Uint8List? bytes;
@@ -246,7 +253,9 @@ class ReportController extends Notifier<ReportState> {
     }
     try {
       final caseId = await _repo.submit(draft, idempotencyKey: _idempotencyKey!);
-      if (ref.mounted) state = state.copyWith(phase: ReportPhase.done, caseId: caseId);
+      if (!ref.mounted) return;
+      ref.read(blocksRevisionProvider.notifier).bump();
+      state = state.copyWith(phase: ReportPhase.done, caseId: caseId);
     } on AppFailure {
       if (ref.mounted) state = state.copyWith(phase: ReportPhase.failed);
     }

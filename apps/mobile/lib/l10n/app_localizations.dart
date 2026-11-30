@@ -8243,6 +8243,54 @@ abstract class AppLocalizations {
   /// **'Go back'**
   String get reportGoBack;
 
+  /// 39 Block-Dialog (from 16 Block): title
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String blockConfirmTitle(String name);
+
+  /// 39 Block-Dialog: body. Blocking needs no reason or report.
+  ///
+  /// In en, this message translates to:
+  /// **'They won\'t be able to find, call or message you. You can unblock them later in Blocked users.'**
+  String get blockConfirmBody;
+
+  /// 39 Block-Dialog: destructive confirm button
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get blockConfirm;
+
+  /// 39 Block-Dialog: closes without blocking and goes back
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get blockCancel;
+
+  /// 39 Block-Dialog: message when the block failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t block {name}. Try again.'**
+  String blockFailed(String name);
+
+  /// 39 Block-Dialog: message when the block failed for lack of a connection
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Connect to block {name}.'**
+  String blockFailedOffline(String name);
+
+  /// Toast after a block went through
+  ///
+  /// In en, this message translates to:
+  /// **'{name} blocked'**
+  String blockDone(String name);
+
+  /// 39: note under the disabled screenshot tile while evidence uploads are not available
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshots can\'t be attached yet. Describe what happened below.'**
+  String get reportScreenshotUnavailable;
+
   /// 28 opened without a thread or a host (a stale or malformed link).
   ///
   /// In en, this message translates to:

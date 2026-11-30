@@ -4594,6 +4594,40 @@ class AppLocalizationsTa extends AppLocalizations {
   String get reportGoBack => 'பின்செல்';
 
   @override
+  String blockConfirmTitle(String name) {
+    return '$name ஐத் தடுக்கவா?';
+  }
+
+  @override
+  String get blockConfirmBody =>
+      'அவர்களால் உங்களைக் கண்டறியவோ, அழைக்கவோ, செய்தி அனுப்பவோ முடியாது. பின்னர் தடுக்கப்பட்ட பயனர்களில் தடையை நீக்கலாம்.';
+
+  @override
+  String get blockConfirm => 'தடு';
+
+  @override
+  String get blockCancel => 'ரத்துசெய்';
+
+  @override
+  String blockFailed(String name) {
+    return '$name ஐத் தடுக்க முடியவில்லை. மீண்டும் முயலவும்.';
+  }
+
+  @override
+  String blockFailedOffline(String name) {
+    return 'நீங்கள் ஆஃப்லைனில் உள்ளீர்கள். $name ஐத் தடுக்க இணையுங்கள்.';
+  }
+
+  @override
+  String blockDone(String name) {
+    return '$name தடுக்கப்பட்டார்';
+  }
+
+  @override
+  String get reportScreenshotUnavailable =>
+      'ஸ்கிரீன்ஷாட்களை இன்னும் சேர்க்க முடியாது. என்ன நடந்தது என்பதைக் கீழே எழுதுங்கள்.';
+
+  @override
   String get chatConvMissingTitle => 'அரட்டை கிடைக்கவில்லை';
 
   @override

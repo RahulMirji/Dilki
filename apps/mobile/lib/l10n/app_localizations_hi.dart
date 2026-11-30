@@ -4535,6 +4535,39 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reportGoBack => 'वापस जाएँ';
 
   @override
+  String blockConfirmTitle(String name) {
+    return '$name को ब्लॉक करें?';
+  }
+
+  @override
+  String get blockConfirmBody =>
+      'वे आपको ढूँढ, कॉल या मैसेज नहीं कर पाएँगे। आप बाद में ब्लॉक किए गए यूज़र में जाकर अनब्लॉक कर सकते हैं।';
+
+  @override
+  String get blockConfirm => 'ब्लॉक करें';
+
+  @override
+  String get blockCancel => 'रद्द करें';
+
+  @override
+  String blockFailed(String name) {
+    return '$name को ब्लॉक नहीं कर पाए। फिर से कोशिश करें।';
+  }
+
+  @override
+  String blockFailedOffline(String name) {
+    return 'आप ऑफ़लाइन हैं। $name को ब्लॉक करने के लिए कनेक्ट करें।';
+  }
+
+  @override
+  String blockDone(String name) {
+    return '$name ब्लॉक हो गए';
+  }
+
+  @override
+  String get reportScreenshotUnavailable => 'स्क्रीनशॉट अभी जोड़े नहीं जा सकते। नीचे बताएँ कि क्या हुआ।';
+
+  @override
   String get chatConvMissingTitle => 'चैट उपलब्ध नहीं है';
 
   @override

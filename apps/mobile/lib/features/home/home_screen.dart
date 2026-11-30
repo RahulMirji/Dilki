@@ -6,6 +6,7 @@ import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/home/home_view.dart';
 import 'package:dilki_mobile/features/match/quick_match/quick_match_screen.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
@@ -134,6 +135,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         unawaited(_refresh());
       }
     });
+    // A block or unblock changes who the server lists.
+    ref.listen(blocksRevisionProvider, (_, _) => unawaited(_refresh()));
     final connected = isOnline(ref);
     final s = ref.watch(homeControllerProvider);
     final filters = ref.watch(feedFiltersProvider);

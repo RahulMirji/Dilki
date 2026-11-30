@@ -5,6 +5,8 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
+import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
+import 'package:dilki_mobile/features/safety/report/block_controller.dart';
 import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
 import 'package:dilki_mobile/features/safety/report/report_controller.dart';
 import 'package:dilki_mobile/features/safety/report/report_screen.dart';
@@ -67,6 +69,23 @@ class _FakeRepo implements ReportRepository {
     if (submitFailure != null) throw submitFailure!;
     return 'RPT-1';
   }
+}
+
+class _FakeBlocks implements BlocksRepository {
+  AppFailure? failure;
+  final blocked = <String>[];
+
+  @override
+  Future<void> block(String userId) async {
+    blocked.add(userId);
+    if (failure != null) throw failure!;
+  }
+
+  @override
+  Future<BlockedPage> list({String? cursor}) async => const BlockedPage(items: [], nextCursor: null);
+
+  @override
+  Future<void> unblock(String userId) async {}
 }
 
 class _FakePicker implements PhotoPicker {
@@ -284,90 +303,73 @@ void main() {
       expect(repo.drafts.length, 1);
     });
 
-    test('a screenshot uploads re-encoded as REPORT_EVIDENCE and its upload ID goes with the report', () async {
+    test('evidence is not available yet: picking a screenshot does nothing and no upload starts', () async {
+      expect(ReportController.evidenceAvailable, isFalse);
       final repo = _FakeRepo();
-      final uploader = _FakeUploader()..gate = Completer();
-      final c = _container(repo, uploader: uploader);
-      await pumpEventQueue();
-      ctrl(c).setReason(ReportReason.harassment);
-      final picking = ctrl(c).pickScreenshot();
-      await pumpEventQueue();
-      final uploading = read(c).shot as ShotUploading;
-      expect(uploading.fraction, 0.5);
-      expect(uploader.purposes, [UploadPurpose.reportEvidence]);
-      expect(uploader.sent.single, [0xff, 0xd8, 0xff, 1, 2, 3], reason: 'the JPEG, not the picked bytes');
-
-      // Submit while it uploads: waits for it, then sends it.
-      final submitting = ctrl(c).submit('');
-      await pumpEventQueue();
-      expect(read(c).phase, ReportPhase.submitting);
-      expect(repo.drafts, isEmpty);
-      uploader.gate!.complete(const UploadStatus(uploadId: 'upl_9', state: UploadState.ready));
-      await picking;
-      await submitting;
-      expect(repo.drafts.single.evidenceUploadIds, ['upl_9']);
-    });
-
-    test('a rejected or failed screenshot stops Submit until removed', () async {
-      final repo = _FakeRepo();
-      final uploader = _FakeUploader()..result = UploadState.rejected;
+      final uploader = _FakeUploader();
       final c = _container(repo, uploader: uploader);
       await pumpEventQueue();
       ctrl(c).setReason(ReportReason.harassment);
       await ctrl(c).pickScreenshot();
-      expect((read(c).shot as ShotFailed).rejected, isTrue);
-      expect(read(c).canSubmit, isFalse);
-      await ctrl(c).submit('');
-      expect(repo.drafts, isEmpty);
-      expect(read(c).phase, ReportPhase.form);
-
-      uploader
-        ..result = UploadState.ready
-        ..failure = const NetworkFailure();
-      await ctrl(c).pickScreenshot();
-      expect((read(c).shot as ShotFailed).rejected, isFalse);
-      ctrl(c).removeScreenshot();
       expect(read(c).shot, isA<ShotNone>());
+      expect(uploader.count, 0);
       await ctrl(c).submit('');
       expect(repo.drafts.single.evidenceUploadIds, isEmpty);
     });
+  });
 
-    test('a picture that cannot become a JPEG is refused without an upload', () async {
-      final uploader = _FakeUploader();
-      final c = _container(
-        _FakeRepo(),
-        uploader: uploader,
-        encoder: (_) async => throw const UnexpectedFailure('the picture does not fit the size limit'),
+  group('BlockController', () {
+    const profile = ReportSubject(ReportContextKind.profile, 'h_priya');
+
+    ProviderContainer container(_FakeRepo repo, _FakeBlocks blocks) {
+      final c = ProviderContainer(
+        overrides: [
+          reportRepositoryProvider.overrideWithValue(repo),
+          blocksRepositoryProvider.overrideWithValue(blocks),
+        ],
       );
+      addTearDown(c.dispose);
+      c.listen(blockControllerProvider(profile), (_, _) {});
+      return c;
+    }
+
+    test('a double tap blocks once and the feed revision moves once', () async {
+      final blocks = _FakeBlocks();
+      final c = container(_FakeRepo(), blocks);
       await pumpEventQueue();
-      await ctrl(c).pickScreenshot();
-      expect((read(c).shot as ShotFailed).rejected, isTrue);
-      expect(uploader.count, 0);
+      expect(c.read(blockControllerProvider(profile)).phase, BlockPhase.confirm);
+      final ctrl = c.read(blockControllerProvider(profile).notifier);
+      await Future.wait([ctrl.block(), ctrl.block()]);
+      expect(blocks.blocked, ['h_priya']);
+      expect(c.read(blockControllerProvider(profile)).phase, BlockPhase.done);
+      expect(c.read(blocksRevisionProvider), 1);
+      await ctrl.block();
+      expect(blocks.blocked.length, 1, reason: 'done: nothing more to block');
     });
 
-    test('a cancelled pick changes nothing; a denied one shows the upload error', () async {
-      final picker = _FakePicker()..next = null;
-      final uploader = _FakeUploader();
-      final c = _container(_FakeRepo(), picker: picker, uploader: uploader);
+    test('offline and server failures are told apart and do not move the revision', () async {
+      final blocks = _FakeBlocks()..failure = const NetworkFailure();
+      final c = container(_FakeRepo(), blocks);
       await pumpEventQueue();
-      await ctrl(c).pickScreenshot();
-      expect(read(c).shot, isA<ShotNone>());
-      expect(uploader.count, 0);
-      picker.fail = true;
-      await ctrl(c).pickScreenshot();
-      expect((read(c).shot as ShotFailed).rejected, isFalse);
+      final ctrl = c.read(blockControllerProvider(profile).notifier);
+      await ctrl.block();
+      expect(c.read(blockControllerProvider(profile)).phase, BlockPhase.offline);
+      blocks.failure = const ApiFailure(status: 500, code: 'SERVER_ERROR');
+      await ctrl.block();
+      expect(c.read(blockControllerProvider(profile)).phase, BlockPhase.failed);
+      expect(c.read(blocksRevisionProvider), 0);
     });
 
-    test('removing a screenshot while it uploads drops the late answer', () async {
-      final uploader = _FakeUploader()..gate = Completer();
-      final c = _container(_FakeRepo(), uploader: uploader);
+    test('blocking waits for the person: nothing is sent while loading or after a failed load', () async {
+      final repo = _FakeRepo()..targetFailure = const NetworkFailure();
+      final blocks = _FakeBlocks();
+      final c = container(repo, blocks);
+      final ctrl = c.read(blockControllerProvider(profile).notifier);
+      await ctrl.block();
       await pumpEventQueue();
-      final picking = ctrl(c).pickScreenshot();
-      await pumpEventQueue();
-      ctrl(c).removeScreenshot();
-      uploader.gate!.complete(const UploadStatus(uploadId: 'upl_late', state: UploadState.ready));
-      await picking;
-      expect(read(c).shot, isA<ShotNone>());
+      expect(c.read(blockControllerProvider(profile)).phase, BlockPhase.targetFailed);
+      await ctrl.block();
+      expect(blocks.blocked, isEmpty);
     });
   });
 
@@ -376,10 +378,11 @@ void main() {
 
     Future<_FakeRepo> pump(
       WidgetTester t, {
-      String location = '/screen/39?host=h_priya&action=block',
+      String location = '/screen/39?host=h_priya',
       bool online = true,
       _FakeRepo? repo,
       _FakeUploader? uploader,
+      _FakeBlocks? blocks,
     }) async {
       await loadAppFonts();
       t.view
@@ -404,6 +407,7 @@ void main() {
         ProviderScope(
           overrides: [
             reportRepositoryProvider.overrideWithValue(r),
+            blocksRepositoryProvider.overrideWithValue(blocks ?? _FakeBlocks()),
             photoPickerProvider.overrideWithValue(_FakePicker()),
             uploaderProvider.overrideWithValue(uploader ?? _FakeUploader()),
             reportEvidenceEncoderProvider.overrideWithValue(_fakeJpeg),
@@ -474,16 +478,16 @@ void main() {
       expect(find.text('screen 13'), findsOneWidget);
     });
 
-    testWidgets('a failed screenshot can be removed, as its message says, and the report filed', (t) async {
-      final repo = _FakeRepo();
-      await pump(t, repo: repo, uploader: _FakeUploader()..failure = const NetworkFailure());
+    testWidgets('the screenshot tile is shown disabled with a note, and tapping it uploads nothing', (t) async {
+      final uploader = _FakeUploader();
+      final repo = await pump(t, uploader: uploader);
+      expect(find.text(en.reportScreenshotUnavailable), findsOneWidget);
+      expect(find.bySemanticsLabel(en.reportAddScreenshot), findsNothing);
+      await t.tap(find.text(en.reportScreenshot));
+      await t.pumpAndSettle();
+      expect(uploader.count, 0);
       await t.tap(find.text(en.reportReasonHarassment));
-      await t.tap(find.bySemanticsLabel(en.reportAddScreenshot));
-      await t.pumpAndSettle();
-      expect(find.text(en.reportScreenshotFailed), findsOneWidget);
-      await t.tap(find.bySemanticsLabel(en.reportRemoveScreenshot));
-      await t.pumpAndSettle();
-      expect(find.text(en.reportScreenshotFailed), findsNothing);
+      await t.pump();
       await t.tap(find.text(en.reportSubmit));
       await t.pumpAndSettle();
       expect(repo.drafts.single.evidenceUploadIds, isEmpty);
@@ -497,6 +501,60 @@ void main() {
       await t.tap(find.text(en.reportSubmit));
       await t.pumpAndSettle();
       expect(repo.drafts, isEmpty);
+    });
+
+    testWidgets('16 Block asks to confirm without a reason, blocks without a report and leaves for 13', (t) async {
+      final blocks = _FakeBlocks();
+      final repo = await pump(t, location: '/screen/39?host=h_priya&action=block', blocks: blocks);
+      expect(find.text(en.blockConfirmTitle('Priya')), findsOneWidget);
+      expect(find.text(en.reportReasonHarassment), findsNothing, reason: 'no reason list');
+      await t.tap(find.text(en.blockConfirm));
+      await t.pumpAndSettle();
+      expect(blocks.blocked, ['h_priya']);
+      expect(repo.drafts, isEmpty, reason: 'blocking does not file a report');
+      expect(find.text('screen 13'), findsOneWidget);
+    });
+
+    testWidgets('16 Block: Cancel goes back without blocking', (t) async {
+      final blocks = _FakeBlocks();
+      await pump(t, location: '/screen/39?host=h_priya&action=block', blocks: blocks);
+      await t.tap(find.text(en.blockCancel));
+      await t.pumpAndSettle();
+      expect(blocks.blocked, isEmpty);
+      expect(find.text('screen 16'), findsOneWidget);
+    });
+
+    testWidgets('16 Block: a failed block says so and stays, Block again then works', (t) async {
+      final blocks = _FakeBlocks()..failure = const ApiFailure(status: 500, code: 'SERVER_ERROR');
+      await pump(t, location: '/screen/39?host=h_priya&action=block', blocks: blocks);
+      await t.tap(find.text(en.blockConfirm));
+      await t.pumpAndSettle();
+      expect(find.text(en.blockFailed('Priya')), findsOneWidget);
+      expect(find.text('screen 13'), findsNothing);
+      blocks.failure = null;
+      await t.tap(find.text(en.blockConfirm));
+      await t.pumpAndSettle();
+      expect(blocks.blocked, ['h_priya', 'h_priya']);
+      expect(find.text('screen 13'), findsOneWidget);
+    });
+
+    testWidgets('16 Block offline: the message shows and Block stays disabled', (t) async {
+      final blocks = _FakeBlocks();
+      await pump(t, location: '/screen/39?host=h_priya&action=block', online: false, blocks: blocks);
+      expect(find.text(en.blockFailedOffline('Priya')), findsOneWidget);
+      await t.tap(find.text(en.blockConfirm));
+      await t.pumpAndSettle();
+      expect(blocks.blocked, isEmpty);
+    });
+
+    testWidgets('16 Block: a person that cannot be loaded shows Try again', (t) async {
+      final repo = _FakeRepo()..targetFailure = const NetworkFailure();
+      await pump(t, location: '/screen/39?host=h_priya&action=block', repo: repo);
+      expect(find.text(en.reportTargetFailed), findsOneWidget);
+      repo.targetFailure = null;
+      await t.tap(find.text(en.reportRetry));
+      await t.pumpAndSettle();
+      expect(find.text(en.blockConfirmTitle('Priya')), findsOneWidget);
     });
 
     testWidgets('a link without a person shows the broken-link state', (t) async {

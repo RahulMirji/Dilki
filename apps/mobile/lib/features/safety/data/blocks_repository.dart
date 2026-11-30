@@ -33,6 +33,17 @@ class BlockedUser {
   final String? avatarUrl;
 }
 
+/// Bumped after a block, a report (which blocks) or an unblock went through on the server, so
+/// lists that the server filters by blocks (the home feed) load again.
+class BlocksRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final blocksRevisionProvider = NotifierProvider<BlocksRevision, int>(BlocksRevision.new);
+
 /// A page of `GET /blocks`; [nextCursor] is null on the last page.
 class BlockedPage {
   const BlockedPage({required this.items, required this.nextCursor});
@@ -45,6 +56,9 @@ abstract interface class BlocksRepository {
   /// The people the user blocked, newest first (the server's order), a cursor page at a time
   /// (`architecture.md` §7.1).
   Future<BlockedPage> list({String? cursor});
+
+  /// `POST /blocks`: blocks [userId] without a report. Blocking someone already blocked succeeds.
+  Future<void> block(String userId);
 
   /// Lifts the block on [userId].
   Future<void> unblock(String userId);
@@ -75,6 +89,9 @@ class BlocksRemote implements BlocksRepository {
       nextCursor: next == null || next.isEmpty ? null : next,
     );
   });
+
+  @override
+  Future<void> block(String userId) => _call(() => _dio.post<Object?>('/blocks', data: {'user_id': userId}));
 
   @override
   Future<void> unblock(String userId) => _call(() => _dio.delete<Object?>('/blocks/${Uri.encodeComponent(userId)}'));
