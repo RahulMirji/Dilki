@@ -1,5 +1,10 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/calls/in_call/livekit_call_media.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,6 +23,7 @@ class CallMediaState {
     this.cameraOn = true,
     this.remoteCameraOn = true,
     this.remoteMuted = false,
+    this.remoteSpeaking = false,
     this.route = AudioRoute.earpiece,
     this.quality = CallLinkQuality.good,
     this.ownFaceVisible = true,
@@ -29,6 +35,7 @@ class CallMediaState {
   final bool cameraOn;
   final bool remoteCameraOn;
   final bool remoteMuted;
+  final bool remoteSpeaking;
   final AudioRoute route;
   final CallLinkQuality quality;
 
@@ -44,6 +51,7 @@ class CallMediaState {
     bool? cameraOn,
     bool? remoteCameraOn,
     bool? remoteMuted,
+    bool? remoteSpeaking,
     AudioRoute? route,
     CallLinkQuality? quality,
     bool? ownFaceVisible,
@@ -54,6 +62,7 @@ class CallMediaState {
     cameraOn: cameraOn ?? this.cameraOn,
     remoteCameraOn: remoteCameraOn ?? this.remoteCameraOn,
     remoteMuted: remoteMuted ?? this.remoteMuted,
+    remoteSpeaking: remoteSpeaking ?? this.remoteSpeaking,
     route: route ?? this.route,
     quality: quality ?? this.quality,
     ownFaceVisible: ownFaceVisible ?? this.ownFaceVisible,
@@ -83,6 +92,14 @@ abstract interface class CallMedia {
 
   /// This user's camera preview, or null.
   Widget? localVideo(String callId);
+}
+
+/// A provider-owned media connection. Route changes do not end the room.
+abstract interface class ManagedCallMedia implements CallMedia {
+  Future<void> connect(CallSession call);
+
+  /// With an ID, disconnects only that call; an old response cannot end a newer room.
+  Future<void> disconnect([String? callId]);
 }
 
 class NoCallMedia implements CallMedia {
@@ -124,7 +141,30 @@ class NoCallMedia implements CallMedia {
   Future<void> close() => _changes.close();
 }
 
+/// Local withdrawal is retained across call routes. A late host acceptance cannot reopen the camera.
+final callCameraConsentProvider = Provider<Map<String, bool>>((ref) => {});
+final callVideoWithdrawalsProvider = Provider<Map<String, String>>((ref) => {});
+
 final callMediaProvider = Provider<CallMedia>((ref) {
+  final environment = ref.watch(appEnvironmentProvider);
+  if (environment.voiceCalls && environment.flavor == 'dev') {
+    final media = LivekitCallMedia(
+      permissions: ref.watch(devicePermissionsProvider),
+      canPublishCamera: (id) => ref.read(callCameraConsentProvider)[id] != false,
+      canConnect: () =>
+          ref.read(sessionProvider) != null &&
+          !{
+            AppLifecycleState.paused,
+            AppLifecycleState.hidden,
+            AppLifecycleState.detached,
+          }.contains(WidgetsBinding.instance.lifecycleState),
+    );
+    ref.listen(sessionProvider, (_, next) {
+      if (next == null) unawaited(media.disconnect());
+    });
+    ref.onDispose(media.close);
+    return media;
+  }
   final media = NoCallMedia();
   ref.onDispose(media.close);
   return media;

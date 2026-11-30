@@ -4,10 +4,10 @@ Generated on 26 November 2026 with the built-in imagegen tool, using the project
 
 | Example | Asset |
 |---|---|
-| Face centered | [position_correct.png](../../apps/mobile/assets/verification/position_correct.png) |
-| Face outside the guide | [position_incorrect.png](../../apps/mobile/assets/verification/position_incorrect.png) |
+| Face centered | [position_correct.webp](../../apps/mobile/assets/verification/position_correct.webp) |
+| Face outside the guide | [position_incorrect.webp](../../apps/mobile/assets/verification/position_incorrect.webp) |
 
-Both assets are 1536 × 1024 PNGs. The application draws the dotted guide, vector check/cross, labels and controls separately so they remain sharp, responsive and localized. The content gate permits exactly these two files in `assets/verification/`.
+Both assets were generated as 1536 × 1024 PNGs and converted to lossless WebP on 30 November 2026 to reduce the APK size. Decoded RGBA pixels and dimensions were verified identical before changing the asset paths. The application draws the dotted guide, vector check/cross, labels and controls separately so they remain sharp, responsive and localized. The content gate permits these two positioning examples alongside the approved host-status assets in `assets/verification/`.
 
 The screen displays correct, incorrect, correct and incorrect for two seconds each after language and script setup. Skip and Replay remain explicit controls. Completion returns to the live camera without recording. The eight-second sequence pauses while hidden and restarts when visible again.
 

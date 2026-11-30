@@ -1,4 +1,6 @@
 import java.util.Properties
+import java.util.Base64
+import java.net.URI
 
 plugins {
     id("com.android.application")
@@ -10,6 +12,41 @@ plugins {
 val releaseKeyProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
+}
+
+// Development LAN access follows the build's actual URL, without committing a laptop IP.
+val localDefines = (project.findProperty("dart-defines") as? String).orEmpty()
+    .split(',').filter { it.isNotBlank() }.mapNotNull { encoded ->
+        val parts = String(Base64.getDecoder().decode(encoded)).split('=', limit = 2)
+        if (parts.size == 2) parts[0] to parts[1] else null
+    }.toMap()
+val rtcProbeBuild = localDefines["DILKI_RTC_SMOKE"] == "true"
+val localLanHosts = listOf("DILKI_API_BASE_URL", "DILKI_VOICE_SMOKE_URL")
+    .mapNotNull { key -> localDefines[key]?.let { URI(it) } }
+    .filter { it.scheme == "http" || it.scheme == "ws" }
+    .mapNotNull { it.host }
+    .filter { host ->
+        val bytes = host.split('.').mapNotNull { it.toIntOrNull()?.takeIf { value -> value in 0..255 } }
+        host.split('.').size == 4 && bytes.size == 4 && (bytes[0] == 10 || bytes[0] == 127 ||
+            (bytes[0] == 192 && bytes[1] == 168) || (bytes[0] == 172 && bytes[1] in 16..31))
+    }.distinct()
+val voiceNetworkResources = layout.buildDirectory.dir("generated/voiceNetworkResources")
+val generateVoiceNetworkPolicy = tasks.register("generateVoiceNetworkPolicy") {
+    inputs.property("localLanHosts", localLanHosts.joinToString(","))
+    outputs.dir(voiceNetworkResources)
+    doLast {
+        val output = voiceNetworkResources.get().file("xml/voice_network_security_config.xml").asFile
+        output.parentFile.mkdirs()
+        val hosts = (listOf("10.0.2.2", "localhost", "127.0.0.1") + localLanHosts).distinct()
+        val domains = hosts.joinToString("\n") { "        <domain includeSubdomains=\"false\">$it</domain>" }
+        output.writeText("""<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+$domains
+    </domain-config>
+</network-security-config>
+""")
+    }
 }
 
 android {
@@ -40,8 +77,8 @@ android {
     productFlavors {
         create("dev") {
             dimension = "env"
-            applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Dilki Dev")
+            applicationIdSuffix = if (rtcProbeBuild) ".dev.rtccheck" else ".dev"
+            resValue("string", "app_name", if (rtcProbeBuild) "Dilki RTC Check" else "Dilki Dev")
         }
         create("staging") {
             dimension = "env"
@@ -53,6 +90,8 @@ android {
             resValue("string", "app_name", "Dilki")
         }
     }
+
+    sourceSets.getByName("dev").res.srcDir(voiceNetworkResources.get().asFile)
 
     // Release builds are signed with the upload key from android/key.properties (git-ignored,
     // env_setup.md §8.2). Without it there is no release signing config, and the check below
@@ -73,6 +112,17 @@ android {
         }
     }
 }
+
+// Direct QA downloads compress native libraries to reduce transfer size. Android extracts
+// them during installation, so installed storage is larger than the APK. Store release
+// packaging retains Flutter's defaults and the existing upload-key requirement.
+androidComponents {
+    onVariants(selector().withBuildType("profile")) { variant ->
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn(generateVoiceNetworkPolicy) }
 
 gradle.taskGraph.whenReady {
     val releaseTask = allTasks.firstOrNull { task ->

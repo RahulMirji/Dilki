@@ -163,6 +163,9 @@ class HostProfileController extends Notifier<HostProfileState> {
     final load = state.load;
     if (load is! ProfileReady) return null;
     final p = load.profile;
+    if ((mode == CallMode.voice ? p.nonBillableVoice : p.nonBillableVideo) && p.status == HostStatus.online) {
+      return '17';
+    }
     final rate = mode == CallMode.voice ? p.voiceRate : p.videoRate;
     if (rate == null || p.status != HostStatus.online) return null;
     if (p.balance >= rate) return '17';

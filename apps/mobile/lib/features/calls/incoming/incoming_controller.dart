@@ -113,9 +113,13 @@ class IncomingController extends Notifier<IncomingState> {
         state = call.ended ? IncomingMissed(call) : const IncomingGone();
         return;
       }
-      final deadline = _now.add(call.ringTimeout);
+      final remaining = call.ringExpiresAt != null && call.serverTime != null
+          ? call.ringExpiresAt!.difference(call.serverTime!)
+          : call.ringTimeout;
+      final wait = remaining.isNegative ? Duration.zero : remaining;
+      final deadline = _now.add(wait);
       state = IncomingRinging(call: call, deadline: deadline);
-      _timeout = Timer(call.ringTimeout, () => unawaited(timedOut()));
+      _timeout = Timer(wait, () => unawaited(timedOut()));
       _events = ref.read(callEventsProvider).of(callId).listen(_onEvent);
     } on AppFailure {
       if (ref.mounted) state = const IncomingGone();
@@ -137,6 +141,7 @@ class IncomingController extends Notifier<IncomingState> {
     if (s is! IncomingRinging || s.accepting) return;
     _stop();
     state = IncomingMissed(s.call);
+    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.noAnswer;
     try {
       await _repo.decline(callId, reason: CallEndReason.noAnswer);
     } on AppFailure {
@@ -190,6 +195,7 @@ class IncomingController extends Notifier<IncomingState> {
     if (s is! IncomingRinging || s.accepting) return;
     _stop();
     state = const IncomingDeclined();
+    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.declined;
     try {
       await _repo.decline(callId);
     } on AppFailure {

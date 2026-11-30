@@ -62,7 +62,12 @@ remote "true" || die "cannot reach $TARGET over ssh"
 # ---- 1. directories on the host -----------------------------------------------------------------------------
 remote "sudo install -d -m 755 -o \"\$(id -un)\" -g \"\$(id -gn)\" '$DILKI_HOME' '$DILKI_HOME/compose' \
   && sudo install -d -m 700 -o \"\$(id -un)\" -g \"\$(id -gn)\" '$DILKI_HOME/env' \
-  && sudo install -d -m 755 -o root -g root '$DILKI_HOME/data' '$DILKI_HOME/data/postgres' '$DILKI_HOME/data/valkey'"
+  && sudo install -d -m 755 -o root -g root '$DILKI_HOME/data'"
+# Container entrypoints own their data directories. Reapplying root ownership while
+# a container is running prevents Valkey from saving its next RDB snapshot.
+for service in postgres valkey; do
+  remote "if [ ! -d '$DILKI_HOME/data/$service' ]; then sudo install -d -m 755 -o root -g root '$DILKI_HOME/data/$service'; fi"
+done
 
 # ---- 2. compose files and config ----------------------------------------------------------------------------
 echo "==> copying compose files and config"

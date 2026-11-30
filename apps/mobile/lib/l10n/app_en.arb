@@ -7232,5 +7232,169 @@
   "profileAudioUpload": "Upload audio",
   "@profileAudioUpload": {
     "description": "Complete host profile: profileAudioUpload"
+  },
+  "callNonBillable": "Test call · no charge",
+  "@callNonBillable": {
+    "description": "Foreground local voice call: callNonBillable"
+  },
+  "callConnectingAudio": "Connecting audio…",
+  "@callConnectingAudio": {
+    "description": "Foreground local voice call: callConnectingAudio"
+  },
+  "callAudioResult": "Audio call",
+  "@callAudioResult": {
+    "description": "Foreground local voice call: callAudioResult"
+  },
+  "callEndReasonTitle": "Result",
+  "@callEndReasonTitle": {
+    "description": "Foreground local voice call: callEndReasonTitle"
+  },
+  "callEndHungUp": "Call completed",
+  "@callEndHungUp": {
+    "description": "Foreground local voice call: callEndHungUp"
+  },
+  "callEndCancelled": "Caller cancelled",
+  "@callEndCancelled": {
+    "description": "Foreground local voice call: callEndCancelled"
+  },
+  "callEndDeclined": "Host declined",
+  "@callEndDeclined": {
+    "description": "Foreground local voice call: callEndDeclined"
+  },
+  "callEndNoAnswer": "No answer",
+  "@callEndNoAnswer": {
+    "description": "Foreground local voice call: callEndNoAnswer"
+  },
+  "callEndUnavailable": "Host unavailable",
+  "@callEndUnavailable": {
+    "description": "Foreground local voice call: callEndUnavailable"
+  },
+  "callEndDropped": "Connection lost",
+  "@callEndDropped": {
+    "description": "Foreground local voice call: callEndDropped"
+  },
+  "callEndOther": "Call ended",
+  "@callEndOther": {
+    "description": "Foreground local voice call: callEndOther"
+  },
+  "callControlAudio": "Audio",
+  "@callControlAudio": {
+    "description": "Calling screen: callControlAudio"
+  },
+  "callControlEnd": "End",
+  "@callControlEnd": {
+    "description": "Calling screen: callControlEnd"
+  },
+  "callControlAnswer": "Answer",
+  "@callControlAnswer": {
+    "description": "Calling screen: callControlAnswer"
+  },
+  "callAgain": "Call again",
+  "@callAgain": {
+    "description": "Calling screen: callAgain"
+  },
+  "callKeepVoice": "Keep voice",
+  "@callKeepVoice": {
+    "description": "Calling screen: callKeepVoice"
+  },
+  "callAcceptVideo": "Accept video",
+  "@callAcceptVideo": {
+    "description": "Calling screen: callAcceptVideo"
+  },
+  "callVoiceContinues": "Voice stays connected",
+  "@callVoiceContinues": {
+    "description": "Calling screen: callVoiceContinues"
+  },
+  "callVideoUnavailableTitle": "Video calling is coming soon",
+  "@callVideoUnavailableTitle": {
+    "description": "Calling screen: callVideoUnavailableTitle"
+  },
+  "callVideoUnavailableBody": "You can continue this voice call.",
+  "@callVideoUnavailableBody": {
+    "description": "Calling screen: callVideoUnavailableBody"
+  },
+  "callControlEmojis": "Emojis",
+  "@callControlEmojis": {
+    "description": "Calling UI: callControlEmojis"
+  },
+  "callMinimize": "Minimize call",
+  "@callMinimize": {
+    "description": "Calling UI: callMinimize"
+  },
+  "callFloatingSoon": "Floating calls are coming soon. Keep Dilki open to continue this call.",
+  "@callFloatingSoon": {
+    "description": "Calling UI: callFloatingSoon"
+  },
+  "callChatSoon": "Chat is coming soon. Your call stays connected.",
+  "@callChatSoon": {
+    "description": "Calling UI: callChatSoon"
+  },
+  "callReactionsSoon": "Reactions are coming soon. Your call stays connected.",
+  "@callReactionsSoon": {
+    "description": "Calling UI: callReactionsSoon"
+  },
+  "callPreviewOnly": "Coming soon",
+  "@callPreviewOnly": {
+    "description": "Calling UI: callPreviewOnly"
+  },
+  "callShowControls": "Show call controls",
+  "@callShowControls": {
+    "description": "Calling UI: callShowControls"
+  },
+  "callHideControls": "Hide call controls",
+  "@callHideControls": {
+    "description": "Calling UI: callHideControls"
+  },
+  "callSwapVideo": "Swap video previews",
+  "@callSwapVideo": {
+    "description": "Calling UI: callSwapVideo"
+  },
+  "callReactionLove": "❤️",
+  "callReactionLoveLabel": "Love",
+  "@callReactionLove": {
+    "description": "Reaction symbol; preserve the same emoji in all languages."
+  },
+  "@callReactionLoveLabel": {
+    "description": "Accessible name of this reaction."
+  },
+  "callReactionSmile": "😊",
+  "callReactionSmileLabel": "Smile",
+  "@callReactionSmile": {
+    "description": "Reaction symbol; preserve the same emoji in all languages."
+  },
+  "@callReactionSmileLabel": {
+    "description": "Accessible name of this reaction."
+  },
+  "callReactionLaugh": "😂",
+  "callReactionLaughLabel": "Laugh",
+  "@callReactionLaugh": {
+    "description": "Reaction symbol; preserve the same emoji in all languages."
+  },
+  "@callReactionLaughLabel": {
+    "description": "Accessible name of this reaction."
+  },
+  "callReactionClap": "👏",
+  "callReactionClapLabel": "Clap",
+  "@callReactionClap": {
+    "description": "Reaction symbol; preserve the same emoji in all languages."
+  },
+  "@callReactionClapLabel": {
+    "description": "Accessible name of this reaction."
+  },
+  "callReactionWave": "👋",
+  "callReactionWaveLabel": "Wave",
+  "@callReactionWave": {
+    "description": "Reaction symbol; preserve the same emoji in all languages."
+  },
+  "@callReactionWaveLabel": {
+    "description": "Accessible name of this reaction."
+  },
+  "callReactionCelebrate": "🎉",
+  "callReactionCelebrateLabel": "Celebrate",
+  "@callReactionCelebrate": {
+    "description": "Reaction symbol; preserve the same emoji in all languages."
+  },
+  "@callReactionCelebrateLabel": {
+    "description": "Accessible name of this reaction."
   }
 }

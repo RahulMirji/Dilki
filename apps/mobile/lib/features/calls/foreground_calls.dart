@@ -1,0 +1,179 @@
+import 'dart:async';
+
+import 'package:dilki_mobile/app/router.dart';
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/routing/routes.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// One authenticated foreground transport for all routes. Every event is derived from an
+/// authoritative snapshot, so missed polls and API restarts require no event replay service.
+class ForegroundCalls extends ConsumerStatefulWidget {
+  const ForegroundCalls({super.key, required this.child});
+  final Widget child;
+  @override
+  ConsumerState<ForegroundCalls> createState() => _ForegroundCallsState();
+}
+
+class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsBindingObserver {
+  Timer? _timer;
+  CallSession? _known;
+  bool _foreground = true;
+  int _generation = 0;
+  int? _pollingGeneration;
+
+  bool get _eligible {
+    final env = ref.read(appEnvironmentProvider);
+    final session = ref.read(sessionProvider);
+    return env.voiceCalls &&
+        env.flavor == 'dev' &&
+        session != null &&
+        session.status == AccountStatus.active &&
+        !session.legalAcceptanceRequired &&
+        ['13', '24'].contains(screenForSession(session));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    ref.listenManual(sessionProvider, (previous, next) {
+      if (next == null || !_eligible || (previous != null && next.role != previous.role)) {
+        _stop(clear: true);
+        ref.read(callDismissalsProvider).clear();
+        ref.read(callCameraConsentProvider).clear();
+        ref.read(callVideoWithdrawalsProvider).clear();
+        // End an uncertain create retry with the account that owned it.
+        ref.invalidate(callsRepositoryProvider);
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _start();
+      });
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _start();
+    });
+  }
+
+  void _start() {
+    if (!_foreground || !_eligible || _timer != null) return;
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) => unawaited(_poll()));
+    unawaited(_poll());
+  }
+
+  void _stop({bool clear = false}) {
+    _generation++;
+    _timer?.cancel();
+    _timer = null;
+    if (clear) _known = null;
+    final media = ref.read(callMediaProvider);
+    if (media is ManagedCallMedia) unawaited(media.disconnect().catchError((Object _) {}));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _foreground = true;
+      _start();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _foreground = false;
+      final call = _known;
+      final repository = ref.read(callsRepositoryProvider);
+      _stop();
+      if (call != null && !call.ended) {
+        ref.read(callDismissalsProvider)[call.id] = CallEndReason.dropped;
+        unawaited(repository.end(call.id, reason: CallEndReason.dropped).then<void>((_) {}, onError: (Object _) {}));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    _generation++;
+    super.dispose();
+  }
+
+  Future<void> _poll() async {
+    final generation = _generation;
+    if (_pollingGeneration == generation || !_foreground || !_eligible) return;
+    final repository = ref.read(callsRepositoryProvider);
+    if (repository is! ActiveCallsRepository) return;
+    _pollingGeneration = generation;
+    try {
+      var call = await (repository as ActiveCallsRepository).active();
+      if (!mounted || generation != _generation || !_foreground || !_eligible) return;
+      final previous = _known;
+      // Active discovery releases its reservation on end. Fetch the previous call once to
+      // deliver the authoritative terminal reason instead of inventing a local one.
+      if (call == null && previous != null && !previous.ended) call = await repository.get(previous.id);
+      if (!mounted || generation != _generation || !_foreground || !_eligible || call == null) return;
+      if (previous?.id == call.id && previous!.version > call.version) return;
+      _known = call;
+      final dismissed = ref.read(callDismissalsProvider)[call.id];
+      if (dismissed != null && !call.ended) {
+        if (dismissed == CallEndReason.declined || dismissed == CallEndReason.noAnswer) {
+          await repository.decline(call.id, reason: dismissed);
+        } else {
+          await repository.end(call.id, reason: dismissed);
+        }
+        return;
+      }
+      // Retain a terminal tombstone for this account session. An older GET/join that
+      // finishes later must not reopen the microphone after the terminal event.
+      if (call.ended) ref.read(callDismissalsProvider)[call.id] = call.endReason ?? CallEndReason.other;
+      final bus = ref.read(callEventsProvider);
+      if (bus is CallEventBus && (previous?.id != call.id || previous?.version != call.version)) {
+        switch (call.status) {
+          case CallStatus.ringing:
+            if (call.role == CallRole.host) bus.add(CallIncoming(call));
+          case CallStatus.connecting || CallStatus.active:
+            bus.add(CallAccepted(call.id));
+          case CallStatus.ended:
+            bus.add(CallEnded(call.id, call.endReason ?? CallEndReason.other));
+        }
+      }
+      final router = ref.read(routerProvider);
+      final uri = router.state.uri;
+      final screen = AppRoutes.screenIdOf(uri);
+      final currentId = uri.queryParameters['call'];
+      if (call.ended) {
+        final media = ref.read(callMediaProvider);
+        if (media is ManagedCallMedia) await media.disconnect(call.id);
+        return;
+      }
+      if (call.status == CallStatus.ringing) {
+        final target = call.role == CallRole.host ? '18' : '17';
+        if (screen == target && (currentId == call.id || target == '17')) return;
+        router.go(AppRoutes.screen(target, params: {'call': call.id, 'mode': call.kind.wire}));
+      } else if (screen != (call.kind == CallKind.video ? '19' : '20') || currentId != call.id) {
+        if (screen == '39' && currentId == call.id) return;
+        if (previous?.id == call.id && previous?.status != CallStatus.ringing && screen != '17' && screen != '18') {
+          return;
+        }
+        // Join from CONNECTING. Waiting for ACTIVE here would deadlock media readiness.
+        router.go(
+          AppRoutes.screen(
+            call.kind == CallKind.video ? '19' : '20',
+            params: {'call': call.id, 'mode': call.kind.wire},
+          ),
+        );
+      }
+    } on Object {
+      // Existing Dio owns authentication refresh. A missed poll is retried while foreground.
+    } finally {
+      if (_pollingGeneration == generation) _pollingGeneration = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

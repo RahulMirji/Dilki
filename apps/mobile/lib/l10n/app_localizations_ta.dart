@@ -5153,4 +5153,128 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get profileAudioUpload => 'ஆடியோவைப் பதிவேற்று';
+
+  @override
+  String get callNonBillable => 'சோதனை அழைப்பு · கட்டணம் இல்லை';
+
+  @override
+  String get callConnectingAudio => 'ஆடியோ இணைக்கப்படுகிறது…';
+
+  @override
+  String get callAudioResult => 'ஆடியோ அழைப்பு';
+
+  @override
+  String get callEndReasonTitle => 'முடிவு';
+
+  @override
+  String get callEndHungUp => 'அழைப்பு முடிந்தது';
+
+  @override
+  String get callEndCancelled => 'அழைத்தவர் ரத்து செய்தார்';
+
+  @override
+  String get callEndDeclined => 'ஹோஸ்ட் நிராகரித்தார்';
+
+  @override
+  String get callEndNoAnswer => 'பதில் இல்லை';
+
+  @override
+  String get callEndUnavailable => 'ஹோஸ்ட் கிடைக்கவில்லை';
+
+  @override
+  String get callEndDropped => 'இணைப்பு துண்டிக்கப்பட்டது';
+
+  @override
+  String get callEndOther => 'அழைப்பு முடிந்தது';
+
+  @override
+  String get callControlAudio => 'ஆடியோ';
+
+  @override
+  String get callControlEnd => 'முடி';
+
+  @override
+  String get callControlAnswer => 'பதிலளி';
+
+  @override
+  String get callAgain => 'மீண்டும் அழை';
+
+  @override
+  String get callKeepVoice => 'குரலைத் தொடரவும்';
+
+  @override
+  String get callAcceptVideo => 'வீடியோவை ஏற்கவும்';
+
+  @override
+  String get callVoiceContinues => 'குரல் அழைப்பு தொடரும்';
+
+  @override
+  String get callVideoUnavailableTitle => 'வீடியோ அழைப்பு விரைவில் வருகிறது';
+
+  @override
+  String get callVideoUnavailableBody => 'இந்தக் குரல் அழைப்பை நீங்கள் தொடரலாம்.';
+
+  @override
+  String get callControlEmojis => 'எமோஜி';
+
+  @override
+  String get callMinimize => 'அழைப்பைச் சிறிதாக்கு';
+
+  @override
+  String get callFloatingSoon =>
+      'மிதக்கும் அழைப்புகள் விரைவில் வருகின்றன. அழைப்பைத் தொடர Dilki-ஐத் திறந்தே வைத்திருங்கள்.';
+
+  @override
+  String get callChatSoon => 'அரட்டை விரைவில் வருகிறது. உங்கள் அழைப்பு தொடர்கிறது.';
+
+  @override
+  String get callReactionsSoon => 'எதிர்வினைகள் விரைவில் வருகின்றன. உங்கள் அழைப்பு தொடர்கிறது.';
+
+  @override
+  String get callPreviewOnly => 'விரைவில்';
+
+  @override
+  String get callShowControls => 'அழைப்புக் கட்டுப்பாடுகளைக் காட்டு';
+
+  @override
+  String get callHideControls => 'அழைப்புக் கட்டுப்பாடுகளை மறை';
+
+  @override
+  String get callSwapVideo => 'வீடியோ முன்னோட்டங்களை மாற்று';
+
+  @override
+  String get callReactionLove => '❤️';
+
+  @override
+  String get callReactionLoveLabel => 'அன்பு';
+
+  @override
+  String get callReactionSmile => '😊';
+
+  @override
+  String get callReactionSmileLabel => 'புன்னகை';
+
+  @override
+  String get callReactionLaugh => '😂';
+
+  @override
+  String get callReactionLaughLabel => 'சிரிப்பு';
+
+  @override
+  String get callReactionClap => '👏';
+
+  @override
+  String get callReactionClapLabel => 'கைத்தட்டல்';
+
+  @override
+  String get callReactionWave => '👋';
+
+  @override
+  String get callReactionWaveLabel => 'கையசைப்பு';
+
+  @override
+  String get callReactionCelebrate => '🎉';
+
+  @override
+  String get callReactionCelebrateLabel => 'கொண்டாட்டம்';
 }

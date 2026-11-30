@@ -1,0 +1,285 @@
+import 'dart:async';
+
+import 'package:dilki_mobile/app/router.dart';
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/env/app_environment.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/calls/foreground_calls.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+CallSession _call({
+  CallStatus status = CallStatus.ringing,
+  CallRole role = CallRole.host,
+  int version = 1,
+  CallKind kind = CallKind.voice,
+}) => CallSession(
+  id: 'call-1',
+  kind: kind,
+  status: status,
+  peer: const CallPeer(id: 'peer-1', name: 'Other participant'),
+  ringTimeout: const Duration(seconds: 30),
+  role: role,
+  nonBillable: true,
+  version: version,
+);
+
+class _Calls extends Fake implements CallsRepository, ActiveCallsRepository {
+  CallSession? current;
+  Completer<CallSession?>? activeGate;
+  int discoveries = 0;
+  bool failEnd = false;
+  final endings = <({String id, CallEndReason reason})>[];
+
+  @override
+  Future<CallSession?> active() async {
+    discoveries++;
+    return activeGate == null ? current : activeGate!.future;
+  }
+
+  @override
+  Future<CallSession> get(String id) async => current!;
+
+  @override
+  Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp}) async {
+    endings.add((id: id, reason: reason));
+    if (failEnd) throw const NetworkFailure();
+    return current!;
+  }
+}
+
+class _Media extends Fake implements ManagedCallMedia {
+  final disconnects = <String?>[];
+
+  @override
+  Future<void> disconnect([String? callId]) async => disconnects.add(callId);
+}
+
+class _Navigation extends NavigatorObserver {
+  int mutations = 0;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => mutations++;
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => mutations++;
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => mutations++;
+}
+
+class _Harness {
+  _Harness({required String initialScreen, bool host = true}) {
+    router = GoRouter(
+      initialLocation: '/screen/$initialScreen',
+      observers: [navigation],
+      routes: [
+        GoRoute(
+          path: '/screen/:id',
+          builder: (_, state) => Scaffold(body: Text('screen ${state.pathParameters['id']}')),
+        ),
+      ],
+    );
+    container = ProviderContainer(
+      overrides: [
+        appEnvironmentProvider.overrideWithValue(
+          const AppEnvironment(flavor: 'dev', apiBaseUrl: 'http://localhost/v1', voiceCalls: true),
+        ),
+        callsRepositoryProvider.overrideWithValue(calls),
+        callMediaProvider.overrideWithValue(media),
+        callEventsProvider.overrideWithValue(events),
+        routerProvider.overrideWithValue(router),
+      ],
+    );
+    container
+        .read(sessionProvider.notifier)
+        .set(
+          SessionInfo(
+            status: AccountStatus.active,
+            role: host ? UserRole.host : UserRole.user,
+            onboardingStep: OnboardingStep.done,
+            legalAcceptanceRequired: false,
+            strikePending: false,
+            hostStage: host ? HostOnboardingStage.active : null,
+          ),
+        );
+    subscription = events.events.listen(delivered.add);
+  }
+
+  final calls = _Calls();
+  final media = _Media();
+  final events = CallEventBus();
+  final navigation = _Navigation();
+  final delivered = <CallEvent>[];
+  late final GoRouter router;
+  late final ProviderContainer container;
+  late final StreamSubscription<CallEvent> subscription;
+
+  String get screen => router.state.uri.path;
+
+  Future<void> mount(WidgetTester tester) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: ForegroundCalls(child: MaterialApp.router(routerConfig: router)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    router.dispose();
+    await subscription.cancel();
+    await events.close();
+  }
+}
+
+void main() {
+  testWidgets('discovery preserves a pushed outgoing screen while its create is in flight', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    await h.mount(tester);
+    unawaited(h.router.push('/screen/17?host=peer-1&mode=voice'));
+    await tester.pumpAndSettle();
+    final mutations = h.navigation.mutations;
+    h.calls.current = _call(role: CallRole.user);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/17');
+    expect(h.router.state.uri.queryParameters['host'], 'peer-1');
+    expect(h.navigation.mutations, mutations);
+  });
+  for (final route in ['24', '51']) {
+    testWidgets('approved host receives foreground ringing from screen $route', (tester) async {
+      final h = _Harness(initialScreen: route);
+      addTearDown(() => h.close(tester));
+      h.calls.current = _call();
+      await h.mount(tester);
+
+      expect(h.screen, '/screen/18');
+      expect(h.router.routerDelegate.currentConfiguration.uri.queryParameters['call'], 'call-1');
+      expect(h.delivered.whereType<CallIncoming>(), hasLength(1));
+    });
+  }
+
+  testWidgets('CONNECTING recovers the caller into the voice screen before ACTIVE', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call(status: CallStatus.connecting, role: CallRole.user);
+    await h.mount(tester);
+
+    expect(h.screen, '/screen/20');
+    expect(h.delivered.single, isA<CallAccepted>());
+  });
+
+  testWidgets('CONNECTING direct video recovers into the video screen', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call(status: CallStatus.connecting, role: CallRole.user, kind: CallKind.video);
+    await h.mount(tester);
+    expect(h.screen, '/screen/19');
+    expect(h.router.state.uri.queryParameters['mode'], 'video');
+  });
+
+  testWidgets('repeated snapshots do not duplicate incoming screens or events', (tester) async {
+    final h = _Harness(initialScreen: '24');
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call();
+    await h.mount(tester);
+    final mutations = h.navigation.mutations;
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(h.calls.discoveries, greaterThanOrEqualTo(3));
+    expect(h.navigation.mutations, mutations);
+    expect(h.delivered.whereType<CallIncoming>(), hasLength(1));
+    expect(h.screen, '/screen/18');
+  });
+
+  testWidgets('logout discards an in-flight active discovery result', (tester) async {
+    final h = _Harness(initialScreen: '24');
+    addTearDown(() => h.close(tester));
+    final pending = Completer<CallSession?>();
+    h.calls.activeGate = pending;
+    await h.mount(tester);
+    expect(h.calls.discoveries, 1);
+
+    h.container.read(sessionProvider.notifier).clear();
+    await tester.pump();
+    pending.complete(_call());
+    await tester.pumpAndSettle();
+
+    expect(h.screen, '/screen/24');
+    expect(h.delivered, isEmpty);
+    expect(h.media.disconnects, contains(null));
+    await tester.pump(const Duration(seconds: 6));
+    expect(h.calls.discoveries, 1);
+  });
+
+  testWidgets('pause disconnects and retries end without reopening a dismissed call on resume', (tester) async {
+    final h = _Harness(initialScreen: '24');
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call(status: CallStatus.active);
+    h.calls.failEnd = true;
+    await h.mount(tester);
+    expect(h.screen, '/screen/20');
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(h.media.disconnects, contains(null));
+    expect(h.calls.endings.single, (id: 'call-1', reason: CallEndReason.dropped));
+    expect(h.container.read(callDismissalsProvider)['call-1'], CallEndReason.dropped);
+
+    h.router.go('/screen/23?call=call-1');
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(h.calls.endings.length, greaterThan(1));
+    expect(h.screen, '/screen/23');
+  });
+
+  testWidgets('a report route above the same active call survives foreground polls', (tester) async {
+    final h = _Harness(initialScreen: '24');
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call(status: CallStatus.active);
+    await h.mount(tester);
+    unawaited(h.router.push<void>('/screen/39?call=call-1'));
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/39');
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(h.calls.discoveries, greaterThan(1));
+    expect(h.screen, '/screen/39');
+    expect(find.text('screen 39'), findsOneWidget);
+  });
+
+  testWidgets('an older ringing snapshot cannot replace an active call screen', (tester) async {
+    final h = _Harness(initialScreen: '24');
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call(status: CallStatus.active, version: 3);
+    await h.mount(tester);
+
+    h.calls.current = _call(version: 2);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(h.screen, '/screen/20');
+    expect(h.delivered.whereType<CallIncoming>(), isEmpty);
+  });
+}

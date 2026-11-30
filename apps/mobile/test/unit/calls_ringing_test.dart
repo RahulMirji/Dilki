@@ -13,7 +13,6 @@ import 'package:dilki_mobile/features/calls/incoming/incoming_screen.dart';
 import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
 import 'package:dilki_mobile/features/calls/ringing/ringing_controller.dart';
 import 'package:dilki_mobile/features/calls/ringing/ringing_screen.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
@@ -96,13 +95,13 @@ class _FakeCalls implements CallsRepository {
   Future<VideoUpgrade> requestVideo(String id) => throw UnimplementedError();
 
   @override
-  Future<void> cancelVideoRequest(String id) => throw UnimplementedError();
+  Future<void> cancelVideoRequest(String id, {String? upgradeId}) => throw UnimplementedError();
 
   @override
-  Future<CallSession> acceptVideoRequest(String id) => throw UnimplementedError();
+  Future<CallSession> acceptVideoRequest(String id, {String? upgradeId}) => throw UnimplementedError();
 
   @override
-  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => throw UnimplementedError();
+  Future<void> declineVideoRequest(String id, {bool timedOut = false, String? upgradeId}) => throw UnimplementedError();
 }
 
 class _FakePermissions implements DevicePermissions {
@@ -578,15 +577,14 @@ void main() {
 
     /// The label of a call button sits under its circle; the tap target is the circle.
     Future<void> tapCall(WidgetTester t, String label) async {
-      final button = find.ancestor(of: find.text(label), matching: find.byType(CallButton));
-      await t.tapAt(t.getTopLeft(button) + Offset(t.getSize(button).width / 2, 20));
+      await t.tap(find.bySemanticsLabel(label));
     }
 
-    testWidgets('17: Cancel Call ends the ring and leaves to the host profile', (t) async {
+    testWidgets('17: End cancels ringing and leaves to the host profile', (t) async {
       final calls = _FakeCalls(_session());
       final router = await pumpScreens(t, '/screen/17?host=HST-1&mode=video', calls: calls);
-      expect(find.text('Cancel Call'), findsOneWidget);
-      await tapCall(t, 'Cancel Call');
+      expect(find.text('End'), findsOneWidget);
+      await tapCall(t, 'End');
       await t.pump();
       await t.pump();
       expect(calls.log, contains('end CALL-1 CANCELLED'));
@@ -629,7 +627,7 @@ void main() {
       expect(find.text('Recharged 5,000+'), findsOneWidget);
       expect(find.text('Audio Only'), findsNothing);
       calls.current = _session(status: 'CONNECTING');
-      await tapCall(t, 'Accept');
+      await tapCall(t, 'Answer');
       await t.pump();
       await t.pump();
       expect(at(router), '/screen/19?call=CALL-1&mode=video');

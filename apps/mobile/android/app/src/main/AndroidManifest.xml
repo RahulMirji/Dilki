@@ -4,6 +4,7 @@
     <!-- 12 Permissions Primer: video and voice calls, call and message alerts. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <!-- No backup and no device-to-device transfer of app data (review M-06): the encrypted

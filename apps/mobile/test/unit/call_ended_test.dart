@@ -56,13 +56,13 @@ class _FakeEndedCalls implements CallsRepository {
   Future<VideoUpgrade> requestVideo(String id) => throw UnimplementedError();
 
   @override
-  Future<void> cancelVideoRequest(String id) => throw UnimplementedError();
+  Future<void> cancelVideoRequest(String id, {String? upgradeId}) => throw UnimplementedError();
 
   @override
-  Future<CallSession> acceptVideoRequest(String id) => throw UnimplementedError();
+  Future<CallSession> acceptVideoRequest(String id, {String? upgradeId}) => throw UnimplementedError();
 
   @override
-  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => throw UnimplementedError();
+  Future<void> declineVideoRequest(String id, {bool timedOut = false, String? upgradeId}) => throw UnimplementedError();
 }
 
 CallSummary _testSummary({CallRole role = CallRole.user, bool short = false}) => CallSummary(

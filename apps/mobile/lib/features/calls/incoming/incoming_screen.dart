@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_controller.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_countdown.dart';
@@ -98,8 +99,8 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
     switch (s) {
       case IncomingLoading() || IncomingGone() || IncomingDeclined() || IncomingAccepted():
         body = const ColoredBox(
-          color: AppColors.navy,
-          child: Center(child: DilkiSpinner(color: AppColors.white, radius: 14)),
+          color: AppColors.cream,
+          child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 14)),
         );
       case IncomingMissed(:final call):
         body = _view(
@@ -118,7 +119,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
           missed: false,
           accepting: accepting,
           failed: failed,
-          countdown: IncomingCountdown(deadline: deadline, total: call.ringTimeout),
+          countdown: IncomingCountdown(deadline: deadline, total: call.ringTimeout, onLightBackground: true),
           ctrl: ctrl,
         );
         body = blocked == null
@@ -140,8 +141,8 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
       // The call keeps ringing; a back gesture is not a decision.
       canPop: false,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.navy, body: body),
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.cream, body: body),
       ),
     );
   }
@@ -159,7 +160,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
     final badge = call.peer.rechargedBadge;
     return IncomingView(
       call: call,
-      photo: photo == null ? null : NetworkImage(photo),
+      photo: callPeerPhotoImage(ref, photo),
       missed: missed,
       accepting: accepting,
       failed: failed,
