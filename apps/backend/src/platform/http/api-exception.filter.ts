@@ -162,6 +162,21 @@ const messages: Record<string, [string, string]> = {
   ],
   AUTH_UNAUTHENTICATED: ['Please sign in again.', 'कृपया फिर से साइन इन करें।'],
   VALIDATION_FAILED: ['Check the highlighted fields.', 'दिए गए विवरण जाँचें।'],
+  BLOCK_SELF: ['You cannot block yourself.', 'आप ख़ुद को ब्लॉक नहीं कर सकते।'],
+  BLOCK_TARGET_NOT_FOUND: ['This account is not available.', 'यह खाता उपलब्ध नहीं है।'],
+  BLOCK_CURSOR_INVALID: ['Refresh the list and try again.', 'सूची रीफ़्रेश करके फिर कोशिश करें।'],
+  INTERACTION_BLOCKED: ['You cannot contact this account.', 'आप इस खाते से संपर्क नहीं कर सकते।'],
+  REPORT_SELF: ['You cannot report yourself.', 'आप ख़ुद की रिपोर्ट नहीं कर सकते।'],
+  REPORT_TARGET_NOT_FOUND: ['This account is not available.', 'यह खाता उपलब्ध नहीं है।'],
+  REPORT_CONTEXT_UNSUPPORTED: [
+    'Reports from here are not available yet. Report from their profile.',
+    'यहाँ से रिपोर्ट अभी उपलब्ध नहीं है। प्रोफ़ाइल से रिपोर्ट करें।',
+  ],
+  REPORT_EVIDENCE_UNSUPPORTED: [
+    'Screenshots cannot be attached yet.',
+    'स्क्रीनशॉट अभी जोड़े नहीं जा सकते।',
+  ],
+  IDEMPOTENCY_KEY_REUSED: ['Start the report again.', 'रिपोर्ट फिर से शुरू करें।'],
 };
 function message(code: string, language: unknown): string {
   const hi = typeof language === 'string' && language.startsWith('hi');
