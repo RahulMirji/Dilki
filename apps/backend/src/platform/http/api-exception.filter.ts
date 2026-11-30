@@ -162,6 +162,9 @@ const messages: Record<string, [string, string]> = {
   ],
   AUTH_UNAUTHENTICATED: ['Please sign in again.', 'कृपया फिर से साइन इन करें।'],
   VALIDATION_FAILED: ['Check the highlighted fields.', 'दिए गए विवरण जाँचें।'],
+  NOTIFICATION_PREFERENCE_LOCKED: ['This alert stays on.', 'यह अलर्ट चालू रहता है।'],
+  NOTIFICATION_PREFERENCE_UNKNOWN: ['Update the app to change this setting.', 'यह सेटिंग बदलने के लिए ऐप अपडेट करें।'],
+  QUIET_HOURS_EMPTY: ['Choose different start and end times.', 'शुरू और खत्म का अलग समय चुनें।'],
 };
 function message(code: string, language: unknown): string {
   const hi = typeof language === 'string' && language.startsWith('hi');

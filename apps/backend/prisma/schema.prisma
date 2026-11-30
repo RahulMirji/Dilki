@@ -290,6 +290,16 @@ model HostProfile {
   @@map("host_profiles")
 }
 
+model NotificationPreference {
+  user_id        String    @id @db.Uuid
+  categories     Json      @default("{}")
+  quiet_from     String?   @db.Char(5)
+  quiet_to       String?   @db.Char(5)
+  quiet_timezone String?
+  updated_at     DateTime  @default(now()) @db.Timestamptz(3)
+  @@map("notification_preferences")
+}
+
 model HostVerificationEvent {
   id              String   @id @db.Uuid
   verification_id String   @db.Uuid
