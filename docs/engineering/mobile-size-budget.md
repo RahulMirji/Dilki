@@ -18,7 +18,8 @@ For Google Play, upload a properly signed release Android App Bundle and measure
 | Initial clean ARM64 profile APK with lossless WebP | **47.48 MB** | 47,481,169 bytes; passes the 50 MB budget; 45.28 MiB |
 | Call UI redesign, clean ARM64 profile APK | **47.45 MB** | 47,451,389 bytes; passes the 50 MB budget; 45.25 MiB |
 | Live-video APK before the updated control trays | **47.49 MB** | 47,491,509 bytes; passes the 50 MB budget; 45.29 MiB |
-| Current calling UI with clear video header and larger ended identity, clean ARM64 profile | **47.52 MB** | 47,523,409 bytes; passes the 50 MB budget; 45.32 MiB |
+| Calling UI with clear video header and larger ended identity, clean ARM64 profile | **47.52 MB** | 47,523,409 bytes; passes the 50 MB budget; 45.32 MiB |
+| Current reviewed call-recovery fixes, clean ARM64 profile | **47.53 MB** | 47,528,433 bytes; passes the 50 MB budget; 45.33 MiB |
 
 The initial debug APK included a 43.03 MB compressed Dart kernel, a 37.58 MB ARM64 debug Flutter engine, a 15.24 MB validation layer, and about 22.93 MB of other-architecture WebRTC/native libraries. The archive also contained a roughly 43 MB unused gap left by incremental packaging. A clean package prevents that stale container overhead from being distributed.
 
@@ -75,4 +76,4 @@ Per-ABI Flutter APKs use ABI-specific version codes. This ARM64 QA APK has versi
 
 ## Current calling UI artifact
 
-The calling UI APK is 47,523,409 bytes (47.52 MB), profile ARM64, package `in.dilki.mobile.dev`, version code 2001. Its SHA-256 is `1f261d97fa462f6b49e5289b185d74b16a6662eedd97f17ca651f6554282a9c7`. Fresh AOT build ID `fa292fd0bef10c9822eabed66458f01e` matches the packaged library after stripping. The latest UI patch removes the white identity capsule over video and enlarges the non-billable ended identity when space permits. No SDK, native architecture, bundled imagery or dependency was added. The foreground calling runbook records the UI/media checks and device acceptance. Native picture-in-picture and background call processing remain deferred; the minimize button currently displays an explicit coming-soon message.
+The reviewed calling APK is 47,528,433 bytes (47.53 MB), profile ARM64, package `in.dilki.mobile.dev`, version code 2001. Its SHA-256 is `ff1702c665a73f78c2de88c89d33a3b89911a0138fafb26ea21bb211ebf547ca`. Fresh AOT build ID `fa292fd0299f9b1c22eabed62729785f` matches the packaged library after stripping. This candidate fixes camera-upgrade retries, dial/video attempt ownership and foreground cleanup recovery, without adding an SDK, native architecture, bundled imagery or dependency. It was built from the reviewed PR checkout; matching external symbols remain outside the APK. The foreground calling runbook records verification and remaining device acceptance. Native picture-in-picture and background call processing remain deferred; the minimize button currently displays an explicit coming-soon message.

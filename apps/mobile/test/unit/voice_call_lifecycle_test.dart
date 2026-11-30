@@ -10,31 +10,36 @@ import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:dilki_mobile/features/calls/ringing/ringing_controller.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CallSession _call({CallStatus status = CallStatus.connecting, int version = 1, CallKind kind = CallKind.voice}) =>
-    CallSession(
-      id: 'call-1',
-      kind: kind,
-      status: status,
-      peer: const CallPeer(id: 'host-1', name: 'Host'),
-      ringTimeout: const Duration(seconds: 30),
-      role: CallRole.user,
-      nonBillable: true,
-      version: version,
-      durationSeconds: status == CallStatus.ended ? 9 : 0,
-      endReason: status == CallStatus.ended ? CallEndReason.hungUp : null,
-      rtc: status == CallStatus.connecting || status == CallStatus.active
-          ? const CallRtcCredentials(
-              url: 'ws://localhost:7880',
-              token: 'unit-test-token',
-              identity: 'user-1',
-              room: 'call_call-1',
-            )
-          : null,
-    );
+CallSession _call({
+  CallStatus status = CallStatus.connecting,
+  int version = 1,
+  CallKind kind = CallKind.voice,
+  CallRole role = CallRole.user,
+}) => CallSession(
+  id: 'call-1',
+  kind: kind,
+  status: status,
+  peer: const CallPeer(id: 'host-1', name: 'Host'),
+  ringTimeout: const Duration(seconds: 30),
+  role: role,
+  nonBillable: true,
+  version: version,
+  durationSeconds: status == CallStatus.ended ? 9 : 0,
+  endReason: status == CallStatus.ended ? CallEndReason.hungUp : null,
+  rtc: status == CallStatus.connecting || status == CallStatus.active
+      ? const CallRtcCredentials(
+          url: 'ws://localhost:7880',
+          token: 'unit-test-token',
+          identity: 'user-1',
+          room: 'call_call-1',
+        )
+      : null,
+);
 
 class _Calls extends Fake implements CallsRepository {
   CallSession current = _call();
@@ -44,6 +49,13 @@ class _Calls extends Fake implements CallsRepository {
   int gets = 0;
   int starts = 0;
   final endings = <CallEndReason>[];
+  int videoAnswers = 0;
+
+  @override
+  Future<CallSession> acceptVideoRequest(String id, {String? upgradeId}) async {
+    videoAnswers++;
+    return current = _call(status: CallStatus.active, version: 2, kind: CallKind.video, role: CallRole.host);
+  }
 
   @override
   Future<CallSession> get(String id) async {
@@ -71,19 +83,33 @@ class _Media extends Fake implements ManagedCallMedia {
   final modes = <CallKind>[];
   final disconnects = <String?>[];
   Completer<void>? joinGate;
+  Completer<void>? disconnectGate;
+  int failures = 0;
 
   @override
   Future<void> connect(CallSession call) async {
     connections.add(call.id);
     modes.add(call.kind);
+    if (failures > 0) {
+      failures--;
+      throw StateError('Temporary media failure');
+    }
     await joinGate?.future;
   }
 
   @override
-  Future<void> disconnect([String? callId]) async => disconnects.add(callId);
+  Future<void> disconnect([String? callId]) async {
+    disconnects.add(callId);
+    await disconnectGate?.future;
+  }
 
   @override
-  Stream<CallMediaState> states(String callId) => Stream.value(const CallMediaState());
+  Stream<CallMediaState> states(String callId) => Stream.value(const CallMediaState(cameraOn: false));
+}
+
+class _Camera extends Fake implements CameraPermission {
+  @override
+  Future<CameraAccess> status() async => CameraAccess.granted;
 }
 
 class _Permissions extends Fake implements DevicePermissions {
@@ -107,6 +133,7 @@ class _Harness {
         callMediaProvider.overrideWithValue(media),
         callEventsProvider.overrideWithValue(events),
         devicePermissionsProvider.overrideWithValue(permissions),
+        cameraPermissionProvider.overrideWithValue(_Camera()),
       ],
     );
   }
@@ -180,6 +207,100 @@ void _lifecycleTest(String description, Future<void> Function(WidgetTester, _Har
 }
 
 void main() {
+  test('leaving a failed join still reaches the server after the route is disposed', () async {
+    final h = _Harness();
+    h.media.failures = 1;
+    h.listenInCall();
+    await pumpEventQueue();
+    expect(h.state, isA<InCallFailed>());
+    final gate = Completer<void>();
+    h.media.disconnectGate = gate;
+    final leaving = h.controller.end();
+    await pumpEventQueue();
+    h.container.dispose();
+    gate.complete();
+    await leaving;
+    expect(h.calls.endings, [CallEndReason.dropped]);
+    await h.events.close();
+  });
+
+  _lifecycleTest('initial media failure remains retryable without ending or dismissing the server call', (
+    tester,
+    h,
+  ) async {
+    h.media.failures = 1;
+    h.listenInCall();
+    await tester.pump();
+    expect(h.state, isA<InCallFailed>());
+    expect(h.calls.endings, isEmpty);
+    expect(h.container.read(callDismissalsProvider), isEmpty);
+    await h.controller.load();
+    await tester.pump();
+    expect(h.state, isA<InCallLive>());
+    expect(h.media.connections, ['call-1', 'call-1']);
+    expect(h.calls.endings, isEmpty);
+  });
+
+  _lifecycleTest('leaving a failed join explicitly ends and dismisses the call', (tester, h) async {
+    h.media.failures = 1;
+    h.listenInCall();
+    await tester.pump();
+    expect(h.state, isA<InCallFailed>());
+    await h.controller.end();
+    expect(h.calls.endings, [CallEndReason.dropped]);
+    expect(h.container.read(callDismissalsProvider)['call-1'], CallEndReason.dropped);
+  });
+
+  _lifecycleTest('camera synchronization failure still applies server video and retries without ending audio', (
+    tester,
+    h,
+  ) async {
+    h.calls.current = _call(status: CallStatus.active);
+    h.listenInCall();
+    await tester.pump();
+    h.media.failures = 1;
+    h.calls.current = _call(status: CallStatus.active, kind: CallKind.video, version: 2);
+    await tester.pump(const Duration(seconds: 2));
+    final live = h.state as InCallLive;
+    expect(live.call.kind, CallKind.video);
+    expect(live.notice?.kind, InCallNoticeKind.videoFailed);
+    expect(h.media.disconnects, isEmpty);
+    expect(h.calls.endings, isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+    expect(h.media.modes, [CallKind.voice, CallKind.video, CallKind.video]);
+    expect((h.state as InCallLive).ended, isFalse);
+  });
+
+  _lifecycleTest('accepted host video request closes the offer even if camera startup fails', (tester, h) async {
+    h.calls.current = _call(status: CallStatus.active, role: CallRole.host);
+    h.listenInCall();
+    await tester.pump();
+    h.events.add(
+      const CallUpgradeChanged(
+        'call-1',
+        VideoUpgrade(
+          id: 'upgrade-1',
+          status: VideoUpgradeStatus.pending,
+          videoRatePerMinute: null,
+          expiresIn: Duration(seconds: 15),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect((h.state as InCallLive).videoOffer, isNotNull);
+    h.media.failures = 1;
+    await h.controller.acceptVideo();
+    final live = h.state as InCallLive;
+    expect(live.call.kind, CallKind.video);
+    expect(live.videoOffer, isNull);
+    expect(live.notice?.kind, InCallNoticeKind.videoFailed);
+    expect(h.calls.videoAnswers, 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(h.media.modes, [CallKind.voice, CallKind.video, CallKind.video]);
+    expect(h.calls.videoAnswers, 1);
+    expect(h.calls.endings, isEmpty);
+  });
+
   test('active voice switches the existing media to authoritative video and still follows remote end', () async {
     final h = _Harness();
     addTearDown(h.close);

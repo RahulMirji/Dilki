@@ -26,6 +26,7 @@ import {
 import { CallsService } from "../src/modules/calls/application/calls.service.js";
 import { CallRtc } from "../src/modules/calls/application/ports.js";
 import { CallConfig } from "../src/modules/calls/infrastructure/call-config.js";
+import { PrismaCallsRepository } from "../src/modules/calls/infrastructure/prisma-calls.repository.js";
 import { LivekitProvider } from "../src/modules/calls/infrastructure/livekit.provider.js";
 import { StorageProvider } from "../src/modules/uploads/infrastructure/storage.provider.js";
 import { seedLegalSamples } from "../scripts/seed-legal-samples.js";
@@ -1162,6 +1163,7 @@ test("direct video is non-billable, mode-idempotent and camera-scoped", async ()
   assert.equal(started.json().call.mode, "video");
   assert.equal(started.json().call.rtc, null);
   expectError(await create(caller, host, key), 409, "IDEMPOTENCY_CONFLICT");
+  failVideoGrant = true;
   const accepted = await post(host, `/calls/${id}/accept`);
   assert.equal(accepted.statusCode, 200, accepted.body);
   const { payload } = await jwtVerify(
@@ -1172,7 +1174,10 @@ test("direct video is non-billable, mode-idempotent and camera-scoped", async ()
     (payload.video as { canPublishSources: string[] }).canPublishSources,
     ["microphone", "camera"],
   );
-  assert.deepEqual(videoGrants, ["call_" + id]);
+  assert.deepEqual(videoGrants, []);
+  assert.equal((await get(caller, `/calls/${id}`)).statusCode, 200);
+  assert.equal((await get(host, "/calls/active")).statusCode, 200);
+  assert.deepEqual(videoGrants, []);
   await post(caller, `/calls/${id}/end`);
   await owner.query(
     "UPDATE host_profiles SET video_enabled=false WHERE user_id=$1",
@@ -1310,11 +1315,193 @@ test("provider grant failure retries without ending existing audio", async () =>
     ).rows[0].state,
     "ACTIVE",
   );
+  const pending = await get(caller, `/calls/${call.id}`);
+  assert.equal(pending.statusCode, 200, pending.body);
+  assert.equal(pending.json().call.status, "ACTIVE");
+  assert.equal(pending.json().call.mode, "video");
+  assert(pending.json().call.rtc);
+  assert.equal((await get(host, "/calls/active")).statusCode, 200);
+  assert.equal((await reservations(call.id)).length, 2);
   failVideoGrant = false;
   const recovered = await get(caller, `/calls/${call.id}`);
   assert.equal(recovered.statusCode, 200, recovered.body);
   assert.equal(recovered.json().call.mode, "video");
   assert.equal(recovered.json().call.upgrade.status, "ACCEPTED");
+});
+
+test("worker retries abandoned preparation after its lease expires without another host accept", async () => {
+  const { caller, host, call } = await newCall();
+  const repository = app.get(PrismaCallsRepository);
+  await repository.action(
+    { userId: host.id, sessionId: host.session, deviceId: host.device },
+    call.id,
+    "accept",
+    "HUNG_UP",
+  );
+  const oldLease = await repository.claimPreparation(call.id);
+  assert(oldLease);
+  const pending = await get(caller, `/calls/${call.id}`);
+  assert.equal(pending.json().call.rtc, null);
+  assert.equal(prepared.length, 0);
+  await owner.query(
+    "UPDATE call_sessions SET prepare_lease_until=clock_timestamp()-interval '1 second',reconcile_at=clock_timestamp() WHERE id=$1",
+    [call.id],
+  );
+  // A late failure from the expired owner cannot terminate the next attempt.
+  assert.equal(
+    (await repository.preparationFailed(call.id, oldLease)).state,
+    "CONNECTING",
+  );
+  await calls.sweep();
+  const recovered = await get(caller, `/calls/${call.id}`);
+  assert.equal(recovered.statusCode, 200, recovered.body);
+  assert.equal(recovered.json().call.status, "CONNECTING");
+  assert(recovered.json().call.rtc);
+  assert.deepEqual(prepared, ["call_" + call.id]);
+  assert.equal((await reservations(call.id)).length, 2);
+});
+
+test("database time controls call deadlines despite application clock skew", async (t) => {
+  const caller = await fixture(),
+    host = await fixture("HOST");
+  const repository = app.get(PrismaCallsRepository);
+  const actor = (value: Fixture) => ({
+    userId: value.id,
+    sessionId: value.session,
+    deviceId: value.device,
+  });
+  const actualNow = Date.now();
+  let skew = 24 * 60 * 60_000;
+  t.mock.method(Date, "now", () => actualNow + skew);
+  const call = await repository.create(actor(caller), host.id, randomUUID());
+  const ringing = await calls.get(actor(caller), call.id);
+  assert.equal(ringing.call.status, "RINGING");
+  assert(
+    Math.abs(new Date(ringing.call.server_time).getTime() - actualNow) < 10_000,
+  );
+  await repository.action(actor(host), call.id, "accept", "HUNG_UP");
+  const connecting = await calls.get(actor(caller), call.id);
+  assert.equal(connecting.call.status, "CONNECTING");
+  media.set(call.room_name, [
+    { identity: caller.id, audio: true },
+    { identity: host.id, audio: true },
+  ]);
+  assert.equal((await calls.get(actor(caller), call.id)).call.status, "ACTIVE");
+  const request = await calls.requestVideo(
+    actor(caller),
+    call.id,
+    randomUUID(),
+  );
+  assert(
+    request.upgrade &&
+      request.upgrade.expires_in_s > 0 &&
+      request.upgrade.expires_in_s <= 15,
+  );
+  await repository.answerVideo(
+    actor(host),
+    call.id,
+    request.upgrade.id,
+    "decline",
+  );
+  await assert.rejects(
+    repository.requestVideo(actor(caller), call.id, randomUUID()),
+    /CALL_UPGRADE_COOLDOWN/,
+  );
+  // The reverse skew must not keep a real database-expired connection alive.
+  skew = -24 * 60 * 60_000;
+  await owner.query(
+    "UPDATE call_sessions SET state='CONNECTING',connect_expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+    [call.id],
+  );
+  const ended = await calls.get(actor(caller), call.id);
+  assert.equal(ended.call.status, "ENDED");
+  assert.equal(ended.call.end_reason, "DROPPED");
+  assert.deepEqual(await reservations(call.id), []);
+});
+
+test("call peers use the host's confirmed speaking languages without overwriting the caller profile", async () => {
+  const { caller, host, call } = await newCall();
+  await owner.query(
+    "UPDATE host_profiles SET languages=ARRAY['ta','te'] WHERE user_id=$1",
+    [host.id],
+  );
+  assert.deepEqual(
+    (await get(caller, `/calls/${call.id}`)).json().call.peer.languages,
+    ["ta", "te"],
+  );
+  assert.deepEqual(
+    (await get(host, `/calls/${call.id}`)).json().call.peer.languages,
+    ["en"],
+  );
+});
+
+test("host device rotation serializes with creation and binds the invitation to the new owner", async () => {
+  const caller = await fixture(),
+    host = await fixture("HOST");
+  const device = randomUUID(),
+    session = randomUUID();
+  await owner.query(
+    "INSERT INTO devices(id,user_id,device_id,platform,app_version,camera_granted,microphone_granted,notifications_granted) VALUES($1,$2,$3,'ANDROID','1.0.0+1',true,true,true)",
+    [randomUUID(), host.id, device],
+  );
+  await owner.query(
+    "INSERT INTO sessions(id,user_id,device_id,expires_at) VALUES($1,$2,$3,clock_timestamp()+interval '1 hour')",
+    [session, host.id, device],
+  );
+  const principal = await app.get(SessionRepository).active(session, host.id);
+  const token = await app
+    .get(TokenSigner)
+    .access(principal.user, principal.session);
+  const next = {
+    ...host,
+    session,
+    device,
+    headers: {
+      ...host.headers,
+      "x-device-id": device,
+      authorization: `Bearer ${token}`,
+    },
+  };
+  const rotating = await owner.connect();
+  try {
+    await rotating.query("BEGIN");
+    // Host availability takes this same account lock before selecting/updating its device.
+    await rotating.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [
+      host.id,
+    ]);
+    await rotating.query(
+      "UPDATE host_profiles SET online_device_id=$2,online_until=clock_timestamp()+interval '5 minutes',presence_version=gen_random_uuid() WHERE user_id=$1",
+      [host.id, device],
+    );
+    let finished = false;
+    const creating = Promise.resolve(create(caller, host)).then((result) => {
+      finished = true;
+      return result;
+    });
+    await delay(30);
+    assert.equal(
+      finished,
+      false,
+      "Creation must wait for the availability account lock",
+    );
+    await rotating.query("COMMIT");
+    const result = await creating;
+    assert.equal(result.statusCode, 200, result.body);
+    const id = result.json().call.id;
+    const row = (
+      await owner.query(
+        "SELECT host_session_id,host_device_id FROM call_sessions WHERE id=$1",
+        [id],
+      )
+    ).rows[0];
+    assert.equal(row.host_session_id, session);
+    assert.equal(row.host_device_id, device);
+    assert.equal((await get(next, `/calls/${id}`)).statusCode, 200);
+    expectError(await get(host, `/calls/${id}`), 403, "CALL_DEVICE_MISMATCH");
+  } finally {
+    await rotating.query("ROLLBACK");
+    rotating.release();
+  }
 });
 
 test("end wins during video permission I/O and cannot return live camera credentials", async () => {

@@ -8,11 +8,12 @@ import 'package:livekit_client/livekit_client.dart' as rtc;
 
 /// One foreground call room, owned by the application provider rather than a route.
 class LivekitCallMedia implements ManagedCallMedia {
-  LivekitCallMedia({required this.permissions, required this.canConnect, this.canPublishCamera});
+  LivekitCallMedia({required this.permissions, required this.canConnect, this.canPublishCamera, this.roomFactory});
 
   final DevicePermissions permissions;
   final bool Function() canConnect;
   final bool Function(String callId)? canPublishCamera;
+  final rtc.Room Function()? roomFactory;
   bool _cameraAllowed(_AudioSession session) => canPublishCamera?.call(session.callId) ?? true;
   final _changes = StreamController<({String callId, CallMediaState state})>.broadcast();
   static Future<void>? _initialization;
@@ -84,12 +85,14 @@ class LivekitCallMedia implements ManagedCallMedia {
       _checkCurrent(session);
 
       final credentials = call.rtc!;
-      final room = rtc.Room(
-        roomOptions: const rtc.RoomOptions(
-          defaultCameraCaptureOptions: _cameraOptions,
-          defaultVideoPublishOptions: rtc.VideoPublishOptions(videoEncoding: _videoEncoding, simulcast: false),
-        ),
-      );
+      final room =
+          roomFactory?.call() ??
+          rtc.Room(
+            roomOptions: const rtc.RoomOptions(
+              defaultCameraCaptureOptions: _cameraOptions,
+              defaultVideoPublishOptions: rtc.VideoPublishOptions(videoEncoding: _videoEncoding, simulcast: false),
+            ),
+          );
       session.room = room;
       session.events = room.createListener()..listen((_) => _refresh(session));
       await room.connect(credentials.url, credentials.token);
@@ -106,6 +109,7 @@ class LivekitCallMedia implements ManagedCallMedia {
         _checkCurrent(session);
         if (!_cameraAllowed(session)) await room.localParticipant!.setCameraEnabled(false);
       }
+      session.appliedCameraMode = call.kind;
       await rtc.AudioManager.instance.setSpeakerOutputPreferred(false);
       _checkCurrent(session);
       _refresh(session);
@@ -153,8 +157,8 @@ class LivekitCallMedia implements ManagedCallMedia {
         if (room.localParticipant?.isCameraEnabled() ?? false) await room.localParticipant!.setCameraEnabled(false);
         return;
       }
-      if (session.mode == call.kind) return;
       session.mode = call.kind;
+      if (session.appliedCameraMode == call.kind) return;
       final participant = room.localParticipant;
       if (participant == null) throw StateError('The call participant is not connected.');
       if (call.kind == CallKind.video) {
@@ -167,6 +171,9 @@ class LivekitCallMedia implements ManagedCallMedia {
         await participant.setCameraEnabled(false);
       }
       _checkCurrent(session);
+      // A server mode is authoritative, but a failed camera transition must remain
+      // retryable. Once applied, repeated snapshots preserve a user's camera-off choice.
+      session.appliedCameraMode = call.kind;
     });
   }
 
@@ -247,6 +254,7 @@ class LivekitCallMedia implements ManagedCallMedia {
     await room.localParticipant!.setCameraEnabled(on, cameraCaptureOptions: _cameraOptions);
     if (on && !_cameraAllowed(session)) await room.localParticipant!.setCameraEnabled(false);
     _checkCurrent(session);
+    session.appliedCameraMode = session.mode;
   });
 
   @override
@@ -358,5 +366,6 @@ class _AudioSession {
   Future<void> controls = Future.value();
   bool cancelled = false;
   CallKind mode = CallKind.voice;
+  CallKind appliedCameraMode = CallKind.voice;
   int version = -1;
 }

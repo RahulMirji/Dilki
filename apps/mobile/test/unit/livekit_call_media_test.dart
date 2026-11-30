@@ -1,20 +1,25 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/calls/in_call/livekit_call_media.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:livekit_client/livekit_client.dart' as rtc;
 
-CallSession _video({bool ended = false, bool credentials = true}) => CallSession(
-  id: 'camera-test',
-  kind: CallKind.video,
-  status: ended ? CallStatus.ended : CallStatus.connecting,
-  peer: const CallPeer(id: 'peer', name: 'Peer'),
-  ringTimeout: const Duration(seconds: 30),
-  rtc: credentials
-      ? const CallRtcCredentials(url: 'ws://localhost:7880', token: 'unit-token', identity: 'me', room: 'room')
-      : null,
-);
+CallSession _video({bool ended = false, bool credentials = true, CallKind kind = CallKind.video, int version = 1}) =>
+    CallSession(
+      id: 'camera-test',
+      kind: kind,
+      version: version,
+      status: ended ? CallStatus.ended : CallStatus.connecting,
+      peer: const CallPeer(id: 'peer', name: 'Peer'),
+      ringTimeout: const Duration(seconds: 30),
+      rtc: credentials
+          ? const CallRtcCredentials(url: 'ws://localhost:7880', token: 'unit-token', identity: 'me', room: 'room')
+          : null,
+    );
 
 class _Permissions extends Fake implements DevicePermissions {
   PermissionAnswer camera = PermissionAnswer.blocked;
@@ -35,7 +40,122 @@ class _Permissions extends Fake implements DevicePermissions {
   }
 }
 
+class _Participant extends Fake implements rtc.LocalParticipant {
+  bool camera = false;
+  bool microphone = false;
+  bool failCamera = false;
+  int cameraStarts = 0;
+
+  @override
+  String get identity => 'me';
+  @override
+  rtc.ConnectionQuality get connectionQuality => rtc.ConnectionQuality.excellent;
+  @override
+  bool isCameraEnabled() => camera;
+  @override
+  bool isMicrophoneEnabled() => microphone;
+  @override
+  Future<rtc.LocalTrackPublication?> setMicrophoneEnabled(
+    bool enabled, {
+    rtc.AudioCaptureOptions? audioCaptureOptions,
+  }) async {
+    microphone = enabled;
+    return null;
+  }
+
+  @override
+  Future<rtc.LocalTrackPublication?> setCameraEnabled(
+    bool enabled, {
+    rtc.CameraCaptureOptions? cameraCaptureOptions,
+  }) async {
+    if (enabled) {
+      cameraStarts++;
+      if (failCamera) throw StateError('Camera busy');
+    }
+    camera = enabled;
+    return null;
+  }
+}
+
+class _Room extends Fake implements rtc.Room {
+  final participant = _Participant();
+  final emitter = rtc.EventsEmitter<rtc.RoomEvent>();
+  int connections = 0;
+  int disconnects = 0;
+
+  @override
+  rtc.LocalParticipant get localParticipant => participant;
+  @override
+  String get name => 'room';
+  @override
+  rtc.ConnectionState get connectionState => rtc.ConnectionState.connected;
+  @override
+  UnmodifiableMapView<String, rtc.RemoteParticipant> get remoteParticipants => UnmodifiableMapView({});
+  @override
+  rtc.EventsListener<rtc.RoomEvent> createListener({bool synchronized = false}) => rtc.EventsListener(emitter);
+  @override
+  Future<void> connect(
+    String url,
+    String token, {
+    rtc.ConnectOptions? connectOptions,
+    rtc.RoomOptions? roomOptions,
+    rtc.FastConnectOptions? fastConnectOptions,
+  }) async => connections++;
+  @override
+  Future<void> disconnect() async => disconnects++;
+  @override
+  Future<bool> dispose() async {
+    await emitter.dispose();
+    return true;
+  }
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('FlutterWebRTC.Method'),
+      (_) async => null,
+    );
+  });
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('FlutterWebRTC.Method'),
+      null,
+    );
+  });
+
+  for (final hardwareFailure in [false, true]) {
+    test('failed ${hardwareFailure ? 'hardware' : 'permission'} upgrade retries on the same server snapshot', () async {
+      final permissions = _Permissions()..camera = PermissionAnswer.granted;
+      final room = _Room();
+      final media = LivekitCallMedia(permissions: permissions, canConnect: () => true, roomFactory: () => room);
+      addTearDown(media.close);
+      await media.connect(_video(kind: CallKind.voice));
+      if (hardwareFailure) {
+        room.participant.failCamera = true;
+      } else {
+        permissions.camera = PermissionAnswer.blocked;
+      }
+      final snapshot = _video(version: 2);
+      await expectLater(media.connect(snapshot), throwsA(isA<StateError>()));
+      expect(room.participant.camera, isFalse);
+      expect(room.participant.microphone, isTrue);
+      expect(room.disconnects, 0);
+
+      permissions.camera = PermissionAnswer.granted;
+      room.participant.failCamera = false;
+      await media.connect(snapshot);
+      expect(room.participant.camera, isTrue);
+      expect(room.connections, 1);
+      await media.setCamera('camera-test', on: false);
+      final starts = room.participant.cameraStarts;
+      await media.connect(_video(version: 3));
+      expect(room.participant.camera, isFalse, reason: 'A later poll must preserve explicit camera-off.');
+      expect(room.participant.cameraStarts, starts);
+    });
+  }
+
   test('direct video requires camera consent before creating native media', () async {
     final permissions = _Permissions();
     final media = LivekitCallMedia(permissions: permissions, canConnect: () => true);

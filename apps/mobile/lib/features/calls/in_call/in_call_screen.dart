@@ -242,7 +242,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
           body: l.inCallLoadFailedBody,
           actions: [
             DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
-            LinkRow(label: l.inCallLeave, onTap: _toEnded),
+            LinkRow(
+              label: l.inCallLeave,
+              onTap: () {
+                unawaited(_ctrl.end());
+                _toEnded();
+              },
+            ),
           ],
         ),
       ),

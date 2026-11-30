@@ -91,7 +91,15 @@ class RingingController extends Notifier<RingingState> {
 
   @override
   RingingState build() {
-    ref.onDispose(_stop);
+    final repository = _repo;
+    final hostId = args.hostId;
+    final attempt = repository is CallAttemptLifecycle && args.callId == null && hostId != null
+        ? (repository as CallAttemptLifecycle).beginStartAttempt(hostId: hostId, kind: args.kind)
+        : null;
+    ref.onDispose(() {
+      _stop();
+      if (attempt != null) (repository as CallAttemptLifecycle).endStartAttempt(attempt);
+    });
     unawaited(Future.microtask(start));
     return const RingingState(phase: RingingPhase.placing);
   }

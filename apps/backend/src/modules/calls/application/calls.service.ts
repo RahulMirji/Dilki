@@ -73,11 +73,13 @@ export class CallsService {
         throw new ApiError("CALL_FEATURE_UNAVAILABLE", 403);
     }
     let call = await this.calls.action(actor, id, action, reason);
-    if (
-      action === "accept" &&
-      call.state === "CONNECTING" &&
-      !call.room_ready
-    ) {
+    if (action === "accept") call = await this.prepare(call);
+    if (call.state === "ENDED") await this.cleanup(call);
+    return this.snapshot(call, actor);
+  }
+  private async prepare(call: CallRecord) {
+    if (call.state === "CONNECTING" && !call.room_ready) {
+      const id = call.id;
       const lease = await this.calls.claimPreparation(id);
       if (lease) {
         try {
@@ -91,10 +93,12 @@ export class CallsService {
         call = (await this.calls.find(id))!;
       }
     }
-    if (call.state === "ENDED") await this.cleanup(call);
-    return this.snapshot(call, actor);
+    return call;
   }
-  private async upgradeSnapshot(request: VideoRequestRecord | undefined) {
+  private async upgradeSnapshot(
+    request: VideoRequestRecord | undefined,
+    now: Date,
+  ) {
     if (!request) return null;
     return {
       id: request.id,
@@ -103,7 +107,7 @@ export class CallsService {
       host_net_per_minute: null,
       expires_in_s: Math.max(
         0,
-        Math.ceil((request.expires_at.getTime() - Date.now()) / 1000),
+        Math.ceil((request.expires_at.getTime() - now.getTime()) / 1000),
       ),
       expires_at: request.expires_at.toISOString(),
       requests_left: Math.max(
@@ -119,7 +123,9 @@ export class CallsService {
     if (!this.enabled(call.host_id))
       throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
     const request = await this.calls.requestVideo(actor, id, key);
-    return { upgrade: await this.upgradeSnapshot(request) };
+    return {
+      upgrade: await this.upgradeSnapshot(request, await this.calls.clock()),
+    };
   }
   async answerVideo(
     actor: CallActor,
@@ -135,9 +141,9 @@ export class CallsService {
         throw new ApiError("CALL_FEATURE_UNAVAILABLE", 403);
     }
     const call = await this.calls.answerVideo(actor, id, requestId, action);
-    return this.snapshot(call, actor);
+    return this.snapshot(call, actor, action === "accept");
   }
-  private async videoPermissions(call: CallRecord) {
+  private async videoPermissions(call: CallRecord, strict = false) {
     if (
       call.mode !== "video" ||
       call.video_grants_ready ||
@@ -145,21 +151,32 @@ export class CallsService {
       call.state === "ENDED"
     )
       return call;
+    // Direct-video JWTs already carry camera publishing permission, including for
+    // participants that have not joined yet. Only existing voice peers need an RPC.
+    if (call.initial_mode === "video") return this.calls.videoGranted(call.id);
     try {
       const complete = await this.rtc.enableVideo(call.room_name, [
         call.caller_id,
         call.host_id,
       ]);
-      if (!complete) return call;
+      if (!complete) return (await this.calls.find(call.id))!;
     } catch {
-      throw new ApiError("CALL_VIDEO_UNAVAILABLE", 503, null, 2);
+      if (strict) throw new ApiError("CALL_VIDEO_UNAVAILABLE", 503, null, 2);
+      // Passive recovery must still deliver authoritative state and fresh scoped
+      // credentials while provider permission synchronization is retried.
+      return (await this.calls.find(call.id))!;
     }
     // End may win during provider I/O. Never return a live snapshot after it.
     return this.calls.videoGranted(call.id);
   }
-  private async snapshot(call: CallRecord, actor: CallActor) {
+  private async snapshot(
+    call: CallRecord,
+    actor: CallActor,
+    strictVideo = false,
+  ) {
     this.calls.authorize(call, actor);
-    call = await this.videoPermissions(call);
+    call = await this.videoPermissions(call, strictVideo);
+    const now = await this.calls.clock();
     const host = actor.userId === call.host_id;
     const credentials =
       call.room_ready &&
@@ -180,6 +197,7 @@ export class CallsService {
           (await this.calls.videoAllowed(call)),
         upgrade: await this.upgradeSnapshot(
           await this.calls.latestVideo(call.id),
+          now,
         ),
         status: call.state,
         version: call.version,
@@ -201,13 +219,13 @@ export class CallsService {
           ? Math.max(
               0,
               Math.floor(
-                ((call.ended_at?.getTime() ?? Date.now()) -
+                ((call.ended_at?.getTime() ?? now.getTime()) -
                   call.connected_at.getTime()) /
                   1000,
               ),
             )
           : 0,
-        server_time: new Date().toISOString(),
+        server_time: now.toISOString(),
         rtc: credentials
           ? { ...credentials, identity: actor.userId, room: call.room_name }
           : null,
@@ -222,20 +240,21 @@ export class CallsService {
       await this.cleanup(ended);
       return ended;
     }
+    const prepared = await this.prepare(original);
     if (
-      original.room_ready &&
-      (original.state === "CONNECTING" || original.state === "ACTIVE")
+      prepared.room_ready &&
+      (prepared.state === "CONNECTING" || prepared.state === "ACTIVE")
     ) {
       try {
-        const peers = await this.rtc.participants(original.room_name);
-        ready = [original.caller_id, original.host_id].every((id) =>
+        const peers = await this.rtc.participants(prepared.room_name);
+        ready = [prepared.caller_id, prepared.host_id].every((id) =>
           peers.some((p) => p.identity === id && p.audio),
         );
       } catch {
         ready = undefined;
       }
     }
-    const call = await this.calls.reconcile(original, ready);
+    const call = await this.calls.reconcile(prepared, ready);
     if (call.state === "ENDED") await this.cleanup(call);
     return call;
   }
@@ -254,7 +273,7 @@ export class CallsService {
       claimed.map(async (call) => {
         try {
           if (call.state === "ENDED") await this.cleanup(call);
-          else await this.synchronize(call);
+          else await this.videoPermissions(await this.synchronize(call));
         } catch {
           this.logger.warn({ code: "CALL_RECONCILE_RETRY", call_id: call.id });
         } finally {

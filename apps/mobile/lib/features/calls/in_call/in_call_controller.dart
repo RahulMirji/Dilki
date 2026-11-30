@@ -216,6 +216,7 @@ class InCallController extends Notifier<InCallState> {
   Timer? _tick;
   Timer? _poll;
   bool _polling = false;
+  bool _videoSyncFailed = false;
 
   /// Requests this host answered here: a poll that still shows one pending does not reopen 18.1.
   final _answered = <String>{};
@@ -298,10 +299,8 @@ class InCallController extends Notifier<InCallState> {
           /* The normal retry view handles unavailable recovery. */
         }
       }
-      if (ref.mounted && _mediaSession is ManagedCallMedia) {
-        ref.read(callDismissalsProvider)[callId] = CallEndReason.dropped;
-        unawaited(_repo.end(callId, reason: CallEndReason.dropped).then<void>((_) {}, onError: (Object _) {}));
-      }
+      // A failed local join is retryable while the server's connection deadline
+      // remains open. Explicit leave/background and authoritative end still dismiss it.
       if (ref.mounted) state = InCallFailed(AppFailure.from(e));
     }
   }
@@ -405,12 +404,34 @@ class InCallController extends Notifier<InCallState> {
           /* Retry the exact request next poll. */
         }
       }
-      await _connectMedia(call);
-      if (ref.mounted) _applyCall(call);
+      _applyCall(call);
+      if (call.ended) return;
+      await _synchronizeMedia(call);
     } on Object catch (_) {
       // A missed poll changes nothing: the next one, or the deadline, decides.
     } finally {
       _polling = false;
+    }
+  }
+
+  /// Camera hardware/permission failure cannot roll back a committed server mode.
+  /// Keep audio and authoritative state, expose the failure, and retry on the next poll.
+  Future<void> _synchronizeMedia(CallSession call) async {
+    try {
+      await _connectMedia(call);
+      _videoSyncFailed = false;
+    } on Object {
+      if (!ref.mounted) return;
+      final current = state;
+      if (!_videoSyncFailed &&
+          current is InCallLive &&
+          !current.ended &&
+          !current.ending &&
+          call.kind == CallKind.video &&
+          current.call.kind == CallKind.video) {
+        state = current.copyWith(notice: InCallNotice(InCallNoticeKind.videoFailed));
+      }
+      _videoSyncFailed = true;
     }
   }
 
@@ -653,9 +674,9 @@ class InCallController extends Notifier<InCallState> {
         _applyCall(call);
         return;
       }
-      await _connectMedia(call);
-      if (!ref.mounted || !_offerIs(offer)) return;
+      if (!_offerIs(offer)) return;
       _toVideo(call.kind == CallKind.video ? call : call.asVideo());
+      await _synchronizeMedia(call);
     } on ApiFailure catch (e) {
       if (!ref.mounted) return;
       final now = state;
@@ -755,12 +776,23 @@ class InCallController extends Notifier<InCallState> {
   /// whose media is gone, and the user must never be stuck in a call they left.
   Future<void> end() async {
     final s = state;
+    final repository = _repo;
+    if (s is InCallFailed) {
+      ref.read(callDismissalsProvider)[callId] = CallEndReason.dropped;
+      await _disconnectMedia();
+      try {
+        await repository.end(callId, reason: CallEndReason.dropped);
+      } on Object {
+        // The server's connection deadline remains the fallback for a failed leave.
+      }
+      return;
+    }
     if (s is! InCallLive || s.ending || s.ended) return;
     state = s.copyWith(ending: true);
     if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.hungUp;
     await _disconnectMedia();
     try {
-      await _repo.end(callId);
+      await repository.end(callId);
     } on Object catch (_) {
       // Ended locally either way (see above).
     }

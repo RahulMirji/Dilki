@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/routing/routes.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
+import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:flutter/widgets.dart';
@@ -23,6 +24,8 @@ class ForegroundCalls extends ConsumerStatefulWidget {
 class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsBindingObserver {
   Timer? _timer;
   CallSession? _known;
+  CallSession? _observed;
+  final _ending = <String>{};
   bool _foreground = true;
   int _generation = 0;
   int? _pollingGeneration;
@@ -42,9 +45,14 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ref.listenManual(callSessionTrackerProvider, (_, call) {
+      _observed = call;
+      if (call != null && !_foreground && _eligible) _dismissOnPause(call);
+    }, fireImmediately: true);
     ref.listenManual(sessionProvider, (previous, next) {
       if (next == null || !_eligible || (previous != null && next.role != previous.role)) {
         _stop(clear: true);
+        ref.read(callSessionTrackerProvider.notifier).clear();
         ref.read(callDismissalsProvider).clear();
         ref.read(callCameraConsentProvider).clear();
         ref.read(callVideoWithdrawalsProvider).clear();
@@ -70,7 +78,10 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
     _generation++;
     _timer?.cancel();
     _timer = null;
-    if (clear) _known = null;
+    if (clear) {
+      _known = null;
+      _observed = null;
+    }
     final media = ref.read(callMediaProvider);
     if (media is ManagedCallMedia) unawaited(media.disconnect().catchError((Object _) {}));
   }
@@ -84,14 +95,21 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       _foreground = false;
-      final call = _known;
-      final repository = ref.read(callsRepositoryProvider);
+      final call = _observed ?? _known;
       _stop();
-      if (call != null && !call.ended) {
-        ref.read(callDismissalsProvider)[call.id] = CallEndReason.dropped;
-        unawaited(repository.end(call.id, reason: CallEndReason.dropped).then<void>((_) {}, onError: (Object _) {}));
-      }
+      if (call != null && _eligible) _dismissOnPause(call);
     }
+  }
+
+  void _dismissOnPause(CallSession call) {
+    if (call.ended || !_ending.add(call.id)) return;
+    final dismissals = ref.read(callDismissalsProvider);
+    final reason = dismissals.putIfAbsent(call.id, () => CallEndReason.dropped);
+    final repository = ref.read(callsRepositoryProvider);
+    final operation = reason == CallEndReason.declined || reason == CallEndReason.noAnswer
+        ? repository.decline(call.id, reason: reason)
+        : repository.end(call.id, reason: reason).then<void>((_) {});
+    unawaited(operation.then<void>((_) {}, onError: (Object _) {}).whenComplete(() => _ending.remove(call.id)));
   }
 
   @override

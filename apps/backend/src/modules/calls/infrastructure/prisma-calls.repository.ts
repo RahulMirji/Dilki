@@ -16,6 +16,7 @@ import type {
 
 type Tx = Prisma.TransactionClient;
 type Pair = {
+  now: Date;
   users: UserRecord[];
   sessions: SessionRecord[];
   host:
@@ -32,6 +33,13 @@ type Pair = {
 @Injectable()
 export class PrismaCallsRepository {
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  async clock(tx: Tx | Database = this.db) {
+    const [row] = await tx.$queryRaw<
+      { now: Date }[]
+    >`SELECT clock_timestamp() AS now`;
+    return row!.now;
+  }
 
   async find(
     id: string,
@@ -110,7 +118,7 @@ export class PrismaCallsRepository {
         AND COALESCE(p.online_until>clock_timestamp(),false) AS video_eligible,
       p.video_enabled
       FROM host_profiles p WHERE p.user_id=${hostId}::uuid FOR UPDATE`;
-    return { users, sessions, host };
+    return { users, sessions, host, now: await this.clock(tx) };
   }
   private valid(
     pair: Pair,
@@ -130,7 +138,7 @@ export class PrismaCallsRepository {
           s.user_id === uid &&
           s.device_id === device &&
           !s.revoked_at &&
-          s.expires_at.getTime() > Date.now(),
+          s.expires_at.getTime() > pair.now.getTime(),
       );
     return (
       !!caller &&
@@ -177,6 +185,7 @@ export class PrismaCallsRepository {
         !hostSession ||
         !(mode === "video" ? pair.host?.video_eligible : pair.host?.eligible) ||
         !pair.host?.online_device_id ||
+        hostSession.device_id !== pair.host.online_device_id ||
         !this.valid(
           pair,
           actor.userId,
@@ -203,9 +212,9 @@ export class PrismaCallsRepository {
         );
       const id = randomUUID();
       const [call] = await tx.$queryRaw<CallRecord[]>`INSERT INTO call_sessions
-        (id,caller_id,host_id,caller_session_id,host_session_id,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,ring_expires_at)
+        (id,caller_id,host_id,caller_session_id,host_session_id,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,video_grants_ready,ring_expires_at)
         VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,
-          ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},clock_timestamp()+interval '30 seconds') RETURNING *`;
+          ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},clock_timestamp()+interval '30 seconds') RETURNING *`;
       await tx.$executeRaw`INSERT INTO call_participants(user_id,call_id) VALUES(${actor.userId}::uuid,${id}::uuid),(${hostId}::uuid,${id}::uuid)`;
       return call;
     });
@@ -256,7 +265,7 @@ export class PrismaCallsRepository {
       if (call.state === "ENDED") return call;
       if (
         call.state === "RINGING" &&
-        call.ring_expires_at.getTime() <= Date.now()
+        call.ring_expires_at.getTime() <= pair.now.getTime()
       )
         return this.finish(tx, call, "NO_ANSWER");
       if (action === "end") {
@@ -321,13 +330,13 @@ export class PrismaCallsRepository {
     return (await this.find(id))!;
   }
   async preparationFailed(id: string, lease: string) {
-    return this.locked(id, (tx, call) => {
+    return this.locked(id, (tx, call, pair) => {
       if (
         call.state !== "CONNECTING" ||
         call.room_ready ||
         call.prepare_lease_id !== lease ||
         !call.prepare_lease_until ||
-        call.prepare_lease_until.getTime() <= Date.now()
+        call.prepare_lease_until.getTime() <= pair.now.getTime()
       )
         return Promise.resolve(call);
       return this.finish(tx, call, "DROPPED");
@@ -365,7 +374,7 @@ export class PrismaCallsRepository {
       )
         return this.finish(tx, call, "UNAVAILABLE");
       if (call.state === "RINGING") {
-        if (call.ring_expires_at.getTime() <= Date.now())
+        if (call.ring_expires_at.getTime() <= pair.now.getTime())
           return this.finish(tx, call, "NO_ANSWER");
         if (
           !(call.mode === "video"
@@ -380,7 +389,7 @@ export class PrismaCallsRepository {
       // Never apply an observation obtained before a concurrent state transition.
       if (call.version !== original.version) return call;
       if (call.state === "CONNECTING") {
-        if (call.connect_expires_at!.getTime() <= Date.now())
+        if (call.connect_expires_at!.getTime() <= pair.now.getTime())
           return this.finish(tx, call, "DROPPED");
         if (ready) {
           const [active] = await tx.$queryRaw<
@@ -396,7 +405,7 @@ export class PrismaCallsRepository {
           // Provider failures are bounded too; no durable call remains live forever.
           await tx.$executeRaw`UPDATE call_sessions SET disconnected_at=COALESCE(disconnected_at,clock_timestamp()) WHERE id=${call.id}::uuid`;
           const updated = (await this.find(call.id, tx))!;
-          if (updated.disconnected_at!.getTime() + 10_000 <= Date.now())
+          if (updated.disconnected_at!.getTime() + 10_000 <= pair.now.getTime())
             return this.finish(tx, updated, "DROPPED");
         }
       }
@@ -458,7 +467,7 @@ export class PrismaCallsRepository {
       if (
         latest?.resolved_at &&
         ["DECLINED", "TIMEOUT"].includes(latest.status) &&
-        latest.resolved_at.getTime() + 60_000 > Date.now()
+        latest.resolved_at.getTime() + 60_000 > pair.now.getTime()
       )
         throw new ApiError("CALL_UPGRADE_COOLDOWN", 409, null, 60);
       const [request] = await tx.$queryRaw<
@@ -582,7 +591,10 @@ export class PrismaCallsRepository {
         avatar_preset_id: string | null;
       }[]
     >`
-      SELECT id,nickname,role,languages,avatar_asset_id,avatar_preset_id FROM users WHERE id=${id}::uuid`;
+      SELECT u.id,u.nickname,u.role,
+        CASE WHEN u.role='HOST' AND cardinality(p.languages)>0 THEN p.languages ELSE u.languages END AS languages,
+        u.avatar_asset_id,u.avatar_preset_id FROM users u
+      LEFT JOIN host_profiles p ON p.user_id=u.id WHERE u.id=${id}::uuid`;
     const version = peer!.avatar_asset_id ?? peer!.avatar_preset_id;
     return {
       id: peer!.id,

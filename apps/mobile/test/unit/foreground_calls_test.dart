@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/env/app_environment.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/foreground_calls.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
@@ -15,12 +16,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 CallSession _call({
+  String id = 'call-1',
   CallStatus status = CallStatus.ringing,
   CallRole role = CallRole.host,
   int version = 1,
   CallKind kind = CallKind.voice,
 }) => CallSession(
-  id: 'call-1',
+  id: id,
   kind: kind,
   status: status,
   peer: const CallPeer(id: 'peer-1', name: 'Other participant'),
@@ -36,6 +38,7 @@ class _Calls extends Fake implements CallsRepository, ActiveCallsRepository {
   int discoveries = 0;
   bool failEnd = false;
   final endings = <({String id, CallEndReason reason})>[];
+  final declines = <({String id, CallEndReason reason})>[];
 
   @override
   Future<CallSession?> active() async {
@@ -52,6 +55,10 @@ class _Calls extends Fake implements CallsRepository, ActiveCallsRepository {
     if (failEnd) throw const NetworkFailure();
     return current!;
   }
+
+  @override
+  Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) async =>
+      declines.add((id: id, reason: reason));
 }
 
 class _Media extends Fake implements ManagedCallMedia {
@@ -251,6 +258,99 @@ void main() {
     expect(h.calls.endings.length, greaterThan(1));
     expect(h.screen, '/screen/23');
   });
+
+  for (final status in [CallStatus.ringing, CallStatus.connecting]) {
+    testWidgets('pause ends a $status response before the first discovery interval', (tester) async {
+      final h = _Harness(initialScreen: '13', host: false);
+      addTearDown(() => h.close(tester));
+      await h.mount(tester);
+      expect(h.calls.discoveries, 1);
+      final call = _call(status: status, role: CallRole.user);
+      h.calls.current = call;
+      // POST /calls or /accept reports its committed result before the next poll.
+      h.container.read(callSessionTrackerProvider.notifier).record(call);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+
+      expect(h.calls.discoveries, 1);
+      expect(h.calls.endings.single, (id: 'call-1', reason: CallEndReason.dropped));
+      expect(h.container.read(callDismissalsProvider)['call-1'], CallEndReason.dropped);
+      expect(h.screen, '/screen/13');
+      expect(h.delivered, isEmpty);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(h.screen, '/screen/13');
+    });
+  }
+
+  testWidgets('a delayed committed response after pause is ended without navigating', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    final pending = Completer<CallSession?>();
+    h.calls.activeGate = pending;
+    await h.mount(tester);
+    final mutations = h.navigation.mutations;
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(h.calls.endings, isEmpty);
+    final call = _call(status: CallStatus.connecting, role: CallRole.user);
+    h.calls.current = call;
+    // The repository records a POST response even when its screen has paused.
+    h.container.read(callSessionTrackerProvider.notifier).record(call);
+    pending.complete(call);
+    await tester.pumpAndSettle();
+
+    expect(h.calls.endings.single, (id: 'call-1', reason: CallEndReason.dropped));
+    expect(h.screen, '/screen/13');
+    expect(h.navigation.mutations, mutations);
+    expect(h.delivered, isEmpty);
+    expect(h.media.disconnects, contains(null));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/13');
+  });
+
+  testWidgets('terminal and old responses cannot make pause end the wrong call', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    await h.mount(tester);
+    final tracker = h.container.read(callSessionTrackerProvider.notifier);
+    tracker.record(_call(status: CallStatus.active, version: 3));
+    tracker.record(_call(id: 'call-2', status: CallStatus.active, role: CallRole.user));
+    tracker.record(_call(status: CallStatus.active, version: 3));
+    expect(h.container.read(callSessionTrackerProvider)?.id, 'call-2');
+    tracker.record(_call(status: CallStatus.ended, version: 4));
+    tracker.record(_call(status: CallStatus.active, version: 3));
+    tracker.record(_call(id: 'call-2', status: CallStatus.active, role: CallRole.user));
+    tracker.record(_call(status: CallStatus.ended, version: 5));
+    h.calls.current = _call(id: 'call-2', status: CallStatus.active, role: CallRole.user);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(h.calls.endings.single, (id: 'call-2', reason: CallEndReason.dropped));
+    expect(h.container.read(callDismissalsProvider).containsKey('call-1'), isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  });
+
+  for (final reason in [CallEndReason.declined, CallEndReason.noAnswer]) {
+    testWidgets('pause preserves an already dismissed incoming reason $reason', (tester) async {
+      final h = _Harness(initialScreen: '24');
+      addTearDown(() => h.close(tester));
+      await h.mount(tester);
+      h.container.read(callSessionTrackerProvider.notifier).record(_call());
+      h.container.read(callDismissalsProvider)['call-1'] = reason;
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(h.calls.declines.single, (id: 'call-1', reason: reason));
+      expect(h.calls.endings, isEmpty);
+      expect(h.container.read(callDismissalsProvider)['call-1'], reason);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('a report route above the same active call survives foreground polls', (tester) async {
     final h = _Harness(initialScreen: '24');
