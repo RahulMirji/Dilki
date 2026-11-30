@@ -290,6 +290,34 @@ model HostProfile {
   @@map("host_profiles")
 }
 
+model UserBlock {
+  blocker_id String   @db.Uuid
+  blocked_id String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@id([blocker_id, blocked_id])
+  @@index([blocker_id, created_at(sort: Desc), blocked_id(sort: Desc)], map: "user_blocks_owner_recent")
+  @@map("user_blocks")
+}
+
+model UserReport {
+  id              String   @id @db.Uuid
+  case_ref        String   @unique @db.VarChar(16)
+  reporter_id     String   @db.Uuid
+  target_id       String   @db.Uuid
+  reason          String
+  comment         String?
+  context_kind    String
+  context_id      String   @db.Uuid
+  idempotency_key String   @db.Uuid
+  request_hash    String   @db.Char(64)
+  status          String   @default("OPEN")
+  created_at      DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([reporter_id, idempotency_key])
+  @@index([target_id, created_at(sort: Desc)], map: "user_reports_target")
+  @@index([reporter_id, created_at(sort: Desc)], map: "user_reports_reporter")
+  @@map("user_reports")
+}
+
 model HostVerificationEvent {
   id              String   @id @db.Uuid
   verification_id String   @db.Uuid
