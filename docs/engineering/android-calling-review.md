@@ -29,3 +29,9 @@ Native pending actions survive transient connectivity, not logout, a different s
 The isolated full mobile gate passes 1,388 tests, with 440 image-parity checks skipped because reference PNGs are absent. All 181 backend tests and 18 native JVM tests pass. Focused calling tests cover each fixed failure path; generated contract output has no drift. APK size, hashes and physical-device limits are recorded in the [floating-call handoff](android-floating-calls.md) and [size budget](mobile-size-budget.md). The original workspace's 12 unrelated edits remain excluded and preserved byte-for-byte. Firebase JSON remains ignored and untracked.
 
 Two-phone screen-lock audio, native notification actions/vibration, PiP transitions and device audio routing still require physical acceptance. The review described static failure paths; unit tests and a compiled APK do not replace those phone checks. iOS runtime and idle background host availability remain deferred.
+
+## Backend CI audit failure
+
+The original GitHub backend run failed at `pnpm audit --prod --audit-level high`, before backend build/tests. Its production dependency tree included `@prisma/client > prisma > @prisma/dev > foreground-child > cross-spawn@7.0.6`. The reviewed [GHSA-ghv9-86vm-4v8m advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) identifies command injection when spawning Windows batch files and patches the affected 7.x range in 7.1.0. This is separate from the calling test results.
+
+A narrowly versioned pnpm override pins vulnerable 7.x consumers to 7.1.0. The lockfile changes only that dependency and its references. The CI audit threshold and workflow are unchanged; no advisory is ignored. Frozen-lockfile installation passes with cross-spawn 7.1.0. The exact CI production audit reports no known vulnerabilities, all 181 backend tests pass again, and generated contracts have no drift with the patched tree.
