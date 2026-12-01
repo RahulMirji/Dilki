@@ -71,6 +71,10 @@ Paths are relative to the repository root. These are not missing real backend im
 
 Do not stage these unfinished files automatically with new calling work. Repair and verify them in a deliberate follow-up if needed. Their presence can still fail the full local mobile gate even though the merged calling snapshot passed independently.
 
+## PR validation without the preserved edits
+
+The Android background-calling PR excludes all 12 unfinished files above. A detached review checkout at `/Users/apple/.codex/worktrees/dilki-android-background-review` runs the actual PR content without changing the original workspace. Its full mobile gate passes analysis, localization, content checks and 1,376 tests; 440 image-parity checks skip because reference PNGs are absent. The original workspace retains all 12 edits byte-for-byte, including its 18 profile-test analysis issues. This distinction does not remove the pending physical-device calling acceptance.
+
 ## Instructions for future agents
 
 1. Check the actual current branch and worktree before editing. Continue Rahul's background-calling work on `codex/android-background-calls`, which he explicitly requested after PR #38 merged. Do not create another replacement branch unless requested.

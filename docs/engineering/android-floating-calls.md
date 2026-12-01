@@ -37,7 +37,7 @@ The unit regression follows a normal caller with notifications blocked through p
 
 ## Verification and physical acceptance
 
-Automated checks cover compact rendering/full-screen restoration, no extra media connect during placement changes, stale PiP leases, end during pending entry, camera suspension/preservation and native eligibility for active video versus other screens. The existing voice/video, FCM and foreground cleanup checks run alongside them. The full mobile gate still has the preserved profile-test failures documented in the branch guide.
+Automated checks cover compact rendering/full-screen restoration, no extra media connect during placement changes, stale PiP leases, end during pending entry, camera suspension/preservation and native eligibility for active video versus other screens. The existing voice/video, FCM and foreground cleanup checks run alongside them. The original workspace has the preserved profile-test failures documented in the branch guide; those edits are excluded from the PR.
 
 Rahul chose to continue code checks and connect the host phone later. Only the caller emulator is currently attached. A passing unit test or compiled APK does not prove native PiP transitions, screen-lock audio or two-way media on phones.
 
@@ -57,7 +57,7 @@ The [shared plan](android-background-calling-plan.md) retains the later backgrou
 
 The size-controlled profile ARM64 APK with the incoming-screen and screen-lock fix is **48,310,823 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, code 2001. SHA-256: `2f67b048fb4c2d110ad77e9e2f78c253a605ba69452b86fc0ff9c79311ab35cb`. Fresh AOT build ID: `fa292fd0730f6bbd22eabed6551db678`. The build helper verified freshness and the 50,000,000-byte budget. The installed emulator APK and served download match that hash, with app data preserved.
 
-159 affected Flutter calling, layout, localization and privacy tests and 15 native tests passed. Focused analysis, generated localization, the content gate and documentation checks passed. The full mobile gate still reports only the 18 preserved profile-test issues. Proof is recorded in ignored `.local/voice/incoming-call-proof.json`; the previous PiP artifact evidence remains in `.local/voice/pip-proof.json`. Actual screen-lock audio on the caller phone and two-phone PiP/media acceptance remain pending.
+159 affected Flutter calling, layout, localization and privacy tests and 15 native tests passed. Focused analysis, generated localization, the content gate and documentation checks passed. The original workspace still reports 18 preserved profile-test issues; those unrelated edits are excluded from this PR. The isolated PR checkout passes the full mobile gate: 1,376 tests, with 440 parity checks skipped because reference PNGs are absent. Proof is recorded in ignored `.local/voice/incoming-call-proof.json`; the previous PiP artifact evidence remains in `.local/voice/pip-proof.json`. Actual screen-lock audio on the caller phone and two-phone PiP/media acceptance remain pending.
 
 ## Rollback
 
