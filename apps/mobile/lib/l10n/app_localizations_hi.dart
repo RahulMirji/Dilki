@@ -9,6 +9,22 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'आपको कॉल कर रहे हैं';
+
+  @override
+  String get incomingTapToAnswer => 'जवाब देने के लिए टैप करें';
+
+  @override
+  String get incomingOneTap => 'जुड़ने के लिए एक टैप';
+
+  @override
+  String get callFloatingUnavailable =>
+      'फ्लोटिंग व्यू उपलब्ध नहीं है। Dilki खुला रखें या जारी कॉल की सूचना से ऑडियो जारी रखें।';
+
+  @override
+  String get inCallBackgroundUnavailable => 'कॉल जारी रखने के लिए Dilki खुला रखें। बैकग्राउंड कॉलिंग उपलब्ध नहीं है।';
+
+  @override
   String get languageNativeName => 'हिन्दी';
 
   @override

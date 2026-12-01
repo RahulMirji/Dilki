@@ -1,5 +1,10 @@
 {
+  "incomingIsCalling": "మీకు కాల్ చేస్తున్నారు",
+  "incomingTapToAnswer": "సమాధానం ఇవ్వడానికి నొక్కండి",
+  "incomingOneTap": "కనెక్ట్ కావడానికి ఒకసారి నొక్కండి",
   "@@locale": "te",
+  "callFloatingUnavailable": "ఫ్లోటింగ్ వీక్షణ అందుబాటులో లేదు. Dilki తెరిచి ఉంచండి లేదా కొనసాగుతున్న కాల్ నోటిఫికేషన్ ద్వారా ఆడియో కొనసాగించండి.",
+  "inCallBackgroundUnavailable": "ఈ కాల్ కొనసాగించడానికి Dilki తెరిచి ఉంచండి. బ్యాక్‌గ్రౌండ్ కాలింగ్ అందుబాటులో లేదు.",
   "languageNativeName": "తెలుగు",
   "languageEnglishName": "Telugu",
   "brandName": "Dilki",

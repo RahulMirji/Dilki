@@ -19,7 +19,9 @@ For Google Play, upload a properly signed release Android App Bundle and measure
 | Call UI redesign, clean ARM64 profile APK | **47.45 MB** | 47,451,389 bytes; passes the 50 MB budget; 45.25 MiB |
 | Live-video APK before the updated control trays | **47.49 MB** | 47,491,509 bytes; passes the 50 MB budget; 45.29 MiB |
 | Calling UI with clear video header and larger ended identity, clean ARM64 profile | **47.52 MB** | 47,523,409 bytes; passes the 50 MB budget; 45.32 MiB |
-| Current reviewed call-recovery fixes, clean ARM64 profile | **47.53 MB** | 47,528,433 bytes; passes the 50 MB budget; 45.33 MiB |
+| Reviewed foreground call-recovery fixes, clean ARM64 profile | **47.53 MB** | 47,528,433 bytes; passes the 50 MB budget; 45.33 MiB |
+| Development Android FCM integration, clean ARM64 profile | **48.29 MB** | 48,292,420 bytes; passes the 50 MB budget; Firebase Messaging included |
+| Development Android PiP and call service enabled, clean ARM64 profile | **48.30 MB** | 48,300,403 bytes; passes the 50 MB budget; no additional SDK or ABI |
 
 The initial debug APK included a 43.03 MB compressed Dart kernel, a 37.58 MB ARM64 debug Flutter engine, a 15.24 MB validation layer, and about 22.93 MB of other-architecture WebRTC/native libraries. The archive also contained a roughly 43 MB unused gap left by incremental packaging. A clean package prevents that stale container overhead from being distributed.
 
@@ -74,6 +76,32 @@ Per-ABI Flutter APKs use ABI-specific version codes. This ARM64 QA APK has versi
 - Review actual packaged bytes after adding SDKs, languages, images or video. Prefer lossless compression first. Keep streamed tutorial/user media remote and cache it deliberately rather than bundling it into the base app.
 - Retest startup, authentication, camera/video verification and real audio calling after changing build optimization, native packaging or assets.
 
-## Current calling UI artifact
+## Reviewed foreground calling UI artifact
 
 The reviewed calling APK is 47,528,433 bytes (47.53 MB), profile ARM64, package `in.dilki.mobile.dev`, version code 2001. Its SHA-256 is `ff1702c665a73f78c2de88c89d33a3b89911a0138fafb26ea21bb211ebf547ca`. Fresh AOT build ID `fa292fd0299f9b1c22eabed62729785f` matches the packaged library after stripping. This candidate fixes camera-upgrade retries, dial/video attempt ownership and foreground cleanup recovery, without adding an SDK, native architecture, bundled imagery or dependency. It was built from the reviewed PR checkout; matching external symbols remain outside the APK. The foreground calling runbook records verification and remaining device acceptance. Native picture-in-picture and background call processing remain deferred; the minimize button currently displays an explicit coming-soon message.
+
+
+## Previous local Android FCM candidate
+
+The 1 December 2026 local candidate is **48,292,420 bytes (48.29 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `388a3411ca8b29c0ef67aab4d6e4632c5909dcdc07f46f03af25fc0f75bc5fda`. Fresh AOT build ID `fa292fd019fc68ee22eabed65348e856` matches the packaged Dart library. The required build helper passed the 50,000,000-byte gate before publishing, and the final installed emulator APK matches this hash. App data and the existing caller session were retained.
+
+This build adds Firebase Messaging and development incoming-call notifications. The existing active-call foreground service remains separately gated and disabled in the local defines. Native PiP and background host availability remain pending. See the [Android Firebase handoff](android-firebase-setup.md) for sender setup, verification and physical-host acceptance. No two-way background audio or actual host-device FCM receipt is claimed by this size measurement.
+
+
+## Previous local Android PiP candidate
+
+The enabled development PiP/background-call candidate is **48,300,403 bytes (48.30 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `17404bc30b707e52e5b03c4a2069a0a5fb3ca93bf0146bbea5e6bb621493c152`. Fresh AOT build ID `fa292fd0bb82bd2222eabed6b9a23b45` matches the packaged Dart library. The required build helper passed before publishing. PiP reuses the existing activity, room and tracks; no new media SDK or ABI was added.
+
+The ignored local defines now enable `DILKI_BACKGROUND_CALLS` for the pending phone acceptance, while the ordinary feature default and production admission guards remain unchanged. Ninety focused calling tests and eleven native tests passed. Actual two-phone background audio, PiP video, lock-screen behavior and audio routing still require the host phone. See the [floating-call handoff](android-floating-calls.md).
+
+## Previous incoming-call and screen-lock candidate
+
+The 1 December 2026 profile ARM64 APK is **48,310,823 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `2f67b048fb4c2d110ad77e9e2f78c253a605ba69452b86fc0ff9c79311ab35cb`. Fresh AOT build ID `fa292fd0730f6bbd22eabed6551db678` matches the packaged library. The required helper passed the size/freshness gates before publishing; the download and installed emulator APK match this hash. Update installation preserved app data and the caller session.
+
+This adds native Android call-style alerts and lightweight Flutter incoming-call motion without another SDK, bundled image or ABI. Notification denial no longer rejects the active-call foreground service. 159 affected Flutter tests and 15 native tests passed. The isolated PR checkout also passes the full mobile gate: 1,376 tests, with 440 missing-reference parity checks skipped. The 18 preserved profile-test analysis issues remain only in the original workspace; those unrelated edits are excluded from the PR. Physical screen-lock audio and two-phone media acceptance remain pending. See the [floating-call handoff](android-floating-calls.md) and [incoming presentation update](android-firebase-setup.md#incoming-presentation-update-1-december-2026).
+
+## Current PR #39 review-fix candidate
+
+The profile ARM64 APK is **48,314,487 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `66f1843297e0feab54083b5a2be160cc385d8174f340922735885f3f3a5b5134`. Fresh AOT build ID `fa292fd0a43d170822eabed648df43d6` matches the packaged library. The required size/freshness gates passed before publishing. No extra SDK, ABI or bundled image was added.
+
+The isolated full mobile gate passes 1,388 tests (440 missing-reference parity checks skipped); backend tests pass 181 and native JVM tests pass 18. The original 12 unrelated edits remain excluded. The [review decisions](android-calling-review.md) distinguish ten fixed defects from the deliberate foreground Decline behavior. Physical-device calling acceptance remains pending.

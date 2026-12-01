@@ -9,3 +9,5 @@ allowBuilds:
   protobufjs: false
 overrides:
   effect: 3.22.1
+  # GHSA-ghv9-86vm-4v8m: keep vulnerable cross-spawn 7.x consumers on the patch.
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0

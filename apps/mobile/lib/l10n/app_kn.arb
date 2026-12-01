@@ -1,5 +1,10 @@
 {
+  "incomingIsCalling": "ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಿದ್ದಾರೆ",
+  "incomingTapToAnswer": "ಉತ್ತರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ",
+  "incomingOneTap": "ಸಂಪರ್ಕಿಸಲು ಒಂದು ಟ್ಯಾಪ್",
   "@@locale": "kn",
+  "callFloatingUnavailable": "ತೇಲುವ ನೋಟ ಲಭ್ಯವಿಲ್ಲ. Dilki ತೆರೆದಿಡಿ ಅಥವಾ ಚಾಲ್ತಿಯಲ್ಲಿರುವ ಕರೆಯ ಅಧಿಸೂಚನೆಯಿಂದ ಆಡಿಯೊ ಮುಂದುವರಿಸಿ.",
+  "inCallBackgroundUnavailable": "ಈ ಕರೆ ಮುಂದುವರಿಸಲು Dilki ತೆರೆದಿಡಿ. ಹಿನ್ನೆಲೆ ಕರೆ ಸೌಲಭ್ಯ ಲಭ್ಯವಿಲ್ಲ.",
   "languageNativeName": "ಕನ್ನಡ",
   "languageEnglishName": "Kannada",
   "brandName": "Dilki",

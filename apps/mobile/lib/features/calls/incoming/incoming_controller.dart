@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What 18 Incoming Call shows.
@@ -159,13 +160,28 @@ class IncomingController extends Notifier<IncomingState> {
       final needed = [AppPermission.microphone, if (video) AppPermission.camera];
       for (final permission in needed) {
         var answer = await _permissions.status(permission);
-        if (answer == PermissionAnswer.denied) answer = await _permissions.request(permission);
-        if (!ref.mounted) return;
+        final requested = answer == PermissionAnswer.denied;
+        if (requested) answer = await _permissions.request(permission);
+        if (!ref.mounted || state is! IncomingRinging) return;
+        if (!_visible && (!requested || !await _resumeAfterPermission())) {
+          final now = state;
+          if (now is IncomingRinging) {
+            state = now.copyWith(accepting: false);
+            if (!_now.isBefore(now.deadline)) await timedOut();
+          }
+          return;
+        }
         if (answer != PermissionAnswer.granted) {
           final now = state;
           if (now is IncomingRinging) state = now.copyWith(accepting: false, blocked: permission);
           return;
         }
+      }
+      if (!ref.mounted || state is! IncomingRinging || !_visible) return;
+      if (!_now.isBefore(s.deadline)) {
+        state = s.copyWith(accepting: false);
+        await timedOut();
+        return;
       }
       final call = await _repo.accept(callId);
       if (!ref.mounted) return;
@@ -181,6 +197,35 @@ class IncomingController extends Notifier<IncomingState> {
       }
     } on AppFailure {
       if (ref.mounted) _failed();
+    }
+  }
+
+  bool get _visible => !{
+    AppLifecycleState.inactive,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.detached,
+  }.contains(WidgetsBinding.instance.lifecycleState);
+
+  Future<bool> _resumeAfterPermission() async {
+    if (_visible) return true;
+    final resumed = Completer<bool>();
+    final listener = AppLifecycleListener(
+      onResume: () {
+        if (!resumed.isCompleted) resumed.complete(true);
+      },
+    );
+    final timeout = Timer(const Duration(seconds: 2), () {
+      if (!resumed.isCompleted) resumed.complete(false);
+    });
+    ref.onDispose(() {
+      if (!resumed.isCompleted) resumed.complete(false);
+    });
+    try {
+      return await resumed.future && ref.mounted && _visible;
+    } finally {
+      timeout.cancel();
+      listener.dispose();
     }
   }
 

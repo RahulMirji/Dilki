@@ -9,6 +9,22 @@ class AppLocalizationsKn extends AppLocalizations {
   AppLocalizationsKn([String locale = 'kn']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಿದ್ದಾರೆ';
+
+  @override
+  String get incomingTapToAnswer => 'ಉತ್ತರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ';
+
+  @override
+  String get incomingOneTap => 'ಸಂಪರ್ಕಿಸಲು ಒಂದು ಟ್ಯಾಪ್';
+
+  @override
+  String get callFloatingUnavailable =>
+      'ತೇಲುವ ನೋಟ ಲಭ್ಯವಿಲ್ಲ. Dilki ತೆರೆದಿಡಿ ಅಥವಾ ಚಾಲ್ತಿಯಲ್ಲಿರುವ ಕರೆಯ ಅಧಿಸೂಚನೆಯಿಂದ ಆಡಿಯೊ ಮುಂದುವರಿಸಿ.';
+
+  @override
+  String get inCallBackgroundUnavailable => 'ಈ ಕರೆ ಮುಂದುವರಿಸಲು Dilki ತೆರೆದಿಡಿ. ಹಿನ್ನೆಲೆ ಕರೆ ಸೌಲಭ್ಯ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
   String get languageNativeName => 'ಕನ್ನಡ';
 
   @override

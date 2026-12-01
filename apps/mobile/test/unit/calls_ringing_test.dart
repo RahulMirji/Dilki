@@ -108,6 +108,7 @@ class _FakePermissions implements DevicePermissions {
   _FakePermissions(this.answer);
 
   PermissionAnswer answer;
+  Completer<PermissionAnswer>? requestGate;
   var settingsOpened = 0;
   final asked = <AppPermission>[];
 
@@ -118,7 +119,8 @@ class _FakePermissions implements DevicePermissions {
   }
 
   @override
-  Future<PermissionAnswer> request(AppPermission permission) async => answer;
+  Future<PermissionAnswer> request(AppPermission permission) async =>
+      requestGate == null ? answer : requestGate!.future;
 
   @override
   Future<void> openSettings() async => settingsOpened++;
@@ -396,6 +398,33 @@ void main() {
   });
 
   group('18 incoming controller', () {
+    for (final resume in [true, false]) {
+      testCalls('permission callback before resume accepts only after visible resume: $resume', (t) async {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        final calls = _FakeCalls(_session(mode: 'VOICE'));
+        final permissions = _FakePermissions(PermissionAnswer.denied)..requestGate = Completer<PermissionAnswer>();
+        final c = _container(calls, permissions: permissions);
+        c.listen(incomingControllerProvider('CALL-1'), (_, _) {});
+        await t.pump();
+        final accepting = c.read(incomingControllerProvider('CALL-1').notifier).accept();
+        await t.pump();
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        permissions.requestGate!.complete(PermissionAnswer.granted);
+        await t.pump();
+        expect(calls.log.where((s) => s.startsWith('accept ')), isEmpty);
+        if (resume) {
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        } else {
+          await t.pump(const Duration(seconds: 2));
+        }
+        await t.pump();
+        await accepting;
+        expect(calls.log.where((s) => s.startsWith('accept ')), resume ? hasLength(1) : isEmpty);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      });
+    }
     testCalls('loads the call and rings with a deadline from the ring timeout', (t) async {
       final c = _container(_FakeCalls(_session()));
       c.listen(incomingControllerProvider('CALL-1'), (_, _) {});

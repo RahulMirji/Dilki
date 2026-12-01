@@ -21,6 +21,10 @@ val localDefines = (project.findProperty("dart-defines") as? String).orEmpty()
         if (parts.size == 2) parts[0] to parts[1] else null
     }.toMap()
 val rtcProbeBuild = localDefines["DILKI_RTC_SMOKE"] == "true"
+// The ignored development config is optional in clean checkouts and RTC probes.
+if (!rtcProbeBuild && (file("src/dev/google-services.json").exists() || file("google-services.json").exists())) {
+    apply(plugin = "com.google.gms.google-services")
+}
 val localLanHosts = listOf("DILKI_API_BASE_URL", "DILKI_VOICE_SMOKE_URL")
     .mapNotNull { key -> localDefines[key]?.let { URI(it) } }
     .filter { it.scheme == "http" || it.scheme == "ws" }
@@ -66,6 +70,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["callPushEnabled"] = (!rtcProbeBuild && localDefines["DILKI_FLAVOR"] == "dev" &&
+            localDefines["DILKI_VOICE_CALLS"] == "true" && localDefines["DILKI_CALL_PUSH"] != "false").toString()
     }
 
     // The app name differs per flavor (resValue below); AGP 9 needs this switched on.
@@ -148,6 +154,8 @@ flutter {
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
     implementation("androidx.media3:media3-transformer:1.9.2")
     testImplementation("junit:junit:4.13.2")
 }

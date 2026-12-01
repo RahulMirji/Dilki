@@ -4,6 +4,8 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/calls/in_call/livekit_call_media.dart';
+import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
+import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -148,21 +150,36 @@ final callVideoWithdrawalsProvider = Provider<Map<String, String>>((ref) => {});
 final callMediaProvider = Provider<CallMedia>((ref) {
   final environment = ref.watch(appEnvironmentProvider);
   if (environment.voiceCalls && environment.flavor == 'dev') {
+    final background = ref.watch(androidBackgroundCallsProvider);
+    final platform = background ? ref.watch(callPlatformProvider) : null;
+    BackgroundCallMedia? lifetime;
     final media = LivekitCallMedia(
       permissions: ref.watch(devicePermissionsProvider),
-      canPublishCamera: (id) => ref.read(callCameraConsentProvider)[id] != false,
+      canPublishCamera: (id) =>
+          ref.read(callCameraConsentProvider)[id] != false &&
+          (!background || (lifetime?.cameraVisible ?? BackgroundCallMedia.visible)),
       canConnect: () =>
           ref.read(sessionProvider) != null &&
-          !{
-            AppLifecycleState.paused,
-            AppLifecycleState.hidden,
-            AppLifecycleState.detached,
-          }.contains(WidgetsBinding.instance.lifecycleState),
+          (lifetime?.backgroundReady == true ||
+              !{
+                AppLifecycleState.paused,
+                AppLifecycleState.hidden,
+                AppLifecycleState.detached,
+              }.contains(WidgetsBinding.instance.lifecycleState)),
     );
     ref.listen(sessionProvider, (_, next) {
-      if (next == null) unawaited(media.disconnect());
+      if (next == null) unawaited(lifetime?.disconnect() ?? media.disconnect());
     });
     ref.onDispose(media.close);
+    if (platform != null) {
+      lifetime = BackgroundCallMedia(
+        media: media,
+        platform: platform,
+        permissions: ref.watch(devicePermissionsProvider),
+      );
+      ref.onDispose(lifetime.close);
+      return lifetime;
+    }
     return media;
   }
   final media = NoCallMedia();

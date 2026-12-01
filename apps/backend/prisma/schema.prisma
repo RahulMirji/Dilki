@@ -337,6 +337,22 @@ model CallSession {
   @@map("call_sessions")
 }
 
+model CallPushDelivery {
+  id String @id @db.Uuid
+  call_id String @db.Uuid
+  event String
+  expires_at DateTime @db.Timestamptz(3)
+  next_attempt_at DateTime @default(now()) @db.Timestamptz(3)
+  attempts Int @default(0)
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz(3)
+  completed_at DateTime? @db.Timestamptz(3)
+  result String?
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([call_id, event])
+  @@map("call_push_deliveries")
+}
+
 model CallVideoRequest {
   id String @id @db.Uuid
   call_id String @db.Uuid

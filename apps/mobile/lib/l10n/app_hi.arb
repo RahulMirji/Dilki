@@ -1,5 +1,10 @@
 {
+  "incomingIsCalling": "आपको कॉल कर रहे हैं",
+  "incomingTapToAnswer": "जवाब देने के लिए टैप करें",
+  "incomingOneTap": "जुड़ने के लिए एक टैप",
   "@@locale": "hi",
+  "callFloatingUnavailable": "फ्लोटिंग व्यू उपलब्ध नहीं है। Dilki खुला रखें या जारी कॉल की सूचना से ऑडियो जारी रखें।",
+  "inCallBackgroundUnavailable": "कॉल जारी रखने के लिए Dilki खुला रखें। बैकग्राउंड कॉलिंग उपलब्ध नहीं है।",
   "languageNativeName": "हिन्दी",
   "languageEnglishName": "Hindi",
   "brandName": "Dilki",
