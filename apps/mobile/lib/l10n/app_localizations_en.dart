@@ -9,6 +9,22 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'is calling you';
+
+  @override
+  String get incomingTapToAnswer => 'Tap to answer';
+
+  @override
+  String get incomingOneTap => 'One tap to connect';
+
+  @override
+  String get callFloatingUnavailable =>
+      'Floating view is unavailable. Keep Dilki open, or continue audio from the ongoing call notification.';
+
+  @override
+  String get inCallBackgroundUnavailable => 'Keep Dilki open to continue this call. Background calling is unavailable.';
+
+  @override
   String get languageNativeName => 'English';
 
   @override

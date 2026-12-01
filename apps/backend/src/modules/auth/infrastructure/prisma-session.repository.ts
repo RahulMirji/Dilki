@@ -244,7 +244,7 @@ export class PrismaSessionRepository extends SessionRepository {
       device_id: string;
       platform: string;
       app_version: string;
-      push_token?: string;
+      push_token?: string | null;
       voip_token?: string;
       os_version?: string;
       locale?: string;
@@ -267,7 +267,7 @@ export class PrismaSessionRepository extends SessionRepository {
       const [device] = await tx.$queryRaw<
         { id: string }[]
       >`UPDATE devices SET platform=${data.platform},
-      app_version=${data.app_version},push_token=COALESCE(${data.push_token ?? null},push_token),voip_token=COALESCE(${data.voip_token ?? null},voip_token),
+      app_version=${data.app_version},push_token=CASE WHEN ${data.push_token !== undefined} THEN ${data.push_token ?? null} ELSE push_token END,voip_token=COALESCE(${data.voip_token ?? null},voip_token),
       os_version=COALESCE(${data.os_version ?? null},os_version),locale=${data.locale ?? ctx.locale},last_seen_at=now()
       WHERE user_id=${user.id}::uuid AND device_id=${ctx.deviceId}::uuid RETURNING id`;
       if (!device) throw new ApiError('NOT_FOUND', 404);

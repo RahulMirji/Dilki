@@ -7,6 +7,7 @@ import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_controller.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_countdown.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_view.dart';
+import 'package:dilki_mobile/features/calls/platform/call_push.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -28,7 +29,7 @@ class IncomingScreen extends StatelessWidget {
     final callId = params['call'];
     // Without a call id nothing can ring: leave to the dashboard.
     if (callId == null || callId.isEmpty) return const _NoCall();
-    return _IncomingCall(callId: callId);
+    return _IncomingCall(key: ValueKey(callId), callId: callId);
   }
 }
 
@@ -53,7 +54,7 @@ class _NoCallState extends State<_NoCall> {
 }
 
 class _IncomingCall extends ConsumerStatefulWidget {
-  const _IncomingCall({required this.callId});
+  const _IncomingCall({super.key, required this.callId});
 
   final String callId;
 
@@ -62,11 +63,19 @@ class _IncomingCall extends ConsumerStatefulWidget {
 }
 
 class _IncomingCallState extends ConsumerState<_IncomingCall> {
+  CallPushPresentation? _presentation;
   String get _callId => widget.callId;
 
   @override
   void initState() {
     super.initState();
+    if (ref.read(callPushEnabledProvider)) {
+      final platform = ref.read(callPushPlatformProvider);
+      if (platform is CallPushPresentation) _presentation = platform as CallPushPresentation;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_presentation?.incomingScreen(_callId, visible: true).catchError((Object _) {}));
+      });
+    }
     ref.listenManual(incomingControllerProvider(_callId), (prev, next) {
       switch (next) {
         case IncomingAccepted(:final call):
@@ -80,6 +89,12 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
           break;
       }
     });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_presentation?.incomingScreen(_callId, visible: false).catchError((Object _) {}));
+    super.dispose();
   }
 
   void _leave() {
@@ -110,6 +125,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
           accepting: false,
           failed: false,
           countdown: const SizedBox.shrink(),
+          attention: false,
           ctrl: ctrl,
         );
       case IncomingRinging(:final call, :final deadline, :final accepting, :final failed, :final blocked):
@@ -120,6 +136,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
           accepting: accepting,
           failed: failed,
           countdown: IncomingCountdown(deadline: deadline, total: call.ringTimeout, onLightBackground: true),
+          attention: blocked == null,
           ctrl: ctrl,
         );
         body = blocked == null
@@ -154,6 +171,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
     required bool accepting,
     required bool failed,
     required Widget countdown,
+    required bool attention,
     required IncomingController ctrl,
   }) {
     final photo = call.peer.photoUrl;
@@ -164,6 +182,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
       missed: missed,
       accepting: accepting,
       failed: failed,
+      attention: attention,
       countdown: countdown,
       recharged: badge == null ? null : l.incomingRecharged(badge),
       onMessage: () => context.pushScreen('27', params: {'peer': call.peer.id}),

@@ -698,7 +698,7 @@ void main() {
         final l = lookupAppLocalizations(const Locale('en'));
         await t.tap(find.bySemanticsLabel(l.callMinimize));
         await t.pumpAndSettle();
-        expect(find.text(l.callFloatingSoon), findsOneWidget);
+        expect(find.text(l.inCallBackgroundUnavailable), findsOneWidget);
         expect(calls.ended, isEmpty);
         // A UI-only minimize action must never leave or end the active call.
         ScaffoldMessenger.of(t.element(find.byType(InCallScreen))).hideCurrentSnackBar();

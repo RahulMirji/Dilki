@@ -101,6 +101,36 @@ abstract class AppLocalizations {
     Locale('te'),
   ];
 
+  /// No description provided for @incomingIsCalling.
+  ///
+  /// In en, this message translates to:
+  /// **'is calling you'**
+  String get incomingIsCalling;
+
+  /// No description provided for @incomingTapToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to answer'**
+  String get incomingTapToAnswer;
+
+  /// No description provided for @incomingOneTap.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap to connect'**
+  String get incomingOneTap;
+
+  /// No description provided for @callFloatingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating view is unavailable. Keep Dilki open, or continue audio from the ongoing call notification.'**
+  String get callFloatingUnavailable;
+
+  /// No description provided for @inCallBackgroundUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Dilki open to continue this call. Background calling is unavailable.'**
+  String get inCallBackgroundUnavailable;
+
   /// This language's name in itself. Shown in the language sheet (01.1) and the language pill (01).
   ///
   /// In en, this message translates to:

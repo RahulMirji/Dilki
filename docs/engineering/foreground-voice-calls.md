@@ -8,7 +8,7 @@ Rahul deferred Safety to Imtiyaz; see the [Safety handoff](voice-calls-safety-ha
 
 The earlier [local implementation plan](local-voice-call-implementation.md) proposed Socket.IO, outbox delivery and RTC webhooks. This implemented MVP instead uses authenticated HTTP polling and server-side provider reconciliation. It reuses the existing API/database and recovers missed state without an event replay service. Measure latency/request rates before selecting a production transport.
 
-The next implementation is specified in [Android background calling and floating video](android-background-calling-plan.md). It remains proposed: merge this foreground foundation first, then implement active-call lifetime, native PiP, push delivery and background availability in stages.
+This runbook records the merged foreground foundation and its historical verification. The local `codex/android-background-calls` branch now adds a separately gated active-call service and development FCM delivery. See the [Android Firebase handoff](android-firebase-setup.md) and [background/PiP plan](android-background-calling-plan.md) for current gates. Native PiP, long-term background host availability and physical-device acceptance remain pending.
 
 ## Call UI redesign
 
@@ -208,3 +208,31 @@ New tests exercise failed camera permission and hardware startup against the sam
 Final review validation: `make mobile-check` passed with **1,355 tests passed and 440 reference-image parity cases skipped**. Full source analysis, localization/privacy contracts and content gate passed. The full backend suite passed **174/174** cases, with no generated OpenAPI/Dart-client drift. Repository checks and whitespace checks passed. A second focused review verified the disposal and superseded-call fences.
 
 The rebuilt candidate is **47,528,433 bytes (47.53 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `ff1702c665a73f78c2de88c89d33a3b89911a0138fafb26ea21bb211ebf547ca`; fresh AOT build ID `fa292fd0299f9b1c22eabed62729785f`. The size and AOT-freshness checks passed before replacing the local phone download. The backend fixes are in the PR source; the owner's running local API was not restarted as part of this review. Retest camera failure/retry, abandoned dialing, Leave and immediate background cleanup on physical phones after updating the app and loading the reviewed backend. This does not claim native two-phone fault injection, production resilience or background calling acceptance.
+
+
+## Development FCM candidate, 1 December 2026
+
+The current local Android FCM build is **48,292,420 bytes (48.29 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `388a3411ca8b29c0ef67aab4d6e4632c5909dcdc07f46f03af25fc0f75bc5fda`. The size/freshness gates, emulator update install, cold start and installed hash comparison passed with app data preserved. The emulator remains signed in as the normal caller; no host session was substituted.
+
+The additive call-push migration is applied locally. FCM sender impersonation passed a `validate_only` request with HTTP 200. Token registration/rotation/revocation, session-scoped native notifications and a transactional delivery worker are wired. Five push-specific Flutter tests, four native envelope tests and backend delivery/HTTP tests cover the main race and expiry paths. Full backend tests passed (179), focused calling tests passed (51), and localization/privacy tests passed (19). The full mobile analysis gate remains blocked by 18 pre-existing issues in the preserved profile test.
+
+To exercise real delivery, update an allowlisted host Android phone, open Dilki and grant notifications. Enable the desired call channel and tap Go Online. Place a call from the separate caller device, then test an immediate background transition, vibration alert, Answer/Decline, expired/duplicate invitations and remote hang-up. Both notification actions open Dilki for authenticated validation; Answer uses the existing permission flow. This is not headless answering. The host's existing 45-second availability lease remains authoritative, so an idle background host will still become unavailable until the separate availability stage is implemented.
+
+`DILKI_CALL_PUSH=false` disables Android call pushes; `CALL_PUSH_ENABLED=false` stops backend delivery. The active-call service still requires `DILKI_BACKGROUND_CALLS=true` and physical-device acceptance before rollout. Test foreground calling first and keep the ongoing-call background test separate from the incoming-alert test. Native floating video and iOS runtime work remain deferred.
+
+
+## Development floating-call candidate, 1 December 2026
+
+The next local profile ARM64 APK is **48,300,403 bytes (48.30 MB)**, package `in.dilki.mobile.dev`, version code 2001, SHA-256 `17404bc30b707e52e5b03c4a2069a0a5fb3ca93bf0146bbea5e6bb621493c152`. Native PiP, the compact video canvas and voice background minimization now reuse the app-owned LiveKit session. The local build explicitly enables `DILKI_BACKGROUND_CALLS`; the ordinary default remains off and production admission is unchanged.
+
+Active video can use Minimize/Home for native PiP with Mute and End. Voice uses the ongoing notification. Hiding/stashing PiP or locking the screen pauses camera while retaining audio; restore does not silently enable camera. Unsupported PiP or a failed call service has a foreground fallback. The [floating-call handoff](android-floating-calls.md) defines the lifecycle and phone acceptance steps.
+
+Ninety affected calling tests and eleven native tests passed, including compact/full-screen restoration, stale callbacks, delayed entry after end, camera visibility and existing call/FCM flows. Focused analysis and the content gate passed. Full mobile analysis retains the eighteen pre-existing profile-test issues. Rahul chose to connect the host phone later; this candidate does not claim actual two-way background media or physical PiP acceptance.
+
+## Incoming design and screen-lock fix, 1 December 2026
+
+The latest profile ARM64 APK is **48,310,823 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `2f67b048fb4c2d110ad77e9e2f78c253a605ba69452b86fc0ff9c79311ab35cb`; fresh AOT build ID `fa292fd0730f6bbd22eabed6551db678`. The size-controlled helper published it after both gates passed. The emulator update and served download match its hash; existing app data was retained.
+
+Incoming calls now show the approved cream identity layout and labeled Decline / Tap to answer pills. Answer gently pulses and wiggles, with one light haptic on a deliberate tap. Reduced motion, background, acceptance, permission overlays and timeout stop attention motion. Android 12+ uses system call-style alerts; the visible incoming page suppresses the matching duplicate banner, and a still-valid invitation can restore its native alert when backgrounded.
+
+The source-confirmed screen-lock failure path was an application notification gate rejecting the microphone foreground service. That gate is removed; notification denial alone no longer makes a call foreground-only. Microphone consent, visible startup and native acknowledgement remain required. 159 affected Flutter tests, 15 native tests, focused analysis, localization generation and content checks passed. Full mobile analysis still reports the 18 preserved profile-test issues. Only the caller emulator is attached: verify two-way audio while locking the actual caller phone before declaring physical acceptance. The [floating-call handoff](android-floating-calls.md) records the exact limits and device checklist.

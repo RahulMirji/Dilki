@@ -9,6 +9,23 @@ class AppLocalizationsTe extends AppLocalizations {
   AppLocalizationsTe([String locale = 'te']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'మీకు కాల్ చేస్తున్నారు';
+
+  @override
+  String get incomingTapToAnswer => 'సమాధానం ఇవ్వడానికి నొక్కండి';
+
+  @override
+  String get incomingOneTap => 'కనెక్ట్ కావడానికి ఒకసారి నొక్కండి';
+
+  @override
+  String get callFloatingUnavailable =>
+      'ఫ్లోటింగ్ వీక్షణ అందుబాటులో లేదు. Dilki తెరిచి ఉంచండి లేదా కొనసాగుతున్న కాల్ నోటిఫికేషన్ ద్వారా ఆడియో కొనసాగించండి.';
+
+  @override
+  String get inCallBackgroundUnavailable =>
+      'ఈ కాల్ కొనసాగించడానికి Dilki తెరిచి ఉంచండి. బ్యాక్‌గ్రౌండ్ కాలింగ్ అందుబాటులో లేదు.';
+
+  @override
   String get languageNativeName => 'తెలుగు';
 
   @override

@@ -19,6 +19,7 @@ import 'package:dilki_mobile/features/calls/widgets/call_design.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,17 +61,24 @@ Widget _ringing({VoidCallback onCancel = _noop, VoidCallback onMute = _noop, Voi
       onBackToProfile: _noop,
     );
 
-Widget _incoming() => IncomingView(
+Widget _incoming({
+  bool accepting = false,
+  bool missed = false,
+  bool attention = true,
+  VoidCallback onAccept = _noop,
+  VoidCallback onDecline = _noop,
+}) => IncomingView(
   call: _call,
   photo: null,
-  missed: false,
-  accepting: false,
+  missed: missed,
+  accepting: accepting,
+  attention: attention,
   failed: false,
   countdown: const Text('30 s'),
   recharged: null,
   onMessage: _noop,
-  onDecline: _noop,
-  onAccept: _noop,
+  onDecline: onDecline,
+  onAccept: onAccept,
   onBackToDashboard: _noop,
 );
 
@@ -139,6 +147,7 @@ Future<void> _pump(
   Size size = const Size(390, 844),
   Locale locale = const Locale('en'),
   double textScale = 1,
+  bool motion = false,
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -156,7 +165,7 @@ Future<void> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: appLocalizationsDelegates,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: true),
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: !motion),
           child: child!,
         ),
         home: RepaintBoundary(
@@ -166,7 +175,11 @@ Future<void> _pump(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (motion) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> _preview(WidgetTester tester, String name) async {
@@ -253,12 +266,66 @@ void main() {
     await _preview(tester, 'voice-connected');
   });
 
-  testWidgets('incoming identity matches the outgoing and voice circle diameter', (tester) async {
+  testWidgets('incoming identity has explicit single-tap actions', (tester) async {
     addTearDown(tester.view.reset);
     await _pump(tester, _incoming());
-    _expectCircularIdentity(tester);
-    expect(tester.widget<CallControls>(find.byType(CallControls)).actions, hasLength(2));
+    final avatar = tester.widget<CallAvatar>(find.byType(CallAvatar));
+    _expectCircularIdentity(tester, diameter: avatar.diameter);
+    expect(find.text('Tap to answer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Answer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Decline'), findsOneWidget);
     await _preview(tester, 'incoming');
+  });
+
+  testWidgets('Answer wiggles and pulses; one tap stops motion and emits one haptic', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final feedback = <String>[];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') feedback.add(call.arguments as String);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    var accepts = 0, declines = 0;
+    await _pump(tester, _incoming(onAccept: () => accepts++, onDecline: () => declines++), motion: true);
+    await tester.pump(const Duration(milliseconds: 280));
+    Transform transform(String key) => tester.widget<Transform>(find.byKey(Key(key)));
+    expect(transform('incoming-answer-wiggle').transform.storage[12].abs(), greaterThan(0));
+    expect(transform('incoming-answer-pulse').transform.storage[0], greaterThan(1));
+    await tester.tap(find.bySemanticsLabel('Answer'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Answer'));
+    await tester.tap(find.bySemanticsLabel('Decline'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(accepts, 1);
+    expect(declines, 0);
+    expect(feedback, ['HapticFeedbackType.lightImpact']);
+    expect(transform('incoming-answer-wiggle').transform.storage[12], 0);
+    expect(transform('incoming-answer-pulse').transform.storage[0], 1);
+  });
+
+  testWidgets('reduced motion, permission overlay and app pause stop Answer attention', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    Future<void> still() async {
+      await tester.pump(const Duration(milliseconds: 300));
+      final pulse = tester.widget<Transform>(find.byKey(const Key('incoming-answer-pulse')));
+      expect(pulse.transform.storage[0], 1);
+    }
+
+    await _pump(tester, _incoming());
+    await still();
+    await _pump(tester, _incoming(attention: false), motion: true);
+    await still();
+    await _pump(tester, _incoming(), motion: true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await still();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _pump(tester, _incoming(accepting: true), motion: true);
+    await still();
+    await _pump(tester, _incoming(missed: true), motion: true);
+    expect(find.byKey(const Key('incoming-answer-pulse')), findsNothing);
   });
 
   testWidgets('larger ended identities keep host and caller dismissal visible in every locale', (tester) async {
@@ -456,7 +523,9 @@ void main() {
       for (final entry in views.entries) {
         await _pump(tester, entry.value, size: const Size(320, 640), locale: Locale(language), textScale: 1.3);
         expect(tester.takeException(), isNull, reason: '${entry.key}: $language');
-        final dock = tester.getRect(find.byType(CallControls));
+        final dock = tester.getRect(
+          entry.key == 'incoming' ? find.byKey(const Key('incoming-answer-pulse')) : find.byType(CallControls),
+        );
         expect(dock.width, lessThanOrEqualTo(320), reason: '${entry.key}: $language dock width');
         if (entry.key == 'voice' || entry.key == 'video') {
           expect(dock.bottom, lessThanOrEqualTo(606), reason: '${entry.key}: $language bottom safe area');

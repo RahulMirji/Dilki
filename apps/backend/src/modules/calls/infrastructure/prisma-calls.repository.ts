@@ -216,6 +216,7 @@ export class PrismaCallsRepository {
         VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,
           ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},clock_timestamp()+interval '30 seconds') RETURNING *`;
       await tx.$executeRaw`INSERT INTO call_participants(user_id,call_id) VALUES(${actor.userId}::uuid,${id}::uuid),(${hostId}::uuid,${id}::uuid)`;
+      await this.enqueuePush(tx, call!, "incoming");
       return call;
     });
   }
@@ -240,6 +241,11 @@ export class PrismaCallsRepository {
       return work(tx, call!, pair);
     });
   }
+  private async enqueuePush(tx: Tx, call: CallRecord, event: "incoming" | "cancel") {
+    await tx.$executeRaw`INSERT INTO call_push_deliveries(id,call_id,event,expires_at)
+      VALUES(${randomUUID()}::uuid,${call.id}::uuid,${event},${call.ring_expires_at})
+      ON CONFLICT(call_id,event) DO NOTHING`;
+  }
   private async finish(tx: Tx, call: CallRecord, reason: string) {
     if (call.state === "ENDED") return call;
     const [ended] = await tx.$queryRaw<
@@ -250,6 +256,7 @@ export class PrismaCallsRepository {
       reconcile_at=clock_timestamp() WHERE id=${call.id}::uuid RETURNING *`;
     await tx.$executeRaw`UPDATE call_video_requests SET status='CANCELLED',resolved_at=clock_timestamp() WHERE call_id=${call.id}::uuid AND status='PENDING'`;
     await tx.$executeRaw`DELETE FROM call_participants WHERE call_id=${call.id}::uuid`;
+    await this.enqueuePush(tx, call, "cancel");
     return ended;
   }
   async action(
@@ -308,6 +315,7 @@ export class PrismaCallsRepository {
       >`UPDATE call_sessions SET state='CONNECTING',version=version+1,
         connect_expires_at=clock_timestamp()+interval '20 seconds',reconcile_at=clock_timestamp()
         WHERE id=${id}::uuid RETURNING *`;
+      await this.enqueuePush(tx, call, "cancel");
       return connecting;
     });
   }

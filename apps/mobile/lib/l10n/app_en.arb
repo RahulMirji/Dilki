@@ -1,5 +1,10 @@
 {
+  "incomingIsCalling": "is calling you",
+  "incomingTapToAnswer": "Tap to answer",
+  "incomingOneTap": "One tap to connect",
   "@@locale": "en",
+  "callFloatingUnavailable": "Floating view is unavailable. Keep Dilki open, or continue audio from the ongoing call notification.",
+  "inCallBackgroundUnavailable": "Keep Dilki open to continue this call. Background calling is unavailable.",
   "languageNativeName": "English",
   "@languageNativeName": {
     "description": "This language's name in itself. Shown in the language sheet (01.1) and the language pill (01)."

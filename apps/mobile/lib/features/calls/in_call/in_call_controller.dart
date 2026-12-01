@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -85,6 +86,9 @@ enum InCallNoticeKind {
 
   /// A request or an answer could not be sent.
   videoFailed,
+
+  /// The Android service could not start; the call requires a visible app.
+  backgroundUnavailable,
 }
 
 /// One [InCallNoticeKind]; a new object every time, so the same kind twice shows twice.
@@ -217,6 +221,9 @@ class InCallController extends Notifier<InCallState> {
   Timer? _poll;
   bool _polling = false;
   bool _videoSyncFailed = false;
+  void Function()? _releaseLifetime;
+  int _loadGeneration = 0;
+  CallSession? _joiningCall;
 
   /// Requests this host answered here: a poll that still shows one pending does not reopen 18.1.
   final _answered = <String>{};
@@ -242,25 +249,36 @@ class InCallController extends Notifier<InCallState> {
     unawaited(_media?.cancel());
     _events = null;
     _media = null;
+    _releaseLifetime?.call();
+    _releaseLifetime = null;
   }
 
   DateTime _now() => ref.read(clockProvider)();
 
   Future<void> load() async {
     _stop();
+    final generation = ++_loadGeneration;
     state = const InCallLoading();
     try {
       final call = await _repo.get(callId);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _loadGeneration) return;
       if (call.ended) {
         if (call.nonBillable) ref.read(callDismissalsProvider)[callId] = call.endReason ?? CallEndReason.other;
         await _disconnectMedia();
         state = InCallLive(call: call, elapsed: Duration.zero, ended: true);
         return;
       }
+      _joiningCall = call;
       await _connectMedia(call);
-      if (!ref.mounted) return;
-      state = InCallLive(call: call, elapsed: _elapsed(call));
+      if (!ref.mounted || generation != _loadGeneration) return;
+      final media = _mediaSession;
+      state = InCallLive(
+        call: call,
+        elapsed: _elapsed(call),
+        notice: media is BackgroundCallMedia && !media.readyFor(call.id)
+            ? InCallNotice(InCallNoticeKind.backgroundUnavailable)
+            : null,
+      );
       final upgrade = call.upgrade;
       if (upgrade != null && upgrade.pending && call.kind == CallKind.voice) {
         final live = state as InCallLive;
@@ -279,7 +297,9 @@ class InCallController extends Notifier<InCallState> {
       }
       _follow();
     } on Object catch (e) {
+      if (!ref.mounted || generation != _loadGeneration) return;
       await _disconnectMedia();
+      _stop();
       // A peer can hang up while native permission/signaling work is in flight. Recover
       // that authoritative terminal state rather than presenting a failed connection.
       if (ref.mounted && _mediaSession is ManagedCallMedia) {
@@ -310,6 +330,9 @@ class InCallController extends Notifier<InCallState> {
     if (media is ManagedCallMedia && call.nonBillable && call.rtc != null && !call.ended) {
       if (ref.read(callDismissalsProvider).containsKey(call.id)) {
         throw const ApiFailure(status: 409, code: 'CALL_ALREADY_ENDED');
+      }
+      if (media is BackgroundCallMedia && _releaseLifetime == null) {
+        _releaseLifetime = ref.keepAlive().close;
       }
       await media.connect(call);
       if (!ref.mounted) await media.disconnect(callId);
@@ -774,10 +797,14 @@ class InCallController extends Notifier<InCallState> {
 
   /// Hangs up. The call counts as ended even when the request fails: the server ends calls
   /// whose media is gone, and the user must never be stuck in a call they left.
-  Future<void> end() async {
-    final s = state;
+  Future<void> end({CallEndReason reason = CallEndReason.hungUp}) async {
+    final current = state;
+    final s = current is InCallLoading && _joiningCall != null
+        ? InCallLive(call: _joiningCall!, elapsed: Duration.zero)
+        : current;
     final repository = _repo;
     if (s is InCallFailed) {
+      _loadGeneration++;
       ref.read(callDismissalsProvider)[callId] = CallEndReason.dropped;
       await _disconnectMedia();
       try {
@@ -785,14 +812,16 @@ class InCallController extends Notifier<InCallState> {
       } on Object {
         // The server's connection deadline remains the fallback for a failed leave.
       }
+      _stop();
       return;
     }
     if (s is! InCallLive || s.ending || s.ended) return;
+    _loadGeneration++;
     state = s.copyWith(ending: true);
-    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.hungUp;
+    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = reason;
     await _disconnectMedia();
     try {
-      await repository.end(callId);
+      await repository.end(callId, reason: reason);
     } on Object catch (_) {
       // Ended locally either way (see above).
     }

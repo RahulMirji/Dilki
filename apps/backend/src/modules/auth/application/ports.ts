@@ -75,7 +75,7 @@ export interface DeviceRegistrationInput {
   device_id: string;
   platform: string;
   app_version: string;
-  push_token?: string;
+  push_token?: string | null;
   voip_token?: string;
   os_version?: string;
   locale?: string;

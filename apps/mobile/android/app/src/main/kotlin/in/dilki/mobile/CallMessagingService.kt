@@ -1,0 +1,255 @@
+package `in`.dilki.mobile
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Person
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
+import java.util.UUID
+
+class CallMessagingService : FirebaseMessagingService() {
+    override fun onNewToken(token: String) { CallPushRuntime.tokenChanged() }
+    override fun onMessageReceived(message: RemoteMessage) { CallPushRuntime.receive(this, message.data) }
+}
+
+/** Native notification delivery works without starting Flutter or a microphone. */
+internal object CallPushRuntime {
+    private const val CHANNEL = "dilki_incoming_calls_v1"
+    private var channel: MethodChannel? = null
+    private var ownerEngine: FlutterEngine? = null
+    private val presentation = IncomingCallAlertPolicy()
+    private val main = Handler(Looper.getMainLooper())
+    private fun prefs(context: Context) = context.getSharedPreferences("dilki_call_push", Context.MODE_PRIVATE)
+    private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
+    @Suppress("DEPRECATION")
+    private fun enabled(context: Context): Boolean = context.packageName == "in.dilki.mobile.dev" &&
+        context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+            .metaData?.getBoolean("in.dilki.mobile.CALL_PUSH_ENABLED", false) == true
+
+    fun attach(context: Context, engine: FlutterEngine) {
+        if (ownerEngine === engine) return
+        ownerEngine = engine
+        channel?.setMethodCallHandler(null)
+        channel = MethodChannel(engine.dartExecutor.binaryMessenger, "in.dilki.mobile/call_push").also { bridge ->
+            bridge.setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "token" -> {
+                            if (!enabled(context) || FirebaseApp.initializeApp(context) == null) {
+                                result.success(null)
+                            } else {
+                                val messaging = FirebaseMessaging.getInstance()
+                                messaging.isAutoInitEnabled = true
+                                messaging.token.addOnCompleteListener { task ->
+                                    if (task.isSuccessful) result.success(task.result) else result.error("FCM_UNAVAILABLE", "Token unavailable", null)
+                                }
+                            }
+                        }
+                        "configure" -> {
+                            configure(context, call.argument<String>("sessionId"), call.argument<Map<String, String>>("labels").orEmpty())
+                            result.success(null)
+                        }
+                        "takeAction" -> {
+                            val stored = prefs(context).getString("pending", null)
+                            prefs(context).edit().remove("pending").commit()
+                            val value = stored?.let { JSONObject(it) }
+                            result.success(value?.keys()?.asSequence()?.associateWith { value.get(it) })
+                        }
+                        "dismiss" -> {
+                            call.argument<String>("callId")?.let { dismiss(context, it) }
+                            result.success(null)
+                        }
+                        "incomingScreen" -> {
+                            val id = call.argument<String>("callId")
+                            if (id != null) incomingScreen(context, id, call.argument<Boolean>("visible") == true)
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (_: Exception) {
+                    result.error("CALL_PUSH_UNAVAILABLE", "Call notifications unavailable", null)
+                }
+            }
+        }
+        engine.addEngineLifecycleListener(object : FlutterEngine.EngineLifecycleListener {
+            override fun onPreEngineRestart() {}
+            override fun onEngineWillDestroy() {
+                if (ownerEngine === engine) {
+                    channel?.setMethodCallHandler(null); channel = null; ownerEngine = null
+                    visibility(context, false)
+                }
+            }
+        })
+    }
+
+    @Synchronized private fun configure(context: Context, session: String?, labels: Map<String, String>) {
+        val store = prefs(context)
+        if (store.getString("session", null) != session) {
+            clearNotifications(context)
+            presentation.clear()
+            store.edit().clear().commit()
+        }
+        store.edit().putString("session", session).apply {
+            labels.forEach { (key, value) -> putString(key, value.take(120)) }
+        }.commit()
+        if (session == null && FirebaseApp.getApps(context).isNotEmpty()) FirebaseMessaging.getInstance().isAutoInitEnabled = false
+        if (Build.VERSION.SDK_INT >= 26 && session != null) {
+            manager(context).createNotificationChannel(NotificationChannel(CHANNEL, labels["channel"].orEmpty(), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 400, 200, 400)
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            })
+        }
+    }
+
+    fun tokenChanged() { main.post { channel?.invokeMethod("changed", null) } }
+
+    @Synchronized fun visibility(context: Context, value: Boolean) {
+        presentation.resumed = value
+        val invite = presentation.invitation ?: return
+        if (presentation.notification(System.currentTimeMillis()) == null) manager(context).cancel(invite.id, 0)
+        else showNotification(context, invite)
+    }
+
+    @Synchronized private fun incomingScreen(context: Context, id: String, visible: Boolean) {
+        if (visible) {
+            presentation.screenId = id
+            if (presentation.resumed) manager(context).cancel(id, 0)
+        } else if (presentation.screenId == id) {
+            presentation.screenId = null
+            dismiss(context, id)
+        }
+    }
+
+    @Synchronized fun receive(context: Context, data: Map<String, String>) {
+        if (!enabled(context)) return
+        val store = prefs(context)
+        val now = System.currentTimeMillis()
+        val invite = CallPushEnvelope.parse(data, store.getString("session", null), now) ?: return
+        val key = "seen:${invite.id}"
+        // Bound persisted tombstones, retaining them beyond FCM's short TTL.
+        store.all.filter { it.key.startsWith("seen:") && (it.value as? Long ?: 0) < now }.keys.forEach {
+            store.edit().remove(it).remove("nonce:${it.removePrefix("seen:")}").apply()
+        }
+        if (invite.event == "cancel") { dismiss(context, invite.id); return }
+        if (store.contains(key)) return
+        store.edit().putLong(key, now + 120_000).commit()
+        if (!manager(context).areNotificationsEnabled()) return
+        // Keep the invite/nonce during the full page. Locking the phone restores the
+        // native alert for the remaining deadline; leaving the page retires it.
+        presentation.invitation = invite
+        pending(context, invite, "open")
+        if (presentation.notification(now) != null) showNotification(context, invite)
+        // API 24/25 lacks timeoutAfter. A private alarm is unnecessary: this bounded process
+        // timer is best effort; stale taps still require server validation.
+        main.postDelayed({ dismiss(context, invite.id) }, (invite.expires - now).coerceIn(1, 30_000))
+    }
+
+    private fun showNotification(context: Context, invite: CallPushEnvelope) {
+        val store = prefs(context)
+        val now = System.currentTimeMillis()
+        if (invite.expires <= now || invite.session != store.getString("session", null) ||
+            !store.contains("nonce:${invite.id}") || !manager(context).areNotificationsEnabled()) return
+        val text = store.getString(if (invite.video) "video" else "voice", "Dilki")
+        val decline = pending(context, invite, "decline")
+        val answer = pending(context, invite, "answer")
+        val avatar = initialAvatar(invite.name)
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL) else Notification.Builder(context)
+        @Suppress("DEPRECATION")
+        val notification = builder.setSmallIcon(R.drawable.ic_call_notification)
+            .setContentTitle(invite.name).setContentText(text)
+            .setColor(0xFF5B7CFA.toInt()).setLargeIcon(avatar)
+            .setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPriority(Notification.PRIORITY_HIGH).setOnlyAlertOnce(true).setAutoCancel(true)
+            .setVibrate(longArrayOf(0, 400, 200, 400))
+            .setContentIntent(pending(context, invite, "open"))
+            .apply {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    val person = Person.Builder().setName(invite.name.ifBlank { "Dilki" })
+                        .setIcon(Icon.createWithBitmap(avatar)).setImportant(true).build()
+                    setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer)
+                        .setIsVideo(invite.video)
+                        .setAnswerButtonColorHint(0xFF5B7CFA.toInt())
+                        .setDeclineButtonColorHint(0xFFE94B4B.toInt()))
+                } else {
+                    addAction(Notification.Action.Builder(null, store.getString("decline", ""), decline).build())
+                    addAction(Notification.Action.Builder(null, store.getString("answer", ""), answer).build())
+                }
+                if (Build.VERSION.SDK_INT >= 26) setTimeoutAfter((invite.expires - now).coerceIn(1, 30_000))
+            }
+            .build()
+        try { manager(context).notify(invite.id, 0, notification) } catch (_: SecurityException) { /* Permission was revoked. */ }
+    }
+
+    private fun initialAvatar(name: String): Bitmap {
+        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFEAF0FF.toInt() }
+        canvas.drawCircle(48f, 48f, 48f, paint)
+        paint.color = 0xFF5B7CFA.toInt()
+        paint.textSize = 42f
+        paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        paint.textAlign = Paint.Align.CENTER
+        val trimmed = name.trim()
+        val initial = if (trimmed.isEmpty()) "D" else String(Character.toChars(trimmed.codePointAt(0)))
+        canvas.drawText(initial, 48f, 48f - (paint.ascent() + paint.descent()) / 2, paint)
+        return bitmap
+    }
+
+    private fun pending(context: Context, invite: CallPushEnvelope, action: String): PendingIntent {
+        val store = prefs(context)
+        val key = "nonce:${invite.id}"
+        val nonce = store.getString(key, null) ?: UUID.randomUUID().toString().also { store.edit().putString(key, it).commit() }
+        val intent = Intent(context, MainActivity::class.java)
+            .setData(Uri.Builder().scheme("dilki-call-push").authority("invite").appendPath(invite.id).appendPath(action).build())
+            .putExtra("pushCall", invite.id).putExtra("pushSession", invite.session).putExtra("pushAction", action)
+            .putExtra("pushExpires", invite.expires)
+            .putExtra("pushNonce", nonce)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    @Synchronized fun action(context: Context, intent: Intent?) {
+        val action = intent?.getStringExtra("pushAction") ?: return
+        intent.removeExtra("pushAction")
+        if (action !in setOf("open", "answer", "decline")) return
+        val id = intent.getStringExtra("pushCall") ?: return
+        val session = intent.getStringExtra("pushSession") ?: return
+        val store = prefs(context)
+        if (!enabled(context) || store.getString("session", null) != session ||
+            store.getString("nonce:$id", null) == null || store.getString("nonce:$id", null) != intent.getStringExtra("pushNonce")) return
+        val expires = intent.getLongExtra("pushExpires", 0)
+        if (expires <= System.currentTimeMillis()) { dismiss(context, id); return }
+        prefs(context).edit().putString("pending", JSONObject(mapOf("callId" to id, "sessionId" to session, "action" to action, "expires" to expires)).toString()).commit()
+        dismiss(context, id)
+        main.post { channel?.invokeMethod("action", null) }
+    }
+    @Synchronized fun dismiss(context: Context, id: String) {
+        presentation.dismiss(id)
+        manager(context).cancel(id, 0)
+        prefs(context).edit().remove("nonce:$id").putLong("seen:$id", System.currentTimeMillis() + 120_000).apply()
+    }
+    private fun clearNotifications(context: Context) {
+        manager(context).activeNotifications.filter { it.tag?.matches(Regex("[0-9a-f-]{36}")) == true }.forEach { manager(context).cancel(it.tag, it.id) }
+    }
+}

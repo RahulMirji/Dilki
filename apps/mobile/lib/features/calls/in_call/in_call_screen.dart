@@ -8,6 +8,7 @@ import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/in_call/floating_call_view.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_sheets.dart';
 import 'package:dilki_mobile/features/calls/in_call/video_call_view.dart';
@@ -16,6 +17,8 @@ import 'package:dilki_mobile/features/calls/in_call/voice_call_view.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_controller.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
 import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
+import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
+import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -49,6 +52,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   final _chat = TextEditingController();
   bool _sheetOpen = false;
   bool _leaving = false;
+  FloatingCallPlatform? _floating;
 
   /// 39 is open above the call: an end of the call waits for it, so the report is not lost.
   bool _reporting = false;
@@ -66,6 +70,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   @override
   void dispose() {
+    final id = _callId;
+    if (id != null) unawaited(_floating?.screenVisible(id, false));
     _chat.dispose();
     super.dispose();
   }
@@ -200,7 +206,24 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     ),
   );
 
-  void _minimizePreview() => _toast(AppLocalizations.of(context).callFloatingSoon);
+  Future<void> _minimizePreview() async {
+    final state = ref.read(inCallControllerProvider(_callId!));
+    final floating = _floating;
+    final l = AppLocalizations.of(context);
+    final media = ref.read(callMediaProvider);
+    if (state is! InCallLive ||
+        state.ended ||
+        state.ending ||
+        state.call.status != CallStatus.active ||
+        floating == null ||
+        media is! BackgroundCallMedia ||
+        !media.readyFor(state.call.id)) {
+      _toast(l.inCallBackgroundUnavailable);
+      return;
+    }
+    final accepted = await floating.minimize(state.call.id, video: state.call.kind == CallKind.video);
+    if (mounted && !accepted) _toast(l.callFloatingUnavailable);
+  }
 
   Future<void> _openReactions() => showDilkiSheet<void>(context, builder: (_) => const CallReactionsSheet());
 
@@ -211,6 +234,19 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final l = AppLocalizations.of(context);
     final provider = inCallControllerProvider(id);
     final state = ref.watch(provider);
+    final platform = ref.watch(androidBackgroundCallsProvider) ? ref.watch(callPlatformProvider) : null;
+    final FloatingCallPlatform? floating = platform is FloatingCallPlatform ? platform as FloatingCallPlatform : null;
+    _floating = floating;
+    final screenVisible =
+        state is InCallLive &&
+        !state.ended &&
+        !state.ending &&
+        !_reporting &&
+        !_sheetOpen &&
+        ModalRoute.of(context)?.isCurrent == true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(floating?.screenVisible(id, screenVisible));
+    });
     ref.listen(provider, (prev, next) {
       final notice = next is InCallLive ? next.notice : null;
       if (notice != null && (prev is! InCallLive || !identical(prev.notice, notice))) {
@@ -225,48 +261,65 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       }
     });
 
-    final Widget body = switch (state) {
-      InCallLoading() => DilkiBackground(
-        child: Center(
-          child: Semantics(
-            label: l.inCallLoading,
-            liveRegion: true,
-            child: const DilkiSpinner(color: AppColors.blue),
-          ),
-        ),
-      ),
-      InCallFailed() => DilkiBackground(
-        child: CenterState(
-          glyph: LucideGlyph.cloudOff,
-          title: l.inCallLoadFailedTitle,
-          body: l.inCallLoadFailedBody,
-          actions: [
-            DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
-            LinkRow(
-              label: l.inCallLeave,
-              onTap: () {
-                unawaited(_ctrl.end());
-                _toEnded();
-              },
-            ),
-          ],
-        ),
-      ),
-      final InCallLive s => _live(s),
-    };
+    Widget layout(CallWindowState? window) {
+      final compact = window?.callId == id && window!.compact && state is InCallLive && !state.ended;
+      final Widget body = compact
+          ? FloatingCallView(
+              name: state.call.peer.name,
+              remoteVideo: ref.read(callMediaProvider).remoteVideo(id),
+              localVideo: state.media.cameraOn ? ref.read(callMediaProvider).localVideo(id) : null,
+              photo: callPeerPhotoImage(ref, state.call.peer.photoUrl),
+            )
+          : switch (state) {
+              InCallLoading() => DilkiBackground(
+                child: Center(
+                  child: Semantics(
+                    label: l.inCallLoading,
+                    liveRegion: true,
+                    child: const DilkiSpinner(color: AppColors.blue),
+                  ),
+                ),
+              ),
+              InCallFailed() => DilkiBackground(
+                child: CenterState(
+                  glyph: LucideGlyph.cloudOff,
+                  title: l.inCallLoadFailedTitle,
+                  body: l.inCallLoadFailedBody,
+                  actions: [
+                    DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
+                    LinkRow(
+                      label: l.inCallLeave,
+                      onTap: () {
+                        unawaited(_ctrl.end());
+                        _toEnded();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              final InCallLive s => _live(s),
+            };
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: state is InCallLive && state.call.kind == CallKind.video
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && state is InCallLive && !state.ended) unawaited(_ctrl.end());
-        },
-        child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.cream, body: body),
-      ),
-    );
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: state is InCallLive && state.call.kind == CallKind.video
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && state is InCallLive && !state.ended) unawaited(_ctrl.end());
+          },
+          child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.cream, body: body),
+        ),
+      );
+    }
+
+    return floating == null
+        ? layout(null)
+        : ValueListenableBuilder<CallWindowState>(
+            valueListenable: floating.window,
+            builder: (_, window, _) => layout(window),
+          );
   }
 
   void _onNotice(InCallNotice notice, String name) {
@@ -288,6 +341,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         _toast(l.videoWithdrawnToast(name), glyph: LucideGlyph.videoOff);
       case InCallNoticeKind.videoFailed:
         _toast(l.videoFailedToast, glyph: LucideGlyph.cloudOff);
+      case InCallNoticeKind.backgroundUnavailable:
+        _toast(l.inCallBackgroundUnavailable, glyph: LucideGlyph.cloudOff);
     }
   }
 

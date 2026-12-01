@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What 18 Incoming Call shows.
@@ -161,6 +162,15 @@ class IncomingController extends Notifier<IncomingState> {
         var answer = await _permissions.status(permission);
         if (answer == PermissionAnswer.denied) answer = await _permissions.request(permission);
         if (!ref.mounted) return;
+        if ({
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.detached,
+        }.contains(WidgetsBinding.instance.lifecycleState)) {
+          final now = state;
+          if (now is IncomingRinging) state = now.copyWith(accepting: false);
+          return;
+        }
         if (answer != PermissionAnswer.granted) {
           final now = state;
           if (now is IncomingRinging) state = now.copyWith(accepting: false, blocked: permission);

@@ -30,6 +30,9 @@ import { PrismaCallsRepository } from "../src/modules/calls/infrastructure/prism
 import { LivekitProvider } from "../src/modules/calls/infrastructure/livekit.provider.js";
 import { StorageProvider } from "../src/modules/uploads/infrastructure/storage.provider.js";
 import { seedLegalSamples } from "../scripts/seed-legal-samples.js";
+import { Database } from "../src/platform/database/prisma.service.js";
+import { SendCallPushJob } from "../src/modules/calls/jobs/send-call-push.job.js";
+import { FcmCallSender, PushSendError } from "../src/modules/calls/infrastructure/fcm-call-sender.js";
 
 config({ path: resolve(backendRoot, ".env"), quiet: true });
 const databaseName = `dilki_calls_test_${process.pid}`;
@@ -307,6 +310,112 @@ async function newCall() {
     call: response.json().call as { id: string; version: number },
   };
 }
+
+function pushWorker(send: FcmCallSender['send']) {
+  return new SendCallPushJob(app.get(Database), new Environment({ ...process.env,
+    CALL_PUSH_ENABLED: 'true', FIREBASE_PROJECT_ID: 'dilki-development',
+  }), settings, { send } as FcmCallSender);
+}
+
+test('call push intent commits once with the reservation and concurrent workers claim it once', async () => {
+  const caller = await fixture(), host = await fixture('HOST');
+  await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', ['test-fcm-token', host.id]);
+  const key = randomUUID();
+  const first = await create(caller, host, key);
+  const id = first.json().call.id as string;
+  await create(caller, host, key);
+  const intents = await owner.query('SELECT * FROM call_push_deliveries WHERE call_id=$1', [id]);
+  assert.equal(intents.rowCount, 1);
+  // Recover an interrupted process's expired lease; a live lease would remain exclusive.
+  await owner.query("UPDATE call_push_deliveries SET lease_id=$2,lease_until=now()-interval '1 second' WHERE call_id=$1", [id, randomUUID()]);
+  const sends: Record<string, string>[] = [];
+  const send: FcmCallSender['send'] = async (_token, data) => { sends.push(data); await delay(100); return true; };
+  await Promise.all([pushWorker(send).run(), pushWorker(send).run()]);
+  assert.equal(sends.filter((data) => data.call_id === id).length, 1);
+  assert.equal(sends[0].recipient_session_id, host.session);
+  assert.equal(sends[0].event, 'incoming');
+  assert.equal(sends[0].schema, '1');
+  assert.ok(!JSON.stringify(sends[0]).includes('rtc'));
+  const blocked = await create(await fixture(), host);
+  assert.equal(blocked.statusCode, 409);
+  assert.equal((await owner.query('SELECT count(*)::int n FROM call_push_deliveries WHERE call_id=$1', [id])).rows[0].n, 1);
+});
+
+test('call push skips expired/ended invites and sends cancellation without reviving an invitation', async () => {
+  const { caller, host, call: { id } } = await newCall();
+  await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', ['cancel-fcm-token', host.id]);
+  await post(caller, `/calls/${id}/end`, { reason: 'CANCELLED' });
+  const sends: Record<string, string>[] = [];
+  await pushWorker(async (_token, data) => { sends.push(data); return true; }).run();
+  assert.deepEqual(sends.filter((data) => data.call_id === id).map((data) => data.event), ['cancel']);
+  const next = await newCall();
+  await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', ['expired-fcm-token', next.host.id]);
+  await owner.query("UPDATE call_push_deliveries SET expires_at=now()-interval '1 second' WHERE call_id=$1", [next.call.id]);
+  await pushWorker(async (_token, data) => { sends.push(data); return true; }).run();
+  assert.equal(sends.filter((data) => data.call_id === next.call.id).length, 0);
+});
+
+test('call push retries transient failures and an old invalid-token response preserves a rotated token', async () => {
+  const { host, call: { id } } = await newCall();
+  await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', ['old-fcm-token', host.id]);
+  await pushWorker(async () => { throw new PushSendError('RETRY'); }).run();
+  let row = (await owner.query('SELECT * FROM call_push_deliveries WHERE call_id=$1', [id])).rows[0];
+  assert.equal(row.result, 'RETRY');
+  assert.equal(row.completed_at, null);
+  await owner.query('UPDATE call_push_deliveries SET next_attempt_at=now() WHERE call_id=$1', [id]);
+  await pushWorker(async (token, data) => {
+    if (data.call_id === id) {
+      assert.equal(token, 'old-fcm-token');
+      await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', ['rotated-fcm-token', host.id]);
+    }
+    throw new PushSendError('INVALID_TOKEN');
+  }).run();
+  assert.equal((await owner.query('SELECT push_token FROM devices WHERE user_id=$1', [host.id])).rows[0].push_token, 'rotated-fcm-token');
+  row = (await owner.query('SELECT * FROM call_push_deliveries WHERE call_id=$1', [id])).rows[0];
+  assert.equal(row.result, 'INVALID_TOKEN');
+  assert.ok(row.completed_at);
+});
+
+test('device push registration reports session scope, preserves omitted tokens, and supports explicit revocation', async () => {
+  const host = await fixture('HOST');
+  const body = { device_id: host.device, platform: 'ANDROID', app_version: '1.0.0+1' };
+  const registered = await post(host, '/devices', { ...body, push_token: 'registered-fcm-token' });
+  assert.equal(registered.statusCode, 200, registered.body);
+  assert.equal(registered.json().session_id, host.session);
+  assert.equal((await post(host, '/devices', body)).statusCode, 200);
+  assert.equal((await owner.query('SELECT push_token FROM devices WHERE user_id=$1', [host.id])).rows[0].push_token, 'registered-fcm-token');
+  assert.equal((await post(host, '/devices', { ...body, push_token: null })).statusCode, 200);
+  assert.equal((await owner.query('SELECT push_token FROM devices WHERE user_id=$1', [host.id])).rows[0].push_token, null);
+  assert.equal((await post(host, '/devices', { ...body, push_token: '' })).statusCode, 422);
+  assert.equal((await post(host, '/devices', { ...body, device_id: randomUUID(), push_token: 'other' })).statusCode, 422);
+});
+
+test('FCM HTTP v1 uses data-only scoped payloads, short TTL, and classifies token failures conservatively', async () => {
+  const sender = new FcmCallSender(new Environment({ ...process.env, FCM_LOCAL_GCLOUD: 'false', FIREBASE_PROJECT_ID: 'dilki-development' }));
+  // Only authentication and provider HTTP are faked here; exercise the actual REST serializer.
+  sender['accessToken'] = async () => 'unit-test-access';
+  const original = globalThis.fetch;
+  let response = new Response('{}', { status: 200 });
+  let payload: Record<string, any> = {};
+  globalThis.fetch = async (url, init) => {
+    assert.equal(String(url), 'https://fcm.googleapis.com/v1/projects/dilki-development/messages:send');
+    payload = JSON.parse(init!.body as string);
+    return response;
+  };
+  try {
+    const data = { event: 'incoming', call_id: randomUUID() };
+    assert.equal(await sender.send('test-token', data, new Date(Date.now() + 30_000)), true);
+    assert.equal(payload.message.android.restricted_package_name, 'in.dilki.mobile.dev');
+    assert.equal(payload.message.android.priority, 'high');
+    assert.ok(Number.parseInt(payload.message.android.ttl) <= 30);
+    assert.equal(payload.message.notification, undefined);
+    response = new Response(JSON.stringify({ error: { details: [{ errorCode: 'UNREGISTERED' }] } }), { status: 404 });
+    await assert.rejects(sender.send('test-token', data, new Date(Date.now() + 30_000)), (error: unknown) => error instanceof PushSendError && error.result === 'INVALID_TOKEN');
+    response = new Response(JSON.stringify({ error: { details: [{ errorCode: 'INVALID_ARGUMENT' }] } }), { status: 400 });
+    await assert.rejects(sender.send('test-token', data, new Date(Date.now() + 30_000)), (error: unknown) => error instanceof PushSendError && error.result === 'PERMANENT');
+    assert.equal(await sender.send('test-token', data, new Date(Date.now() - 1000)), false);
+  } finally { globalThis.fetch = original; }
+});
 function expectError(
   response: {
     statusCode: number;

@@ -330,10 +330,15 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "id"
+                    "id",
+                    "session_id"
                   ],
                   "properties": {
                     "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "session_id": {
                       "type": "string",
                       "format": "uuid"
                     }
@@ -10995,7 +11000,11 @@
             "type": "string"
           },
           "push_token": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "FCM token; null revokes it, omission preserves it."
           },
           "voip_token": {
             "type": "string"

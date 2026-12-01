@@ -15,6 +15,6 @@ import { UploadsModule } from "../uploads/uploads.module.js";
     CallsService,
     { provide: CallRtc, useClass: LivekitProvider },
   ],
-  exports: [CallsService],
+  exports: [CallsService, CallConfig],
 })
 export class CallsModule {}

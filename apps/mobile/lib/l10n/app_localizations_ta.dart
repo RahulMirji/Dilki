@@ -9,6 +9,23 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'உங்களை அழைக்கிறார்';
+
+  @override
+  String get incomingTapToAnswer => 'பதிலளிக்கத் தட்டவும்';
+
+  @override
+  String get incomingOneTap => 'இணைய ஒரு முறை தட்டவும்';
+
+  @override
+  String get callFloatingUnavailable =>
+      'மிதக்கும் காட்சி கிடைக்கவில்லை. Dilki-ஐத் திறந்து வைத்திருக்கவும் அல்லது நடப்பு அழைப்பு அறிவிப்பு மூலம் ஆடியோவைத் தொடரவும்.';
+
+  @override
+  String get inCallBackgroundUnavailable =>
+      'இந்த அழைப்பைத் தொடர Dilki-ஐத் திறந்து வைத்திருக்கவும். பின்னணி அழைப்பு வசதி கிடைக்கவில்லை.';
+
+  @override
   String get languageNativeName => 'தமிழ்';
 
   @override
