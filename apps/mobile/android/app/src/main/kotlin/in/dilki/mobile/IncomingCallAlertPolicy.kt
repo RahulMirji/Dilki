@@ -14,5 +14,9 @@ internal class IncomingCallAlertPolicy {
         if (invitation?.id == id) invitation = null
     }
 
+    fun action(action: String, invite: CallPushEnvelope) {
+        if (action == "decline") dismiss(invite.id) else invitation = invite
+    }
+
     fun clear() { invitation = null; screenId = null }
 }

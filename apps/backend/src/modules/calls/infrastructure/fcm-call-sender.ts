@@ -14,8 +14,11 @@ export class FcmCallSender {
   private readonly auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/firebase.messaging'] });
   private credential?: Promise<string>;
   private credentialUntil = 0;
+  private readonly androidPackage: string;
   constructor(@Inject(Environment) private readonly env: Environment) {
     if (env.values.FCM_LOCAL_GCLOUD === 'true' && env.appEnv !== 'local') throw new Error('FCM_LOCAL_GCLOUD requires APP_ENV local');
+    this.androidPackage = env.values.FCM_ANDROID_PACKAGE ?? 'in.dilki.mobile.dev';
+    if (!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(this.androidPackage)) throw new Error('Invalid FCM_ANDROID_PACKAGE');
   }
 
   private accessToken(): Promise<string> {
@@ -40,15 +43,16 @@ export class FcmCallSender {
 
   async send(token: string, data: Record<string, string>, expiresAt: Date) {
     const access = await this.accessToken();
-    const ttl = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+    const sent = Date.now();
+    const ttl = Math.max(0, Math.floor((expiresAt.getTime() - sent) / 1000));
     if (ttl < 1) return false;
     const response = await fetch(`https://fcm.googleapis.com/v1/projects/${this.env.required('FIREBASE_PROJECT_ID')}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json', 'x-goog-user-project': this.env.required('FIREBASE_PROJECT_ID') },
       body: JSON.stringify({ message: {
-        token, data,
+        token, data: { ...data, sent_at_ms: String(sent) },
         // Incoming calls are time-sensitive, user-visible data messages. Cancellation is silent.
-        android: { priority: data.event === 'incoming' ? 'high' : 'normal', ttl: `${Math.min(30, ttl)}s`, restricted_package_name: this.env.values.FCM_ANDROID_PACKAGE ?? 'in.dilki.mobile.dev' },
+        android: { priority: data.event === 'incoming' ? 'high' : 'normal', ttl: `${Math.min(30, ttl)}s`, restricted_package_name: this.androidPackage },
       } }),
       signal: AbortSignal.timeout(5000),
     });

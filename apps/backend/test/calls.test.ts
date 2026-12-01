@@ -158,6 +158,9 @@ beforeEach(async () => {
   await owner.query(
     "UPDATE call_sessions SET state='ENDED',ended_at=COALESCE(ended_at,clock_timestamp()),end_reason=COALESCE(end_reason,'CANCELLED'),cleanup_until=NULL,cleanup_pending=false,lease_id=NULL,lease_until=NULL",
   );
+  // Delivery workers in these tests are explicitly awaited; no previous case owns
+  // an outstanding outbox intent when the next case begins.
+  await owner.query('DELETE FROM call_push_deliveries');
   await owner.query("DELETE FROM call_participants");
   media.clear();
   videoGrants.length = 0;
@@ -317,6 +320,33 @@ function pushWorker(send: FcmCallSender['send']) {
   }), settings, { send } as FcmCallSender);
 }
 
+test('a slow push worker leases only its four provider slots so another replica can deliver fresh work', async () => {
+  const calls = [];
+  for (let index = 0; index < 5; index++) {
+    const call = await newCall();
+    await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', [`pool-token-${index}`, call.host.id]);
+    calls.push(call);
+  }
+  let release!: () => void, started!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const fourStarted = new Promise<void>((resolve) => { started = resolve; });
+  let count = 0;
+  const first = pushWorker(async () => { if (++count === 4) started(); await gate; return true; }).run();
+  try {
+    await fourStarted;
+    const delivered: string[] = [];
+    await pushWorker(async (_token, data) => { delivered.push(data.call_id); return true; }).run();
+    assert.deepEqual(delivered, [calls[4]!.call.id]);
+    assert.equal(count, 4);
+  } finally { release(); await first; }
+});
+
+test('FCM rejects empty or malformed Android package restrictions before sending', () => {
+  for (const name of ['', ' ', 'invalid/package']) {
+    assert.throws(() => new FcmCallSender(new Environment({ ...process.env, FCM_LOCAL_GCLOUD: 'false', FCM_ANDROID_PACKAGE: name })), /Invalid FCM_ANDROID_PACKAGE/);
+  }
+});
+
 test('call push intent commits once with the reservation and concurrent workers claim it once', async () => {
   const caller = await fixture(), host = await fixture('HOST');
   await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', ['test-fcm-token', host.id]);
@@ -407,6 +437,7 @@ test('FCM HTTP v1 uses data-only scoped payloads, short TTL, and classifies toke
     assert.equal(await sender.send('test-token', data, new Date(Date.now() + 30_000)), true);
     assert.equal(payload.message.android.restricted_package_name, 'in.dilki.mobile.dev');
     assert.equal(payload.message.android.priority, 'high');
+    assert.ok(Number(payload.message.data.sent_at_ms) > 0);
     assert.ok(Number.parseInt(payload.message.android.ttl) <= 30);
     assert.equal(payload.message.notification, undefined);
     response = new Response(JSON.stringify({ error: { details: [{ errorCode: 'UNREGISTERED' }] } }), { status: 404 });

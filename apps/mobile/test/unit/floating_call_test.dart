@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 CallSession _call(String id) => CallSession(
   id: id,
@@ -33,6 +34,7 @@ class _Permissions extends Fake implements DevicePermissions {
 class _Media extends Fake implements ManagedCallMedia {
   int connections = 0, disconnects = 0;
   final cameras = <bool>[];
+  Completer<void>? leaveGate;
   @override
   Future<void> connect(CallSession call) async {
     connections++;
@@ -41,6 +43,7 @@ class _Media extends Fake implements ManagedCallMedia {
   @override
   Future<void> disconnect([String? callId]) async {
     disconnects++;
+    await leaveGate?.future;
   }
 
   @override
@@ -60,6 +63,7 @@ class _Floating extends Fake implements CallPlatform, FloatingCallPlatform {
   @override
   final ValueNotifier<CallWindowState> window = ValueNotifier(const CallWindowState());
   String? id;
+  final screens = <({bool visible, bool allowPip})>[];
   @override
   Future<bool> start(CallSession call) async {
     id = call.id;
@@ -76,10 +80,24 @@ class _Floating extends Fake implements CallPlatform, FloatingCallPlatform {
   @override
   Future<void> stop([String? callId]) async {
     id = null;
+    window.value = const CallWindowState();
   }
 
   @override
-  Future<void> screenVisible(String callId, bool visible) async {}
+  Future<void> screenVisible(String callId, bool visible, {bool allowPip = true}) async {
+    if (id != callId) return;
+    screens.add((visible: visible, allowPip: allowPip));
+    final current = window.value;
+    if (current.cameraVisible != visible) {
+      window.value = CallWindowState(
+        callId: id,
+        compact: current.compact,
+        inPip: current.inPip,
+        cameraVisible: visible,
+      );
+    }
+  }
+
   @override
   Future<bool> minimize(String callId, {required bool video}) async => false;
 }
@@ -96,6 +114,111 @@ class _Calls extends Fake implements CallsRepository {
 }
 
 void main() {
+  testWidgets('remote end waits out slow PiP teardown before opening the summary on resume', (tester) async {
+    final platform = _Floating(), media = _Media(), events = CallEventBus();
+    final owner = BackgroundCallMedia(media: media, platform: platform, permissions: _Permissions());
+    final router = GoRouter(
+      initialLocation: '/screen/19?call=one',
+      routes: [
+        GoRoute(
+          path: '/screen/:id',
+          builder: (_, state) => state.pathParameters['id'] == '19'
+              ? InCallScreen(params: state.uri.queryParameters)
+              : const Text('Ended summary fixture'),
+        ),
+      ],
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          androidBackgroundCallsProvider.overrideWithValue(true),
+          callPlatformProvider.overrideWithValue(platform),
+          callsRepositoryProvider.overrideWithValue(_Calls()),
+          callMediaProvider.overrideWithValue(owner),
+          callEventsProvider.overrideWithValue(events),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    media.leaveGate = Completer<void>();
+    platform.window.value = const CallWindowState(callId: 'one', compact: true, inPip: true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    events.add(const CallEnded('one', CallEndReason.hungUp));
+    await tester.pump();
+    expect(router.state.uri.path, '/screen/19');
+    expect(find.byKey(const Key('call-terminal-compact')), findsOneWidget);
+    expect(find.text('Ended summary fixture'), findsNothing);
+    media.leaveGate!.complete();
+    await tester.pumpAndSettle();
+    expect(platform.id, isNull);
+    expect(platform.window.value.compact, isFalse);
+    expect(router.state.uri.path, '/screen/19');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/screen/23');
+    await tester.pumpWidget(const SizedBox());
+    await owner.close();
+    router.dispose();
+    await events.close();
+    platform.window.dispose();
+  });
+  testWidgets('translucent call sheet keeps video; an opaque page pauses it without automatic restart', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final platform = _Floating(), media = _Media();
+    final owner = BackgroundCallMedia(media: media, platform: platform, permissions: _Permissions());
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          androidBackgroundCallsProvider.overrideWithValue(true),
+          callPlatformProvider.overrideWithValue(platform),
+          callsRepositoryProvider.overrideWithValue(_Calls()),
+          callMediaProvider.overrideWithValue(owner),
+          callEventsProvider.overrideWithValue(const NoCallEvents()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const InCallScreen(params: {'call': 'one'}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    media.cameras.clear();
+    tester.widget<VideoCallView>(find.byType(VideoCallView)).onChat();
+    await tester.pumpAndSettle();
+    expect(platform.screens.last, (visible: true, allowPip: false));
+    expect(media.cameras, isEmpty);
+    final context = tester.element(find.byType(InCallScreen));
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    unawaited(
+      Navigator.of(
+        context,
+      ).push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Opaque report fixture')))),
+    );
+    await tester.pumpAndSettle();
+    expect(platform.screens.last.visible, isFalse);
+    expect(media.cameras, isNotEmpty);
+    expect(media.cameras, everyElement(false));
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    expect(platform.screens.last.visible, isTrue);
+    expect(media.cameras, everyElement(false));
+    await tester.pumpWidget(const SizedBox());
+    await owner.close();
+    platform.window.dispose();
+  });
   testWidgets('native PiP state hides full call controls and restores the same owned media', (tester) async {
     tester.view
       ..physicalSize = const Size(390, 844)

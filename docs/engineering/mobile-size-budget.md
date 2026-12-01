@@ -94,8 +94,14 @@ The enabled development PiP/background-call candidate is **48,300,403 bytes (48.
 
 The ignored local defines now enable `DILKI_BACKGROUND_CALLS` for the pending phone acceptance, while the ordinary feature default and production admission guards remain unchanged. Ninety focused calling tests and eleven native tests passed. Actual two-phone background audio, PiP video, lock-screen behavior and audio routing still require the host phone. See the [floating-call handoff](android-floating-calls.md).
 
-## Current incoming-call and screen-lock candidate
+## Previous incoming-call and screen-lock candidate
 
 The 1 December 2026 profile ARM64 APK is **48,310,823 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `2f67b048fb4c2d110ad77e9e2f78c253a605ba69452b86fc0ff9c79311ab35cb`. Fresh AOT build ID `fa292fd0730f6bbd22eabed6551db678` matches the packaged library. The required helper passed the size/freshness gates before publishing; the download and installed emulator APK match this hash. Update installation preserved app data and the caller session.
 
 This adds native Android call-style alerts and lightweight Flutter incoming-call motion without another SDK, bundled image or ABI. Notification denial no longer rejects the active-call foreground service. 159 affected Flutter tests and 15 native tests passed. The isolated PR checkout also passes the full mobile gate: 1,376 tests, with 440 missing-reference parity checks skipped. The 18 preserved profile-test analysis issues remain only in the original workspace; those unrelated edits are excluded from the PR. Physical screen-lock audio and two-phone media acceptance remain pending. See the [floating-call handoff](android-floating-calls.md) and [incoming presentation update](android-firebase-setup.md#incoming-presentation-update-1-december-2026).
+
+## Current PR #39 review-fix candidate
+
+The profile ARM64 APK is **48,314,487 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `66f1843297e0feab54083b5a2be160cc385d8174f340922735885f3f3a5b5134`. Fresh AOT build ID `fa292fd0a43d170822eabed648df43d6` matches the packaged library. The required size/freshness gates passed before publishing. No extra SDK, ABI or bundled image was added.
+
+The isolated full mobile gate passes 1,388 tests (440 missing-reference parity checks skipped); backend tests pass 181 and native JVM tests pass 18. The original 12 unrelated edits remain excluded. The [review decisions](android-calling-review.md) distinguish ten fixed defects from the deliberate foreground Decline behavior. Physical-device calling acceptance remains pending.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/app/router.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/storage/secure_store.dart';
@@ -25,6 +26,9 @@ const _host = SessionInfo(
   hostStage: HostOnboardingStage.active,
 );
 
+PushCallAction _action(String callId, String session, String action, DateTime expires, {String? deliveryId}) =>
+    PushCallAction(callId, session, action, expires, deliveryId: deliveryId ?? '$callId:$action');
+
 class _Store extends SecureStore {
   @override
   Future<String> deviceId() async => 'c83f251a-4872-409c-9481-e0f9c9c879b1';
@@ -35,21 +39,33 @@ class _Push extends Fake implements CallPushPlatform {
   String currentToken = 'token-1';
   final configured = <String?>[];
   PushCallAction? pending;
+  String? nativeSession = _session;
+  final acknowledged = <String>[];
   @override
   Stream<void> get changes => events.stream;
   @override
   Future<String?> token() async => currentToken;
   @override
-  Future<void> configure(String? sessionId, Map<String, String> labels) async => configured.add(sessionId);
+  Future<void> configure(String? sessionId, Map<String, String> labels) async {
+    configured.add(sessionId);
+    nativeSession = sessionId;
+  }
+
   @override
   Future<PushCallAction?> takeAction() async {
-    final result = pending;
-    pending = null;
-    return result;
+    return pending;
   }
 
   @override
   Future<void> dismiss(String callId) async {}
+  @override
+  Future<String?> currentSession() async => nativeSession;
+  @override
+  Future<void> acknowledge(PushCallAction action) async {
+    acknowledged.add(action.deliveryId);
+    if (pending?.deliveryId == action.deliveryId) pending = null;
+  }
+
   Future<void> close() => events.close();
 }
 
@@ -72,6 +88,8 @@ class _Permissions extends Fake implements DevicePermissions {
 
 class _Calls extends Fake implements CallsRepository {
   int gets = 0, accepts = 0, declines = 0;
+  int getFailures = 0, declineFailures = 0;
+  Completer<void>? getGate;
   CallStatus status = CallStatus.ringing;
   CallSession get call => CallSession(
     id: _id,
@@ -87,6 +105,11 @@ class _Calls extends Fake implements CallsRepository {
   @override
   Future<CallSession> get(String id) async {
     gets++;
+    await getGate?.future;
+    if (getFailures > 0) {
+      getFailures--;
+      throw const NetworkFailure();
+    }
     return call;
   }
 
@@ -100,6 +123,10 @@ class _Calls extends Fake implements CallsRepository {
   @override
   Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) async {
     declines++;
+    if (declineFailures > 0) {
+      declineFailures--;
+      throw const NetworkFailure();
+    }
   }
 }
 
@@ -160,7 +187,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-        child: CallPushRegistration(child: MaterialApp.router(routerConfig: router)),
+          child: CallPushRegistration(child: MaterialApp.router(routerConfig: router)),
         ),
       );
       await tester.pumpAndSettle();
@@ -233,15 +260,15 @@ void main() {
     requests,
     setGate,
   ) async {
-    push.pending = PushCallAction(_id, _id, 'decline', DateTime.now().add(const Duration(seconds: 20)));
+    push.pending = _action(_id, _id, 'decline', DateTime.now().add(const Duration(seconds: 20)));
     push.events.add(null);
     await tester.pumpAndSettle();
     expect(calls.gets, 0);
-    push.pending = PushCallAction(_id, _session, 'answer', DateTime.now().subtract(const Duration(seconds: 1)));
+    push.pending = _action(_id, _session, 'answer', DateTime.now().subtract(const Duration(seconds: 1)));
     push.events.add(null);
     await tester.pumpAndSettle();
     expect(calls.gets, 0);
-    final action = PushCallAction(_id, _session, 'decline', DateTime.now().add(const Duration(seconds: 20)));
+    final action = _action(_id, _session, 'decline', DateTime.now().add(const Duration(seconds: 20)));
     push.pending = action;
     push.events.add(null);
     await tester.pumpAndSettle();
@@ -262,7 +289,7 @@ void main() {
       setGate,
     ) async {
       permissions.microphone = microphone;
-      push.pending = PushCallAction(_id, _session, 'answer', DateTime.now().add(const Duration(seconds: 20)));
+      push.pending = _action(_id, _session, 'answer', DateTime.now().add(const Duration(seconds: 20)));
       push.events.add(null);
       await tester.pumpAndSettle();
       expect(calls.accepts, microphone ? 1 : 0);
@@ -272,4 +299,152 @@ void main() {
       }
     });
   }
+
+  scenario('a tap bypasses blocked device registration, including a restored native scope', (
+    tester,
+    container,
+    push,
+    permissions,
+    calls,
+    requests,
+    setGate,
+  ) async {
+    final gate = Completer<void>();
+    setGate(gate);
+    container.read(callPushSessionProvider.notifier).set(null);
+    push.currentToken = 'changed';
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    push.pending = _action(_id, _session, 'decline', DateTime.now().add(const Duration(seconds: 20)));
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    expect(calls.declines, 1);
+    expect(push.pending, isNull);
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
+
+  for (final failing in ['get', 'decline']) {
+    scenario('a transient $failing failure preserves and retries the native tap', (
+      tester,
+      container,
+      push,
+      permissions,
+      calls,
+      requests,
+      setGate,
+    ) async {
+      if (failing == 'get') {
+        calls.getFailures = 1;
+      } else {
+        calls.declineFailures = 1;
+      }
+      final action = _action(_id, _session, 'decline', DateTime.now().add(const Duration(seconds: 20)));
+      push.pending = action;
+      push.events.add(null);
+      await tester.pumpAndSettle();
+      expect(push.pending, same(action));
+      expect(push.acknowledged, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(calls.declines, failing == 'get' ? 1 : 2);
+      expect(push.pending, isNull);
+      expect(push.acknowledged, [action.deliveryId]);
+    });
+  }
+
+  scenario('acknowledging an old Open cannot erase a newer Answer', (
+    tester,
+    container,
+    push,
+    permissions,
+    calls,
+    requests,
+    setGate,
+  ) async {
+    calls.getGate = Completer<void>();
+    final opened = _action(_id, _session, 'open', DateTime.now().add(const Duration(seconds: 20)), deliveryId: _id);
+    final answered = _action(
+      _id,
+      _session,
+      'answer',
+      DateTime.now().add(const Duration(seconds: 20)),
+      deliveryId: _session,
+    );
+    push.pending = opened;
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    push.pending = answered;
+    push.events.add(null);
+    calls.getGate!.complete();
+    await tester.pumpAndSettle();
+    expect(push.acknowledged, [opened.deliveryId, answered.deliveryId]);
+    expect(calls.accepts, 1);
+    expect(push.pending, isNull);
+  });
+
+  scenario('backgrounding during a tap lookup does not accept invisibly or lose the tap', (
+    tester,
+    container,
+    push,
+    permissions,
+    calls,
+    requests,
+    setGate,
+  ) async {
+    calls.getGate = Completer<void>();
+    push.pending = _action(_id, _session, 'answer', DateTime.now().add(const Duration(seconds: 20)));
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    calls.getGate!.complete();
+    await tester.pumpAndSettle();
+    expect(calls.accepts, 0);
+    expect(push.pending, isNotNull);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(calls.accepts, 1);
+  });
+
+  test('native remaining lifetime does not depend on a device UTC expiry', () {
+    final data = <String, Object>{
+      'callId': _id,
+      'sessionId': _session,
+      'action': 'open',
+      'deliveryId': _id,
+      'remainingMs': 20000,
+      'expires': 1,
+    };
+    expect(PushCallAction.parse(data)!.expired, isFalse);
+    expect(PushCallAction.parse({...data, 'remainingMs': 0}), isNull);
+    expect(PushCallAction.parse({...data, 'remainingMs': 30001}), isNull);
+  });
+
+  scenario('a new Answer tap can retry a permission-blocked decision', (
+    tester,
+    container,
+    push,
+    permissions,
+    calls,
+    requests,
+    setGate,
+  ) async {
+    permissions.microphone = false;
+    push.pending = _action(_id, _session, 'answer', DateTime.now().add(const Duration(seconds: 20)), deliveryId: _id);
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    expect(calls.accepts, 0);
+    permissions.microphone = true;
+    push.pending = _action(
+      _id,
+      _session,
+      'answer',
+      DateTime.now().add(const Duration(seconds: 20)),
+      deliveryId: _session,
+    );
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    expect(calls.accepts, 1);
+    expect(push.acknowledged, [_id, _session]);
+  });
 }

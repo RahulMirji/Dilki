@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/app/router.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/routes.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
@@ -17,24 +18,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Native stores only this non-secret session identity, never an access/refresh token.
 class PushCallAction {
-  const PushCallAction(this.callId, this.sessionId, this.action, this.expires);
+  PushCallAction(this.callId, this.sessionId, this.action, this.expires, {required this.deliveryId})
+    : _budget = expires.difference(DateTime.now()),
+      _elapsed = Stopwatch()..start();
   final String callId;
   final String sessionId;
   final String action;
   final DateTime expires;
+  final String deliveryId;
+  final Duration _budget;
+  final Stopwatch _elapsed;
+  bool get expired => _budget <= Duration.zero || _elapsed.elapsed >= _budget;
   static PushCallAction? parse(Object? value) {
     if (value is! Map) return null;
-    final id = value['callId'], session = value['sessionId'], action = value['action'], expires = value['expires'];
+    final id = value['callId'], session = value['sessionId'], action = value['action'];
+    final remaining = value['remainingMs'], delivery = value['deliveryId'];
     final uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
     if (id is! String ||
         !uuid.hasMatch(id) ||
         session is! String ||
         !uuid.hasMatch(session) ||
         !['answer', 'decline', 'open'].contains(action) ||
-        expires is! int) {
+        remaining is! int ||
+        remaining <= 0 ||
+        remaining > 30000 ||
+        delivery is! String ||
+        !uuid.hasMatch(delivery)) {
       return null;
     }
-    return PushCallAction(id, session, action as String, DateTime.fromMillisecondsSinceEpoch(expires));
+    return PushCallAction(
+      id,
+      session,
+      action as String,
+      DateTime.now().add(Duration(milliseconds: remaining)),
+      deliveryId: delivery,
+    );
   }
 }
 
@@ -43,6 +61,8 @@ abstract interface class CallPushPlatform {
   Future<String?> token();
   Future<void> configure(String? sessionId, Map<String, String> labels);
   Future<PushCallAction?> takeAction();
+  Future<String?> currentSession();
+  Future<void> acknowledge(PushCallAction action);
   Future<void> dismiss(String callId);
 }
 
@@ -68,6 +88,11 @@ class AndroidCallPush implements CallPushPlatform, CallPushPresentation {
       channel.invokeMethod<void>('configure', {'sessionId': sessionId, 'labels': labels});
   @override
   Future<PushCallAction?> takeAction() async => PushCallAction.parse(await channel.invokeMethod<Object?>('takeAction'));
+  @override
+  Future<String?> currentSession() => channel.invokeMethod<String>('session');
+  @override
+  Future<void> acknowledge(PushCallAction action) =>
+      channel.invokeMethod<void>('ackAction', {'deliveryId': action.deliveryId});
   @override
   Future<void> dismiss(String callId) => channel.invokeMethod<void>('dismiss', {'callId': callId});
   @override
@@ -112,12 +137,16 @@ class CallPushRegistration extends ConsumerStatefulWidget {
 class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> with WidgetsBindingObserver {
   StreamSubscription<void>? _changes;
   Timer? _retry;
+  Timer? _actionRetry;
+  bool _dispatching = false;
+  bool _dispatchAgain = false;
   bool _running = false;
   bool _again = false;
   int _generation = 0;
   String? _registered;
   final _handled = <String>{};
   bool get _visible => !{
+    AppLifecycleState.inactive,
     AppLifecycleState.paused,
     AppLifecycleState.hidden,
     AppLifecycleState.detached,
@@ -140,6 +169,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
     ref.listenManual(sessionProvider, (previous, next) {
       _generation++;
       _registered = null;
+      _actionRetry?.cancel();
       if (previous != null && !_eligible) {
         _handled.clear();
         ref.read(callPushSessionProvider.notifier).set(null);
@@ -161,6 +191,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
 
   void _sync() {
     if (!mounted || !_eligible || !_visible) return;
+    _syncActions();
     if (_running) {
       _again = true;
       return;
@@ -190,8 +221,6 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       final locale = ref.read(localeControllerProvider).languageCode;
       final fingerprint = '$token:$locale:$camera:$microphone:$granted';
       if (_registered == fingerprint) {
-        final sessionId = ref.read(callPushSessionProvider);
-        if (sessionId != null) await _dispatchPending(platform, sessionId, generation);
         return;
       }
       final deviceId = await ref.read(secureStoreProvider).deviceId();
@@ -234,7 +263,6 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       }
       ref.read(callPushSessionProvider.notifier).set(sessionId);
       _registered = fingerprint;
-      await _dispatchPending(platform, sessionId, generation);
     } on Object {
       // No token/credential logging. Resume and the foreground timer retry registration.
     } finally {
@@ -246,39 +274,90 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
     }
   }
 
-  Future<void> _dispatchPending(CallPushPlatform platform, String sessionId, int generation) async {
-    final action = await platform.takeAction();
-    if (!mounted ||
-        generation != _generation ||
-        !_visible ||
-        action == null ||
-        action.sessionId != sessionId ||
-        !action.expires.isAfter(DateTime.now())) {
+  void _syncActions() {
+    if (!mounted || !_eligible || !_visible) return;
+    if (_dispatching) {
+      _dispatchAgain = true;
       return;
     }
-    final key = '${action.callId}:${action.action}';
-    if (!_handled.add(key)) return;
-    if (_handled.length > 100) _handled.remove(_handled.first);
-    await _handleAction(action, generation);
+    unawaited(_dispatchPending());
   }
 
-  Future<void> _handleAction(PushCallAction action, int generation) async {
+  Future<void> _dispatchPending() async {
+    _dispatching = true;
+    _actionRetry?.cancel();
+    final generation = _generation;
+    final platform = ref.read(callPushPlatformProvider);
+    PushCallAction? action;
+    var retry = false;
+    String key(PushCallAction a) => '${a.sessionId}:${a.deliveryId}';
+    Future<void> finish(PushCallAction a) async {
+      _handled.add(key(a));
+      if (_handled.length > 100) _handled.remove(_handled.first);
+      // Native clears only this delivery, so a newer Answer cannot be erased by
+      // completion of an older Open request.
+      await platform.acknowledge(a);
+    }
+
+    try {
+      // Local native scope is available before token registration/network refresh.
+      // GET still validates the current authenticated device/session on the server.
+      action = await platform.takeAction();
+      if (!mounted || generation != _generation || action == null) return;
+      final session = await platform.currentSession();
+      if (!mounted || generation != _generation || !_eligible) return;
+      if (action.expired || session != action.sessionId || _handled.contains(key(action))) {
+        await finish(action);
+      } else if (!_visible || !await _handleAction(action, generation)) {
+        retry = true;
+      } else if (mounted && generation == _generation) {
+        await finish(action);
+      }
+    } on ApiFailure catch (error) {
+      if (mounted &&
+          generation == _generation &&
+          action != null &&
+          ['CALL_NOT_FOUND', 'CALL_ALREADY_ENDED', 'CALL_DEVICE_MISMATCH'].contains(error.code)) {
+        try {
+          await finish(action);
+        } on Object {
+          retry = true;
+        }
+      } else {
+        retry = true;
+      }
+    } on Object {
+      // Leave the durable action untouched during network wake-up or registration
+      // failures. Retry only inside its native, monotonic invitation lifetime.
+      retry = action != null;
+    } finally {
+      _dispatching = false;
+      if (mounted && _eligible) {
+        if (_dispatchAgain) {
+          _dispatchAgain = false;
+          _syncActions();
+        } else if (generation == _generation && retry && action != null && !action.expired) {
+          _actionRetry = Timer(const Duration(seconds: 1), _syncActions);
+        }
+      }
+    }
+  }
+
+  Future<bool> _handleAction(PushCallAction action, int generation) async {
     final repository = ref.read(callsRepositoryProvider);
     final call = await repository.get(action.callId);
-    if (!mounted ||
-        generation != _generation ||
-        !_eligible ||
-        !_visible ||
+    if (!mounted || generation != _generation || !_eligible || !_visible) return false;
+    if (action.expired ||
         call.ended ||
         call.status != CallStatus.ringing ||
         call.role != CallRole.host ||
-        ref.read(callDismissalsProvider).containsKey(call.id)) {
-      return;
+        (action.action != 'decline' && ref.read(callDismissalsProvider).containsKey(call.id))) {
+      return true;
     }
     if (action.action == 'decline') {
       ref.read(callDismissalsProvider)[call.id] = CallEndReason.declined;
       await repository.decline(call.id);
-      return;
+      return true;
     }
     ref.read(routerProvider).go(AppRoutes.screen('18', params: {'call': call.id, 'mode': call.kind.wire}));
     if (action.action == 'answer') {
@@ -292,7 +371,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
         final state = await ready.future.timeout(const Duration(seconds: 10));
         if (mounted && generation == _generation && _visible && state is IncomingRinging) {
           await ref.read(provider.notifier).accept();
-          if (!mounted || generation != _generation || !_visible) return;
+          if (!mounted || generation != _generation || !_visible) return false;
           final accepted = ref.read(provider);
           // A fast accept can finish before the incoming screen mounts its listener.
           if (accepted is IncomingAccepted && !accepted.call.ended) {
@@ -310,6 +389,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
         subscription.close();
       }
     }
+    return true;
   }
 
   @override
@@ -321,6 +401,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
   void dispose() {
     _generation++;
     _retry?.cancel();
+    _actionRetry?.cancel();
     unawaited(_changes?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

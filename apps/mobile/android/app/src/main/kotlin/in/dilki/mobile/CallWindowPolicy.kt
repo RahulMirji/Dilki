@@ -6,6 +6,7 @@ internal class CallWindowPolicy {
     var video = false
     var screen = false
     var screenKnown = false
+    var allowPip = true
     var pip = false
     var transitioning = false
     var stashed = false
@@ -13,7 +14,7 @@ internal class CallWindowPolicy {
     var resumed = true
     var locked = false
     var cameraArmed = false
-    val canEnter get() = active && video && screen && started && !locked
+    val canEnter get() = active && video && screen && allowPip && started && !locked
     val compact get() = pip || transitioning
     val cameraVisible get() = started && !locked && !stashed && ((resumed && (!screenKnown || screen)) || (compact && cameraArmed))
 }

@@ -26,4 +26,14 @@ class CallPushEnvelopeTest {
     @Test fun cancellationStillRemovesAnExpiredNotification() {
         assertEquals("cancel", CallPushEnvelope.parse(data + ("event" to "cancel"), session, 31000)?.event)
     }
+
+    @Test fun senderLifetimeSurvivesClockSkewAndUsesElapsedDeadline() {
+        val timed = data + ("sent_at_ms" to "1000")
+        for (wall in listOf(-3_600_000L, 3_600_000L)) {
+            val invite = CallPushEnvelope.parse(timed, session, wall, 12000)!!
+            assertEquals(41000L, invite.expires)
+        }
+        assertNull(CallPushEnvelope.parse(timed + ("sent_at_ms" to "30000"), session, 1000, 12000))
+        assertNull(CallPushEnvelope.parse(timed + ("sent_at_ms" to "invalid"), session, 1000, 12000))
+    }
 }

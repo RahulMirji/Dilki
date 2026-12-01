@@ -35,6 +35,8 @@ A caller reported that locking the phone ended calls. Source inspection found an
 
 The unit regression follows a normal caller with notifications blocked through pause, route disposal and explicit end/logout/service loss. Native startup/failure logs use the `DilkiCall` tag without tokens or caller identity. This fixes the source-confirmed rejection path; it does not establish that the unavailable physical caller phone had that exact permission state. Recheck its installed APK and service logs during a real two-way lock-screen test before closing physical acceptance.
 
+Translucent in-call sheets keep the rendered camera visible while separately disabling PiP entry. Opaque pages, screen lock and hidden/stashed placement still suppress camera; returning does not enable it automatically. A terminal pinned call defers the summary until visible resume outside PiP. See the [review follow-up](android-calling-review.md).
+
 ## Verification and physical acceptance
 
 Automated checks cover compact rendering/full-screen restoration, no extra media connect during placement changes, stale PiP leases, end during pending entry, camera suspension/preservation and native eligibility for active video versus other screens. The existing voice/video, FCM and foreground cleanup checks run alongside them. The original workspace has the preserved profile-test failures documented in the branch guide; those edits are excluded from the PR.
@@ -55,9 +57,9 @@ The [shared plan](android-background-calling-plan.md) retains the later backgrou
 
 ### Current candidate evidence
 
-The size-controlled profile ARM64 APK with the incoming-screen and screen-lock fix is **48,310,823 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, code 2001. SHA-256: `2f67b048fb4c2d110ad77e9e2f78c253a605ba69452b86fc0ff9c79311ab35cb`. Fresh AOT build ID: `fa292fd0730f6bbd22eabed6551db678`. The build helper verified freshness and the 50,000,000-byte budget. The installed emulator APK and served download match that hash, with app data preserved.
+The size-controlled profile ARM64 APK with the incoming-screen and screen-lock fix is **48,314,487 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, code 2001. SHA-256: `66f1843297e0feab54083b5a2be160cc385d8174f340922735885f3f3a5b5134`. Fresh AOT build ID: `fa292fd0a43d170822eabed648df43d6`. The build helper verified freshness and the 50,000,000-byte budget. The installed emulator APK and served download match that hash, with app data preserved.
 
-159 affected Flutter calling, layout, localization and privacy tests and 15 native tests passed. Focused analysis, generated localization, the content gate and documentation checks passed. The original workspace still reports 18 preserved profile-test issues; those unrelated edits are excluded from this PR. The isolated PR checkout passes the full mobile gate: 1,376 tests, with 440 parity checks skipped because reference PNGs are absent. Proof is recorded in ignored `.local/voice/incoming-call-proof.json`; the previous PiP artifact evidence remains in `.local/voice/pip-proof.json`. Actual screen-lock audio on the caller phone and two-phone PiP/media acceptance remain pending.
+The PR review follow-up passes 18 native tests and 181 backend tests, including new lifecycle, delivery, clock-skew and worker concurrency regressions. Focused analysis, generated localization, the content gate and documentation checks passed. The original workspace still reports 18 preserved profile-test issues; those unrelated edits are excluded from this PR. The isolated PR checkout passes the full mobile gate: 1,388 tests, with 440 parity checks skipped because reference PNGs are absent. Proof is recorded in ignored `.local/voice/pr39-review-proof.json`; the previous PiP artifact evidence remains in `.local/voice/pip-proof.json`. Actual screen-lock audio on the caller phone and two-phone PiP/media acceptance remain pending.
 
 ## Rollback
 

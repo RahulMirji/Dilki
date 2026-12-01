@@ -29,7 +29,7 @@ class CallWindowState {
 abstract interface class FloatingCallPlatform {
   ValueListenable<CallWindowState> get window;
   Future<void> mediaState(String callId, {required bool active, required bool video, required bool cameraOn});
-  Future<void> screenVisible(String callId, bool visible);
+  Future<void> screenVisible(String callId, bool visible, {bool allowPip = true});
   Future<bool> minimize(String callId, {required bool video});
 }
 
@@ -55,7 +55,7 @@ class AndroidCallPlatform implements CallPlatform, FloatingCallPlatform {
   bool _ready = false;
   bool _closed = false;
   final _window = ValueNotifier(const CallWindowState());
-  ({String callId, bool visible})? _screen;
+  ({String callId, bool visible, bool allowPip})? _screen;
   ({String callId, bool active, bool video, bool cameraOn})? _media;
   bool? _muted;
   @override
@@ -183,14 +183,19 @@ class AndroidCallPlatform implements CallPlatform, FloatingCallPlatform {
   }
 
   @override
-  Future<void> screenVisible(String callId, bool visible) async {
+  Future<void> screenVisible(String callId, bool visible, {bool allowPip = true}) async {
     final current = _current;
     if (!readyFor(callId) || current == null) return;
-    final next = (callId: callId, visible: visible);
+    final next = (callId: callId, visible: visible, allowPip: allowPip);
     if (_screen == next) return;
     _screen = next;
     try {
-      await channel.invokeMethod<void>('screen', {'callId': callId, 'lease': current.lease, 'visible': visible});
+      await channel.invokeMethod<void>('screen', {
+        'callId': callId,
+        'lease': current.lease,
+        'visible': visible,
+        'allowPip': allowPip,
+      });
     } on Object {
       if (_screen == next) _screen = null;
     }

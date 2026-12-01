@@ -43,11 +43,11 @@ export class SendCallPushJob implements OnModuleInit, OnModuleDestroy {
       lease_id=${randomUUID()}::uuid,lease_until=clock_timestamp()+interval '60 seconds',attempts=attempts+1
       WHERE id IN (SELECT id FROM call_push_deliveries WHERE completed_at IS NULL
         AND expires_at>clock_timestamp() AND next_attempt_at<=clock_timestamp() AND (lease_until IS NULL OR lease_until<clock_timestamp())
-        ORDER BY next_attempt_at,id LIMIT 20 FOR UPDATE SKIP LOCKED) RETURNING *`;
+        ORDER BY next_attempt_at,id LIMIT 4 FOR UPDATE SKIP LOCKED) RETURNING *`;
     // Four provider requests at a time per worker. No network I/O holds a transaction lock.
-    for (let offset = 0; offset < rows.length; offset += 4) {
-      await Promise.all(rows.slice(offset, offset + 4).map((row) => this.deliver(row)));
-    }
+    // Claim only available provider slots. Other replicas can pick up the rest while
+    // these requests are slow; no process reserves five serial batches in advance.
+    await Promise.all(rows.map((row) => this.deliver(row)));
     await this.db.$executeRaw`DELETE FROM call_push_deliveries WHERE id IN (
       SELECT id FROM call_push_deliveries WHERE completed_at<clock_timestamp()-interval '1 day' LIMIT 200)`;
   }

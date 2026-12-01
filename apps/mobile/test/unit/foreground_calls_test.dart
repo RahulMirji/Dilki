@@ -150,6 +150,21 @@ class _Harness {
 }
 
 void main() {
+  testWidgets('a ringing host without push registration survives screen lock until the server deadline', (
+    tester,
+  ) async {
+    final h = _Harness(initialScreen: '24');
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call();
+    await h.mount(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 3));
+    expect(h.calls.endings, isEmpty);
+    expect(h.calls.declines, isEmpty);
+    expect(h.media.disconnects, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  });
   testWidgets('discovery preserves a pushed outgoing screen while its create is in flight', (tester) async {
     final h = _Harness(initialScreen: '13', host: false);
     addTearDown(() => h.close(tester));

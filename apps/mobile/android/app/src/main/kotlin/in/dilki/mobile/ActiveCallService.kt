@@ -202,6 +202,7 @@ internal object ActiveCallRuntime {
                 val current = call
                 if (current != null && current.id == id && current.lease == lease) {
                     current.window.screen = method.argument<Boolean>("visible") == true
+                    current.window.allowPip = method.argument<Boolean>("allowPip") != false
                     current.window.screenKnown = true
                     updatePip()
                     presentation()

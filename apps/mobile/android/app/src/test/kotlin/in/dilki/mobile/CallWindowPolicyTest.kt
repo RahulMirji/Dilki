@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CallWindowPolicyTest {
+    @Test fun translucentModalKeepsCameraButDisarmsPip() {
+        val policy = CallWindowPolicy().apply { active = true; video = true; screen = true; screenKnown = true; cameraArmed = true; allowPip = false }
+        assertTrue(policy.cameraVisible)
+        assertFalse(policy.canEnter)
+        policy.screen = false
+        assertFalse(policy.cameraVisible)
+    }
     private fun activeVideo() = CallWindowPolicy().apply { active = true; video = true; screen = true; screenKnown = true }
     @Test fun onlyAnActiveVisibleVideoCanEnter() {
         val state = activeVideo()

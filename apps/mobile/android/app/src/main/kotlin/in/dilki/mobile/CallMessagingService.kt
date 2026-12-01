@@ -17,6 +17,8 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -70,9 +72,21 @@ internal object CallPushRuntime {
                         }
                         "takeAction" -> {
                             val stored = prefs(context).getString("pending", null)
-                            prefs(context).edit().remove("pending").commit()
                             val value = stored?.let { JSONObject(it) }
-                            result.success(value?.keys()?.asSequence()?.associateWith { value.get(it) })
+                            val remaining = (value?.optLong("expires", 0) ?: 0) - SystemClock.elapsedRealtime()
+                            if (value == null || value.optInt("boot", -1) != boot(context) || remaining !in 1..30_000 ||
+                                value.optString("sessionId") != prefs(context).getString("session", null)) {
+                                prefs(context).edit().remove("pending").commit()
+                                result.success(null)
+                            } else result.success(value.keys().asSequence().associateWith { value.get(it) } + ("remainingMs" to remaining))
+                        }
+                        "session" -> result.success(prefs(context).getString("session", null))
+                        "ackAction" -> {
+                            val stored = prefs(context).getString("pending", null)?.let { JSONObject(it) }
+                            if (stored?.optString("deliveryId") == call.argument<String>("deliveryId")) {
+                                prefs(context).edit().remove("pending").commit()
+                            }
+                            result.success(null)
                         }
                         "dismiss" -> {
                             call.argument<String>("callId")?.let { dismiss(context, it) }
@@ -127,7 +141,7 @@ internal object CallPushRuntime {
     @Synchronized fun visibility(context: Context, value: Boolean) {
         presentation.resumed = value
         val invite = presentation.invitation ?: return
-        if (presentation.notification(System.currentTimeMillis()) == null) manager(context).cancel(invite.id, 0)
+        if (presentation.notification(SystemClock.elapsedRealtime()) == null) manager(context).cancel(invite.id, 0)
         else showNotification(context, invite)
     }
 
@@ -145,7 +159,8 @@ internal object CallPushRuntime {
         if (!enabled(context)) return
         val store = prefs(context)
         val now = System.currentTimeMillis()
-        val invite = CallPushEnvelope.parse(data, store.getString("session", null), now) ?: return
+        val elapsed = SystemClock.elapsedRealtime()
+        val invite = CallPushEnvelope.parse(data, store.getString("session", null), now, elapsed) ?: return
         val key = "seen:${invite.id}"
         // Bound persisted tombstones, retaining them beyond FCM's short TTL.
         store.all.filter { it.key.startsWith("seen:") && (it.value as? Long ?: 0) < now }.keys.forEach {
@@ -159,15 +174,15 @@ internal object CallPushRuntime {
         // native alert for the remaining deadline; leaving the page retires it.
         presentation.invitation = invite
         pending(context, invite, "open")
-        if (presentation.notification(now) != null) showNotification(context, invite)
+        if (presentation.notification(elapsed) != null) showNotification(context, invite)
         // API 24/25 lacks timeoutAfter. A private alarm is unnecessary: this bounded process
         // timer is best effort; stale taps still require server validation.
-        main.postDelayed({ dismiss(context, invite.id) }, (invite.expires - now).coerceIn(1, 30_000))
+        main.postDelayed({ dismiss(context, invite.id) }, (invite.expires - elapsed).coerceIn(1, 30_000))
     }
 
     private fun showNotification(context: Context, invite: CallPushEnvelope) {
         val store = prefs(context)
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (invite.expires <= now || invite.session != store.getString("session", null) ||
             !store.contains("nonce:${invite.id}") || !manager(context).areNotificationsEnabled()) return
         val text = store.getString(if (invite.video) "video" else "voice", "Dilki")
@@ -224,6 +239,7 @@ internal object CallPushRuntime {
             .setData(Uri.Builder().scheme("dilki-call-push").authority("invite").appendPath(invite.id).appendPath(action).build())
             .putExtra("pushCall", invite.id).putExtra("pushSession", invite.session).putExtra("pushAction", action)
             .putExtra("pushExpires", invite.expires)
+            .putExtra("pushBoot", boot(context)).putExtra("pushName", invite.name).putExtra("pushVideo", invite.video)
             .putExtra("pushNonce", nonce)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -239,11 +255,20 @@ internal object CallPushRuntime {
         if (!enabled(context) || store.getString("session", null) != session ||
             store.getString("nonce:$id", null) == null || store.getString("nonce:$id", null) != intent.getStringExtra("pushNonce")) return
         val expires = intent.getLongExtra("pushExpires", 0)
-        if (expires <= System.currentTimeMillis()) { dismiss(context, id); return }
-        prefs(context).edit().putString("pending", JSONObject(mapOf("callId" to id, "sessionId" to session, "action" to action, "expires" to expires)).toString()).commit()
-        dismiss(context, id)
+        if (intent.getIntExtra("pushBoot", -1) != boot(context) || expires - SystemClock.elapsedRealtime() !in 1..30_000) { dismiss(context, id); return }
+        prefs(context).edit().putString("pending", JSONObject(mapOf("callId" to id, "sessionId" to session, "action" to action,
+            "expires" to expires, "boot" to boot(context), "deliveryId" to UUID.randomUUID().toString())).toString()).commit()
+        presentation.action(action, CallPushEnvelope(id, session, "incoming", expires,
+            intent.getBooleanExtra("pushVideo", false), intent.getStringExtra("pushName").orEmpty().take(80)))
+        if (action == "decline") dismiss(context, id)
+        else {
+            // Opening/answering is not a terminal decision until authenticated API work
+            // succeeds. Rebuild the hint after a cold start so re-lock can restore it.
+            manager(context).cancel(id, 0)
+        }
         main.post { channel?.invokeMethod("action", null) }
     }
+    private fun boot(context: Context) = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
     @Synchronized fun dismiss(context: Context, id: String) {
         presentation.dismiss(id)
         manager(context).cancel(id, 0)

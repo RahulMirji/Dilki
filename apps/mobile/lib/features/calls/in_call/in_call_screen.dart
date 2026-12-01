@@ -44,7 +44,7 @@ class InCallScreen extends ConsumerStatefulWidget {
   ConsumerState<InCallScreen> createState() => _InCallScreenState();
 }
 
-class _InCallScreenState extends ConsumerState<InCallScreen> {
+class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBindingObserver {
   late final String? _callId = switch (widget.params['call']) {
     final id? when id.isNotEmpty => id,
     _ => null,
@@ -61,6 +61,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_callId == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.goScreen('13');
@@ -70,6 +71,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     final id = _callId;
     if (id != null) unawaited(_floating?.screenVisible(id, false));
     _chat.dispose();
@@ -80,8 +82,32 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   void _toEnded() {
     if (_leaving || !mounted) return;
+    // Keep terminal UI out of a pinned/background activity, even when room teardown
+    // is slow. Resume opens the summary after the native window has gone away.
+    final window = _floating?.window.value;
+    if (window?.compact == true ||
+        window?.inPip == true ||
+        {
+          AppLifecycleState.inactive,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.detached,
+        }.contains(WidgetsBinding.instance.lifecycleState)) {
+      return;
+    }
     _leaving = true;
     context.goScreen('23', params: {'call': _callId!});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (mounted && state == AppLifecycleState.resumed && _callId != null) {
+      final call = ref.read(inCallControllerProvider(_callId));
+      if (call is InCallLive && call.ended && !_reporting && call.moderation != ModerationLevel.terminated) {
+        // Request a frame: post-frame callbacks alone do not wake an idle/hidden UI.
+        setState(() {});
+      }
+    }
   }
 
   Future<void> _openTopUp() async {
@@ -238,14 +264,12 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final FloatingCallPlatform? floating = platform is FloatingCallPlatform ? platform as FloatingCallPlatform : null;
     _floating = floating;
     final screenVisible =
-        state is InCallLive &&
-        !state.ended &&
-        !state.ending &&
-        !_reporting &&
-        !_sheetOpen &&
-        ModalRoute.of(context)?.isCurrent == true;
+        state is InCallLive && !state.ended && !state.ending && !_reporting && TickerMode.valuesOf(context).enabled;
+    // Non-opaque sheets leave video visible. An opaque route turns off its
+    // underlying TickerMode. Separately disarm PiP while a modal owns the controls.
+    final allowPip = !_sheetOpen && ModalRoute.of(context)?.isCurrent == true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(floating?.screenVisible(id, screenVisible));
+      if (mounted) unawaited(floating?.screenVisible(id, screenVisible, allowPip: allowPip));
     });
     ref.listen(provider, (prev, next) {
       final notice = next is InCallLive ? next.notice : null;
@@ -262,8 +286,15 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     });
 
     Widget layout(CallWindowState? window) {
-      final compact = window?.callId == id && window!.compact && state is InCallLive && !state.ended;
-      final Widget body = compact
+      final compact = window?.callId == id && window!.compact;
+      if (state is InCallLive && state.ended && !_reporting && state.moderation != ModerationLevel.terminated) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _toEnded();
+        });
+      }
+      final Widget body = compact && state is InCallLive && state.ended
+          ? const ColoredBox(key: Key('call-terminal-compact'), color: AppColors.navy)
+          : compact && state is InCallLive
           ? FloatingCallView(
               name: state.call.peer.name,
               remoteVideo: ref.read(callMediaProvider).remoteVideo(id),

@@ -12,7 +12,6 @@ import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
 import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
-import 'package:dilki_mobile/features/calls/platform/call_push.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,8 +38,7 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
     if (call != null &&
         call.role == CallRole.host &&
         call.status == CallStatus.ringing &&
-        ref.read(callPushEnabledProvider) &&
-        ref.read(callPushSessionProvider) != null) {
+        !ref.read(callDismissalsProvider).containsKey(call.id)) {
       return true;
     }
     final media = ref.read(callMediaProvider);
