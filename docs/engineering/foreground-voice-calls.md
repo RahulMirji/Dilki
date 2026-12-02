@@ -242,3 +242,17 @@ The source-confirmed screen-lock failure path was an application notification ga
 The [review decisions](android-calling-review.md) record ten fixed defects and one retained foreground-authenticated Decline behavior. Fixes cover translucent-sheet camera visibility, independently dispatched and acknowledged push actions, relative/monotonic invitation lifetime, re-lock restoration, terminal PiP navigation, permission-resume ordering, ringing hosts without notification registration, bounded worker claims and package validation.
 
 The current profile ARM64 APK is **48,314,487 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, code 2001, SHA-256 `66f1843297e0feab54083b5a2be160cc385d8174f340922735885f3f3a5b5134`, fresh AOT build ID `fa292fd0a43d170822eabed648df43d6`. The isolated mobile gate passes 1,388 tests, with 440 missing-reference parity checks skipped; backend tests pass 181 and native tests pass 18. The local backend was rebuilt only after confirming zero active calls. The original workspace's 12 preserved edits and Firebase JSON exclusions remain intact. Native phone acceptance is still pending; these checks do not prove two-way background speech.
+
+## Background availability and measured activity continuation
+
+PR #39 is merged. The current Android continuation adds owner-approved 30-minute background availability, persisted host call history and measured Today activity. Declined and unanswered invitations both count as missed; unknown earnings remain unavailable. See the [implementation, rollout and acceptance handoff](background-availability-history.md). Two-phone acceptance remains pending.
+
+## Custom incoming-call heads-up, 1 December 2026
+
+Incoming FCM alerts keep Android `CallStyle`, the full-screen-intent path and the existing authenticated Answer/Decline actions. On API 24+, a native `RemoteViews` layout replaces the default heads-up content with Dilki branding, caller name, localized call type, and custom action buttons. When the device is unlocked, Android shows this heads-up view; lock-screen presentation remains system-controlled. API 23 retains the standard notification layout.
+
+The push payload currently contains the caller name but no photo. The heads-up avatar therefore uses generated initials. Approved uploaded avatars are available only through an authenticated participant endpoint; do not add them to FCM or fetch them from native code without a call-scoped access design. Physical heads-up acceptance on the itel device remains pending.
+
+## Incoming-call screen visual refresh, 1 December 2026
+
+The Flutter incoming screen now places the caller name and call type above the portrait, shows a deadline-driven circular progress ring and seconds over the portrait, and uses equal Decline / Answer controls at the bottom. The portrait breathes between scale 1.00 and 1.015 while the screen is visible. The ring reads the same server-derived deadline and clock as before; controller, timeout, permission and call-action behavior are unchanged. Screen-reader countdown announcements remain at the existing intervals. Device call acceptance for this visual update remains pending.

@@ -147,6 +147,10 @@ class DashboardView extends StatelessWidget {
   List<Widget> _banners(AppLocalizations l, DashboardLoaded s) {
     final a = s.availability;
     final items = <Widget>[
+      if (a.backgroundReason == 'PUSH_UNAVAILABLE')
+        PersistentBanner(message: l.dashBackgroundUnavailable, variant: BannerVariant.warning),
+      if (!a.online && a.backgroundReason == 'EXPIRED')
+        PersistentBanner(message: l.dashAvailabilityExpired, variant: BannerVariant.warning),
       if (s.saveFailed) PersistentBanner(message: l.dashSaveError, variant: BannerVariant.error),
       if (s.saveErrorCode == 'HOST_CHANNEL_REQUIRED')
         PersistentBanner(message: l.dashChannelsHint, variant: BannerVariant.warning),
@@ -864,12 +868,13 @@ class _Metrics extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final stats = state.stats;
-    final available = stats != null && stats.available && !state.statsFailed;
+    final available = stats != null && stats.activityAvailable && !state.statsFailed;
+    final earningsAvailable = stats != null && stats.earningsAvailable && !state.statsFailed;
     final number = NumberFormat.decimalPattern(l.localeName);
     final values = <(LucideGlyph, String, String, bool)>[
       (
         LucideGlyph.gem,
-        available ? number.format(stats.diamonds) : l.dashMetricUnavailable,
+        earningsAvailable ? number.format(stats.diamonds) : l.dashMetricUnavailable,
         l.dashDiamondsEarned,
         true,
       ),

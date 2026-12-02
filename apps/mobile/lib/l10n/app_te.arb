@@ -1562,5 +1562,23 @@
   "callReactionWave": "👋",
   "callReactionWaveLabel": "చేయి ఊపు",
   "callReactionCelebrate": "🎉",
-  "callReactionCelebrateLabel": "వేడుక"
+  "callReactionCelebrateLabel": "వేడుక",
+  "dashAvailableUntil": "{time} (IST) వరకు అందుబాటులో ఉంటారు.",
+  "dashBackgroundUnavailable": "బ్యాక్‌గ్రౌండ్ కాల్‌లకు నోటిఫికేషన్‌లు మరియు నమోదైన పరికరం అవసరం. నమోదు అయ్యే వరకు Dilki తెరిచి ఉంచండి.",
+  "dashAvailabilityExpired": "మీ అందుబాటు సమయం ముగిసింది. కొత్త 30 నిమిషాల సెషన్ కోసం ఆన్‌లైన్‌కు వెళ్లండి నొక్కండి.",
+  "callHistoryCompleted": "పూర్తయింది",
+  "callHistoryUnanswered": "జవాబు ఇవ్వలేదు",
+  "callHistoryDeclined": "తిరస్కరించబడింది",
+  "callHistoryCancelled": "రద్దయింది",
+  "callHistoryFailed": "విఫలమైంది",
+  "callHistoryInterrupted": "అంతరాయం కలిగింది",
+  "callHistoryUnavailable": "అందుబాటులో లేదు",
+  "@dashAvailableUntil": {
+    "description": "Server-owned availability deadline in India time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

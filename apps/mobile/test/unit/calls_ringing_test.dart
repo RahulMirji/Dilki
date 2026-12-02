@@ -653,7 +653,7 @@ void main() {
       final calls = _FakeCalls(_session());
       final router = await pumpScreens(t, '/screen/18?call=CALL-1', calls: calls);
       expect(find.text('Rohan_K'), findsOneWidget);
-      expect(find.text('Recharged 5,000+'), findsOneWidget);
+      expect(find.text('Recharged 5,000+'), findsNothing);
       expect(find.text('Audio Only'), findsNothing);
       calls.current = _session(status: 'CONNECTING');
       await tapCall(t, 'Answer');

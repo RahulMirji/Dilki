@@ -9,7 +9,6 @@ import 'package:dilki_mobile/features/calls/incoming/incoming_countdown.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_view.dart';
 import 'package:dilki_mobile/features/calls/platform/call_push.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/permissions_view.dart';
-import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -107,7 +106,6 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
     final s = ref.watch(incomingControllerProvider(_callId));
     final ctrl = ref.read(incomingControllerProvider(_callId).notifier);
     final Widget body;
@@ -119,7 +117,6 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
         );
       case IncomingMissed(:final call):
         body = _view(
-          l,
           call,
           missed: true,
           accepting: false,
@@ -130,12 +127,11 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
         );
       case IncomingRinging(:final call, :final deadline, :final accepting, :final failed, :final blocked):
         final view = _view(
-          l,
           call,
           missed: false,
           accepting: accepting,
           failed: failed,
-          countdown: IncomingCountdown(deadline: deadline, total: call.ringTimeout, onLightBackground: true),
+          countdown: IncomingCountdown(deadline: deadline, total: call.ringTimeout),
           attention: blocked == null,
           ctrl: ctrl,
         );
@@ -165,7 +161,6 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
   }
 
   Widget _view(
-    AppLocalizations l,
     CallSession call, {
     required bool missed,
     required bool accepting,
@@ -175,7 +170,6 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
     required IncomingController ctrl,
   }) {
     final photo = call.peer.photoUrl;
-    final badge = call.peer.rechargedBadge;
     return IncomingView(
       call: call,
       photo: callPeerPhotoImage(ref, photo),
@@ -184,7 +178,6 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
       failed: failed,
       attention: attention,
       countdown: countdown,
-      recharged: badge == null ? null : l.incomingRecharged(badge),
       onMessage: () => context.pushScreen('27', params: {'peer': call.peer.id}),
       onDecline: () => unawaited(ctrl.decline()),
       onAccept: () => unawaited(ctrl.accept()),

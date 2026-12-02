@@ -4,7 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Person
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,12 +13,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.widget.RemoteViews
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -185,35 +185,69 @@ internal object CallPushRuntime {
         val now = SystemClock.elapsedRealtime()
         if (invite.expires <= now || invite.session != store.getString("session", null) ||
             !store.contains("nonce:${invite.id}") || !manager(context).areNotificationsEnabled()) return
-        val text = store.getString(if (invite.video) "video" else "voice", "Dilki")
+        val text = store.getString(if (invite.video) "video" else "voice", "Incoming call") ?: "Incoming call"
         val decline = pending(context, invite, "decline")
         val answer = pending(context, invite, "answer")
         val avatar = initialAvatar(invite.name)
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL) else Notification.Builder(context)
-        @Suppress("DEPRECATION")
-        val notification = builder.setSmallIcon(R.drawable.ic_call_notification)
-            .setContentTitle(invite.name).setContentText(text)
-            .setColor(0xFF5B7CFA.toInt()).setLargeIcon(avatar)
-            .setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setPriority(Notification.PRIORITY_HIGH).setOnlyAlertOnce(true).setAutoCancel(true)
-            .setVibrate(longArrayOf(0, 400, 200, 400))
-            .setContentIntent(pending(context, invite, "open"))
-            .apply {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    val person = Person.Builder().setName(invite.name.ifBlank { "Dilki" })
-                        .setIcon(Icon.createWithBitmap(avatar)).setImportant(true).build()
-                    setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer)
-                        .setIsVideo(invite.video)
-                        .setAnswerButtonColorHint(0xFF5B7CFA.toInt())
-                        .setDeclineButtonColorHint(0xFFE94B4B.toInt()))
-                } else {
+        val headsUp = incomingCallHeadsUp(context, invite, text, avatar, decline, answer)
+        fun build(customHeadsUp: Boolean): Notification {
+            val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL) else Notification.Builder(context)
+            @Suppress("DEPRECATION")
+            return builder.setSmallIcon(R.drawable.ic_call_notification)
+                .setContentTitle(invite.name).setContentText(text)
+                .setColor(0xFF5B7CFA.toInt()).setLargeIcon(avatar)
+                .setCategory(Notification.CATEGORY_CALL).setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPriority(Notification.PRIORITY_HIGH).setOnlyAlertOnce(true).setAutoCancel(true)
+                .setVibrate(longArrayOf(0, 400, 200, 400))
+                .setContentIntent(pending(context, invite, "open"))
+                .apply {
                     addAction(Notification.Action.Builder(null, store.getString("decline", ""), decline).build())
                     addAction(Notification.Action.Builder(null, store.getString("answer", ""), answer).build())
+                    if (canUseFullScreenIntent(context)) setFullScreenIntent(pending(context, invite, "open"), true)
+                    if (Build.VERSION.SDK_INT >= 24 && customHeadsUp) setCustomHeadsUpContentView(headsUp)
+                    if (Build.VERSION.SDK_INT >= 26) setTimeoutAfter((invite.expires - now).coerceIn(1, 30_000))
                 }
-                if (Build.VERSION.SDK_INT >= 26) setTimeoutAfter((invite.expires - now).coerceIn(1, 30_000))
+                .build()
+        }
+        try {
+            manager(context).notify(invite.id, 0, build(customHeadsUp = true))
+        } catch (_: SecurityException) {
+            // The user can revoke notification access while a call is ringing.
+        } catch (_: IllegalArgumentException) {
+            // Fall back to the platform template if an OEM rejects our RemoteViews.
+            try {
+                manager(context).notify(invite.id, 0, build(customHeadsUp = false))
+            } catch (_: SecurityException) {
+            } catch (_: IllegalArgumentException) {
             }
-            .build()
-        try { manager(context).notify(invite.id, 0, notification) } catch (_: SecurityException) { /* Permission was revoked. */ }
+        }
+    }
+
+    private fun canUseFullScreenIntent(context: Context): Boolean = when {
+        Build.VERSION.SDK_INT >= 34 -> manager(context).canUseFullScreenIntent()
+        Build.VERSION.SDK_INT >= 29 -> context.checkSelfPermission(Manifest.permission.USE_FULL_SCREEN_INTENT) ==
+            PackageManager.PERMISSION_GRANTED
+        else -> true
+    }
+
+    private fun incomingCallHeadsUp(
+        context: Context,
+        invite: CallPushEnvelope,
+        subtitle: String,
+        avatar: Bitmap,
+        decline: PendingIntent,
+        answer: PendingIntent,
+    ) = RemoteViews(context.packageName, R.layout.notification_incoming_call_heads_up).apply {
+        val store = prefs(context)
+        setTextViewText(R.id.call_popup_brand, context.getString(R.string.app_name))
+        setTextViewText(R.id.call_popup_name, invite.name.ifBlank { "Dilki" })
+        setTextViewText(R.id.call_popup_subtitle, subtitle)
+        setTextViewText(R.id.call_popup_decline, store.getString("decline", "Decline") ?: "Decline")
+        setTextViewText(R.id.call_popup_answer, store.getString("answer", "Answer") ?: "Answer")
+        setImageViewBitmap(R.id.call_popup_avatar, avatar)
+        setContentDescription(R.id.call_popup_avatar, invite.name.ifBlank { "Dilki" })
+        setOnClickPendingIntent(R.id.call_popup_decline, decline)
+        setOnClickPendingIntent(R.id.call_popup_answer, answer)
     }
 
     private fun initialAvatar(name: String): Bitmap {

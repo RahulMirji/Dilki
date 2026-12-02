@@ -4,6 +4,7 @@ export interface CallRecord {
   host_id: string;
   caller_session_id: string;
   host_session_id: string;
+  host_availability_version: string | null;
   caller_device_id: string;
   host_device_id: string;
   idempotency_key: string;

@@ -93,7 +93,6 @@ Future<void> _incoming(
       deadline: _now.add(Duration(seconds: secs)),
       total: call.ringTimeout,
     ),
-    recharged: 'Recharged 5,000+',
     onMessage: () {},
     onDecline: () {},
     onAccept: () {},

@@ -5231,4 +5231,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callReactionCelebrateLabel => 'Celebrate';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return 'Available until $time (IST).';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'Background calls need notifications and a registered device. Keep Dilki open until registration succeeds.';
+
+  @override
+  String get dashAvailabilityExpired => 'Your availability expired. Tap Go Online to start another 30-minute session.';
+
+  @override
+  String get callHistoryCompleted => 'Completed';
+
+  @override
+  String get callHistoryUnanswered => 'Unanswered';
+
+  @override
+  String get callHistoryDeclined => 'Declined';
+
+  @override
+  String get callHistoryCancelled => 'Cancelled';
+
+  @override
+  String get callHistoryFailed => 'Failed';
+
+  @override
+  String get callHistoryInterrupted => 'Interrupted';
+
+  @override
+  String get callHistoryUnavailable => 'Unavailable';
 }

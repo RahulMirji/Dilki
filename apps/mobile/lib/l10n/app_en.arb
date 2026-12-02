@@ -7401,5 +7401,50 @@
   },
   "@callReactionCelebrateLabel": {
     "description": "Accessible name of this reaction."
+  },
+  "dashAvailableUntil": "Available until {time} (IST).",
+  "@dashAvailableUntil": {
+    "description": "Server-owned availability deadline in India time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dashBackgroundUnavailable": "Background calls need notifications and a registered device. Keep Dilki open until registration succeeds.",
+  "@dashBackgroundUnavailable": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "dashAvailabilityExpired": "Your availability expired. Tap Go Online to start another 30-minute session.",
+  "@dashAvailabilityExpired": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "callHistoryCompleted": "Completed",
+  "@callHistoryCompleted": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "callHistoryUnanswered": "Unanswered",
+  "@callHistoryUnanswered": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "callHistoryDeclined": "Declined",
+  "@callHistoryDeclined": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "callHistoryCancelled": "Cancelled",
+  "@callHistoryCancelled": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "callHistoryFailed": "Failed",
+  "@callHistoryFailed": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "callHistoryInterrupted": "Interrupted",
+  "@callHistoryInterrupted": {
+    "description": "Host availability or persisted call outcome."
+  },
+  "callHistoryUnavailable": "Unavailable",
+  "@callHistoryUnavailable": {
+    "description": "Host availability or persisted call outcome."
   }
 }

@@ -5245,4 +5245,37 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get callReactionCelebrateLabel => 'ಸಂಭ್ರಮ';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return '$time (IST) ವರೆಗೆ ಲಭ್ಯ.';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'ಹಿನ್ನೆಲೆ ಕರೆಗಳಿಗೆ ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ನೋಂದಾಯಿತ ಸಾಧನ ಬೇಕು. ನೋಂದಣಿ ಆಗುವವರೆಗೆ Dilki ತೆರೆದಿಡಿ.';
+
+  @override
+  String get dashAvailabilityExpired => 'ನಿಮ್ಮ ಲಭ್ಯತೆ ಮುಗಿದಿದೆ. ಹೊಸ 30 ನಿಮಿಷದ ಅವಧಿಗಾಗಿ ಆನ್‌ಲೈನ್‌ಗೆ ಹೋಗಿ ಒತ್ತಿ.';
+
+  @override
+  String get callHistoryCompleted => 'ಪೂರ್ಣಗೊಂಡಿದೆ';
+
+  @override
+  String get callHistoryUnanswered => 'ಉತ್ತರಿಸಿಲ್ಲ';
+
+  @override
+  String get callHistoryDeclined => 'ನಿರಾಕರಿಸಲಾಗಿದೆ';
+
+  @override
+  String get callHistoryCancelled => 'ರದ್ದಾಗಿದೆ';
+
+  @override
+  String get callHistoryFailed => 'ವಿಫಲವಾಗಿದೆ';
+
+  @override
+  String get callHistoryInterrupted => 'ಅಡಚಣೆಯಾಗಿದೆ';
+
+  @override
+  String get callHistoryUnavailable => 'ಲಭ್ಯವಿಲ್ಲ';
 }

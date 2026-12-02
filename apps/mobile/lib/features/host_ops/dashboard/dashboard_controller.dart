@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:flutter/widgets.dart';
@@ -148,6 +149,9 @@ class DashboardController extends Notifier<DashboardState> {
         }),
       ),
     );
+    ref.listen(callSessionTrackerProvider, (previous, next) {
+      if (next != null && next.ended && (previous?.id != next.id || previous?.ended != true)) unawaited(_loadStats());
+    });
     ref.listen(sessionProvider, (_, next) {
       if (!isApprovedHostOrNull(next)) {
         _generation++;

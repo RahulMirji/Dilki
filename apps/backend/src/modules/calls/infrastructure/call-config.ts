@@ -6,6 +6,7 @@ import { Environment } from "../../../platform/config/environment.js";
 @Injectable()
 export class CallConfig {
   readonly enabled: boolean;
+  readonly pushEnabled: boolean;
   readonly accounts: Set<string>;
   readonly rtc?: {
     apiUrl: string;
@@ -14,6 +15,7 @@ export class CallConfig {
     apiSecret: string;
   };
   constructor(@Inject(Environment) env: Environment) {
+    this.pushEnabled = env.values.CALL_PUSH_ENABLED === "true";
     this.enabled = env.values.LOCAL_VOICE_CALLS_ENABLED === "true";
     this.accounts = new Set(
       (env.values.LOCAL_VOICE_ACCOUNT_IDS ?? "")
