@@ -139,9 +139,13 @@ class _Filters extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final items = [
       (null, l.callHistoryFilterAll),
-      (HostCallStatus.answered, l.callHistoryFilterAnswered),
-      (HostCallStatus.missed, l.callHistoryFilterMissed),
-      (HostCallStatus.rejected, l.callHistoryFilterRejected),
+      (HostCallStatus.answered, l.callHistoryCompleted),
+      (HostCallStatus.missed, l.callHistoryUnanswered),
+      (HostCallStatus.rejected, l.callHistoryDeclined),
+      (HostCallStatus.cancelled, l.callHistoryCancelled),
+      (HostCallStatus.failed, l.callHistoryFailed),
+      (HostCallStatus.interrupted, l.callHistoryInterrupted),
+      (HostCallStatus.unavailable, l.callHistoryUnavailable),
     ];
     return SizedBox(
       height: 48,
@@ -178,7 +182,7 @@ class _CallList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final today = _day(view.now);
+    final today = _day(hostReportingTime(view.now));
     final yesterday = DateTime(today.year, today.month, today.day - 1);
     final dateFormat = DateFormat('d MMM y', locale);
     final timeFormat = DateFormat('h:mm a', locale);
@@ -193,7 +197,7 @@ class _CallList extends StatelessWidget {
     final children = <Widget>[const SizedBox(height: 4)];
     DateTime? current;
     for (final call in body.items) {
-      final day = _day(call.startedAt);
+      final day = _day(hostReportingTime(call.endedAt ?? call.startedAt));
       if (day != current) {
         if (current != null) children.add(const SizedBox(height: 4));
         current = day;
@@ -205,7 +209,7 @@ class _CallList extends StatelessWidget {
           padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
           child: _CallRow(
             call: call,
-            time: timeFormat.format(call.startedAt),
+            time: timeFormat.format(hostReportingTime(call.startedAt)),
             image: view.image(call.callerPhotoUrl),
             number: number,
             onTap: () => view.onCall(call),
@@ -293,11 +297,9 @@ class _CallRow extends StatelessWidget {
     final earnings = call.earnings;
     final duration = call.durationSeconds;
     final sub = duration == null ? time : l.callHistoryTimeDuration(time, hostDuration(l, duration));
-    final result = switch (call.status) {
-      HostCallStatus.answered => l.callHistoryEarned(number.format(earnings!.earned)),
-      HostCallStatus.missed => l.callHistoryFilterMissed,
-      HostCallStatus.rejected => l.callHistoryFilterRejected,
-    };
+    final result = call.status == HostCallStatus.answered && earnings != null
+        ? l.callHistoryEarned(number.format(earnings.earned))
+        : hostCallStatusLabel(l, call.status);
     final name = call.callerName;
     return Tap(
       label: '${l.callHistoryRowSemantics(name, time)}, $result',
@@ -355,12 +357,8 @@ class _CallRow extends StatelessWidget {
                 Positioned(
                   right: 16,
                   top: 0,
-                  child: LineText(
-                    call.status == HostCallStatus.missed ? l.callHistoryFilterMissed : l.callHistoryFilterRejected,
-                    style: AppText.label,
-                    baseline: 45,
-                    color: AppColors.tertiary,
-                  ),
+                  width: 92,
+                  child: LineText(result, style: AppText.label, baseline: 45, color: AppColors.tertiary),
                 ),
             ],
           ),
@@ -555,3 +553,16 @@ class _ErrorBlock extends StatelessWidget {
     );
   }
 }
+
+/// Calendar reporting uses India time regardless of the device's timezone.
+DateTime hostReportingTime(DateTime value) => value.toUtc().add(const Duration(hours: 5, minutes: 30));
+
+String hostCallStatusLabel(AppLocalizations l, HostCallStatus status) => switch (status) {
+  HostCallStatus.answered => l.callHistoryCompleted,
+  HostCallStatus.missed => l.callHistoryUnanswered,
+  HostCallStatus.rejected => l.callHistoryDeclined,
+  HostCallStatus.cancelled => l.callHistoryCancelled,
+  HostCallStatus.failed => l.callHistoryFailed,
+  HostCallStatus.interrupted => l.callHistoryInterrupted,
+  HostCallStatus.unavailable => l.callHistoryUnavailable,
+};

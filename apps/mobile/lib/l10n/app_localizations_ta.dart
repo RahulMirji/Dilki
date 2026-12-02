@@ -5294,4 +5294,38 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get callReactionCelebrateLabel => 'கொண்டாட்டம்';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return '$time (IST) வரை கிடைக்கும்.';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'பின்னணி அழைப்புகளுக்கு அறிவிப்புகளும் பதிவுசெய்யப்பட்ட சாதனமும் தேவை. பதிவு முடியும் வரை Dilki திறந்திருக்கட்டும்.';
+
+  @override
+  String get dashAvailabilityExpired =>
+      'உங்கள் கிடைக்கும் நேரம் முடிந்தது. புதிய 30 நிமிட அமர்வுக்கு ஆன்லைன் செல்லவும் என்பதைத் தட்டவும்.';
+
+  @override
+  String get callHistoryCompleted => 'முடிந்தது';
+
+  @override
+  String get callHistoryUnanswered => 'பதிலளிக்கவில்லை';
+
+  @override
+  String get callHistoryDeclined => 'நிராகரிக்கப்பட்டது';
+
+  @override
+  String get callHistoryCancelled => 'ரத்துசெய்யப்பட்டது';
+
+  @override
+  String get callHistoryFailed => 'தோல்வி';
+
+  @override
+  String get callHistoryInterrupted => 'தடைப்பட்டது';
+
+  @override
+  String get callHistoryUnavailable => 'கிடைக்கவில்லை';
 }

@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { HostCallHistoryService } from "./application/host-call-history.service.js";
 import { CallsController } from "./api/calls.controller.js";
 import { CallsService } from "./application/calls.service.js";
 import { CallRtc } from "./application/ports.js";
@@ -11,10 +12,11 @@ import { UploadsModule } from "../uploads/uploads.module.js";
   controllers: [CallsController],
   providers: [
     CallConfig,
+    HostCallHistoryService,
     PrismaCallsRepository,
     CallsService,
     { provide: CallRtc, useClass: LivekitProvider },
   ],
-  exports: [CallsService, CallConfig],
+  exports: [CallsService, CallConfig, HostCallHistoryService],
 })
 export class CallsModule {}

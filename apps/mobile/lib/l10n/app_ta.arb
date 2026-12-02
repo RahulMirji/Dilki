@@ -1562,5 +1562,23 @@
   "callReactionWave": "👋",
   "callReactionWaveLabel": "கையசைப்பு",
   "callReactionCelebrate": "🎉",
-  "callReactionCelebrateLabel": "கொண்டாட்டம்"
+  "callReactionCelebrateLabel": "கொண்டாட்டம்",
+  "dashAvailableUntil": "{time} (IST) வரை கிடைக்கும்.",
+  "dashBackgroundUnavailable": "பின்னணி அழைப்புகளுக்கு அறிவிப்புகளும் பதிவுசெய்யப்பட்ட சாதனமும் தேவை. பதிவு முடியும் வரை Dilki திறந்திருக்கட்டும்.",
+  "dashAvailabilityExpired": "உங்கள் கிடைக்கும் நேரம் முடிந்தது. புதிய 30 நிமிட அமர்வுக்கு ஆன்லைன் செல்லவும் என்பதைத் தட்டவும்.",
+  "callHistoryCompleted": "முடிந்தது",
+  "callHistoryUnanswered": "பதிலளிக்கவில்லை",
+  "callHistoryDeclined": "நிராகரிக்கப்பட்டது",
+  "callHistoryCancelled": "ரத்துசெய்யப்பட்டது",
+  "callHistoryFailed": "தோல்வி",
+  "callHistoryInterrupted": "தடைப்பட்டது",
+  "callHistoryUnavailable": "கிடைக்கவில்லை",
+  "@dashAvailableUntil": {
+    "description": "Server-owned availability deadline in India time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

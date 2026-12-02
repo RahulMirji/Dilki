@@ -82,6 +82,8 @@ class HostAvailability {
     this.ownedByThisDevice = true,
     this.leaseId,
     this.leaseRemaining,
+    this.backgroundExpiresAt,
+    this.backgroundReason,
   });
 
   factory HostAvailability.fromJson(Json j, {Duration responseAge = Duration.zero}) {
@@ -98,6 +100,8 @@ class HostAvailability {
       ownedByThisDevice: j.boolean('owned_by_this_device'),
       leaseId: j.str('lease_id'),
       leaseRemaining: expires == null ? null : expires.difference(serverTime) - responseAge,
+      backgroundExpiresAt: j.dateTimeOrNull('background_expires_at'),
+      backgroundReason: j.strOrNull('background_reason'),
       onCall: j.boolean('on_call'),
       voice: channels.boolean('voice'),
       video: channels.boolean('video'),
@@ -111,6 +115,8 @@ class HostAvailability {
   final bool ownedByThisDevice;
   final String? leaseId;
   final Duration? leaseRemaining;
+  final DateTime? backgroundExpiresAt;
+  final String? backgroundReason;
 
   bool get onlineElsewhere => online && !ownedByThisDevice;
   final bool onCall;
@@ -140,6 +146,8 @@ class HostAvailability {
     ownedByThisDevice: ownedByThisDevice,
     leaseId: leaseId,
     leaseRemaining: leaseRemaining,
+    backgroundExpiresAt: backgroundExpiresAt,
+    backgroundReason: backgroundReason,
   );
 
   HostAvailability withOnline(bool value) => HostAvailability(
@@ -153,6 +161,8 @@ class HostAvailability {
     ownedByThisDevice: ownedByThisDevice,
     leaseId: leaseId,
     leaseRemaining: value ? leaseRemaining : null,
+    backgroundExpiresAt: value ? backgroundExpiresAt : null,
+    backgroundReason: backgroundReason,
   );
 }
 
@@ -164,12 +174,17 @@ class HostStats {
     required this.talkSeconds,
     required this.missedCalls,
     this.available = true,
-  });
+    bool? activityAvailable,
+    bool? earningsAvailable,
+  }) : _activityAvailable = activityAvailable ?? available,
+       _earningsAvailable = earningsAvailable ?? available;
 
   factory HostStats.fromJson(Json j) {
     final t = j.obj('today');
     final stats = HostStats(
       available: j.boolean('available'),
+      activityAvailable: j.raw['activity_available'] == null ? null : j.boolean('activity_available'),
+      earningsAvailable: j.raw['earnings_available'] == null ? null : j.boolean('earnings_available'),
       diamonds: t.integer('diamonds'),
       callsCompleted: t.integer('calls_completed'),
       talkSeconds: t.integer('talk_seconds'),
@@ -182,6 +197,12 @@ class HostStats {
   }
 
   final bool available;
+  final bool _activityAvailable;
+  final bool _earningsAvailable;
+
+  bool get activityAvailable => _activityAvailable;
+  bool get earningsAvailable => _earningsAvailable;
+
   final int diamonds;
   final int callsCompleted;
   final int talkSeconds;
@@ -204,7 +225,11 @@ enum HostCallKind {
 enum HostCallStatus {
   answered('ANSWERED'),
   missed('MISSED'),
-  rejected('REJECTED');
+  rejected('REJECTED'),
+  cancelled('CANCELLED'),
+  failed('FAILED'),
+  interrupted('INTERRUPTED'),
+  unavailable('UNAVAILABLE');
 
   const HostCallStatus(this.wire);
   final String wire;
@@ -244,18 +269,29 @@ class HostCall {
     required this.status,
     required this.durationSeconds,
     required this.earnings,
+    this.endReason,
+    this.endedAt,
   });
 
   factory HostCall.fromJson(Json j) {
     final status = HostCallStatus.fromWire(j.str('status'));
     final answered = status == HostCallStatus.answered;
+    final connectedAt = j.dateTimeOrNull('connected_at');
+    final connected = answered || status == HostCallStatus.interrupted || connectedAt != null;
     final startedAt = DateTime.tryParse(j.str('started_at'));
     if (startedAt == null) throw const ContractFailure('"started_at" must be an ISO 8601 date-time');
     final caller = j.obj('caller');
     final duration = _intOrNull(j, 'duration_seconds');
     final earned = _intOrNull(j, 'earned');
-    if (answered && (duration == null || earned == null)) {
-      throw const ContractFailure('an answered call needs "duration_seconds" and "earned"');
+    final earningsAvailable = j.raw['earnings_available'] == null ? null : j.boolean('earnings_available');
+    if (connected && duration == null) {
+      throw const ContractFailure('a connected call needs "duration_seconds"');
+    }
+    if (duration != null && duration < 0) {
+      throw const ContractFailure('"duration_seconds" must not be negative');
+    }
+    if (earned == null && (earningsAvailable == true || (answered && earningsAvailable != false))) {
+      throw const ContractFailure('available earnings need "earned"');
     }
     return HostCall(
       id: j.str('id'),
@@ -264,11 +300,13 @@ class HostCall {
       startedAt: startedAt.toLocal(),
       kind: HostCallKind.fromWire(j.str('kind')),
       status: status,
-      durationSeconds: answered ? duration : null,
-      earnings: !answered
+      durationSeconds: connected ? duration : null,
+      endReason: j.strOrNull('end_reason'),
+      endedAt: j.dateTimeOrNull('ended_at'),
+      earnings: earned == null || earningsAvailable == false
           ? null
           : HostCallEarnings(
-              earned: earned!,
+              earned: earned,
               gross: j.integer('gross'),
               commissionPercent: j.integer('commission_percent'),
               commission: j.integer('commission'),
@@ -285,8 +323,12 @@ class HostCall {
   final DateTime startedAt;
   final HostCallKind kind;
   final HostCallStatus status;
+  final String? endReason;
+  final DateTime? endedAt;
 
   /// Answered calls only.
+  /// Interrupted connected calls also carry their recorded duration.
+  /// Other terminal outcomes retain duration when the server confirms a connection.
   final int? durationSeconds;
 
   /// Answered calls only.
@@ -389,8 +431,9 @@ class HostCallsCache {
 typedef HostPermissionsSync = Future<void> Function({bool force});
 
 class HostOpsRemote implements HostOpsRepository {
-  HostOpsRemote(this._dio, this._cache, this._scope, {this.syncPermissions});
+  HostOpsRemote(this._dio, this._cache, this._scope, {this.syncPermissions, this.backgroundAvailability = false});
   final HostPermissionsSync? syncPermissions;
+  final bool backgroundAvailability;
 
   final Dio _dio;
   final HostCallsCache _cache;
@@ -423,6 +466,7 @@ class HostOpsRemote implements HostOpsRepository {
         '/host/availability',
         data: {
           'online': ?online,
+          if (online == true && backgroundAvailability) 'background': true,
           'lease_id': ?leaseId,
           if (renew) 'renew': true,
           if (channels.isNotEmpty) 'channels': {for (final e in channels.entries) e.key.name: e.value},
@@ -446,10 +490,11 @@ class HostOpsRemote implements HostOpsRepository {
 
   @override
   Future<HostCallsPage> calls(HostCallsQuery query) async {
+    final scope = _scope();
     try {
       final res = await _dio.get<Object?>('/host/calls', queryParameters: query.toQuery());
+      if (_scope() != scope) throw const CancelledFailure();
       final page = HostCallsPage.fromJson(Json.of(res.data));
-      final scope = _scope();
       if (query.cursor == null && scope != null) {
         try {
           await _cache.write(scope, query, res.data);
@@ -457,6 +502,7 @@ class HostOpsRemote implements HostOpsRepository {
           // A copy that cannot be saved only costs the offline view.
         }
       }
+      if (_scope() != scope) throw const CancelledFailure();
       return page;
     } on Object catch (e) {
       throw AppFailure.from(e);
@@ -469,7 +515,10 @@ class HostOpsRemote implements HostOpsRepository {
     if (scope == null) return null;
     try {
       final body = await _cache.read(scope, query);
+      if (_scope() != scope) throw const CancelledFailure();
       return body == null ? null : HostCallsPage.fromJson(Json.of(body));
+    } on CancelledFailure {
+      rethrow;
     } on AppFailure {
       return null;
     }
@@ -500,8 +549,19 @@ final hostPermissionsSyncProvider = Provider<HostPermissionsSync>((ref) {
 });
 
 final hostOpsRepositoryProvider = Provider<HostOpsRepository>((ref) {
-  return HostOpsRemote(ref.watch(dioProvider), ref.watch(hostCallsCacheProvider), () {
-    final shell = ref.read(shellControllerProvider);
-    return shell is ShellLoaded ? shell.summary.publicId : null;
-  }, syncPermissions: ref.watch(hostPermissionsSyncProvider));
+  final environment = ref.watch(appEnvironmentProvider);
+  return HostOpsRemote(
+    ref.watch(dioProvider),
+    ref.watch(hostCallsCacheProvider),
+    () {
+      final shell = ref.read(shellControllerProvider);
+      return shell is ShellLoaded ? shell.summary.publicId : null;
+    },
+    syncPermissions: ref.watch(hostPermissionsSyncProvider),
+    backgroundAvailability:
+        defaultTargetPlatform == TargetPlatform.android &&
+        environment.backgroundCalls &&
+        environment.callPush &&
+        environment.voiceCalls,
+  );
 });

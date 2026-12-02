@@ -23,6 +23,7 @@ import {
   SessionRepository,
   TokenSigner,
 } from "../src/modules/auth/index.js";
+import { HostOnboardingService } from "../src/modules/hosts/application/host-onboarding.service.js";
 import { CallsService } from "../src/modules/calls/application/calls.service.js";
 import { CallRtc } from "../src/modules/calls/application/ports.js";
 import { CallConfig } from "../src/modules/calls/infrastructure/call-config.js";
@@ -141,6 +142,7 @@ before(async () => {
     PUBLIC_REQUESTS_PER_IP_PER_MIN: "10000",
     AUTH_REQUESTS_PER_USER_PER_MIN: "10000",
     LOCAL_VOICE_CALLS_ENABLED: "true",
+    CALL_PUSH_ENABLED: "true",
     LOCAL_VOICE_ACCOUNT_IDS: randomUUID(),
     LOCAL_VOICE_RTC_CONFIG_PATH: rtcConfig,
   });
@@ -1723,4 +1725,281 @@ test("a missing voice peer keeps camera grants pending until a later reconciliat
   ).rows[0];
   assert.equal(row.video_grants_ready, true);
   assert.equal(attempts, 2);
+});
+
+async function backgroundOnline(host: Fixture) {
+  await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2 AND device_id=$3',
+    [`background-token-${host.device}`, host.id, host.device]);
+  const response = await post(host, '/host/availability', { online: true, background: true });
+  assert.equal(response.statusCode, 200, response.body);
+  return response.json();
+}
+
+async function anotherHostDevice(host: Fixture): Promise<Fixture> {
+  const device = randomUUID(), session = randomUUID();
+  await owner.query(`INSERT INTO devices(id,user_id,device_id,platform,app_version,camera_granted,microphone_granted,notifications_granted,push_token)
+    VALUES($1,$2,$3,'ANDROID','1.0.0+1',true,true,true,$4)`,
+    [randomUUID(), host.id, device, `other-device-${device}`]);
+  await owner.query("INSERT INTO sessions(id,user_id,device_id,expires_at) VALUES($1,$2,$3,clock_timestamp()+interval '1 hour')",
+    [session, host.id, device]);
+  const principal = await app.get(SessionRepository).active(session, host.id);
+  const token = await app.get(TokenSigner).access(principal.user, principal.session);
+  return { ...host, device, session, headers: { ...host.headers, 'x-device-id': device, authorization: `Bearer ${token}` } };
+}
+
+async function terminalHistoryCall(host: Fixture, caller: Fixture, options: {
+  reason: string; ended: Date; connected?: Date; created?: Date; mode?: 'voice' | 'video';
+}) {
+  const id = randomUUID();
+  await owner.query(`INSERT INTO call_sessions(id,caller_id,host_id,caller_session_id,host_session_id,caller_device_id,host_device_id,
+    idempotency_key,room_name,state,mode,initial_mode,created_at,ring_expires_at,connected_at,ended_at,end_reason)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'ENDED',$10,$10,$11,$12,$13,$12,$14)`,
+    [id, caller.id, host.id, caller.session, host.session, caller.device, host.device, randomUUID(), `call_${id}`,
+      options.mode ?? 'voice', options.created ?? new Date((options.connected ?? options.ended).getTime() - 5000),
+      options.ended, options.connected ?? null, options.reason]);
+  return id;
+}
+
+test('background availability binds thirty minutes to the owning session while legacy clients retain the foreground lease', async () => {
+  const host = await fixture('HOST');
+  const online = await backgroundOnline(host);
+  const duration = Date.parse(online.background_expires_at) - Date.parse(online.server_time);
+  assert(duration > 1_798_000 && duration <= 1_800_000, `unexpected background duration ${duration}`);
+  const { rows: [profile] } = await owner.query(`SELECT availability_session_id,
+    extract(epoch FROM online_until-clock_timestamp()) AS foreground_seconds,
+    extract(epoch FROM background_until-clock_timestamp()) AS background_seconds FROM host_profiles WHERE user_id=$1`, [host.id]);
+  assert.equal(profile.availability_session_id, host.session);
+  assert(Number(profile.foreground_seconds) > 40 && Number(profile.foreground_seconds) <= 45);
+  assert(Number(profile.background_seconds) > 1790 && Number(profile.background_seconds) <= 1800);
+  assert.equal(online.expires_at, online.background_expires_at);
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()-interval '1 minute' WHERE user_id=$1", [host.id]);
+  assert.equal((await get(host, '/host/availability')).json().online, true);
+
+  const legacy = await fixture('HOST');
+  const response = await post(legacy, '/host/availability', { online: true });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.json().background_expires_at, null);
+  assert(Date.parse(response.json().expires_at) - Date.parse(response.json().server_time) <= 45_000);
+});
+
+test('background discovery and admission reject invalid tokens, revoked sessions, and competing device ownership', async () => {
+  const caller = await fixture(), host = await fixture('HOST');
+  await backgroundOnline(host);
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()-interval '1 minute' WHERE user_id=$1", [host.id]);
+  assert.equal((await get(caller, `/hosts/${host.id}`)).json().status, 'ONLINE');
+  const other = await anotherHostDevice(host);
+  expectError(await post(other, '/host/availability', { online: true, background: true }), 409, 'HOST_ONLINE_ON_ANOTHER_DEVICE');
+  assert.equal((await get(other, '/host/availability')).json().owned_by_this_device, false);
+  await owner.query('UPDATE devices SET push_token=NULL WHERE user_id=$1 AND device_id=$2', [host.id, host.device]);
+  assert.equal((await get(host, '/host/availability')).json().online, false);
+  assert.equal((await get(caller, `/hosts/${host.id}`)).json().status, 'OFFLINE');
+  expectError(await create(caller, host), 409, 'CALL_HOST_UNAVAILABLE');
+  await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2 AND device_id=$3', ['rotated-background-token', host.id, host.device]);
+  assert.equal((await get(host, '/host/availability')).json().online, true);
+  await owner.query("UPDATE sessions SET revoked_at=clock_timestamp(),revoked_reason='TEST' WHERE id=$1", [host.session]);
+  expectError(await create(caller, host), 409, 'CALL_HOST_UNAVAILABLE');
+});
+
+test('Offline defeats delayed background renewal and expiry cannot be renewed without an explicit Online action', async () => {
+  const host = await fixture('HOST');
+  const online = await backgroundOnline(host);
+  const results = await Promise.all([
+    post(host, '/host/availability', { online: false, lease_id: online.lease_id }),
+    post(host, '/host/availability', { online: true, background: true, renew: true, lease_id: online.lease_id }),
+  ]);
+  assert.equal(results[0]!.statusCode, 200, results[0]!.body);
+  assert.equal((await get(host, '/host/availability')).json().online, false);
+  const stale = await post(host, '/host/availability', { online: true, background: true, renew: true, lease_id: online.lease_id });
+  assert.notEqual(stale.statusCode, 200);
+  const restarted = await backgroundOnline(host);
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()-interval '1 minute',background_until=clock_timestamp()-interval '1 second' WHERE user_id=$1", [host.id]);
+  expectError(await post(host, '/host/availability', { online: true, background: true, renew: true, lease_id: restarted.lease_id }), 409, 'HOST_LEASE_EXPIRED');
+  assert.equal((await get(host, '/host/availability')).json().online, false);
+  assert.equal((await post(host, '/host/availability', { online: true, background: true })).statusCode, 200);
+});
+
+test('background expiry rejects ringing acceptance and new calls without terminating an already active call', async () => {
+  const caller = await fixture(), host = await fixture('HOST');
+  await backgroundOnline(host);
+  const ringing = await create(caller, host);
+  assert.equal(ringing.statusCode, 200, ringing.body);
+  const id = ringing.json().call.id;
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()-interval '1 minute',background_until=clock_timestamp()-interval '1 second' WHERE user_id=$1", [host.id]);
+  const rejected = await post(host, `/calls/${id}/accept`);
+  assert.equal(rejected.json().call.status, 'ENDED');
+  assert.equal(rejected.json().call.end_reason, 'UNAVAILABLE');
+  expectError(await create(caller, host), 409, 'CALL_HOST_UNAVAILABLE');
+  await backgroundOnline(host);
+  const next = await create(caller, host);
+  assert.equal(next.statusCode, 200, next.body);
+  await accept(caller, host, next.json().call.id);
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()-interval '1 minute',background_until=clock_timestamp()-interval '1 second' WHERE user_id=$1", [host.id]);
+  assert.equal((await get(caller, `/calls/${next.json().call.id}`)).json().call.status, 'ACTIVE');
+});
+
+test('logout revokes background ownership and its token without clearing unrelated accounts', async () => {
+  const host = await fixture('HOST'), other = await fixture('HOST');
+  await backgroundOnline(host);
+  await backgroundOnline(other);
+  const principal = await app.get(SessionRepository).active(host.session, host.id);
+  await app.get(SessionRepository).logout(principal.session, principal.user, {
+    deviceId: host.device, ip: '127.0.0.1', locale: 'en', appVersion: '1.0.0+1',
+  });
+  const { rows: [profile] } = await owner.query('SELECT online_until,background_until,availability_session_id FROM host_profiles WHERE user_id=$1', [host.id]);
+  assert.equal(profile.online_until, null);
+  assert.equal(profile.background_until, null);
+  assert.equal(profile.availability_session_id, null);
+  assert.equal((await get(other, '/host/availability')).json().online, true);
+});
+
+test('host history preserves distinct terminal outcomes and never invents earnings or shares another host records', async () => {
+  const host = await fixture('HOST'), caller = await fixture(), other = await fixture('HOST');
+  const ended = new Date(Date.now() - 1000);
+  const cases = [
+    ['HUNG_UP', true, 'ANSWERED'], ['NO_ANSWER', false, 'MISSED'], ['DECLINED', false, 'REJECTED'],
+    ['CANCELLED', false, 'CANCELLED'], ['DROPPED', false, 'FAILED'], ['DROPPED', true, 'INTERRUPTED'], ['UNAVAILABLE', false, 'UNAVAILABLE'],
+  ] as const;
+  const expected = new Map<string, string>();
+  for (const [reason, connected, status] of cases) {
+    expected.set(await terminalHistoryCall(host, caller, { reason, ended,
+      connected: connected ? new Date(ended.getTime() - 30_000) : undefined }), status);
+  }
+  const response = await get(host, '/host/calls');
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.json().items.length, cases.length);
+  for (const item of response.json().items) {
+    assert.equal(item.status, expected.get(item.id));
+    assert.equal(item.caller.name, 'USER fixture');
+    assert.equal(item.earnings_available, false);
+    for (const field of ['earned', 'gross', 'commission_percent', 'commission', 'net']) assert.equal(item[field], null, field);
+    assert.equal('rtc' in item, false);
+    assert.equal(item.duration_seconds, ['ANSWERED', 'INTERRUPTED'].includes(item.status) ? 30 : 0);
+  }
+  assert.deepEqual((await get(other, '/host/calls')).json().items, []);
+  assert.notEqual((await get(caller, '/host/calls')).statusCode, 200);
+  assert.equal((await app.inject({ url: '/v1/host/calls', headers: { 'x-device-id': host.device, 'x-app-version': '1.0.0+1' } })).statusCode, 401);
+  const declined = await get(host, '/host/calls?status=REJECTED');
+  assert.equal(declined.json().items.length, 1);
+  assert.equal(declined.json().items[0].end_reason, 'DECLINED');
+  const secondDevice = await anotherHostDevice(host);
+  assert.equal((await get(secondDevice, '/host/calls')).json().items.length, cases.length);
+});
+
+test('history keyset pagination keeps tied timestamps stable when a newly ended call arrives', async () => {
+  const host = await fixture('HOST'), caller = await fixture();
+  const ended = new Date(Date.now() - 10_000);
+  const ids = [];
+  for (let index = 0; index < 25; index++) ids.push(await terminalHistoryCall(host, caller, { reason: 'DECLINED', ended }));
+  const first = await get(host, '/host/calls');
+  assert.equal(first.statusCode, 200, first.body);
+  const initial = first.json();
+  assert(initial.next_cursor, 'enough rows must produce a next page');
+  const arrived = await terminalHistoryCall(host, caller, { reason: 'NO_ANSWER', ended: new Date(Date.now() - 1) });
+  const seen = initial.items.map((item: { id: string }) => item.id);
+  let cursor = initial.next_cursor;
+  while (cursor) {
+    const response = await get(host, `/host/calls?cursor=${encodeURIComponent(cursor)}`);
+    assert.equal(response.statusCode, 200, response.body);
+    seen.push(...response.json().items.map((item: { id: string }) => item.id));
+    cursor = response.json().next_cursor;
+  }
+  assert.equal(new Set(seen).size, seen.length);
+  assert.deepEqual(seen, [...ids].sort().reverse());
+  assert.equal(seen.includes(arrived), false);
+  assert.equal((await get(host, '/host/calls')).json().items[0].id, arrived);
+  assert.notEqual((await get(host, '/host/calls?cursor=not-a-cursor')).statusCode, 200);
+});
+
+test('Today counts unanswered and declined as missed, separates unknown money, and splits connected time at IST midnight', async () => {
+  const host = await fixture('HOST'), caller = await fixture();
+  const { rows: [clock] } = await owner.query("SELECT clock_timestamp() AS now,(date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata') AS day_start");
+  const dayStart = new Date(clock.day_start);
+  const ended = new Date(Math.min(dayStart.getTime() + 180_000, new Date(clock.now).getTime() - 1));
+  const connected = new Date(dayStart.getTime() - 120_000);
+  const completedId = await terminalHistoryCall(host, caller, { reason: 'HUNG_UP', ended, connected, mode: 'video' });
+  await terminalHistoryCall(host, caller, { reason: 'NO_ANSWER', ended });
+  await terminalHistoryCall(host, caller, { reason: 'DECLINED', ended });
+  await terminalHistoryCall(host, caller, { reason: 'CANCELLED', ended });
+  await terminalHistoryCall(host, caller, { reason: 'DROPPED', ended });
+  const response = await get(host, '/host/stats');
+  assert.equal(response.statusCode, 200, response.body);
+  const stats = response.json();
+  assert.equal(stats.available, false);
+  assert.equal(stats.activity_available, true);
+  assert.equal(stats.earnings_available, false);
+  assert.equal(stats.reporting_timezone, 'Asia/Kolkata');
+  assert.deepEqual(stats.today, { diamonds: 0, calls_completed: 1, missed_calls: 2,
+    talk_seconds: Math.floor((ended.getTime() - dayStart.getTime()) / 1000) });
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ended);
+  const prior = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(connected);
+  const filtered = await get(host, `/host/calls?from=${today}&to=${today}&status=ANSWERED`);
+  assert.equal(filtered.statusCode, 200, filtered.body);
+  assert.deepEqual(filtered.json().items.map((item: { id: string }) => item.id), [completedId]);
+  assert.deepEqual((await get(host, `/host/calls?from=${prior}&to=${prior}`)).json().items, []);
+  assert.notEqual((await get(host, '/host/calls?from=2026-02-30')).statusCode, 200);
+  // A retry of an already terminal command must not create another row or counter increment.
+  const retry = await post(caller, `/calls/${completedId}/end`, { reason: 'HUNG_UP' });
+  assert.equal(retry.statusCode, 200, retry.body);
+  assert.deepEqual((await get(host, '/host/stats')).json().today, stats.today);
+});
+
+test('Offline then Online cannot revive an invitation from an older availability generation', async () => {
+  const host = await fixture('HOST'), caller = await fixture();
+  const original = await backgroundOnline(host);
+  const response = await create(caller, host);
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal((await post(host, '/host/availability', { online: false, lease_id: original.lease_id })).statusCode, 200);
+  await backgroundOnline(host);
+  const accepted = await post(host, `/calls/${response.json().call.id}/accept`);
+  assert.equal(accepted.json().call.status, 'ENDED');
+  assert.equal(accepted.json().call.end_reason, 'UNAVAILABLE');
+});
+
+test('failed cancellation delivery cannot revoke a new availability session', async () => {
+  const host = await fixture('HOST'), caller = await fixture();
+  const original = await backgroundOnline(host);
+  const response = await create(caller, host);
+  assert.equal(response.statusCode, 200, response.body);
+  await post(host, `/calls/${response.json().call.id}/decline`);
+  await owner.query("UPDATE call_push_deliveries SET completed_at=clock_timestamp() WHERE event='incoming'");
+  await post(host, '/host/availability', { online: false, lease_id: original.lease_id });
+  const fresh = await backgroundOnline(host);
+  await pushWorker(async () => { throw new PushSendError('PERMANENT'); }).run();
+  assert.equal((await get(host, '/host/availability')).json().background_expires_at, fresh.background_expires_at);
+});
+
+test('failed incoming delivery suspends only its captured background renewal', async () => {
+  const host = await fixture('HOST'), caller = await fixture();
+  const original = await backgroundOnline(host);
+  const response = await create(caller, host);
+  assert.equal(response.statusCode, 200, response.body);
+  let fresh: { background_expires_at: string } | undefined;
+  await pushWorker(async () => {
+    await delay(2);
+    const renewed = await post(host, '/host/availability', { online: true, background: true, renew: true, lease_id: original.lease_id });
+    assert.equal(renewed.statusCode, 200, renewed.body);
+    fresh = renewed.json();
+    throw new PushSendError('PERMANENT');
+  }).run();
+  assert.equal((await get(host, '/host/availability')).json().background_expires_at, fresh!.background_expires_at);
+  await owner.query("UPDATE call_push_deliveries SET completed_at=NULL,lease_id=NULL,lease_until=NULL WHERE call_id=$1 AND event='incoming'", [response.json().call.id]);
+  await pushWorker(async () => { throw new PushSendError('PERMANENT'); }).run();
+  assert.equal((await get(host, '/host/availability')).json().background_expires_at, null);
+});
+
+test('disabling push at API startup revokes background leases while preserving foreground and active calls', async () => {
+  const host = await fixture('HOST'), caller = await fixture();
+  await backgroundOnline(host);
+  const response = await create(caller, host);
+  assert.equal(response.statusCode, 200, response.body);
+  await accept(caller, host, response.json().call.id);
+  // Exercise the startup guard without replacing the suite's authenticated sessions or environment.
+  const service = app.get(HostOnboardingService);
+  const disabled = Object.create(service) as HostOnboardingService;
+  Object.defineProperty(disabled, 'calls', { value: { enabled: true, pushEnabled: false } });
+  await disabled.onModuleInit();
+  const availability = (await get(host, '/host/availability')).json();
+  assert.equal(availability.background_expires_at, null);
+  assert.equal(availability.online, true);
+  assert.equal((await get(caller, `/calls/${response.json().call.id}`)).json().call.status, 'ACTIVE');
 });

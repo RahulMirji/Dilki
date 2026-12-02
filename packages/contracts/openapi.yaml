@@ -10791,6 +10791,222 @@
         ]
       }
     },
+    "/v1/host/calls": {
+      "get": {
+        "operationId": "hostListCalls",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ANSWERED",
+                "MISSED",
+                "REJECTED",
+                "CANCELLED",
+                "FAILED",
+                "INTERRUPTED",
+                "UNAVAILABLE"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostCallHistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error code and safe localized message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "host-onboarding"
+        ]
+      }
+    },
     "/v1/host/stats": {
       "get": {
         "operationId": "hostGetStats",
@@ -13904,6 +14120,19 @@
       "HostAvailabilityResponse": {
         "type": "object",
         "properties": {
+          "background_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "background_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "online": {
             "type": "boolean"
           },
@@ -13943,6 +14172,8 @@
           }
         },
         "required": [
+          "background_expires_at",
+          "background_reason",
           "online",
           "owned_by_this_device",
           "lease_id",
@@ -13972,6 +14203,9 @@
       "SetHostAvailabilityRequest": {
         "type": "object",
         "properties": {
+          "background": {
+            "type": "boolean"
+          },
           "online": {
             "type": "boolean"
           },
@@ -13987,6 +14221,147 @@
           }
         },
         "unevaluatedProperties": false
+      },
+      "HistoryCaller": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "photo_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "photo_url"
+        ]
+      },
+      "HostCallHistoryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caller": {
+            "$ref": "#/components/schemas/HistoryCaller"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "connected_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "VOICE",
+              "VIDEO"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ANSWERED",
+              "MISSED",
+              "REJECTED",
+              "CANCELLED",
+              "FAILED",
+              "INTERRUPTED",
+              "UNAVAILABLE"
+            ]
+          },
+          "end_reason": {
+            "type": "string"
+          },
+          "duration_seconds": {
+            "type": "integer"
+          },
+          "earnings_available": {
+            "type": "boolean"
+          },
+          "earned": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "gross": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "commission_percent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "commission": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "net": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "caller",
+          "started_at",
+          "connected_at",
+          "ended_at",
+          "kind",
+          "status",
+          "end_reason",
+          "duration_seconds",
+          "earnings_available",
+          "earned",
+          "gross",
+          "commission_percent",
+          "commission",
+          "net"
+        ]
+      },
+      "HostCallHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostCallHistoryItem"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
       },
       "HostTodayStatsResponse": {
         "type": "object",
@@ -14014,6 +14389,15 @@
       "HostStatsResponse": {
         "type": "object",
         "properties": {
+          "activity_available": {
+            "type": "boolean"
+          },
+          "earnings_available": {
+            "type": "boolean"
+          },
+          "reporting_timezone": {
+            "type": "string"
+          },
           "available": {
             "type": "boolean"
           },
@@ -14022,6 +14406,9 @@
           }
         },
         "required": [
+          "activity_available",
+          "earnings_available",
+          "reporting_timezone",
           "available",
           "today"
         ]

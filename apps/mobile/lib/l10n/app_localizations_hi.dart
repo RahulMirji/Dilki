@@ -5229,4 +5229,37 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get callReactionCelebrateLabel => 'जश्न';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return '$time (IST) तक उपलब्ध।';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'बैकग्राउंड कॉल के लिए सूचनाएँ और पंजीकृत डिवाइस चाहिए। पंजीकरण होने तक Dilki खुला रखें।';
+
+  @override
+  String get dashAvailabilityExpired => 'आपकी उपलब्धता समाप्त हो गई। 30 मिनट के नए सत्र के लिए ऑनलाइन जाएँ दबाएँ।';
+
+  @override
+  String get callHistoryCompleted => 'पूरी हुई';
+
+  @override
+  String get callHistoryUnanswered => 'अनुत्तरित';
+
+  @override
+  String get callHistoryDeclined => 'अस्वीकृत';
+
+  @override
+  String get callHistoryCancelled => 'रद्द';
+
+  @override
+  String get callHistoryFailed => 'विफल';
+
+  @override
+  String get callHistoryInterrupted => 'बाधित';
+
+  @override
+  String get callHistoryUnavailable => 'अनुपलब्ध';
 }

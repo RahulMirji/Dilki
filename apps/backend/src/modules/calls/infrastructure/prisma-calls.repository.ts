@@ -26,6 +26,8 @@ type Pair = {
         eligible: boolean;
         video_eligible: boolean;
         video_enabled: boolean;
+        effective_until: Date | null;
+        presence_version: string;
       }
     | undefined;
 };
@@ -107,15 +109,18 @@ export class PrismaCallsRepository {
           SessionRecord[]
         >`SELECT * FROM sessions WHERE id=${callerSession}::uuid OR id=(
           SELECT id FROM sessions WHERE user_id=${hostId}::uuid AND device_id=${profile?.online_device_id ?? null}::uuid
-          AND revoked_at IS NULL AND expires_at>clock_timestamp() ORDER BY created_at DESC,id DESC LIMIT 1) ORDER BY id FOR UPDATE`;
+          AND revoked_at IS NULL AND expires_at>clock_timestamp()
+          AND ((SELECT availability_session_id FROM host_profiles WHERE user_id=${hostId}::uuid) IS NULL OR
+            id=(SELECT availability_session_id FROM host_profiles WHERE user_id=${hostId}::uuid))
+          ORDER BY created_at DESC,id DESC LIMIT 1) ORDER BY id FOR UPDATE`;
     const [host] = await tx.$queryRaw<
       NonNullable<Pair["host"]>[]
-    >`SELECT p.online_device_id,
+    >`SELECT p.online_device_id,p.presence_version,host_availability_until(p) AS effective_until,
       EXISTS(SELECT 1 FROM discovery_hosts h WHERE h.id=p.user_id) AS ready,
       EXISTS(SELECT 1 FROM discovery_hosts h WHERE h.id=p.user_id AND h.online AND h.voice_enabled)
-        AND COALESCE(p.online_until>clock_timestamp(),false) AS eligible,
+        AND COALESCE(host_availability_until(p)>clock_timestamp(),false) AS eligible,
       EXISTS(SELECT 1 FROM discovery_hosts h WHERE h.id=p.user_id AND h.online AND h.video_enabled)
-        AND COALESCE(p.online_until>clock_timestamp(),false) AS video_eligible,
+        AND COALESCE(host_availability_until(p)>clock_timestamp(),false) AS video_eligible,
       p.video_enabled
       FROM host_profiles p WHERE p.user_id=${hostId}::uuid FOR UPDATE`;
     return { users, sessions, host, now: await this.clock(tx) };
@@ -212,9 +217,9 @@ export class PrismaCallsRepository {
         );
       const id = randomUUID();
       const [call] = await tx.$queryRaw<CallRecord[]>`INSERT INTO call_sessions
-        (id,caller_id,host_id,caller_session_id,host_session_id,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,video_grants_ready,ring_expires_at)
-        VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,
-          ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},clock_timestamp()+interval '30 seconds') RETURNING *`;
+        (id,caller_id,host_id,caller_session_id,host_session_id,host_availability_version,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,video_grants_ready,ring_expires_at)
+        VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,${pair.host.presence_version}::uuid,
+          ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},LEAST(clock_timestamp()+interval '30 seconds',${pair.host.effective_until})) RETURNING *`;
       await tx.$executeRaw`INSERT INTO call_participants(user_id,call_id) VALUES(${actor.userId}::uuid,${id}::uuid),(${hostId}::uuid,${id}::uuid)`;
       await this.enqueuePush(tx, call!, "incoming");
       return call;
@@ -298,6 +303,7 @@ export class PrismaCallsRepository {
           ? pair.host?.video_eligible
           : pair.host?.eligible) ||
         pair.host?.online_device_id !== call.host_device_id ||
+        (call.host_availability_version !== null && call.host_availability_version !== pair.host?.presence_version) ||
         !this.valid(
           pair,
           call.caller_id,
@@ -388,7 +394,8 @@ export class PrismaCallsRepository {
           !(call.mode === "video"
             ? pair.host?.video_eligible
             : pair.host?.eligible) ||
-          pair.host?.online_device_id !== call.host_device_id
+          pair.host?.online_device_id !== call.host_device_id ||
+          (call.host_availability_version !== null && call.host_availability_version !== pair.host?.presence_version)
         )
           return this.finish(tx, call, "UNAVAILABLE");
         return call;

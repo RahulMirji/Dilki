@@ -1562,5 +1562,23 @@
   "callReactionWave": "👋",
   "callReactionWaveLabel": "ಕೈಬೀಸು",
   "callReactionCelebrate": "🎉",
-  "callReactionCelebrateLabel": "ಸಂಭ್ರಮ"
+  "callReactionCelebrateLabel": "ಸಂಭ್ರಮ",
+  "dashAvailableUntil": "{time} (IST) ವರೆಗೆ ಲಭ್ಯ.",
+  "dashBackgroundUnavailable": "ಹಿನ್ನೆಲೆ ಕರೆಗಳಿಗೆ ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ನೋಂದಾಯಿತ ಸಾಧನ ಬೇಕು. ನೋಂದಣಿ ಆಗುವವರೆಗೆ Dilki ತೆರೆದಿಡಿ.",
+  "dashAvailabilityExpired": "ನಿಮ್ಮ ಲಭ್ಯತೆ ಮುಗಿದಿದೆ. ಹೊಸ 30 ನಿಮಿಷದ ಅವಧಿಗಾಗಿ ಆನ್‌ಲೈನ್‌ಗೆ ಹೋಗಿ ಒತ್ತಿ.",
+  "callHistoryCompleted": "ಪೂರ್ಣಗೊಂಡಿದೆ",
+  "callHistoryUnanswered": "ಉತ್ತರಿಸಿಲ್ಲ",
+  "callHistoryDeclined": "ನಿರಾಕರಿಸಲಾಗಿದೆ",
+  "callHistoryCancelled": "ರದ್ದಾಗಿದೆ",
+  "callHistoryFailed": "ವಿಫಲವಾಗಿದೆ",
+  "callHistoryInterrupted": "ಅಡಚಣೆಯಾಗಿದೆ",
+  "callHistoryUnavailable": "ಲಭ್ಯವಿಲ್ಲ",
+  "@dashAvailableUntil": {
+    "description": "Server-owned availability deadline in India time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -16,6 +16,7 @@ import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_view.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:dilki_mobile/features/host_ops/history/history_controller.dart';
 import 'package:dilki_mobile/features/host_ops/history/history_screen.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_view.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/data/permissions_api.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
@@ -88,6 +89,18 @@ Map<String, Object?> _pageJson(List<Map<String, Object?>> items, {String? next})
   'next_cursor': next,
 };
 
+Map<String, Object?> _nonBillableCallJson({String status = 'ANSWERED', String id = 'c1'}) => {
+  ..._answeredJson(id: id),
+  'status': status,
+  'end_reason': status == 'INTERRUPTED' ? 'DROPPED' : 'HUNG_UP',
+  'earnings_available': false,
+  'earned': null,
+  'gross': null,
+  'commission_percent': null,
+  'commission': null,
+  'net': null,
+};
+
 HostAvailability _availability({
   bool online = false,
   bool onCall = false,
@@ -120,6 +133,7 @@ HostCallsPage _page(List<Map<String, Object?>> items, {String? next}) =>
 class _Server implements HttpClientAdapter {
   final answers = <(int, Object?)>[];
   final requests = <RequestOptions>[];
+  Future<void> Function()? beforeResponse;
 
   @override
   Future<ResponseBody> fetch(
@@ -128,6 +142,7 @@ class _Server implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    await beforeResponse?.call();
     final (status, body) = answers.removeAt(0);
     if (status == 0) throw DioException.connectionError(requestOptions: options, reason: 'offline');
     return ResponseBody.fromString(
@@ -296,6 +311,32 @@ void main() {
       expect(a.canTakeCalls, isTrue);
     });
 
+    test('parses a thirty-minute background deadline and preserves it across channel changes', () {
+      final body = _availabilityJson(online: true)
+        ..['expires_at'] = '2026-11-28T00:30:00Z'
+        ..['background_expires_at'] = '2026-11-28T00:30:00Z'
+        ..['background_reason'] = null;
+      final availability = HostAvailability.fromJson(Json.of(body), responseAge: const Duration(seconds: 2));
+      expect(availability.leaseRemaining, const Duration(minutes: 29, seconds: 58));
+      expect(availability.backgroundExpiresAt, DateTime.utc(2026, 11, 28, 0, 30));
+      expect(availability.backgroundReason, isNull);
+      expect(availability.withChannel(HostChannel.video, false).backgroundExpiresAt, availability.backgroundExpiresAt);
+      expect(availability.withOnline(false).backgroundExpiresAt, isNull);
+      expect(availability.withOnline(false).leaseRemaining, isNull);
+    });
+
+    test('a missing push route remains distinct from expired availability', () {
+      for (final reason in ['PUSH_UNAVAILABLE', 'EXPIRED']) {
+        final body = _availabilityJson()
+          ..['background_expires_at'] = null
+          ..['background_reason'] = reason;
+        final availability = HostAvailability.fromJson(Json.of(body));
+        expect(availability.backgroundReason, reason);
+        expect(availability.backgroundExpiresAt, isNull);
+        expect(availability.online, isFalse);
+      }
+    });
+
     test('no voice and no video cannot take calls; chat alone does not count', () {
       expect(_availability(voice: false, video: false, chat: true).canTakeCalls, isFalse);
       expect(_availability(voice: false).canTakeCalls, isTrue);
@@ -339,6 +380,18 @@ void main() {
       expect(_stats.diamonds, 480);
       expect(_stats.talkSeconds, 4800);
     });
+    test('activity can be measured while legacy availability and earnings remain unavailable', () {
+      final stats = HostStats.fromJson(
+        Json.of({..._statsJson, 'available': false, 'activity_available': true, 'earnings_available': false}),
+      );
+      expect(stats.available, isFalse);
+      expect(stats.activityAvailable, isTrue);
+      expect(stats.earningsAvailable, isFalse);
+      expect(stats.callsCompleted, 12);
+      expect(stats.talkSeconds, 4800);
+      expect(stats.missedCalls, 1);
+    });
+
     for (final key in ['diamonds', 'calls_completed', 'talk_seconds', 'missed_calls']) {
       test('missing $key is a ContractFailure', () {
         final today = Map<String, Object?>.of((_statsJson['today']! as Map).cast<String, Object?>())..remove(key);
@@ -366,6 +419,43 @@ void main() {
       expect(c.earnings!.commissionPercent, 30);
       expect(c.earnings!.net, 252);
     });
+    test('an explicitly non-billable answered call retains duration with no earnings', () {
+      final call = HostCall.fromJson(Json.of(_nonBillableCallJson()));
+      expect(call.status, HostCallStatus.answered);
+      expect(call.durationSeconds, 750);
+      expect(call.endReason, 'HUNG_UP');
+      expect(call.earnings, isNull);
+    });
+
+    test('persisted failure outcomes parse and use distinct display labels', () {
+      final outcomes = {
+        'CANCELLED': (HostCallStatus.cancelled, en.callHistoryCancelled),
+        'FAILED': (HostCallStatus.failed, en.callHistoryFailed),
+        'INTERRUPTED': (HostCallStatus.interrupted, en.callHistoryInterrupted),
+        'UNAVAILABLE': (HostCallStatus.unavailable, en.callHistoryUnavailable),
+      };
+      for (final entry in outcomes.entries) {
+        final call = HostCall.fromJson(Json.of(_nonBillableCallJson(status: entry.key)));
+        expect(call.status, entry.value.$1);
+        expect(hostCallStatusLabel(en, call.status), entry.value.$2);
+        expect(call.durationSeconds, entry.key == 'INTERRUPTED' ? 750 : null);
+        expect(call.earnings, isNull);
+      }
+    });
+
+    test('an unavailable call retains recorded connected duration without earnings', () {
+      final body = _nonBillableCallJson(status: 'UNAVAILABLE')
+        ..['connected_at'] = '2026-10-09T10:42:00Z'
+        ..['ended_at'] = '2026-10-09T10:42:42Z'
+        ..['duration_seconds'] = 42
+        ..['end_reason'] = 'UNAVAILABLE';
+      final call = HostCall.fromJson(Json.of(body));
+      expect(call.status, HostCallStatus.unavailable);
+      expect(call.durationSeconds, 42);
+      expect(call.endReason, 'UNAVAILABLE');
+      expect(call.earnings, isNull);
+    });
+
     test('a missed call has no duration and no earnings', () {
       final c = HostCall.fromJson(Json.of(_missedJson()));
       expect(c.durationSeconds, isNull);
@@ -476,6 +566,28 @@ void main() {
       });
     });
 
+    test('background opt-in accompanies Online and renewal, never Offline or channel-only writes', () async {
+      final remote = HostOpsRemote(
+        Dio(BaseOptions(baseUrl: 'http://mock.test/v1'))..httpClientAdapter = server,
+        HostCallsCache(SharedPreferences.getInstance),
+        () => scope,
+        backgroundAvailability: true,
+      );
+      server.answers.addAll(List.generate(4, (_) => (200, _availabilityJson(online: true))));
+      await remote.setAvailability(online: true);
+      await remote.setAvailability(online: true, leaseId: 'lease', renew: true);
+      await remote.setAvailability(online: false, leaseId: 'lease');
+      await remote.setAvailability(channels: {HostChannel.video: false});
+      expect(server.requests.map((request) => request.data).toList(), [
+        {'online': true, 'background': true},
+        {'online': true, 'background': true, 'lease_id': 'lease', 'renew': true},
+        {'online': false, 'lease_id': 'lease'},
+        {
+          'channels': {'video': false},
+        },
+      ]);
+    });
+
     test('heartbeat posts the lease token and explicit renewal without changing channels', () async {
       server.answers.add((200, _availabilityJson(online: true)));
       await repo.setAvailability(online: true, leaseId: '00000000-0000-4000-8000-000000000001', renew: true);
@@ -550,6 +662,47 @@ void main() {
       final missed = await repo.cachedCalls(const HostCallsQuery(status: HostCallStatus.missed));
       expect(missed!.items.single.id, 'm9');
       expect(await repo.cachedCalls(const HostCallsQuery(status: HostCallStatus.rejected)), isNull);
+    });
+
+    test('an account switch cancels a delayed history response before it can return or enter another cache', () async {
+      final requested = Completer<void>();
+      final release = Completer<void>();
+      server.beforeResponse = () async {
+        requested.complete();
+        await release.future;
+      };
+      server.answers.add((200, _pageJson([_answeredJson(id: 'account-a-call')])));
+      final pending = repo.calls(const HostCallsQuery());
+      final cancelled = expectLater(pending, throwsA(isA<CancelledFailure>()));
+      await requested.future;
+      scope = '999';
+      release.complete();
+      await cancelled;
+      expect(await repo.cachedCalls(const HostCallsQuery()), isNull);
+      scope = '4821930';
+      expect(await repo.cachedCalls(const HostCallsQuery()), isNull);
+    });
+
+    test('a cached history read cannot finish into a different account after storage waits', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('dilki.hostcalls.4821930.', jsonEncode(_pageJson([_answeredJson(id: 'account-a-call')])));
+      final reading = Completer<void>();
+      final release = Completer<void>();
+      final remote = HostOpsRemote(
+        Dio(BaseOptions(baseUrl: 'http://mock.test/v1'))..httpClientAdapter = server,
+        HostCallsCache(() async {
+          reading.complete();
+          await release.future;
+          return prefs;
+        }),
+        () => scope,
+      );
+      final pending = remote.cachedCalls(const HostCallsQuery());
+      final cancelled = expectLater(pending, throwsA(isA<CancelledFailure>()));
+      await reading.future;
+      scope = '999';
+      release.complete();
+      await cancelled;
     });
 
     test('another account sees no saved copy', () async {
@@ -992,6 +1145,24 @@ void main() {
       expect(find.text('1h 20m'), findsOneWidget);
     });
 
+    testWidgets('24 measured activity displays while unknown earnings stay unavailable', (t) async {
+      repo.onStats = () async => HostStats.fromJson(
+        Json.of({
+          'available': false,
+          'activity_available': true,
+          'earnings_available': false,
+          'today': {'diamonds': 0, 'calls_completed': 7, 'talk_seconds': 4800, 'missed_calls': 2},
+        }),
+      );
+      await pumpScreen(t, '24');
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('1h 20m'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text(en.dashMetricUnavailable), findsOneWidget);
+      expect(find.text('0'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('24 going online with everything in place switches to Online', (t) async {
       repo.onSet = ({online, channels = const {}}) async => _availability(online: true);
       await pumpScreen(t, '24');
@@ -1107,9 +1278,38 @@ void main() {
       expect(find.text('252'), findsOneWidget);
     });
 
+    testWidgets('25 non-billable completed calls open details with unavailable earnings', (t) async {
+      repo.onCalls = (_) async => _page([_nonBillableCallJson()]);
+      await pumpScreen(t, '25');
+      expect(find.text(en.callHistoryCompleted), findsNWidgets(2));
+      expect(find.text('+0'), findsNothing);
+      await t.tap(find.text('Rohan_K'));
+      await t.pumpAndSettle();
+      expect(find.text(en.callHistoryNet), findsOneWidget);
+      expect(find.text(en.dashMetricUnavailable), findsOneWidget);
+      expect(find.text(en.callHistoryCompleted), findsWidgets);
+      expect(t.takeException(), isNull);
+    });
+
+    for (final outcome in [
+      ('CANCELLED', en.callHistoryCancelled),
+      ('FAILED', en.callHistoryFailed),
+      ('INTERRUPTED', en.callHistoryInterrupted),
+      ('UNAVAILABLE', en.callHistoryUnavailable),
+    ]) {
+      testWidgets('25 ${outcome.$1} retains its own result label in the list', (t) async {
+        repo.onCalls = (_) async => _page([_nonBillableCallJson(status: outcome.$1)]);
+        await pumpScreen(t, '25');
+        expect(find.text(outcome.$2), findsNWidgets(2));
+        expect(find.text('Rohan_K'), findsOneWidget);
+        expect(find.text('+0'), findsNothing);
+        expect(t.takeException(), isNull);
+      });
+    }
+
     testWidgets('25 a filter chip loads that status', (t) async {
       await pumpScreen(t, '25');
-      await t.tap(find.text(en.callHistoryFilterMissed));
+      await t.tap(find.text(en.callHistoryUnanswered));
       await t.pumpAndSettle();
       expect(repo.queries.last.status, HostCallStatus.missed);
     });
@@ -1118,8 +1318,8 @@ void main() {
       repo.onCalls = (q) async => _page(q.status == null ? [_answeredJson()] : []);
       await pumpScreen(t, '25');
       // The chip row scrolls sideways; the test font is wider than the real one.
-      await t.ensureVisible(find.text(en.callHistoryFilterRejected));
-      await t.tap(find.text(en.callHistoryFilterRejected));
+      await t.ensureVisible(find.text(en.callHistoryDeclined));
+      await t.tap(find.text(en.callHistoryDeclined));
       await t.pumpAndSettle();
       expect(find.text(en.callHistoryEmptyFilteredTitle), findsOneWidget);
       await t.tap(find.text(en.callHistoryResetFilters));

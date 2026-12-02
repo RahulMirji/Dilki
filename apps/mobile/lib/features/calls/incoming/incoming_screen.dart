@@ -135,7 +135,7 @@ class _IncomingCallState extends ConsumerState<_IncomingCall> {
           missed: false,
           accepting: accepting,
           failed: failed,
-          countdown: IncomingCountdown(deadline: deadline, total: call.ringTimeout, onLightBackground: true),
+          countdown: IncomingCountdown(deadline: deadline, total: call.ringTimeout),
           attention: blocked == null,
           ctrl: ctrl,
         );

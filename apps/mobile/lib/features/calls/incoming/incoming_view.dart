@@ -64,7 +64,6 @@ class IncomingView extends StatefulWidget {
 class _IncomingViewState extends State<IncomingView> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _ring = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
   bool _responding = false;
-  bool _pressed = false;
 
   @override
   void initState() {
@@ -110,7 +109,6 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
     if (_responding || widget.accepting || widget.missed) return;
     setState(() {
       _responding = true;
-      _pressed = false;
     });
     _syncMotion();
     // Physical feedback happens once on a deliberate tap, never on animation frames.
@@ -129,7 +127,6 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final video = widget.call.kind == CallKind.video;
-    final badge = widget.recharged;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return DilkiBackground(
       child: SafeArea(
@@ -137,55 +134,64 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
-              child: Column(
-                children: [
-                  Text(
-                    l.brandName,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.navy),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                    decoration: BoxDecoration(color: AppColors.blueTint, borderRadius: BorderRadius.circular(24)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        LucideIcon(video ? LucideGlyph.video : LucideGlyph.phone, size: 18, color: AppColors.blue),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            video ? l.incomingVideoCall : l.incomingVoiceCall,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.3,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.navy,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
+              child: Text(
+                l.brandName,
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.navy),
               ),
             ),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final diameter = constraints.maxHeight < 360
-                      ? 128.0
-                      : constraints.maxHeight < 460
-                      ? 160.0
-                      : 200.0;
+                  final diameter = math
+                      .min(constraints.maxWidth - 48, constraints.maxHeight * .44)
+                      .clamp(128.0, 320.0)
+                      .toDouble();
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 18),
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: (constraints.maxHeight - 32).clamp(0.0, double.infinity)),
+                      constraints: BoxConstraints(minHeight: math.max(0.0, constraints.maxHeight - 26)),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: AppColors.blueTint.withValues(alpha: .72),
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.navy.withValues(alpha: .07),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                LucideIcon(
+                                  video ? LucideGlyph.video : LucideGlyph.phone,
+                                  size: 20,
+                                  color: AppColors.blue,
+                                ),
+                                const SizedBox(width: 10),
+                                Flexible(
+                                  child: Text(
+                                    video ? l.incomingVideoCall : l.incomingVoiceCall,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.navy,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -194,7 +200,7 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
                                   widget.call.peer.name,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    fontSize: 32,
+                                    fontSize: 36,
                                     height: 1.2,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.navy,
@@ -217,74 +223,42 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 16, height: 1.4, color: AppColors.slate),
                             ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
                           RepaintBoundary(
-                            child: AnimatedBuilder(
-                              animation: _ring,
-                              child: CallAvatar(name: widget.call.peer.name, photo: widget.photo, diameter: diameter),
-                              builder: (context, child) {
-                                final pulse = math.pow(math.sin(_ring.value * math.pi), 2).toDouble();
-                                return SizedBox.square(
-                                  dimension: diameter + 44,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Transform.scale(
-                                        scale: 1 + .025 * pulse,
-                                        child: Container(
-                                          width: diameter + 40,
-                                          height: diameter + 40,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: AppColors.blue.withValues(alpha: .06 + .025 * pulse),
-                                          ),
-                                        ),
-                                      ),
-                                      Container(
-                                        width: diameter + 20,
-                                        height: diameter + 20,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: AppColors.blue.withValues(alpha: .11),
-                                        ),
-                                      ),
-                                      child!,
-                                    ],
+                            child: SizedBox.square(
+                              dimension: diameter + 36,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  if (!widget.missed) Positioned.fill(child: widget.countdown),
+                                  AnimatedBuilder(
+                                    animation: _ring,
+                                    child: CallAvatar(
+                                      name: widget.call.peer.name,
+                                      photo: widget.photo,
+                                      diameter: diameter,
+                                    ),
+                                    builder: (context, child) {
+                                      final pulse = math.pow(math.sin(_ring.value * math.pi), 2).toDouble();
+                                      return Transform.scale(scale: 1 + .015 * pulse, child: child);
+                                    },
                                   ),
-                                );
-                              },
+                                ],
+                              ),
                             ),
                           ),
-                          if (widget.missed || widget.accepting) ...[
-                            const SizedBox(height: 24),
+                          if (widget.missed) ...[
+                            const SizedBox(height: 18),
                             Semantics(
                               liveRegion: true,
                               child: FText(
-                                widget.missed ? l.incomingAutoDeclined : l.incomingAccepting,
+                                l.incomingAutoDeclined,
                                 style: AppText.bodyMedium,
-                                color: widget.missed ? AppColors.error : AppColors.blue,
+                                color: AppColors.error,
                                 align: TextAlign.center,
                               ),
                             ),
-                          ],
-                          if (badge != null) ...[
-                            const SizedBox(height: 20),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: AppColors.white.withValues(alpha: 0.76),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: FText(
-                                badge,
-                                style: AppText.caption,
-                                color: AppColors.slate,
-                                align: TextAlign.center,
-                              ),
-                            ),
-                          ],
-                          if (widget.missed) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 8),
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 320),
                               child: FText(
@@ -294,13 +268,9 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
                                 align: TextAlign.center,
                               ),
                             ),
-                          ] else ...[
-                            const SizedBox(height: 28),
-                            // The supplied countdown retains its deadline and announcements.
-                            Center(child: widget.countdown),
                           ],
                           if (widget.failed && !widget.missed) ...[
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 14),
                             Semantics(
                               liveRegion: true,
                               child: FText(
@@ -318,62 +288,18 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
                 },
               ),
             ),
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.fromLTRB(20, 22, 20, 24 + bottom),
-              decoration: const BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
-              ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 18 + bottom),
               child: widget.missed
-                  ? DilkiButton(label: l.incomingBackToDashboard, onPressed: widget.onBackToDashboard)
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 320),
+                      child: DilkiButton(label: l.incomingBackToDashboard, onPressed: widget.onBackToDashboard),
+                    )
+                  : Row(
                       children: [
-                        Text(
-                          widget.accepting ? l.incomingAccepting : l.incomingOneTap,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.slate),
-                        ),
-                        const SizedBox(height: 18),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final decline = _button(context, answer: false);
-                            final answer = RepaintBoundary(
-                              child: AnimatedBuilder(
-                                animation: _ring,
-                                builder: (context, _) {
-                                  final phase = (_ring.value / .26).clamp(0.0, 1.0);
-                                  final wiggle = math.sin(phase * math.pi * 8) * math.sin(phase * math.pi);
-                                  final pulse = math.pow(math.sin(_ring.value * math.pi), 2).toDouble();
-                                  return Transform.translate(
-                                    key: const Key('incoming-answer-wiggle'),
-                                    offset: Offset(wiggle * 1.5, 0),
-                                    child: Transform.scale(
-                                      key: const Key('incoming-answer-pulse'),
-                                      scale: _pressed ? .97 : 1 + .018 * pulse,
-                                      child: _button(context, answer: true, rotation: wiggle * .13, pulse: pulse),
-                                    ),
-                                  );
-                                },
-                              ),
-                            );
-                            if (constraints.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(16) > 20) {
-                              return Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [answer, const SizedBox(height: 12), decline],
-                              );
-                            }
-                            return Row(
-                              children: [
-                                Expanded(flex: 4, child: decline),
-                                const SizedBox(width: 12),
-                                Expanded(flex: 5, child: answer),
-                              ],
-                            );
-                          },
-                        ),
+                        Expanded(child: _button(context, answer: false)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _button(context, answer: true)),
                       ],
                     ),
             ),
@@ -383,60 +309,48 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
     );
   }
 
-  Widget _button(BuildContext context, {required bool answer, double rotation = 0, double pulse = 0}) {
+  Widget _button(BuildContext context, {required bool answer}) {
     final l = AppLocalizations.of(context);
     final enabled = !widget.accepting && !_responding;
+    final label = answer ? (widget.accepting ? l.incomingAccepting : l.callControlAnswer) : l.callDecline;
+    final color = answer ? AppColors.blue : AppColors.coral;
     return Semantics(
       button: true,
       enabled: enabled,
-      label: answer ? l.callControlAnswer : l.callDecline,
+      label: label,
       hint: answer ? l.incomingTapToAnswer : null,
       child: ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(32),
-            boxShadow: answer && enabled
-                ? [
-                    BoxShadow(
-                      color: AppColors.blue.withValues(alpha: .20 + .10 * pulse),
-                      blurRadius: 14 + 6 * pulse,
-                      spreadRadius: pulse * 2,
-                      offset: const Offset(0, 5),
-                    ),
-                  ]
+            boxShadow: enabled
+                ? [BoxShadow(color: color.withValues(alpha: .2), blurRadius: 14, offset: const Offset(0, 5))]
                 : null,
           ),
           child: Material(
-            color: answer ? AppColors.blue : AppColors.coral,
+            color: color,
             borderRadius: BorderRadius.circular(32),
             child: InkWell(
               borderRadius: BorderRadius.circular(32),
               onTap: enabled ? () => _respond(answer: answer) : null,
-              onTapDown: enabled && answer ? (_) => setState(() => _pressed = true) : null,
-              onTapCancel: answer ? () => setState(() => _pressed = false) : null,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 60),
+                constraints: const BoxConstraints(minHeight: 64),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (answer && widget.accepting)
                         const DilkiSpinner(radius: 11, color: AppColors.white)
                       else
-                        Transform.rotate(
-                          angle: answer ? rotation : 0,
-                          child: LucideIcon(
-                            answer ? LucideGlyph.phone : LucideGlyph.phoneOff,
-                            size: 23,
-                            color: AppColors.white,
-                          ),
-                        ),
+                        LucideIcon(answer ? LucideGlyph.phone : LucideGlyph.phoneOff, size: 23, color: AppColors.white),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          answer ? (widget.accepting ? l.incomingAccepting : l.incomingTapToAnswer) : l.callDecline,
+                          label,
                           textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 15,
                             height: 1.3,

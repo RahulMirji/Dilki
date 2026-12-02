@@ -185,7 +185,7 @@ export class PrismaSessionRepository extends SessionRepository {
       const [current] = await tx.$queryRaw<SessionRecord[]>`SELECT * FROM sessions WHERE id=${session.id}::uuid FOR UPDATE`;
       if (!current || current.revoked_at) return;
       await this.revoke(tx, session.id, 'LOGOUT');
-      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
+      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,background_until=NULL,availability_session_id=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
         WHERE user_id=${user.id}::uuid AND online_device_id=${session.device_id}::uuid`;
       await tx.$executeRaw`UPDATE devices SET push_token=NULL,voip_token=NULL WHERE user_id=${user.id}::uuid AND device_id=${session.device_id}::uuid`;
       await this.event(tx, 'LOGOUT', user, ctx);
@@ -209,7 +209,7 @@ export class PrismaSessionRepository extends SessionRepository {
       >`SELECT * FROM users WHERE id=${session.user_id}::uuid`;
       if (!user) return;
       await this.revoke(tx, session.id, 'LOGOUT');
-      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
+      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,background_until=NULL,availability_session_id=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
         WHERE user_id=${user.id}::uuid AND online_device_id=${session.device_id}::uuid`;
       await tx.$executeRaw`UPDATE devices SET push_token=NULL,voip_token=NULL WHERE user_id=${user.id}::uuid AND device_id=${session.device_id}::uuid`;
       await this.event(tx, 'LOGOUT', user, ctx);

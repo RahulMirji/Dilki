@@ -105,3 +105,31 @@ This adds native Android call-style alerts and lightweight Flutter incoming-call
 The profile ARM64 APK is **48,314,487 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `66f1843297e0feab54083b5a2be160cc385d8174f340922735885f3f3a5b5134`. Fresh AOT build ID `fa292fd0a43d170822eabed648df43d6` matches the packaged library. The required size/freshness gates passed before publishing. No extra SDK, ABI or bundled image was added.
 
 The isolated full mobile gate passes 1,388 tests (440 missing-reference parity checks skipped); backend tests pass 181 and native JVM tests pass 18. The original 12 unrelated edits remain excluded. The [review decisions](android-calling-review.md) distinguish ten fixed defects from the deliberate foreground Decline behavior. Physical-device calling acceptance remains pending.
+
+## 1 December 2026 background availability and host history candidate
+
+The local QA APK is **48,327,423 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `f9fbc607aa9c21c173a00ca9c6fa3d16f72437a8e17ee342315634fdc30d389d`. Fresh AOT build ID `fa292fd05f4864a022eabed6ca8e5e60` matches the packaged Dart library. The required build helper passed the 50,000,000-byte gate. Download and installed emulator APK match this hash.
+
+This build adds a 30-minute, permission-gated Android background host availability session and persisted host call history/statistics. The live local API and worker use migration `202612010002_background_availability_history`. Backend tests pass 193; mobile tests pass 1,403, with 440 missing-reference parity checks skipped. The final history-layout adjustment passes 126 focused host-ops tests. Two-phone physical acceptance remains with the tester. See [background availability and host history](background-availability-history.md).
+
+## 1 December 2026 availability badge-removal candidate
+
+The local QA APK is **48,327,319 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `657ebb8e265eb989feb706fcbeeb29d77e7b5a91c8fce0e0b7c0c9b66969de84`. Fresh AOT build ID `fa292fd0005a4cdf22eabed66f4a891a` passed the required helper's freshness and 50,000,000-byte gates. The `/apk` download matches this file. It removes only the host-dashboard availability-expiry banner; the USB-connected phone was not updated.
+
+Physical logcat confirms FCM delivery followed by a fatal `IllegalArgumentException` while posting `Notification.CallStyle`: the notification has neither a foreground-service flag nor a full-screen intent. The same failure occurred on voice and video invitations. The call-push delivery rows report `ACCEPTED_BY_FCM`. See Android's [API 33 notification-service check](https://android.googlesource.com/platform/frameworks/base/%2B/android-13.0.0_r83/services/core/java/com/android/server/notification/NotificationManagerService.java) and the [call notification guidance](https://developer.android.com/develop/ui/compose/notifications/call-style). The fix follows below.
+
+## 1 December 2026 FCM call-alert fix candidate
+
+The local QA APK is **48,327,891 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `a6bfaee804e272a282d138caf55936a031e9fabd18772dc1792e57688d7958e7`. Fresh AOT build ID `fa292fd0005a4cdf22eabed66f4a891a` passed the required helper's freshness and 50,000,000-byte gates. The `/apk` download and USB-connected host installation match this hash.
+
+Incoming `CallStyle` alerts now include a full-screen intent when Android grants access. If access is unavailable or the platform rejects the style, the client posts a high-priority call notification with Answer/Decline actions instead. The existing onboarding already asks for notifications, microphone and camera before hosting. The host app updated without clearing its session and opened successfully. Two-device voice/video acceptance remains pending.
+
+## 1 December 2026 custom incoming heads-up candidate
+
+The local QA APK is **48,332,629 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `df21495e79b26cb2511661ae5e821ba40baace4f58fa8d7d8b454f34d1ebab07`. Fresh AOT build ID `fa292fd0005a4cdf22eabed66f4a891a` passed the required helper's freshness and 50,000,000-byte gates.
+
+API 24+ incoming call heads-up alerts use a native custom `RemoteViews` card. It retains the CallStyle metadata, full-screen intent and existing Answer/Decline pending intents. The card shows a generated initials avatar because the FCM payload does not contain a caller photo and uploaded avatars require authenticated access. APK build and size checks passed, and the served `/apk` download matches this hash; physical FCM presentation and action acceptance remain pending.
+
+## 1 December 2026 incoming-call screen refresh candidate
+
+The profile ARM64 APK is **48,330,369 bytes (48.33 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `9ce97bbd3db4ebdcbca7885b83421a9599cbb131ef66a4c209e6362c9b135006`. Fresh AOT build ID `fa292fd0c68a781022eabed61bde0073` matches the packaged Dart library. The required helper passed freshness and 50,000,000-byte size gates. The served `/apk` download and USB-installed base APK match this hash. The update retained the existing app install and data. Incoming-call visual acceptance remains with the device tester.

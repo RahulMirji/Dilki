@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
+import 'package:dilki_mobile/features/host_ops/history/history_view.dart';
 import 'package:dilki_mobile/features/host_ops/host_ops_format.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -166,12 +167,14 @@ class CallDetailSheet extends StatelessWidget {
       _Fact(
         l.callHistoryDetailDate,
         l.callHistoryDateTime(
-          DateFormat('d MMM y', locale).format(call.startedAt),
-          DateFormat('h:mm a', locale).format(call.startedAt),
+          DateFormat('d MMM y', locale).format(hostReportingTime(call.startedAt)),
+          DateFormat('h:mm a', locale).format(hostReportingTime(call.startedAt)),
         ),
       ),
       if (duration != null) _Fact(l.callHistoryDetailDuration, hostDuration(l, duration)),
       _Fact(l.callHistoryDetailType, type),
+      if (earnings == null && call.status == HostCallStatus.answered)
+        _Fact(l.callHistoryNet, l.dashMetricUnavailable, diamond: true),
       if (earnings != null) ...[
         _Fact(l.callHistoryGross, number.format(earnings.gross), diamond: true),
         _Fact(
@@ -182,10 +185,7 @@ class CallDetailSheet extends StatelessWidget {
         ),
         _Fact(l.callHistoryNet, number.format(earnings.net), diamond: true, strong: true),
       ] else
-        _Fact(
-          l.callHistoryDetailStatus,
-          call.status == HostCallStatus.missed ? l.callHistoryFilterMissed : l.callHistoryFilterRejected,
-        ),
+        _Fact(l.callHistoryDetailStatus, hostCallStatusLabel(l, call.status)),
     ];
     return DilkiSheet(
       child: Padding(

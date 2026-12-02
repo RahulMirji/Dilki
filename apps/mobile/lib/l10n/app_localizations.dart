@@ -9478,6 +9478,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Celebrate'**
   String get callReactionCelebrateLabel;
+
+  /// Server-owned availability deadline in India time.
+  ///
+  /// In en, this message translates to:
+  /// **'Available until {time} (IST).'**
+  String dashAvailableUntil(String time);
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Background calls need notifications and a registered device. Keep Dilki open until registration succeeds.'**
+  String get dashBackgroundUnavailable;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Your availability expired. Tap Go Online to start another 30-minute session.'**
+  String get dashAvailabilityExpired;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get callHistoryCompleted;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Unanswered'**
+  String get callHistoryUnanswered;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get callHistoryDeclined;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get callHistoryCancelled;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get callHistoryFailed;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted'**
+  String get callHistoryInterrupted;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get callHistoryUnavailable;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

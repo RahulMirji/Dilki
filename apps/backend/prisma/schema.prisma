@@ -286,6 +286,8 @@ model HostProfile {
   chat_enabled           Boolean   @default(true)
   online_until           DateTime? @db.Timestamptz(3)
   online_device_id        String?   @db.Uuid
+  background_until        DateTime? @db.Timestamptz(3)
+  availability_session_id String?   @db.Uuid
   presence_version        String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   @@map("host_profiles")
 }
@@ -307,6 +309,7 @@ model CallSession {
   host_id               String    @db.Uuid
   caller_session_id     String    @db.Uuid
   host_session_id       String    @db.Uuid
+  host_availability_version String? @db.Uuid
   caller_device_id      String    @db.Uuid
   host_device_id        String    @db.Uuid
   idempotency_key       String    @db.Uuid

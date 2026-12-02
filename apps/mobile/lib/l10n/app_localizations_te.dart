@@ -5262,4 +5262,38 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get callReactionCelebrateLabel => 'వేడుక';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return '$time (IST) వరకు అందుబాటులో ఉంటారు.';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'బ్యాక్‌గ్రౌండ్ కాల్‌లకు నోటిఫికేషన్‌లు మరియు నమోదైన పరికరం అవసరం. నమోదు అయ్యే వరకు Dilki తెరిచి ఉంచండి.';
+
+  @override
+  String get dashAvailabilityExpired =>
+      'మీ అందుబాటు సమయం ముగిసింది. కొత్త 30 నిమిషాల సెషన్ కోసం ఆన్‌లైన్‌కు వెళ్లండి నొక్కండి.';
+
+  @override
+  String get callHistoryCompleted => 'పూర్తయింది';
+
+  @override
+  String get callHistoryUnanswered => 'జవాబు ఇవ్వలేదు';
+
+  @override
+  String get callHistoryDeclined => 'తిరస్కరించబడింది';
+
+  @override
+  String get callHistoryCancelled => 'రద్దయింది';
+
+  @override
+  String get callHistoryFailed => 'విఫలమైంది';
+
+  @override
+  String get callHistoryInterrupted => 'అంతరాయం కలిగింది';
+
+  @override
+  String get callHistoryUnavailable => 'అందుబాటులో లేదు';
 }

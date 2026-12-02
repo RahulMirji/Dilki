@@ -1562,5 +1562,23 @@
   "callReactionWave": "👋",
   "callReactionWaveLabel": "हाथ हिलाएँ",
   "callReactionCelebrate": "🎉",
-  "callReactionCelebrateLabel": "जश्न"
+  "callReactionCelebrateLabel": "जश्न",
+  "dashAvailableUntil": "{time} (IST) तक उपलब्ध।",
+  "dashBackgroundUnavailable": "बैकग्राउंड कॉल के लिए सूचनाएँ और पंजीकृत डिवाइस चाहिए। पंजीकरण होने तक Dilki खुला रखें।",
+  "dashAvailabilityExpired": "आपकी उपलब्धता समाप्त हो गई। 30 मिनट के नए सत्र के लिए ऑनलाइन जाएँ दबाएँ।",
+  "callHistoryCompleted": "पूरी हुई",
+  "callHistoryUnanswered": "अनुत्तरित",
+  "callHistoryDeclined": "अस्वीकृत",
+  "callHistoryCancelled": "रद्द",
+  "callHistoryFailed": "विफल",
+  "callHistoryInterrupted": "बाधित",
+  "callHistoryUnavailable": "अनुपलब्ध",
+  "@dashAvailableUntil": {
+    "description": "Server-owned availability deadline in India time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }
