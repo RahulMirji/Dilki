@@ -358,7 +358,17 @@ class _CallRow extends StatelessWidget {
                   right: 16,
                   top: 0,
                   width: 92,
-                  child: LineText(result, style: AppText.label, baseline: 45, color: AppColors.tertiary),
+                  height: 80,
+                  child: Center(
+                    child: FText(
+                      result,
+                      style: AppText.label,
+                      color: AppColors.tertiary,
+                      align: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
             ],
           ),
