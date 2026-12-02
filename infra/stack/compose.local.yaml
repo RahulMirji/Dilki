@@ -13,3 +13,20 @@ services:
     ports:
       - "127.0.0.1:6379:6379"
     mem_limit: 384m
+
+  # RTC is an explicit opt-in; the ordinary database stack needs no RTC secrets.
+  livekit:
+    profiles: [voice]
+    image: livekit/livekit-server:v1.13.11
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config", "/etc/livekit.yaml"]
+    mem_limit: 512m
+    cpus: 1.0
+    volumes:
+      - ../env/livekit.yaml:/etc/livekit.yaml:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "2"

@@ -1,27 +1,23 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_countdown.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_frame.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_video_scene.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_design.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/art/art_assets.g.dart';
-import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
-import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// 18 Incoming Call, drawn from its inputs (`incoming()` in `_gen/screens_f.py`).
-///
-/// The brand and call kind follow the top of the screen; the name, badge, countdown and controls
-/// sit on the Navy under the picture and keep their distance from the bottom ([CallFrame]),
-/// centred on the screen's width.
-class IncomingView extends StatelessWidget {
+/// Incoming calls use the same cream canvas and circular identity as outgoing and live calls.
+/// Answer and Decline retain their existing callbacks and truthful pending/error states.
+class IncomingView extends StatefulWidget {
   const IncomingView({
     super.key,
     required this.call,
@@ -30,196 +26,349 @@ class IncomingView extends StatelessWidget {
     required this.accepting,
     required this.failed,
     required this.countdown,
-    required this.recharged,
     required this.onMessage,
     required this.onDecline,
     required this.onAccept,
     required this.onBackToDashboard,
+    this.attention = true,
   });
 
   final CallSession call;
 
-  /// The caller's photo (from the API), or null for the plain scene.
+  /// The caller's photo (from the API), or null for fallback initials.
   final ImageProvider? photo;
 
   /// The countdown ran out (Auto-Declined).
   final bool missed;
   final bool accepting;
 
-  /// Accept or Decline failed (toast).
+  /// Accept or Decline failed.
   final bool failed;
 
   /// The ticking countdown ([IncomingCountdown]); a slot so goldens can draw a still one.
   final Widget countdown;
 
-  /// The caller's recharge badge text ("Recharged 5,000+"), or null to hide it.
-  final String? recharged;
   final VoidCallback onMessage;
   final VoidCallback onDecline;
   final VoidCallback onAccept;
   final VoidCallback onBackToDashboard;
-
-  static const _brand = FStyle(size: 18, weight: FontWeight.w700, lineHeight: 26, color: AppColors.white);
-  static const _kind = FStyle(size: 15, weight: FontWeight.w500, lineHeight: 22, color: AppColors.white);
-  static const _name = FStyle(
-    size: 34,
-    weight: FontWeight.w700,
-    lineHeight: 42,
-    letterSpacing: -0.6,
-    color: AppColors.white,
-  );
-  static const _missedTitle = FStyle(size: 16, weight: FontWeight.w700, lineHeight: 22, color: AppColors.white);
-  static const _callLabel = FStyle(size: 14, weight: FontWeight.w500, lineHeight: 20, color: AppColors.white);
+  final bool attention;
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, c) => _build(context, CallFrame.of(context, c)));
+  State<IncomingView> createState() => _IncomingViewState();
+}
 
-  Widget _build(BuildContext context, CallFrame f) {
+class _IncomingViewState extends State<IncomingView> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _ring = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
+  bool _responding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
+  }
+
+  @override
+  void didUpdateWidget(IncomingView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.call.id != widget.call.id || (oldWidget.accepting && !widget.accepting)) _responding = false;
+    _syncMotion();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _syncMotion();
+
+  void _syncMotion() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final animate =
+        widget.attention &&
+        !widget.missed &&
+        !widget.accepting &&
+        !_responding &&
+        (lifecycle == null || lifecycle == AppLifecycleState.resumed) &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (animate) {
+      if (!_ring.isAnimating) unawaited(_ring.repeat());
+    } else {
+      _ring.stop();
+      _ring.value = 0;
+    }
+  }
+
+  void _respond({required bool answer}) {
+    if (_responding || widget.accepting || widget.missed) return;
+    setState(() {
+      _responding = true;
+    });
+    _syncMotion();
+    // Physical feedback happens once on a deliberate tap, never on animation frames.
+    unawaited(HapticFeedback.lightImpact());
+    (answer ? widget.onAccept : widget.onDecline)();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ring.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final dy = f.top;
-    final by = f.bottom;
-    final cx = f.cx;
-    final video = call.kind == CallKind.video;
-    final badge = recharged;
-    const logo = ArtAssets.logoMark;
-    // The frame draws the mark 40 wide; the art is exported at 168.
-    const logoScale = 40 / 168;
-
-    Widget line(String text, FStyle style, double baseline, {TextAlign align = TextAlign.start}) => BaselineBox(
-      baseline: baseline,
-      style: style,
-      child: FText(text, style: style, align: align, maxLines: 1, overflow: TextOverflow.ellipsis),
+    final video = widget.call.kind == CallKind.video;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return DilkiBackground(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
+              child: Text(
+                l.brandName,
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.navy),
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final diameter = math
+                      .min(constraints.maxWidth - 48, constraints.maxHeight * .44)
+                      .clamp(128.0, 320.0)
+                      .toDouble();
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 18),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: math.max(0.0, constraints.maxHeight - 26)),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: AppColors.blueTint.withValues(alpha: .72),
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.navy.withValues(alpha: .07),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                LucideIcon(
+                                  video ? LucideGlyph.video : LucideGlyph.phone,
+                                  size: 20,
+                                  color: AppColors.blue,
+                                ),
+                                const SizedBox(width: 10),
+                                Flexible(
+                                  child: Text(
+                                    video ? l.incomingVideoCall : l.incomingVoiceCall,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.navy,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  widget.call.peer.name,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 36,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
+                              ),
+                              if (widget.call.peer.verified) ...[
+                                const SizedBox(width: 6),
+                                Semantics(
+                                  label: l.callVerified,
+                                  child: const LucideIcon(LucideGlyph.badgeCheck, size: 22, color: AppColors.blue),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          if (!widget.missed)
+                            Text(
+                              l.incomingIsCalling,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 16, height: 1.4, color: AppColors.slate),
+                            ),
+                          const SizedBox(height: 18),
+                          RepaintBoundary(
+                            child: SizedBox.square(
+                              dimension: diameter + 36,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  if (!widget.missed) Positioned.fill(child: widget.countdown),
+                                  AnimatedBuilder(
+                                    animation: _ring,
+                                    child: CallAvatar(
+                                      name: widget.call.peer.name,
+                                      photo: widget.photo,
+                                      diameter: diameter,
+                                    ),
+                                    builder: (context, child) {
+                                      final pulse = math.pow(math.sin(_ring.value * math.pi), 2).toDouble();
+                                      return Transform.scale(
+                                        key: const Key('incoming-portrait-breath'),
+                                        scale: 1 + .015 * pulse,
+                                        child: child,
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (widget.missed) ...[
+                            const SizedBox(height: 18),
+                            Semantics(
+                              liveRegion: true,
+                              child: FText(
+                                l.incomingAutoDeclined,
+                                style: AppText.bodyMedium,
+                                color: AppColors.error,
+                                align: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 320),
+                              child: FText(
+                                l.incomingMissedBody,
+                                style: AppText.body,
+                                color: AppColors.slate,
+                                align: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                          if (widget.failed && !widget.missed) ...[
+                            const SizedBox(height: 14),
+                            Semantics(
+                              liveRegion: true,
+                              child: FText(
+                                l.incomingActionFailed,
+                                style: AppText.body,
+                                color: AppColors.error,
+                                align: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 18 + bottom),
+              child: widget.missed
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 320),
+                      child: DilkiButton(label: l.incomingBackToDashboard, onPressed: widget.onBackToDashboard),
+                    )
+                  : Row(
+                      key: const Key('incoming-response-dock'),
+                      children: [
+                        Expanded(child: _button(context, answer: false)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _button(context, answer: true)),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
+  }
 
-    final children = <Widget>[
-      Positioned.fill(
-        child: CallVideoScene(photo: photo, blur: missed, dim: missed ? 0.35 : 0),
-      ),
-      Positioned(
-        left: 44 + logo.dx * logoScale,
-        top: 78 + dy + logo.dy * logoScale,
-        width: logo.width * logoScale,
-        height: logo.height * logoScale,
-        child: const FittedBox(child: ArtImage(logo)),
-      ),
-      Positioned(left: 70, right: 24, top: dy, child: line(l.brandName, _brand, 84)),
-      Positioned(
-        left: 24,
-        right: 24,
-        top: dy,
-        child: Semantics(liveRegion: true, child: line(video ? l.incomingVideoCall : l.incomingVoiceCall, _kind, 116)),
-      ),
-      Positioned(
-        left: 24,
-        right: 24,
-        top: by,
-        child: line(call.peer.name, _name, 560, align: TextAlign.center),
-      ),
-      if (badge != null)
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 578 + by,
-          child: Center(
-            child: DilkiPill(
-              label: badge,
-              background: AppColors.white,
-              foreground: AppColors.coral,
-              glyph: LucideGlyph.gem,
-              height: 28,
-              opacity: 0.92,
+  Widget _button(BuildContext context, {required bool answer}) {
+    final l = AppLocalizations.of(context);
+    final enabled = !widget.accepting && !_responding;
+    final label = answer ? (widget.accepting ? l.incomingAccepting : l.callControlAnswer) : l.callDecline;
+    final color = answer ? AppColors.blue : AppColors.coral;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      hint: answer ? l.incomingTapToAnswer : null,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(32),
+            boxShadow: enabled
+                ? [BoxShadow(color: color.withValues(alpha: .2), blurRadius: 14, offset: const Offset(0, 5))]
+                : null,
+          ),
+          child: Material(
+            color: color,
+            borderRadius: BorderRadius.circular(32),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(32),
+              onTap: enabled ? () => _respond(answer: answer) : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 64),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (answer && widget.accepting)
+                        const DilkiSpinner(radius: 11, color: AppColors.white)
+                      else
+                        LucideIcon(answer ? LucideGlyph.phone : LucideGlyph.phoneOff, size: 23, color: AppColors.white),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.3,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-    ];
-
-    if (missed) {
-      children.addAll([
-        Positioned(
-          left: 24,
-          right: 24,
-          top: by,
-          child: Semantics(
-            liveRegion: true,
-            child: line(l.incomingAutoDeclined, _missedTitle, 644, align: TextAlign.center),
-          ),
-        ),
-        Positioned(
-          // 300 wide, centred.
-          left: 45,
-          right: 45,
-          top: 656 + by,
-          child: FText(l.incomingMissedBody, style: AppText.body, color: AppColors.white, align: TextAlign.center),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: ActionArea(
-            children: [DilkiButton(label: l.incomingBackToDashboard, onPressed: onBackToDashboard)],
-          ),
-        ),
-      ]);
-      return Stack(children: children);
-    }
-
-    // The frame's control centres (x 92, 195, 298), from the screen's centre. A video call is
-    // answered as video: there is no audio-only answer.
-    final xs = [
-      for (final x in const [92.0, 195.0, 298.0]) cx + x - 195,
-    ];
-    final cy = 732.0 + by;
-    children.addAll([
-      Positioned(left: cx - IncomingCountdown.width / 2, top: 624 + by, child: countdown),
-      Positioned(
-        left: xs[0] - 50,
-        top: cy - 24,
-        child: CallButton(
-          glyph: LucideGlyph.messageSquare,
-          label: l.callMessage,
-          kind: CallButtonKind.dark,
-          diameter: 48,
-          labelStyle: CallButton.darkLabel,
-          labelColor: AppColors.white,
-          onPressed: accepting ? null : onMessage,
-        ),
       ),
-      Positioned(
-        left: xs[1] - 50,
-        top: cy - 36,
-        child: CallButton(
-          glyph: LucideGlyph.phoneOff,
-          label: l.callDecline,
-          kind: CallButtonKind.end,
-          diameter: 72,
-          labelStyle: _callLabel,
-          labelColor: AppColors.white,
-          onPressed: accepting ? null : onDecline,
-        ),
-      ),
-      Positioned(
-        left: xs[2] - 50,
-        top: cy - 36,
-        child: CallButton(
-          glyph: video ? LucideGlyph.video : LucideGlyph.phone,
-          label: accepting ? l.incomingAccepting : l.callAccept,
-          kind: CallButtonKind.accept,
-          diameter: 72,
-          labelStyle: _callLabel,
-          labelColor: AppColors.white,
-          loading: accepting,
-          onPressed: onAccept,
-        ),
-      ),
-      if (failed)
-        Positioned(
-          left: 24,
-          right: 24,
-          top: 640 + by,
-          child: DilkiToast(message: l.incomingActionFailed, glyph: LucideGlyph.alertCircle),
-        ),
-    ]);
-    return Stack(children: children);
+    );
   }
 }

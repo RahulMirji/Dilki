@@ -2,15 +2,12 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/calls/ended/call_ended_controller.dart';
+import 'package:dilki_mobile/features/calls/widgets/call_design.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
-import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
-import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
@@ -21,7 +18,7 @@ import 'package:intl/intl.dart';
 
 /// 23 Call Ended, drawn from one loaded summary (see `CallEndedScreen` for the wiring).
 /// Users rate the call (calls of 30 s or more) and can add the host as a friend or favourite;
-/// hosts see their earnings. Content scrolls between the top bar and the actions.
+/// hosts see their earnings. Content scrolls safely with one consistent dismissal action.
 class CallEndedView extends StatelessWidget {
   const CallEndedView({
     super.key,
@@ -43,6 +40,7 @@ class CallEndedView extends StatelessWidget {
     required this.onFriendToggled,
     required this.onFavoriteToggled,
     required this.onReport,
+    this.onCallAgain,
   });
 
   final CallSummary summary;
@@ -65,55 +63,154 @@ class CallEndedView extends StatelessWidget {
   final VoidCallback onFriendToggled;
   final VoidCallback onFavoriteToggled;
   final VoidCallback onReport;
-
-  static const _contentTop = 103.0;
+  final VoidCallback? onCallAgain;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final host = summary.role == CallRole.host;
-    final rateable = !host && summary.rateable;
-    final actions = host || !rateable
-        ? [DilkiButton(label: l.endedDone, onPressed: onClose)]
-        : [
+    final rateable = !summary.nonBillable && !host && summary.rateable;
+    final actions = rateable
+        ? [
             DilkiButton(label: l.endedSubmit, loading: submitting, onPressed: onSubmit),
+            const SizedBox(height: 8),
             DilkiButton(label: l.endedSkip, kind: DilkiButtonKind.ghost, onPressed: submitting ? null : onSkip),
+          ]
+        : [
+            if (onCallAgain != null) ...[
+              DilkiButton(label: l.callAgain, iconLeft: LucideGlyph.phone, onPressed: onCallAgain),
+              const SizedBox(height: 12),
+            ],
+            DilkiButton(
+              label: l.endedDone,
+              kind: onCallAgain == null ? DilkiButtonKind.primary : DilkiButtonKind.secondary,
+              onPressed: onClose,
+            ),
           ];
-    return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            // Clips the content under the top bar only.
-            child: ClipRect(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  8,
-                  24,
-                  24 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    host ? _HostSummary(summary: summary, photo: photo) : _userContent(context, rateable),
-                    ActionArea(inline: true, children: actions),
-                  ],
+    if (summary.nonBillable) {
+      return CallCanvas(
+        child: Column(
+          children: [
+            CallBrandHeader(subtitle: (summary.kind == CallKind.video ? l.ringVideoCall : l.ringVoiceCall)),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: (constraints.maxHeight - 16).clamp(0, double.infinity)),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _nonBillable(
+                          context,
+                          spacious: constraints.maxHeight >= 380 && MediaQuery.sizeOf(context).width >= 360,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top,
-            child: DilkiTopBar(
-              trailing: TopBarButton(glyph: LucideGlyph.x, semanticLabel: l.endedClose, onTap: onClose),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: FText(
+                        l.callNonBillable,
+                        style: AppText.caption,
+                        color: AppColors.slate,
+                        align: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ...actions,
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return CallCanvas(
+      child: Column(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+                final minimum = (constraints.maxHeight - 48 - keyboard).clamp(0.0, double.infinity);
+                return SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + keyboard),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: minimum),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (host) _HostSummary(summary: summary, photo: photo) else _userContent(context, rateable),
+                        const SizedBox(height: 32),
+                        ...actions,
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _nonBillable(BuildContext context, {required bool spacious}) {
+    final l = AppLocalizations.of(context);
+    final reason = switch (summary.endReason) {
+      CallEndReason.cancelled => l.callEndCancelled,
+      CallEndReason.declined => l.callEndDeclined,
+      CallEndReason.noAnswer => l.callEndNoAnswer,
+      CallEndReason.unavailable || CallEndReason.busy => l.callEndUnavailable,
+      CallEndReason.dropped => l.callEndDropped,
+      _ => null,
+    };
+    return Column(
+      children: [
+        CallIdentity(
+          name: summary.counterpart.name,
+          photo: photo,
+          avatarDiameter: spacious ? 176 : 112,
+          nameSize: spacious ? 32 : 28,
+          status: Column(
+            children: [
+              FText(
+                l.endedCallEnded,
+                style: spacious ? AppText.bodyMedium.copyWith(size: 18, lineHeight: 26) : AppText.bodyMedium,
+                color: AppColors.navy,
+                align: TextAlign.center,
+              ),
+              SizedBox(height: spacious ? 8 : 6),
+              FText(
+                '${(summary.kind == CallKind.video ? l.ringVideoCall : l.ringVoiceCall)} · ${formatCallDuration(summary.durationSeconds)}',
+                style: spacious ? AppText.body.copyWith(size: 16, lineHeight: 24) : AppText.body,
+                color: AppColors.slate,
+                align: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+        if (reason != null) ...[
+          const SizedBox(height: 12),
+          FText(reason, style: AppText.body, color: AppColors.slate, align: TextAlign.center),
+        ],
+      ],
     );
   }
 
@@ -246,32 +343,15 @@ class _Heading extends StatelessWidget {
   );
 }
 
-/// Avatar 56 centred, the name (18/700) on the baseline 19 px below an 8 px gap.
+/// The shared circular call identity keeps the peer recognizable after completion.
 class _Peer extends StatelessWidget {
-  const _Peer({required this.name, required this.photo, this.nameGap = 8});
+  const _Peer({required this.name, required this.photo});
 
   final String name;
   final ImageProvider? photo;
 
-  /// Gap between the avatar and the name line (the host summary sets the name 1 px lower).
-  final double nameGap;
-
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      DilkiAvatar(size: 56, image: photo, initial: name.isEmpty ? null : name.characters.first.toUpperCase()),
-      SizedBox(height: nameGap),
-      SizedBox(
-        height: 26,
-        width: double.infinity,
-        child: BaselineBox(
-          baseline: 19,
-          style: AppText.h4,
-          child: FText(name, style: AppText.h4, align: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) => CallIdentity(name: name, photo: photo);
 }
 
 /// An 80 px frosted card: the label (12/500 Slate) on the baseline 30, the value (22/700) on 62,
@@ -592,7 +672,7 @@ class _HostSummary extends StatelessWidget {
       children: [
         _Heading(title: l.endedCallEnded),
         const SizedBox(height: 16),
-        _Peer(name: summary.counterpart.name, photo: photo, nameGap: 9),
+        _Peer(name: summary.counterpart.name, photo: photo),
         const SizedBox(height: 24),
         KvCard(
           rows: [

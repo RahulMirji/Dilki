@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/time.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -14,23 +13,21 @@ import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// Switching a voice call to video (PRD 20.1 and 18.1). There are no design frames for these
-// states yet; they reuse the frames' parts: the frosted pill and card (`glass()`), the round call
-// controls (`call_btn()`), the Gem and the 15/600 and 14/500 lines of 20.
+// Voice stays connected while a video request is pending. These surfaces never
+// imply that a local camera preview exists; the video integration owns that later.
 
 const _pillLabel = FStyle(size: 14, weight: FontWeight.w600, lineHeight: 20);
-const _title = FStyle(size: 15, weight: FontWeight.w600, lineHeight: 22);
 const _line = FStyle(size: 14, weight: FontWeight.w500, lineHeight: 20, color: AppColors.slate);
 
-/// 20 Request Video (the caller of a voice call): a 40 px frosted pill with the video glyph.
-/// [onPressed] null dims it (a request is waiting, or the 60 s after a decline); [label] says why.
+/// A compact video request action with a full 48 dp touch target.
+/// A null [onPressed] keeps the disabled reason visible in [label].
 class RequestVideoPill extends StatelessWidget {
   const RequestVideoPill({super.key, required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback? onPressed;
 
-  static const double height = 40;
+  static const double height = 48;
 
   @override
   Widget build(BuildContext context) {
@@ -45,25 +42,20 @@ class RequestVideoPill extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
-        child: SizedBox(
-          height: height,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: height),
           child: Glass(
-            radius: height / 2,
+            radius: 24,
+            opacity: 0.9,
             child: Padding(
-              padding: const EdgeInsets.only(left: 14, right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: LucideIcon(LucideGlyph.video, size: 20, color: enabled ? AppColors.blue : color),
-                  ),
+                  LucideIcon(LucideGlyph.video, size: 20, color: enabled ? AppColors.blue : color),
                   const SizedBox(width: 8),
-                  BaselineBox(
-                    baseline: 25,
-                    style: _pillLabel,
-                    child: FText(label, style: _pillLabel, color: color, maxLines: 1),
+                  Flexible(
+                    child: FText(label, style: _pillLabel, color: color),
                   ),
                 ],
               ),
@@ -75,9 +67,8 @@ class RequestVideoPill extends StatelessWidget {
   }
 }
 
-/// 20.1 (the caller): the request waits for the host. A frosted card above the controls with the
-/// 15 s ring around the video glyph, "Asking [name] to switch to video…", the video rate, the
-/// note that voice billing goes on until the host accepts, and Cancel request.
+/// The caller's pending request. Voice remains connected and Cancel only cancels
+/// the request. A null [deadline] represents the server request being sent.
 class VideoAskCard extends StatelessWidget {
   const VideoAskCard({
     super.key,
@@ -89,9 +80,7 @@ class VideoAskCard extends StatelessWidget {
   });
 
   final String name;
-  final int videoRate;
-
-  /// When the host's time runs out; null while the request is being sent (a spinner).
+  final int? videoRate;
   final DateTime? deadline;
   final Duration total;
   final VoidCallback onCancel;
@@ -104,41 +93,49 @@ class VideoAskCard extends StatelessWidget {
       container: true,
       liveRegion: true,
       explicitChildNodes: true,
-      // Nearly opaque: the waveform runs behind the card.
       child: Glass(
-        radius: 24,
-        opacity: 0.94,
+        radius: 28,
+        opacity: 0.97,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  SizedBox.square(
-                    dimension: 56,
-                    child: deadline == null
-                        ? const Center(child: DilkiSpinner(color: AppColors.blue, radius: 12))
-                        : VideoRing(deadline: deadline, total: total, diameter: 56),
+              Flexible(
+                fit: FlexFit.loose,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          SizedBox.square(
+                            dimension: 48,
+                            child: deadline == null
+                                ? const Center(child: DilkiSpinner(color: AppColors.blue, radius: 12))
+                                : VideoRing(deadline: deadline, total: total, diameter: 48),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: FText(l.videoAskTitle(name), style: AppText.bodyMedium, color: AppColors.navy),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      FText(l.callVoiceContinues, style: AppText.body, color: AppColors.navy),
+                      const SizedBox(height: 8),
+                      if (videoRate != null) _RateLine(text: l.videoRate(videoRate!)),
+                      const SizedBox(height: 6),
+                      if (videoRate != null)
+                        FText(l.videoAskBilling(name), style: AppText.caption, color: AppColors.slate),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FText(l.videoAskTitle(name), style: _title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: 2),
-                        _RateLine(text: l.videoRate(videoRate)),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 8),
-              FText(l.videoAskBilling(name), style: AppText.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 4),
-              DilkiButton(label: l.videoAskCancel, kind: DilkiButtonKind.ghost, height: 44, onPressed: onCancel),
+              const SizedBox(height: 16),
+              DilkiButton(label: l.videoAskCancel, kind: DilkiButtonKind.secondary, onPressed: onCancel),
             ],
           ),
         ),
@@ -147,13 +144,8 @@ class VideoAskCard extends StatelessWidget {
   }
 }
 
-/// 18.1 (the host): the caller asks to switch to video. A frosted card over the voice call on a
-/// Navy scrim: the 15 s ring with the seconds left, "[name] wants to switch to video", the video
-/// rate and the host's estimated net per minute, then Decline (red) and Accept. There is no way
-/// to dismiss it without answering; when the time runs out it is a decline.
-///
-/// [cameraBlocked]: Accept found the camera not allowed; the card asks for it in the system
-/// settings ([onOpenSettings]) and the countdown goes on.
+/// The host's video request sheet. Answering or timing out affects the request,
+/// not the ongoing voice call. A blocked camera exposes Settings and Keep voice.
 class VideoOfferModal extends StatelessWidget {
   const VideoOfferModal({
     super.key,
@@ -170,9 +162,7 @@ class VideoOfferModal extends StatelessWidget {
   });
 
   final String name;
-  final int videoRate;
-
-  /// The host's estimated net earnings per minute of video; null hides the line.
+  final int? videoRate;
   final int? netPerMinute;
   final DateTime deadline;
   final Duration total;
@@ -186,20 +176,23 @@ class VideoOfferModal extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final net = netPerMinute;
+    final size = MediaQuery.sizeOf(context);
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Taps on the scrim do nothing: the request is answered, not dismissed.
+        // An explicit response is required; tapping the scrim cannot end voice.
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {},
-          child: ColoredBox(color: AppColors.navy.withValues(alpha: 0.32)),
+          child: ColoredBox(color: AppColors.navy.withValues(alpha: 0.22)),
         ),
-        Center(
+        Align(
+          alignment: Alignment.bottomCenter,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.fromLTRB(12, 24, 12, 12),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 342),
+              constraints: BoxConstraints(maxWidth: 520, maxHeight: size.height * 0.84),
               child: Semantics(
                 container: true,
                 liveRegion: true,
@@ -207,71 +200,65 @@ class VideoOfferModal extends StatelessWidget {
                 namesRoute: true,
                 explicitChildNodes: true,
                 label: l.videoOfferTitle(name),
-                // Nearly opaque: the photo, name and timer of 20 are behind it.
                 child: Glass(
-                  radius: 24,
-                  opacity: 0.96,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                  radius: 28,
+                  opacity: 0.98,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + bottom),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Center(
-                          child: VideoRing(deadline: deadline, total: total, diameter: 72, showSeconds: true),
-                        ),
-                        const SizedBox(height: 16),
-                        Semantics(
-                          header: true,
-                          child: FText(l.videoOfferTitle(name), style: AppText.h4, align: TextAlign.center),
-                        ),
-                        const SizedBox(height: 8),
-                        Center(child: _RateLine(text: l.videoRate(videoRate))),
-                        if (net != null) ...[
-                          const SizedBox(height: 2),
-                          FText(
-                            l.videoOfferEarn(net),
-                            style: _line,
-                            color: AppColors.success,
-                            align: TextAlign.center,
-                            maxLines: 1,
+                          child: Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
                           ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          children: [
+                            VideoRing(deadline: deadline, total: total, diameter: 56, showSeconds: true),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: FText(l.videoOfferTitle(name), style: AppText.h4, color: AppColors.navy),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        FText(l.callVoiceContinues, style: AppText.body, color: AppColors.navy),
+                        const SizedBox(height: 12),
+                        if (videoRate != null) _RateLine(text: l.videoRate(videoRate!)),
+                        if (net != null) ...[
+                          const SizedBox(height: 6),
+                          FText(l.videoOfferEarn(net), style: _line, color: AppColors.slate),
                         ],
                         if (cameraBlocked) ...[
-                          const SizedBox(height: 12),
-                          FText(l.videoOfferCameraBody, style: AppText.body, align: TextAlign.center),
-                          const SizedBox(height: 12),
-                          DilkiButton(label: l.videoOfferOpenSettings, onPressed: onOpenSettings),
-                          const SizedBox(height: 4),
-                          DilkiButton(
-                            label: l.videoOfferDecline,
-                            kind: DilkiButtonKind.ghost,
-                            height: 44,
-                            onPressed: onDecline,
-                          ),
-                        ] else ...[
-                          const SizedBox(height: 20),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              CallButton(
-                                glyph: LucideGlyph.x,
-                                label: l.videoOfferDecline,
-                                kind: CallButtonKind.end,
-                                labelColor: AppColors.navy,
-                                onPressed: answering ? null : onDecline,
-                              ),
-                              CallButton(
-                                glyph: LucideGlyph.video,
-                                label: l.videoOfferAccept,
-                                kind: CallButtonKind.accept,
-                                labelColor: AppColors.navy,
-                                loading: answering,
-                                onPressed: onAccept,
-                              ),
-                            ],
-                          ),
+                          const SizedBox(height: 16),
+                          FText(l.videoOfferCameraBody, style: AppText.body, color: AppColors.navy),
                         ],
+                        const SizedBox(height: 24),
+                        // Full-width labels survive translations and larger text sizes.
+                        DilkiButton(
+                          label: cameraBlocked ? l.videoOfferOpenSettings : l.callAcceptVideo,
+                          iconLeft: cameraBlocked ? LucideGlyph.settings : LucideGlyph.video,
+                          loading: answering,
+                          onPressed: answering
+                              ? null
+                              : cameraBlocked
+                              ? onOpenSettings
+                              : onAccept,
+                        ),
+                        const SizedBox(height: 12),
+                        DilkiButton(
+                          label: l.callKeepVoice,
+                          kind: DilkiButtonKind.secondary,
+                          onPressed: answering ? null : onDecline,
+                        ),
                       ],
                     ),
                   ),

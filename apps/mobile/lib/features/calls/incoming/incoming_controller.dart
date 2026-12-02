@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What 18 Incoming Call shows.
@@ -113,9 +114,13 @@ class IncomingController extends Notifier<IncomingState> {
         state = call.ended ? IncomingMissed(call) : const IncomingGone();
         return;
       }
-      final deadline = _now.add(call.ringTimeout);
+      final remaining = call.ringExpiresAt != null && call.serverTime != null
+          ? call.ringExpiresAt!.difference(call.serverTime!)
+          : call.ringTimeout;
+      final wait = remaining.isNegative ? Duration.zero : remaining;
+      final deadline = _now.add(wait);
       state = IncomingRinging(call: call, deadline: deadline);
-      _timeout = Timer(call.ringTimeout, () => unawaited(timedOut()));
+      _timeout = Timer(wait, () => unawaited(timedOut()));
       _events = ref.read(callEventsProvider).of(callId).listen(_onEvent);
     } on AppFailure {
       if (ref.mounted) state = const IncomingGone();
@@ -137,6 +142,7 @@ class IncomingController extends Notifier<IncomingState> {
     if (s is! IncomingRinging || s.accepting) return;
     _stop();
     state = IncomingMissed(s.call);
+    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.noAnswer;
     try {
       await _repo.decline(callId, reason: CallEndReason.noAnswer);
     } on AppFailure {
@@ -154,13 +160,28 @@ class IncomingController extends Notifier<IncomingState> {
       final needed = [AppPermission.microphone, if (video) AppPermission.camera];
       for (final permission in needed) {
         var answer = await _permissions.status(permission);
-        if (answer == PermissionAnswer.denied) answer = await _permissions.request(permission);
-        if (!ref.mounted) return;
+        final requested = answer == PermissionAnswer.denied;
+        if (requested) answer = await _permissions.request(permission);
+        if (!ref.mounted || state is! IncomingRinging) return;
+        if (!_visible && (!requested || !await _resumeAfterPermission())) {
+          final now = state;
+          if (now is IncomingRinging) {
+            state = now.copyWith(accepting: false);
+            if (!_now.isBefore(now.deadline)) await timedOut();
+          }
+          return;
+        }
         if (answer != PermissionAnswer.granted) {
           final now = state;
           if (now is IncomingRinging) state = now.copyWith(accepting: false, blocked: permission);
           return;
         }
+      }
+      if (!ref.mounted || state is! IncomingRinging || !_visible) return;
+      if (!_now.isBefore(s.deadline)) {
+        state = s.copyWith(accepting: false);
+        await timedOut();
+        return;
       }
       final call = await _repo.accept(callId);
       if (!ref.mounted) return;
@@ -179,6 +200,35 @@ class IncomingController extends Notifier<IncomingState> {
     }
   }
 
+  bool get _visible => !{
+    AppLifecycleState.inactive,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.detached,
+  }.contains(WidgetsBinding.instance.lifecycleState);
+
+  Future<bool> _resumeAfterPermission() async {
+    if (_visible) return true;
+    final resumed = Completer<bool>();
+    final listener = AppLifecycleListener(
+      onResume: () {
+        if (!resumed.isCompleted) resumed.complete(true);
+      },
+    );
+    final timeout = Timer(const Duration(seconds: 2), () {
+      if (!resumed.isCompleted) resumed.complete(false);
+    });
+    ref.onDispose(() {
+      if (!resumed.isCompleted) resumed.complete(false);
+    });
+    try {
+      return await resumed.future && ref.mounted && _visible;
+    } finally {
+      timeout.cancel();
+      listener.dispose();
+    }
+  }
+
   void _failed() {
     final now = state;
     if (now is IncomingRinging) state = now.copyWith(accepting: false, failed: true);
@@ -190,6 +240,7 @@ class IncomingController extends Notifier<IncomingState> {
     if (s is! IncomingRinging || s.accepting) return;
     _stop();
     state = const IncomingDeclined();
+    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.declined;
     try {
       await _repo.decline(callId);
     } on AppFailure {

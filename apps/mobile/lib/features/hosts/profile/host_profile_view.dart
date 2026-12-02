@@ -401,11 +401,21 @@ class _Content extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: _ModeCard(title: l.hostsVoice, glyph: LucideGlyph.phone, rate: p.voiceRate),
+                          child: _ModeCard(
+                            title: l.hostsVoice,
+                            glyph: LucideGlyph.phone,
+                            rate: p.voiceRate,
+                            nonBillable: p.nonBillableVoice,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: _ModeCard(title: l.hostsVideo, glyph: LucideGlyph.video, rate: p.videoRate),
+                          child: _ModeCard(
+                            title: l.hostsVideo,
+                            glyph: LucideGlyph.video,
+                            rate: p.videoRate,
+                            nonBillable: p.nonBillableVideo,
+                          ),
                         ),
                       ],
                     ),
@@ -646,17 +656,18 @@ class _ReadonlyChip extends StatelessWidget {
 }
 
 class _ModeCard extends StatelessWidget {
-  const _ModeCard({required this.title, required this.glyph, required this.rate});
+  const _ModeCard({required this.title, required this.glyph, required this.rate, this.nonBillable = false});
 
   final String title;
   final LucideGlyph glyph;
   final int? rate;
+  final bool nonBillable;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final rate = this.rate;
-    final off = rate == null;
+    final off = rate == null && !nonBillable;
     return SizedBox(
       height: 88,
       child: Glass(
@@ -691,13 +702,20 @@ class _ModeCard extends StatelessWidget {
                   color: AppColors.disabledText,
                 ),
               )
+            else if (nonBillable)
+              Positioned(
+                left: 16,
+                right: 8,
+                top: 0,
+                child: LineText(l.callNonBillable, style: AppText.caption, baseline: 66),
+              )
             else ...[
               const Positioned(left: 16, top: 52, child: LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue)),
               Positioned(
                 left: 40,
                 right: 8,
                 top: 0,
-                child: LineText(l.hostsRatePerMin(rate), style: _Content._rate, baseline: 67),
+                child: LineText(l.hostsRatePerMin(rate!), style: _Content._rate, baseline: 67),
               ),
             ],
           ],
@@ -810,7 +828,9 @@ class _Bar extends StatelessWidget {
   Widget _callButton(String label, LucideGlyph glyph, CallMode mode, int? rate, bool unavailable) {
     final p = profile;
     // While loading the buttons look ready but do nothing (the frames draw them enabled).
-    final enabled = p == null || (!unavailable && rate != null);
+    final enabled =
+        p == null ||
+        (!unavailable && (rate != null || (mode == CallMode.voice ? p.nonBillableVoice : p.nonBillableVideo)));
     return DilkiButton(
       label: label,
       iconLeft: glyph,

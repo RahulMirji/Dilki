@@ -101,6 +101,36 @@ abstract class AppLocalizations {
     Locale('te'),
   ];
 
+  /// No description provided for @incomingIsCalling.
+  ///
+  /// In en, this message translates to:
+  /// **'is calling you'**
+  String get incomingIsCalling;
+
+  /// No description provided for @incomingTapToAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to answer'**
+  String get incomingTapToAnswer;
+
+  /// No description provided for @incomingOneTap.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap to connect'**
+  String get incomingOneTap;
+
+  /// No description provided for @callFloatingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating view is unavailable. Keep Dilki open, or continue audio from the ongoing call notification.'**
+  String get callFloatingUnavailable;
+
+  /// No description provided for @inCallBackgroundUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Dilki open to continue this call. Background calling is unavailable.'**
+  String get inCallBackgroundUnavailable;
+
   /// This language's name in itself. Shown in the language sheet (01.1) and the language pill (01).
   ///
   /// In en, this message translates to:
@@ -9250,6 +9280,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upload audio'**
   String get profileAudioUpload;
+
+  /// Foreground local voice call: callNonBillable
+  ///
+  /// In en, this message translates to:
+  /// **'Test call · no charge'**
+  String get callNonBillable;
+
+  /// Foreground local voice call: callConnectingAudio
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting audio…'**
+  String get callConnectingAudio;
+
+  /// Foreground local voice call: callAudioResult
+  ///
+  /// In en, this message translates to:
+  /// **'Audio call'**
+  String get callAudioResult;
+
+  /// Foreground local voice call: callEndReasonTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get callEndReasonTitle;
+
+  /// Foreground local voice call: callEndHungUp
+  ///
+  /// In en, this message translates to:
+  /// **'Call completed'**
+  String get callEndHungUp;
+
+  /// Foreground local voice call: callEndCancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Caller cancelled'**
+  String get callEndCancelled;
+
+  /// Foreground local voice call: callEndDeclined
+  ///
+  /// In en, this message translates to:
+  /// **'Host declined'**
+  String get callEndDeclined;
+
+  /// Foreground local voice call: callEndNoAnswer
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get callEndNoAnswer;
+
+  /// Foreground local voice call: callEndUnavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Host unavailable'**
+  String get callEndUnavailable;
+
+  /// Foreground local voice call: callEndDropped
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost'**
+  String get callEndDropped;
+
+  /// Foreground local voice call: callEndOther
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get callEndOther;
+
+  /// Calling screen: callControlAudio
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get callControlAudio;
+
+  /// Calling screen: callControlEnd
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get callControlEnd;
+
+  /// Calling screen: callControlAnswer
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get callControlAnswer;
+
+  /// Calling screen: callAgain
+  ///
+  /// In en, this message translates to:
+  /// **'Call again'**
+  String get callAgain;
+
+  /// Calling screen: callKeepVoice
+  ///
+  /// In en, this message translates to:
+  /// **'Keep voice'**
+  String get callKeepVoice;
+
+  /// Calling screen: callAcceptVideo
+  ///
+  /// In en, this message translates to:
+  /// **'Accept video'**
+  String get callAcceptVideo;
+
+  /// Calling screen: callVoiceContinues
+  ///
+  /// In en, this message translates to:
+  /// **'Voice stays connected'**
+  String get callVoiceContinues;
+
+  /// Calling screen: callVideoUnavailableTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Video calling is coming soon'**
+  String get callVideoUnavailableTitle;
+
+  /// Calling screen: callVideoUnavailableBody
+  ///
+  /// In en, this message translates to:
+  /// **'You can continue this voice call.'**
+  String get callVideoUnavailableBody;
+
+  /// Calling UI: callControlEmojis
+  ///
+  /// In en, this message translates to:
+  /// **'Emojis'**
+  String get callControlEmojis;
+
+  /// Calling UI: callMinimize
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize call'**
+  String get callMinimize;
+
+  /// Calling UI: callFloatingSoon
+  ///
+  /// In en, this message translates to:
+  /// **'Floating calls are coming soon. Keep Dilki open to continue this call.'**
+  String get callFloatingSoon;
+
+  /// Calling UI: callChatSoon
+  ///
+  /// In en, this message translates to:
+  /// **'Chat is coming soon. Your call stays connected.'**
+  String get callChatSoon;
+
+  /// Calling UI: callReactionsSoon
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions are coming soon. Your call stays connected.'**
+  String get callReactionsSoon;
+
+  /// Calling UI: callPreviewOnly
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get callPreviewOnly;
+
+  /// Calling UI: callShowControls
+  ///
+  /// In en, this message translates to:
+  /// **'Show call controls'**
+  String get callShowControls;
+
+  /// Calling UI: callHideControls
+  ///
+  /// In en, this message translates to:
+  /// **'Hide call controls'**
+  String get callHideControls;
+
+  /// Calling UI: callSwapVideo
+  ///
+  /// In en, this message translates to:
+  /// **'Swap video previews'**
+  String get callSwapVideo;
+
+  /// Reaction symbol; preserve the same emoji in all languages.
+  ///
+  /// In en, this message translates to:
+  /// **'❤️'**
+  String get callReactionLove;
+
+  /// Accessible name of this reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Love'**
+  String get callReactionLoveLabel;
+
+  /// Reaction symbol; preserve the same emoji in all languages.
+  ///
+  /// In en, this message translates to:
+  /// **'😊'**
+  String get callReactionSmile;
+
+  /// Accessible name of this reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Smile'**
+  String get callReactionSmileLabel;
+
+  /// Reaction symbol; preserve the same emoji in all languages.
+  ///
+  /// In en, this message translates to:
+  /// **'😂'**
+  String get callReactionLaugh;
+
+  /// Accessible name of this reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Laugh'**
+  String get callReactionLaughLabel;
+
+  /// Reaction symbol; preserve the same emoji in all languages.
+  ///
+  /// In en, this message translates to:
+  /// **'👏'**
+  String get callReactionClap;
+
+  /// Accessible name of this reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clap'**
+  String get callReactionClapLabel;
+
+  /// Reaction symbol; preserve the same emoji in all languages.
+  ///
+  /// In en, this message translates to:
+  /// **'👋'**
+  String get callReactionWave;
+
+  /// Accessible name of this reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Wave'**
+  String get callReactionWaveLabel;
+
+  /// Reaction symbol; preserve the same emoji in all languages.
+  ///
+  /// In en, this message translates to:
+  /// **'🎉'**
+  String get callReactionCelebrate;
+
+  /// Accessible name of this reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Celebrate'**
+  String get callReactionCelebrateLabel;
+
+  /// Server-owned availability deadline in India time.
+  ///
+  /// In en, this message translates to:
+  /// **'Available until {time} (IST).'**
+  String dashAvailableUntil(String time);
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Background calls need notifications and a registered device. Keep Dilki open until registration succeeds.'**
+  String get dashBackgroundUnavailable;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Your availability expired. Tap Go Online to start another 30-minute session.'**
+  String get dashAvailabilityExpired;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get callHistoryCompleted;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Unanswered'**
+  String get callHistoryUnanswered;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get callHistoryDeclined;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get callHistoryCancelled;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get callHistoryFailed;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted'**
+  String get callHistoryInterrupted;
+
+  /// Host availability or persisted call outcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get callHistoryUnavailable;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

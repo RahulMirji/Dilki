@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,7 +27,7 @@ class VideoAsk {
   const VideoAsk({required this.videoRate, this.upgrade, this.deadline});
 
   /// Diamonds per minute of video ("Video: 80/min").
-  final int videoRate;
+  final int? videoRate;
 
   /// The server's request; null while `POST /calls/{id}/upgrade-video` is in flight.
   final VideoUpgrade? upgrade;
@@ -85,6 +86,9 @@ enum InCallNoticeKind {
 
   /// A request or an answer could not be sent.
   videoFailed,
+
+  /// The Android service could not start; the call requires a visible app.
+  backgroundUnavailable,
 }
 
 /// One [InCallNoticeKind]; a new object every time, so the same kind twice shows twice.
@@ -146,7 +150,7 @@ class InCallLive extends InCallState {
   final InCallNotice? notice;
 
   /// This side earns rather than pays: the host (`rate_per_minute` is absent for hosts).
-  bool get hostSide => call.ratePerMinute == null;
+  bool get hostSide => call.role == CallRole.host || (call.role == null && call.ratePerMinute == null);
 
   /// 20 shows Request Video: the caller of a running voice call.
   bool get showsRequestVideo => !ended && call.canRequestVideo && !hostSide;
@@ -216,6 +220,10 @@ class InCallController extends Notifier<InCallState> {
   Timer? _tick;
   Timer? _poll;
   bool _polling = false;
+  bool _videoSyncFailed = false;
+  void Function()? _releaseLifetime;
+  int _loadGeneration = 0;
+  CallSession? _joiningCall;
 
   /// Requests this host answered here: a poll that still shows one pending does not reopen 18.1.
   final _answered = <String>{};
@@ -241,25 +249,100 @@ class InCallController extends Notifier<InCallState> {
     unawaited(_media?.cancel());
     _events = null;
     _media = null;
+    _releaseLifetime?.call();
+    _releaseLifetime = null;
   }
 
   DateTime _now() => ref.read(clockProvider)();
 
   Future<void> load() async {
     _stop();
+    final generation = ++_loadGeneration;
     state = const InCallLoading();
     try {
       final call = await _repo.get(callId);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _loadGeneration) return;
       if (call.ended) {
+        if (call.nonBillable) ref.read(callDismissalsProvider)[callId] = call.endReason ?? CallEndReason.other;
+        await _disconnectMedia();
         state = InCallLive(call: call, elapsed: Duration.zero, ended: true);
         return;
       }
-      state = InCallLive(call: call, elapsed: _elapsed(call));
+      _joiningCall = call;
+      await _connectMedia(call);
+      if (!ref.mounted || generation != _loadGeneration) return;
+      final media = _mediaSession;
+      state = InCallLive(
+        call: call,
+        elapsed: _elapsed(call),
+        notice: media is BackgroundCallMedia && !media.readyFor(call.id)
+            ? InCallNotice(InCallNoticeKind.backgroundUnavailable)
+            : null,
+      );
+      final upgrade = call.upgrade;
+      if (upgrade != null && upgrade.pending && call.kind == CallKind.voice) {
+        final live = state as InCallLive;
+        if (live.hostSide) {
+          _applyOffer(live, upgrade);
+        } else {
+          state = live.copyWith(
+            videoAsk: () => VideoAsk(
+              videoRate: upgrade.videoRatePerMinute,
+              upgrade: upgrade,
+              deadline: _now().add(upgrade.expiresIn ?? videoRing),
+            ),
+            videoRequestsLeft: upgrade.requestsLeft,
+          );
+        }
+      }
       _follow();
     } on Object catch (e) {
+      if (!ref.mounted || generation != _loadGeneration) return;
+      await _disconnectMedia();
+      _stop();
+      // A peer can hang up while native permission/signaling work is in flight. Recover
+      // that authoritative terminal state rather than presenting a failed connection.
+      if (ref.mounted && _mediaSession is ManagedCallMedia) {
+        try {
+          final latest = await _repo.get(callId);
+          if (!ref.mounted) return;
+          if (latest.ended) {
+            ref.read(callDismissalsProvider)[callId] = latest.endReason ?? CallEndReason.other;
+            state = InCallLive(
+              call: latest,
+              elapsed: Duration(seconds: latest.durationSeconds),
+              ended: true,
+            );
+            return;
+          }
+        } on Object {
+          /* The normal retry view handles unavailable recovery. */
+        }
+      }
+      // A failed local join is retryable while the server's connection deadline
+      // remains open. Explicit leave/background and authoritative end still dismiss it.
       if (ref.mounted) state = InCallFailed(AppFailure.from(e));
     }
+  }
+
+  Future<void> _connectMedia(CallSession call) async {
+    final media = _mediaSession;
+    if (media is ManagedCallMedia && call.nonBillable && call.rtc != null && !call.ended) {
+      if (ref.read(callDismissalsProvider).containsKey(call.id)) {
+        throw const ApiFailure(status: 409, code: 'CALL_ALREADY_ENDED');
+      }
+      if (media is BackgroundCallMedia && _releaseLifetime == null) {
+        _releaseLifetime = ref.keepAlive().close;
+      }
+      await media.connect(call);
+      if (!ref.mounted) await media.disconnect(callId);
+    }
+  }
+
+  Future<void> _disconnectMedia() async {
+    if (!ref.mounted) return;
+    final media = _mediaSession;
+    if (media is ManagedCallMedia) await media.disconnect(callId);
   }
 
   Duration _elapsed(CallSession call) {
@@ -294,12 +377,15 @@ class InCallController extends Notifier<InCallState> {
         state = s.copyWith(billing: event);
       case ModerationWarning(:final level):
         if (level == ModerationLevel.terminated) {
+          unawaited(_disconnectMedia());
           _stop();
           state = s.copyWith(moderation: () => level, ended: true);
         } else {
           state = s.copyWith(moderation: () => level);
         }
-      case CallEnded():
+      case CallEnded(:final reason):
+        if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = reason;
+        unawaited(_disconnectMedia());
         _stop();
         state = s.copyWith(ended: true);
       case CallUpgradeChanged(:final upgrade):
@@ -315,12 +401,35 @@ class InCallController extends Notifier<InCallState> {
   /// (20.1), the host for a request (18.1).
   Future<void> _pollCall() async {
     final s = state;
-    if (_polling || !ref.mounted || s is! InCallLive || s.ended || s.call.kind != CallKind.voice) return;
-    if (!s.hostSide && !(s.videoAsk?.upgrade?.pending ?? false)) return;
+    if (_polling || !ref.mounted || s is! InCallLive || s.ended) return;
+    if (!s.call.nonBillable && !s.hostSide && !(s.videoAsk?.upgrade?.pending ?? false)) return;
     _polling = true;
     try {
       final call = await _repo.get(callId);
-      if (ref.mounted) _applyCall(call);
+      if (!ref.mounted) return;
+      final current = state;
+      if (current is! InCallLive || current.ending || current.ended) return;
+      if (call.version < current.call.version) return;
+      var withdrawn = ref.read(callVideoWithdrawalsProvider)[callId];
+      // An uncertain request response may hide a committed server request. Withdraw it
+      // after recovery instead of treating a later acceptance as renewed camera consent.
+      if (call.upgrade?.pending == true &&
+          current.videoAsk == null &&
+          !current.hostSide &&
+          ref.read(callCameraConsentProvider)[callId] == false) {
+        withdrawn = call.upgrade!.id;
+        ref.read(callVideoWithdrawalsProvider)[callId] = withdrawn;
+      }
+      if (call.upgrade?.pending == true && call.upgrade!.id == withdrawn) {
+        try {
+          await _repo.cancelVideoRequest(callId, upgradeId: withdrawn);
+        } on Object {
+          /* Retry the exact request next poll. */
+        }
+      }
+      _applyCall(call);
+      if (call.ended) return;
+      await _synchronizeMedia(call);
     } on Object catch (_) {
       // A missed poll changes nothing: the next one, or the deadline, decides.
     } finally {
@@ -328,12 +437,39 @@ class InCallController extends Notifier<InCallState> {
     }
   }
 
+  /// Camera hardware/permission failure cannot roll back a committed server mode.
+  /// Keep audio and authoritative state, expose the failure, and retry on the next poll.
+  Future<void> _synchronizeMedia(CallSession call) async {
+    try {
+      await _connectMedia(call);
+      _videoSyncFailed = false;
+    } on Object {
+      if (!ref.mounted) return;
+      final current = state;
+      if (!_videoSyncFailed &&
+          current is InCallLive &&
+          !current.ended &&
+          !current.ending &&
+          call.kind == CallKind.video &&
+          current.call.kind == CallKind.video) {
+        state = current.copyWith(notice: InCallNotice(InCallNoticeKind.videoFailed));
+      }
+      _videoSyncFailed = true;
+    }
+  }
+
   void _applyCall(CallSession call) {
     final s = state;
-    if (s is! InCallLive || s.ended) return;
+    if (s is! InCallLive || s.ended || s.ending || call.version < s.call.version) return;
     if (call.ended) {
+      if (call.nonBillable) ref.read(callDismissalsProvider)[callId] = call.endReason ?? CallEndReason.other;
+      unawaited(_disconnectMedia());
       _stop();
-      state = s.copyWith(ended: true);
+      state = s.copyWith(
+        call: call,
+        ended: true,
+        elapsed: Duration(seconds: call.durationSeconds),
+      );
       return;
     }
     if (call.kind == CallKind.video && s.call.kind == CallKind.voice) {
@@ -342,6 +478,9 @@ class InCallController extends Notifier<InCallState> {
     }
     final upgrade = call.upgrade;
     if (upgrade != null) _applyUpgrade(upgrade);
+    if (call.nonBillable && state is InCallLive) {
+      state = (state as InCallLive).copyWith(call: call, elapsed: _elapsed(call));
+    }
   }
 
   void _applyUpgrade(VideoUpgrade u) {
@@ -382,8 +521,14 @@ class InCallController extends Notifier<InCallState> {
           videoRequestsLeft: left,
         );
       case VideoUpgradeStatus.accepted:
-        _toVideo(s.call.asVideo());
+        if (s.call.nonBillable) {
+          unawaited(_pollCall());
+        } else {
+          _toVideo(s.call.asVideo());
+        }
       case VideoUpgradeStatus.declined || VideoUpgradeStatus.timedOut:
+        ref.read(callCameraConsentProvider)[callId] = false;
+        ref.read(callVideoWithdrawalsProvider)[callId] = u.id;
         state = s.copyWith(
           videoAsk: () => null,
           videoCooldownUntil: _now().add(videoCooldown),
@@ -393,12 +538,13 @@ class InCallController extends Notifier<InCallState> {
           ),
         );
       case VideoUpgradeStatus.cancelled:
+        ref.read(callCameraConsentProvider)[callId] = false;
         state = s.copyWith(videoAsk: () => null, videoRequestsLeft: left);
     }
   }
 
   void _applyOffer(InCallLive s, VideoUpgrade u) {
-    if (_answered.contains(u.id) || s.call.kind != CallKind.voice) return;
+    if (_answered.contains(u.id)) return;
     final offer = s.videoOffer;
     if (u.pending) {
       if (offer?.upgrade.id == u.id) return;
@@ -437,12 +583,31 @@ class InCallController extends Notifier<InCallState> {
   Future<void> requestVideo() async {
     final s = state;
     if (s is! InCallLive || !s.canRequestVideoAt(_now())) return;
-    final rate = s.call.videoRatePerMinute!;
+    if (s.call.nonBillable) {
+      final camera = ref.read(cameraPermissionProvider);
+      try {
+        var access = await camera.status();
+        if (access == CameraAccess.denied) access = await camera.request();
+        if (!ref.mounted) return;
+        final current = state;
+        if (current is! InCallLive || current.ended || current.ending || !current.canRequestVideoAt(_now())) return;
+        if (access != CameraAccess.granted) {
+          state = current.copyWith(notice: InCallNotice(InCallNoticeKind.videoFailed));
+          return;
+        }
+      } on Object {
+        if (ref.mounted) _requestFailed(null);
+        return;
+      }
+    }
+    final rate = s.call.videoRatePerMinute;
     final balance = s.billing?.balance;
-    if (balance != null && balance < rate) {
+    if (!s.call.nonBillable && rate != null && balance != null && balance < rate) {
       state = s.copyWith(notice: InCallNotice(InCallNoticeKind.videoNeedsDiamonds));
       return;
     }
+    ref.read(callCameraConsentProvider)[callId] = true;
+    ref.read(callVideoWithdrawalsProvider).remove(callId);
     state = s.copyWith(videoAsk: () => VideoAsk(videoRate: rate));
     try {
       final u = await _repo.requestVideo(callId);
@@ -451,7 +616,11 @@ class InCallController extends Notifier<InCallState> {
       if (now is! InCallLive || now.ended) return;
       if (now.videoAsk == null) {
         // Cancelled while the request was on its way: withdraw it on the server too.
-        if (u.pending) unawaited(_repo.cancelVideoRequest(callId).then<void>((_) {}, onError: (Object _) {}));
+        if (u.pending) {
+          ref.read(callVideoWithdrawalsProvider)[callId] = u.id;
+          ref.read(callCameraConsentProvider)[callId] = false;
+          unawaited(_repo.cancelVideoRequest(callId, upgradeId: u.id).then<void>((_) {}, onError: (Object _) {}));
+        }
         return;
       }
       _applyAsk(now, u);
@@ -466,6 +635,7 @@ class InCallController extends Notifier<InCallState> {
     final s = state;
     if (s is! InCallLive) return;
     final code = e?.code;
+    ref.read(callCameraConsentProvider)[callId] = false;
     state = s.copyWith(
       videoAsk: () => null,
       videoCooldownUntil: code == 'CALL_UPGRADE_COOLDOWN' ? _now().add(e?.retryAfter ?? videoCooldown) : null,
@@ -483,12 +653,16 @@ class InCallController extends Notifier<InCallState> {
   Future<void> cancelVideoRequest() async {
     final s = state;
     if (s is! InCallLive || s.videoAsk == null) return;
+    ref.read(callCameraConsentProvider)[callId] = false;
+    final upgradeId = s.videoAsk!.upgrade?.id;
+    if (upgradeId != null) ref.read(callVideoWithdrawalsProvider)[callId] = upgradeId;
+    unawaited(_mediaSession.setCamera(callId, on: false).catchError((Object _) {}));
     final sent = s.videoAsk!.upgrade != null;
     state = s.copyWith(videoAsk: () => null);
     // Not sent yet: requestVideo withdraws it when the answer comes.
     if (!sent) return;
     try {
-      await _repo.cancelVideoRequest(callId);
+      await _repo.cancelVideoRequest(callId, upgradeId: s.videoAsk!.upgrade?.id);
     } on Object catch (_) {
       // The host's 15 s run out on the server either way; the caller is no longer waiting.
     }
@@ -515,10 +689,17 @@ class InCallController extends Notifier<InCallState> {
       return;
     }
     _answered.add(offer.upgrade.id);
+    ref.read(callCameraConsentProvider)[callId] = true;
     try {
-      final call = await _repo.acceptVideoRequest(callId);
+      final call = await _repo.acceptVideoRequest(callId, upgradeId: offer.upgrade.id);
       if (!ref.mounted) return;
+      if (call.ended) {
+        _applyCall(call);
+        return;
+      }
+      if (!_offerIs(offer)) return;
       _toVideo(call.kind == CallKind.video ? call : call.asVideo());
+      await _synchronizeMedia(call);
     } on ApiFailure catch (e) {
       if (!ref.mounted) return;
       final now = state;
@@ -533,7 +714,7 @@ class InCallController extends Notifier<InCallState> {
           notice: InCallNotice(InCallNoticeKind.videoFailed),
         );
       }
-    } on AppFailure catch (_) {
+    } on Object catch (_) {
       if (!ref.mounted) return;
       _answered.remove(offer.upgrade.id);
       final now = state;
@@ -542,6 +723,7 @@ class InCallController extends Notifier<InCallState> {
           videoOffer: () => offer.copyWith(answering: false),
           notice: InCallNotice(InCallNoticeKind.videoFailed),
         );
+        unawaited(_pollCall());
       }
     }
   }
@@ -555,7 +737,7 @@ class InCallController extends Notifier<InCallState> {
     _answered.add(offer.upgrade.id);
     state = s.copyWith(videoOffer: () => null);
     try {
-      await _repo.declineVideoRequest(callId, timedOut: timedOut);
+      await _repo.declineVideoRequest(callId, timedOut: timedOut, upgradeId: offer.upgrade.id);
     } on Object catch (_) {
       // Unanswered requests expire on the server after 15 s, which is a decline too.
     }
@@ -592,7 +774,11 @@ class InCallController extends Notifier<InCallState> {
 
   Future<void> toggleMute() => _withLive((s) => _mediaSession.setMuted(callId, muted: !s.media.muted));
 
-  Future<void> toggleCamera() => _withLive((s) => _mediaSession.setCamera(callId, on: !s.media.cameraOn));
+  Future<void> toggleCamera() => _withLive((s) {
+    final on = !s.media.cameraOn;
+    ref.read(callCameraConsentProvider)[callId] = on;
+    return _mediaSession.setCamera(callId, on: on);
+  });
 
   Future<void> flipCamera() => _withLive((_) => _mediaSession.flipCamera(callId));
 
@@ -611,12 +797,31 @@ class InCallController extends Notifier<InCallState> {
 
   /// Hangs up. The call counts as ended even when the request fails: the server ends calls
   /// whose media is gone, and the user must never be stuck in a call they left.
-  Future<void> end() async {
-    final s = state;
+  Future<void> end({CallEndReason reason = CallEndReason.hungUp}) async {
+    final current = state;
+    final s = current is InCallLoading && _joiningCall != null
+        ? InCallLive(call: _joiningCall!, elapsed: Duration.zero)
+        : current;
+    final repository = _repo;
+    if (s is InCallFailed) {
+      _loadGeneration++;
+      ref.read(callDismissalsProvider)[callId] = CallEndReason.dropped;
+      await _disconnectMedia();
+      try {
+        await repository.end(callId, reason: CallEndReason.dropped);
+      } on Object {
+        // The server's connection deadline remains the fallback for a failed leave.
+      }
+      _stop();
+      return;
+    }
     if (s is! InCallLive || s.ending || s.ended) return;
+    _loadGeneration++;
     state = s.copyWith(ending: true);
+    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = reason;
+    await _disconnectMedia();
     try {
-      await _repo.end(callId);
+      await repository.end(callId, reason: reason);
     } on Object catch (_) {
       // Ended locally either way (see above).
     }

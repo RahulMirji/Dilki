@@ -1,6 +1,8 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { clientContext, type AuthenticatedRequest } from '../../../platform/http/client-context.js';
+import { HostCallHistoryService } from '../../calls/application/host-call-history.service.js';
+import { HostCallsQuery, HostCallHistoryResponse } from '../../calls/api/dto/host-call-history.dto.js';
 import { HostOnboardingService } from '../application/host-onboarding.service.js';
 import {
   AcceptHostTermsRequest,
@@ -16,7 +18,8 @@ import {
 @ApiBearerAuth()
 @Controller('host')
 export class HostsController {
-  constructor(@Inject(HostOnboardingService) private readonly hosts: HostOnboardingService) {}
+  constructor(@Inject(HostOnboardingService) private readonly hosts: HostOnboardingService,
+    @Inject(HostCallHistoryService) private readonly history: HostCallHistoryService) {}
   @Get('languages')
   @ApiOperation({ operationId: 'hostGetLanguages' })
   @ApiOkResponse({ type: HostLanguagesResponse })
@@ -70,6 +73,12 @@ export class HostsController {
       clientContext(req),
       body,
     );
+  }
+  @Get('calls')
+  @ApiOperation({ operationId: 'hostListCalls' })
+  @ApiOkResponse({ type: HostCallHistoryResponse })
+  calls(@Req() req: AuthenticatedRequest, @Query() query: HostCallsQuery) {
+    return this.history.list(req.principal.user, query);
   }
   @Get('stats')
   @ApiOperation({ operationId: 'hostGetStats' })

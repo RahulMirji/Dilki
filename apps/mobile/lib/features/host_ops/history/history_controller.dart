@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -66,6 +68,12 @@ class HistoryController extends Notifier<HistoryState> {
 
   @override
   HistoryState build() {
+    ref.listen(onlineProvider, (previous, next) {
+      if (previous?.value == false && next.value == true) unawaited(refresh());
+    });
+    ref.listen(callSessionTrackerProvider, (previous, next) {
+      if (next != null && next.ended && (previous?.id != next.id || previous?.ended != true)) unawaited(refresh());
+    });
     unawaited(Future.microtask(load));
     return const HistoryState(filters: HostCallsQuery(), body: HistoryLoading());
   }
@@ -142,7 +150,10 @@ class HistoryController extends Notifier<HistoryState> {
     HistoryLoaded? next;
     try {
       final page = await _repo.calls(filters.after(body.nextCursor!));
-      next = HistoryLoaded(items: [...body.items, ...page.items], nextCursor: page.nextCursor);
+      next = HistoryLoaded(
+        items: [...body.items, ...page.items.where((item) => !body.items.any((old) => old.id == item.id))],
+        nextCursor: page.nextCursor,
+      );
     } on AppFailure {
       next = null;
     }

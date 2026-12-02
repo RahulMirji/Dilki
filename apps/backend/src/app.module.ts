@@ -12,6 +12,7 @@ import { DiscoveryModule } from './modules/discovery/discovery.module.js';
 import { WalletModule } from './modules/wallet/wallet.module.js';
 import { VerificationModule } from './modules/verification/verification.module.js';
 import { HostsModule } from './modules/hosts/hosts.module.js';
+import { CallsModule } from './modules/calls/index.js';
 import { BlocksModule } from './modules/blocks/blocks.module.js';
 import { SafetyModule } from './modules/safety/safety.module.js';
 import { ConfigController } from './modules/config/api/config.controller.js';
@@ -31,6 +32,7 @@ import { UpsertDeviceUseCase } from './modules/devices/application/upsert-device
     WalletModule,
     VerificationModule,
     HostsModule,
+    CallsModule,
     BlocksModule,
     SafetyModule,
   ],

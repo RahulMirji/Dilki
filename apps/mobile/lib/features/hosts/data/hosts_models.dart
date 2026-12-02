@@ -120,6 +120,8 @@ class HostProfile {
     required this.balance,
     required this.followers,
     this.favoriteEnabled = true,
+    this.nonBillableVoice = false,
+    this.nonBillableVideo = false,
     this.state,
   });
 
@@ -162,6 +164,8 @@ class HostProfile {
       balance: j.integer('viewer_balance'),
       followers: followers,
       state: j.strOrNull('state'),
+      nonBillableVoice: j.raw['non_billable_voice'] == true,
+      nonBillableVideo: j.raw['non_billable_video'] == true,
     );
   }
 
@@ -188,6 +192,8 @@ class HostProfile {
   final bool chatEnabled;
   final bool favorite;
   final bool favoriteEnabled;
+  final bool nonBillableVoice;
+  final bool nonBillableVideo;
 
   /// The viewer's diamond balance (decides 17 or 30).
   final int balance;
@@ -224,5 +230,7 @@ class HostProfile {
     balance: balance,
     followers: followers,
     state: state,
+    nonBillableVoice: nonBillableVoice,
+    nonBillableVideo: nonBillableVideo,
   );
 }

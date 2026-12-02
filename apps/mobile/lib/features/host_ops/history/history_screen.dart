@@ -22,13 +22,25 @@ class HistoryScreen extends ConsumerStatefulWidget {
   ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
 }
 
-class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+class _HistoryScreenState extends ConsumerState<HistoryScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
   HistoryController get _ctrl => ref.read(historyControllerProvider.notifier);
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_ctrl.refresh());
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     super.dispose();
   }
@@ -39,7 +51,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final filters = ref.read(historyControllerProvider).filters;
     final range = await showDilkiSheet<HistoryDateRange>(
       context,
-      builder: (_) => DateRangeSheet(now: ref.read(clockProvider)(), from: filters.from, to: filters.to),
+      builder: (_) =>
+          DateRangeSheet(now: hostReportingTime(ref.read(clockProvider)()), from: filters.from, to: filters.to),
     );
     if (range == null || !mounted) return;
     await _ctrl.setDates(from: range.from, to: range.to);

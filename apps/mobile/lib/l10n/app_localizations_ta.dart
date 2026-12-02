@@ -9,6 +9,23 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'உங்களை அழைக்கிறார்';
+
+  @override
+  String get incomingTapToAnswer => 'பதிலளிக்கத் தட்டவும்';
+
+  @override
+  String get incomingOneTap => 'இணைய ஒரு முறை தட்டவும்';
+
+  @override
+  String get callFloatingUnavailable =>
+      'மிதக்கும் காட்சி கிடைக்கவில்லை. Dilki-ஐத் திறந்து வைத்திருக்கவும் அல்லது நடப்பு அழைப்பு அறிவிப்பு மூலம் ஆடியோவைத் தொடரவும்.';
+
+  @override
+  String get inCallBackgroundUnavailable =>
+      'இந்த அழைப்பைத் தொடர Dilki-ஐத் திறந்து வைத்திருக்கவும். பின்னணி அழைப்பு வசதி கிடைக்கவில்லை.';
+
+  @override
   String get languageNativeName => 'தமிழ்';
 
   @override
@@ -5187,4 +5204,162 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get profileAudioUpload => 'ஆடியோவைப் பதிவேற்று';
+
+  @override
+  String get callNonBillable => 'சோதனை அழைப்பு · கட்டணம் இல்லை';
+
+  @override
+  String get callConnectingAudio => 'ஆடியோ இணைக்கப்படுகிறது…';
+
+  @override
+  String get callAudioResult => 'ஆடியோ அழைப்பு';
+
+  @override
+  String get callEndReasonTitle => 'முடிவு';
+
+  @override
+  String get callEndHungUp => 'அழைப்பு முடிந்தது';
+
+  @override
+  String get callEndCancelled => 'அழைத்தவர் ரத்து செய்தார்';
+
+  @override
+  String get callEndDeclined => 'ஹோஸ்ட் நிராகரித்தார்';
+
+  @override
+  String get callEndNoAnswer => 'பதில் இல்லை';
+
+  @override
+  String get callEndUnavailable => 'ஹோஸ்ட் கிடைக்கவில்லை';
+
+  @override
+  String get callEndDropped => 'இணைப்பு துண்டிக்கப்பட்டது';
+
+  @override
+  String get callEndOther => 'அழைப்பு முடிந்தது';
+
+  @override
+  String get callControlAudio => 'ஆடியோ';
+
+  @override
+  String get callControlEnd => 'முடி';
+
+  @override
+  String get callControlAnswer => 'பதிலளி';
+
+  @override
+  String get callAgain => 'மீண்டும் அழை';
+
+  @override
+  String get callKeepVoice => 'குரலைத் தொடரவும்';
+
+  @override
+  String get callAcceptVideo => 'வீடியோவை ஏற்கவும்';
+
+  @override
+  String get callVoiceContinues => 'குரல் அழைப்பு தொடரும்';
+
+  @override
+  String get callVideoUnavailableTitle => 'வீடியோ அழைப்பு விரைவில் வருகிறது';
+
+  @override
+  String get callVideoUnavailableBody => 'இந்தக் குரல் அழைப்பை நீங்கள் தொடரலாம்.';
+
+  @override
+  String get callControlEmojis => 'எமோஜி';
+
+  @override
+  String get callMinimize => 'அழைப்பைச் சிறிதாக்கு';
+
+  @override
+  String get callFloatingSoon =>
+      'மிதக்கும் அழைப்புகள் விரைவில் வருகின்றன. அழைப்பைத் தொடர Dilki-ஐத் திறந்தே வைத்திருங்கள்.';
+
+  @override
+  String get callChatSoon => 'அரட்டை விரைவில் வருகிறது. உங்கள் அழைப்பு தொடர்கிறது.';
+
+  @override
+  String get callReactionsSoon => 'எதிர்வினைகள் விரைவில் வருகின்றன. உங்கள் அழைப்பு தொடர்கிறது.';
+
+  @override
+  String get callPreviewOnly => 'விரைவில்';
+
+  @override
+  String get callShowControls => 'அழைப்புக் கட்டுப்பாடுகளைக் காட்டு';
+
+  @override
+  String get callHideControls => 'அழைப்புக் கட்டுப்பாடுகளை மறை';
+
+  @override
+  String get callSwapVideo => 'வீடியோ முன்னோட்டங்களை மாற்று';
+
+  @override
+  String get callReactionLove => '❤️';
+
+  @override
+  String get callReactionLoveLabel => 'அன்பு';
+
+  @override
+  String get callReactionSmile => '😊';
+
+  @override
+  String get callReactionSmileLabel => 'புன்னகை';
+
+  @override
+  String get callReactionLaugh => '😂';
+
+  @override
+  String get callReactionLaughLabel => 'சிரிப்பு';
+
+  @override
+  String get callReactionClap => '👏';
+
+  @override
+  String get callReactionClapLabel => 'கைத்தட்டல்';
+
+  @override
+  String get callReactionWave => '👋';
+
+  @override
+  String get callReactionWaveLabel => 'கையசைப்பு';
+
+  @override
+  String get callReactionCelebrate => '🎉';
+
+  @override
+  String get callReactionCelebrateLabel => 'கொண்டாட்டம்';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return '$time (IST) வரை கிடைக்கும்.';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'பின்னணி அழைப்புகளுக்கு அறிவிப்புகளும் பதிவுசெய்யப்பட்ட சாதனமும் தேவை. பதிவு முடியும் வரை Dilki திறந்திருக்கட்டும்.';
+
+  @override
+  String get dashAvailabilityExpired =>
+      'உங்கள் கிடைக்கும் நேரம் முடிந்தது. புதிய 30 நிமிட அமர்வுக்கு ஆன்லைன் செல்லவும் என்பதைத் தட்டவும்.';
+
+  @override
+  String get callHistoryCompleted => 'முடிந்தது';
+
+  @override
+  String get callHistoryUnanswered => 'பதிலளிக்கவில்லை';
+
+  @override
+  String get callHistoryDeclined => 'நிராகரிக்கப்பட்டது';
+
+  @override
+  String get callHistoryCancelled => 'ரத்துசெய்யப்பட்டது';
+
+  @override
+  String get callHistoryFailed => 'தோல்வி';
+
+  @override
+  String get callHistoryInterrupted => 'தடைப்பட்டது';
+
+  @override
+  String get callHistoryUnavailable => 'கிடைக்கவில்லை';
 }

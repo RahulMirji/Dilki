@@ -8,6 +8,7 @@ import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_screen.dart';
+import 'package:dilki_mobile/features/calls/in_call/in_call_sheets.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_controller.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -25,6 +26,7 @@ CallSession _call({
   String mode = 'video',
   String status = 'ACTIVE',
   bool host = false,
+  bool nonBillable = false,
   Map<String, Object?>? upgrade,
 }) => CallSession.fromJson(
   Json({
@@ -33,8 +35,11 @@ CallSession _call({
     'status': status,
     'peer': {'id': host ? 'USR-1' : 'HST-1', 'name': host ? 'Rohan_K' : 'Priya', 'verified': !host},
     'ring_timeout_s': 30,
-    if (!host) 'rate_per_minute': mode == 'voice' ? 40 : 80,
-    if (!host && mode == 'voice') 'video_rate_per_minute': 80,
+    if (!host && !nonBillable) 'rate_per_minute': mode == 'voice' ? 40 : 80,
+    if (!host && !nonBillable && mode == 'voice') 'video_rate_per_minute': 80,
+    if (nonBillable) 'billing_mode': 'NON_BILLABLE',
+    if (nonBillable) 'can_request_video': true,
+    if (nonBillable) 'role': host ? 'HOST' : 'USER',
     'upgrade': ?upgrade,
     'started_at': _start.toIso8601String(),
     if (status == 'ENDED') 'end_reason': 'HUNG_UP',
@@ -61,6 +66,7 @@ class _Calls implements CallsRepository {
   /// What POST /upgrade-video answers (or throws) next.
   Object upgradeAnswer = VideoUpgrade.fromJson(Json(_upgrade('PENDING')));
   Completer<void>? upgradeGate;
+  bool failCancel = false;
   final upgradeCalls = <String>[];
 
   @override
@@ -101,16 +107,19 @@ class _Calls implements CallsRepository {
   }
 
   @override
-  Future<void> cancelVideoRequest(String id) async => upgradeCalls.add('cancel');
+  Future<void> cancelVideoRequest(String id, {String? upgradeId}) async {
+    upgradeCalls.add('cancel');
+    if (failCancel) throw const NetworkFailure();
+  }
 
   @override
-  Future<CallSession> acceptVideoRequest(String id) async {
+  Future<CallSession> acceptVideoRequest(String id, {String? upgradeId}) async {
     upgradeCalls.add('accept');
     return _call(host: true);
   }
 
   @override
-  Future<void> declineVideoRequest(String id, {bool timedOut = false}) async =>
+  Future<void> declineVideoRequest(String id, {bool timedOut = false, String? upgradeId}) async =>
       upgradeCalls.add(timedOut ? 'timeout' : 'decline');
 }
 
@@ -160,6 +169,7 @@ var _now = _start.add(const Duration(minutes: 3, seconds: 25));
 ({ProviderContainer c, _Calls calls, CallEventBus events, NoCallMedia media, _Camera camera}) _setup({
   CallSession? call,
   CameraAccess camera = CameraAccess.granted,
+  Duration poll = const Duration(hours: 1),
 }) {
   _now = _start.add(const Duration(minutes: 3, seconds: 25));
   final calls = _Calls(call ?? _call());
@@ -173,7 +183,7 @@ var _now = _start.add(const Duration(minutes: 3, seconds: 25));
       callMediaProvider.overrideWithValue(media),
       cameraPermissionProvider.overrideWithValue(cam),
       // Polls only when a test asks for one.
-      videoUpgradePollProvider.overrideWithValue(const Duration(hours: 1)),
+      videoUpgradePollProvider.overrideWithValue(poll),
       clockProvider.overrideWithValue(() => _now),
     ],
   );
@@ -189,6 +199,46 @@ var _now = _start.add(const Duration(minutes: 3, seconds: 25));
 InCallLive _live(ProviderContainer c) => c.read(inCallControllerProvider('CALL-1')) as InCallLive;
 
 void main() {
+  test('failed cancellation retains camera withdrawal even when host acceptance wins', () async {
+    final s = _setup(
+      call: _call(mode: 'voice', nonBillable: true),
+      poll: const Duration(milliseconds: 20),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    await s.c.read(inCallControllerProvider('CALL-1').notifier).requestVideo();
+    expect(s.c.read(callCameraConsentProvider)['CALL-1'], isTrue);
+    s.calls.failCancel = true;
+    await s.c.read(inCallControllerProvider('CALL-1').notifier).cancelVideoRequest();
+    expect(s.c.read(callCameraConsentProvider)['CALL-1'], isFalse);
+    s.calls.call = _call(mode: 'voice', nonBillable: true, upgrade: _upgrade('PENDING'));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(s.calls.upgradeCalls.where((a) => a == 'cancel').length, greaterThan(1));
+    s.calls.call = _call(mode: 'video', nonBillable: true, upgrade: _upgrade('ACCEPTED'));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(_live(s.c).call.kind, CallKind.video);
+    expect(s.c.read(callCameraConsentProvider)['CALL-1'], isFalse);
+    await s.c.read(inCallControllerProvider('CALL-1').notifier).toggleCamera();
+    expect(s.c.read(callCameraConsentProvider)['CALL-1'], isTrue);
+  });
+
+  test('uncertain video request response is withdrawn when its committed server request is recovered', () async {
+    final s = _setup(
+      call: _call(mode: 'voice', nonBillable: true),
+      poll: const Duration(milliseconds: 20),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    s.calls.upgradeAnswer = const NetworkFailure();
+    await s.c.read(inCallControllerProvider('CALL-1').notifier).requestVideo();
+    expect(s.c.read(callCameraConsentProvider)['CALL-1'], isFalse);
+    s.calls.call = _call(mode: 'voice', nonBillable: true, upgrade: _upgrade('PENDING'));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(s.calls.upgradeCalls, contains('cancel'));
+    expect(s.c.read(callVideoWithdrawalsProvider)['CALL-1'], 'UPG-1');
+    expect(_live(s.c).videoAsk, isNull);
+  });
+
   group('CallBilling event', () {
     test('parses and is low from 2 minutes left or during the grace period', () {
       final low =
@@ -599,55 +649,89 @@ void main() {
     });
   });
 
-  testWidgets('a voice call shows 20; End Call opens 23 for the call', (t) async {
-    await loadAppFonts();
-    // A phone-sized view, so the controls at the bottom are on screen.
-    t.view
-      ..physicalSize = const Size(390, 844)
-      ..devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final calls = _Calls(_call(mode: 'voice'));
-    final router = GoRouter(
-      initialLocation: '/screen/20?call=CALL-1',
-      routes: [
-        GoRoute(
-          path: '/screen/:id',
-          builder: (_, state) => switch (state.pathParameters['id']) {
-            '19' || '20' => InCallScreen(params: state.uri.queryParameters),
-            final id => Text('screen $id ${state.uri.queryParameters}'),
-          },
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    final media = NoCallMedia();
-    addTearDown(media.close);
-    await t.pumpWidget(
-      ProviderScope(
-        overrides: [
-          callsRepositoryProvider.overrideWithValue(calls),
-          callEventsProvider.overrideWithValue(const NoCallEvents()),
-          callMediaProvider.overrideWithValue(media),
-          clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
+  for (final nonBillable in [false, true]) {
+    testWidgets('voice call ends correctly; non-billable $nonBillable supports video request', (t) async {
+      await loadAppFonts();
+      // A phone-sized view, so the controls at the bottom are on screen.
+      t.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final calls = _Calls(_call(mode: 'voice', nonBillable: nonBillable));
+      final router = GoRouter(
+        initialLocation: '/screen/20?call=CALL-1',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (_, state) => switch (state.pathParameters['id']) {
+              '19' || '20' => InCallScreen(params: state.uri.queryParameters),
+              final id => Text('screen $id ${state.uri.queryParameters}'),
+            },
+          ),
         ],
-        child: MaterialApp.router(
-          routerConfig: router,
-          locale: const Locale('en'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: appLocalizationsDelegates,
+      );
+      addTearDown(router.dispose);
+      final media = NoCallMedia();
+      addTearDown(media.close);
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            callsRepositoryProvider.overrideWithValue(calls),
+            callEventsProvider.overrideWithValue(const NoCallEvents()),
+            callMediaProvider.overrideWithValue(media),
+            cameraPermissionProvider.overrideWithValue(_Camera(CameraAccess.granted)),
+            clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
         ),
-      ),
-    );
-    await t.pump();
-    await t.pump();
-    expect(find.text('Priya'), findsOneWidget);
-    expect(find.text('00:05'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel('End Call'));
-    await t.pump();
-    await t.pump();
-    expect(calls.ended, ['CALL-1']);
-    expect(find.text('screen 23 {call: CALL-1}'), findsOneWidget);
-  });
+      );
+      await t.pump();
+      await t.pump();
+      expect(find.text('Priya'), findsOneWidget);
+      expect(find.text('00:05'), findsOneWidget);
+      if (nonBillable) {
+        final l = lookupAppLocalizations(const Locale('en'));
+        await t.tap(find.bySemanticsLabel(l.callMinimize));
+        await t.pumpAndSettle();
+        expect(find.text(l.inCallBackgroundUnavailable), findsOneWidget);
+        expect(calls.ended, isEmpty);
+        // A UI-only minimize action must never leave or end the active call.
+        ScaffoldMessenger.of(t.element(find.byType(InCallScreen))).hideCurrentSnackBar();
+        await t.pumpAndSettle();
+        await t.tap(find.bySemanticsLabel(l.inCallChat));
+        await t.pumpAndSettle();
+        expect(find.text(l.callChatSoon), findsOneWidget);
+        expect(t.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+        expect(calls.ended, isEmpty);
+        await t.tap(find.bySemanticsLabel(l.inCallClose));
+        await t.pumpAndSettle();
+        await t.tap(find.bySemanticsLabel(l.callControlEmojis));
+        await t.pumpAndSettle();
+        expect(find.text(l.callReactionsSoon), findsOneWidget);
+        expect(calls.ended, isEmpty);
+        Navigator.of(t.element(find.byType(CallReactionsSheet))).pop();
+        await t.pumpAndSettle();
+        await t.tap(find.bySemanticsLabel('Video'));
+        await t.pumpAndSettle();
+        expect(find.text('Asking Priya to switch to video…'), findsOneWidget);
+        expect(calls.upgradeCalls, ['request']);
+        expect(calls.ended, isEmpty);
+        await t.tap(find.text('Cancel request'));
+        await t.pumpAndSettle();
+        expect(find.text('00:05'), findsOneWidget);
+      }
+      await t.tap(find.bySemanticsLabel('End'));
+      await t.pump();
+      await t.pump();
+      expect(calls.ended, ['CALL-1']);
+      expect(find.text('screen 23 {call: CALL-1}'), findsOneWidget);
+    });
+  }
 
   testWidgets('20: Request Video opens 20.1; Cancel request brings the button back', (t) async {
     await loadAppFonts();
@@ -674,6 +758,7 @@ void main() {
           callsRepositoryProvider.overrideWithValue(calls),
           callEventsProvider.overrideWithValue(const NoCallEvents()),
           callMediaProvider.overrideWithValue(media),
+          cameraPermissionProvider.overrideWithValue(_Camera(CameraAccess.granted)),
           videoUpgradePollProvider.overrideWithValue(const Duration(hours: 1)),
           clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
         ],
@@ -687,7 +772,7 @@ void main() {
     );
     await t.pump();
     await t.pump();
-    await t.tap(find.bySemanticsLabel('Request Video'));
+    await t.tap(find.bySemanticsLabel('Video'));
     await t.pump();
     await t.pump();
     expect(find.text('Asking Priya to switch to video…'), findsOneWidget);
@@ -695,7 +780,7 @@ void main() {
     await t.tap(find.text('Cancel request'));
     await t.pump();
     expect(find.text('Asking Priya to switch to video…'), findsNothing);
-    expect(find.bySemanticsLabel('Request Video'), findsOneWidget);
+    expect(find.bySemanticsLabel('Video'), findsOneWidget);
     expect(calls.upgradeCalls, ['request', 'cancel']);
   });
 
@@ -740,6 +825,7 @@ void main() {
             callsRepositoryProvider.overrideWithValue(calls),
             callEventsProvider.overrideWithValue(bus),
             callMediaProvider.overrideWithValue(media),
+            cameraPermissionProvider.overrideWithValue(_Camera(CameraAccess.granted)),
             clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
           ],
           child: MaterialApp.router(

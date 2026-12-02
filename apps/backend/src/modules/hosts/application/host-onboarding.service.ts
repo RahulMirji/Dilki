@@ -15,12 +15,21 @@ import {
   lockHostAccount,
 } from '../../verification/application/host-account.js';
 import { applicationFor } from '../../verification/application/verification.service.js';
+import { CallConfig } from '../../calls/infrastructure/call-config.js';
+import { HostCallHistoryService } from '../../calls/application/host-call-history.service.js';
 import type { SetHostAvailabilityRequest } from '../api/dto/host-onboarding.dto.js';
 
 @Injectable()
 export class HostOnboardingService {
+  async onModuleInit() {
+    // A disabled sender must revoke existing background admission on restart as well.
+    if (!this.calls.enabled || !this.calls.pushEnabled)
+      await this.db.$executeRaw`UPDATE host_profiles SET background_until=NULL,background_unavailable_at=NULL WHERE background_until IS NOT NULL OR background_unavailable_at IS NOT NULL`;
+  }
   constructor(
     @Inject(Database) private readonly db: Database,
+    @Inject(CallConfig) private readonly calls: CallConfig,
+    @Inject(HostCallHistoryService) private readonly history: HostCallHistoryService,
     @Inject(OtpPolicy) private readonly policy: OtpPolicy,
     @Inject(LegalRepository) private readonly legal: LegalRepository,
   ) {}
@@ -128,6 +137,9 @@ export class HostOnboardingService {
       >`UPDATE users SET role='HOST',onboarding_step='DONE' WHERE id=${userId}::uuid RETURNING *`;
       await tx.$executeRaw`UPDATE host_profiles SET activated_at=COALESCE(activated_at,now()),
         online_until=CASE WHEN ${inserted}>0 THEN NULL ELSE online_until END,
+        background_until=CASE WHEN ${inserted}>0 THEN NULL ELSE background_until END,
+        background_unavailable_at=CASE WHEN ${inserted}>0 THEN NULL ELSE background_unavailable_at END,
+        availability_session_id=CASE WHEN ${inserted}>0 THEN NULL ELSE availability_session_id END,
         online_device_id=CASE WHEN ${inserted}>0 THEN NULL ELSE online_device_id END,
         presence_version=CASE WHEN ${inserted}>0 THEN gen_random_uuid() ELSE presence_version END
         WHERE user_id=${userId}::uuid`;
@@ -155,6 +167,10 @@ export class HostOnboardingService {
       video_enabled: boolean;
       chat_enabled: boolean;
       online_until: Date | null;
+      background_until: Date | null;
+      background_unavailable_at: Date | null;
+      effective_until: Date | null;
+      background_ready: boolean;
       online_device_id: string | null;
       presence_version: string;
       server_time: Date;
@@ -162,10 +178,18 @@ export class HostOnboardingService {
       camera_granted: boolean | null;
       microphone_granted: boolean | null;
       notifications_granted: boolean | null;
-    }[]>`SELECT p.*,clock_timestamp() AS server_time,
+      on_call: boolean;
+    }[]>`SELECT p.*,clock_timestamp() AS server_time,host_availability_until(p) AS effective_until,
+      EXISTS(SELECT 1 FROM devices bd JOIN sessions bs ON bs.id=p.availability_session_id
+        AND bs.user_id=bd.user_id AND bs.device_id=bd.device_id
+        WHERE bd.user_id=p.user_id AND bd.device_id=p.online_device_id AND bd.platform='ANDROID'
+          AND bd.push_token IS NOT NULL AND bd.push_token<>'' AND bd.notifications_granted
+          AND bd.microphone_granted AND bd.camera_granted
+          AND bs.revoked_at IS NULL AND bs.expires_at>clock_timestamp()) AS background_ready,
       COALESCE((SELECT online FROM discovery_hosts WHERE id=p.user_id),false)
-        AND COALESCE(p.online_until>clock_timestamp(),false) AS effective_online,
-      d.camera_granted,d.microphone_granted,d.notifications_granted
+        AND COALESCE(host_availability_until(p)>clock_timestamp(),false) AS effective_online,
+      d.camera_granted,d.microphone_granted,d.notifications_granted,
+      EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=p.user_id) AS on_call
       FROM host_profiles p LEFT JOIN devices d ON d.user_id=p.user_id AND d.device_id=${deviceId ?? null}::uuid
       WHERE p.user_id=${user.id}::uuid`;
     if (!profile) throw new ApiError('HOST_NOT_READY', 409);
@@ -182,9 +206,13 @@ export class HostOnboardingService {
       online: profile.effective_online,
       owned_by_this_device: profile.effective_online && profile.online_device_id === deviceId,
       lease_id: profile.presence_version,
-      expires_at: profile.effective_online ? profile.online_until!.toISOString() : null,
+      expires_at: profile.effective_online ? profile.effective_until!.toISOString() : null,
+      background_expires_at: profile.effective_online && profile.background_ready && profile.background_until && profile.background_until > profile.server_time
+        ? new Date(Math.min(profile.background_until.getTime(), profile.effective_until!.getTime())).toISOString() : null,
+      background_reason: profile.background_unavailable_at || (profile.background_until && !profile.background_ready) ? 'PUSH_UNAVAILABLE' :
+        profile.background_until && profile.background_until <= profile.server_time ? 'EXPIRED' : null,
       server_time: profile.server_time.toISOString(),
-      on_call: false,
+      on_call: profile.on_call,
       channels: {
         voice: profile.voice_enabled,
         video: profile.video_enabled,
@@ -207,6 +235,8 @@ export class HostOnboardingService {
     ctx: ClientContext,
     body: SetHostAvailabilityRequest,
   ) {
+    if (body.background !== undefined && body.online !== true) throw new ApiError('VALIDATION_FAILED', 422);
+    if (body.background && !this.calls.allows(userId)) throw new ApiError('CALL_HOST_UNAVAILABLE', 409);
     if (body.renew && (body.online !== true || !body.lease_id || body.channels))
       throw new ApiError('VALIDATION_FAILED', 422);
     return this.db.$transaction(async (tx) => {
@@ -219,11 +249,13 @@ export class HostOnboardingService {
         online_device_id: string | null;
         presence_version: string;
         lease_active: boolean;
-      }[]>`SELECT p.*,COALESCE(p.online_until>clock_timestamp() AND
+        availability_session_id: string | null;
+      }[]>`SELECT p.*,COALESCE(host_availability_until(p)>clock_timestamp() AND
           (SELECT online FROM discovery_hosts WHERE id=p.user_id),false) AS lease_active
         FROM host_profiles p WHERE p.user_id=${userId}::uuid FOR UPDATE`;
       if (!profile) throw new ApiError('HOST_NOT_READY', 409);
-      if (profile.lease_active && profile.online_device_id !== ctx.deviceId)
+      if (profile.lease_active && (profile.online_device_id !== ctx.deviceId ||
+        (profile.availability_session_id && profile.availability_session_id !== sessionId)))
         throw new ApiError('HOST_ONLINE_ON_ANOTHER_DEVICE', 409);
       if (body.lease_id && body.lease_id !== profile.presence_version)
         throw new ApiError('HOST_AVAILABILITY_CHANGED', 409);
@@ -248,20 +280,26 @@ export class HostOnboardingService {
       // matching live renewal extends the lease; Offline invalidates every pending renewal.
       const version = body.online === false || (body.online === true && !body.renew && !profile.lease_active)
         ? uuid() : profile.presence_version;
+      const background = body.background === true && this.calls.allows(userId) && this.calls.pushEnabled;
       await tx.$executeRaw`UPDATE host_profiles SET voice_enabled=${voice},video_enabled=${video},
         chat_enabled=COALESCE(${body.channels?.chat ?? null},chat_enabled),
         online_until=CASE WHEN ${body.online === false} THEN NULL
           WHEN ${body.online === true} THEN date_trunc('milliseconds',clock_timestamp())+interval '45 seconds' ELSE online_until END,
         online_device_id=CASE WHEN ${body.online === false} THEN NULL
           WHEN ${body.online === true} THEN ${ctx.deviceId}::uuid ELSE online_device_id END,
+        background_until=CASE WHEN ${body.online === false} THEN NULL
+          WHEN ${body.online === true} THEN CASE WHEN ${background} THEN date_trunc('milliseconds',clock_timestamp())+interval '30 minutes' ELSE NULL END ELSE background_until END,
+        background_unavailable_at=CASE WHEN ${body.online === false} OR ${body.online === true} THEN NULL ELSE background_unavailable_at END,
+        availability_session_id=CASE WHEN ${body.online === false} THEN NULL
+          WHEN ${body.online === true} THEN ${sessionId}::uuid ELSE availability_session_id END,
         presence_version=${version}::uuid WHERE user_id=${userId}::uuid`;
       return this.availability(current, ctx.locale, ctx.deviceId, tx);
     });
   }
   stats(user: UserRecord) {
     this.assertHost(user);
-    // No calls or ledger journals exist in this slice; newly activated hosts have zero activity.
-    // Availability is explicit: these placeholders are not measured activity or earnings.
-    return { available: false, today: { diamonds: 0, calls_completed: 0, talk_seconds: 0, missed_calls: 0 } };
+    // Activity comes from terminal call records. No ledger exists, so the legacy
+    // financial availability stays false and activity has its own measured flag.
+    return this.history.stats(user);
   }
 }

@@ -197,7 +197,7 @@ class VideoUpgrade {
   final VideoUpgradeStatus status;
 
   /// Diamonds per minute once the call is video ("Video: 80/min").
-  final int videoRatePerMinute;
+  final int? videoRatePerMinute;
 
   /// Time left to answer, as of the response (the 15 s ring); set while [VideoUpgradeStatus.pending].
   final Duration? expiresIn;
@@ -228,7 +228,7 @@ class VideoUpgrade {
     return VideoUpgrade(
       id: j.str('id'),
       status: status,
-      videoRatePerMinute: j.integer('video_rate_per_minute'),
+      videoRatePerMinute: j.raw['video_rate_per_minute'] == null ? null : j.integer('video_rate_per_minute'),
       expiresIn: expires == null ? null : Duration(seconds: expires),
       hostNetPerMinute: net is int && net >= 0 ? net : null,
       requestsLeft: left is int && left >= 0 ? left : null,
@@ -237,6 +237,16 @@ class VideoUpgrade {
 }
 
 /// A call (`POST /calls`, `GET /calls/{id}`, the accept/decline/end answers).
+class CallRtcCredentials {
+  const CallRtcCredentials({required this.url, required this.token, required this.identity, required this.room});
+  final String url;
+  final String token;
+  final String identity;
+  final String room;
+  factory CallRtcCredentials.fromJson(Json j) =>
+      CallRtcCredentials(url: j.str('url'), token: j.str('token'), identity: j.str('identity'), room: j.str('room'));
+}
+
 class CallSession {
   const CallSession({
     required this.id,
@@ -249,12 +259,30 @@ class CallSession {
     this.upgrade,
     this.endReason,
     this.startedAt,
+    this.role,
+    this.nonBillable = false,
+    this.videoAllowed = false,
+    this.rtc,
+    this.version = 0,
+    this.ringExpiresAt,
+    this.serverTime,
+    this.endedAt,
+    this.durationSeconds = 0,
   });
 
   final String id;
   final CallKind kind;
   final CallStatus status;
   final CallPeer peer;
+  final CallRole? role;
+  final bool nonBillable;
+  final bool videoAllowed;
+  final CallRtcCredentials? rtc;
+  final int version;
+  final DateTime? ringExpiresAt;
+  final DateTime? serverTime;
+  final DateTime? endedAt;
+  final int durationSeconds;
 
   /// Diamonds per minute, charged from pickup ("80/min, charged from pickup."); null for the
   /// host's side, which earns rather than pays.
@@ -268,7 +296,7 @@ class CallSession {
   final VideoUpgrade? upgrade;
 
   /// The caller of a voice call can ask for video (20 Request Video).
-  bool get canRequestVideo => kind == CallKind.voice && videoRatePerMinute != null;
+  bool get canRequestVideo => kind == CallKind.voice && (videoRatePerMinute != null || (nonBillable && videoAllowed));
 
   /// How long it rings before the server gives up (18's "30 s left to answer").
   final Duration ringTimeout;
@@ -276,7 +304,7 @@ class CallSession {
   /// Set when [status] is [CallStatus.ended].
   final CallEndReason? endReason;
 
-  /// When media went up (billing starts); null before.
+  /// When the server observed both microphone tracks; null before connection.
   final DateTime? startedAt;
 
   bool get ended => status == CallStatus.ended;
@@ -291,6 +319,15 @@ class CallSession {
     ratePerMinute: ratePerMinute == null ? null : videoRatePerMinute ?? ratePerMinute,
     endReason: endReason,
     startedAt: startedAt,
+    role: role,
+    nonBillable: nonBillable,
+    videoAllowed: videoAllowed,
+    rtc: rtc,
+    version: version,
+    ringExpiresAt: ringExpiresAt,
+    serverTime: serverTime,
+    endedAt: endedAt,
+    durationSeconds: durationSeconds,
   );
 
   factory CallSession.fromJson(Json j) {
@@ -301,6 +338,15 @@ class CallSession {
     final status = CallStatus.parse(j.raw['status']);
     final videoRate = j.raw['video_rate_per_minute'];
     final upgrade = j.objOrNull('upgrade');
+    final credentials = j.objOrNull('rtc');
+    DateTime? optionalDate(String key) {
+      final value = j.raw[key];
+      if (value == null) return null;
+      final date = value is String ? DateTime.tryParse(value) : null;
+      if (date == null) throw ContractFailure('Invalid call timestamp: $key');
+      return date;
+    }
+
     return CallSession(
       id: j.str('id'),
       kind: CallKind.parse(j.raw['mode'], '"mode"'),
@@ -312,6 +358,15 @@ class CallSession {
       ringTimeout: Duration(seconds: timeout),
       endReason: status == CallStatus.ended ? CallEndReason.parse(j.raw['end_reason']) : null,
       startedAt: started is String ? DateTime.tryParse(started) : null,
+      role: j.raw['role'] is String ? CallRole.parse(j.str('role')) : null,
+      nonBillable: j.raw['billing_mode'] == 'NON_BILLABLE',
+      videoAllowed: j.raw['can_request_video'] == true,
+      rtc: credentials == null ? null : CallRtcCredentials.fromJson(credentials),
+      version: j.raw['version'] is int ? j.integer('version') : 0,
+      ringExpiresAt: optionalDate('ring_expires_at'),
+      serverTime: optionalDate('server_time'),
+      endedAt: optionalDate('ended_at'),
+      durationSeconds: j.raw['duration_seconds'] is int ? j.integer('duration_seconds') : 0,
     );
   }
 }
@@ -439,11 +494,13 @@ enum CallTag {
 
 /// The other side of the call.
 class CallSummaryPeer {
-  const CallSummaryPeer({required this.name, this.photoUrl});
+  const CallSummaryPeer({required this.name, this.photoUrl, this.id});
 
-  factory CallSummaryPeer.fromJson(Json j) => CallSummaryPeer(name: j.str('name'), photoUrl: j.strOrNull('photo_url'));
+  factory CallSummaryPeer.fromJson(Json j) =>
+      CallSummaryPeer(name: j.str('name'), photoUrl: j.strOrNull('photo_url'), id: j.strOrNull('id'));
 
   final String name;
+  final String? id;
   final String? photoUrl;
 }
 
@@ -474,6 +531,9 @@ class CallSummary {
     required this.rateable,
     this.diamondsSpent,
     this.hostEarnings,
+    this.nonBillable = false,
+    this.kind = CallKind.voice,
+    this.endReason,
   });
 
   /// User summaries need `diamonds_spent`; host summaries need the four earnings fields.
@@ -506,6 +566,9 @@ class CallSummary {
   final bool rateable;
   final int? diamondsSpent;
   final HostEarnings? hostEarnings;
+  final bool nonBillable;
+  final CallKind kind;
+  final CallEndReason? endReason;
 }
 
 /// Body of `POST /v1/calls/:id/rating`.

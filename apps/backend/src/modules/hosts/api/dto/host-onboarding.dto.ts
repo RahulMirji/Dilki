@@ -64,6 +64,7 @@ export class HostChannelsRequest {
   @ApiPropertyOptional() @ValidateIf((_, v) => v !== undefined) @IsBoolean() chat?: boolean;
 }
 export class SetHostAvailabilityRequest {
+  @ApiPropertyOptional() @ValidateIf((_, v) => v !== undefined) @IsBoolean() background?: boolean;
   @ApiPropertyOptional() @ValidateIf((_, v) => v !== undefined) @IsBoolean() online?: boolean;
   @ApiPropertyOptional() @ValidateIf((_, v) => v !== undefined) @IsBoolean() renew?: boolean;
   @ApiPropertyOptional({ format: 'uuid' })
@@ -86,6 +87,8 @@ export class HostRequirementsResponse {
   @ApiProperty({ type: [String] }) missing!: string[];
 }
 export class HostAvailabilityResponse {
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) background_expires_at!: string | null;
+  @ApiProperty({ type: String, nullable: true }) background_reason!: string | null;
   @ApiProperty() online!: boolean;
   @ApiProperty() owned_by_this_device!: boolean;
   @ApiProperty({ format: 'uuid' }) lease_id!: string;
@@ -103,6 +106,9 @@ export class HostTodayStatsResponse {
   @ApiProperty({ type: 'integer' }) missed_calls!: number;
 }
 export class HostStatsResponse {
+  @ApiProperty() activity_available!: boolean;
+  @ApiProperty() earnings_available!: boolean;
+  @ApiProperty() reporting_timezone!: string;
   @ApiProperty() available!: boolean;
   @ApiProperty({ type: HostTodayStatsResponse }) today!: HostTodayStatsResponse;
 }

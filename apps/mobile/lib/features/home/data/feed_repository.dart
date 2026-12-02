@@ -48,6 +48,8 @@ class FeedHost {
     required this.voiceRate,
     required this.videoRate,
     this.chatEnabled = false,
+    this.nonBillableVoice = false,
+    this.nonBillableVideo = false,
   });
 
   factory FeedHost.fromJson(Json j) {
@@ -83,6 +85,8 @@ class FeedHost {
       voiceRate: voice,
       videoRate: video,
       chatEnabled: j.raw.containsKey('chat_enabled') ? j.boolean('chat_enabled') : false,
+      nonBillableVideo: j.raw['non_billable_video'] == true,
+      nonBillableVoice: j.raw.containsKey('non_billable_voice') ? j.boolean('non_billable_voice') : false,
     );
   }
 
@@ -102,6 +106,8 @@ class FeedHost {
   final int? voiceRate;
   final int? videoRate;
   final bool chatEnabled;
+  final bool nonBillableVoice;
+  final bool nonBillableVideo;
 
   FeedHost withPresence(HostPresence p) => FeedHost(
     id: id,
@@ -118,6 +124,8 @@ class FeedHost {
     voiceRate: voiceRate,
     videoRate: videoRate,
     chatEnabled: chatEnabled,
+    nonBillableVoice: nonBillableVoice,
+    nonBillableVideo: nonBillableVideo,
   );
 }
 

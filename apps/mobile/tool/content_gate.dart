@@ -151,8 +151,8 @@ List<String> _assetProblems() {
   }
   final verification = Directory('assets/verification');
   const verificationExpected = {
-    'position_correct.png',
-    'position_incorrect.png',
+    'position_correct.webp',
+    'position_incorrect.webp',
     'host_verification_success.webp',
     'host_verification_retry.webp',
   };

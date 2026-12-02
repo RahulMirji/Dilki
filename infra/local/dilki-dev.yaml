@@ -31,3 +31,27 @@ containerd:
 ssh:
   loadDotSSHPubKeys: false   # do not copy the keys in ~/.ssh into the VM
   forwardAgent: false
+
+# The optional local voice profile exposes only RTC to the development LAN.
+# Use Lima's gRPC forwarder (LIMA_SSH_PORT_FORWARDER=false) for UDP support.
+# PostgreSQL and Valkey retain their loopback-only Compose bindings.
+portForwards:
+- guestPort: 7880
+  hostPort: 7880
+  hostIP: "0.0.0.0"
+  proto: tcp
+- guestPort: 7881
+  hostPort: 7881
+  hostIP: "0.0.0.0"
+  proto: tcp
+- guestPort: 7882
+  hostPort: 7882
+  hostIP: "0.0.0.0"
+  guestIP: "0.0.0.0"
+  guestIPMustBeZero: false
+  proto: udp
+# Changing from SSH to gRPC forwarding must not expose unrelated guest UDP services.
+- guestIP: "0.0.0.0"
+  guestIPMustBeZero: false
+  proto: udp
+  ignore: true

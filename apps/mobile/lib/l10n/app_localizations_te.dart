@@ -9,6 +9,23 @@ class AppLocalizationsTe extends AppLocalizations {
   AppLocalizationsTe([String locale = 'te']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'మీకు కాల్ చేస్తున్నారు';
+
+  @override
+  String get incomingTapToAnswer => 'సమాధానం ఇవ్వడానికి నొక్కండి';
+
+  @override
+  String get incomingOneTap => 'కనెక్ట్ కావడానికి ఒకసారి నొక్కండి';
+
+  @override
+  String get callFloatingUnavailable =>
+      'ఫ్లోటింగ్ వీక్షణ అందుబాటులో లేదు. Dilki తెరిచి ఉంచండి లేదా కొనసాగుతున్న కాల్ నోటిఫికేషన్ ద్వారా ఆడియో కొనసాగించండి.';
+
+  @override
+  String get inCallBackgroundUnavailable =>
+      'ఈ కాల్ కొనసాగించడానికి Dilki తెరిచి ఉంచండి. బ్యాక్‌గ్రౌండ్ కాలింగ్ అందుబాటులో లేదు.';
+
+  @override
   String get languageNativeName => 'తెలుగు';
 
   @override
@@ -5155,4 +5172,161 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get profileAudioUpload => 'ఆడియో అప్‌లోడ్ చేయండి';
+
+  @override
+  String get callNonBillable => 'పరీక్ష కాల్ · రుసుము లేదు';
+
+  @override
+  String get callConnectingAudio => 'ఆడియో కనెక్ట్ అవుతోంది…';
+
+  @override
+  String get callAudioResult => 'ఆడియో కాల్';
+
+  @override
+  String get callEndReasonTitle => 'ఫలితం';
+
+  @override
+  String get callEndHungUp => 'కాల్ పూర్తయింది';
+
+  @override
+  String get callEndCancelled => 'కాల్ చేసినవారు రద్దు చేశారు';
+
+  @override
+  String get callEndDeclined => 'హోస్ట్ తిరస్కరించారు';
+
+  @override
+  String get callEndNoAnswer => 'సమాధానం లేదు';
+
+  @override
+  String get callEndUnavailable => 'హోస్ట్ అందుబాటులో లేరు';
+
+  @override
+  String get callEndDropped => 'కనెక్షన్ పోయింది';
+
+  @override
+  String get callEndOther => 'కాల్ ముగిసింది';
+
+  @override
+  String get callControlAudio => 'ఆడియో';
+
+  @override
+  String get callControlEnd => 'ముగించు';
+
+  @override
+  String get callControlAnswer => 'స్పందించు';
+
+  @override
+  String get callAgain => 'మళ్లీ కాల్ చేయి';
+
+  @override
+  String get callKeepVoice => 'వాయిస్ కొనసాగించు';
+
+  @override
+  String get callAcceptVideo => 'వీడియో అంగీకరించు';
+
+  @override
+  String get callVoiceContinues => 'వాయిస్ కాల్ కొనసాగుతుంది';
+
+  @override
+  String get callVideoUnavailableTitle => 'వీడియో కాలింగ్ త్వరలో వస్తుంది';
+
+  @override
+  String get callVideoUnavailableBody => 'మీరు ఈ వాయిస్ కాల్‌ను కొనసాగించవచ్చు.';
+
+  @override
+  String get callControlEmojis => 'ఎమోజీలు';
+
+  @override
+  String get callMinimize => 'కాల్ చిన్నదిగా చేయి';
+
+  @override
+  String get callFloatingSoon => 'ఫ్లోటింగ్ కాల్స్ త్వరలో వస్తాయి. కాల్ కొనసాగించడానికి Dilki తెరిచి ఉంచండి.';
+
+  @override
+  String get callChatSoon => 'చాట్ త్వరలో వస్తుంది. మీ కాల్ కొనసాగుతుంది.';
+
+  @override
+  String get callReactionsSoon => 'ప్రతిస్పందనలు త్వరలో వస్తాయి. మీ కాల్ కొనసాగుతుంది.';
+
+  @override
+  String get callPreviewOnly => 'త్వరలో';
+
+  @override
+  String get callShowControls => 'కాల్ నియంత్రణలను చూపించు';
+
+  @override
+  String get callHideControls => 'కాల్ నియంత్రణలను దాచు';
+
+  @override
+  String get callSwapVideo => 'వీడియో ప్రివ్యూలను మార్చు';
+
+  @override
+  String get callReactionLove => '❤️';
+
+  @override
+  String get callReactionLoveLabel => 'ప్రేమ';
+
+  @override
+  String get callReactionSmile => '😊';
+
+  @override
+  String get callReactionSmileLabel => 'చిరునవ్వు';
+
+  @override
+  String get callReactionLaugh => '😂';
+
+  @override
+  String get callReactionLaughLabel => 'నవ్వు';
+
+  @override
+  String get callReactionClap => '👏';
+
+  @override
+  String get callReactionClapLabel => 'చప్పట్లు';
+
+  @override
+  String get callReactionWave => '👋';
+
+  @override
+  String get callReactionWaveLabel => 'చేయి ఊపు';
+
+  @override
+  String get callReactionCelebrate => '🎉';
+
+  @override
+  String get callReactionCelebrateLabel => 'వేడుక';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return '$time (IST) వరకు అందుబాటులో ఉంటారు.';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'బ్యాక్‌గ్రౌండ్ కాల్‌లకు నోటిఫికేషన్‌లు మరియు నమోదైన పరికరం అవసరం. నమోదు అయ్యే వరకు Dilki తెరిచి ఉంచండి.';
+
+  @override
+  String get dashAvailabilityExpired =>
+      'మీ అందుబాటు సమయం ముగిసింది. కొత్త 30 నిమిషాల సెషన్ కోసం ఆన్‌లైన్‌కు వెళ్లండి నొక్కండి.';
+
+  @override
+  String get callHistoryCompleted => 'పూర్తయింది';
+
+  @override
+  String get callHistoryUnanswered => 'జవాబు ఇవ్వలేదు';
+
+  @override
+  String get callHistoryDeclined => 'తిరస్కరించబడింది';
+
+  @override
+  String get callHistoryCancelled => 'రద్దయింది';
+
+  @override
+  String get callHistoryFailed => 'విఫలమైంది';
+
+  @override
+  String get callHistoryInterrupted => 'అంతరాయం కలిగింది';
+
+  @override
+  String get callHistoryUnavailable => 'అందుబాటులో లేదు';
 }

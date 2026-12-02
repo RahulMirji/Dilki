@@ -200,7 +200,10 @@ class _FeedBody extends StatelessWidget {
 
   /// A call mode the host offers and can take now (16 offers the same ones).
   VoidCallback? _call(FeedHost h, CallKind kind, int? rate) =>
-      rate == null || h.presence != HostPresence.online ? null : () => view.onCall(h, kind);
+      h.presence != HostPresence.online ||
+          (rate == null && !(kind == CallKind.voice ? h.nonBillableVoice : h.nonBillableVideo))
+      ? null
+      : () => view.onCall(h, kind);
 
   Widget _card(FeedHost h, double height) => HostListCard(
     height: height,
