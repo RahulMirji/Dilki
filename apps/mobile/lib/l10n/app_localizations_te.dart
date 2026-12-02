@@ -4583,6 +4583,39 @@ class AppLocalizationsTe extends AppLocalizations {
   String get reportGoBack => 'వెనక్కి వెళ్లండి';
 
   @override
+  String blockConfirmTitle(String name) {
+    return '$name ని బ్లాక్ చేయాలా?';
+  }
+
+  @override
+  String get blockConfirmBody =>
+      'వారు మిమ్మల్ని కనుగొనలేరు, కాల్ లేదా మెసేజ్ చేయలేరు. తర్వాత బ్లాక్ చేసిన యూజర్లలో అన్‌బ్లాక్ చేయవచ్చు.';
+
+  @override
+  String get blockConfirm => 'బ్లాక్ చేయండి';
+
+  @override
+  String get blockCancel => 'రద్దు చేయండి';
+
+  @override
+  String blockFailed(String name) {
+    return '$name ని బ్లాక్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
+  }
+
+  @override
+  String blockFailedOffline(String name) {
+    return 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. $name ని బ్లాక్ చేయడానికి కనెక్ట్ అవ్వండి.';
+  }
+
+  @override
+  String blockDone(String name) {
+    return '$name బ్లాక్ అయ్యారు';
+  }
+
+  @override
+  String get reportScreenshotUnavailable => 'స్క్రీన్‌షాట్‌లు ఇంకా జోడించలేరు. ఏం జరిగిందో కింద రాయండి.';
+
+  @override
   String get chatConvMissingTitle => 'చాట్ అందుబాటులో లేదు';
 
   @override
@@ -5296,4 +5329,10 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'అందుబాటులో లేదు';
+
+  @override
+  String get callEndBlocked => 'మీలో ఒకరు మరొకరిని బ్లాక్ చేయడంతో ఈ కాల్ ముగిసింది.';
+
+  @override
+  String get callInteractionBlocked => 'మీరు ఈ ఖాతాను సంప్రదించలేరు.';
 }

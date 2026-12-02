@@ -377,6 +377,34 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> blocksList({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/blocks',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> blocksCreate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/blocks',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<void> blocksDelete(String userId, {Map<String, String> headers = const {}}) async {
+    await _dio.request<Object?>(
+      '/blocks/${Uri.encodeComponent(userId)}',
+
+      options: Options(method: 'DELETE', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+
+  }
+
   Future<Object?> walletGetOffer({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/wallet/offer',
@@ -492,6 +520,25 @@ class DilkiAuthClient {
       '/host/stats',
 
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> reportsGetTarget({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/reports/target',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> reportsCreate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/reports',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
   }

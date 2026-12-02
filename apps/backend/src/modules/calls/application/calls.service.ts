@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleInit, type OnModuleDestroy } from "@nestjs/common";
 import { ApiError } from "../../../platform/http/api-exception.filter.js";
 import { CallConfig } from "../infrastructure/call-config.js";
 import { PrismaCallsRepository } from "../infrastructure/prisma-calls.repository.js";
@@ -9,17 +9,29 @@ import type {
 } from "../domain/call-session.js";
 import { CallRtc } from "./ports.js";
 import { StorageProvider } from "../../uploads/infrastructure/storage.provider.js";
+import { BlockEvents } from "../../blocks/index.js";
 
 @Injectable()
-export class CallsService {
+export class CallsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CallsService.name);
+  private stopBlocks?: () => void;
   constructor(
     @Inject(PrismaCallsRepository)
     private readonly calls: PrismaCallsRepository,
     @Inject(CallRtc) private readonly rtc: CallRtc,
     @Inject(CallConfig) private readonly config: CallConfig,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
+    @Inject(BlockEvents) private readonly blocks: BlockEvents,
   ) {}
+  onModuleInit() {
+    this.stopBlocks = this.blocks.onBlockCommitted(async ({ blockerId, blockedId }) => {
+      for (const original of await this.calls.between(blockerId, blockedId)) {
+        const call = await this.calls.enforceBlocks(original.id);
+        if (call.state === "ENDED") await this.cleanup(call);
+      }
+    });
+  }
+  onModuleDestroy() { this.stopBlocks?.(); }
   enabled(userId: string) {
     return this.config.allows(userId);
   }
@@ -175,10 +187,11 @@ export class CallsService {
     strictVideo = false,
   ) {
     this.calls.authorize(call, actor);
+    call = await this.calls.enforceBlocks(call.id);
     call = await this.videoPermissions(call, strictVideo);
     const now = await this.calls.clock();
     const host = actor.userId === call.host_id;
-    const credentials =
+    let credentials =
       call.room_ready &&
       (call.state === "CONNECTING" || call.state === "ACTIVE")
         ? await this.rtc.credentials(
@@ -187,6 +200,13 @@ export class CallsService {
             call.mode === "video",
           )
         : null;
+    // A block can commit while provider signing or permission synchronization awaits.
+    // Re-read the durable decision before returning any media credentials.
+    call = await this.calls.enforceBlocks(call.id);
+    if (call.state === "ENDED") {
+      credentials = null;
+      if (call.cleanup_pending) await this.cleanup(call);
+    }
     return {
       call: {
         id: call.id,
@@ -234,6 +254,11 @@ export class CallsService {
   }
   async synchronize(original: CallRecord) {
     if (original.state === "ENDED") return original;
+    original = await this.calls.enforceBlocks(original.id);
+    if (original.state === "ENDED") {
+      await this.cleanup(original);
+      return original;
+    }
     let ready: boolean | undefined;
     if (!this.enabled(original.caller_id) || !this.enabled(original.host_id)) {
       const ended = await this.calls.terminate(original.id, "UNAVAILABLE");

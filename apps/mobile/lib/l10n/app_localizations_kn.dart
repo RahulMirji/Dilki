@@ -4567,6 +4567,39 @@ class AppLocalizationsKn extends AppLocalizations {
   String get reportGoBack => 'ಹಿಂದೆ ಹೋಗಿ';
 
   @override
+  String blockConfirmTitle(String name) {
+    return '$name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸುವುದೇ?';
+  }
+
+  @override
+  String get blockConfirmBody =>
+      'ಅವರು ನಿಮ್ಮನ್ನು ಹುಡುಕಲು, ಕರೆ ಮಾಡಲು ಅಥವಾ ಸಂದೇಶ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಂತರ ನಿರ್ಬಂಧಿತ ಬಳಕೆದಾರರಲ್ಲಿ ಅನ್‌ಬ್ಲಾಕ್ ಮಾಡಬಹುದು.';
+
+  @override
+  String get blockConfirm => 'ನಿರ್ಬಂಧಿಸಿ';
+
+  @override
+  String get blockCancel => 'ರದ್ದುಮಾಡಿ';
+
+  @override
+  String blockFailed(String name) {
+    return '$name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  }
+
+  @override
+  String blockFailedOffline(String name) {
+    return 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. $name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸಲು ಸಂಪರ್ಕಿಸಿ.';
+  }
+
+  @override
+  String blockDone(String name) {
+    return '$name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ';
+  }
+
+  @override
+  String get reportScreenshotUnavailable => 'ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಇನ್ನೂ ಸೇರಿಸಲು ಆಗುವುದಿಲ್ಲ. ಏನಾಯಿತು ಎಂದು ಕೆಳಗೆ ತಿಳಿಸಿ.';
+
+  @override
   String get chatConvMissingTitle => 'ಚಾಟ್ ಲಭ್ಯವಿಲ್ಲ';
 
   @override
@@ -5278,4 +5311,10 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'ಲಭ್ಯವಿಲ್ಲ';
+
+  @override
+  String get callEndBlocked => 'ನಿಮ್ಮಲ್ಲಿ ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರನ್ನು ಬ್ಲಾಕ್ ಮಾಡಿರುವುದರಿಂದ ಕರೆ ಕೊನೆಗೊಂಡಿದೆ.';
+
+  @override
+  String get callInteractionBlocked => 'ನೀವು ಈ ಖಾತೆಯನ್ನು ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.';
 }

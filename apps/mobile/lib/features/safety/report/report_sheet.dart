@@ -40,6 +40,13 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
   ReportController get _ctrl => ref.read(reportControllerProvider(widget.subject).notifier);
 
   @override
+  void initState() {
+    super.initState();
+    // A retained/recovered controller may already be loaded before this sheet mounts.
+    _comment.text = ref.read(reportControllerProvider(widget.subject)).comment;
+  }
+
+  @override
   void dispose() {
     _comment.dispose();
     _commentFocus.dispose();
@@ -48,13 +55,23 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(reportControllerProvider(widget.subject).select((state) => state.comment), (_, comment) {
+      if (_comment.text.isEmpty && comment.isNotEmpty) _comment.text = comment;
+    });
     final s = ref.watch(reportControllerProvider(widget.subject));
     return ReportSheetView(
       state: s,
       deviceOnline: isOnline(ref),
       commentController: _comment,
       commentFocus: _commentFocus,
-      onClose: widget.onClose,
+      onClose: () {
+        if (s.phase == ReportPhase.done) {
+          unawaited(_ctrl.acknowledge());
+          widget.onDone();
+        } else {
+          widget.onClose();
+        }
+      },
       onReason: _ctrl.setReason,
       onPickScreenshot: () => unawaited(_ctrl.pickScreenshot()),
       onRemoveScreenshot: _ctrl.removeScreenshot,
@@ -63,7 +80,10 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
         unawaited(_ctrl.submit(_comment.text));
       },
       onRetryTarget: () => unawaited(_ctrl.loadTarget()),
-      onDone: widget.onDone,
+      onDone: () {
+        unawaited(_ctrl.acknowledge());
+        widget.onDone();
+      },
     );
   }
 }

@@ -2,31 +2,33 @@
 
 ## Current decision
 
-Rahul explicitly deferred Safety integration on 30 November 2026 so the first real foreground audio path could be completed. Calling runs only for allowlisted accounts with `LOCAL_VOICE_CALLS_ENABLED=true` and `APP_ENV=local` or `test`. Enabling this non-billable mode in staging or production is rejected at startup.
+Rahul authorized completing the Safety integration on 2 December 2026 after PR #40 merged. The implementation is on `codex/report-block` in PR #35. Calling still runs only for allowlisted accounts with `LOCAL_VOICE_CALLS_ENABLED=true` and `APP_ENV=local` or `test`. Enabling this non-billable mode in staging or production is rejected at startup.
 
-JWT authentication, device/session ownership, participant authorization, approved-host eligibility, current consent and account-state checks remain enforced. Block persistence, bidirectional block checks, committed-block delivery and abuse-report persistence are not implemented. Do not describe Safety issue #30 as complete.
+JWT authentication, device/session ownership, participant authorization, approved-host eligibility, current consent and account-state checks remain enforced. Persisted blocks/reports, bidirectional admission checks, durable block generations, immediate termination delivery and CALL-context authorization are implemented on the feature branch. Pinned-server signaling rejoin checks passed; physical two-device acceptance remains required before closing the combined Safety acceptance.
 
 ## Integration points
 
-- `apps/backend/src/modules/calls/infrastructure/prisma-calls.repository.ts`: `create()` and `action(..., 'accept', ...)` contain comments marking the transaction-aware interaction-guard insertion points.
-- `apps/backend/src/modules/calls/application/calls.service.ts`: owns provider operations outside database transactions. Add a public call-side operation for terminating an affected pair; do not impersonate a participant or invoke a controller.
-- `apps/backend/src/modules/calls/jobs/reap-calls.job.ts`: persisted reconciliation recovers after process restarts. Add a durable check for committed blocks missed by immediate delivery.
-- `apps/backend/src/modules/blocks/index.ts`: the existing public feature seam remains scaffolding. Publish the real Safety contract here. Calling should consume that contract rather than query Safety tables directly.
+- `apps/backend/src/modules/calls/infrastructure/prisma-calls.repository.ts`: create, accept, video upgrades and reconciliation share the interaction locks and check durable generations. Blocked peers cannot read private call photos.
+- `apps/backend/src/modules/calls/application/calls.service.ts`: subscribes to committed-block events, ends affected calls through the repository and owns provider operations outside transactions. It rechecks revocation after credential signing or permission synchronization.
+- `apps/backend/src/modules/calls/jobs/reap-calls.job.ts`: ordinary persisted reconciliation recovers generation changes and cleanup failures after process restarts, including a block followed immediately by unblock.
+- `apps/backend/src/modules/blocks/index.ts`: publishes the interaction guard and event. See the [frozen Safety contract](safety-blocks-contract.md) for locks, generations, report authorization and deployment sequencing.
 
 ## Required behavior
 
 1. Check both block directions before create and accept. A concurrent block and call mutation must serialize on the same participant locks.
-2. Preserve the current lock order: shared legal-publication lock, user rows in UUID order, session rows in UUID order, host profile, then call row. Coordinate additional Safety locks with this order.
+2. Preserve the lock order: shared legal-publication lock, user rows in UUID order, pair advisory lock, session rows in UUID order, host profile, then call row.
 3. After a block commits, terminate the pair's nonterminal call with a documented `BLOCKED` reason. Make terminal transitions and reservation release idempotent. Do not renew host presence or revive an ended call.
 4. Persist cleanup intent before invoking LiveKit. Retry provider failures across worker/API restarts. A process-local event alone does not guarantee delivery.
 5. Reconcile blocked pairs after reconnect, accept retries and worker restart. Never put RTC credentials in Safety records, logs, common events or an outbox.
-6. Map `BLOCKED` to a localized terminal UI state and prevent new attempts. Wire real report/block actions separately from their current visual screens.
+6. Map `BLOCKED` to a localized terminal UI state and prevent new attempts. Report/block actions use authenticated persisted APIs; CALL reports derive their target from participant records.
 
 ## Self-hosted RTC caveat
 
 Self-hosted LiveKit does not provide the same token revocation guarantees as LiveKit Cloud. Calling issues 30-second initial join tokens, stops issuing credentials after termination, deletes ended rooms and persists cleanup retries/tombstones. LiveKit can refresh connected participants' tokens. `DeleteRoom` alone does not prove that all previous credentials are revoked.
 
 Before claiming strict blocked-call enforcement, test rejoin with both initial and refreshed tokens against the pinned server. Define and verify an enforcement deadline. Add a suitable admission/revocation boundary if the server cannot meet it. See the [official token lifecycle documentation](https://docs.livekit.io/frontends/reference/tokens-grants/).
+
+The 2 December 2026 smoke run on LiveKit 1.13.11 proved that deleting an isolated room rejects both its initial token and an actual server-refreshed token while they remain valid. Both validation and WebSocket rejoin failed, and the room stayed absent. The deployed `room.auto_create:false` policy is essential because participant tokens have no room-creation grant. This proves rejoin denial after successful deletion; provider-outage retry duration and phone media-stop latency remain separate from that proof.
 
 ## Required evidence
 

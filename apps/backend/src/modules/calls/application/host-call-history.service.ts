@@ -13,7 +13,8 @@ const outcome = Prisma.sql`CASE
   WHEN c.end_reason='CANCELLED' THEN 'CANCELLED'
   WHEN c.end_reason='HUNG_UP' AND c.connected_at IS NOT NULL THEN 'ANSWERED'
   WHEN c.end_reason='DROPPED' AND c.connected_at IS NOT NULL THEN 'INTERRUPTED'
-  WHEN c.end_reason='UNAVAILABLE' THEN 'UNAVAILABLE'
+  WHEN c.end_reason='BLOCKED' AND c.connected_at IS NOT NULL THEN 'INTERRUPTED'
+  WHEN c.end_reason IN ('UNAVAILABLE','BLOCKED') THEN 'UNAVAILABLE'
   ELSE 'FAILED' END`;
 type HistoryRow = {
   id: string; nickname: string | null; created_at: Date; connected_at: Date | null;

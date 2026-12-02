@@ -68,6 +68,11 @@ export class ListHostsUseCase {
       ? `${this.storage.config.apiBase}/hosts/${host.id}/photo?v=${encodeURIComponent(version)}`
       : null;
   }
+  /** A block in either direction hides the pair from each other. */
+  private unblocked(viewer: string) {
+    return Prisma.sql`NOT EXISTS (SELECT 1 FROM user_blocks b
+      WHERE (b.blocker_id=${viewer}::uuid AND b.blocked_id=h.id) OR (b.blocker_id=h.id AND b.blocked_id=${viewer}::uuid))`;
+  }
   private async rows(viewer: string, where: Prisma.Sql, limit = pageSize + 1) {
     return this.db.mediaViewer(
       viewer,
@@ -77,7 +82,7 @@ export class ListHostsUseCase {
         h.avatar_preset_id,a.id AS photo_asset_id FROM discovery_hosts h
       LEFT JOIN media_assets a ON a.id=h.avatar_asset_id AND a.user_id=h.id
         AND a.purpose='AVATAR' AND a.status='APPROVED' AND a.object_key IS NOT NULL
-      WHERE ${where} ORDER BY h.activated_at DESC,h.id DESC LIMIT ${limit}`,
+      WHERE ${where} AND ${this.unblocked(viewer)} ORDER BY h.activated_at DESC,h.id DESC LIMIT ${limit}`,
     );
   }
   home(user: UserRecord): GetHomeResponse {
@@ -210,7 +215,8 @@ export class ListHostsUseCase {
       { id: string; online: boolean; busy: boolean }[]
     >`
       SELECT id,online,EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy
-      FROM discovery_hosts h WHERE id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})`;
+      FROM discovery_hosts h WHERE id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})
+      AND ${this.unblocked(user.id)}`;
     const online = new Map(
       rows.map((row) => [
         row.id,
@@ -292,7 +298,7 @@ export class ListHostsUseCase {
       >`SELECT a.object_key,h.avatar_preset_id FROM discovery_hosts h
       LEFT JOIN media_assets a ON a.id=h.avatar_asset_id AND a.user_id=h.id
         AND a.purpose='AVATAR' AND a.status='APPROVED' AND a.object_key IS NOT NULL
-      WHERE h.id=${id}::uuid`,
+      WHERE h.id=${id}::uuid AND ${this.unblocked(user.id)}`,
     );
     if (host?.object_key) return this.storage.read(host.object_key);
     if (host?.avatar_preset_id)

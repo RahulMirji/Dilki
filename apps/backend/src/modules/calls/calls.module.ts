@@ -7,8 +7,9 @@ import { CallConfig } from "./infrastructure/call-config.js";
 import { LivekitProvider } from "./infrastructure/livekit.provider.js";
 import { PrismaCallsRepository } from "./infrastructure/prisma-calls.repository.js";
 import { UploadsModule } from "../uploads/uploads.module.js";
+import { BlocksModule } from "../blocks/index.js";
 @Module({
-  imports: [UploadsModule],
+  imports: [UploadsModule, BlocksModule],
   controllers: [CallsController],
   providers: [
     CallConfig,

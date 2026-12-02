@@ -158,14 +158,31 @@ class _Form extends StatelessWidget {
                   child: FText(l.reportScreenshot, style: AppText.label),
                 ),
                 const SizedBox(height: 28 - 15 + 13.92 - 20),
-                _ScreenshotTile(
-                  shot: s.shot,
-                  enabled: !busy,
-                  onPick: view.onPickScreenshot,
-                  onRemove: view.onRemoveScreenshot,
-                ),
-                if (s.shot case ShotFailed(:final rejected)) ...[
-                  InlineMessage(message: rejected ? l.reportScreenshotRejected : l.reportScreenshotFailed),
+                if (ReportController.evidenceAvailable) ...[
+                  _ScreenshotTile(
+                    shot: s.shot,
+                    enabled: !busy,
+                    onPick: view.onPickScreenshot,
+                    onRemove: view.onRemoveScreenshot,
+                  ),
+                  if (s.shot case ShotFailed(:final rejected)) ...[
+                    InlineMessage(message: rejected ? l.reportScreenshotRejected : l.reportScreenshotFailed),
+                    const SizedBox(height: 12),
+                  ],
+                ] else ...[
+                  // Evidence uploads are not served yet: the tile is shown greyed out, not tappable.
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ExcludeSemantics(
+                      child: Opacity(opacity: 0.4, child: _ScreenshotTile.disabledTile()),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  InlineMessage(
+                    message: l.reportScreenshotUnavailable,
+                    color: AppColors.slate,
+                    glyph: LucideGlyph.info,
+                  ),
                   const SizedBox(height: 12),
                 ],
                 _CommentField(
@@ -254,6 +271,15 @@ class _ScreenshotTile extends StatelessWidget {
   final VoidCallback onRemove;
 
   static const size = 64.0;
+
+  /// The dashed add tile without a tap target, for when evidence cannot be attached.
+  static Widget disabledTile() => const CustomPaint(
+    painter: _DashedTilePainter(),
+    child: SizedBox.square(
+      dimension: size,
+      child: Center(child: LucideIcon(LucideGlyph.imagePlus, color: AppColors.slate)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

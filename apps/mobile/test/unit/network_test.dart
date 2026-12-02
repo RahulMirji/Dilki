@@ -96,6 +96,16 @@ class _MemoryStorage extends Fake implements FlutterSecureStorage {
   }) async => values[key];
 
   @override
+  Future<Map<String, String>> readAll({
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => Map<String, String>.of(values);
+
+  @override
   Future<void> write({
     required String key,
     required String? value,

@@ -69,6 +69,14 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT presence_version,background_until,availability_session_id FROM host_profiles LIMIT 0`;
     await this.$queryRaw`SELECT host_availability_version FROM call_sessions LIMIT 0`;
     await this.$queryRaw`SELECT id FROM call_push_deliveries LIMIT 0`;
+    // Discovery filters on blocks, so the API must not start without them.
+    await this.$queryRaw`SELECT blocker_id FROM user_blocks LIMIT 0`;
+    await this.$queryRaw`SELECT case_ref FROM user_reports LIMIT 0`;
+    await this.$queryRaw`SELECT version FROM interaction_pair_versions LIMIT 0`;
+    await this.$queryRaw`SELECT interaction_version FROM call_sessions LIMIT 0`;
+    const [reports] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
+      has_table_privilege(current_user,'user_reports','UPDATE,DELETE,TRUNCATE') AS unsafe`;
+    if (reports?.unsafe) throw new Error('Runtime database role can mutate report evidence');
     const [review] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
       has_column_privilege(current_user,'host_verifications','status','UPDATE') OR
       has_table_privilege(current_user,'host_verifications','DELETE,TRUNCATE') OR

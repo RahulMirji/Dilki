@@ -179,6 +179,7 @@ class CallEndedView extends StatelessWidget {
       CallEndReason.noAnswer => l.callEndNoAnswer,
       CallEndReason.unavailable || CallEndReason.busy => l.callEndUnavailable,
       CallEndReason.dropped => l.callEndDropped,
+      CallEndReason.blocked => l.callEndBlocked,
       _ => null,
     };
     return Column(

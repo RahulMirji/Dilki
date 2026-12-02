@@ -27,6 +27,9 @@ enum RingingPhase {
   /// Nobody answered, the host declined or went away (Host-Unavailable).
   unavailable,
 
+  /// A block prevents contact; no call can be created or resumed.
+  blocked,
+
   /// The network or the server failed (Connection-Dropped).
   dropped,
 
@@ -43,7 +46,7 @@ enum RingingPhase {
   bool get live => this == placing || this == ringing || this == connecting;
 
   /// One of the end states drawn with Back to profile.
-  bool get failed => this == unavailable || this == dropped;
+  bool get failed => this == unavailable || this == dropped || this == blocked;
 }
 
 /// Who 17 calls: a call that already rings ([callId], from 15 Radar) or a host to ring
@@ -176,6 +179,7 @@ class RingingController extends Notifier<RingingState> {
   static RingingPhase _phaseOfError(String code) => switch (code) {
     'CALL_HOST_BUSY' => RingingPhase.busy,
     'CALL_HOST_UNAVAILABLE' => RingingPhase.unavailable,
+    'INTERACTION_BLOCKED' => RingingPhase.blocked,
     'CALL_INSUFFICIENT_BALANCE' => RingingPhase.insufficientBalance,
     _ => RingingPhase.dropped,
   };
@@ -236,6 +240,7 @@ class RingingController extends Notifier<RingingState> {
 
   static RingingPhase _phaseOfEnd(CallEndReason reason) => switch (reason) {
     CallEndReason.busy => RingingPhase.busy,
+    CallEndReason.blocked => RingingPhase.blocked,
     CallEndReason.noAnswer || CallEndReason.declined || CallEndReason.unavailable => RingingPhase.unavailable,
     CallEndReason.cancelled => RingingPhase.cancelled,
     CallEndReason.balanceExhausted => RingingPhase.insufficientBalance,

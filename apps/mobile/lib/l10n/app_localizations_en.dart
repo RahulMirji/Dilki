@@ -4552,6 +4552,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportGoBack => 'Go back';
 
   @override
+  String blockConfirmTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get blockConfirmBody =>
+      'They won\'t be able to find, call or message you. You can unblock them later in Blocked users.';
+
+  @override
+  String get blockConfirm => 'Block';
+
+  @override
+  String get blockCancel => 'Cancel';
+
+  @override
+  String blockFailed(String name) {
+    return 'Couldn\'t block $name. Try again.';
+  }
+
+  @override
+  String blockFailedOffline(String name) {
+    return 'You\'re offline. Connect to block $name.';
+  }
+
+  @override
+  String blockDone(String name) {
+    return '$name blocked';
+  }
+
+  @override
+  String get reportScreenshotUnavailable => 'Screenshots can\'t be attached yet. Describe what happened below.';
+
+  @override
   String get chatConvMissingTitle => 'Chat not available';
 
   @override
@@ -5264,4 +5297,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'Unavailable';
+
+  @override
+  String get callEndBlocked => 'This call ended because one of you blocked the other.';
+
+  @override
+  String get callInteractionBlocked => 'You cannot contact this account.';
 }
