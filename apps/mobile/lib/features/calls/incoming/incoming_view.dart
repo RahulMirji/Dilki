@@ -26,7 +26,6 @@ class IncomingView extends StatefulWidget {
     required this.accepting,
     required this.failed,
     required this.countdown,
-    required this.recharged,
     required this.onMessage,
     required this.onDecline,
     required this.onAccept,
@@ -49,8 +48,6 @@ class IncomingView extends StatefulWidget {
   /// The ticking countdown ([IncomingCountdown]); a slot so goldens can draw a still one.
   final Widget countdown;
 
-  /// The caller's recharge badge text ("Recharged 5,000+"), or null to hide it.
-  final String? recharged;
   final VoidCallback onMessage;
   final VoidCallback onDecline;
   final VoidCallback onAccept;
@@ -240,7 +237,11 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
                                     ),
                                     builder: (context, child) {
                                       final pulse = math.pow(math.sin(_ring.value * math.pi), 2).toDouble();
-                                      return Transform.scale(scale: 1 + .015 * pulse, child: child);
+                                      return Transform.scale(
+                                        key: const Key('incoming-portrait-breath'),
+                                        scale: 1 + .015 * pulse,
+                                        child: child,
+                                      );
                                     },
                                   ),
                                 ],
@@ -296,6 +297,7 @@ class _IncomingViewState extends State<IncomingView> with SingleTickerProviderSt
                       child: DilkiButton(label: l.incomingBackToDashboard, onPressed: widget.onBackToDashboard),
                     )
                   : Row(
+                      key: const Key('incoming-response-dock'),
                       children: [
                         Expanded(child: _button(context, answer: false)),
                         const SizedBox(width: 12),

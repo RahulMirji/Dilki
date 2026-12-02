@@ -75,7 +75,6 @@ Widget _incoming({
   attention: attention,
   failed: false,
   countdown: const Text('30 s'),
-  recharged: null,
   onMessage: _noop,
   onDecline: onDecline,
   onAccept: onAccept,
@@ -271,13 +270,13 @@ void main() {
     await _pump(tester, _incoming());
     final avatar = tester.widget<CallAvatar>(find.byType(CallAvatar));
     _expectCircularIdentity(tester, diameter: avatar.diameter);
-    expect(find.text('Tap to answer'), findsOneWidget);
+    expect(find.text('Answer'), findsOneWidget);
     expect(find.bySemanticsLabel('Answer'), findsOneWidget);
     expect(find.bySemanticsLabel('Decline'), findsOneWidget);
     await _preview(tester, 'incoming');
   });
 
-  testWidgets('Answer wiggles and pulses; one tap stops motion and emits one haptic', (tester) async {
+  testWidgets('portrait breathes; one Answer tap stops motion and emits one haptic', (tester) async {
     addTearDown(tester.view.reset);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final feedback = <String>[];
@@ -289,10 +288,10 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
     var accepts = 0, declines = 0;
     await _pump(tester, _incoming(onAccept: () => accepts++, onDecline: () => declines++), motion: true);
-    await tester.pump(const Duration(milliseconds: 280));
-    Transform transform(String key) => tester.widget<Transform>(find.byKey(Key(key)));
-    expect(transform('incoming-answer-wiggle').transform.storage[12].abs(), greaterThan(0));
-    expect(transform('incoming-answer-pulse').transform.storage[0], greaterThan(1));
+    await tester.pump(const Duration(milliseconds: 700));
+    Transform breath() => tester.widget<Transform>(find.byKey(const Key('incoming-portrait-breath')));
+    expect(breath().transform.storage[0], greaterThan(1));
+    expect(breath().transform.storage[0], lessThanOrEqualTo(1.015));
     await tester.tap(find.bySemanticsLabel('Answer'));
     await tester.pump();
     await tester.tap(find.bySemanticsLabel('Answer'));
@@ -301,17 +300,16 @@ void main() {
     expect(accepts, 1);
     expect(declines, 0);
     expect(feedback, ['HapticFeedbackType.lightImpact']);
-    expect(transform('incoming-answer-wiggle').transform.storage[12], 0);
-    expect(transform('incoming-answer-pulse').transform.storage[0], 1);
+    expect(breath().transform.storage[0], 1);
   });
 
-  testWidgets('reduced motion, permission overlay and app pause stop Answer attention', (tester) async {
+  testWidgets('reduced motion, permission overlay and app pause stop portrait breathing', (tester) async {
     addTearDown(tester.view.reset);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     Future<void> still() async {
       await tester.pump(const Duration(milliseconds: 300));
-      final pulse = tester.widget<Transform>(find.byKey(const Key('incoming-answer-pulse')));
-      expect(pulse.transform.storage[0], 1);
+      final breath = tester.widget<Transform>(find.byKey(const Key('incoming-portrait-breath')));
+      expect(breath.transform.storage[0], 1);
     }
 
     await _pump(tester, _incoming());
@@ -325,7 +323,7 @@ void main() {
     await _pump(tester, _incoming(accepting: true), motion: true);
     await still();
     await _pump(tester, _incoming(missed: true), motion: true);
-    expect(find.byKey(const Key('incoming-answer-pulse')), findsNothing);
+    expect(find.byKey(const Key('incoming-portrait-breath')), findsOneWidget);
   });
 
   testWidgets('larger ended identities keep host and caller dismissal visible in every locale', (tester) async {
@@ -524,7 +522,7 @@ void main() {
         await _pump(tester, entry.value, size: const Size(320, 640), locale: Locale(language), textScale: 1.3);
         expect(tester.takeException(), isNull, reason: '${entry.key}: $language');
         final dock = tester.getRect(
-          entry.key == 'incoming' ? find.byKey(const Key('incoming-answer-pulse')) : find.byType(CallControls),
+          entry.key == 'incoming' ? find.byKey(const Key('incoming-response-dock')) : find.byType(CallControls),
         );
         expect(dock.width, lessThanOrEqualTo(320), reason: '${entry.key}: $language dock width');
         if (entry.key == 'voice' || entry.key == 'video') {

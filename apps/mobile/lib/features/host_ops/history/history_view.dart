@@ -209,7 +209,7 @@ class _CallList extends StatelessWidget {
           padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
           child: _CallRow(
             call: call,
-            time: timeFormat.format(hostReportingTime(call.startedAt)),
+            time: timeFormat.format(hostReportingTime(call.endedAt ?? call.startedAt)),
             image: view.image(call.callerPhotoUrl),
             number: number,
             onTap: () => view.onCall(call),

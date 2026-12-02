@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Person
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -14,7 +13,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -192,8 +190,7 @@ internal object CallPushRuntime {
         val answer = pending(context, invite, "answer")
         val avatar = initialAvatar(invite.name)
         val headsUp = incomingCallHeadsUp(context, invite, text, avatar, decline, answer)
-        val useCallStyle = Build.VERSION.SDK_INT >= 31 && canUseFullScreenIntent(context)
-        fun build(callStyle: Boolean): Notification {
+        fun build(customHeadsUp: Boolean): Notification {
             val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL) else Notification.Builder(context)
             @Suppress("DEPRECATION")
             return builder.setSmallIcon(R.drawable.ic_call_notification)
@@ -204,35 +201,24 @@ internal object CallPushRuntime {
                 .setVibrate(longArrayOf(0, 400, 200, 400))
                 .setContentIntent(pending(context, invite, "open"))
                 .apply {
-                    if (callStyle) {
-                        val person = Person.Builder().setName(invite.name.ifBlank { "Dilki" })
-                            .setIcon(Icon.createWithBitmap(avatar)).setImportant(true).build()
-                        setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer)
-                            .setIsVideo(invite.video)
-                            .setAnswerButtonColorHint(0xFF5B7CFA.toInt())
-                            .setDeclineButtonColorHint(0xFFE94B4B.toInt()))
-                        setFullScreenIntent(pending(context, invite, "open"), true)
-                    } else {
-                        addAction(Notification.Action.Builder(null, store.getString("decline", ""), decline).build())
-                        addAction(Notification.Action.Builder(null, store.getString("answer", ""), answer).build())
-                    }
-                    if (Build.VERSION.SDK_INT >= 24) setCustomHeadsUpContentView(headsUp)
+                    addAction(Notification.Action.Builder(null, store.getString("decline", ""), decline).build())
+                    addAction(Notification.Action.Builder(null, store.getString("answer", ""), answer).build())
+                    if (canUseFullScreenIntent(context)) setFullScreenIntent(pending(context, invite, "open"), true)
+                    if (Build.VERSION.SDK_INT >= 24 && customHeadsUp) setCustomHeadsUpContentView(headsUp)
                     if (Build.VERSION.SDK_INT >= 26) setTimeoutAfter((invite.expires - now).coerceIn(1, 30_000))
                 }
                 .build()
         }
         try {
-            manager(context).notify(invite.id, 0, build(useCallStyle))
+            manager(context).notify(invite.id, 0, build(customHeadsUp = true))
         } catch (_: SecurityException) {
             // The user can revoke notification access while a call is ringing.
         } catch (_: IllegalArgumentException) {
-            // Some Android builds reject CallStyle when full-screen access changes mid-session.
-            if (useCallStyle) {
-                try {
-                    manager(context).notify(invite.id, 0, build(false))
-                } catch (_: SecurityException) {
-                } catch (_: IllegalArgumentException) {
-                }
+            // Fall back to the platform template if an OEM rejects our RemoteViews.
+            try {
+                manager(context).notify(invite.id, 0, build(customHeadsUp = false))
+            } catch (_: SecurityException) {
+            } catch (_: IllegalArgumentException) {
             }
         }
     }

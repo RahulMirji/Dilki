@@ -167,8 +167,8 @@ class CallDetailSheet extends StatelessWidget {
       _Fact(
         l.callHistoryDetailDate,
         l.callHistoryDateTime(
-          DateFormat('d MMM y', locale).format(hostReportingTime(call.startedAt)),
-          DateFormat('h:mm a', locale).format(hostReportingTime(call.startedAt)),
+          DateFormat('d MMM y', locale).format(hostReportingTime(call.endedAt ?? call.startedAt)),
+          DateFormat('h:mm a', locale).format(hostReportingTime(call.endedAt ?? call.startedAt)),
         ),
       ),
       if (duration != null) _Fact(l.callHistoryDetailDuration, hostDuration(l, duration)),

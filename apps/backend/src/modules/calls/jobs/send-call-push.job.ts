@@ -27,7 +27,7 @@ export class SendCallPushJob implements OnModuleInit, OnModuleDestroy {
     }
   }
   async onModuleInit() {
-    if (!this.enabled) await this.db.$executeRaw`UPDATE host_profiles SET background_until=NULL WHERE background_until IS NOT NULL`;
+    if (!this.enabled) await this.db.$executeRaw`UPDATE host_profiles SET background_until=NULL,background_unavailable_at=NULL WHERE background_until IS NOT NULL OR background_unavailable_at IS NOT NULL`;
     if (this.enabled) this.timer = setInterval(() => void this.run().catch(() => this.logger.error('CALL_PUSH_SWEEP_FAILED')), 1000);
   }
   run() {
@@ -97,7 +97,7 @@ export class SendCallPushJob implements OnModuleInit, OnModuleDestroy {
   }
   private async suspendBackground(target: Target) {
     // Conditional ownership/token checks keep an older failure from revoking a renewed route.
-    await this.db.$executeRaw`UPDATE host_profiles p SET background_until=NULL
+    await this.db.$executeRaw`UPDATE host_profiles p SET background_until=NULL,background_unavailable_at=clock_timestamp()
       WHERE p.presence_version=${target.availability_version}::uuid
         AND p.background_until IS NOT DISTINCT FROM ${target.background_until}::timestamptz
         AND p.user_id=${target.host_id}::uuid AND p.availability_session_id=${target.session_id}::uuid

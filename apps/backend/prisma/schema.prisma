@@ -287,6 +287,7 @@ model HostProfile {
   online_until           DateTime? @db.Timestamptz(3)
   online_device_id        String?   @db.Uuid
   background_until        DateTime? @db.Timestamptz(3)
+  background_unavailable_at DateTime? @db.Timestamptz(3)
   availability_session_id String?   @db.Uuid
   presence_version        String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   @@map("host_profiles")

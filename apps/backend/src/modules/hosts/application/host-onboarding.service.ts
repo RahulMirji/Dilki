@@ -24,7 +24,7 @@ export class HostOnboardingService {
   async onModuleInit() {
     // A disabled sender must revoke existing background admission on restart as well.
     if (!this.calls.enabled || !this.calls.pushEnabled)
-      await this.db.$executeRaw`UPDATE host_profiles SET background_until=NULL WHERE background_until IS NOT NULL`;
+      await this.db.$executeRaw`UPDATE host_profiles SET background_until=NULL,background_unavailable_at=NULL WHERE background_until IS NOT NULL OR background_unavailable_at IS NOT NULL`;
   }
   constructor(
     @Inject(Database) private readonly db: Database,
@@ -138,6 +138,7 @@ export class HostOnboardingService {
       await tx.$executeRaw`UPDATE host_profiles SET activated_at=COALESCE(activated_at,now()),
         online_until=CASE WHEN ${inserted}>0 THEN NULL ELSE online_until END,
         background_until=CASE WHEN ${inserted}>0 THEN NULL ELSE background_until END,
+        background_unavailable_at=CASE WHEN ${inserted}>0 THEN NULL ELSE background_unavailable_at END,
         availability_session_id=CASE WHEN ${inserted}>0 THEN NULL ELSE availability_session_id END,
         online_device_id=CASE WHEN ${inserted}>0 THEN NULL ELSE online_device_id END,
         presence_version=CASE WHEN ${inserted}>0 THEN gen_random_uuid() ELSE presence_version END
@@ -167,6 +168,7 @@ export class HostOnboardingService {
       chat_enabled: boolean;
       online_until: Date | null;
       background_until: Date | null;
+      background_unavailable_at: Date | null;
       effective_until: Date | null;
       background_ready: boolean;
       online_device_id: string | null;
@@ -207,7 +209,7 @@ export class HostOnboardingService {
       expires_at: profile.effective_online ? profile.effective_until!.toISOString() : null,
       background_expires_at: profile.effective_online && profile.background_ready && profile.background_until && profile.background_until > profile.server_time
         ? new Date(Math.min(profile.background_until.getTime(), profile.effective_until!.getTime())).toISOString() : null,
-      background_reason: profile.background_until && !profile.background_ready ? 'PUSH_UNAVAILABLE' :
+      background_reason: profile.background_unavailable_at || (profile.background_until && !profile.background_ready) ? 'PUSH_UNAVAILABLE' :
         profile.background_until && profile.background_until <= profile.server_time ? 'EXPIRED' : null,
       server_time: profile.server_time.toISOString(),
       on_call: profile.on_call,
@@ -287,6 +289,7 @@ export class HostOnboardingService {
           WHEN ${body.online === true} THEN ${ctx.deviceId}::uuid ELSE online_device_id END,
         background_until=CASE WHEN ${body.online === false} THEN NULL
           WHEN ${body.online === true} THEN CASE WHEN ${background} THEN date_trunc('milliseconds',clock_timestamp())+interval '30 minutes' ELSE NULL END ELSE background_until END,
+        background_unavailable_at=CASE WHEN ${body.online === false} OR ${body.online === true} THEN NULL ELSE background_unavailable_at END,
         availability_session_id=CASE WHEN ${body.online === false} THEN NULL
           WHEN ${body.online === true} THEN ${sessionId}::uuid ELSE availability_session_id END,
         presence_version=${version}::uuid WHERE user_id=${userId}::uuid`;
