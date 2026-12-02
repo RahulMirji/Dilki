@@ -1,0 +1,258 @@
+# Foreground audio and video calls on the local Mac stack
+
+## Implemented scope
+
+The normal app's host profile, outgoing ring, incoming ring, voice/video call and ended screens are wired to authenticated calling endpoints and self-hosted LiveKit. This slice is non-billable, restricted to explicit local/test accounts, and requires both apps to remain foreground. There is no account-login bypass or provider secret in the app.
+
+Rahul deferred Safety to Imtiyaz; see the [Safety handoff](voice-calls-safety-handoff.md). Wallet deductions, earnings, Quick Match, ratings and native background/killed-app ringing remain separate work. The UI identifies this path as a test call without charges.
+
+The earlier [local implementation plan](local-voice-call-implementation.md) proposed Socket.IO, outbox delivery and RTC webhooks. This implemented MVP instead uses authenticated HTTP polling and server-side provider reconciliation. It reuses the existing API/database and recovers missed state without an event replay service. Measure latency/request rates before selecting a production transport.
+
+This runbook records the merged foreground foundation and its historical verification. The local `codex/android-background-calls` branch now adds a separately gated active-call service and development FCM delivery. See the [Android Firebase handoff](android-firebase-setup.md) and [background/PiP plan](android-background-calling-plan.md) for current gates. Native PiP, long-term background host availability and physical-device acceptance remain pending.
+
+## Call UI redesign
+
+The outgoing, incoming, connected voice, video request/offer, video and ended layouts use the existing cream, blue, coral, navy and white theme. Shared components in `call_design.dart` own the circular peer avatar and primary controls. Calling avatars use 160 dp when space permits, then 128 or 96 dp on compact screens. The non-billable ended summary uses a 176 dp avatar, 32 dp name and larger result/duration text when the content area permits, with its compact 112 dp identity retained on small screens. Both host and caller summaries keep their dismissal actions visible. The actual approved profile image loads through the authenticated API, with a useful initial/icon fallback while unavailable. There are no decorative waveforms or simulated audio activity; the speaking border follows the media participant state.
+
+Outgoing ringing and connected voice share a white tray with 40 dp corners and six controls in two rows: Speaker / Video / Mute, then Emojis / Chat / End. During ringing the first five remain disabled and End cancels the call. Connected voice wires Mute, Speaker and End to the existing media/controller actions. The Video action is available to an eligible caller when the host has Video enabled. The caller grants camera permission before requesting; the host must explicitly accept after camera permission. Decline, cancellation or expiry leaves voice connected. The room and call timer survive the switch. Incoming calls use the same circular identity with separate Answer and Decline actions.
+
+The video layout accepts real remote/local surfaces through its existing view API. Remote video fills the whole viewport behind safe-area overlays, with a floating self-preview, camera flip and a readable floating control dock. The peer name and timer sit directly over the video as white text with a soft shadow and fading navy top scrim; there is no white capsule behind the identity. The round Safety and future-minimize controls use translucent navy with white icons over video. The generic page back header is bypassed for call routes so it cannot shrink that video. The local LiveKit adapter now publishes and renders actual camera tracks, with a 640 × 480 capture target, 15 fps cap, 500 kbps target encoding and no simulcast. Camera off/on and front/back flip operate on the native track. Repeated server snapshots do not reopen a camera the user turned off.
+
+The video dock is a white 44 dp capsule with five icon-only controls: Chat / Audio / Camera / Mute / End. Blue-tinted circles, fine blue borders and soft shadows distinguish each control; selected controls use the existing blue. End, Cancel and Decline use a flat circle in the existing red and a filled horizontal white hang-up handset, without the diagonal slash or raised rim. The handset is drawn as a small vector without an added font or image asset. Tapping the smaller video swaps the displayed participants without changing media settings or room state. Camera flip belongs to the local feed: inside the local preview's top-right corner, or below the header on the right when the local feed fills the screen. Tapping the main video or header background hides the header, dock and camera flip; tapping again restores them. Both feeds remain visible, with a compact lower-right preview while controls are hidden. Preview taps and control taps do not toggle the main-video chrome.
+
+The top-right inward-arrow action reserves the future minimize interaction. It currently shows a localized message explaining that floating calls are coming soon and that Dilki must stay open. It does not navigate away, background the app or claim to start native picture-in-picture. Chat and Emojis open clearly marked future UI; the composer, send action and reaction choices remain disabled. No fake message or reaction delivery is shown. Native floating windows, background media survival, push ringing, vibration/ringtones and background host presence remain deferred. The current foreground-only cleanup still applies if the app leaves the foreground.
+
+Tamil and Telugu control labels use 11.5 dp base text, compared with 13 dp for the other locales; system text scaling remains supported. Compact screens reduce circle diameter and tray spacing while keeping at least 48 dp touch targets. Layout checks cover all five locales at 320 × 640 and 1.3× text, including a fully visible avatar and reachable video-request cancellation above End.
+
+Incoming calls retain real countdown, permission, acceptance and timeout behavior. Ended calls show the real peer, duration and result, with fixed visible dismissal actions. Call again appears only for a normal user when a fresh host profile permits the same non-billable call mode. Pending video-request details scroll independently of their Cancel action; End remains accessible in the voice dock. Paid/rating branches remain separate from local non-billable calls.
+
+### UI review fixtures
+
+These images are Flutter test renders using fixture identities and bundled preset avatars. The colored video surfaces demonstrate layout; they are not live camera footage. They are documentation assets and are not bundled into the APK.
+
+| Voice controls | Video controls | Host ended summary |
+|---|---|---|
+| ![Voice call with six controls](images/calling-voice-controls.png) | ![Full-screen video layout with transparent identity header](images/calling-video-controls.png) | ![Host ended layout with enlarged circular identity](images/calling-host-ended.png) |
+
+`GET /v1/calls/{id}/peer-photo` authorizes the original participant account, session and device, then derives the peer on the server. It serves only that peer's selected approved avatar or preset, with private/no-store WebP responses. Foreign accounts, other devices, rejected media and verification videos cannot use the route. The mobile app rebuilds this known path on its configured API origin rather than forwarding credentials to an image URL.
+
+## Runtime flow
+
+```mermaid
+sequenceDiagram
+    participant User as User app
+    participant API as NestJS API
+    participant DB as PostgreSQL
+    participant Host as Host app
+    participant RTC as Local LiveKit
+    User->>API: POST /calls + stable Idempotency-Key
+    API->>DB: Validate and reserve both participants; RINGING
+    Host->>API: GET /calls/active while foreground
+    API-->>Host: Incoming call with absolute ring deadline
+    Host->>API: POST /calls/{id}/accept
+    API->>DB: CONNECTING + durable deadline
+    API->>RTC: Prepare room outside DB locks
+    API-->>Host: Scoped microphone credentials
+    User->>API: GET /calls/{id}
+    API-->>User: CONNECTING + scoped credentials
+    User->>RTC: Join and publish microphone
+    Host->>RTC: Join and publish microphone
+    API->>RTC: Verify expected participants and microphone publications
+    API->>DB: ACTIVE + actual connected_at
+    User->>API: POST /calls/{id}/end
+    API->>DB: ENDED + cleanup intent; release reservations
+    API->>RTC: Delete room; retry cleanup durably
+    Host->>API: Poll authoritative ended state
+```
+
+Foreground discovery polls every three seconds; the in-call screen polls every two seconds. The worker wakes every second and reconciles persisted deadlines in bounded batches. Polling has a separate bounded request budget. Acceptance means `CONNECTING`; `ACTIVE` requires both expected participants and microphone publications. Role and duration come from the server, independently of prices. The ended view shows duration/reason without fabricated financial data or rating eligibility.
+
+## Configure and start
+
+1. Run `infra/scripts/voice-local.sh prepare` and `infra/scripts/voice-local.sh up`. The existing VM must already have the TCP 7880/7881 and UDP 7882 forwarding described in the earlier plan.
+2. Run `pnpm --filter @dilki/backend migrate` for additive migrations `202611300001_foreground_voice_calls` and `202611300002_foreground_video_calls`. The first adds `call_sessions` and `call_participants` without changing existing accounts, profiles, media or wallet rows. The second adds voice/video mode columns and durable `call_video_requests`; existing calls default to voice.
+3. Add these settings to ignored `apps/backend/.env`, using actual local account UUIDs for both participants:
+
+```dotenv
+LOCAL_VOICE_CALLS_ENABLED=true
+LOCAL_VOICE_ACCOUNT_IDS=CALLER_UUID,HOST_UUID
+LOCAL_VOICE_RTC_CONFIG_PATH=../../.local/voice/runtime.json
+```
+
+4. Start/restart API and worker with `pnpm backend:dev`. Run `infra/scripts/voice-local.sh relay` separately so the phone can reach the loopback API through the Mac's LAN address. App Check remains disabled only for local loopback development.
+5. Build the **normal app entry point**, not the separate RTC probe. The helper creates a single-architecture profile APK and enforces the [50 MB download budget](mobile-size-budget.md):
+
+```sh
+# Repository root; prepare generates the ignored local defines, including DILKI_VOICE_CALLS=true.
+infra/scripts/voice-local.sh build-apk
+```
+
+6. Install `.local/voice/dilki-voice-dev.apk` on the phone and emulator. Its application ID is `in.dilki.mobile.dev`. The old `in.dilki.mobile.dev.rtccheck` probe is separate and is no longer the product test path.
+
+The build helper copies the APK to `.local/voice/dilki-voice-dev.apk` only after it passes the size gate. Run `infra/scripts/voice-local.sh apk` to serve only that file at `http://<MAC_LAN_IP>:8091/apk`. This owner-run download server has no pairing-code expiry; it runs until stopped. It exposes neither a directory listing nor backend credentials. Keep the LAN API relay running as well. Direct file transfer works without the download server.
+
+Product calls use real account sessions, not pairing codes. Use a normal user and an approved, activated host. The host needs the selected Voice/Video channel enabled and a live Online lease owned by the current device/session. Creation and acceptance validate eligibility again.
+
+If native packaging reports a missing `liblivekit_ffi.so`, run `flutter clean`, rebuild, and verify that the APK contains `lib/arm64-v8a/liblivekit_ffi.so`. If the Mac changes LAN address, rerun preparation/update LiveKit and rebuild; Android's development transport policy is generated for the build's actual LAN host.
+
+## Emulator and phone acceptance
+
+1. Keep Mac awake and phone on the Mac's Wi-Fi. Allow Android/macOS microphone access. Enable emulator host microphone with `adb -s emulator-5554 emu avd hostmicon`.
+2. Sign into an approved host on one device. Enable Voice and go Online from the dashboard. Its existing presence owner retains/renews the lease across call routes.
+3. Sign into a normal user on the other device. Open the host's real profile and tap Voice. Confirm outgoing and incoming ringing target the correct accounts.
+
+The home feed's Voice shortcut also supports this path. Its `non_billable_voice` capability comes from the backend independently of `voice_rate`; a test call does not require a fabricated diamond price. Busy/offline hosts and non-allowlisted accounts remain disabled. If testing an earlier APK where the home shortcut is gray, open the host profile or install the current APK; the card wiring was corrected after the initial device handoff.
+4. Accept and confirm audible speech in both directions. Test mute/unmute, speaker, duration, and hang-up from either side. Use headphones to avoid feedback.
+5. Repeat decline, cancellation, unanswered ring, microphone denial, network interruption and background/resume. Backgrounding ends this foreground-only call; background delivery is not claimed.
+6. Confirm another call succeeds and the host is no longer busy. Race two callers for one host. Test session expiry, API/worker restart and repeated commands.
+7. Confirm no wallet changes or fabricated earnings/ratings. Safety acceptance remains pending the handoff.
+
+Automated state tests and a published microphone track do not prove audible speech on the physical phone. Record real-device results separately.
+
+## Operations and rollback
+
+Keep API and worker running. PostgreSQL stores ring/connect/disconnect deadlines and reservations; timers only wake persisted scans. Ringing expires after 30 seconds, initial connection after 20 seconds, and lost/provider-unverifiable active media after a bounded 10-second recovery window. Worker leases recover abandoned work after restart.
+
+Terminal transitions release reservations by call ID without renewing host presence. Network operations stay outside database locks. Initial join tokens last 30 seconds; ended-room cleanup accounts for refreshed tokens and retains failed cleanup durably. This is not a production token revocation guarantee; see the Safety handoff.
+
+Rollback admission with `LOCAL_VOICE_CALLS_ENABLED=false`. Retain the RTC configuration path/credentials and keep the worker running until old calls/cleanup drain. Then deploy the previous application version if needed. Retain the additive tables; do not drop live records or rewrite the applied migration. No backfill or destructive contraction is required.
+
+## Verification recorded on 30 November 2026
+
+- Backend build and all 163 backend tests passed, including 20 calling integration cases using real HTTP authentication and PostgreSQL. Tests cover participant/device authorization, host eligibility, duplicate creation, conflicting reservations, preparation races, deadlines, provider failures, restart recovery, cleanup durability and disabled-admission recovery. The external RTC boundary is faked in these automated cases; token signing remains real.
+- The 17 new mobile foreground/lifecycle tests passed. Another 99 existing call, host-discovery and localization tests passed. Focused analysis of the changed source passed, and the content gate passed.
+- `make check` passed. The OpenAPI document and Dart transport were regenerated from the implemented endpoints. The new migration was applied to the existing local database.
+- `make mobile-check` remains blocked by 18 existing analysis issues in the owner's already modified `test/unit/basic_profile_test.dart`, including removed live-photo localization getters and `RestoredAvatarDraft`. Those unrelated changes were preserved; a passing full mobile gate is not claimed.
+- The normal ARM64 development APK built, included `lib/arm64-v8a/liblivekit_ffi.so`, and was installed over the existing emulator app without clearing its data. The saved manual-transfer artifact is `.local/voice/dilki-voice-dev.apk`.
+- On the emulator, the existing Nidhi M host account went Online. An owner-run check used another existing local user's valid session through the real authenticated API, received the real incoming screen, tapped Accept, and verified the host's microphone publication in the authorized LiveKit room. Caller hang-up produced the real ended screen with `HUNG_UP`, zero connected duration and no charge. The check did not join caller media, so it did not establish `ACTIVE` or prove two-way speech.
+- The owner confirmed working two-way voice before the UI redesign. The final redesigned APK still needs a repeat emulator/phone audio check. Safety, production calling, paid calls and other-platform acceptance remain pending as described above.
+
+## Redesign verification on 30 November 2026
+
+- All 123 focused mobile tests passed. The call suites cover outgoing/incoming routing, media controls, summaries, foreground/lifecycle races and UI layout. Additional language/navigation checks exercise safe areas and supported translations. The UI tests include full-viewport video bounds, fixed 112 dp round avatars, real image loading, disabled outgoing controls and accessible actions at 320 × 640 with 1.3× text in English, Hindi, Kannada, Tamil and Telugu.
+- Screenshot exports under ignored `.local/voice/design-preview/` were visually reviewed. They are test renders with fixture participants; they do not represent working video media.
+- Source analysis for the changed call code and focused tests, the content gate and repository checks passed. The full backend suite passed. The existing unrelated `basic_profile_test.dart` analysis failures still prevent a clean full mobile gate.
+- A stale Gradle native merge was detected despite a successful incremental build. A clean rebuild replaced it, and the shared build helper now cleans generated output and rejects any packaged Dart library whose build ID differs from fresh AOT output. The current APK is 47,451,389 bytes (47.45 MB). The normal profile ARM64 APK was updated over the emulator app without clearing its data. Package ID `in.dilki.mobile.dev`, version code 2001, ABI, exact byte count and installed APK hash were checked. The authenticated Home screen reopened with the existing account.
+- Install the same file on the host phone and repeat voice answer, speech in both directions, mute, speaker and either-side hang-up. Repeat direct video and consent-based voice-to-video switching, both camera directions, camera off/on, microphone and speaker controls, decline/cancel/expiry, remote hang-up and background cleanup.
+
+## Live video implementation and acceptance
+
+- A direct `POST /calls` with `mode: video` uses the same reservation, authentication, device binding and deadline rules as voice. The host must have Video enabled. Discovery exposes `non_billable_video` independently of any paid rate, and both the feed and profile use that capability. Both participants grant camera permission before publishing.
+- Existing voice tokens permit only microphone publishing. Camera publishing is authorized after the host accepts the specific pending request. The backend updates connected participants through LiveKit and issues subsequent tokens scoped to microphone plus camera. Screen sharing and data publishing are not authorized.
+- Video upgrade endpoints are `POST /calls/{id}/upgrade-video` and `/accept`, `/decline`, `/cancel` beneath that path. Creation requires a stable UUID Idempotency-Key. Answers include the exact `upgrade_id`, so a delayed command cannot accept a newer request. The database persists 15-second expiry, at most three requests per call and a 60-second cooldown after decline/timeout. Requests survive API/worker restart.
+- Provider permission failures can be retried without tearing down the existing audio room. Missing peers keep permission synchronization pending; a later snapshot updates their grants after reconnection. Caller cancellation, timeout or an uncertain/failed request response retains local camera withdrawal across routes and retries the exact recovered request cancellation; even if host acceptance wins, the caller camera stays off until explicitly enabled. A call ended during provider I/O returns terminal state and no RTC credentials. Local end/logout/background cleanup retains the existing microphone/camera teardown and stale-response guards.
+- The isolated native probe in `apps/mobile/tool/video_smoke.dart` runs only as explicit dev/profile `in.dilki.mobile.dev.rtccheck`, outside product accounts. On the ARM64 emulator it joined microphone-only first, switched within the same room after a server permission update, decoded a remote synthetic video surface, published 116 camera frames decoded by a Python peer at 480 × 640, confirmed that local withdrawal blocks automatic camera startup even after server video acceptance, preserved camera-off across a repeated snapshot, re-enabled/flipped the camera and disconnected with no remaining renderers. This is native media proof, not physical-phone acceptance or a production load test.
+- The probe uses ignored room-scoped credentials with a ten-minute TTL. The synthetic peer and room were stopped after the check. Never include these credentials or probe defines in the normal app build.
+
+For the normal app test, update both devices with the same APK. On the host dashboard enable Video, tap Go Online, and keep the app foreground. The normal user can tap Video on the host card/profile, or start Voice then tap Video and wait for the host's Accept video. Grant camera and microphone permissions on both devices. Decline/Keep voice must preserve audio, and End must release both cameras and microphones. Real physical-phone rendering/audio and network-loss behavior remain a manual acceptance item.
+
+For rollback, disable admission and drain active calls before reverting application code. Retain the additive mode columns and request history. An older voice-only binary does not understand existing video sessions, so do not serve those sessions with the older binary during rollback.
+
+### Live video checks recorded on 30 November 2026
+
+- All 170 backend tests passed, including 27 call integration cases. Added proof covers direct-video channel gating and camera-scoped tokens, mode-aware idempotency, explicit host consent, stale request IDs, bounded attempts/cooldown, durable expiry, permission-provider retries, absent-peer grant recovery, and end winning during permission I/O.
+- The affected mobile suites passed 145 cases across calls, foreground recovery, lifecycle, camera consent, redesigned layouts, Home and host discovery. A native check separately proved real encoded/decoded video and camera controls on the ARM64 emulator, including withdrawal preventing camera startup. These checks do not certify two physical phones, iOS, production capacity, billing or Safety.
+- Changed-source analysis, content gate and repository checks passed. The full mobile gate still reports the owner's 18 unrelated existing `basic_profile_test.dart` issues. Those files were preserved.
+
+- Final normal app artifact: 47,491,509 bytes (47.49 MB), profile ARM64, package `in.dilki.mobile.dev`, version code 2001. Fresh AOT/package and installed-base hashes were verified. SHA-256: `6cfdfaa901ef569ac282dbc76f30db9718c8f41c9c1bbd3f4c7a34de292fdc69`. The phone download route returns the same byte count.
+
+### Updated control trays and future floating-call UI
+
+- All 166 focused mobile cases passed, covering call controls, routing, foreground lifecycle, camera consent, LiveKit media behavior, Home/host discovery, localization and privacy contracts. New UI checks prove preview swapping, camera-flip placement, hiding/restoring chrome, disabled pre-answer actions, compact translated layouts and a complete visible avatar. Minimize, Chat and Emojis do not end the call or pretend to deliver unavailable functionality.
+- Changed call-source/test analysis and the content gate passed. `make check` and whitespace checks passed. `make mobile-check` still stops at the same 18 pre-existing analysis issues in `test/unit/basic_profile_test.dart`; no full-suite pass is claimed. The backend and native media integration were unchanged in this UI slice.
+- The exported voice, video, hidden-control and translated test renders under ignored `.local/voice/design-preview/` were visually reviewed. Colored video fixtures verify placement only. Physical-phone acceptance of this exact artifact remains pending; the host Shreya M had Voice and Video enabled but was offline during verification. No presence state was changed to manufacture an online host.
+- Delivered `.local/voice/dilki-voice-dev.apk`: **47,517,233 bytes (47.52 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. Fresh AOT build ID `fa292fd008151b9422eabed6ae0f0e62` matches the packaged library. SHA-256: `98807dab44d1c00ddad4c4103125d4d6e6bdffa7daee1bf7532d4032581c4495`. No active call existed before the update install. The emulator's installed base APK and the complete HTTP `/apk` download match that SHA-256; app data was retained.
+- To accept this version, update the host phone from `http://192.168.0.106:8091/apk`, enable the desired channel, tap Go Online and keep Dilki foreground. Repeat real voice/video, preview swap, camera flip/off/on, tap-to-hide, microphone/speaker controls, coming-soon sheets and either-side hang-up. Do not expect native floating windows or background incoming calls from this UI-only update.
+
+### Filled hang-up button follow-up
+
+- End, outgoing Cancel and incoming Decline now share the requested filled white handset in a flat theme-red circle. Only the shared button presentation changed; callbacks, disabled/busy states and touch targets are preserved. The white rim and raised shadow were removed from this red control; the other control circles keep their borders and shadows.
+- The 82 existing call-layout, in-call and ringing tests passed. Focused source analysis, the content gate and whitespace checks passed. The rendered shared control was visually reviewed on the voice layout; no call/media behavior was changed.
+- Current APK: **47,520,009 bytes (47.52 MB)**, profile ARM64, package `in.dilki.mobile.dev`, code 2001. SHA-256: `1916f90d0dbcb94e8f2ccbeb1fa31c40bd268c35fd22b27191054dc176f91e16`; fresh AOT build ID `fa292fd08877dfd722eabed6b8ac9bdc`. The size/freshness gates passed. No call was active before updating the emulator with account data preserved. Installed-base and full HTTP-download hashes match the shared artifact. Physical-device calling acceptance remains pending as above.
+
+### Clear video header and enlarged ended identity
+
+- The owner reported that direct video calling worked smoothly on two physical Android phones before this visual follow-up. That report confirms the tested call flow; it does not certify every failure, media-control or background scenario.
+- Removed the white box behind the video-call name/timer. White text and a soft shadow sit over the full video with a fading navy scrim. Safety and future-minimize remain round, now with translucent navy backgrounds and white icons over video. Tap-to-hide and preview swapping retain their behavior.
+- The non-billable ended identity now uses a 176 dp circular photo, 32 dp name, 18 dp result and 16 dp mode/duration when the content area has room. Host and caller share this treatment. Small layouts retain the 112 dp identity; bottom Done and eligible caller Call again remain reachable.
+- All 60 focused layout, ended-call and in-call tests passed. Coverage includes both roles in all five locales at 390 × 844 and 320 × 640 with 1.3× text on the compact layout. Source analysis, content gate and whitespace checks passed. Test renders of the transparent video header and both enlarged summaries were visually reviewed.
+- Current shared APK: **47,523,409 bytes (47.52 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256 `1f261d97fa462f6b49e5289b185d74b16a6662eedd97f17ca651f6554282a9c7`; fresh AOT build ID `fa292fd0bef10c9822eabed66458f01e`. Size/freshness checks passed. The emulator update preserved app data, followed a zero-active-call check, and its installed base hash matches the complete HTTP `/apk` download. Review this visual follow-up on the physical phones using the updated APK; floating/background behavior remains deferred.
+
+### Foreground foundation PR validation
+
+The final PR snapshot was checked in an isolated checkout without the unrelated local profile-test, mock-server, upload-formatting and generated admin edits. `make mobile-check` passed: 1,332 tests passed and 440 parity cases were skipped because reference PNGs were not present. Localization/privacy contracts, complete source analysis and the content gate passed. This supersedes the earlier full-gate limitation for the PR snapshot; the unrelated working edits were preserved separately.
+
+The full backend suite passed all 170 cases using disposable test databases. The generated OpenAPI and Dart client remained current after those tests. The admin production build, production dependency audit, repository checks and staged-secret scan passed. The foreground ARM64 profile APK still passes size/freshness checks at 47,523,409 bytes. The [background/PiP plan](android-background-calling-plan.md) is documentation for the next implementation, not a claim that background calling is part of this PR.
+
+### PR review follow-up
+
+The external static review was checked against the implementation and failure-path tests. Confirmed issues were fixed in the same foreground foundation; this work does not implement background calling or PiP.
+
+| Review finding | Resolution |
+|---|---|
+| Camera permission/hardware failure during a committed voice-to-video upgrade | Server mode and successfully applied camera mode are tracked separately. Failed camera startup remains retryable on the next snapshot; the UI applies authoritative video state and shows a failure notice while preserving audio. A host's accepted offer closes even if local capture fails. Repeated snapshots still preserve explicit camera-off. |
+| Stale outbound or upgrade idempotency keys | One ringing-screen lifetime owns a dial attempt, so Retry retains its key and a later dial gets a fresh one. Definite rejections, successful cancellations and recovered terminal upgrade snapshots release the corresponding pending key. Late old responses cannot release a newer attempt. |
+| Media join failure followed by a dead Retry action | An initial local join failure no longer ends or tombstones the server call before Retry. A fresh load reconciles the server connection deadline. Explicit Leave ends/disconnects the call, capturing the repository before route disposal can invalidate its provider. |
+| Direct video performing redundant grant updates; passive recovery blocked by grant outages | Direct-video grants are ready at creation because scoped JWTs already permit camera. Passive GET/active snapshots retain status and fresh credentials during upgrade grant RPC failure; worker reconciliation retries it. Explicit host acceptance still exposes a retryable provider failure when applicable. |
+| Expired room-preparation lease left CONNECTING stalled | GET and worker reconciliation can claim and retry abandoned preparation while the connection deadline remains valid. Lease fencing and terminal-state guards remain enforced. |
+| Node/PostgreSQL clock skew in deadline checks | Session/deadline/cooldown checks and response times use PostgreSQL time rather than comparing database timestamps with the Node clock. |
+| Background transition before the discovery poll knows the call | A repository-owned snapshot tracker observes create/accept/get responses immediately, including completions after pause. Foreground-only cleanup dismisses the correct call; terminal and superseded IDs are fenced. Invalidated repository responses cannot publish into the next account lifetime. |
+| Host speaking-language source | Call peers prefer confirmed `host_profiles.languages` for hosts, with the existing user-language fallback. |
+| Alleged host-device rotation race | Availability and call creation already share the host account row lock. A concurrency regression verifies serialization; a defensive session/device equality check was added. |
+| Shared 90/min poll budget | The two steady pollers consume about 50/min for one device. No automatic flood or reproducible rate-limit defect was found, so the bounded budget was retained. |
+| Pre-answer Mute/Speaker settings lost | The outgoing UI already disables these actions. Existing tests prove the first five controls are unavailable before answer. No pre-answer media preference is promised. |
+| Provider failure treated as disconnection after ten seconds | This is the existing bounded fail-closed reconciliation policy, covered by tests. It remains unchanged rather than silently permitting an indefinitely unverified live room. |
+
+New tests exercise failed camera permission and hardware startup against the same snapshot, camera-off preservation, host/caller upgrade recovery, failed-join Retry/Leave, delayed disposal, idempotency attempt ownership, immediate and late background responses, clock skew, abandoned preparation and device-rotation serialization.
+
+Final review validation: `make mobile-check` passed with **1,355 tests passed and 440 reference-image parity cases skipped**. Full source analysis, localization/privacy contracts and content gate passed. The full backend suite passed **174/174** cases, with no generated OpenAPI/Dart-client drift. Repository checks and whitespace checks passed. A second focused review verified the disposal and superseded-call fences.
+
+The rebuilt candidate is **47,528,433 bytes (47.53 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `ff1702c665a73f78c2de88c89d33a3b89911a0138fafb26ea21bb211ebf547ca`; fresh AOT build ID `fa292fd0299f9b1c22eabed62729785f`. The size and AOT-freshness checks passed before replacing the local phone download. The backend fixes are in the PR source; the owner's running local API was not restarted as part of this review. Retest camera failure/retry, abandoned dialing, Leave and immediate background cleanup on physical phones after updating the app and loading the reviewed backend. This does not claim native two-phone fault injection, production resilience or background calling acceptance.
+
+
+## Development FCM candidate, 1 December 2026
+
+The current local Android FCM build is **48,292,420 bytes (48.29 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `388a3411ca8b29c0ef67aab4d6e4632c5909dcdc07f46f03af25fc0f75bc5fda`. The size/freshness gates, emulator update install, cold start and installed hash comparison passed with app data preserved. The emulator remains signed in as the normal caller; no host session was substituted.
+
+The additive call-push migration is applied locally. FCM sender impersonation passed a `validate_only` request with HTTP 200. Token registration/rotation/revocation, session-scoped native notifications and a transactional delivery worker are wired. Five push-specific Flutter tests, four native envelope tests and backend delivery/HTTP tests cover the main race and expiry paths. Full backend tests passed (179), focused calling tests passed (51), and localization/privacy tests passed (19). The full mobile analysis gate remains blocked by 18 pre-existing issues in the preserved profile test.
+
+To exercise real delivery, update an allowlisted host Android phone, open Dilki and grant notifications. Enable the desired call channel and tap Go Online. Place a call from the separate caller device, then test an immediate background transition, vibration alert, Answer/Decline, expired/duplicate invitations and remote hang-up. Both notification actions open Dilki for authenticated validation; Answer uses the existing permission flow. This is not headless answering. The host's existing 45-second availability lease remains authoritative, so an idle background host will still become unavailable until the separate availability stage is implemented.
+
+`DILKI_CALL_PUSH=false` disables Android call pushes; `CALL_PUSH_ENABLED=false` stops backend delivery. The active-call service still requires `DILKI_BACKGROUND_CALLS=true` and physical-device acceptance before rollout. Test foreground calling first and keep the ongoing-call background test separate from the incoming-alert test. Native floating video and iOS runtime work remain deferred.
+
+
+## Development floating-call candidate, 1 December 2026
+
+The next local profile ARM64 APK is **48,300,403 bytes (48.30 MB)**, package `in.dilki.mobile.dev`, version code 2001, SHA-256 `17404bc30b707e52e5b03c4a2069a0a5fb3ca93bf0146bbea5e6bb621493c152`. Native PiP, the compact video canvas and voice background minimization now reuse the app-owned LiveKit session. The local build explicitly enables `DILKI_BACKGROUND_CALLS`; the ordinary default remains off and production admission is unchanged.
+
+Active video can use Minimize/Home for native PiP with Mute and End. Voice uses the ongoing notification. Hiding/stashing PiP or locking the screen pauses camera while retaining audio; restore does not silently enable camera. Unsupported PiP or a failed call service has a foreground fallback. The [floating-call handoff](android-floating-calls.md) defines the lifecycle and phone acceptance steps.
+
+Ninety affected calling tests and eleven native tests passed, including compact/full-screen restoration, stale callbacks, delayed entry after end, camera visibility and existing call/FCM flows. Focused analysis and the content gate passed. Full mobile analysis retains the eighteen pre-existing profile-test issues. Rahul chose to connect the host phone later; this candidate does not claim actual two-way background media or physical PiP acceptance.
+
+## Incoming design and screen-lock fix, 1 December 2026
+
+The latest profile ARM64 APK is **48,310,823 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `2f67b048fb4c2d110ad77e9e2f78c253a605ba69452b86fc0ff9c79311ab35cb`; fresh AOT build ID `fa292fd0730f6bbd22eabed6551db678`. The size-controlled helper published it after both gates passed. The emulator update and served download match its hash; existing app data was retained.
+
+Incoming calls now show the approved cream identity layout and labeled Decline / Tap to answer pills. Answer gently pulses and wiggles, with one light haptic on a deliberate tap. Reduced motion, background, acceptance, permission overlays and timeout stop attention motion. Android 12+ uses system call-style alerts; the visible incoming page suppresses the matching duplicate banner, and a still-valid invitation can restore its native alert when backgrounded.
+
+The source-confirmed screen-lock failure path was an application notification gate rejecting the microphone foreground service. That gate is removed; notification denial alone no longer makes a call foreground-only. Microphone consent, visible startup and native acknowledgement remain required. 159 affected Flutter tests, 15 native tests, focused analysis, localization generation and content checks passed. The original workspace still has 18 preserved profile-test issues, excluded from this PR. An isolated PR checkout passes the full mobile gate: 1,376 tests, with 440 missing-reference parity checks skipped. Only the caller emulator is attached: verify two-way audio while locking the actual caller phone before declaring physical acceptance. The [floating-call handoff](android-floating-calls.md) records the exact limits and device checklist.
+
+## PR #39 review follow-up, 1 December 2026
+
+The [review decisions](android-calling-review.md) record ten fixed defects and one retained foreground-authenticated Decline behavior. Fixes cover translucent-sheet camera visibility, independently dispatched and acknowledged push actions, relative/monotonic invitation lifetime, re-lock restoration, terminal PiP navigation, permission-resume ordering, ringing hosts without notification registration, bounded worker claims and package validation.
+
+The current profile ARM64 APK is **48,314,487 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, code 2001, SHA-256 `66f1843297e0feab54083b5a2be160cc385d8174f340922735885f3f3a5b5134`, fresh AOT build ID `fa292fd0a43d170822eabed648df43d6`. The isolated mobile gate passes 1,388 tests, with 440 missing-reference parity checks skipped; backend tests pass 181 and native tests pass 18. The local backend was rebuilt only after confirming zero active calls. The original workspace's 12 preserved edits and Firebase JSON exclusions remain intact. Native phone acceptance is still pending; these checks do not prove two-way background speech.
+
+## Background availability and measured activity continuation
+
+PR #39 is merged. The current Android continuation adds owner-approved 30-minute background availability, persisted host call history and measured Today activity. Declined and unanswered invitations both count as missed; unknown earnings remain unavailable. See the [implementation, rollout and acceptance handoff](background-availability-history.md). Two-phone acceptance remains pending.
+
+## Custom incoming-call heads-up, 1 December 2026
+
+Incoming FCM alerts keep Android `CallStyle`, the full-screen-intent path and the existing authenticated Answer/Decline actions. On API 24+, a native `RemoteViews` layout replaces the default heads-up content with Dilki branding, caller name, localized call type, and custom action buttons. When the device is unlocked, Android shows this heads-up view; lock-screen presentation remains system-controlled. API 23 retains the standard notification layout.
+
+The push payload currently contains the caller name but no photo. The heads-up avatar therefore uses generated initials. Approved uploaded avatars are available only through an authenticated participant endpoint; do not add them to FCM or fetch them from native code without a call-scoped access design. Physical heads-up acceptance on the itel device remains pending.
+
+## Incoming-call screen visual refresh, 1 December 2026
+
+The Flutter incoming screen now places the caller name and call type above the portrait, shows a deadline-driven circular progress ring and seconds over the portrait, and uses equal Decline / Answer controls at the bottom. The portrait breathes between scale 1.00 and 1.015 while the screen is visible. The ring reads the same server-derived deadline and clock as before; controller, timeout, permission and call-action behavior are unchanged. Screen-reader countdown announcements remain at the existing intervals. Device call acceptance for this visual update remains pending.

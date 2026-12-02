@@ -13,7 +13,6 @@ import 'package:dilki_mobile/features/calls/incoming/incoming_screen.dart';
 import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
 import 'package:dilki_mobile/features/calls/ringing/ringing_controller.dart';
 import 'package:dilki_mobile/features/calls/ringing/ringing_screen.dart';
-import 'package:dilki_mobile/features/calls/widgets/call_button.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
@@ -96,19 +95,20 @@ class _FakeCalls implements CallsRepository {
   Future<VideoUpgrade> requestVideo(String id) => throw UnimplementedError();
 
   @override
-  Future<void> cancelVideoRequest(String id) => throw UnimplementedError();
+  Future<void> cancelVideoRequest(String id, {String? upgradeId}) => throw UnimplementedError();
 
   @override
-  Future<CallSession> acceptVideoRequest(String id) => throw UnimplementedError();
+  Future<CallSession> acceptVideoRequest(String id, {String? upgradeId}) => throw UnimplementedError();
 
   @override
-  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => throw UnimplementedError();
+  Future<void> declineVideoRequest(String id, {bool timedOut = false, String? upgradeId}) => throw UnimplementedError();
 }
 
 class _FakePermissions implements DevicePermissions {
   _FakePermissions(this.answer);
 
   PermissionAnswer answer;
+  Completer<PermissionAnswer>? requestGate;
   var settingsOpened = 0;
   final asked = <AppPermission>[];
 
@@ -119,7 +119,8 @@ class _FakePermissions implements DevicePermissions {
   }
 
   @override
-  Future<PermissionAnswer> request(AppPermission permission) async => answer;
+  Future<PermissionAnswer> request(AppPermission permission) async =>
+      requestGate == null ? answer : requestGate!.future;
 
   @override
   Future<void> openSettings() async => settingsOpened++;
@@ -303,6 +304,7 @@ void main() {
       final expected = {
         'CALL_HOST_BUSY': RingingPhase.busy,
         'CALL_HOST_UNAVAILABLE': RingingPhase.unavailable,
+        'INTERACTION_BLOCKED': RingingPhase.blocked,
         'CALL_INSUFFICIENT_BALANCE': RingingPhase.insufficientBalance,
         'SOMETHING_ELSE': RingingPhase.dropped,
       };
@@ -397,6 +399,33 @@ void main() {
   });
 
   group('18 incoming controller', () {
+    for (final resume in [true, false]) {
+      testCalls('permission callback before resume accepts only after visible resume: $resume', (t) async {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        final calls = _FakeCalls(_session(mode: 'VOICE'));
+        final permissions = _FakePermissions(PermissionAnswer.denied)..requestGate = Completer<PermissionAnswer>();
+        final c = _container(calls, permissions: permissions);
+        c.listen(incomingControllerProvider('CALL-1'), (_, _) {});
+        await t.pump();
+        final accepting = c.read(incomingControllerProvider('CALL-1').notifier).accept();
+        await t.pump();
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        permissions.requestGate!.complete(PermissionAnswer.granted);
+        await t.pump();
+        expect(calls.log.where((s) => s.startsWith('accept ')), isEmpty);
+        if (resume) {
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        } else {
+          await t.pump(const Duration(seconds: 2));
+        }
+        await t.pump();
+        await accepting;
+        expect(calls.log.where((s) => s.startsWith('accept ')), resume ? hasLength(1) : isEmpty);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      });
+    }
     testCalls('loads the call and rings with a deadline from the ring timeout', (t) async {
       final c = _container(_FakeCalls(_session()));
       c.listen(incomingControllerProvider('CALL-1'), (_, _) {});
@@ -578,15 +607,14 @@ void main() {
 
     /// The label of a call button sits under its circle; the tap target is the circle.
     Future<void> tapCall(WidgetTester t, String label) async {
-      final button = find.ancestor(of: find.text(label), matching: find.byType(CallButton));
-      await t.tapAt(t.getTopLeft(button) + Offset(t.getSize(button).width / 2, 20));
+      await t.tap(find.bySemanticsLabel(label));
     }
 
-    testWidgets('17: Cancel Call ends the ring and leaves to the host profile', (t) async {
+    testWidgets('17: End cancels ringing and leaves to the host profile', (t) async {
       final calls = _FakeCalls(_session());
       final router = await pumpScreens(t, '/screen/17?host=HST-1&mode=video', calls: calls);
-      expect(find.text('Cancel Call'), findsOneWidget);
-      await tapCall(t, 'Cancel Call');
+      expect(find.text('End'), findsOneWidget);
+      await tapCall(t, 'End');
       await t.pump();
       await t.pump();
       expect(calls.log, contains('end CALL-1 CANCELLED'));
@@ -626,10 +654,10 @@ void main() {
       final calls = _FakeCalls(_session());
       final router = await pumpScreens(t, '/screen/18?call=CALL-1', calls: calls);
       expect(find.text('Rohan_K'), findsOneWidget);
-      expect(find.text('Recharged 5,000+'), findsOneWidget);
+      expect(find.text('Recharged 5,000+'), findsNothing);
       expect(find.text('Audio Only'), findsNothing);
       calls.current = _session(status: 'CONNECTING');
-      await tapCall(t, 'Accept');
+      await tapCall(t, 'Answer');
       await t.pump();
       await t.pump();
       expect(at(router), '/screen/19?call=CALL-1&mode=video');

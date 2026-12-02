@@ -5,8 +5,10 @@ import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
+import 'package:dilki_mobile/features/calls/in_call/floating_call_view.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_sheets.dart';
 import 'package:dilki_mobile/features/calls/in_call/video_call_view.dart';
@@ -15,6 +17,8 @@ import 'package:dilki_mobile/features/calls/in_call/voice_call_view.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_controller.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
 import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
+import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
+import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -40,15 +44,15 @@ class InCallScreen extends ConsumerStatefulWidget {
   ConsumerState<InCallScreen> createState() => _InCallScreenState();
 }
 
-class _InCallScreenState extends ConsumerState<InCallScreen> {
+class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBindingObserver {
   late final String? _callId = switch (widget.params['call']) {
     final id? when id.isNotEmpty => id,
     _ => null,
   };
   final _chat = TextEditingController();
-  final _messages = <InCallMessage>[];
   bool _sheetOpen = false;
   bool _leaving = false;
+  FloatingCallPlatform? _floating;
 
   /// 39 is open above the call: an end of the call waits for it, so the report is not lost.
   bool _reporting = false;
@@ -57,6 +61,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (_callId == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.goScreen('13');
@@ -66,6 +71,9 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final id = _callId;
+    if (id != null) unawaited(_floating?.screenVisible(id, false));
     _chat.dispose();
     super.dispose();
   }
@@ -74,8 +82,32 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   void _toEnded() {
     if (_leaving || !mounted) return;
+    // Keep terminal UI out of a pinned/background activity, even when room teardown
+    // is slow. Resume opens the summary after the native window has gone away.
+    final window = _floating?.window.value;
+    if (window?.compact == true ||
+        window?.inPip == true ||
+        {
+          AppLifecycleState.inactive,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.detached,
+        }.contains(WidgetsBinding.instance.lifecycleState)) {
+      return;
+    }
     _leaving = true;
     context.goScreen('23', params: {'call': _callId!});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (mounted && state == AppLifecycleState.resumed && _callId != null) {
+      final call = ref.read(inCallControllerProvider(_callId));
+      if (call is InCallLive && call.ended && !_reporting && call.moderation != ModerationLevel.terminated) {
+        // Request a frame: post-frame callbacks alone do not wake an idle/hidden UI.
+        setState(() {});
+      }
+    }
   }
 
   Future<void> _openTopUp() async {
@@ -190,29 +222,55 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
 
   Future<void> _openChat(String name) => showDilkiSheet<void>(
     context,
-    builder: (sheetContext) => StatefulBuilder(
-      builder: (context, setSheet) => InCallChatDrawer(
-        name: name,
-        messages: List.unmodifiable(_messages),
-        controller: _chat,
-        onSend: (text) {
-          final t = text.trim();
-          if (t.isEmpty) return;
-          setSheet(() => _messages.add(InCallMessage(text: t, mine: true)));
-          _chat.clear();
-        },
-        onClose: () => Navigator.of(sheetContext).pop(),
-      ),
+    builder: (sheetContext) => InCallChatDrawer(
+      name: name,
+      messages: const [],
+      available: false,
+      controller: _chat,
+      onSend: (_) {},
+      onClose: () => Navigator.of(sheetContext).pop(),
     ),
   );
+
+  Future<void> _minimizePreview() async {
+    final state = ref.read(inCallControllerProvider(_callId!));
+    final floating = _floating;
+    final l = AppLocalizations.of(context);
+    final media = ref.read(callMediaProvider);
+    if (state is! InCallLive ||
+        state.ended ||
+        state.ending ||
+        state.call.status != CallStatus.active ||
+        floating == null ||
+        media is! BackgroundCallMedia ||
+        !media.readyFor(state.call.id)) {
+      _toast(l.inCallBackgroundUnavailable);
+      return;
+    }
+    final accepted = await floating.minimize(state.call.id, video: state.call.kind == CallKind.video);
+    if (mounted && !accepted) _toast(l.callFloatingUnavailable);
+  }
+
+  Future<void> _openReactions() => showDilkiSheet<void>(context, builder: (_) => const CallReactionsSheet());
 
   @override
   Widget build(BuildContext context) {
     final id = _callId;
-    if (id == null) return const ColoredBox(color: AppColors.navy);
+    if (id == null) return const DilkiBackground(child: SizedBox.expand());
     final l = AppLocalizations.of(context);
     final provider = inCallControllerProvider(id);
     final state = ref.watch(provider);
+    final platform = ref.watch(androidBackgroundCallsProvider) ? ref.watch(callPlatformProvider) : null;
+    final FloatingCallPlatform? floating = platform is FloatingCallPlatform ? platform as FloatingCallPlatform : null;
+    _floating = floating;
+    final screenVisible =
+        state is InCallLive && !state.ended && !state.ending && !_reporting && TickerMode.valuesOf(context).enabled;
+    // Non-opaque sheets leave video visible. An opaque route turns off its
+    // underlying TickerMode. Separately disarm PiP while a modal owns the controls.
+    final allowPip = !_sheetOpen && ModalRoute.of(context)?.isCurrent == true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(floating?.screenVisible(id, screenVisible, allowPip: allowPip));
+    });
     ref.listen(provider, (prev, next) {
       final notice = next is InCallLive ? next.notice : null;
       if (notice != null && (prev is! InCallLive || !identical(prev.notice, notice))) {
@@ -227,43 +285,72 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
       }
     });
 
-    final Widget body = switch (state) {
-      InCallLoading() => ColoredBox(
-        color: AppColors.navy,
-        child: Center(
-          child: Semantics(
-            label: l.inCallLoading,
-            liveRegion: true,
-            child: const DilkiSpinner(color: AppColors.white),
-          ),
-        ),
-      ),
-      InCallFailed() => DilkiBackground(
-        child: CenterState(
-          glyph: LucideGlyph.cloudOff,
-          title: l.inCallLoadFailedTitle,
-          body: l.inCallLoadFailedBody,
-          actions: [
-            DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
-            LinkRow(label: l.inCallLeave, onTap: _toEnded),
-          ],
-        ),
-      ),
-      final InCallLive s => _live(s),
-    };
+    Widget layout(CallWindowState? window) {
+      final compact = window?.callId == id && window!.compact;
+      if (state is InCallLive && state.ended && !_reporting && state.moderation != ModerationLevel.terminated) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _toEnded();
+        });
+      }
+      final Widget body = compact && state is InCallLive && state.ended
+          ? const ColoredBox(key: Key('call-terminal-compact'), color: AppColors.navy)
+          : compact && state is InCallLive
+          ? FloatingCallView(
+              name: state.call.peer.name,
+              remoteVideo: ref.read(callMediaProvider).remoteVideo(id),
+              localVideo: state.media.cameraOn ? ref.read(callMediaProvider).localVideo(id) : null,
+              photo: callPeerPhotoImage(ref, state.call.peer.photoUrl),
+            )
+          : switch (state) {
+              InCallLoading() => DilkiBackground(
+                child: Center(
+                  child: Semantics(
+                    label: l.inCallLoading,
+                    liveRegion: true,
+                    child: const DilkiSpinner(color: AppColors.blue),
+                  ),
+                ),
+              ),
+              InCallFailed() => DilkiBackground(
+                child: CenterState(
+                  glyph: LucideGlyph.cloudOff,
+                  title: l.inCallLoadFailedTitle,
+                  body: l.inCallLoadFailedBody,
+                  actions: [
+                    DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
+                    LinkRow(
+                      label: l.inCallLeave,
+                      onTap: () {
+                        unawaited(_ctrl.end());
+                        _toEnded();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              final InCallLive s => _live(s),
+            };
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: state is InCallLive && state.call.kind == CallKind.voice
-          ? SystemUiOverlayStyle.dark
-          : SystemUiOverlayStyle.light,
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && state is InCallLive && !state.ended) unawaited(_ctrl.end());
-        },
-        child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.navy, body: body),
-      ),
-    );
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: state is InCallLive && state.call.kind == CallKind.video
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && state is InCallLive && !state.ended) unawaited(_ctrl.end());
+          },
+          child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.cream, body: body),
+        ),
+      );
+    }
+
+    return floating == null
+        ? layout(null)
+        : ValueListenableBuilder<CallWindowState>(
+            valueListenable: floating.window,
+            builder: (_, window, _) => layout(window),
+          );
   }
 
   void _onNotice(InCallNotice notice, String name) {
@@ -285,13 +372,14 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         _toast(l.videoWithdrawnToast(name), glyph: LucideGlyph.videoOff);
       case InCallNoticeKind.videoFailed:
         _toast(l.videoFailedToast, glyph: LucideGlyph.cloudOff);
+      case InCallNoticeKind.backgroundUnavailable:
+        _toast(l.inCallBackgroundUnavailable, glyph: LucideGlyph.cloudOff);
     }
   }
 
-  /// 20 Request Video, or the 20.1 card while the request waits; null for the host and video calls.
+  /// The pending request sits above the dock; its video action stays in the dock.
   Widget? _upgrade(InCallLive s) {
     if (!s.showsRequestVideo) return null;
-    final l = AppLocalizations.of(context);
     final ask = s.videoAsk;
     if (ask != null) {
       return VideoAskCard(
@@ -302,13 +390,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
         onCancel: () => unawaited(_ctrl.cancelVideoRequest()),
       );
     }
-    final now = ref.read(clockProvider)();
-    final until = s.videoCooldownUntil;
-    final wait = until == null ? 0 : (until.difference(now).inMilliseconds / 1000).ceil();
-    return RequestVideoPill(
-      label: wait > 0 ? l.videoRequestWait(wait) : l.videoRequest,
-      onPressed: s.canRequestVideoAt(now) ? () => unawaited(_ctrl.requestVideo()) : null,
-    );
+    return null;
   }
 
   Widget _live(InCallLive s) {
@@ -318,10 +400,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
     final low = billing?.low ?? false;
     final grace = billing?.graceSeconds;
     final media = ref.read(callMediaProvider);
-    final photo = switch (peer.photoUrl) {
-      final url? => NetworkImage(url),
-      null => null,
-    };
+    final photo = callPeerPhotoImage(ref, peer.photoUrl);
     final moderation = s.moderation;
     final view = s.call.kind == CallKind.voice
         ? VoiceCallView(
@@ -332,11 +411,18 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
             media: s.media,
             photo: photo,
             reconnecting: s.media.quality == CallLinkQuality.reconnecting,
+            connecting: s.call.status == CallStatus.connecting,
+            nonBillable: s.call.nonBillable,
             reducedMotion: MediaQuery.disableAnimationsOf(context),
             graceSeconds: grace,
             lowBalance: low,
             ending: s.ending,
             upgrade: _upgrade(s),
+            onVideo: s.canRequestVideoAt(ref.read(clockProvider)()) ? () => unawaited(_ctrl.requestVideo()) : null,
+            onMore: () => unawaited(_openSafety()),
+            onMinimize: _minimizePreview,
+            onChat: () => unawaited(_openChat(peer.name)),
+            onEmojis: () => unawaited(_openReactions()),
             onMute: () => unawaited(_ctrl.toggleMute()),
             onEnd: () => unawaited(_ctrl.end()),
             onSpeaker: () => unawaited(_ctrl.toggleSpeaker()),
@@ -363,8 +449,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> {
             lowBalance: low,
             ending: s.ending,
             onShield: () => unawaited(_openSafety()),
+            onMinimize: _minimizePreview,
             onMute: () => unawaited(_ctrl.toggleMute()),
             onCamera: () => unawaited(_ctrl.toggleCamera()),
+            onSpeaker: () => unawaited(_ctrl.toggleSpeaker()),
             onEnd: () => unawaited(_ctrl.end()),
             onChat: () => unawaited(_openChat(peer.name)),
             onFlip: () => unawaited(_ctrl.flipCamera()),

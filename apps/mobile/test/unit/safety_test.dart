@@ -84,6 +84,11 @@ class _FakeBlocks implements BlocksRepository {
     return BlockedPage(items: items, nextCursor: firstCursor);
   }
 
+  final blocked = <String>[];
+
+  @override
+  Future<void> block(String userId) async => blocked.add(userId);
+
   @override
   Future<void> unblock(String userId) async {
     unblocked.add(userId);
@@ -196,6 +201,24 @@ void main() {
         throwsA(isA<ContractFailure>()),
       );
       await expectLater(BlocksRemote(_dio(_Server(200, {'items': 'none'}))).list(), throwsA(isA<ContractFailure>()));
+    });
+
+    test('POST /blocks sends only the user id; errors become AppFailure', () async {
+      final ok = _Server(200, {'user_id': 'USR-1', 'blocked_at': '2026-11-30T10:00:00Z'});
+      await BlocksRemote(_dio(ok)).block('USR-1');
+      expect(ok.last!.method, 'POST');
+      expect(ok.last!.path, '/blocks');
+      expect(ok.last!.data, {'user_id': 'USR-1'});
+      await expectLater(
+        BlocksRemote(
+          _dio(
+            _Server(404, {
+              'error': {'code': 'BLOCK_TARGET_NOT_FOUND'},
+            }),
+          ),
+        ).block('USR-1'),
+        throwsA(isA<ApiFailure>().having((f) => f.code, 'code', 'BLOCK_TARGET_NOT_FOUND')),
+      );
     });
 
     test('DELETE /blocks/{id} with the id encoded; errors become AppFailure', () async {

@@ -185,7 +185,7 @@ export class PrismaSessionRepository extends SessionRepository {
       const [current] = await tx.$queryRaw<SessionRecord[]>`SELECT * FROM sessions WHERE id=${session.id}::uuid FOR UPDATE`;
       if (!current || current.revoked_at) return;
       await this.revoke(tx, session.id, 'LOGOUT');
-      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
+      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,background_until=NULL,background_unavailable_at=NULL,availability_session_id=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
         WHERE user_id=${user.id}::uuid AND online_device_id=${session.device_id}::uuid`;
       await tx.$executeRaw`UPDATE devices SET push_token=NULL,voip_token=NULL WHERE user_id=${user.id}::uuid AND device_id=${session.device_id}::uuid`;
       await this.event(tx, 'LOGOUT', user, ctx);
@@ -209,7 +209,7 @@ export class PrismaSessionRepository extends SessionRepository {
       >`SELECT * FROM users WHERE id=${session.user_id}::uuid`;
       if (!user) return;
       await this.revoke(tx, session.id, 'LOGOUT');
-      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
+      await tx.$executeRaw`UPDATE host_profiles SET online_until=NULL,background_until=NULL,background_unavailable_at=NULL,availability_session_id=NULL,online_device_id=NULL,presence_version=gen_random_uuid()
         WHERE user_id=${user.id}::uuid AND online_device_id=${session.device_id}::uuid`;
       await tx.$executeRaw`UPDATE devices SET push_token=NULL,voip_token=NULL WHERE user_id=${user.id}::uuid AND device_id=${session.device_id}::uuid`;
       await this.event(tx, 'LOGOUT', user, ctx);
@@ -244,7 +244,7 @@ export class PrismaSessionRepository extends SessionRepository {
       device_id: string;
       platform: string;
       app_version: string;
-      push_token?: string;
+      push_token?: string | null;
       voip_token?: string;
       os_version?: string;
       locale?: string;
@@ -267,7 +267,7 @@ export class PrismaSessionRepository extends SessionRepository {
       const [device] = await tx.$queryRaw<
         { id: string }[]
       >`UPDATE devices SET platform=${data.platform},
-      app_version=${data.app_version},push_token=COALESCE(${data.push_token ?? null},push_token),voip_token=COALESCE(${data.voip_token ?? null},voip_token),
+      app_version=${data.app_version},push_token=CASE WHEN ${data.push_token !== undefined} THEN ${data.push_token ?? null} ELSE push_token END,voip_token=COALESCE(${data.voip_token ?? null},voip_token),
       os_version=COALESCE(${data.os_version ?? null},os_version),locale=${data.locale ?? ctx.locale},last_seen_at=now()
       WHERE user_id=${user.id}::uuid AND device_id=${ctx.deviceId}::uuid RETURNING id`;
       if (!device) throw new ApiError('NOT_FOUND', 404);

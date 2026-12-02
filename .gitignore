@@ -11,6 +11,9 @@
 *.p12
 *.jks
 *.keystore
+# Environment-specific mobile Firebase configuration. Server credentials never belong here.
+google-services.json
+GoogleService-Info.plist
 
 # Database dumps hold real user data (made by infra/scripts/db.sh).
 *.dump

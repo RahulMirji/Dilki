@@ -124,6 +124,7 @@ class BlockedController extends Notifier<BlockedState> {
     }
     if (!ref.mounted) return outcome;
     final now = state;
+    if (outcome == UnblockOutcome.done) ref.read(blocksRevisionProvider.notifier).bump();
     if (generation != _generation || now is! BlockedLoaded) return outcome;
     state = now.copyWith(
       items: outcome == UnblockOutcome.done

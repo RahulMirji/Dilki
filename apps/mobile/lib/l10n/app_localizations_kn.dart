@@ -9,6 +9,22 @@ class AppLocalizationsKn extends AppLocalizations {
   AppLocalizationsKn([String locale = 'kn']) : super(locale);
 
   @override
+  String get incomingIsCalling => 'ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಿದ್ದಾರೆ';
+
+  @override
+  String get incomingTapToAnswer => 'ಉತ್ತರಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ';
+
+  @override
+  String get incomingOneTap => 'ಸಂಪರ್ಕಿಸಲು ಒಂದು ಟ್ಯಾಪ್';
+
+  @override
+  String get callFloatingUnavailable =>
+      'ತೇಲುವ ನೋಟ ಲಭ್ಯವಿಲ್ಲ. Dilki ತೆರೆದಿಡಿ ಅಥವಾ ಚಾಲ್ತಿಯಲ್ಲಿರುವ ಕರೆಯ ಅಧಿಸೂಚನೆಯಿಂದ ಆಡಿಯೊ ಮುಂದುವರಿಸಿ.';
+
+  @override
+  String get inCallBackgroundUnavailable => 'ಈ ಕರೆ ಮುಂದುವರಿಸಲು Dilki ತೆರೆದಿಡಿ. ಹಿನ್ನೆಲೆ ಕರೆ ಸೌಲಭ್ಯ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
   String get languageNativeName => 'ಕನ್ನಡ';
 
   @override
@@ -4557,6 +4573,39 @@ class AppLocalizationsKn extends AppLocalizations {
   String get reportGoBack => 'ಹಿಂದೆ ಹೋಗಿ';
 
   @override
+  String blockConfirmTitle(String name) {
+    return '$name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸುವುದೇ?';
+  }
+
+  @override
+  String get blockConfirmBody =>
+      'ಅವರು ನಿಮ್ಮನ್ನು ಹುಡುಕಲು, ಕರೆ ಮಾಡಲು ಅಥವಾ ಸಂದೇಶ ಕಳುಹಿಸಲು ಆಗುವುದಿಲ್ಲ. ನಂತರ ನಿರ್ಬಂಧಿತ ಬಳಕೆದಾರರಲ್ಲಿ ಅನ್‌ಬ್ಲಾಕ್ ಮಾಡಬಹುದು.';
+
+  @override
+  String get blockConfirm => 'ನಿರ್ಬಂಧಿಸಿ';
+
+  @override
+  String get blockCancel => 'ರದ್ದುಮಾಡಿ';
+
+  @override
+  String blockFailed(String name) {
+    return '$name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+  }
+
+  @override
+  String blockFailedOffline(String name) {
+    return 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. $name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸಲು ಸಂಪರ್ಕಿಸಿ.';
+  }
+
+  @override
+  String blockDone(String name) {
+    return '$name ಅವರನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ';
+  }
+
+  @override
+  String get reportScreenshotUnavailable => 'ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಇನ್ನೂ ಸೇರಿಸಲು ಆಗುವುದಿಲ್ಲ. ಏನಾಯಿತು ಎಂದು ಕೆಳಗೆ ತಿಳಿಸಿ.';
+
+  @override
   String get chatConvMissingTitle => 'ಚಾಟ್ ಲಭ್ಯವಿಲ್ಲ';
 
   @override
@@ -5112,4 +5161,166 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get profileAudioUpload => 'ಆಡಿಯೊ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ';
+
+  @override
+  String get callNonBillable => 'ಪರೀಕ್ಷಾ ಕರೆ · ಶುಲ್ಕವಿಲ್ಲ';
+
+  @override
+  String get callConnectingAudio => 'ಆಡಿಯೋ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…';
+
+  @override
+  String get callAudioResult => 'ಆಡಿಯೋ ಕರೆ';
+
+  @override
+  String get callEndReasonTitle => 'ಫಲಿತಾಂಶ';
+
+  @override
+  String get callEndHungUp => 'ಕರೆ ಪೂರ್ಣಗೊಂಡಿದೆ';
+
+  @override
+  String get callEndCancelled => 'ಕರೆ ಮಾಡಿದವರು ರದ್ದುಗೊಳಿಸಿದ್ದಾರೆ';
+
+  @override
+  String get callEndDeclined => 'ಹೋಸ್ಟ್ ನಿರಾಕರಿಸಿದ್ದಾರೆ';
+
+  @override
+  String get callEndNoAnswer => 'ಉತ್ತರವಿಲ್ಲ';
+
+  @override
+  String get callEndUnavailable => 'ಹೋಸ್ಟ್ ಲಭ್ಯವಿಲ್ಲ';
+
+  @override
+  String get callEndDropped => 'ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ';
+
+  @override
+  String get callEndOther => 'ಕರೆ ಮುಗಿದಿದೆ';
+
+  @override
+  String get callControlAudio => 'ಆಡಿಯೊ';
+
+  @override
+  String get callControlEnd => 'ಮುಗಿಸಿ';
+
+  @override
+  String get callControlAnswer => 'ಉತ್ತರಿಸಿ';
+
+  @override
+  String get callAgain => 'ಮತ್ತೆ ಕರೆ ಮಾಡಿ';
+
+  @override
+  String get callKeepVoice => 'ಧ್ವನಿ ಮುಂದುವರಿಸಿ';
+
+  @override
+  String get callAcceptVideo => 'ವೀಡಿಯೊ ಸ್ವೀಕರಿಸಿ';
+
+  @override
+  String get callVoiceContinues => 'ಧ್ವನಿ ಕರೆ ಮುಂದುವರಿಯುತ್ತದೆ';
+
+  @override
+  String get callVideoUnavailableTitle => 'ವೀಡಿಯೊ ಕರೆ ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ';
+
+  @override
+  String get callVideoUnavailableBody => 'ನೀವು ಈ ಧ್ವನಿ ಕರೆಯನ್ನು ಮುಂದುವರಿಸಬಹುದು.';
+
+  @override
+  String get callControlEmojis => 'ಇಮೋಜಿಗಳು';
+
+  @override
+  String get callMinimize => 'ಕರೆಯನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ';
+
+  @override
+  String get callFloatingSoon => 'ತೇಲುವ ಕರೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿವೆ. ಕರೆ ಮುಂದುವರಿಸಲು Dilki ತೆರೆದಿಡಿ.';
+
+  @override
+  String get callChatSoon => 'ಚಾಟ್ ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ. ನಿಮ್ಮ ಕರೆ ಮುಂದುವರಿಯುತ್ತದೆ.';
+
+  @override
+  String get callReactionsSoon => 'ಪ್ರತಿಕ್ರಿಯೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿವೆ. ನಿಮ್ಮ ಕರೆ ಮುಂದುವರಿಯುತ್ತದೆ.';
+
+  @override
+  String get callPreviewOnly => 'ಶೀಘ್ರದಲ್ಲೇ';
+
+  @override
+  String get callShowControls => 'ಕರೆ ನಿಯಂತ್ರಣಗಳನ್ನು ತೋರಿಸಿ';
+
+  @override
+  String get callHideControls => 'ಕರೆ ನಿಯಂತ್ರಣಗಳನ್ನು ಮರೆಮಾಡಿ';
+
+  @override
+  String get callSwapVideo => 'ವೀಡಿಯೊ ಪೂರ್ವವೀಕ್ಷಣೆಗಳನ್ನು ಬದಲಿಸಿ';
+
+  @override
+  String get callReactionLove => '❤️';
+
+  @override
+  String get callReactionLoveLabel => 'ಪ್ರೀತಿ';
+
+  @override
+  String get callReactionSmile => '😊';
+
+  @override
+  String get callReactionSmileLabel => 'ನಗುಮುಖ';
+
+  @override
+  String get callReactionLaugh => '😂';
+
+  @override
+  String get callReactionLaughLabel => 'ನಗು';
+
+  @override
+  String get callReactionClap => '👏';
+
+  @override
+  String get callReactionClapLabel => 'ಚಪ್ಪಾಳೆ';
+
+  @override
+  String get callReactionWave => '👋';
+
+  @override
+  String get callReactionWaveLabel => 'ಕೈಬೀಸು';
+
+  @override
+  String get callReactionCelebrate => '🎉';
+
+  @override
+  String get callReactionCelebrateLabel => 'ಸಂಭ್ರಮ';
+
+  @override
+  String dashAvailableUntil(String time) {
+    return '$time (IST) ವರೆಗೆ ಲಭ್ಯ.';
+  }
+
+  @override
+  String get dashBackgroundUnavailable =>
+      'ಹಿನ್ನೆಲೆ ಕರೆಗಳಿಗೆ ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ನೋಂದಾಯಿತ ಸಾಧನ ಬೇಕು. ನೋಂದಣಿ ಆಗುವವರೆಗೆ Dilki ತೆರೆದಿಡಿ.';
+
+  @override
+  String get dashAvailabilityExpired => 'ನಿಮ್ಮ ಲಭ್ಯತೆ ಮುಗಿದಿದೆ. ಹೊಸ 30 ನಿಮಿಷದ ಅವಧಿಗಾಗಿ ಆನ್‌ಲೈನ್‌ಗೆ ಹೋಗಿ ಒತ್ತಿ.';
+
+  @override
+  String get callHistoryCompleted => 'ಪೂರ್ಣಗೊಂಡಿದೆ';
+
+  @override
+  String get callHistoryUnanswered => 'ಉತ್ತರಿಸಿಲ್ಲ';
+
+  @override
+  String get callHistoryDeclined => 'ನಿರಾಕರಿಸಲಾಗಿದೆ';
+
+  @override
+  String get callHistoryCancelled => 'ರದ್ದಾಗಿದೆ';
+
+  @override
+  String get callHistoryFailed => 'ವಿಫಲವಾಗಿದೆ';
+
+  @override
+  String get callHistoryInterrupted => 'ಅಡಚಣೆಯಾಗಿದೆ';
+
+  @override
+  String get callHistoryUnavailable => 'ಲಭ್ಯವಿಲ್ಲ';
+
+  @override
+  String get callEndBlocked => 'ನಿಮ್ಮಲ್ಲಿ ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರನ್ನು ಬ್ಲಾಕ್ ಮಾಡಿರುವುದರಿಂದ ಕರೆ ಕೊನೆಗೊಂಡಿದೆ.';
+
+  @override
+  String get callInteractionBlocked => 'ನೀವು ಈ ಖಾತೆಯನ್ನು ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.';
 }

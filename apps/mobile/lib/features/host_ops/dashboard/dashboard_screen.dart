@@ -145,7 +145,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onMaster: (on) => unawaited(_master(on)),
             onChannel: (channel, on) => unawaited(_ctrl.setChannel(channel, on)),
             onRetry: () => unawaited(_ctrl.load()),
-            date: ref.watch(clockProvider)(),
+            date: ref.watch(clockProvider)().toUtc().add(const Duration(hours: 5, minutes: 30)),
           ),
         ),
       ),

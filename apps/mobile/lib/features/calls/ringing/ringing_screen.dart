@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/ringing/ringing_controller.dart';
 import 'package:dilki_mobile/features/calls/ringing/ringing_view.dart';
@@ -41,6 +42,7 @@ class _RingingScreenState extends ConsumerState<RingingScreen> {
       final call = next.call;
       switch (next.phase) {
         case RingingPhase.connected when call != null:
+        case RingingPhase.connecting when call != null && call.nonBillable:
           context.goScreen(
             call.kind == CallKind.video ? '19' : '20',
             params: {'call': call.id, 'mode': call.kind.wire},
@@ -66,6 +68,10 @@ class _RingingScreenState extends ConsumerState<RingingScreen> {
   }
 
   void _backToProfile() {
+    if (ref.read(ringingControllerProvider(_args)).phase == RingingPhase.blocked) {
+      context.goScreen('13');
+      return;
+    }
     final host = _hostId;
     if (host == null) {
       context.goScreen('13');
@@ -94,12 +100,13 @@ class _RingingScreenState extends ConsumerState<RingingScreen> {
             call: s.call,
             // Offline only matters before the call is up; a ring in flight keeps its own state.
             offline: !isOnline(ref) && (s.phase == RingingPhase.placing || s.phase.failed),
-            photo: photo == null ? null : NetworkImage(photo),
+            photo: callPeerPhotoImage(ref, photo),
             muted: s.muted,
             speaker: s.speaker,
             onMute: ctrl.toggleMute,
             onCancel: () => unawaited(ctrl.cancel()),
             onSpeaker: ctrl.toggleSpeaker,
+            showMediaControls: true,
             onBackToProfile: _backToProfile,
           ),
         ),

@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What 17 Outbound Ringing shows.
@@ -25,6 +27,9 @@ enum RingingPhase {
   /// Nobody answered, the host declined or went away (Host-Unavailable).
   unavailable,
 
+  /// A block prevents contact; no call can be created or resumed.
+  blocked,
+
   /// The network or the server failed (Connection-Dropped).
   dropped,
 
@@ -41,7 +46,7 @@ enum RingingPhase {
   bool get live => this == placing || this == ringing || this == connecting;
 
   /// One of the end states drawn with Back to profile.
-  bool get failed => this == unavailable || this == dropped;
+  bool get failed => this == unavailable || this == dropped || this == blocked;
 }
 
 /// Who 17 calls: a call that already rings ([callId], from 15 Radar) or a host to ring
@@ -89,7 +94,15 @@ class RingingController extends Notifier<RingingState> {
 
   @override
   RingingState build() {
-    ref.onDispose(_stop);
+    final repository = _repo;
+    final hostId = args.hostId;
+    final attempt = repository is CallAttemptLifecycle && args.callId == null && hostId != null
+        ? (repository as CallAttemptLifecycle).beginStartAttempt(hostId: hostId, kind: args.kind)
+        : null;
+    ref.onDispose(() {
+      _stop();
+      if (attempt != null) (repository as CallAttemptLifecycle).endStartAttempt(attempt);
+    });
     unawaited(Future.microtask(start));
     return const RingingState(phase: RingingPhase.placing);
   }
@@ -109,19 +122,49 @@ class RingingController extends Notifier<RingingState> {
     state = RingingState(phase: RingingPhase.placing, muted: state.muted, speaker: state.speaker);
     final callId = args.callId;
     final hostId = args.hostId;
+    final repository = _repo;
+    final dismissals = ref.read(callDismissalsProvider);
     try {
+      if (callId == null && ref.read(appEnvironmentProvider).voiceCalls) {
+        final permissions = ref.read(devicePermissionsProvider);
+        var access = await permissions.status(AppPermission.microphone);
+        if (access == PermissionAnswer.denied) access = await permissions.request(AppPermission.microphone);
+        if (!ref.mounted) return;
+        if (access != PermissionAnswer.granted) {
+          state = state.copyWith(phase: RingingPhase.dropped);
+          return;
+        }
+      }
+      if (callId == null && args.kind == CallKind.video && ref.read(appEnvironmentProvider).voiceCalls) {
+        final permissions = ref.read(devicePermissionsProvider);
+        var access = await permissions.status(AppPermission.camera);
+        if (access == PermissionAnswer.denied) access = await permissions.request(AppPermission.camera);
+        if (!ref.mounted) return;
+        if (access != PermissionAnswer.granted) {
+          state = state.copyWith(phase: RingingPhase.dropped);
+          return;
+        }
+      }
       final CallSession call;
       if (callId != null) {
-        call = await _repo.get(callId);
+        call = await repository.get(callId);
       } else if (hostId != null) {
-        call = await _repo.start(hostId: hostId, kind: args.kind);
+        call = await repository.start(hostId: hostId, kind: args.kind);
       } else {
         throw const ContractFailure('17 needs a call or a host route param');
       }
-      if (!ref.mounted) return;
+      if (!ref.mounted) {
+        if (call.nonBillable) {
+          dismissals[call.id] = CallEndReason.cancelled;
+          unawaited(
+            repository.end(call.id, reason: CallEndReason.cancelled).then<void>((_) {}, onError: (Object _) {}),
+          );
+        }
+        return;
+      }
       if (_cancelRequested) {
         // Cancel Call was tapped while the call was being placed.
-        await _endCancelled(call.id);
+        await _endCancelled(call.id, nonBillable: call.nonBillable);
         return;
       }
       _apply(call);
@@ -136,6 +179,7 @@ class RingingController extends Notifier<RingingState> {
   static RingingPhase _phaseOfError(String code) => switch (code) {
     'CALL_HOST_BUSY' => RingingPhase.busy,
     'CALL_HOST_UNAVAILABLE' => RingingPhase.unavailable,
+    'INTERACTION_BLOCKED' => RingingPhase.blocked,
     'CALL_INSUFFICIENT_BALANCE' => RingingPhase.insufficientBalance,
     _ => RingingPhase.dropped,
   };
@@ -196,6 +240,7 @@ class RingingController extends Notifier<RingingState> {
 
   static RingingPhase _phaseOfEnd(CallEndReason reason) => switch (reason) {
     CallEndReason.busy => RingingPhase.busy,
+    CallEndReason.blocked => RingingPhase.blocked,
     CallEndReason.noAnswer || CallEndReason.declined || CallEndReason.unavailable => RingingPhase.unavailable,
     CallEndReason.cancelled => RingingPhase.cancelled,
     CallEndReason.balanceExhausted => RingingPhase.insufficientBalance,
@@ -221,7 +266,10 @@ class RingingController extends Notifier<RingingState> {
     await _endCancelled(id);
   }
 
-  Future<void> _endCancelled(String id) async {
+  Future<void> _endCancelled(String id, {bool nonBillable = false}) async {
+    if (nonBillable || (state.call?.nonBillable ?? false)) {
+      ref.read(callDismissalsProvider)[id] = CallEndReason.cancelled;
+    }
     try {
       await _repo.end(id, reason: CallEndReason.cancelled);
     } on AppFailure {

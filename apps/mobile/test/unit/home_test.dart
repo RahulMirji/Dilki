@@ -62,6 +62,7 @@ FeedHost _host(
   int? videoRate = 80,
   String? state = 'Karnataka',
   bool chatEnabled = true,
+  bool nonBillableVoice = false,
 }) => FeedHost(
   id: id,
   name: 'Host $id',
@@ -74,6 +75,7 @@ FeedHost _host(
   voiceRate: voiceRate,
   videoRate: videoRate,
   chatEnabled: chatEnabled,
+  nonBillableVoice: nonBillableVoice,
 );
 
 HostsPage _page(List<String> ids, String? next, {List<String> featured = const []}) =>
@@ -198,6 +200,15 @@ void main() {
     test('a state that is not a string is a contract failure', () {
       expect(() => FeedHost.fromJson(wire({'state': 7})), throwsA(isA<ContractFailure>()));
     });
+
+    test('non-billable voice capability is explicit and survives presence updates without a price', () {
+      final host = FeedHost.fromJson(wire({'voice_rate': null, 'video_rate': null, 'non_billable_voice': true}));
+      expect(host.nonBillableVoice, isTrue);
+      expect(host.voiceRate, isNull);
+      expect(host.withPresence(HostPresence.busy).nonBillableVoice, isTrue);
+      expect(FeedHost.fromJson(wire({'voice_rate': null})).nonBillableVoice, isFalse);
+      expect(() => FeedHost.fromJson(wire({'non_billable_voice': 'true'})), throwsA(isA<ContractFailure>()));
+    });
   });
 
   group('HomeView host list', () {
@@ -285,6 +296,26 @@ void main() {
       await tester.tap(find.bySemanticsLabel(en.homeCardVideoCall('Host HST-1')));
       await tester.tap(find.bySemanticsLabel(en.homeCardMessage('Host HST-1')));
       expect(taps, ['host HST-1', 'voice HST-1', 'video HST-1', 'message HST-1']);
+    });
+
+    testWidgets('online test-call card enables only voice without a diamond price', (tester) async {
+      final taps = await pump(tester, [_host('HST-1', voiceRate: null, videoRate: null, nonBillableVoice: true)]);
+      await tester.tap(find.bySemanticsLabel(en.homeCardVoiceCall('Host HST-1')));
+      await tester.tap(find.bySemanticsLabel(en.homeCardVideoCall('Host HST-1')));
+      expect(taps, ['voice HST-1']);
+      expect(find.text(en.homeCardVoice), findsOneWidget);
+      expect(find.text(en.homeCardRate(0)), findsNothing);
+    });
+
+    testWidgets('test-call capability cannot enable offline, busy, or non-allowlisted cards', (tester) async {
+      for (final presence in HostPresence.values) {
+        final enabled = presence == HostPresence.online;
+        final taps = await pump(tester, [
+          _host('HST-1', presence: presence, voiceRate: null, videoRate: null, nonBillableVoice: !enabled),
+        ]);
+        await tester.tap(find.bySemanticsLabel(en.homeCardVoiceCall('Host HST-1')));
+        expect(taps, isEmpty);
+      }
     });
 
     testWidgets('a mode that is off, or a host who is not online, cannot be called; message still works', (

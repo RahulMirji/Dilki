@@ -286,6 +286,9 @@ model HostProfile {
   chat_enabled           Boolean   @default(true)
   online_until           DateTime? @db.Timestamptz(3)
   online_device_id        String?   @db.Uuid
+  background_until        DateTime? @db.Timestamptz(3)
+  background_unavailable_at DateTime? @db.Timestamptz(3)
+  availability_session_id String?   @db.Uuid
   presence_version        String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   @@map("host_profiles")
 }
@@ -300,6 +303,43 @@ model NotificationPreference {
   @@map("notification_preferences")
 }
 
+
+model UserBlock {
+  blocker_id String   @db.Uuid
+  blocked_id String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@id([blocker_id, blocked_id])
+  @@index([blocker_id, created_at(sort: Desc), blocked_id(sort: Desc)], map: "user_blocks_owner_recent")
+  @@map("user_blocks")
+}
+
+model InteractionPairVersion {
+  low_user_id  String @db.Uuid
+  high_user_id String @db.Uuid
+  version     String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  @@id([low_user_id, high_user_id])
+  @@map("interaction_pair_versions")
+}
+
+model UserReport {
+  id              String   @id @db.Uuid
+  case_ref        String   @unique @db.VarChar(16)
+  reporter_id     String   @db.Uuid
+  target_id       String   @db.Uuid
+  reason          String
+  comment         String?
+  context_kind    String
+  context_id      String   @db.Uuid
+  idempotency_key String   @db.Uuid
+  request_hash    String   @db.Char(64)
+  status          String   @default("OPEN")
+  created_at      DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([reporter_id, idempotency_key])
+  @@index([target_id, created_at(sort: Desc)], map: "user_reports_target")
+  @@index([reporter_id, created_at(sort: Desc)], map: "user_reports_reporter")
+  @@map("user_reports")
+}
+
 model HostVerificationEvent {
   id              String   @id @db.Uuid
   verification_id String   @db.Uuid
@@ -308,4 +348,79 @@ model HostVerificationEvent {
   reason_code     String?
   created_at      DateTime @default(now()) @db.Timestamptz(3)
   @@map("host_verification_events")
+}
+
+// Foreground, non-billable local/test calls. Reservations span both participant roles.
+model CallSession {
+  id                    String    @id @db.Uuid
+  caller_id             String    @db.Uuid
+  host_id               String    @db.Uuid
+  caller_session_id     String    @db.Uuid
+  host_session_id       String    @db.Uuid
+  host_availability_version String? @db.Uuid
+  interaction_version   String? @db.Uuid
+  caller_device_id      String    @db.Uuid
+  host_device_id        String    @db.Uuid
+  idempotency_key       String    @db.Uuid
+  state                 String    @default("RINGING")
+  mode                  String    @default("voice")
+  initial_mode          String    @default("voice")
+  video_grants_ready    Boolean   @default(false)
+  version               Int       @default(1)
+  room_name             String    @unique
+  room_ready            Boolean   @default(false)
+  prepare_lease_id      String?   @db.Uuid
+  prepare_lease_until   DateTime? @db.Timestamptz(3)
+  created_at            DateTime  @default(now()) @db.Timestamptz(3)
+  ring_expires_at       DateTime  @db.Timestamptz(3)
+  connect_expires_at    DateTime? @db.Timestamptz(3)
+  connected_at          DateTime? @db.Timestamptz(3)
+  disconnected_at       DateTime? @db.Timestamptz(3)
+  ended_at              DateTime? @db.Timestamptz(3)
+  end_reason            String?
+  cleanup_until         DateTime? @db.Timestamptz(3)
+  cleanup_pending       Boolean   @default(false)
+  reconcile_at          DateTime  @default(now()) @db.Timestamptz(3)
+  lease_id              String?   @db.Uuid
+  lease_until           DateTime? @db.Timestamptz(3)
+
+  @@unique([caller_id, caller_device_id, idempotency_key])
+  @@index([state, reconcile_at])
+  @@map("call_sessions")
+}
+
+model CallPushDelivery {
+  id String @id @db.Uuid
+  call_id String @db.Uuid
+  event String
+  expires_at DateTime @db.Timestamptz(3)
+  next_attempt_at DateTime @default(now()) @db.Timestamptz(3)
+  attempts Int @default(0)
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz(3)
+  completed_at DateTime? @db.Timestamptz(3)
+  result String?
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([call_id, event])
+  @@map("call_push_deliveries")
+}
+
+model CallVideoRequest {
+  id String @id @db.Uuid
+  call_id String @db.Uuid
+  request_key String @db.Uuid
+  status String @default("PENDING")
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  expires_at DateTime @db.Timestamptz(3)
+  resolved_at DateTime? @db.Timestamptz(3)
+  @@unique([call_id, request_key])
+  @@index([call_id, created_at(sort: Desc)], map: "call_video_history")
+  @@map("call_video_requests")
+}
+
+model CallParticipant {
+  user_id String @id @db.Uuid
+  call_id String @db.Uuid
+  @@index([call_id])
+  @@map("call_participants")
 }

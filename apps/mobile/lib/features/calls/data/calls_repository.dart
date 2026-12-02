@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,15 +46,27 @@ abstract class CallsRepository {
   Future<VideoUpgrade> requestVideo(String id);
 
   /// `POST /calls/{id}/upgrade-video/cancel`: the caller withdraws the request (20.1 Cancel).
-  Future<void> cancelVideoRequest(String id);
+  Future<void> cancelVideoRequest(String id, {String? upgradeId});
 
   /// `POST /calls/{id}/upgrade-video/accept`: the host switches to video (18.1 Accept).
   /// Answers with the call, now in video.
-  Future<CallSession> acceptVideoRequest(String id);
+  Future<CallSession> acceptVideoRequest(String id, {String? upgradeId});
 
   /// `POST /calls/{id}/upgrade-video/decline`: the host stays on voice (18.1 Decline). [timedOut]
   /// says 18.1's countdown ran out (`TIMEOUT`) rather than a tap (`DECLINED`).
-  Future<void> declineVideoRequest(String id, {bool timedOut = false});
+  Future<void> declineVideoRequest(String id, {bool timedOut = false, String? upgradeId});
+}
+
+/// Foreground discovery capability, separate so existing isolated screen fakes stay small.
+abstract interface class ActiveCallsRepository {
+  Future<CallSession?> active();
+}
+
+/// One outbound screen owns one retryable dial attempt. A later screen must not
+/// reuse an uncertain key from a call the user already abandoned.
+abstract interface class CallAttemptLifecycle {
+  Object beginStartAttempt({required String hostId, required CallKind kind});
+  void endStartAttempt(Object attempt);
 }
 
 /// The realtime call events (`call.incoming`, `call.accepted`, `call.ended`,
@@ -91,11 +104,36 @@ class CallEventBus implements CallEvents {
   Future<void> close() => _controller.close();
 }
 
-class CallsRemote implements CallsRepository {
-  CallsRemote(this._dio, {String Function()? idempotencyKey}) : _key = idempotencyKey ?? (() => const Uuid().v4());
+class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttemptLifecycle {
+  CallsRemote(this._dio, {String Function()? idempotencyKey, this.localVoice = false, this.onSnapshot})
+    : _key = idempotencyKey ?? (() => const Uuid().v4());
 
   final Dio _dio;
   final String Function() _key;
+  final bool localVoice;
+  final void Function(CallSession)? onSnapshot;
+  final _pendingVideo = <String, String>{};
+  final _pendingStarts = <String, _StartAttempt>{};
+
+  @override
+  Object beginStartAttempt({required String hostId, required CallKind kind}) {
+    final attempt = _StartAttempt();
+    _pendingStarts['$hostId:${kind.wire}'] = attempt;
+    return attempt;
+  }
+
+  @override
+  void endStartAttempt(Object attempt) => _pendingStarts.removeWhere((_, pending) => identical(pending, attempt));
+
+  @override
+  Future<CallSession?> active() => _call(() async {
+    final videoAttempts = Map.of(_pendingVideo);
+    final res = await _dio.get<Object?>('/calls/active');
+    final call = Json.of(res.data).objOrNull('call');
+    if (call == null) return null;
+    final snapshot = CallSession.fromJson(call);
+    return _record(snapshot, videoAttempt: videoAttempts[snapshot.id]);
+  });
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
@@ -108,29 +146,59 @@ class CallsRemote implements CallsRepository {
   static String _path(String id, [String? action]) =>
       '/calls/${Uri.encodeComponent(id)}${action == null ? '' : '/$action'}';
 
-  static CallSession _session(Object? data) => CallSession.fromJson(Json.of(data).obj('call'));
+  CallSession _session(Object? data, {String? videoAttempt}) =>
+      _record(CallSession.fromJson(Json.of(data).obj('call')), videoAttempt: videoAttempt);
+
+  CallSession _record(CallSession call, {String? videoAttempt}) {
+    if (call.ended || (call.upgrade != null && !call.upgrade!.pending)) {
+      _releaseVideo(call.id, videoAttempt);
+    }
+    onSnapshot?.call(call);
+    return call;
+  }
+
+  void _releaseVideo(String id, String? attempt) {
+    if (attempt != null && _pendingVideo[id] == attempt) _pendingVideo.remove(id);
+  }
+
+  bool _definitivelyRejected(Object error) {
+    final failure = AppFailure.from(error);
+    return failure is ApiFailure && failure.status != null && failure.status! >= 400 && failure.status! < 500;
+  }
 
   @override
   Future<CallSession> start({required String hostId, required CallKind kind}) => _call(() async {
-    final res = await _dio.post<Object?>(
-      '/calls',
-      data: {'host_id': hostId, 'mode': kind.wire},
-      // A retried POST must not ring the host twice.
-      options: Options(headers: {'Idempotency-Key': _key()}),
-    );
-    return _session(res.data);
+    final attempt = '$hostId:${kind.wire}';
+    final pending = _pendingStarts.putIfAbsent(attempt, _StartAttempt.new);
+    final key = pending.key ??= _key();
+    try {
+      final res = await _dio.post<Object?>(
+        '/calls',
+        data: {'host_id': hostId, 'mode': kind.wire},
+        // A retried POST within this outbound attempt must not ring twice.
+        options: Options(headers: {'Idempotency-Key': key}),
+      );
+      final call = _session(res.data);
+      endStartAttempt(pending);
+      return call;
+    } on Object catch (error) {
+      if (_definitivelyRejected(error)) endStartAttempt(pending);
+      rethrow;
+    }
   });
 
   @override
   Future<CallSession> get(String id) => _call(() async {
+    final attempt = _pendingVideo[id];
     final res = await _dio.get<Object?>(_path(id));
-    return _session(res.data);
+    return _session(res.data, videoAttempt: attempt);
   });
 
   @override
   Future<CallSession> accept(String id) => _call(() async {
+    final attempt = _pendingVideo[id];
     final res = await _dio.post<Object?>(_path(id, 'accept'));
-    return _session(res.data);
+    return _session(res.data, videoAttempt: attempt);
   });
 
   @override
@@ -140,12 +208,31 @@ class CallsRemote implements CallsRepository {
 
   @override
   Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp}) => _call(() async {
-    final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': reason.wire});
-    return _session(res.data);
+    final attempt = _pendingVideo[id];
+    // BLOCKED is a server decision. Recovery may acknowledge it but cannot invent that reason.
+    final requested = reason == CallEndReason.blocked ? CallEndReason.hungUp : reason;
+    final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': requested.wire});
+    return _session(res.data, videoAttempt: attempt);
   });
 
   @override
   Future<CallSummary> getSummary(String id) => _call(() async {
+    if (localVoice) {
+      final call = await get(id);
+      if (!call.nonBillable || !call.ended || call.role == null) {
+        throw const ContractFailure('Expected an authoritative ended non-billable call');
+      }
+      return CallSummary(
+        callId: call.id,
+        role: call.role!,
+        counterpart: CallSummaryPeer(name: call.peer.name, photoUrl: call.peer.photoUrl, id: call.peer.id),
+        durationSeconds: call.durationSeconds,
+        rateable: false,
+        nonBillable: true,
+        endReason: call.endReason,
+        kind: call.kind,
+      );
+    }
     final res = await _dio.get<Object?>(_path(id, 'summary'));
     return CallSummary.fromJson(Json.of(res.data).obj('summary'));
   });
@@ -157,32 +244,73 @@ class CallsRemote implements CallsRepository {
 
   @override
   Future<VideoUpgrade> requestVideo(String id) => _call(() async {
+    final attempt = _pendingVideo.putIfAbsent(id, _key);
+    try {
+      final res = await _dio.post<Object?>(
+        _path(id, 'upgrade-video'),
+        // A retried POST must not count as a second request (the server allows 3 per call).
+        options: Options(headers: {'Idempotency-Key': attempt}),
+      );
+      final upgrade = VideoUpgrade.fromJson(Json.of(res.data).obj('upgrade'));
+      _releaseVideo(id, attempt);
+      return upgrade;
+    } on Object catch (error) {
+      if (_definitivelyRejected(error)) _releaseVideo(id, attempt);
+      rethrow;
+    }
+  });
+
+  @override
+  Future<void> cancelVideoRequest(String id, {String? upgradeId}) => _call(() async {
+    final attempt = _pendingVideo[id];
+    await _dio.post<Object?>(_path(id, 'upgrade-video/cancel'), data: localVoice ? {'upgrade_id': upgradeId} : null);
+    _releaseVideo(id, attempt);
+  });
+
+  @override
+  Future<CallSession> acceptVideoRequest(String id, {String? upgradeId}) => _call(() async {
+    final attempt = _pendingVideo[id];
     final res = await _dio.post<Object?>(
-      _path(id, 'upgrade-video'),
-      // A retried POST must not count as a second request (the server allows 3 per call).
-      options: Options(headers: {'Idempotency-Key': _key()}),
+      _path(id, 'upgrade-video/accept'),
+      data: localVoice ? {'upgrade_id': upgradeId} : null,
     );
-    return VideoUpgrade.fromJson(Json.of(res.data).obj('upgrade'));
+    return _session(res.data, videoAttempt: attempt);
   });
 
   @override
-  Future<void> cancelVideoRequest(String id) => _call(() async {
-    await _dio.post<Object?>(_path(id, 'upgrade-video/cancel'));
-  });
-
-  @override
-  Future<CallSession> acceptVideoRequest(String id) => _call(() async {
-    final res = await _dio.post<Object?>(_path(id, 'upgrade-video/accept'));
-    return _session(res.data);
-  });
-
-  @override
-  Future<void> declineVideoRequest(String id, {bool timedOut = false}) => _call(() async {
-    await _dio.post<Object?>(_path(id, 'upgrade-video/decline'), data: {'reason': timedOut ? 'TIMEOUT' : 'DECLINED'});
+  Future<void> declineVideoRequest(String id, {bool timedOut = false, String? upgradeId}) => _call(() async {
+    await _dio.post<Object?>(
+      _path(id, 'upgrade-video/decline'),
+      data: localVoice ? {'upgrade_id': upgradeId} : {'reason': timedOut ? 'TIMEOUT' : 'DECLINED'},
+    );
   });
 }
 
-final callsRepositoryProvider = Provider<CallsRepository>((ref) => CallsRemote(ref.watch(dioProvider)));
+class _StartAttempt {
+  String? key;
+}
+
+final callsRepositoryProvider = Provider<CallsRepository>((ref) {
+  final tracker = ref.watch(callSessionTrackerProvider.notifier);
+  var alive = true;
+  ref.onDispose(() => alive = false);
+  return CallsRemote(
+    ref.watch(dioProvider),
+    localVoice: ref.watch(appEnvironmentProvider).voiceCalls,
+    onSnapshot: (call) {
+      if (alive && ref.mounted) tracker.record(call);
+    },
+  );
+});
 
 /// Override with the realtime source (or a [CallEventBus] in tests).
-final callEventsProvider = Provider<CallEvents>((ref) => const NoCallEvents());
+final callEventsProvider = Provider<CallEvents>((ref) {
+  if (!ref.watch(appEnvironmentProvider).voiceCalls) return const NoCallEvents();
+  final bus = CallEventBus();
+  ref.onDispose(bus.close);
+  return bus;
+});
+
+/// A local hang-up/decline stays dismissed through uncertain HTTP responses. Foreground
+/// recovery retries the command instead of reopening a call the person already left.
+final callDismissalsProvider = Provider<Map<String, CallEndReason>>((ref) => {});
