@@ -7,6 +7,8 @@ import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/settings/about/about_controller.dart';
 import 'package:dilki_mobile/features/settings/about/about_screen.dart';
@@ -133,17 +135,20 @@ class _FakePrefs implements NotificationPrefsRepository {
   Completer<void>? gate;
   AppFailure? saveFailure;
   var loads = 0;
+  Future<NotificationPrefs> Function()? loadReply;
+  Future<NotificationPrefs> Function(NotifChange)? saveReply;
 
   @override
   Future<NotificationPrefs> load() async {
     loads++;
     if (loadFailure != null) throw loadFailure!;
-    return current;
+    return loadReply == null ? current : await loadReply!();
   }
 
   @override
   Future<NotificationPrefs> save(NotifChange change) async {
     saves.add(change);
+    if (saveReply != null) return saveReply!(change);
     final g = gate;
     if (g != null) await g.future;
     if (saveFailure != null) throw saveFailure!;
@@ -527,6 +532,180 @@ void main() {
       expect(s.prefs.presenceFrequency, PresenceFrequency.maxOnePerDay);
     });
 
+    test('leaving during a save ignores late answers and cancels unsent edits without throwing', () async {
+      final repo = _FakePrefs()..gate = Completer<void>();
+      final c = ProviderContainer(overrides: [notificationPrefsRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(c.dispose);
+      final subscription = c.listen(notifPrefsControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final first = ctrl.setCategory(NotifCategoryKey.offers, true);
+      final queued = ctrl.setCategory(NotifCategoryKey.chatMessages, false);
+      await pumpEventQueue();
+      subscription.close();
+      await pumpEventQueue();
+      repo.gate!.complete();
+      expect(await first, isNull);
+      expect(await queued, isNull);
+      expect(repo.saves, hasLength(1));
+    });
+
+    test('same-role session replacement fences old saves and their queued edits', () async {
+      final repo = _FakePrefs()..gate = Completer<void>();
+      final c = _prefsContainer(repo);
+      SessionInfo signedIn() => SessionInfo(
+        status: AccountStatus.active,
+        role: UserRole.user,
+        onboardingStep: OnboardingStep.done,
+        legalAcceptanceRequired: false,
+        strikePending: false,
+      );
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final first = ctrl.setCategory(NotifCategoryKey.offers, true);
+      final queued = ctrl.setCategory(NotifCategoryKey.chatMessages, false);
+      await pumpEventQueue();
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      repo.gate!.complete();
+      expect(await first, isNull);
+      expect(await queued, isNull);
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.category(NotifCategoryKey.offers)!.enabled, isFalse);
+      expect(state.prefs.category(NotifCategoryKey.chatMessages)!.enabled, isTrue);
+      expect(state.busy, isFalse);
+      expect(repo.saves, hasLength(1));
+    });
+
+    test('a rejected save reloads effective locks after host availability changes', () async {
+      final repo = _FakePrefs()
+        ..current = NotificationPrefs.fromJson(
+          Json.of({
+            'groups': [
+              {
+                'kind': 'HOST_ALERTS',
+                'categories': [
+                  {'key': 'incoming_calls', 'enabled': false, 'lock': null},
+                ],
+              },
+            ],
+            'presence_frequency': null,
+            'quiet_hours': null,
+          }),
+        );
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      repo.current = NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'HOST_ALERTS',
+              'categories': [
+                {'key': 'incoming_calls', 'enabled': true, 'lock': 'ONLINE'},
+                {'key': 'chat_messages', 'enabled': true, 'lock': null},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': null,
+        }),
+      );
+      repo.saveFailure = const ApiFailure(status: 409, code: 'NOTIFICATION_PREFERENCE_LOCKED');
+      expect(await ctrl.setCategory(NotifCategoryKey.incomingCalls, true), isFalse);
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.category(NotifCategoryKey.incomingCalls)!.lock, NotifLock.online);
+      expect(state.prefs.category(NotifCategoryKey.incomingCalls)!.enabled, isTrue);
+      expect(repo.loads, 2);
+    });
+
+    test('new canonical locks win over pending edits even when later reconciliation is offline', () async {
+      NotificationPrefs hostPrefs({required bool online, required bool chat}) => NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'HOST_ALERTS',
+              'categories': [
+                {'key': 'incoming_calls', 'enabled': true, 'lock': online ? 'ONLINE' : null},
+              ],
+            },
+            {
+              'kind': 'OTHER',
+              'categories': [
+                {'key': 'chat_messages', 'enabled': chat, 'lock': null},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': null,
+        }),
+      );
+      final repo = _FakePrefs()..current = hostPrefs(online: false, chat: true);
+      final first = Completer<NotificationPrefs>();
+      final second = Completer<NotificationPrefs>();
+      repo.saveReply = (change) =>
+          (change as CategoryChange).key == NotifCategoryKey.chatMessages ? first.future : second.future;
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final chat = ctrl.setCategory(NotifCategoryKey.chatMessages, false);
+      final incoming = ctrl.setCategory(NotifCategoryKey.incomingCalls, false);
+      first.complete(hostPrefs(online: true, chat: false));
+      expect(await chat, isTrue);
+      await pumpEventQueue();
+      var category = (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(
+        NotifCategoryKey.incomingCalls,
+      )!;
+      expect(category.lock, NotifLock.online);
+      expect(category.enabled, isTrue);
+      repo.loadFailure = const NetworkFailure();
+      second.completeError(const ApiFailure(status: 409, code: 'NOTIFICATION_PREFERENCE_LOCKED'));
+      expect(await incoming, isFalse);
+      category = (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(
+        NotifCategoryKey.incomingCalls,
+      )!;
+      expect(category.lock, NotifLock.online);
+      expect(category.enabled, isTrue);
+    });
+
+    test('a reload cannot hide an in-flight quiet-hours save', () async {
+      final repo = _FakePrefs()..gate = Completer<void>();
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final pending = ctrl.setQuietHours(null);
+      expect((c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).busy, isTrue);
+      await ctrl.load();
+      expect(repo.loads, 1);
+      repo.gate!.complete();
+      expect(await pending, isTrue);
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.quietHours, isNull);
+      expect(state.busy, isFalse);
+    });
+
+    test('a late read never replaces a newer reload', () async {
+      final repo = _FakePrefs();
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final older = Completer<NotificationPrefs>();
+      final newer = Completer<NotificationPrefs>();
+      repo.loadReply = () => older.future;
+      final first = ctrl.load();
+      repo.loadReply = () => newer.future;
+      final second = ctrl.load();
+      newer.complete(_prefs().withCategory(NotifCategoryKey.offers, true));
+      await second;
+      older.complete(_prefs());
+      await first;
+      expect(
+        (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(NotifCategoryKey.offers)!.enabled,
+        isTrue,
+      );
+    });
+
     test('locked, unknown and unchanged toggles send nothing', () async {
       final repo = _FakePrefs();
       final c = _prefsContainer(repo);
@@ -604,6 +783,30 @@ void main() {
       await t.pumpAndSettle();
       expect(perms.opened, 1);
       expect(find.text('Notifications are off for Dilki on this phone.'), findsNothing);
+    });
+
+    testWidgets('resuming reloads current server choices as well as OS permission', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final permissions = _Permissions(PermissionAnswer.granted);
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, permissions));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      final offers = find.bySemanticsLabel('Offers & promotions');
+      expect(t.getSemantics(offers).flagsCollection.isToggled, Tristate.isFalse);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      repo.current = repo.current.withCategory(NotifCategoryKey.offers, true);
+      permissions.answer = PermissionAnswer.denied;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(repo.loads, 2);
+      expect(t.getSemantics(offers).flagsCollection.isToggled, Tristate.isTrue);
+      expect(find.text('Notifications are off for Dilki on this phone.'), findsOneWidget);
     });
 
     testWidgets('offline: switches are disabled and the banner says why; load error has Try again', (t) async {

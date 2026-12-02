@@ -33,7 +33,12 @@ class _NotificationPrefsScreenState extends ConsumerState<NotificationPrefsScree
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_checkPermission()));
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        unawaited(_checkPermission());
+        unawaited(_ctrl.load());
+      },
+    );
     unawaited(_checkPermission());
   }
 

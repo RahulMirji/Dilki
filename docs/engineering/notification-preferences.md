@@ -2,7 +2,7 @@
 
 | Field | Detail |
 |---|---|
-| Status | Implemented on branch `codex/notification-preferences` for issue #32, 30 Nov 2026. Storage only: **no notification is sent yet**. The category list and defaults are **Proposed** until the owner confirms them. |
+| Status | Integrated with calling and Safety on branch `codex/notification-preferences` for issue #32, 2 December 2026. This feature stores choices; existing incoming-call delivery remains active. The category list and defaults are **Proposed** until the owner confirms them. |
 | Purpose | What screen 60 stores, the rules the server enforces, and how a future push sender must read it. |
 | Related | [`launch-pending-features.md`](../planning/launch-pending-features.md) items 18 and 19, [`api-guidelines.md`](./api-guidelines.md) |
 
@@ -25,7 +25,7 @@ The server decides which categories a role sees. Screen 60 draws what it receive
 - `offers` defaults to off, so nobody receives promotions without opting in.
 - Presence alerts ("a favourite host came online") and their frequency are not offered. Favourites and presence pushes are outside the launch scope. `presence_frequency` is always `null`, and the app hides the frequency tabs.
 - Only explicit choices are stored. An account without a row reads the defaults. A category added later gets its default without rewriting saved rows.
-- A host's `incoming_calls` is shown on and locked while the host is online (`host_profiles.online_until` is in the future and voice or video is enabled). The saved choice is kept and applies again when the host is offline. This module only reads availability; it never changes it.
+- A host's `incoming_calls` is shown on and locked while the host is online (the shared `discovery_hosts.online` predicate, including `host_availability_until`, account eligibility, enabled channels and a usable 30-minute background route). The saved choice is kept and applies again when the host is offline. This module only reads availability; it never changes it. Preference updates acquire the account lock before reading availability, matching Go Online/Offline and preventing stale lock decisions during concurrent writes.
 
 ## API
 
@@ -36,7 +36,7 @@ The server decides which categories a role sees. Screen 60 draws what it receive
 
 - **Merge.** Only the fields sent change. The categories are merged with one atomic `jsonb ||` update, so two devices changing different categories at the same moment both keep their change. Two changes to the same category are last write wins.
 - **Atomic.** One refused category refuses the whole request; nothing is saved.
-- **Stale answers.** The app sends saves one at a time and applies only the newest answer (`notification_prefs_controller.dart`), so a slow answer cannot turn a switch back.
+- **Stale answers.** The app sends saves one at a time and applies only the newest answer (`notification_prefs_controller.dart`), so a slow answer cannot turn a switch back. Failed or uncertain saves reload canonical values and locks; offline read failures fall back to the previous value. Screen disposal and session changes fence late responses and cancel unsent queued edits. Resume reloads preferences unless a save is still running, including quiet-hours saves.
 - **Quiet hours.** `from` and `to` are 24-hour `HH:MM`. `to` earlier than `from` runs over midnight. Equal times are refused, because the window would be either empty or the whole day. The timezone is stored with the window; `Asia/Kolkata` is the only accepted value. `"quiet_hours": null` turns them off.
 
 ## Rules for a future sender (item 19)
@@ -47,11 +47,14 @@ The server decides which categories a role sees. Screen 60 draws what it receive
 
 ## What this does not do
 
-It does not send push or SMS, register device tokens, provide a notification centre, or use CallKit or a full-screen call UI. Those belong to items 06 and 19 and to #29.
+This settings feature adds no push campaigns, SMS, notification centre or presence alerts. Android calling already registers tokens and sends mandatory call invitations/cancellations. The current call sender does not consult optional preferences: an available host’s incoming calls stay on, quiet hours never mute them, and cancellations always reach existing alerts. Future optional senders must use the effective-preferences service and implement the quiet-hours policy above.
 
 ## Verification
 
-Run on 30 Nov 2026 against local PostgreSQL 17 and Redis:
-- Backend: `notification-preferences.test.ts` (8 tests) and the full suite (148 tests). Covered: defaults, persistence across sessions and devices, concurrent edits from two devices, security and online locks, unknown and host-only keys, quiet-hours validation and turning them off, authorization, and the OpenAPI shapes.
-- Flutter: `settings_a_test.dart` and `settings_b_test.dart` (118 tests), including the server shapes and turning quiet hours off.
-- No manual two-device run is recorded yet.
+Integration validation on 2 December 2026:
+
+- Focused backend tests cover role defaults, per-account persistence, concurrent independent edits, security locks, background availability, route expiry, a coordinated availability-write race, preservation of unknown stored categories, quiet hours, authorization and OpenAPI shapes.
+- Calling regression proof checks delivery despite a saved offline `incoming_calls: false` choice and active quiet hours.
+- Flutter tests cover canonical lock reconciliation, leaving during a pending save, session changes with queued edits, out-of-order reads, quiet-hours saves and existing screen behavior.
+- Apply the additive `202611300002_notification_preferences` migration before starting this API. Rollback the API to `dev` if needed; keep the additive table and saved choices. Existing sessions and calling records require no changes.
+- Full gate results are recorded in the PR. No manual two-device run is recorded yet.

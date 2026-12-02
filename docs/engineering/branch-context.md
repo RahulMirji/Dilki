@@ -2,7 +2,7 @@
 
 | Field | Detail |
 |---|---|
-| Status | Verified snapshot on **2 December 2026, Asia/Kolkata**, after PR #40 merged. Branch tips can change; fetch and verify before acting. |
+| Status | Verified snapshot on **2 December 2026, Asia/Kolkata**, after PR #35 merged and notification PR #36 integrated current `dev`. Branch tips can change; fetch and verify before acting. |
 | Purpose | Record which branches contain the calling implementation, where future work belongs, and how unfinished local files were preserved. |
 | Owner | Rahul Mirji. Imtiyaz Akiwat owns the Safety and notification-preference branches listed below. |
 | Related | [Foreground calling runbook](foreground-voice-calls.md), [background/PiP plan](android-background-calling-plan.md), [Safety handoff](voice-calls-safety-handoff.md), [contribution workflow](../../CONTRIBUTING.md) |
@@ -11,17 +11,17 @@
 
 | Branch | Contents and verified state | What to use it for |
 |---|---|---|
-| `origin/dev` | Integration branch at `f1c56f1`, which merged PR #40 after Android calling PR #39. It includes the 30-minute background availability, call history and incoming-call review fixes at `99312ec`. | The current merged foundation for feature branches and PR targets. |
-| `codex/android-background-calls` | Feature branch at `99312ec`, created from `origin/dev` at `657ea15` after PR #38. Its Android calling, background availability, call history and review fixes are merged through PRs #39 and #40. | Retained calling history. Physical-device acceptance remains documented in the calling handoffs; iOS runtime work is deferred. The original folder now continues Safety work on `codex/report-block`. |
+| `origin/dev` | Integration branch at `f84c08c`, which merged Safety PR #35 after calling PRs #39 and #40. It includes 30-minute background availability, call history, participant-authorized CALL reports, durable call revocation and encrypted report retry recovery. | The current merged foundation for feature branches and PR targets. |
+| `codex/android-background-calls` | Feature branch at `99312ec`, created from `origin/dev` at `657ea15` after PR #38. Its Android calling, background availability, call history and review fixes are merged through PRs #39 and #40. | Retained calling history. Physical-device acceptance remains documented in the calling handoffs; iOS runtime work is deferred. The original folder now continues notification-preference integration on `codex/notification-preferences`. |
 | `feature/calling` / `origin/feature/calling` | Documentation commit `71da5b3` is merged through PR #38. The branch contains the merged foreground foundation and branch guide. | Retained history. Rahul explicitly requested the new background-calling branch above; do not switch back automatically or open a duplicate baseline PR. |
 | `codex/foreground-calls` / `origin/codex/foreground-calls` | Implementation branch at `060e4b2`. Its complete history is merged through PR #37. The runtime implementation matches `origin/dev`; subsequent branch-context documentation is absent here. | Historical reference for the completed foreground implementation. No second merge or duplicate PR is needed. |
 | `codex/calling-local-backup` / `origin/codex/calling-local-backup` | Recovery commit `47ce1c6` captures the original 124 uncommitted paths before the working folder was aligned with merged `dev`. It includes older calling copies and the 12 unfinished files below. The snapshot was verified against file hashes and pushed to origin. | Recovery and selective comparison only. It is an exact preservation snapshot, **not a tested feature candidate**. Do not merge it wholesale into `dev` or restore its older calling copies over the reviewed implementation. |
-| `codex/report-block` | Open PR #35 now integrates persisted reports, standalone block/list/unblock, discovery filtering, participant-authorized CALL reports, durable call revocation and encrypted report retry recovery. Rahul requested merging `origin/dev` at `f1c56f1` and completing the integration on 2 December. | **Current working branch.** Automated API/worker and Flutter checks cover integration; deployed LiveKit 1.13.11 rejects initial/refreshed-token rejoin after room deletion. Physical two-phone acceptance remains required before closing the combined Safety work. |
-| `codex/notification-preferences` | Imtiyaz's open PR #36: persisted user/host notification preferences, category locks and quiet hours. It stores preferences; it does not implement push delivery. | Notification settings. Sync with current `dev` and verify the incoming-call policy against host availability. |
+| `codex/report-block` | PR #35 merged into `dev` at `f84c08c` on 2 December. Reviewed feature tip `8ff4128` contains reports, blocks, discovery filtering, CALL reports, durable call revocation and encrypted retries. | Retained Safety history. Automated API/worker and Flutter checks passed; deployed LiveKit 1.13.11 rejects initial/refreshed-token rejoin after room deletion. Physical two-phone acceptance remains required. |
+| `codex/notification-preferences` | Open PR #36 integrates `origin/dev` at `f84c08c` through merge `da3b1db`, retaining calling and Safety. Settings persist per-account category choices and quiet hours; host locks use shared foreground/background availability. | **Current working branch.** Review and fix notification preferences here. Existing mandatory call delivery remains active; no optional campaigns are added. Physical two-device settings acceptance remains pending. |
 
-PRs: [#40 — background availability and call history, merged](https://github.com/RahulMirji/Dilki/pull/40), [#39 — Android calling, merged](https://github.com/RahulMirji/Dilki/pull/39), [#38 — branch documentation, merged](https://github.com/RahulMirji/Dilki/pull/38), [#37 — foreground calling, merged](https://github.com/RahulMirji/Dilki/pull/37), [#35 — Safety](https://github.com/RahulMirji/Dilki/pull/35), [#36 — notification preferences](https://github.com/RahulMirji/Dilki/pull/36).
+PRs: [#40 — background availability and call history, merged](https://github.com/RahulMirji/Dilki/pull/40), [#39 — Android calling, merged](https://github.com/RahulMirji/Dilki/pull/39), [#38 — branch documentation, merged](https://github.com/RahulMirji/Dilki/pull/38), [#37 — foreground calling, merged](https://github.com/RahulMirji/Dilki/pull/37), [#35 — Safety, merged](https://github.com/RahulMirji/Dilki/pull/35), [#36 — notification preferences](https://github.com/RahulMirji/Dilki/pull/36).
 
-At the historical PR #38 snapshot, local `dev` was at `8493932` while `origin/dev` was at `657ea15`. The current fetched `origin/dev` is `f1c56f1`. Do not mistake a stale local `dev` pointer for the remote integration state.
+At the historical PR #38 snapshot, local `dev` was at `8493932` while `origin/dev` was at `657ea15`. The current fetched `origin/dev` is `f84c08c`. Do not mistake a stale local `dev` pointer for the remote integration state.
 
 ## What is already committed and pushed
 
@@ -42,7 +42,7 @@ At the last implementation verification, the reviewed snapshot passed 1,355 mobi
 
 | Folder | Branch and role |
 |---|---|
-| `/Users/apple/Clinet Projects/Dilki.in` | Original workspace, now on `codex/report-block` at Rahul's request. Use this for continuing Safety work. Preserve the 12 unfinished files below separately from the PR merge and fixes. |
+| `/Users/apple/Clinet Projects/Dilki.in` | Original workspace, now on `codex/notification-preferences` at Rahul's request. Use this for notification-preference integration and PR #36. Preserve the 12 unfinished files below separately from the PR merge and fixes. |
 | `/Users/apple/.codex/worktrees/dilki-foreground-calls` | Clean PR #37 checkout on `codex/foreground-calls`; retained as an implementation reference. |
 | `/Users/apple/.codex/worktrees/dilki-calling-local-backup` | Exact recovery snapshot checkout on `codex/calling-local-backup`. |
 
@@ -77,11 +77,11 @@ The Android background-calling PR excludes all 12 unfinished files above. A deta
 
 ## Instructions for future agents
 
-1. Check the actual current branch and worktree before editing. Continue Rahul's Safety review on `codex/report-block`, which he explicitly requested after PR #40 merged. Do not switch back to the merged calling branch or create a replacement branch automatically.
+1. Check the actual current branch and worktree before editing. Continue Rahul's notification-preference integration on `codex/notification-preferences`, requested after Safety PR #35 merged. Do not switch back to a merged calling/Safety branch or create a replacement branch automatically.
 2. Fetch origin and compare current tips. Treat commit hashes in this guide as a dated snapshot rather than permanent branch state.
 3. Preserve the unfinished files and all ignored runtime configuration, credentials, APKs and symbols. Those ignored local artifacts are not part of the recovery commit.
 4. Stage only files belonging to the requested task. Keep unrelated work intact.
-5. Keep Safety branch updates in existing PR #35 against `dev`. PRs #37 through #40 are merged; do not reopen or duplicate their calling baseline. PR #36 remains separate and must sync with the current integration branch before its review.
+5. Keep notification-preference updates in existing PR #36 against `dev`. PR #35 and PRs #37 through #40 are merged; do not reopen or duplicate their Safety/calling baseline. Fetch and recheck PR #36 mergeability after pushing.
 6. Keep the recovery branch for safety. Do not delete branches/worktrees or overwrite preserved edits without Rahul's instruction.
 7. Update this guide when branch ownership, active workspace, merge state or preserved-file status changes.
 

@@ -67,7 +67,19 @@ async function user(): Promise<Account> {
 /** Turns a finished user into an approved host directly; the host onboarding flow is covered elsewhere. */
 async function host(online: boolean): Promise<Account> {
   const account = await user();
-  await owner.query("UPDATE users SET role='HOST' WHERE id=$1", [account.id]);
+  await owner.query("UPDATE users SET role='HOST',intended_role='HOST',gender='FEMALE' WHERE id=$1", [account.id]);
+  await owner.query(`INSERT INTO legal_acceptances(user_id,document_id,device_id,ip_hash)
+    SELECT $1,id,$2,$3 FROM legal_documents WHERE type='host_terms' AND published_at<=now()
+      AND effective_date<=(now() AT TIME ZONE 'UTC')::date`,
+    [account.id, account.auth['x-device-id'], policy.hashIp('127.0.0.1')]);
+  const asset = randomUUID(), challenge = randomUUID();
+  await owner.query(`INSERT INTO media_assets(id,user_id,purpose,status,content_type,expected_bytes,source_sha256,quarantine_key,object_key,sha256,byte_size)
+    VALUES($1,$2,'HOST_VERIFICATION_VIDEO','APPROVED','video/mp4',1,$3,$4,$5,$3,1)`,
+    [asset, account.id, 'a'.repeat(64), `quarantine/${asset}`, `verification/${asset}.mp4`]);
+  await owner.query(`INSERT INTO host_verification_challenges(id,user_id,language,sentences,expires_at)
+    VALUES($1,$2,'en',ARRAY['one','two','three'],now())`, [challenge, account.id]);
+  await owner.query(`INSERT INTO host_verifications(id,user_id,asset_id,challenge_id,status,decided_at,reviewer_id)
+    VALUES($1,$2,$3,$4,'APPROVED',now(),'notification-test-reviewer')`, [randomUUID(), account.id, asset, challenge]);
   await owner.query(
     `INSERT INTO host_profiles(user_id,languages,languages_confirmed_at,activated_at,online_until)
      VALUES ($1,ARRAY['en'],now(),now(),$2)`,
@@ -232,6 +244,68 @@ test('hosts see host alerts; incoming calls are locked on while online and edita
   assert.deepEqual(category((await read(offline.auth)).json(), 'incoming_calls'), { key: 'incoming_calls', enabled: true, lock: 'ONLINE' });
   await owner.query('UPDATE host_profiles SET online_until=NULL WHERE user_id=$1', [offline.id]);
   assert.equal(category((await read(offline.auth)).json(), 'incoming_calls')!.enabled, false);
+});
+
+test('background availability keeps calls locked after foreground expiry and releases them when its route expires', async () => {
+  const account = await host(false);
+  assert.equal((await patch(account.auth, { categories: { incoming_calls: false } })).statusCode, 200);
+  await owner.query(`UPDATE devices SET camera_granted=true,microphone_granted=true,notifications_granted=true,push_token='notification-test-token'
+    WHERE user_id=$1`, [account.id]);
+  await owner.query(`UPDATE host_profiles p SET online_until=clock_timestamp()-interval '1 minute',
+    background_until=clock_timestamp()+interval '30 minutes',online_device_id=s.device_id,availability_session_id=s.id
+    FROM sessions s WHERE p.user_id=$1 AND s.user_id=p.user_id AND s.device_id=$2 AND s.revoked_at IS NULL`,
+    [account.id, account.auth['x-device-id']]);
+  assert.deepEqual(category((await read(account.auth)).json(), 'incoming_calls'),
+    { key: 'incoming_calls', enabled: true, lock: 'ONLINE' });
+  assert.equal((await patch(account.auth, { categories: { incoming_calls: false } })).statusCode, 409);
+  await owner.query("UPDATE host_profiles SET background_until=clock_timestamp()-interval '1 second' WHERE user_id=$1", [account.id]);
+  assert.deepEqual(category((await read(account.auth)).json(), 'incoming_calls'),
+    { key: 'incoming_calls', enabled: false, lock: null });
+  await owner.query("UPDATE host_profiles SET background_until=clock_timestamp()+interval '30 minutes' WHERE user_id=$1", [account.id]);
+  await owner.query('UPDATE devices SET notifications_granted=false WHERE user_id=$1', [account.id]);
+  assert.equal(category((await read(account.auth)).json(), 'incoming_calls')!.lock, null, 'unusable background route is offline');
+});
+
+test('the online-lock decision waits for a concurrent availability write', async () => {
+  const account = await host(false);
+  const connection = await owner.connect();
+  let response: ReturnType<typeof patch> | undefined;
+  try {
+    await connection.query('BEGIN');
+    await connection.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [account.id]);
+    await connection.query("UPDATE host_profiles SET online_until=clock_timestamp()+interval '1 minute' WHERE user_id=$1", [account.id]);
+    let completed = false;
+    response = patch(account.auth, { categories: { incoming_calls: false } });
+    void Promise.resolve(response).then(() => { completed = true; });
+    const deadline = Date.now() + 3000;
+    while (true) {
+      const { rows: [waiting] } = await owner.query(`SELECT EXISTS(SELECT 1 FROM pg_stat_activity
+        WHERE datname=$1 AND wait_event_type='Lock' AND query LIKE '%FROM users WHERE id=%FOR UPDATE%') AS blocked`, [databaseName]);
+      if (waiting.blocked || completed) break;
+      assert(Date.now() < deadline, 'Preference write never reached account lock');
+      await delay(10);
+    }
+    assert.equal(completed, false, 'the preference cannot decide against pre-commit availability');
+    await connection.query('COMMIT');
+    const result = await response;
+    assert.equal(result.statusCode, 409, result.body);
+    assert.equal(result.json().error.code, 'NOTIFICATION_PREFERENCE_LOCKED');
+    assert.equal((await owner.query('SELECT count(*)::int AS n FROM notification_preferences WHERE user_id=$1', [account.id])).rows[0].n, 0);
+  } finally {
+    await connection.query('ROLLBACK');
+    connection.release();
+    if (response) await response;
+  }
+});
+
+test('partial updates preserve stored categories unknown to this client', async () => {
+  const account = await user();
+  await owner.query(`INSERT INTO notification_preferences(user_id,categories) VALUES($1,'{"future_category":false,"offers":true}')`, [account.id]);
+  const result = await patch(account.auth, { categories: { payments: false }, quiet_hours: { from: '22:00', to: '07:00' } });
+  assert.equal(result.statusCode, 200, result.body);
+  assert.deepEqual((await owner.query('SELECT categories FROM notification_preferences WHERE user_id=$1', [account.id])).rows[0].categories,
+    { future_category: false, offers: true, payments: false });
+  assert.equal(category(result.json(), 'future_category'), undefined);
 });
 
 test('quiet hours save an overnight window with its timezone, reject invalid and equal times, and can be turned off', async () => {

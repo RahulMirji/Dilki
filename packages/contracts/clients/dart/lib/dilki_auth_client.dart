@@ -542,4 +542,22 @@ class DilkiAuthClient {
     );
     return response.data;
   }
+
+  Future<Object?> notificationPreferencesGet({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/notification-preferences',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> notificationPreferencesUpdate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/notification-preferences',
+      data: body,
+      options: Options(method: 'PATCH', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
 }

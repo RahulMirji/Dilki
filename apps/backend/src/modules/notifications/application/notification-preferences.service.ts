@@ -33,8 +33,7 @@ export class NotificationPreferencesService {
   private async hostOnline(tx: Prisma.TransactionClient | Database, user: UserRecord) {
     if (user.role !== 'HOST') return false;
     const [row] = await tx.$queryRaw<{ online: boolean }[]>`SELECT
-      COALESCE(online_until>now() AND (voice_enabled OR video_enabled),false) AS online
-      FROM host_profiles WHERE user_id=${user.id}::uuid`;
+      COALESCE((SELECT online FROM discovery_hosts WHERE id=${user.id}::uuid),false) AS online`;
     return row?.online ?? false;
   }
 
@@ -75,6 +74,9 @@ export class NotificationPreferencesService {
       throw new ApiError('VALIDATION_FAILED', 422, { fields: [{ path: 'body', code: 'EMPTY' }] });
 
     return this.db.$transaction(async (tx) => {
+      // Availability writes acquire the account first. Serialize the lock decision with Go
+      // Online/Offline, including the background lease, before changing a saved preference.
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${user.id}::uuid FOR UPDATE`;
       const online = await this.hostOnline(tx, user);
       for (const key of Object.keys(categories)) {
         const definition = catalogue(role).find((item) => item.key === key)!;

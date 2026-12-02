@@ -508,6 +508,16 @@ test('FCM rejects empty or malformed Android package restrictions before sending
 
 test('call push intent commits once with the reservation and concurrent workers claim it once', async () => {
   const caller = await fixture(), host = await fixture('HOST');
+  // A saved offline choice and quiet hours must never mute an available host's call alert.
+  const minute = (Math.floor(Date.now() / 60_000) + 330) % 1440;
+  const hhmm = (value: number) => `${Math.floor(value / 60).toString().padStart(2, '0')}:${(value % 60).toString().padStart(2, '0')}`;
+  await owner.query(`INSERT INTO notification_preferences(user_id,categories,quiet_from,quiet_to,quiet_timezone)
+    VALUES($1,'{"incoming_calls":false}',$2,$3,'Asia/Kolkata')`,
+    [host.id, hhmm((minute + 1439) % 1440), hhmm((minute + 1) % 1440)]);
+  const preferences = await get(host, '/notification-preferences');
+  assert.equal(preferences.statusCode, 200, preferences.body);
+  assert.deepEqual(preferences.json().groups[0].categories.find((item: { key: string }) => item.key === 'incoming_calls'),
+    { key: 'incoming_calls', enabled: true, lock: 'ONLINE' });
   await owner.query('UPDATE devices SET push_token=$1 WHERE user_id=$2', ['test-fcm-token', host.id]);
   const key = randomUUID();
   const first = await create(caller, host, key);
