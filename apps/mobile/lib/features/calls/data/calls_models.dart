@@ -74,6 +74,9 @@ enum CallEndReason {
 
   /// Moderation ended the call (38 Call-Terminated).
   moderation,
+
+  /// A participant blocked the other; this call cannot be resumed after unblock.
+  blocked,
   other;
 
   static CallEndReason parse(Object? value) => switch (value) {
@@ -86,6 +89,7 @@ enum CallEndReason {
     'HUNG_UP' || 'COMPLETED' => CallEndReason.hungUp,
     'BALANCE_EXHAUSTED' => CallEndReason.balanceExhausted,
     'MODERATION' => CallEndReason.moderation,
+    'BLOCKED' => CallEndReason.blocked,
     _ => CallEndReason.other,
   };
 
@@ -99,6 +103,7 @@ enum CallEndReason {
     CallEndReason.hungUp => 'HUNG_UP',
     CallEndReason.balanceExhausted => 'BALANCE_EXHAUSTED',
     CallEndReason.moderation => 'MODERATION',
+    CallEndReason.blocked => 'BLOCKED',
     CallEndReason.other => 'OTHER',
   };
 }

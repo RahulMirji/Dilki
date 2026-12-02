@@ -117,7 +117,37 @@ class SecureStore {
     } on Exception {
       // Nothing more to do: the memory cache already says "signed out".
     }
+    try {
+      for (final key in (await _storage.readAll()).keys.where((key) => key.startsWith('dilki.report.')).toList()) {
+        await _storage.delete(key: key);
+      }
+    } on Exception {
+      // Account-scoped keys cannot be read by the next account even if cleanup fails.
+    }
   }
+
+  /// Sensitive report attempts use the existing Keychain/Keystore, never plain preferences.
+  Future<String?> readReportAttempt(String key, {required int expectedRevision}) => _serialize(() async {
+    if (expectedRevision != _tokenRevision) throw const StorageFailure('report session changed');
+    try {
+      return await _storage.read(key: 'dilki.report.$key');
+    } on Exception catch (e) {
+      throw StorageFailure('read report attempt: ${e.runtimeType}');
+    }
+  });
+
+  Future<void> writeReportAttempt(String key, String? value, {required int expectedRevision}) => _serialize(() async {
+    if (expectedRevision != _tokenRevision) throw const StorageFailure('report session changed');
+    try {
+      if (value == null) {
+        await _storage.delete(key: 'dilki.report.$key');
+      } else {
+        await _storage.write(key: 'dilki.report.$key', value: value);
+      }
+    } on Exception catch (e) {
+      throw StorageFailure('write report attempt: ${e.runtimeType}');
+    }
+  });
 
   /// A random id for this install, sent as `X-Device-Id`. Decision (review M-06): it lives
   /// as long as the install, like the tokens, and is cleared by [clearIfNewInstall]. If the

@@ -34,6 +34,7 @@ import { seedLegalSamples } from "../scripts/seed-legal-samples.js";
 import { Database } from "../src/platform/database/prisma.service.js";
 import { SendCallPushJob } from "../src/modules/calls/jobs/send-call-push.job.js";
 import { FcmCallSender, PushSendError } from "../src/modules/calls/infrastructure/fcm-call-sender.js";
+import { BlockEvents } from "../src/modules/blocks/index.js";
 
 config({ path: resolve(backendRoot, ".env"), quiet: true });
 const databaseName = `dilki_calls_test_${process.pid}`;
@@ -321,6 +322,162 @@ function pushWorker(send: FcmCallSender['send']) {
     CALL_PUSH_ENABLED: 'true', FIREBASE_PROJECT_ID: 'dilki-development',
   }), settings, { send } as FcmCallSender);
 }
+
+test('Safety rejects both block directions for voice/video calls and hides online and busy presence', async () => {
+  for (const direction of ['caller', 'host']) {
+    const caller = await fixture(), host = await fixture('HOST');
+    assert.equal((await get(caller, `/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'ONLINE');
+    const blocker = direction === 'caller' ? caller : host;
+    const target = direction === 'caller' ? host : caller;
+    assert.equal((await post(blocker, '/blocks', { user_id: target.id })).statusCode, 200);
+    for (const mode of ['voice', 'video']) {
+      const denied = await post(caller, '/calls', { host_id: host.id, mode }, { 'idempotency-key': randomUUID() });
+      assert.equal(denied.statusCode, 403, denied.body);
+      assert.equal(denied.json().error.code, 'INTERACTION_BLOCKED');
+    }
+    const other = await fixture();
+    const allowed = await create(other, host);
+    assert.equal(allowed.statusCode, 200, allowed.body);
+    assert.equal((await get(other, `/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'BUSY');
+    assert.equal((await get(caller, `/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'OFFLINE');
+  }
+});
+
+test('Safety block ends active media and reservations; unblock permits only a new call', async () => {
+  const { caller, host, call } = await newCall();
+  await owner.query("UPDATE users SET avatar_preset_id='v1-female-01' WHERE id=$1", [host.id]);
+  assert.equal((await get(caller, `/calls/${call.id}/peer-photo`)).statusCode, 200);
+  await accept(caller, host, call.id);
+  const blocked = await post(host, '/blocks', { user_id: caller.id });
+  assert.equal(blocked.statusCode, 200, blocked.body);
+  for (const actor of [caller, host]) {
+    const ended = (await get(actor, `/calls/${call.id}`)).json().call;
+    assert.equal(ended.status, 'ENDED');
+    assert.equal(ended.end_reason, 'BLOCKED');
+    assert.equal(ended.rtc, null);
+  }
+  assert.equal(media.has('call_' + call.id), false);
+  assert.equal((await reservations(call.id)).length, 0);
+  assert.equal((await get(caller, `/calls/${call.id}/peer-photo`)).statusCode, 404);
+  const version = (await get(caller, `/calls/${call.id}`)).json().call.version;
+  await post(host, '/blocks', { user_id: caller.id });
+  assert.equal((await get(caller, `/calls/${call.id}`)).json().call.version, version);
+  const removed = await app.inject({ method: 'DELETE', url: `/v1/blocks/${caller.id}`, headers: host.headers });
+  assert.equal(removed.statusCode, 204);
+  assert.equal((await get(caller, `/calls/${call.id}`)).json().call.status, 'ENDED');
+  const next = await create(caller, host);
+  assert.equal(next.statusCode, 200, next.body);
+  assert.notEqual(next.json().call.id, call.id);
+});
+
+test('Safety persists revocation through lost delivery, quick unblock, API restart and provider failure', async () => {
+  const { caller, host, call } = await newCall();
+  await accept(caller, host, call.id);
+  const events = app.get(BlockEvents), emit = events.emit;
+  events.emit = async () => {};
+  try {
+    assert.equal((await post(caller, '/blocks', { user_id: host.id })).statusCode, 200);
+    assert.equal((await app.inject({ method: 'DELETE', url: `/v1/blocks/${host.id}`, headers: caller.headers })).statusCode, 204);
+  } finally { events.emit = emit; }
+  await app.close();
+  await wireApplication();
+  failClose = true;
+  await calls.sweep();
+  let row = (await owner.query('SELECT * FROM call_sessions WHERE id=$1', [call.id])).rows[0];
+  assert.equal(row.end_reason, 'BLOCKED');
+  assert.equal(row.cleanup_pending, true);
+  assert.equal((await reservations(call.id)).length, 0);
+  failClose = false;
+  await owner.query('UPDATE call_sessions SET reconcile_at=clock_timestamp() WHERE id=$1', [call.id]);
+  await calls.sweep();
+  row = (await owner.query('SELECT * FROM call_sessions WHERE id=$1', [call.id])).rows[0];
+  assert.equal(row.cleanup_pending, false);
+  assert.equal(media.has(row.room_name), false);
+  assert.equal((await get(caller, `/calls/${call.id}`)).json().call.rtc, null);
+});
+
+test('Safety wins while acceptance credentials are being signed and never returns them', async () => {
+  const { caller, host, call } = await newCall();
+  let release!: () => void, entered!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const signing = new Promise<void>((resolve) => { entered = resolve; });
+  const credentials = rtc.credentials.bind(rtc);
+  rtc.credentials = async (...args) => { entered(); await held; return credentials(...args); };
+  const accepting = post(host, `/calls/${call.id}/accept`);
+  try {
+    await signing;
+    assert.equal((await post(caller, '/blocks', { user_id: host.id })).statusCode, 200);
+  } finally { release(); }
+  const result = await accepting;
+  assert.equal(result.statusCode, 200, result.body);
+  assert.equal(result.json().call.end_reason, 'BLOCKED');
+  assert.equal(result.json().call.rtc, null);
+  assert.equal(media.has('call_' + call.id), false);
+});
+
+test('Safety serializes real call creation against a concurrent block', async () => {
+  const caller = await fixture(), host = await fixture('HOST');
+  const [created, blocked] = await Promise.all([
+    create(caller, host), post(host, '/blocks', { user_id: caller.id }),
+  ]);
+  assert.equal(blocked.statusCode, 200, blocked.body);
+  if (created.statusCode === 200) {
+    const call = (await get(caller, `/calls/${created.json().call.id}`)).json().call;
+    assert.equal(call.status, 'ENDED');
+    assert.equal(call.end_reason, 'BLOCKED');
+    assert.equal(call.rtc, null);
+  } else {
+    assert.equal(created.statusCode, 403, created.body);
+    assert.equal(created.json().error.code, 'INTERACTION_BLOCKED');
+  }
+  assert.equal((await owner.query('SELECT * FROM call_participants WHERE user_id IN ($1,$2)', [caller.id, host.id])).rows.length, 0);
+});
+
+test('Safety denies video requests and acceptance after a block even when immediate delivery is lost', async () => {
+  const { caller, host, call } = await newCall();
+  await accept(caller, host, call.id);
+  await owner.query('UPDATE host_profiles SET video_enabled=true WHERE user_id=$1', [host.id]);
+  const pending = await post(caller, `/calls/${call.id}/upgrade-video`, {}, { 'idempotency-key': randomUUID() });
+  assert.equal(pending.statusCode, 200, pending.body);
+  const events = app.get(BlockEvents), emit = events.emit;
+  events.emit = async () => {};
+  try {
+    assert.equal((await post(host, '/blocks', { user_id: caller.id })).statusCode, 200);
+  } finally { events.emit = emit; }
+  const denied = await post(caller, `/calls/${call.id}/upgrade-video`, {}, { 'idempotency-key': randomUUID() });
+  assert.equal(denied.statusCode, 403, denied.body);
+  const answer = await post(host, `/calls/${call.id}/upgrade-video/accept`, { upgrade_id: pending.json().upgrade.id });
+  assert.equal(answer.statusCode, 200, answer.body);
+  assert.equal(answer.json().call.end_reason, 'BLOCKED');
+  assert.equal(answer.json().call.rtc, null);
+  assert.equal(videoGrants.length, 0);
+});
+
+test('Safety authorizes CALL reports for the other participant and atomically blocks and ends the call', async () => {
+  const { caller, host, call } = await newCall();
+  await accept(caller, host, call.id);
+  for (const [actor, peer] of [[caller, host], [host, caller]]) {
+    const target = await get(actor, `/reports/target?context=CALL&id=${call.id}`);
+    assert.equal(target.statusCode, 200, target.body);
+    assert.equal(target.json().target.id, peer.id);
+  }
+  const outsider = await fixture();
+  assert.equal((await get(outsider, `/reports/target?context=CALL&id=${call.id}`)).statusCode, 404);
+  const body = { target_id: caller.id, reason: 'HARASSMENT', comment: 'Abuse during the call', context: { kind: 'CALL', id: call.id } };
+  assert.equal((await post(outsider, '/reports', body, { 'idempotency-key': randomUUID() })).statusCode, 404);
+  assert.equal((await post(host, '/reports', { ...body, target_id: outsider.id }, { 'idempotency-key': randomUUID() })).statusCode, 422);
+  const key = randomUUID();
+  const filed = await post(host, '/reports', body, { 'idempotency-key': key });
+  assert.equal(filed.statusCode, 200, filed.body);
+  const retry = await post(host, '/reports', body, { 'idempotency-key': key });
+  assert.equal(retry.json().case_id, filed.json().case_id);
+  const reports = (await owner.query('SELECT * FROM user_reports WHERE reporter_id=$1', [host.id])).rows;
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].context_kind, 'CALL');
+  assert.equal(reports[0].context_id, call.id);
+  assert.equal(reports[0].target_id, caller.id);
+  assert.equal((await get(caller, `/calls/${call.id}`)).json().call.end_reason, 'BLOCKED');
+});
 
 test('a slow push worker leases only its four provider slots so another replica can deliver fresh work', async () => {
   const calls = [];

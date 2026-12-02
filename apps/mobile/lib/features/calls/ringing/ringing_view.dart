@@ -56,6 +56,7 @@ class RingingView extends StatelessWidget {
         offline ||
         phase == RingingPhase.busy ||
         phase == RingingPhase.unavailable ||
+        phase == RingingPhase.blocked ||
         phase == RingingPhase.dropped ||
         phase == RingingPhase.insufficientBalance;
     final (status, body) = offline
@@ -63,6 +64,7 @@ class RingingView extends StatelessWidget {
         : switch (phase) {
             RingingPhase.busy => (l.hostsStatusBusy, l.ringBusyBody),
             RingingPhase.unavailable => (l.ringUnavailableTitle, l.ringNotCharged),
+            RingingPhase.blocked => (l.ringUnavailableTitle, l.callInteractionBlocked),
             RingingPhase.dropped || RingingPhase.insufficientBalance => (l.ringDroppedTitle, l.ringDroppedBody),
             RingingPhase.connecting || RingingPhase.connected => (l.ringConnecting, null),
             RingingPhase.cancelling => (l.radarCancelling, null),
@@ -159,7 +161,10 @@ class RingingView extends StatelessWidget {
                 ),
                 if (failure) ...[
                   const SizedBox(height: 16),
-                  DilkiButton(label: l.ringBackToProfile, onPressed: onBackToProfile),
+                  DilkiButton(
+                    label: phase == RingingPhase.blocked ? l.radarBackHome : l.ringBackToProfile,
+                    onPressed: onBackToProfile,
+                  ),
                 ],
               ],
             ),

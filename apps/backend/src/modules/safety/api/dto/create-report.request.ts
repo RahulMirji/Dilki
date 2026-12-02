@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsDefined,
   IsIn,
   IsOptional,
   IsString,
@@ -16,11 +17,11 @@ export const reportReasons = ['NUDITY', 'HARASSMENT', 'UNDERAGE', 'FRAUD', 'IMPE
 export const reportContexts = ['PROFILE', 'CALL', 'CHAT'] as const;
 
 export class ReportContextRequest {
-  @ApiProperty({ enum: [...reportContexts], description: 'Only PROFILE is accepted until calls and chat exist.' })
+  @ApiProperty({ enum: [...reportContexts], description: 'PROFILE and participant-authorized CALL contexts are accepted. CHAT is unavailable.' })
   @IsIn([...reportContexts])
   kind!: string;
 
-  @ApiProperty({ format: 'uuid', description: 'For PROFILE, the reported account.' })
+  @ApiProperty({ format: 'uuid', description: 'For PROFILE, the reported account. For CALL, the call record.' })
   @IsUUID()
   id!: string;
 }
@@ -41,6 +42,7 @@ export class CreateReportRequest {
   comment?: string | null;
 
   @ApiProperty({ type: ReportContextRequest })
+  @IsDefined()
   @ValidateNested()
   @Type(() => ReportContextRequest)
   context!: ReportContextRequest;

@@ -215,7 +215,8 @@ export class ListHostsUseCase {
       { id: string; online: boolean; busy: boolean }[]
     >`
       SELECT id,online,EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy
-      FROM discovery_hosts h WHERE id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})`;
+      FROM discovery_hosts h WHERE id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})
+      AND ${this.unblocked(user.id)}`;
     const online = new Map(
       rows.map((row) => [
         row.id,

@@ -5295,4 +5295,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'अनुपलब्ध';
+
+  @override
+  String get callEndBlocked => 'आप दोनों में से किसी एक ने दूसरे को ब्लॉक किया है, इसलिए कॉल समाप्त हो गई।';
+
+  @override
+  String get callInteractionBlocked => 'आप इस खाते से संपर्क नहीं कर सकते।';
 }

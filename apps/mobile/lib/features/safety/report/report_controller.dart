@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
+import 'package:dilki_mobile/features/safety/report/data/report_attempt_store.dart';
 import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:dilki_mobile/shared/widgets/media/crop_view.dart';
@@ -71,6 +73,7 @@ class ReportState {
     this.shot = const ShotNone(),
     this.phase = ReportPhase.form,
     this.caseId,
+    this.comment = '',
   });
 
   final ReportTargetBody target;
@@ -80,6 +83,7 @@ class ReportState {
 
   /// Set once [phase] is [ReportPhase.done].
   final String? caseId;
+  final String comment;
 
   /// A failed screenshot holds Submit until it is removed or replaced (its message says so); an
   /// upload still running is waited for by [ReportController.submit].
@@ -95,12 +99,14 @@ class ReportState {
     ReportShot? shot,
     ReportPhase? phase,
     String? caseId,
+    String? comment,
   }) => ReportState(
     target: target ?? this.target,
     reason: reason ?? this.reason,
     shot: shot ?? this.shot,
     phase: phase ?? this.phase,
     caseId: caseId ?? this.caseId,
+    comment: comment ?? this.comment,
   );
 }
 
@@ -141,24 +147,47 @@ class ReportController extends Notifier<ReportState> {
   /// One key per draft: a retry of the same draft cannot file the report twice.
   String? _idempotencyKey;
   ReportDraft? _keyedDraft;
+  int _generation = 0;
+  bool _restored = false;
 
   ReportRepository get _repo => ref.read(reportRepositoryProvider);
 
   @override
   ReportState build() {
+    ref.watch(sessionProvider);
+    _generation++;
+    _restored = false;
+    _keyedDraft = null;
+    _idempotencyKey = null;
     unawaited(Future.microtask(loadTarget));
     return const ReportState(target: TargetLoading());
   }
 
   Future<void> loadTarget() async {
+    final generation = _generation;
     state = state.copyWith(target: const TargetLoading());
     ReportTargetBody next;
     try {
+      if (!_restored) {
+        final attempt = await ref.read(reportAttemptStoreProvider).read(subject);
+        if (!ref.mounted || generation != _generation) return;
+        _restored = true;
+        if (attempt != null) {
+          _keyedDraft = attempt.draft;
+          _idempotencyKey = attempt.key;
+          state = state.copyWith(
+            reason: attempt.draft.reason,
+            comment: attempt.draft.comment,
+            phase: attempt.caseId == null ? ReportPhase.failed : ReportPhase.done,
+            caseId: attempt.caseId,
+          );
+        }
+      }
       next = TargetLoaded(await _repo.target(subject));
     } on AppFailure {
       next = const TargetFailed();
     }
-    if (ref.mounted) state = state.copyWith(target: next);
+    if (ref.mounted && generation == _generation) state = state.copyWith(target: next);
   }
 
   void setReason(ReportReason reason) {
@@ -226,6 +255,8 @@ class ReportController extends Notifier<ReportState> {
   /// Files the report. Waits for a screenshot still uploading; a failed one stops the submit so
   /// the person can remove it or pick another.
   Future<void> submit(String comment) async {
+    final generation = _generation;
+    final store = ref.read(reportAttemptStoreProvider);
     final s = state;
     final target = s.target;
     final reason = s.reason;
@@ -251,13 +282,31 @@ class ReportController extends Notifier<ReportState> {
       _keyedDraft = draft;
       _idempotencyKey = const Uuid().v4();
     }
+    final key = _idempotencyKey!;
     try {
-      final caseId = await _repo.submit(draft, idempotencyKey: _idempotencyKey!);
-      if (!ref.mounted) return;
+      // Persist before the network request: a lost response or killed process reuses this key.
+      await store.save(subject, ReportAttempt(draft, key));
+      if (!ref.mounted || generation != _generation) return;
+      final caseId = await _repo.submit(draft, idempotencyKey: key);
+      try {
+        await store.save(subject, ReportAttempt(draft, key, caseId: caseId));
+      } on AppFailure {
+        // The persisted pending attempt still recovers the same server case on retry.
+      }
+      if (!ref.mounted || generation != _generation) return;
       ref.read(blocksRevisionProvider.notifier).bump();
       state = state.copyWith(phase: ReportPhase.done, caseId: caseId);
     } on AppFailure {
-      if (ref.mounted) state = state.copyWith(phase: ReportPhase.failed);
+      if (ref.mounted && generation == _generation) state = state.copyWith(phase: ReportPhase.failed);
+    }
+  }
+
+  Future<void> acknowledge() async {
+    if (state.phase != ReportPhase.done) return;
+    try {
+      await ref.read(reportAttemptStoreProvider).clear(subject);
+    } on AppFailure {
+      // Retaining the completed case is safe; it cannot become a second submission.
     }
   }
 }

@@ -302,6 +302,14 @@ model UserBlock {
   @@map("user_blocks")
 }
 
+model InteractionPairVersion {
+  low_user_id  String @db.Uuid
+  high_user_id String @db.Uuid
+  version     String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  @@id([low_user_id, high_user_id])
+  @@map("interaction_pair_versions")
+}
+
 model UserReport {
   id              String   @id @db.Uuid
   case_ref        String   @unique @db.VarChar(16)
@@ -339,6 +347,7 @@ model CallSession {
   caller_session_id     String    @db.Uuid
   host_session_id       String    @db.Uuid
   host_availability_version String? @db.Uuid
+  interaction_version   String? @db.Uuid
   caller_device_id      String    @db.Uuid
   host_device_id        String    @db.Uuid
   idempotency_key       String    @db.Uuid

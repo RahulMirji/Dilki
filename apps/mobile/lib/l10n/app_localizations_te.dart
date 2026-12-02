@@ -5329,4 +5329,10 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'అందుబాటులో లేదు';
+
+  @override
+  String get callEndBlocked => 'మీలో ఒకరు మరొకరిని బ్లాక్ చేయడంతో ఈ కాల్ ముగిసింది.';
+
+  @override
+  String get callInteractionBlocked => 'మీరు ఈ ఖాతాను సంప్రదించలేరు.';
 }

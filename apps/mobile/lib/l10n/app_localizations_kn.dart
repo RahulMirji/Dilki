@@ -5311,4 +5311,10 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'ಲಭ್ಯವಿಲ್ಲ';
+
+  @override
+  String get callEndBlocked => 'ನಿಮ್ಮಲ್ಲಿ ಒಬ್ಬರು ಇನ್ನೊಬ್ಬರನ್ನು ಬ್ಲಾಕ್ ಮಾಡಿರುವುದರಿಂದ ಕರೆ ಕೊನೆಗೊಂಡಿದೆ.';
+
+  @override
+  String get callInteractionBlocked => 'ನೀವು ಈ ಖಾತೆಯನ್ನು ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.';
 }

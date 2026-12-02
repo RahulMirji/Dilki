@@ -17,7 +17,7 @@ export class SafetyController {
   @Get('target')
   @ApiOperation({
     operationId: 'reportsGetTarget',
-    description: 'Who a report opened from this context would be about. Only PROFILE contexts are supported.',
+    description: 'Resolve the reported host profile or the other participant of an authenticated account\'s call. CHAT is unavailable.',
   })
   @ApiOkResponse({ type: GetReportTargetResponse })
   target(@Query() query: GetReportTargetRequest, @Req() request: AuthenticatedRequest) {

@@ -5297,4 +5297,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'Unavailable';
+
+  @override
+  String get callEndBlocked => 'This call ended because one of you blocked the other.';
+
+  @override
+  String get callInteractionBlocked => 'You cannot contact this account.';
 }

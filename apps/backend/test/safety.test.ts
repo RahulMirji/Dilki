@@ -358,12 +358,18 @@ test('concurrent submissions with one key create one case and one block', async 
 test('report validation refuses unsupported contexts, evidence, self, unknown targets, long comments and missing keys', async () => {
   const user = await viewer(),
     target = await host('ValidateMe');
-  for (const kind of ['CALL', 'CHAT']) {
+  for (const kind of ['CHAT']) {
     const lookup = await get(`/reports/target?context=${kind}&id=${randomUUID()}`, user.auth);
     assert.equal(lookup.json().error.code, 'REPORT_CONTEXT_UNSUPPORTED', kind);
     const filed = await fileReport(user, report(target.id, { context: { kind, id: randomUUID() } }));
     assert.equal(filed.json().error.code, 'REPORT_CONTEXT_UNSUPPORTED', kind);
   }
+  for (const context of [undefined, null, {}, { kind: 'PROFILE' }, { id: target.id }]) {
+    const malformed = await fileReport(user, report(target.id, { context }));
+    assert.equal(malformed.statusCode, 422, malformed.body);
+  }
+  const missingCall = await get(`/reports/target?context=CALL&id=${randomUUID()}`, user.auth);
+  assert.equal(missingCall.statusCode, 404);
   assert.equal((await get(`/reports/target?context=PROFILE&id=${user.id}`, user.auth)).json().error.code, 'REPORT_SELF');
   assert.equal((await get(`/reports/target?context=PROFILE&id=${randomUUID()}`, user.auth)).statusCode, 404);
   // A normal user is not a reportable profile until calls and chat give an authorization source.

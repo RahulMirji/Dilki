@@ -5,6 +5,7 @@ export interface CallRecord {
   caller_session_id: string;
   host_session_id: string;
   host_availability_version: string | null;
+  interaction_version: string | null;
   caller_device_id: string;
   host_device_id: string;
   idempotency_key: string;

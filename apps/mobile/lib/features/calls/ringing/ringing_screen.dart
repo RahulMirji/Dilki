@@ -68,6 +68,10 @@ class _RingingScreenState extends ConsumerState<RingingScreen> {
   }
 
   void _backToProfile() {
+    if (ref.read(ringingControllerProvider(_args)).phase == RingingPhase.blocked) {
+      context.goScreen('13');
+      return;
+    }
     final host = _hostId;
     if (host == null) {
       context.goScreen('13');

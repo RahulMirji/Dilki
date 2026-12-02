@@ -5362,4 +5362,10 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get callHistoryUnavailable => 'கிடைக்கவில்லை';
+
+  @override
+  String get callEndBlocked => 'உங்களில் ஒருவர் மற்றவரைத் தடுத்ததால் இந்த அழைப்பு முடிந்தது.';
+
+  @override
+  String get callInteractionBlocked => 'இந்தக் கணக்கை நீங்கள் தொடர்புகொள்ள முடியாது.';
 }

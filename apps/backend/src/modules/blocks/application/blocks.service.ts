@@ -6,7 +6,7 @@ import { assertPostOnboardingAccess } from '../../../platform/auth/onboarding-ac
 import type { UserRecord } from '../../auth/application/ports.js';
 import { StorageProvider } from '../../uploads/infrastructure/storage.provider.js';
 import { BlockEvents, type BlockCommitted } from './block-events.js';
-import { lockPair } from './interaction-guard.js';
+import { InteractionGuard, lockPair } from './interaction-guard.js';
 
 const pageSize = 30;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,6 +24,7 @@ export class BlocksService {
     @Inject(Database) private readonly db: Database,
     @Inject(BlockEvents) private readonly events: BlockEvents,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
+    @Inject(InteractionGuard) private readonly interactions: InteractionGuard,
   ) {}
 
   /**
@@ -38,7 +39,10 @@ export class BlocksService {
     if (!target) throw new ApiError('BLOCK_TARGET_NOT_FOUND', 404);
     const [created] = await tx.$queryRaw<{ created_at: Date }[]>`INSERT INTO user_blocks(blocker_id,blocked_id)
       VALUES (${blockerId}::uuid,${targetId}::uuid) ON CONFLICT DO NOTHING RETURNING created_at`;
-    if (created) return { blockedAt: created.created_at, created: true };
+    if (created) {
+      await this.interactions.recordBlock(tx, blockerId, targetId);
+      return { blockedAt: created.created_at, created: true };
+    }
     const [existing] = await tx.$queryRaw<{ created_at: Date }[]>`SELECT created_at FROM user_blocks
       WHERE blocker_id=${blockerId}::uuid AND blocked_id=${targetId}::uuid`;
     return { blockedAt: existing!.created_at, created: false };

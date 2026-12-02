@@ -209,7 +209,9 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
   @override
   Future<CallSession> end(String id, {CallEndReason reason = CallEndReason.hungUp}) => _call(() async {
     final attempt = _pendingVideo[id];
-    final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': reason.wire});
+    // BLOCKED is a server decision. Recovery may acknowledge it but cannot invent that reason.
+    final requested = reason == CallEndReason.blocked ? CallEndReason.hungUp : reason;
+    final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': requested.wire});
     return _session(res.data, videoAttempt: attempt);
   });
 

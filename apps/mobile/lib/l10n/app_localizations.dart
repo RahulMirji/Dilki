@@ -9586,6 +9586,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unavailable'**
   String get callHistoryUnavailable;
+
+  /// No description provided for @callEndBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This call ended because one of you blocked the other.'**
+  String get callEndBlocked;
+
+  /// No description provided for @callInteractionBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot contact this account.'**
+  String get callInteractionBlocked;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

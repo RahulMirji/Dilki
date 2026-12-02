@@ -304,6 +304,7 @@ void main() {
       final expected = {
         'CALL_HOST_BUSY': RingingPhase.busy,
         'CALL_HOST_UNAVAILABLE': RingingPhase.unavailable,
+        'INTERACTION_BLOCKED': RingingPhase.blocked,
         'CALL_INSUFFICIENT_BALANCE': RingingPhase.insufficientBalance,
         'SOMETHING_ELSE': RingingPhase.dropped,
       };

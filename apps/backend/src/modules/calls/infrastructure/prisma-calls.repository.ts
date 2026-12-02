@@ -8,6 +8,7 @@ import type {
   UserRecord,
 } from "../../auth/application/ports.js";
 import { withCurrentLegalConsent } from "../../legal/infrastructure/current-consent.js";
+import { InteractionGuard } from "../../blocks/index.js";
 import type {
   CallActor,
   CallRecord,
@@ -17,6 +18,7 @@ import type {
 type Tx = Prisma.TransactionClient;
 type Pair = {
   now: Date;
+  interaction: { blocked: boolean; version: string | null };
   users: UserRecord[];
   sessions: SessionRecord[];
   host:
@@ -34,7 +36,10 @@ type Pair = {
 
 @Injectable()
 export class PrismaCallsRepository {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(
+    @Inject(Database) private readonly db: Database,
+    @Inject(InteractionGuard) private readonly interactions: InteractionGuard,
+  ) {}
 
   async clock(tx: Tx | Database = this.db) {
     const [row] = await tx.$queryRaw<
@@ -83,7 +88,7 @@ export class PrismaCallsRepository {
       throw new ApiError("CALL_DEVICE_MISMATCH", 403);
   }
 
-  /** Publication, sorted accounts, sorted sessions, host profile, then call row. */
+  /** Publication, sorted accounts, interaction pair, sorted sessions, host profile, then call row. */
   private async pair(
     tx: Tx,
     callerId: string,
@@ -92,6 +97,7 @@ export class PrismaCallsRepository {
     hostSession?: string,
   ): Promise<Pair> {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended('dilki:legal-publication',0))`;
+    await this.interactions.lock(tx, callerId, hostId);
     const rows = await tx.$queryRaw<
       UserRecord[]
     >`SELECT * FROM users WHERE id IN (${callerId}::uuid,${hostId}::uuid) ORDER BY id FOR UPDATE`;
@@ -123,7 +129,7 @@ export class PrismaCallsRepository {
         AND COALESCE(host_availability_until(p)>clock_timestamp(),false) AS video_eligible,
       p.video_enabled
       FROM host_profiles p WHERE p.user_id=${hostId}::uuid FOR UPDATE`;
-    return { users, sessions, host, now: await this.clock(tx) };
+    return { users, sessions, host, now: await this.clock(tx), interaction: await this.interactions.state(tx, callerId, hostId) };
   }
   private valid(
     pair: Pair,
@@ -172,6 +178,7 @@ export class PrismaCallsRepository {
       throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
     return this.db.$transaction(async (tx) => {
       const pair = await this.pair(tx, actor.userId, hostId, actor.sessionId);
+      await this.interactions.assertCanInteract(tx, actor.userId, hostId);
       const [retry] = await tx.$queryRaw<
         CallRecord[]
       >`SELECT * FROM call_sessions WHERE caller_id=${actor.userId}::uuid
@@ -202,8 +209,7 @@ export class PrismaCallsRepository {
         )
       )
         throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
-      // Safety #30 will insert its transaction-aware interaction guard here. Deliberately
-      // deferred by the owner for this allowlisted, non-billable local/test slice.
+      // The interaction guard shares account/pair locks with block writes.
       const busy = await tx.$queryRaw<
         { user_id: string }[]
       >`SELECT user_id FROM call_participants
@@ -217,8 +223,8 @@ export class PrismaCallsRepository {
         );
       const id = randomUUID();
       const [call] = await tx.$queryRaw<CallRecord[]>`INSERT INTO call_sessions
-        (id,caller_id,host_id,caller_session_id,host_session_id,host_availability_version,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,video_grants_ready,ring_expires_at)
-        VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,${pair.host.presence_version}::uuid,
+        (id,caller_id,host_id,caller_session_id,host_session_id,host_availability_version,interaction_version,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,video_grants_ready,ring_expires_at)
+        VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,${pair.host.presence_version}::uuid,${pair.interaction.version}::uuid,
           ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},LEAST(clock_timestamp()+interval '30 seconds',${pair.host.effective_until})) RETURNING *`;
       await tx.$executeRaw`INSERT INTO call_participants(user_id,call_id) VALUES(${actor.userId}::uuid,${id}::uuid),(${hostId}::uuid,${id}::uuid)`;
       await this.enqueuePush(tx, call!, "incoming");
@@ -251,6 +257,20 @@ export class PrismaCallsRepository {
       VALUES(${randomUUID()}::uuid,${call.id}::uuid,${event},${call.ring_expires_at})
       ON CONFLICT(call_id,event) DO NOTHING`;
   }
+  private revoked(call: CallRecord, pair: Pair) {
+    return pair.interaction.blocked || pair.interaction.version !== call.interaction_version;
+  }
+
+  /** Durable generations also catch a lost event followed by unblock before the worker restarts. */
+  async enforceBlocks(id: string) {
+    return this.locked(id, (tx, call, pair) => this.revoked(call, pair)
+      ? this.finish(tx, call, "BLOCKED") : Promise.resolve(call));
+  }
+
+  async between(a: string, b: string) {
+    return this.db.$queryRaw<CallRecord[]>`SELECT * FROM call_sessions WHERE state<>'ENDED' AND
+      ((caller_id=${a}::uuid AND host_id=${b}::uuid) OR (caller_id=${b}::uuid AND host_id=${a}::uuid))`;
+  }
   private async finish(tx: Tx, call: CallRecord, reason: string) {
     if (call.state === "ENDED") return call;
     const [ended] = await tx.$queryRaw<
@@ -275,6 +295,7 @@ export class PrismaCallsRepository {
       if (action !== "end" && actor.userId !== call.host_id)
         throw new ApiError("CALL_FORBIDDEN", 403);
       if (call.state === "ENDED") return call;
+      if (this.revoked(call, pair)) return this.finish(tx, call, "BLOCKED");
       if (
         call.state === "RINGING" &&
         call.ring_expires_at.getTime() <= pair.now.getTime()
@@ -315,7 +336,7 @@ export class PrismaCallsRepository {
         )
       )
         return this.finish(tx, call, "UNAVAILABLE");
-      // Safety #30 must recheck the pair under the same locks before acceptance.
+      // Revocation was checked under the same locks before acceptance or its retries.
       const [connecting] = await tx.$queryRaw<
         CallRecord[]
       >`UPDATE call_sessions SET state='CONNECTING',version=version+1,
@@ -375,6 +396,7 @@ export class PrismaCallsRepository {
   async reconcile(original: CallRecord, ready: boolean | undefined) {
     return this.locked(original.id, async (tx, call, pair) => {
       if (call.state === "ENDED") return call;
+      if (this.revoked(call, pair)) return this.finish(tx, call, "BLOCKED");
       if (
         !this.valid(
           pair,
@@ -452,6 +474,7 @@ export class PrismaCallsRepository {
       this.authorize(call, actor);
       if (actor.userId !== call.caller_id)
         throw new ApiError("CALL_FORBIDDEN", 403);
+      if (this.revoked(call, pair)) throw new ApiError("INTERACTION_BLOCKED", 403);
       await this.expireVideo(tx, id);
       const [retry] = await tx.$queryRaw<
         VideoRequestRecord[]
@@ -506,6 +529,7 @@ export class PrismaCallsRepository {
       )
         throw new ApiError("CALL_FORBIDDEN", 403);
       if (call.state === "ENDED") throw new ApiError("CALL_ALREADY_ENDED", 409);
+      if (this.revoked(call, pair)) return this.finish(tx, call, "BLOCKED");
       await this.expireVideo(tx, id);
       const [request] = await tx.$queryRaw<
         VideoRequestRecord[]
@@ -575,6 +599,9 @@ export class PrismaCallsRepository {
     this.authorize(call, actor);
     const peerId =
       actor.userId === call.host_id ? call.caller_id : call.host_id;
+    const interaction = await this.interactions.state(this.db, actor.userId, peerId);
+    if (interaction.blocked || interaction.version !== call.interaction_version)
+      throw new ApiError("CALL_PHOTO_NOT_FOUND", 404);
     // Only a proven participant may read the other participant's approved avatar.
     // Bind media RLS to the server-derived owner, never to an owner supplied by the client.
     const [peer] = await this.db.mediaOwner(

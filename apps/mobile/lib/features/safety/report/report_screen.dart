@@ -50,6 +50,7 @@ class ReportScreen extends ConsumerWidget {
   }
 
   void _done(BuildContext context, WidgetRef ref, ReportSubject subject) {
+    if (!_blockOnly) unawaited(ref.read(reportControllerProvider(subject).notifier).acknowledge());
     if (subject.kind == ReportContextKind.call && context.canPop()) {
       context.pop(true);
     } else {

@@ -7502,5 +7502,7 @@
   "callHistoryUnavailable": "Unavailable",
   "@callHistoryUnavailable": {
     "description": "Host availability or persisted call outcome."
-  }
+  },
+  "callEndBlocked": "This call ended because one of you blocked the other.",
+  "callInteractionBlocked": "You cannot contact this account."
 }
