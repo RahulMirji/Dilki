@@ -5320,4 +5320,139 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get callInteractionBlocked => 'మీరు ఈ ఖాతాను సంప్రదించలేరు.';
+
+  @override
+  String hostsProfileRetryAfter(String time) {
+    return 'దయచేసి $time వేచి ఉండి, ఈ ప్రొఫైల్‌ను మళ్లీ తెరవండి.';
+  }
+
+  @override
+  String get failureOfflineBody => 'ఇంటర్నెట్‌కు కనెక్ట్ అయి, మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureConnectionBody => 'Dilkiని చేరుకోలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureTimeoutBody => 'అభ్యర్థనకు ఎక్కువ సమయం పట్టింది. దయచేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureServerBody => 'Dilki ఈ అభ్యర్థనను పూర్తి చేయలేకపోయింది. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureUnavailableBody => 'ఈ కంటెంట్ ఇప్పుడు అందుబాటులో లేదు. వెనక్కి వెళ్లి మరొకదాన్ని ఎంచుకోవచ్చు.';
+
+  @override
+  String get failureForbiddenBody => 'ఈ కంటెంట్ లేదా చర్యకు మీ ఖాతాకు అనుమతి లేదు.';
+
+  @override
+  String get failureSessionBody => 'మీ సెషన్ గడువు ముగిసింది. దయచేసి మళ్లీ సైన్ ఇన్ చేయండి.';
+
+  @override
+  String failureRateLimitBody(String time) {
+    return 'దయచేసి $time వేచి ఉండి, మళ్లీ ప్రయత్నించండి.';
+  }
+
+  @override
+  String get failureRateLimitUnknownBody => 'మళ్లీ ప్రయత్నించే ముందు కొద్దిసేపు వేచి ఉండండి.';
+
+  @override
+  String get failureUnexpectedBody => 'దీన్ని సరిగ్గా లోడ్ చేయలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureSecureBody => 'సురక్షిత కనెక్షన్‌ను ఏర్పాటు చేయలేకపోయాం. దయచేసి తర్వాత మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureValidationBody => 'కొన్ని వివరాలను అంగీకరించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు వాటిని తనిఖీ చేయండి.';
+
+  @override
+  String failureRetryIn(String time) {
+    return '$time తర్వాత మళ్లీ ప్రయత్నించండి';
+  }
+
+  @override
+  String get homeLoadFailedTitle => 'హోస్ట్‌లను లోడ్ చేయలేకపోయాం';
+
+  @override
+  String get homeRefreshFailedTitle => 'హోస్ట్‌ల సమాచారాన్ని రిఫ్రెష్ చేయలేకపోయాం';
+
+  @override
+  String get hostsProfileLoadFailedTitle => 'ప్రొఫైల్‌ను లోడ్ చేయలేకపోయాం';
+
+  @override
+  String get hostsProfileRefreshFailedTitle => 'ప్రొఫైల్‌ను రిఫ్రెష్ చేయలేకపోయాం';
+
+  @override
+  String get hostsFiltersLoadFailedTitle => 'ఫిల్టర్‌లను లోడ్ చేయలేకపోయాం';
+
+  @override
+  String get verificationStatusUnavailableTitle => 'వెరిఫికేషన్ స్థితి అందుబాటులో లేదు';
+
+  @override
+  String get editProfilePhotoRejected => 'ఈ ఫోటోను అంగీకరించలేకపోయాం. మరొక ఫోటోను ఎంచుకోండి.';
+
+  @override
+  String get editProfilePhotoTooLarge => 'ఈ ఫోటో చాలా పెద్దది. చిన్న ఫోటోను ఎంచుకోండి.';
+
+  @override
+  String get editProfilePhotoPermission =>
+      'ఫోటో యాక్సెస్ ఆఫ్‌లో ఉంది. సెట్టింగ్‌లలో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get editProfilePhotoReadFailed => 'ఈ ఫోటోను తెరవలేకపోయాం. మరొక ఫోటోను ఎంచుకోండి లేదా కొత్తది తీయండి.';
+
+  @override
+  String get verificationUploadFailedTitle => 'వీడియో సమర్పించబడలేదు';
+
+  @override
+  String get editProfilePhotoProcessing => 'ఈ ఫోటోను ఇంకా తనిఖీ చేస్తున్నారు. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureStorageBody => 'సేవ్ చేసిన యాప్ డేటాను యాక్సెస్ చేయలేకపోయాం. దయచేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get failureConfigurationBody =>
+      'ప్రస్తుత సెట్టింగ్‌లతో Dilki కనెక్ట్ కాలేకపోతోంది. దయచేసి సపోర్ట్‌ను సంప్రదించండి.';
+
+  @override
+  String get editProfileSaveFailedTitle => 'మార్పులు సేవ్ కాలేదు';
+
+  @override
+  String get editProfilePhotoFailedTitle => 'ఫోటో అప్‌డేట్ కాలేదు';
+
+  @override
+  String get restoreLoadFailedTitle => 'ఖాతా వివరాలను లోడ్ చేయలేకపోయాం';
+
+  @override
+  String get restoreActionFailedTitle => 'ఖాతాను పునరుద్ధరించలేకపోయాం';
+
+  @override
+  String get chatNoticesLoadFailedTitle => 'నోటీసులను లోడ్ చేయలేకపోయాం';
+
+  @override
+  String get chatRequestsLoadFailedTitle => 'సందేశ అభ్యర్థనలను లోడ్ చేయలేకపోయాం';
+
+  @override
+  String get qmSetupFailedTitle => 'క్విక్ మ్యాచ్ లోడ్ కాలేదు';
+
+  @override
+  String get qmLanguagePreferenceBody =>
+      'ముందుగా నేను ఎంచుకున్న భాషల్లో హోస్ట్‌లను వెతకండి. ఎవరూ అందుబాటులో లేకుంటే మరొక అందుబాటులో ఉన్న హోస్ట్‌తో కనెక్ట్ చేయండి.';
+
+  @override
+  String get qmAlreadyInCall => 'మీరు ఇప్పటికే ఒక కాల్‌లో ఉన్నారు.';
+
+  @override
+  String get qmUnavailable => 'ఈ ఖాతాకు క్విక్ మ్యాచ్ ఇంకా అందుబాటులో లేదు.';
+
+  @override
+  String get qmMicrophoneRequired => 'కాల్ ప్రారంభించడానికి మైక్రోఫోన్ అనుమతి ఇవ్వండి.';
+
+  @override
+  String get qmCameraRequired => 'వీడియో కాల్ ప్రారంభించడానికి కెమెరా మరియు మైక్రోఫోన్ అనుమతి ఇవ్వండి.';
+
+  @override
+  String get qmLanguageFallback => 'మరొక అందుబాటులో ఉన్న హోస్ట్‌తో కనెక్ట్ అవుతోంది';
+
+  @override
+  String get qmAnyLanguageBody => 'భాషతో సంబంధం లేకుండా అందుబాటులో ఉన్న హోస్ట్‌ను కనుగొనండి.';
 }

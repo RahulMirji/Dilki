@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/safety/center/safety_controller.dart';
@@ -6,9 +7,8 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/art/decor.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
@@ -331,7 +331,11 @@ class _Helplines extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final state = this.state;
     final children = switch (state) {
-      SafetyLoaded(:final resources) => [
+      SafetyLoaded(:final resources, :final failure) => [
+        if (failure != null && failure is! CancelledFailure) ...[
+          FailureStateCard(title: l.safetyHelplinesError, failure: failure, onRetry: onRetry, compact: true),
+          const SizedBox(height: 12),
+        ],
         _SectionLabel(l.safetyEmergencyLabel(resources.region)),
         if (resources.helplines.isNotEmpty) ...[_HelplineCard(helplines: resources.helplines, onCall: onCall)],
         Padding(
@@ -360,13 +364,15 @@ class _Helplines extends StatelessWidget {
           ),
         ),
       ],
-      SafetyFailed(:final offline) => [
+      SafetyFailed(:final offline, :final failure) => [
         _SectionLabel(l.safetyEmergencyLabelPlain),
-        InlineMessage(
-          message: offline ? l.safetyHelplinesOffline : l.safetyHelplinesError,
-          glyph: offline ? LucideGlyph.wifiOff : LucideGlyph.alertCircle,
+        FailureStateCard(
+          title: l.safetyHelplinesError,
+          failure: failure ?? (offline ? const NetworkFailure() : null),
+          onRetry: onRetry,
+          retryLabel: l.safetyRetry,
+          compact: true,
         ),
-        LinkRow(label: l.safetyRetry, onTap: onRetry),
       ],
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);

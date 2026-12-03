@@ -15,7 +15,9 @@ class ConvLoading extends ConvState {
 }
 
 class ConvFailed extends ConvState {
-  const ConvFailed();
+  const ConvFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 class ConvReady extends ConvState {
@@ -110,15 +112,16 @@ class ConversationController extends Notifier<ConvState> {
   }
 
   Future<void> _load() async {
-    state = const ConvLoading();
+    final previous = _ready;
+    if (previous == null) state = const ConvLoading();
     _reloadAfterLoad = false;
     ConvState next;
     try {
       final page = await _repo.messages(chatId);
       _threadId = page.meta.id;
       next = ConvReady(meta: page.meta, messages: page.items, nextCursor: page.nextCursor);
-    } on AppFailure {
-      next = const ConvFailed();
+    } on AppFailure catch (failure) {
+      next = previous ?? ConvFailed(failure);
     }
     if (!ref.mounted) return;
     state = next;

@@ -1,5 +1,4 @@
 import 'package:dilki_mobile/core/network/app_failure.dart';
-
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/data/permissions_api.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
@@ -12,7 +11,7 @@ enum PermissionsChoice { grant, notNow }
 enum PermissionsFailure { offline, error }
 
 class PermissionsState {
-  const PermissionsState({this.asking = false, this.sending, this.failure});
+  const PermissionsState({this.asking = false, this.sending, this.failure, this.cause});
 
   /// The permissions are being read or asked for; the system prompts and the Dialog-*-Off
   /// dialogs show over the Default state.
@@ -21,6 +20,7 @@ class PermissionsState {
   /// The answers are being sent after this choice (its button shows the spinner).
   final PermissionsChoice? sending;
   final PermissionsFailure? failure;
+  final AppFailure? cause;
 
   bool get busy => asking || sending != null;
 }
@@ -71,10 +71,15 @@ class PermissionsController extends Notifier<PermissionsState> {
       final session = await ref.read(permissionsApiProvider).save(granted);
       if (ref.mounted) state = const PermissionsState();
       return session;
-    } on NetworkFailure {
-      if (ref.mounted) state = const PermissionsState(failure: PermissionsFailure.offline);
-    } on AppFailure {
-      if (ref.mounted) state = const PermissionsState(failure: PermissionsFailure.error);
+    } on CancelledFailure {
+      if (ref.mounted) state = const PermissionsState();
+    } on AppFailure catch (failure) {
+      if (ref.mounted) {
+        state = PermissionsState(
+          failure: failure is NetworkFailure && !failure.timedOut ? PermissionsFailure.offline : PermissionsFailure.error,
+          cause: failure,
+        );
+      }
     }
     return null;
   }

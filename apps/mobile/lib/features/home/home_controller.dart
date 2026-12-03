@@ -35,8 +35,9 @@ class HomeLoading extends HomeState {
 
 /// Nothing to show: the first load failed and nothing is saved.
 class HomeFailed extends HomeState {
-  const HomeFailed({this.refreshing = false});
+  const HomeFailed({this.refreshing = false, this.failure});
   final bool refreshing;
+  final AppFailure? failure;
 }
 
 /// The feed (live, or the saved feed when [offline]).
@@ -53,6 +54,8 @@ class HomeLoaded extends HomeState {
     this.presenceUncertain = false,
     this.newlyOnline = const [],
     this.filters = const FeedFilters(),
+    this.failure,
+    this.presenceFailure,
   });
 
   final HomeSummary summary;
@@ -68,6 +71,8 @@ class HomeLoaded extends HomeState {
   final bool presenceUncertain;
   final List<FeedHost> newlyOnline;
   final FeedFilters filters;
+  final AppFailure? failure;
+  final AppFailure? presenceFailure;
 
   bool get isEmpty => featured.isEmpty && hosts.isEmpty;
 
@@ -110,6 +115,8 @@ class HomeLoaded extends HomeState {
     bool? loadingMore,
     bool? presenceUncertain,
     List<FeedHost>? newlyOnline,
+    AppFailure? Function()? failure,
+    AppFailure? Function()? presenceFailure,
   }) => HomeLoaded(
     summary: summary,
     featured: featured ?? this.featured,
@@ -122,6 +129,8 @@ class HomeLoaded extends HomeState {
     presenceUncertain: presenceUncertain ?? this.presenceUncertain,
     newlyOnline: newlyOnline ?? this.newlyOnline,
     filters: filters,
+    failure: failure == null ? this.failure : failure(),
+    presenceFailure: presenceFailure == null ? this.presenceFailure : presenceFailure(),
   );
 }
 
@@ -182,6 +191,17 @@ class HomeController extends Notifier<HomeState> {
     } on AppFailure catch (e) {
       if (!ref.mounted || gen != _generation) return;
       final current = state;
+      if (e is CancelledFailure) {
+        if (current is HomeLoaded) state = current.copyWith(refreshing: false);
+        if (current is HomeFailed) state = HomeFailed(failure: current.failure);
+        return;
+      }
+      // Preserve the current selection and page through transient refresh failures.
+      final transient = e is NetworkFailure || (e is ApiFailure && (e.status == 429 || (e.status ?? 0) >= 500));
+      if (current is HomeLoaded && transient) {
+        state = current.copyWith(refreshing: false, presenceUncertain: true, failure: () => e);
+        return;
+      }
       // The saved page contains the unfiltered Popular feed only.
       if (e is NetworkFailure && category == FeedCategory.popular && filters.activeCount == 0) {
         final saved = await _repo.cached();
@@ -194,12 +214,12 @@ class HomeController extends Notifier<HomeState> {
             nextCursor: null,
             category: FeedCategory.popular,
             offline: true,
+            failure: e,
           );
           return;
         }
       }
-      // A failed refresh keeps what is on screen.
-      state = current is HomeLoaded ? current.copyWith(refreshing: false, presenceUncertain: true) : const HomeFailed();
+      state = HomeFailed(failure: e);
     }
   }
 
@@ -216,7 +236,7 @@ class HomeController extends Notifier<HomeState> {
       // Old cards and cursors belong to the previous filter selection.
       state = s.filters.matches(filters) ? s.copyWith(refreshing: true) : const HomeLoading();
     } else if (s is HomeFailed) {
-      state = const HomeFailed(refreshing: true);
+      state = HomeFailed(refreshing: true, failure: s.failure);
     }
     final pending = _load(category);
     _loading = pending;
@@ -249,7 +269,7 @@ class HomeController extends Notifier<HomeState> {
         if (error is ApiFailure && error.code == 'HOST_CURSOR_INVALID') {
           await refresh();
         } else {
-          state = now.copyWith(loadingMore: false);
+          state = now.copyWith(loadingMore: false, failure: error is CancelledFailure ? null : () => error);
         }
       }
     }
@@ -344,12 +364,13 @@ class HomeController extends Notifier<HomeState> {
         if (_watchNewOnline) _applyArrivals(arrivals);
       }
       if (state case final HomeLoaded current when ref.mounted && generation == _generation) {
-        state = current.copyWith(presenceUncertain: false);
+        state = current.copyWith(presenceUncertain: false, presenceFailure: () => null);
       }
-    } on AppFailure {
+    } on AppFailure catch (error) {
+      if (error is CancelledFailure) return;
       // The next poll tries again.
       if (state case final HomeLoaded current when ref.mounted && generation == _generation) {
-        state = current.copyWith(presenceUncertain: true);
+        state = current.copyWith(presenceUncertain: true, presenceFailure: () => error);
       }
     } finally {
       if (_pollingGeneration == generation) _pollingGeneration = null;

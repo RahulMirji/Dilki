@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
@@ -7,6 +8,7 @@ import 'package:dilki_mobile/features/settings/profile/settings_profile_controll
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
@@ -53,6 +55,7 @@ class SettingsProfileView extends StatelessWidget {
     this.languageNames = const {},
     this.tabRoot,
     this.optionsFailed = false,
+    this.optionsFailure,
   });
   final SettingsProfileState state;
   final bool host;
@@ -72,6 +75,7 @@ class SettingsProfileView extends StatelessWidget {
   final Map<String, String> languageNames;
   final bool? tabRoot;
   final bool optionsFailed;
+  final AppFailure? optionsFailure;
 
   @override
   Widget build(BuildContext context) {
@@ -110,11 +114,13 @@ class SettingsProfileView extends StatelessWidget {
           host: host,
         ),
         if (state is SettingsProfileFailed || optionsFailed)
-          PersistentBanner(
-            message: l.settingsLoadError,
-            variant: BannerVariant.warning,
-            actionLabel: l.settingsRetry,
-            onAction: onRetry,
+          FailureStateCard(
+            title: l.settingsLoadError,
+            failure: state is SettingsProfileFailed ? (state as SettingsProfileFailed).failure : optionsFailure,
+            online: online,
+            onRetry: onRetry,
+            retryLabel: l.settingsRetry,
+            compact: true,
           ),
         if (!host)
           ProfileSection(

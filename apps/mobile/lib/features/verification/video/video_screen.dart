@@ -245,7 +245,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
             VideoReady(precheck: Precheck.faceLost) => VideoBanner.faceLost,
             VideoDailyLimit() => VideoBanner.dailyLimit,
             VideoUploadFailed(preparationFailed: true) => VideoBanner.preparationFailed,
-            VideoUploadFailed(failure: NetworkFailure()) => VideoBanner.uploadPaused,
+            VideoUploadFailed(failure: NetworkFailure(timedOut: false)) => VideoBanner.uploadPaused,
             VideoUploadFailed() => VideoBanner.uploadFailed,
             VideoPreparationFailed() => VideoBanner.preparationFailed,
             VideoLoadFailed() => VideoBanner.error,
@@ -343,6 +343,11 @@ class _VideoScreenState extends ConsumerState<VideoScreen> with WidgetsBindingOb
             prompt: prompt,
             checks: checks,
             actions: actions,
+            failure: switch (s) {
+              VideoLoadFailed(:final failure) || VideoUploadFailed(:final failure) => failure,
+              _ => null,
+            },
+            online: online,
             showBack: s is! VideoCountdown && s is! VideoRecording && s is! VideoPreparingClip && s is! VideoUploading,
             onBack: _back,
             onStart: () {

@@ -801,10 +801,20 @@ void main() {
       uploader.result = UploadState.rejected;
       expect(await ctrl(c).uploadPhoto(jpeg), isFalse);
       expect(ready(c).photo, isA<EditPhotoReady>());
+      expect(ready(c).photoIssue, EditPhotoIssue.rejected);
+      expect(ready(c).photoFailure, isNull);
 
       uploader.failure = const NetworkFailure();
       expect(await ctrl(c).uploadPhoto(jpeg), isFalse);
       expect(ready(c).photo, isA<EditPhotoReady>());
+      expect(ready(c).photoFailure, same(uploader.failure));
+      expect(ready(c).failedPhotoBytes, same(jpeg));
+      expect(ready(c).photoIssue, isNull);
+      uploader.failure = null;
+      uploader.result = UploadState.ready;
+      expect(await ctrl(c).retryPhoto(), isTrue);
+      expect(ready(c).photoFailure, isNull);
+      expect(ready(c).failedPhotoBytes, isNull);
     });
 
     test('removing a photo the account has sends a null upload id; with none it is no change', () async {
@@ -1273,7 +1283,8 @@ void main() {
       await t.tap(save());
       await t.pump();
       await t.pump();
-      expect(find.text("We couldn't save your changes. Try again."), findsOneWidget);
+      expect(find.text("Changes not saved"), findsOneWidget);
+      expect(find.text("We couldn’t reach Dilki. Please try again."), findsOneWidget);
       expect(find.byType(EditProfileScreen), findsOneWidget);
       await t.pumpAndSettle(const Duration(seconds: 2));
     });
@@ -1559,7 +1570,7 @@ void main() {
       await t.pump();
       await t.tap(deleteButton());
       await t.pump();
-      expect(find.text("We couldn't send a code. Try again."), findsOneWidget);
+      expect(find.textContaining("We couldn’t reach Dilki. Please try again."), findsOneWidget);
       expect(find.text('Confirm deletion'), findsNothing);
       await t.pumpAndSettle(const Duration(seconds: 3));
     });

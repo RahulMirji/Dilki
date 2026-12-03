@@ -49,7 +49,10 @@ class VerificationNotSubmitted extends VerificationStatus {
 }
 
 class VerificationUnavailable extends VerificationStatus {
-  const VerificationUnavailable();
+  const VerificationUnavailable({this.failure, this.retrying = false});
+
+  final AppFailure? failure;
+  final bool retrying;
 }
 
 class VerificationPending extends VerificationStatus {

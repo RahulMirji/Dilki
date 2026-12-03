@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
@@ -24,9 +25,9 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -311,21 +312,25 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
                   ),
                 ),
               ),
-              InCallFailed() => DilkiBackground(
-                child: CenterState(
-                  glyph: LucideGlyph.cloudOff,
-                  title: l.inCallLoadFailedTitle,
-                  body: l.inCallLoadFailedBody,
-                  actions: [
-                    DilkiButton(label: l.inCallRetry, onPressed: () => unawaited(_ctrl.load())),
-                    LinkRow(
-                      label: l.inCallLeave,
-                      onTap: () {
-                        unawaited(_ctrl.end());
-                        _toEnded();
-                      },
+              InCallFailed(:final failure) => DilkiBackground(
+                child: SafeArea(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: FailureStateCard(
+                        title: l.inCallLoadFailedTitle,
+                        failure: failure,
+                        online: isOnline(ref),
+                        onRetry: () => unawaited(_ctrl.load()),
+                        retryLabel: l.inCallRetry,
+                        onBack: () {
+                          unawaited(_ctrl.end());
+                          _toEnded();
+                        },
+                        backLabel: l.inCallLeave,
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
               final InCallLive s => _live(s),

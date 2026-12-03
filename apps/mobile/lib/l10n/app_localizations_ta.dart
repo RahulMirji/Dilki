@@ -5353,4 +5353,143 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get callInteractionBlocked => 'இந்தக் கணக்கை நீங்கள் தொடர்புகொள்ள முடியாது.';
+
+  @override
+  String hostsProfileRetryAfter(String time) {
+    return '$time காத்திருந்து, இந்தச் சுயவிவரத்தை மீண்டும் திறக்கவும்.';
+  }
+
+  @override
+  String get failureOfflineBody => 'இணையத்துடன் இணைந்த பிறகு மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureConnectionBody => 'Dilki-ஐ தொடர்புகொள்ள முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureTimeoutBody => 'கோரிக்கைக்கு அதிக நேரம் ஆகிவிட்டது. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureServerBody =>
+      'Dilki இந்தக் கோரிக்கையை நிறைவேற்ற முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureUnavailableBody =>
+      'இந்த உள்ளடக்கம் இப்போது கிடைக்கவில்லை. திரும்பிச் சென்று வேறு ஒன்றைத் தேர்ந்தெடுக்கலாம்.';
+
+  @override
+  String get failureForbiddenBody => 'இந்த உள்ளடக்கம் அல்லது செயலுக்கு உங்கள் கணக்கில் அனுமதி இல்லை.';
+
+  @override
+  String get failureSessionBody => 'உங்கள் அமர்வு முடிந்துவிட்டது. மீண்டும் உள்நுழையவும்.';
+
+  @override
+  String failureRateLimitBody(String time) {
+    return '$time காத்திருந்து மீண்டும் முயற்சிக்கவும்.';
+  }
+
+  @override
+  String get failureRateLimitUnknownBody => 'மீண்டும் முயற்சிக்கும் முன் சிறிது நேரம் காத்திருக்கவும்.';
+
+  @override
+  String get failureUnexpectedBody => 'இதைச் சரியாக ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureSecureBody => 'பாதுகாப்பான இணைப்பை ஏற்படுத்த முடியவில்லை. பிறகு மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureValidationBody =>
+      'சில விவரங்களை ஏற்க முடியவில்லை. மீண்டும் முயற்சிக்கும் முன் அவற்றைச் சரிபார்க்கவும்.';
+
+  @override
+  String failureRetryIn(String time) {
+    return '$time கழித்து மீண்டும் முயற்சிக்கவும்';
+  }
+
+  @override
+  String get homeLoadFailedTitle => 'ஹோஸ்ட்களை ஏற்ற முடியவில்லை';
+
+  @override
+  String get homeRefreshFailedTitle => 'ஹோஸ்ட் தகவலைப் புதுப்பிக்க முடியவில்லை';
+
+  @override
+  String get hostsProfileLoadFailedTitle => 'சுயவிவரத்தை ஏற்ற முடியவில்லை';
+
+  @override
+  String get hostsProfileRefreshFailedTitle => 'சுயவிவரத்தைப் புதுப்பிக்க முடியவில்லை';
+
+  @override
+  String get hostsFiltersLoadFailedTitle => 'வடிகட்டிகளை ஏற்ற முடியவில்லை';
+
+  @override
+  String get verificationStatusUnavailableTitle => 'சரிபார்ப்பு நிலை கிடைக்கவில்லை';
+
+  @override
+  String get editProfilePhotoRejected => 'இந்தப் படத்தை ஏற்க முடியவில்லை. வேறு படத்தைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get editProfilePhotoTooLarge => 'இந்தப் படம் மிகவும் பெரியது. சிறிய படத்தைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get editProfilePhotoPermission =>
+      'படங்களுக்கான அனுமதி முடக்கப்பட்டுள்ளது. அமைப்புகளில் அனுமதி அளித்து மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get editProfilePhotoReadFailed =>
+      'இந்தப் படத்தைத் திறக்க முடியவில்லை. வேறு படத்தைத் தேர்ந்தெடுக்கவும் அல்லது புதிய படம் எடுக்கவும்.';
+
+  @override
+  String get verificationUploadFailedTitle => 'வீடியோ சமர்ப்பிக்கப்படவில்லை';
+
+  @override
+  String get editProfilePhotoProcessing =>
+      'இந்தப் படம் இன்னும் சரிபார்க்கப்படுகிறது. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureStorageBody => 'சேமித்த செயலித் தரவை அணுக முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get failureConfigurationBody => 'தற்போதைய அமைப்புகளுடன் Dilki இணைக்க முடியவில்லை. உதவியைத் தொடர்புகொள்ளவும்.';
+
+  @override
+  String get editProfileSaveFailedTitle => 'மாற்றங்கள் சேமிக்கப்படவில்லை';
+
+  @override
+  String get editProfilePhotoFailedTitle => 'படம் புதுப்பிக்கப்படவில்லை';
+
+  @override
+  String get restoreLoadFailedTitle => 'கணக்கு விவரங்களை ஏற்ற முடியவில்லை';
+
+  @override
+  String get restoreActionFailedTitle => 'கணக்கை மீட்டமைக்க முடியவில்லை';
+
+  @override
+  String get chatNoticesLoadFailedTitle => 'அறிவிப்புகளை ஏற்ற முடியவில்லை';
+
+  @override
+  String get chatRequestsLoadFailedTitle => 'செய்திக் கோரிக்கைகளை ஏற்ற முடியவில்லை';
+
+  @override
+  String get qmSetupFailedTitle => 'க்விக் மேட்சை ஏற்ற முடியவில்லை';
+
+  @override
+  String get qmLanguagePreferenceBody =>
+      'முதலில் நான் தேர்ந்தெடுத்த மொழிகளில் ஹோஸ்ட்களைத் தேடவும். யாரும் கிடைக்காவிட்டால் வேறு கிடைக்கும் ஹோஸ்டுடன் இணைக்கவும்.';
+
+  @override
+  String get qmAlreadyInCall => 'நீங்கள் ஏற்கனவே ஒரு அழைப்பில் உள்ளீர்கள்.';
+
+  @override
+  String get qmUnavailable => 'இந்தக் கணக்கிற்கு க்விக் மேட்ச் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get qmMicrophoneRequired => 'அழைப்பைத் தொடங்க மைக்ரோஃபோன் அனுமதியை வழங்கவும்.';
+
+  @override
+  String get qmCameraRequired => 'வீடியோ அழைப்பைத் தொடங்க கேமரா மற்றும் மைக்ரோஃபோன் அனுமதியை வழங்கவும்.';
+
+  @override
+  String get qmLanguageFallback => 'வேறு கிடைக்கும் ஹோஸ்டுடன் இணைக்கப்படுகிறது';
+
+  @override
+  String get qmAnyLanguageBody => 'மொழியைப் பொருட்படுத்தாமல் கிடைக்கும் எந்த ஹோஸ்டையும் கண்டறியவும்.';
 }

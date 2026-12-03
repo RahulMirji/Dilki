@@ -8,6 +8,7 @@ import 'package:dilki_mobile/features/verification/video/video_view.dart';
 import 'package:dilki_mobile/features/verification/video/video_viewfinder.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/page_back_frame.dart';
@@ -252,8 +253,16 @@ void main() {
     final script = tester.getRect(find.byType(ScriptCard));
     for (final next in _Phase.values.skip(1)) {
       await _change(tester, phase, next);
+      if (next == _Phase.failed) {
+        expect(find.byType(VideoCapturePreview), findsNothing);
+        final region = tester.getRect(find.byType(FailureStateRegion));
+        final recovery = tester.getRect(find.byType(FailureStateCard));
+        expect(recovery.center.dx, closeTo(region.center.dx, 0.1));
+        expect(recovery.center.dy, closeTo(region.center.dy, 0.1));
+        continue;
+      }
       final frame = tester.getRect(find.byType(VideoCapturePreview));
-      if (next == _Phase.review || next == _Phase.submitting || next == _Phase.failed) {
+      if (next == _Phase.review || next == _Phase.submitting) {
         expect(frame.top, preview.top);
         expect(find.byType(UploadProgress), findsNothing);
         expect(frame.width / frame.height, closeTo(9 / 16, 0.001));
@@ -268,21 +277,29 @@ void main() {
     }
   });
 
-  testWidgets('review, upload and failure keep identical video and button bounds', (tester) async {
+  testWidgets('review and upload stay stable; failure centers recovery and preserves actions', (tester) async {
     final phase = await _pump(tester, _Phase.review, size: const Size(448, 997));
     final video = tester.getRect(find.byType(VideoCapturePreview));
     final submit = tester.getRect(find.byType(DilkiButton).first);
     for (final next in [_Phase.submitting, _Phase.failed, _Phase.submitting, _Phase.review]) {
       await _change(tester, phase, next);
-      expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
-      expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
+      if (next != _Phase.failed) {
+        expect(tester.getRect(find.byType(VideoCapturePreview)), video, reason: next.name);
+        expect(tester.getRect(find.byType(DilkiButton).first), submit, reason: next.name);
+      }
       expect(video.left, submit.left);
       expect(video.right, submit.right);
       if (next == _Phase.failed) {
         final l = lookupAppLocalizations(const Locale('en'));
         final retake = find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoRetake);
-        expect(tester.getRect(retake).top, greaterThan(submit.bottom));
-        expect(tester.getRect(find.byType(VideoCapturePreview)).top, video.top);
+        final retry = find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.verifyVideoTryAgain);
+        expect(tester.getRect(retake).top, greaterThan(tester.getRect(retry).bottom));
+        expect(tester.getRect(retake).bottom, lessThan(997));
+        expect(find.byType(VideoCapturePreview), findsNothing);
+        expect(
+          tester.getRect(find.byType(FailureStateCard)).center,
+          tester.getRect(find.byType(FailureStateRegion)).center,
+        );
       }
       expect(find.byType(UploadProgress), findsNothing);
       expect(submit.left, 24);

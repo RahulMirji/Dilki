@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/routing/routes.dart';
 import 'package:dilki_mobile/core/time.dart';
@@ -73,7 +74,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     if (s.showInvalid) return l.phoneInvalid;
     return switch (s.error) {
       SendRateLimited(:final until) => l.phoneRateLimited(formatCountdown(until.difference(ref.read(clockProvider)()))),
-      SendFailed() => l.phoneSendFailed,
+      SendFailed(:final failure) => FailureMessage.resolve(l, title: l.phoneSendFailed, failure: failure).body,
       NumberBlocked() => l.phoneBlocked,
       null => null,
     };

@@ -5,7 +5,7 @@ import 'package:dilki_mobile/features/chat/conversation/conversation_widgets.dar
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -71,22 +71,15 @@ class ConversationView extends StatelessWidget {
     final meta = ready?.meta;
     final Widget body = switch (s) {
       ConvLoading() => Semantics(label: l.chatConvLoading, child: const _LoadingThread()),
-      ConvFailed() => SingleChildScrollView(
-        // Mid-screen: a taller or shorter screen than the 844 frame moves it by half the difference.
-        padding: EdgeInsets.fromLTRB(24, 150 + (MediaQuery.sizeOf(context).height - 844) / 2, 24, 24),
-        child: EmptyState(
-          glyph: LucideGlyph.cloudOff,
+      ConvFailed(:final failure) => FailureStateRegion(
+        child: FailureStateCard(
           title: l.chatConvErrorTitle,
-          body: l.chatConvErrorBody,
-          actionGap: 24,
-          actions: [
-            Center(
-              child: SizedBox(
-                width: 196,
-                child: DilkiButton(label: l.chatConvRetry, kind: DilkiButtonKind.secondary, onPressed: onRetryLoad),
-              ),
-            ),
-          ],
+
+          failure: failure,
+          online: online,
+          onRetry: onRetryLoad,
+          retryLabel: l.chatConvRetry,
+          onBack: onBack,
         ),
       ),
       final ConvReady r => _Thread(

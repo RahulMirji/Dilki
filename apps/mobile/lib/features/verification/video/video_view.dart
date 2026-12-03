@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/verification/data/verification_repository.dart';
@@ -7,6 +8,7 @@ import 'package:dilki_mobile/features/verification/video/video_viewfinder.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
@@ -138,6 +140,8 @@ class VideoView extends StatelessWidget {
     this.onSkipGuide,
     this.onReplayGuide,
     this.capturePreviewKey,
+    this.failure,
+    this.online,
   });
 
   final VideoScript? script;
@@ -151,6 +155,8 @@ class VideoView extends StatelessWidget {
   final VoidCallback? onSkipGuide;
   final VoidCallback? onReplayGuide;
   final GlobalKey? capturePreviewKey;
+  final AppFailure? failure;
+  final bool? online;
 
   final Widget? camera;
   final double ring;
@@ -180,6 +186,49 @@ class VideoView extends StatelessWidget {
     final lang = language;
     final playback =
         actions is VideoActionsReview || actions is VideoActionsProgress || actions is VideoActionsTryAgain;
+    final recoverUpload = actions is VideoActionsTryAgain;
+    final recoverLoad = actions is VideoActionsRetrySetup && !(actions as VideoActionsRetrySetup).camera;
+    final recovery = recoverUpload || recoverLoad;
+    if (recovery) {
+      return DilkiBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PageBackControl(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ScriptLanguageHeader(
+                    leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+                    language: lang,
+                    onChangeLanguage: null,
+                    title: recoverUpload ? l.verifyVideoReviewTitle : l.verifyVideoTitle,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+                  child: FailureStateRegion(
+                    child: FailureStateCard(
+                      title: recoverUpload ? l.verificationUploadFailedTitle : l.verificationStatusUnavailableTitle,
+                      failure: banner == VideoBanner.preparationFailed ? null : failure,
+                      fallbackBody: banner == VideoBanner.preparationFailed ? l.verifyVideoPreparationFailed : null,
+                      online: online,
+                      onRetry: onTryAgain,
+                      retryLabel: l.verifyVideoTryAgain,
+                      onBack: recoverUpload ? onRetake : onBack,
+                      backLabel: recoverUpload ? l.verifyVideoRetake : l.back,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final preview = Semantics(
       container: true,
       explicitChildNodes: true,
@@ -255,7 +304,10 @@ class VideoView extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              if (banner != null && !playback) ...[_Banner(banner!), const SizedBox(height: 12)],
+                              if (banner != null && !playback && !recovery) ...[
+                                _Banner(banner!),
+                                const SizedBox(height: 12),
+                              ],
                               if (!playback) ...[
                                 if (script == null)
                                   const PendingScriptCard()
@@ -269,16 +321,13 @@ class VideoView extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    for (final (i, action) in _actions(l).indexed) ...[
+                                    for (final (i, action) in (recovery ? <Widget>[] : _actions(l)).indexed) ...[
                                       if (i > 0) const SizedBox(height: 12),
                                       action,
                                     ],
-                                    if (playback && banner != null) ...[
+                                    if (playback && banner != null && !recovery) ...[
                                       const SizedBox(height: 12),
-                                      SizedBox(
-                                        height: 56,
-                                        child: SingleChildScrollView(child: _Banner(banner!, compact: true)),
-                                      ),
+                                      _Banner(banner!, compact: true),
                                     ],
                                   ],
                                 ),

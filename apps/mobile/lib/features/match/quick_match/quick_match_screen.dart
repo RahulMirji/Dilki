@@ -8,10 +8,12 @@ import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Opens 13.1 Quick Match Picker over 13. Start Matching opens 15 with the chosen mode;
-/// Recharge opens 30.
-Future<void> showQuickMatch(BuildContext context) =>
-    showDilkiSheet<void>(context, builder: (sheet) => const _QuickMatchSheet());
+/// Opens 13.1 Quick Match Picker over 13. Start Matching opens Radar (15)
+/// with the selected mode and optional language preferences.
+Future<void> showQuickMatch(BuildContext context) => showDilkiSheet<void>(
+  context,
+  builder: (sheet) => const SafeArea(bottom: false, child: SingleChildScrollView(child: _QuickMatchSheet())),
+);
 
 class _QuickMatchSheet extends ConsumerWidget {
   const _QuickMatchSheet();
@@ -22,20 +24,27 @@ class _QuickMatchSheet extends ConsumerWidget {
     final ctrl = ref.read(quickMatchControllerProvider.notifier);
     return QuickMatchSheetView(
       selected: s.selected,
-      quote: s.quote,
+      loading: s.loading,
+      failure: s.failure,
       offline: !isOnline(ref),
       matchLanguages: s.matchLanguages,
+      onRetry: ctrl.load,
       onSelect: ctrl.select,
       onMatchLanguages: ctrl.setMatchLanguages,
       onStart: () {
-        final mode = s.selected;
-        if (!s.canStart || mode == null) return;
+        final current = ref.read(quickMatchControllerProvider);
+        final mode = current.selected;
+        if (!current.canStart || !isOnline(ref)) return;
         Navigator.of(context).pop();
-        unawaited(context.pushScreen<void>('15', params: {'mode': mode.name}));
-      },
-      onRecharge: () {
-        Navigator.of(context).pop();
-        unawaited(context.pushScreen<void>('30'));
+        unawaited(
+          context.pushScreen<void>(
+            '15',
+            params: {
+              'mode': mode.name,
+              'languages': (current.matchLanguages ? current.languages : <String>[]).join(','),
+            },
+          ),
+        );
       },
     );
   }

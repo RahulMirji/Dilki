@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
@@ -9,6 +10,7 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -33,9 +35,11 @@ class BlockedView extends StatelessWidget {
     this.onNearEnd,
     required this.onRetry,
     this.toast,
+    this.deviceOnline = true,
   });
 
   final BlockedState state;
+  final bool deviceOnline;
   final VoidCallback onBack;
   final ValueChanged<BlockedUser> onUnblock;
 
@@ -45,9 +49,6 @@ class BlockedView extends StatelessWidget {
   final BlockedToast? toast;
 
   static const _contentTop = 103.0;
-
-  /// `toast(738)`.
-  static const _toastTop = 738.0;
 
   @override
   Widget build(BuildContext context) {
@@ -60,39 +61,40 @@ class BlockedView extends StatelessWidget {
             top: _contentTop,
             child: ClipRect(
               child: switch (state) {
-                BlockedLoaded(:final items, :final busy, :final loadingMore) when items.isNotEmpty => _List(
-                  items: items,
-                  busy: busy,
-                  loadingMore: loadingMore,
-                  onUnblock: onUnblock,
-                  onNearEnd: onNearEnd,
-                ),
+                BlockedLoaded(:final items, :final busy, :final loadingMore, :final failure)
+                    when items.isNotEmpty || failure != null =>
+                  _List(
+                    items: items,
+                    recovery: failure == null
+                        ? null
+                        : FailureStateCard(
+                            title: l.blockedErrorTitle,
+                            failure: failure,
+                            online: deviceOnline,
+                            onRetry: onRetry,
+                            retryLabel: l.blockedRetry,
+                            compact: true,
+                          ),
+                    busy: busy,
+                    loadingMore: loadingMore,
+                    onUnblock: onUnblock,
+                    onNearEnd: onNearEnd,
+                  ),
                 BlockedLoaded() => _centered(
                   // `empty_state(360)`: the disc's top at 320.
                   top: 320 - _contentTop,
                   child: EmptyState(glyph: LucideGlyph.userX, title: l.blockedEmptyTitle, body: l.blockedEmptyBody),
                 ),
                 BlockedLoading() => Semantics(label: l.blockedLoading, child: const _LoadingRows()),
-                BlockedFailed(:final offline) => _centered(
-                  // `empty_state(340)`: the disc's top at 300; the button at 500.
-                  top: 300 - _contentTop,
-                  child: EmptyState(
-                    glyph: offline ? LucideGlyph.wifiOff : LucideGlyph.cloudOff,
-                    title: offline ? l.blockedOfflineTitle : l.blockedErrorTitle,
-                    body: offline ? l.blockedOfflineBody : l.blockedErrorBody,
-                    actionGap: 34,
-                    actions: [
-                      Center(
-                        child: SizedBox(
-                          width: 196,
-                          child: DilkiButton(
-                            label: l.blockedRetry,
-                            kind: DilkiButtonKind.secondary,
-                            onPressed: onRetry,
-                          ),
-                        ),
-                      ),
-                    ],
+                BlockedFailed(:final offline, :final failure) => FailureStateRegion(
+                  child: FailureStateCard(
+                    title: l.blockedErrorTitle,
+                    fallbackBody: l.blockedErrorBody,
+                    failure: failure ?? (offline ? const NetworkFailure() : null),
+                    online: deviceOnline,
+                    onRetry: onRetry,
+                    retryLabel: l.blockedRetry,
+                    onBack: onBack,
                   ),
                 ),
               },
@@ -111,7 +113,7 @@ class BlockedView extends StatelessWidget {
             Positioned(
               left: 24,
               right: 24,
-              top: _toastTop,
+              bottom: MediaQuery.paddingOf(context).bottom + 24,
               child: DilkiToast(message: toast.message, glyph: toast.glyph),
             ),
         ],
@@ -130,9 +132,11 @@ class _List extends StatelessWidget {
     required this.loadingMore,
     required this.onUnblock,
     required this.onNearEnd,
+    this.recovery,
   });
 
   final List<BlockedUser> items;
+  final Widget? recovery;
   final Set<String> busy;
   final bool loadingMore;
   final ValueChanged<BlockedUser> onUnblock;
@@ -148,6 +152,7 @@ class _List extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (recovery != null) ...[recovery!, const SizedBox(height: 16)],
           for (final user in items)
             _Row(
               user: user,

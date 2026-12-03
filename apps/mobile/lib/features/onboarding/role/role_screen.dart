@@ -1,7 +1,6 @@
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
 import 'package:dilki_mobile/features/onboarding/role/role_controller.dart';
-
 import 'package:dilki_mobile/features/onboarding/role/role_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -39,6 +38,7 @@ class RoleScreen extends ConsumerWidget {
           resizeToAvoidBottomInset: false,
           body: RoleView(
             selected: s.selected,
+            failure: s.failure,
             failed: s.failed,
             button: button,
             onBack: () => context.goScreen('04'),

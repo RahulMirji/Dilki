@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/home/home_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/host_list_card.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:flutter/material.dart';
@@ -250,6 +253,53 @@ void main() {
   });
 
   group('HomeController', () {
+    for (final failure in <AppFailure>[
+      const NetworkFailure(),
+      const NetworkFailure(timedOut: true),
+      const ApiFailure(status: 403, code: 'FORBIDDEN'),
+      const ApiFailure(status: 404, code: 'NOT_FOUND'),
+      const ApiFailure(status: 429, code: 'RATE_LIMITED'),
+      const ApiFailure(status: 503, code: 'UNAVAILABLE'),
+    ]) {
+      test('failed first load retains $failure', () async {
+        final feed = _FakeFeed()..failure = failure;
+        final c = _container(feed);
+        await pumpEventQueue();
+        expect((_state(c) as HomeFailed).failure, same(failure));
+      });
+    }
+
+    test('cancelled refresh retains the loaded feed without raising an error', () async {
+      final feed = _FakeFeed();
+      final c = _container(feed);
+      await pumpEventQueue();
+      final hosts = (_state(c) as HomeLoaded).hosts;
+      feed.failure = const CancelledFailure();
+      await c.read(homeControllerProvider.notifier).refresh();
+      final current = _state(c) as HomeLoaded;
+      expect(current.hosts, same(hosts));
+      expect(current.failure, isNull);
+      expect(current.presenceUncertain, isFalse);
+      expect(current.refreshing, isFalse);
+    });
+
+    test('failed unfiltered refresh retains visible hosts before an older disk cache', () async {
+      final feed = _FakeFeed()..saved = CachedFeed(summary: _summary, page: _page(['old-cache'], null));
+      final c = _container(feed);
+      await pumpEventQueue();
+      const failure = NetworkFailure(timedOut: true);
+      feed.failure = failure;
+      await c.read(homeControllerProvider.notifier).refresh();
+      final current = _state(c) as HomeLoaded;
+      expect(current.hosts.map((host) => host.id), ['HST-1', 'HST-2']);
+      expect(current.failure, same(failure));
+      expect(current.presenceUncertain, isTrue);
+      feed.failure = null;
+      await c.read(homeControllerProvider.notifier).refresh();
+      expect((_state(c) as HomeLoaded).failure, isNull);
+      expect((_state(c) as HomeLoaded).presenceUncertain, isFalse);
+    });
+
     test('a failed first load is HomeFailed, and a refresh that works loads the feed', () async {
       final feed = _FakeFeed()..failure = _serverError;
       final c = _container(feed);
@@ -568,7 +618,13 @@ void main() {
   group('HomeView after a failed load', () {
     final en = lookupAppLocalizations(const Locale('en'));
 
-    Future<List<int>> pump(WidgetTester tester, {HomeNotice? notice, bool retrying = false}) async {
+    Future<List<int>> pump(
+      WidgetTester tester, {
+      HomeNotice? notice,
+      bool retrying = false,
+      AppFailure? failure,
+      bool online = true,
+    }) async {
       tester.view
         ..physicalSize = const Size(390 * 3, 844 * 3)
         ..devicePixelRatio = 3;
@@ -600,6 +656,8 @@ void main() {
               onRefresh: () async => refreshes.add(refreshes.length),
               onNearEnd: () {},
               retrying: retrying,
+              failure: failure,
+              online: online,
             ),
           ),
         ),
@@ -610,19 +668,47 @@ void main() {
 
     testWidgets('the error is shown, not an endless skeleton, and a pull down tries again once', (tester) async {
       final refreshes = await pump(tester, notice: HomeNotice.error);
-      expect(find.text(en.homeLoadError), findsOneWidget);
+      expect(find.text(en.homeLoadFailedTitle), findsOneWidget);
+      expect(find.byType(Skeleton), findsNothing);
       expect(find.text(en.homeQuickMatch), findsNothing, reason: 'no feed, no Quick Match');
       await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 300));
       await tester.pumpAndSettle();
       expect(refreshes, hasLength(1), reason: 'one request per pull');
     });
 
-    testWidgets('while a pull is trying again a spinner shows under the banner', (tester) async {
+    testWidgets('retry keeps the error card visible and disables repeat taps', (tester) async {
       await pump(tester, notice: HomeNotice.error, retrying: true);
-      expect(find.text(en.homeLoadError), findsOneWidget);
-      expect(find.byType(DilkiSpinner), findsOneWidget);
+      expect(find.text(en.homeLoadFailedTitle), findsOneWidget);
+      expect(find.byType(Skeleton), findsNothing);
+      expect(tester.widget<DilkiButton>(find.byType(DilkiButton)).onPressed, isNull);
       await tester.pump(const Duration(milliseconds: 100));
     });
+
+    testWidgets('visible retry button works without a pull gesture', (tester) async {
+      final refreshes = await pump(tester, notice: HomeNotice.error, failure: const NetworkFailure(timedOut: true));
+      expect(find.text(en.failureTimeoutBody), findsOneWidget);
+      await tester.tap(find.text(en.hostsTryAgain));
+      expect(refreshes, hasLength(1));
+    });
+
+    for (final failure in <AppFailure>[
+      const NetworkFailure(),
+      const NetworkFailure(timedOut: true),
+      const ApiFailure(status: 403, code: 'FORBIDDEN'),
+      const ApiFailure(status: 404, code: 'NOT_FOUND'),
+      const ApiFailure(status: 429, code: 'RATE_LIMITED'),
+      const ApiFailure(status: 503, code: 'UNAVAILABLE'),
+    ]) {
+      testWidgets('failure card explains $failure', (tester) async {
+        await pump(tester, notice: HomeNotice.error, failure: failure);
+        final expected = FailureMessage.resolve(en, failure: failure, title: en.homeLoadFailedTitle, online: true);
+        expect(find.byType(FailureStateCard), findsOneWidget);
+        expect(find.text(expected.body), findsOneWidget);
+        expect(find.text(en.hostsTryAgain), expected.retryable ? findsOneWidget : findsNothing);
+        expect(find.byType(Skeleton), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('a first load that is still running shows the skeleton without any banner', (tester) async {
       await pump(tester);

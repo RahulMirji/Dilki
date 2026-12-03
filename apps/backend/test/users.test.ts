@@ -133,6 +133,7 @@ before(async () => {
     HOST: '127.0.0.1',
     REDIS_KEY_PREFIX: namespace,
     PUBLIC_REQUESTS_PER_IP_PER_MIN: '10000',
+    PROTECTED_REQUESTS_PER_IP_PER_MIN: '10000',
     OTP_SEND_PER_IP_PER_H: '10000',
     OTP_SEND_PER_SUBNET_PER_H: '10000',
     OTP_SEND_PER_DEVICE_PER_H: '10000',
@@ -1984,26 +1985,32 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   }
   // Photo traffic has its own bounded budget and cannot spend the general API budget.
   const env = app.get(Environment);
-  const previousLimits = [env.values.AUTH_REQUESTS_PER_USER_PER_MIN, env.values.HOST_PHOTO_REQUESTS_PER_USER_PER_MIN];
+  const previousLimits = [env.values.AUTH_REQUESTS_PER_USER_PER_MIN, env.values.HOST_PHOTO_REQUESTS_PER_USER_PER_MIN, env.values.PUBLIC_REQUESTS_PER_IP_PER_MIN];
   const apiKey = `${namespace}rl:requests:user:${viewer.id}`;
   const photoKey = `${namespace}rl:host-photos:user:${viewer.id}`;
-  await redis.redis.del(apiKey, photoKey);
+  const otherApiKey = `${namespace}rl:requests:user:${host.id}`;
+  const publicIpKey = `${namespace}rl:requests:ip:${policy.hashIp('127.0.0.1')}`;
+  await redis.redis.del(apiKey, photoKey, otherApiKey, publicIpKey);
   env.values.AUTH_REQUESTS_PER_USER_PER_MIN = '2';
   env.values.HOST_PHOTO_REQUESTS_PER_USER_PER_MIN = '2';
+  env.values.PUBLIC_REQUESTS_PER_IP_PER_MIN = '1';
   try {
+    assert.equal((await app.inject('/v1/config')).statusCode, 200);
+    assert.equal((await app.inject('/v1/config')).statusCode, 429);
     assert.equal((await get(photoPath)).statusCode, 200);
     assert.equal((await get(photoPath)).statusCode, 200);
     assert.equal((await get(photoPath)).statusCode, 429);
     assert.equal((await get('/home')).statusCode, 200);
     assert.equal((await get('/hosts/filters')).statusCode, 200);
+    assert.equal((await get(`/hosts/${host.id}`, host.auth)).statusCode, 200);
     assert.equal((await get('/home')).statusCode, 429);
   } finally {
-    for (const [index, key] of ['AUTH_REQUESTS_PER_USER_PER_MIN', 'HOST_PHOTO_REQUESTS_PER_USER_PER_MIN'].entries()) {
+    for (const [index, key] of ['AUTH_REQUESTS_PER_USER_PER_MIN', 'HOST_PHOTO_REQUESTS_PER_USER_PER_MIN', 'PUBLIC_REQUESTS_PER_IP_PER_MIN'].entries()) {
       const previous = previousLimits[index];
       if (previous === undefined) delete env.values[key];
       else env.values[key] = previous;
     }
-    await redis.redis.del(apiKey, photoKey);
+    await redis.redis.del(apiKey, photoKey, otherApiKey, publicIpKey);
   }
   assert.equal((await app.inject({ url: '/v1' + photoPath, headers: headers() })).statusCode, 401);
   assert.equal((await get(`/uploads/${avatar.upload_id}/image`)).statusCode, 404);

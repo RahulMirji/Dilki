@@ -9568,6 +9568,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You cannot contact this account.'**
   String get callInteractionBlocked;
+
+  /// 16: server rate-limit cooldown before another profile request. time is a localized minutes:seconds countdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait {time}, then try loading this profile again.'**
+  String hostsProfileRetryAfter(String time);
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet, then try again.'**
+  String get failureOfflineBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t reach Dilki. Please try again.'**
+  String get failureConnectionBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'The request took too long. Please try again.'**
+  String get failureTimeoutBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Dilki couldn’t complete this request. Please try again shortly.'**
+  String get failureServerBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'This content is no longer available. You can go back and choose something else.'**
+  String get failureUnavailableBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account doesn’t have access to this content or action.'**
+  String get failureForbiddenBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get failureSessionBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait {time}, then try again.'**
+  String failureRateLimitBody(String time);
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait a moment before trying again.'**
+  String get failureRateLimitUnknownBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t load this correctly. Please try again.'**
+  String get failureUnexpectedBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t establish a secure connection. Please try again later.'**
+  String get failureSecureBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Some details couldn’t be accepted. Review them before trying again.'**
+  String get failureValidationBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {time}'**
+  String failureRetryIn(String time);
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts couldn’t load'**
+  String get homeLoadFailedTitle;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts couldn’t refresh'**
+  String get homeRefreshFailedTitle;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile couldn’t load'**
+  String get hostsProfileLoadFailedTitle;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile couldn’t refresh'**
+  String get hostsProfileRefreshFailedTitle;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters couldn’t load'**
+  String get hostsFiltersLoadFailedTitle;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification status unavailable'**
+  String get verificationStatusUnavailableTitle;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo couldn’t be accepted. Choose a different photo.'**
+  String get editProfilePhotoRejected;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is too large. Choose a smaller photo.'**
+  String get editProfilePhotoTooLarge;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo access is off. Allow access in Settings, then try again.'**
+  String get editProfilePhotoPermission;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t open this photo. Choose another photo or take a new one.'**
+  String get editProfilePhotoReadFailed;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Video not submitted'**
+  String get verificationUploadFailedTitle;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo is still being checked. Try again shortly.'**
+  String get editProfilePhotoProcessing;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t access saved app data. Please try again.'**
+  String get failureStorageBody;
+
+  /// User-facing error recovery message.
+  ///
+  /// In en, this message translates to:
+  /// **'Dilki can’t connect with its current settings. Please contact support.'**
+  String get failureConfigurationBody;
+
+  /// Task-specific heading for recoverable profile errors.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes not saved'**
+  String get editProfileSaveFailedTitle;
+
+  /// Task-specific heading for recoverable profile errors.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo not updated'**
+  String get editProfilePhotoFailedTitle;
+
+  /// Task-specific heading for a failed request.
+  ///
+  /// In en, this message translates to:
+  /// **'Account details couldn’t load'**
+  String get restoreLoadFailedTitle;
+
+  /// Task-specific heading for a failed request.
+  ///
+  /// In en, this message translates to:
+  /// **'Account not restored'**
+  String get restoreActionFailedTitle;
+
+  /// Task-specific heading for a failed request.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices couldn’t load'**
+  String get chatNoticesLoadFailedTitle;
+
+  /// Task-specific heading for a failed request.
+  ///
+  /// In en, this message translates to:
+  /// **'Message requests couldn’t load'**
+  String get chatRequestsLoadFailedTitle;
+
+  /// No description provided for @qmSetupFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Match couldn’t load'**
+  String get qmSetupFailedTitle;
+
+  /// No description provided for @qmLanguagePreferenceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try my selected languages first. If nobody is available, find another available host.'**
+  String get qmLanguagePreferenceBody;
+
+  /// No description provided for @qmAlreadyInCall.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a call in progress.'**
+  String get qmAlreadyInCall;
+
+  /// No description provided for @qmUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Match isn’t available for this account yet.'**
+  String get qmUnavailable;
+
+  /// No description provided for @qmMicrophoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access to start a call.'**
+  String get qmMicrophoneRequired;
+
+  /// No description provided for @qmCameraRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera and microphone access to start a video call.'**
+  String get qmCameraRequired;
+
+  /// No description provided for @qmLanguageFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting with another available host'**
+  String get qmLanguageFallback;
+
+  /// No description provided for @qmAnyLanguageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find any available host, regardless of language.'**
+  String get qmAnyLanguageBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

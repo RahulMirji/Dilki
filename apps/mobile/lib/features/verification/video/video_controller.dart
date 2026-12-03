@@ -53,7 +53,8 @@ final class VideoDailyLimit extends VideoState {
 
 /// The languages or the script could not be loaded: Start stays off, the error banner shows.
 final class VideoLoadFailed extends VideoState {
-  const VideoLoadFailed();
+  const VideoLoadFailed([this.failure]);
+  final AppFailure? failure;
 }
 
 /// The script is available while the native camera opens. Start stays off.
@@ -212,6 +213,7 @@ class VideoController extends Notifier<VideoState> {
   /// is a choice, else straight to the script.
   Future<void> start() async {
     if (!ref.mounted) return;
+    final previous = state;
     _clearPreparedClip();
     final preparation = ++_preparation;
     _timer?.cancel();
@@ -224,8 +226,10 @@ class VideoController extends Notifier<VideoState> {
       } else {
         await _prepare(languages.options.single.code);
       }
-    } on AppFailure {
-      if (_currentPreparation(preparation)) state = const VideoLoadFailed();
+    } on CancelledFailure {
+      if (_currentPreparation(preparation)) state = previous;
+    } on AppFailure catch (failure) {
+      if (_currentPreparation(preparation)) state = VideoLoadFailed(failure);
     }
   }
 
@@ -306,13 +310,13 @@ class VideoController extends Notifier<VideoState> {
       await _openCamera(challenge, languages);
     } on ApiFailure catch (failure) {
       if (_currentPreparation(preparation)) {
-        state = failure.code == dailyLimitCode ? const VideoDailyLimit() : const VideoLoadFailed();
+        state = failure.code == dailyLimitCode ? const VideoDailyLimit() : VideoLoadFailed(failure);
       }
-    } on AppFailure {
-      if (_currentPreparation(preparation)) state = const VideoLoadFailed();
-    } on Object {
+    } on AppFailure catch (failure) {
+      if (_currentPreparation(preparation)) state = VideoLoadFailed(failure);
+    } on Object catch (failure) {
       // Permission plugin failures happen before a script is available.
-      if (_currentPreparation(preparation)) state = const VideoLoadFailed();
+      if (_currentPreparation(preparation)) state = VideoLoadFailed(AppFailure.from(failure));
     }
   }
 
@@ -507,6 +511,8 @@ class VideoController extends Notifier<VideoState> {
               failure: e,
               preparationFailed: preparing,
             );
+    } on CancelledFailure {
+      if (ref.mounted) state = VideoReview(challenge: challenge, languages: languages, clip: clip);
     } on Object catch (failure) {
       if (ref.mounted) {
         state = VideoUploadFailed(

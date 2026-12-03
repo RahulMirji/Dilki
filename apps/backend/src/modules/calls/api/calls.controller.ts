@@ -23,6 +23,8 @@ import type { FastifyReply } from "fastify";
 import { isUUID } from "class-validator";
 import { ApiError } from "../../../platform/http/api-exception.filter.js";
 import { type AuthenticatedRequest } from "../../../platform/http/client-context.js";
+import { QuickMatchService } from "../application/quick-match.service.js";
+import { QuickMatchRequest, QuickMatchResponse, QuickMatchCancelledResponse } from "./dto/quick-match.dto.js";
 import { CallsService } from "../application/calls.service.js";
 import {
   ActiveVoiceCallResponse,
@@ -38,7 +40,8 @@ import {
 @ApiBearerAuth()
 @Controller("calls")
 export class CallsController {
-  constructor(@Inject(CallsService) private readonly calls: CallsService) {}
+  constructor(@Inject(CallsService) private readonly calls: CallsService,
+    @Inject(QuickMatchService) private readonly matching: QuickMatchService) {}
   private actor(req: AuthenticatedRequest) {
     return {
       userId: req.principal.user.id,
@@ -72,6 +75,23 @@ export class CallsController {
       key.toLowerCase(),
       body.mode,
     );
+  }
+  @Post("quick-match")
+  @HttpCode(200)
+  @ApiOperation({ operationId: "callsQuickMatch", summary: "Select an available host, prefer requested languages, and reserve a real call" })
+  @ApiHeader({ name: "Idempotency-Key", required: true, schema: { type: "string", format: "uuid" } })
+  @ApiOkResponse({ type: QuickMatchResponse })
+  quickMatch(@Req() req: AuthenticatedRequest, @Body() body: QuickMatchRequest,
+    @Headers("idempotency-key") key: string) {
+    if (typeof key !== "string" || !isUUID(key)) throw new ApiError("VALIDATION_FAILED", 422);
+    return this.matching.start(this.actor(req), key.toLowerCase(), body.mode, body.languages ?? []);
+  }
+  @Post("quick-match/:attempt/cancel")
+  @HttpCode(200)
+  @ApiOperation({ operationId: "callsCancelQuickMatch", summary: "Cancel an owned attempt, including a start whose response was lost" })
+  @ApiOkResponse({ type: QuickMatchCancelledResponse })
+  cancelQuickMatch(@Req() req: AuthenticatedRequest, @Param("attempt", new ParseUUIDPipe()) id: string) {
+    return this.matching.cancel(this.actor(req), id.toLowerCase());
   }
   @Get("active")
   @ApiOperation({

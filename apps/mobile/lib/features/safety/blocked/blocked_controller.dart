@@ -13,14 +13,22 @@ class BlockedLoading extends BlockedState {
 }
 
 class BlockedFailed extends BlockedState {
-  const BlockedFailed({required this.offline});
+  const BlockedFailed({required this.offline, this.failure});
 
-  /// The request did not reach the server (no connection or a timeout).
+  final AppFailure? failure;
+
+  /// The request failed while disconnected (timeouts remain separate).
   final bool offline;
 }
 
 class BlockedLoaded extends BlockedState {
-  const BlockedLoaded({required this.items, this.busy = const {}, this.nextCursor, this.loadingMore = false});
+  const BlockedLoaded({
+    required this.items,
+    this.busy = const {},
+    this.nextCursor,
+    this.loadingMore = false,
+    this.failure,
+  });
 
   final List<BlockedUser> items;
 
@@ -30,12 +38,19 @@ class BlockedLoaded extends BlockedState {
   /// Null on the last page.
   final String? nextCursor;
   final bool loadingMore;
+  final AppFailure? failure;
 
-  BlockedLoaded copyWith({List<BlockedUser>? items, Set<String>? busy, bool? loadingMore}) => BlockedLoaded(
+  BlockedLoaded copyWith({
+    List<BlockedUser>? items,
+    Set<String>? busy,
+    bool? loadingMore,
+    AppFailure? Function()? failure,
+  }) => BlockedLoaded(
     items: items ?? this.items,
     busy: busy ?? this.busy,
     nextCursor: nextCursor,
     loadingMore: loadingMore ?? this.loadingMore,
+    failure: failure == null ? this.failure : failure(),
   );
 }
 
@@ -63,15 +78,16 @@ class BlockedController extends Notifier<BlockedState> {
 
   Future<void> load() async {
     final generation = ++_generation;
-    state = const BlockedLoading();
+    final previous = state is BlockedLoaded ? state as BlockedLoaded : null;
+    if (previous == null) state = const BlockedLoading();
     BlockedState next;
     try {
       final page = await _repo.list();
       next = BlockedLoaded(items: page.items, nextCursor: page.nextCursor);
-    } on NetworkFailure {
-      next = const BlockedFailed(offline: true);
-    } on AppFailure {
-      next = const BlockedFailed(offline: false);
+    } on AppFailure catch (failure) {
+      next =
+          previous?.copyWith(failure: () => failure is CancelledFailure ? previous.failure : failure) ??
+          BlockedFailed(offline: failure is NetworkFailure && !failure.timedOut, failure: failure);
     }
     if (!ref.mounted || generation != _generation) return;
     state = next;
@@ -114,8 +130,8 @@ class BlockedController extends Notifier<BlockedState> {
     try {
       await _repo.unblock(user.userId);
       outcome = UnblockOutcome.done;
-    } on NetworkFailure {
-      outcome = UnblockOutcome.offline;
+    } on NetworkFailure catch (failure) {
+      outcome = failure.timedOut ? UnblockOutcome.failed : UnblockOutcome.offline;
     } on ApiFailure catch (e) {
       // 404: the block is already gone (lifted on another device), which is what the user wanted.
       outcome = e.status == 404 ? UnblockOutcome.done : UnblockOutcome.failed;

@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/permissions_controller.dart';
@@ -52,11 +53,14 @@ class PermissionsPrimerScreen extends ConsumerWidget {
         resizeToAvoidBottomInset: false,
         body: PermissionsView(
           sending: s.sending,
-          message: switch (s.failure) {
-            PermissionsFailure.offline => l.offlineBanner,
-            PermissionsFailure.error => l.genericError,
-            null => null,
-          },
+          message: s.failure == null
+              ? null
+              : FailureMessage.resolve(
+                  l,
+                  title: l.permissionsTitle,
+                  failure: s.cause,
+                  online: s.cause == null && s.failure == PermissionsFailure.offline ? false : null,
+                ).body,
           onGrant: () => _grant(context, ref),
           onNotNow: () => _notNow(context, ref),
         ),

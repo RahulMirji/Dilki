@@ -21,6 +21,8 @@ CallSession _call({
   CallRole role = CallRole.host,
   int version = 1,
   CallKind kind = CallKind.voice,
+  String? attemptId,
+  String? matchResult,
 }) => CallSession(
   id: id,
   kind: kind,
@@ -30,6 +32,8 @@ CallSession _call({
   role: role,
   nonBillable: true,
   version: version,
+  quickMatchAttemptId: attemptId,
+  matchResult: matchResult,
 );
 
 class _Calls extends Fake implements CallsRepository, ActiveCallsRepository {
@@ -164,6 +168,123 @@ void main() {
     expect(h.media.disconnects, isEmpty);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
+  });
+  testWidgets('foreground recovery retries a disposed Quick Match cancellation before navigation', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    final allocations = h.container.read(pendingQuickMatchesProvider)..add('attempt-1');
+    var cancellations = 0;
+    h.container.read(pendingQuickMatchCancellationsProvider)['attempt-1'] = () async {
+      cancellations++;
+      if (cancellations == 1) throw const NetworkFailure();
+    };
+    await h.mount(tester);
+    expect(cancellations, 1);
+    expect(allocations, contains('attempt-1'));
+    expect(h.screen, '/screen/13');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(cancellations, 2);
+    expect(allocations, isEmpty);
+    expect(h.container.read(pendingQuickMatchCancellationsProvider), isEmpty);
+  });
+  for (final host in [false, true]) {
+    testWidgets('persistent cleanup failure does not block ${host ? 'incoming' : 'unrelated outgoing'} discovery', (
+      tester,
+    ) async {
+      final h = _Harness(initialScreen: host ? '24' : '13', host: host);
+      addTearDown(() => h.close(tester));
+      h.container.read(pendingQuickMatchesProvider).add('abandoned');
+      var attempts = 0;
+      h.container.read(pendingQuickMatchCancellationsProvider)['abandoned'] = () async {
+        attempts++;
+        throw const NetworkFailure();
+      };
+      h.calls.current = _call(role: host ? CallRole.host : CallRole.user);
+      await h.mount(tester);
+      expect(h.screen, host ? '/screen/18' : '/screen/17');
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(attempts, 2);
+      expect(h.calls.discoveries, 2);
+      h.calls.current = _call(status: CallStatus.ended, version: 2, role: host ? CallRole.host : CallRole.user);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(h.delivered.whereType<CallEnded>(), hasLength(1));
+      expect(h.media.disconnects, contains('call-1'));
+    });
+  }
+  testWidgets('hung cleanup neither blocks discovery nor starts overlapping retries', (tester) async {
+    final h = _Harness(initialScreen: '24');
+    addTearDown(() => h.close(tester));
+    final pending = Completer<void>();
+    var attempts = 0;
+    h.container.read(pendingQuickMatchCancellationsProvider)['abandoned'] = () {
+      attempts++;
+      return pending.future;
+    };
+    h.calls.current = _call();
+    await h.mount(tester);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/18');
+    expect(h.calls.discoveries, greaterThan(1));
+    expect(attempts, 1);
+    pending.complete();
+    await tester.pump();
+  });
+  for (final status in [404, 429, 503]) {
+    testWidgets('cleanup HTTP $status ${status == 404 ? 'is dropped' : 'remains retryable'}', (tester) async {
+      final h = _Harness(initialScreen: '13', host: false);
+      addTearDown(() => h.close(tester));
+      h.container.read(pendingQuickMatchesProvider).add('attempt-1');
+      h.container.read(pendingQuickMatchCancellationsProvider)['attempt-1'] = () async {
+        throw ApiFailure(status: status, code: 'CANCEL_FAILED');
+      };
+      await h.mount(tester);
+      expect(h.calls.discoveries, 1);
+      expect(h.container.read(pendingQuickMatchCancellationsProvider).isEmpty, status == 404);
+      expect(h.container.read(pendingQuickMatchesProvider).isEmpty, status == 404);
+    });
+  }
+  testWidgets('recovered Quick Match preserves language fallback without route memory', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    h.calls.current = _call(role: CallRole.user, attemptId: 'attempt-1', matchResult: 'FALLBACK');
+    await h.mount(tester);
+    expect(h.screen, '/screen/17');
+    expect(h.router.state.uri.queryParameters['match_result'], 'FALLBACK');
+  });
+  testWidgets('a discovery started before cancellation cannot reopen the cancelled match', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    h.container.read(pendingQuickMatchesProvider).add('attempt-1');
+    h.container.read(pendingQuickMatchCancellationsProvider)['attempt-1'] = () async {};
+    final discovery = Completer<CallSession?>();
+    h.calls.activeGate = discovery;
+    await h.mount(tester);
+    expect(h.container.read(pendingQuickMatchesProvider), isEmpty);
+    discovery.complete(_call(role: CallRole.user, attemptId: 'attempt-1'));
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/13');
+    h.calls.activeGate = null;
+    h.calls.current = _call(role: CallRole.user, status: CallStatus.ended, version: 2, attemptId: 'attempt-1');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/13');
+    expect(h.delivered.whereType<CallEnded>(), hasLength(1));
+  });
+  testWidgets('Quick Match owns outgoing navigation until its allocation finishes', (tester) async {
+    final h = _Harness(initialScreen: '15', host: false);
+    addTearDown(() => h.close(tester));
+    h.container.read(pendingQuickMatchesProvider).add('attempt-1');
+    h.calls.current = _call(role: CallRole.user, attemptId: 'attempt-1');
+    await h.mount(tester);
+    expect(h.screen, '/screen/15');
+    h.container.read(pendingQuickMatchesProvider).remove('attempt-1');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/17');
   });
   testWidgets('discovery preserves a pushed outgoing screen while its create is in flight', (tester) async {
     final h = _Harness(initialScreen: '13', host: false);

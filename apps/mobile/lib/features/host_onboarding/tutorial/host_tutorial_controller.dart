@@ -15,7 +15,8 @@ final class TutorialLoading extends TutorialState {
 }
 
 final class TutorialFailed extends TutorialState {
-  const TutorialFailed();
+  const TutorialFailed({this.failure});
+  final AppFailure? failure;
 }
 
 final class TutorialReady extends TutorialState {
@@ -28,6 +29,7 @@ final class TutorialReady extends TutorialState {
     this.highlight = false,
     this.saving = false,
     this.saveFailed = false,
+    this.failure,
   });
 
   final HostTutorial tutorial;
@@ -46,6 +48,7 @@ final class TutorialReady extends TutorialState {
   final bool highlight;
   final bool saving;
   final bool saveFailed;
+  final AppFailure? failure;
 
   bool get unlocked => showVideo ? watched >= tutorial.video!.unlockAt : reachedEnd;
   bool get canAccept => unlocked && checked && !saving;
@@ -57,6 +60,7 @@ final class TutorialReady extends TutorialState {
     bool? highlight,
     bool? saving,
     bool? saveFailed,
+    AppFailure? failure,
   }) => TutorialReady(
     tutorial: tutorial,
     showVideo: showVideo,
@@ -66,6 +70,7 @@ final class TutorialReady extends TutorialState {
     highlight: highlight ?? this.highlight,
     saving: saving ?? this.saving,
     saveFailed: saveFailed ?? this.saveFailed,
+    failure: saveFailed == false ? null : failure ?? this.failure,
   );
 }
 
@@ -87,14 +92,17 @@ class HostTutorialController extends Notifier<TutorialState> {
   }
 
   Future<void> load() async {
+    final previous = state;
     state = const TutorialLoading();
     try {
       final tutorial = await ref.read(hostTermsRepositoryProvider).tutorial();
       if (!ref.mounted) return;
       final player = ref.read(tutorialVideoPlayerProvider);
       state = TutorialReady(tutorial: tutorial, showVideo: tutorial.video != null && player != null);
-    } on AppFailure {
-      if (ref.mounted) state = const TutorialFailed();
+    } on CancelledFailure {
+      if (ref.mounted) state = previous;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = TutorialFailed(failure: failure);
     }
   }
 
@@ -148,11 +156,14 @@ class HostTutorialController extends Notifier<TutorialState> {
       if (failure.code == 'LEGAL_VERSION_MISMATCH') {
         await load();
       } else {
-        state = s.copyWith(saveFailed: true);
+        state = s.copyWith(saveFailed: true, failure: failure);
       }
       return false;
-    } on AppFailure {
-      if (ref.mounted) state = s.copyWith(saveFailed: true);
+    } on CancelledFailure {
+      if (ref.mounted) state = s;
+      return false;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = s.copyWith(saveFailed: true, failure: failure);
       return false;
     } finally {
       if (ref.mounted) {
@@ -161,8 +172,11 @@ class HostTutorialController extends Notifier<TutorialState> {
     }
   }
 
-  void sessionReloadFailed() {
-    if (state case final TutorialReady current) state = current.copyWith(saving: false, saveFailed: true);
+  void sessionReloadFailed({AppFailure? failure}) {
+    if (failure is CancelledFailure) return;
+    if (state case final TutorialReady current) {
+      state = current.copyWith(saving: false, saveFailed: true, failure: failure);
+    }
   }
 }
 

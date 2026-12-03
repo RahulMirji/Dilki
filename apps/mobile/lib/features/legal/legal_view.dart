@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
@@ -8,6 +9,7 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -83,9 +85,7 @@ class LegalView extends StatelessWidget {
     final toast = this.toast;
     final back = PageBackScope.maybeOf(context);
     final leading = blocking
-        ? (back == null
-              ? null
-              : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: back.onBack, semanticLabel: l.back))
+        ? (back == null ? null : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: back.onBack, semanticLabel: l.back))
         : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back);
     final document = switch (content) {
       LegalReady(:final document) => document,
@@ -109,26 +109,34 @@ class LegalView extends StatelessWidget {
             ),
             _ProgressLine(progress: progress),
             Expanded(
-              child: SingleChildScrollView(
-                controller: scrollController,
-                physics: const ClampingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _document(l)),
-                    ),
-                    const SizedBox(height: 16),
-                    _bottom(l),
-                    if (toast != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                        child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
+              child: content is LegalFailed
+                  ? FailureStateRegion(
+                      controller: scrollController,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [..._document(l), const SizedBox(height: 16), _bottom(l)],
                       ),
-                  ],
-                ),
-              ),
+                    )
+                  : SingleChildScrollView(
+                      controller: scrollController,
+                      physics: const ClampingScrollPhysics(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _document(l)),
+                          ),
+                          const SizedBox(height: 16),
+                          _bottom(l),
+                          if (toast != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                              child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
+                            ),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),
@@ -169,10 +177,12 @@ class LegalView extends StatelessWidget {
           ),
           _DocumentBody(blocks: document.blocks, large: large),
         ],
-        LegalFailed(:final offline) => [
-          PersistentBanner(
-            message: offline ? l.offlineBanner : l.legalLoadFailed,
-            variant: offline ? BannerVariant.offline : BannerVariant.error,
+        LegalFailed(:final offline, :final failure) => [
+          FailureStateCard(
+            title: l.legalLoadFailed,
+            failure: failure ?? (offline ? const NetworkFailure() : null),
+            onRetry: onRetry,
+            retryLabel: l.legalTryAgain,
           ),
         ],
       },
@@ -183,10 +193,7 @@ class LegalView extends StatelessWidget {
     final open = onOpenInBrowser;
     if (content is LegalFailed) {
       return ActionArea(
-        children: [
-          DilkiButton(label: l.legalTryAgain, onPressed: onRetry),
-          if (!blocking && open != null) LinkRow(label: l.legalOpenInBrowser, onTap: open),
-        ],
+        children: [if (!blocking && open != null) LinkRow(label: l.legalOpenInBrowser, onTap: open)],
       );
     }
     if (blocking) return _AcceptPanel(agreed: agreed, accepting: accepting, onAgree: onAgree, onAccept: onAccept);
@@ -230,12 +237,7 @@ class _ProgressLine extends StatelessWidget {
 /// Top header with the optional Back button on the left and the H2 document title + version
 /// metadata right beside it above the reading progress line.
 class _LegalTopHeader extends StatelessWidget {
-  const _LegalTopHeader({
-    required this.leading,
-    required this.title,
-    required this.meta,
-    required this.reserveMeta,
-  });
+  const _LegalTopHeader({required this.leading, required this.title, required this.meta, required this.reserveMeta});
 
   final Widget? leading;
   final String? title;

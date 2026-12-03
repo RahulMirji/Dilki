@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/theme/avatar_palette.dart';
@@ -13,6 +14,7 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/art/decor.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -76,6 +78,8 @@ class HomeView extends StatelessWidget {
     this.newOnlineHosts = const [],
     this.onTopHostsPassed,
     this.retrying = false,
+    this.failure,
+    this.online = true,
   });
 
   final String? name;
@@ -108,6 +112,8 @@ class HomeView extends StatelessWidget {
 
   /// The first load failed ([notice] is [HomeNotice.error]) and a pull down is trying again.
   final bool retrying;
+  final AppFailure? failure;
+  final bool online;
 
   /// Content top (under the header). The content runs to the bottom edge, under the floating
   /// bar; the feed ends with room to scroll its last row above the bar and Quick Match.
@@ -145,7 +151,7 @@ class HomeView extends StatelessWidget {
                 child: feed != null
                     ? _FeedBody(view: this, feed: feed, controller: scrollController)
                     : notice == HomeNotice.error
-                    ? _FailedBody(retrying: retrying, onRefresh: onRefresh, controller: scrollController)
+                    ? _FailedBody(view: this)
                     : const Padding(
                         padding: EdgeInsets.only(top: _topFadeHeight),
                         child: _LoadingBody(),
@@ -171,10 +177,10 @@ class HomeView extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: name == null
+                    child: name == null && notice != HomeNotice.error
                         ? const Skeleton(width: 120, height: 24)
                         : FText(
-                            l.dashGreeting(name!),
+                            name == null ? l.navExplore : l.dashGreeting(name!),
                             style: HostDashboardText.greeting,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -593,7 +599,21 @@ class _FeedBody extends StatelessWidget {
       final notice = view.notice;
       final children = <Widget>[
         const SizedBox(height: firstCardOffset),
-        if (notice != null) ...[
+        if (view.failure != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: HomeView._sidePadding),
+            child: FailureStateCard(
+              title: l.homeRefreshFailedTitle,
+              failure: view.failure,
+              online: view.online,
+              compact: true,
+              busy: feed.refreshing,
+              onRetry: view.onRefresh,
+              retryLabel: l.hostsTryAgain,
+            ),
+          ),
+          _gap,
+        ] else if (notice != null) ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: HomeView._sidePadding),
             child: PersistentBanner(
@@ -876,50 +896,33 @@ class _EmptyHint extends StatelessWidget {
   }
 }
 
-/// 13 when the first load failed and nothing is saved: the error banner over the placeholders,
-/// and a pull down tries again, as the banner says. Without this a failed load drew only the
-/// skeleton, which read as a load that never ends.
+/// A failed first load has its own recovery content, without loading placeholders.
 class _FailedBody extends StatelessWidget {
-  const _FailedBody({required this.retrying, required this.onRefresh, required this.controller});
-
-  final bool retrying;
-  final Future<void> Function() onRefresh;
-  final ScrollController? controller;
+  const _FailedBody({required this.view});
+  final HomeView view;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return PullToRefreshListener(
-      onRefresh: onRefresh,
-      child: SingleChildScrollView(
-        controller: controller,
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: HomeView._topFadeHeight + 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: HomeView._sidePadding),
-              child: PersistentBanner(message: l.homeLoadError, variant: BannerVariant.error),
-            ),
-            const SizedBox(height: 12),
-            if (retrying)
-              const SizedBox(
-                height: 32,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 8 - 11.2,
-                      child: Center(child: DilkiSpinner(color: AppColors.blue, radius: 10)),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 560, child: _LoadingBody()),
-          ],
+      onRefresh: view.onRefresh,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: HomeView._topFadeHeight,
+          bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom),
+        ),
+        child: FailureStateRegion(
+          controller: view.scrollController,
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          padding: const EdgeInsets.all(16),
+          child: FailureStateCard(
+            title: l.homeLoadFailedTitle,
+            failure: view.failure,
+            online: view.online,
+            busy: view.retrying,
+            onRetry: view.onRefresh,
+            retryLabel: l.hostsTryAgain,
+          ),
         ),
       ),
     );

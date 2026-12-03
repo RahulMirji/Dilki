@@ -86,6 +86,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 const messages: Record<string, [string, string]> = {
+  QUICK_MATCH_NO_HOSTS_AVAILABLE: ['No hosts are available for this call right now. Try again shortly.', 'अभी इस कॉल के लिए कोई होस्ट उपलब्ध नहीं है। थोड़ी देर में फिर कोशिश करें।'],
+  QUICK_MATCH_CANCELLED: ['This match was cancelled.', 'यह मैच रद्द कर दिया गया है।'],
+  QUICK_MATCH_EXPIRED: ['This matching attempt expired. Start a new match.', 'मैच खोजने का समय समाप्त हो गया। नया मैच शुरू करें।'],
+  QUICK_MATCH_BUSY: ['Available hosts are being matched. Please try again shortly.', 'उपलब्ध होस्ट के मैच हो रहे हैं। थोड़ी देर में फिर कोशिश करें।'],
   HOST_LANGUAGES_INVALID: ['Choose languages from the list.', 'सूची में से भाषाएँ चुनें।'],
   HOST_CURSOR_INVALID: ['Refresh the host list and try again.', 'होस्ट की सूची रीफ़्रेश करके फिर कोशिश करें।'],
   HOST_NOT_FOUND: ['This host is not available.', 'यह होस्ट उपलब्ध नहीं है।'],

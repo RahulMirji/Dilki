@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
@@ -59,12 +60,18 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
     final l = AppLocalizations.of(context);
     final failure = await _ctrl.requestCode();
     if (!mounted) return;
+    if (failure is CancelledFailure) return;
     if (failure != null) {
       _showToast(switch (failure) {
         ApiFailure(code: 'AUTH_OTP_RATE_LIMITED' || 'AUTH_OTP_LOCKED', :final retryAfter?) => l.otpLocked(
           formatCountdown(retryAfter),
         ),
-        _ => l.deletionSendFailed,
+        _ => FailureMessage.resolve(
+          l,
+          failure: failure,
+          title: l.deletionSendFailed,
+          online: isOnline(ref),
+        ).description,
       });
       return;
     }
@@ -98,7 +105,13 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
 
     final Widget body = switch (s) {
       DeletionLoading() => DeletionView(body: DeletionBody.loading, online: online, onBack: _back, onRetry: _ctrl.load),
-      DeletionFailed() => DeletionView(body: DeletionBody.failed, online: online, onBack: _back, onRetry: _ctrl.load),
+      DeletionFailed(:final failure) => DeletionView(
+        body: DeletionBody.failed,
+        failure: failure,
+        online: online,
+        onBack: _back,
+        onRetry: _ctrl.load,
+      ),
       final DeletionReady r => DeletionView(
         body: DeletionBody.form,
         online: online,
@@ -223,7 +236,15 @@ class _OtpSheetHostState extends ConsumerState<_OtpSheetHost> {
       DeletionOtpExpired() => l.otpExpired,
       DeletionOtpLocked(:final until) when locked => l.otpLocked(formatCountdown(until.difference(now))),
       DeletionOtpLocked() => null,
-      DeletionOtpFailed() => l.deletionOtpFailed,
+      DeletionOtpFailed(:final failure) =>
+        failure is CancelledFailure
+            ? null
+            : FailureMessage.resolve(
+                l,
+                failure: failure,
+                title: l.deletionOtpFailed,
+                online: isOnline(ref),
+              ).description,
       null => null,
     };
     final resendLeft = otp.resendAt.difference(now);

@@ -48,10 +48,31 @@ The pill appears only beyond the third actual card boundary, accounting for bann
 
 ## Filters and UI previews
 
+Filters (`/screen/14`) open as a transparent overlay above the existing Home route, with a bottom-up transition. The sheet does not paint a separate page background or receive the shared back header. Close, outside tap and system Back preserve the current feed and scroll position; Apply keeps the existing filtering flow.
+
 The filter sheet gets language codes and localized labels from `GET /hosts/filters`, using the same supported-language catalogue as host onboarding. Apply sends the selected codes and optional `VOICE` or `VIDEO` mode to `GET /hosts`. A host must support the chosen call channel and speak at least one selected language. All modes and an empty language selection omit those query parameters. The server filters PostgreSQL records before pagination and preserves eligibility and block checks. Age groups remain hidden while the API returns `age_groups: null`.
 
 Apply reads the controller's latest draft, including rapid selections before a UI repaint. Closing the sheet discards unapplied changes. Reset clears the draft; Apply then reloads the unfiltered first page. Changing filters clears old cards and cursors while loading. Failed filtered requests cannot substitute the unfiltered offline cache; a failed refresh of the same selection can retain its last verified results with presence marked uncertain.
 
 Loading placeholders start at the same position as the loaded cards, without a search placeholder. The top fade tracks both scroll activity and content-metric changes, including shorter filtered results and controller replacement. All five host tabs use the same navigation inset, so changing tabs does not move the capsule horizontally.
 
+## Profile rate-limit recovery
+
+Profile requests and photo reads no longer share the stricter public IP quota before authentication. Protected routes have a separate coarse IP budget while the existing per-user API/photo budgets and live session checks remain enforced. Public authentication and admin requests keep the public IP limit, including requests with untrusted authorization headers.
+
+On a profile or presence HTTP 429, mobile preserves `retry_after` as a wall-clock deadline. While that profile screen is open, Retry and lifecycle refreshes cannot reload the profile until the deadline; presence polling pauses too. The countdown updates once per second and recalculates on foreground refresh, so backgrounding does not extend it. Missing or nonpositive delays use a five-second fallback. Expiry enables manual retry without starting another request automatically. A throttled refresh retains the last verified profile and marks presence uncertain. A first-load failure now uses a measured glass recovery card with cause-specific copy, a localized countdown when throttled, and Retry/Back actions. Loading skeletons and call controls are absent in the failed state. Loaded profiles remain visible through transient refresh failures; new calls are gated in the view and controller while the device is disconnected, availability is uncertain, a refresh is in flight, or a cooldown is active. Reconnecting alone does not confirm host availability.
+
+The earlier burst of Home/feed reads was observed in server logs, but those logs do not identify its originating client. Plain card taps and normal pull gestures did not reproduce it in isolated tests; no speculative refresh change is included in this fix.
+
 These Flutter-rendered previews use test fixtures and bundled avatar artwork, without live account data: [Home and navigation](images/discovery-home-native.png), [filter sheet](images/discovery-filters-native.png). Quick Match swaps voice/video icons every two seconds with a visual shake only, pauses when scrolling or covered/backgrounded, and respects reduced motion. The user navigation capsule is narrower than the five-tab host capsule while retaining comparable item spacing.
+
+## Error UI recovery
+
+Home and filters now use the same recovery card as profiles, with distinct messages for connectivity, timeout, server failure, unavailable content and rate limits. Failed refreshes retain the matching feed rather than replacing it with the default cache or a loading skeleton. The shared message resolver uses the retained `AppFailure` and localized task title; it never renders raw exception or response details. A connection failure is called offline only when the screen has a disconnected-device signal.
+
+The same presentation is applied to verification, messages, host tools, settings, safety and legal requests. OTP validation, permission dialogs and administrative rejection reasons keep their specific remedies. Full-page recovery content centers within the space below headers and above navigation, and scrolls when it exceeds that space. Failed verification uploads show a centered Retry and Retake panel while retaining the recorded clip for recovery. Photo/form failures remain beside the draft, and shared toast text wraps. Payment and payout implementations are unchanged. Controlled Flutter previews are distinct from the installed app; no new APK is built for this work.
+
+
+## Quick Match allocation
+
+The Home shortcut now opens the real [Quick Match flow](quick-match.md). It sends selected language codes and the requested call mode to a server-owned allocation endpoint. Preferred languages widen to any eligible host only when their available pool is empty. Candidate selection preserves existing call admission, lease, mode, block and participant-reservation checks. It does not change the online-recency feed ordering.

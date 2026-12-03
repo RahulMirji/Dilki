@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
@@ -167,16 +168,33 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       }
       if (picked == null || !mounted || _leaving) return;
       if (picked.length > rules.maxInputBytes) {
-        _showToast(EditProfileToast.photoFailed);
+        _ctrl.reportPhotoIssue(EditPhotoIssue.tooLarge);
         return;
       }
       final jpeg = await ref.read(avatarEncoderProvider)(picked, rules);
       if (!mounted || _leaving) return;
-      final ok = await _ctrl.uploadPhoto(jpeg);
-      if (!ok && mounted) _showToast(EditProfileToast.photoFailed);
+      await _ctrl.uploadPhoto(jpeg);
+    } on CancelledFailure {
+      // Closing the picker is not a failed upload.
+    } on UnexpectedFailure catch (error) {
+      if (mounted) {
+        _ctrl.reportPhotoIssue(
+          error.detail == 'photo exceeds input size limit' ? EditPhotoIssue.tooLarge : EditPhotoIssue.unreadable,
+        );
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        final denied = {
+          'photo_access_denied',
+          'photo_access_restricted',
+          'camera_access_denied',
+          'camera_access_restricted',
+        }.contains(error.code);
+        _ctrl.reportPhotoIssue(denied ? EditPhotoIssue.permission : EditPhotoIssue.unreadable);
+      }
     } on Object {
       // A photo the platform could not give or decode: the form keeps the photo it had.
-      if (mounted) _showToast(EditProfileToast.photoFailed);
+      if (mounted) _ctrl.reportPhotoIssue(EditPhotoIssue.unreadable);
     } finally {
       _photoBusy = false;
     }
@@ -226,7 +244,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         await Future<void>.delayed(_toastDuration);
         if (mounted) await _close();
       case SaveOutcome.failed:
-        _showToast(EditProfileToast.saveFailed);
+        // Failure stays beside the form until another save or edit.
+        break;
       case SaveOutcome.invalid:
         break;
     }
@@ -276,8 +295,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         onBack: () => unawaited(_back()),
         onRetry: () => unawaited(_ctrl.load()),
       ),
-      EditProfileFailed() => EditProfileView(
+      EditProfileFailed(:final failure) => EditProfileView(
         body: EditProfileBody.failed,
+        failure: failure,
         online: online,
         onBack: () => unawaited(_back()),
         onRetry: () => unawaited(_ctrl.load()),
@@ -286,6 +306,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         body: EditProfileBody.form,
         online: online,
         toast: _toast,
+        photoFailure: r.photoFailure,
+        photoMessage: switch (r.photoIssue) {
+          EditPhotoIssue.rejected => l.editProfilePhotoRejected,
+          EditPhotoIssue.tooLarge => l.editProfilePhotoTooLarge,
+          EditPhotoIssue.permission => l.editProfilePhotoPermission,
+          EditPhotoIssue.unreadable => l.editProfilePhotoReadFailed,
+          EditPhotoIssue.processing => l.editProfilePhotoProcessing,
+          null => null,
+        },
+        saveFailure: r.saveFailure,
+        onRetryPhoto: r.failedPhotoBytes == null ? null : () => unawaited(_ctrl.retryPhoto()),
         scrollController: _scroll,
         form: EditProfileForm(
           nicknameController: _nickname,

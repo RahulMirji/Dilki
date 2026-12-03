@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
@@ -91,7 +92,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       OtpExpired() => l.otpExpired,
       OtpLocked(:final until) => l.otpLocked(formatCountdown(until.difference(now))),
       OtpResendLimited(:final until) => l.otpLocked(formatCountdown(until.difference(now))),
-      OtpRequestFailed() => l.genericError,
+      OtpRequestFailed(:final failure) => FailureMessage.resolve(l, title: l.otpTitle, failure: failure).body,
       null => length == null ? l.genericError : null,
     };
     final fieldState = switch (problem) {

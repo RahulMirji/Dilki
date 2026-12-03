@@ -90,17 +90,13 @@ class _HostStatusScreenState extends ConsumerState<HostStatusScreen> with Widget
     final support = ref.watch(remoteConfigProvider).value?.links['support'];
     final Widget body = switch (status) {
       null || VerificationNotSubmitted() => const Center(child: CircularProgressIndicator()),
-      VerificationUnavailable() => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(AppLocalizations.of(context).genericError),
-            DilkiButton(
-              label: AppLocalizations.of(context).systemRetry,
-              onPressed: () => unawaited(ref.read(hostStatusControllerProvider.notifier).refresh()),
-            ),
-          ],
-        ),
+      VerificationUnavailable(:final failure, :final retrying) => UnavailableStatusView(
+        failure: failure,
+        retrying: retrying,
+        online: isOnline(ref),
+        onRetry: () => unawaited(ref.read(hostStatusControllerProvider.notifier).refresh()),
+        onSignOut: () => unawaited(_signOut()),
+        onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),
       VerificationPending(:final takingLonger) => PendingView(
         takingLonger: takingLonger,

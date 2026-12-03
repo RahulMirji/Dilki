@@ -14,7 +14,8 @@ final class LanguagesLoading extends LanguagesState {
 }
 
 final class LanguagesFailed extends LanguagesState {
-  const LanguagesFailed();
+  const LanguagesFailed({this.failure});
+  final AppFailure? failure;
 }
 
 final class LanguagesLoaded extends LanguagesState {
@@ -26,6 +27,7 @@ final class LanguagesLoaded extends LanguagesState {
     required this.visible,
     this.saving = false,
     this.saveFailed = false,
+    this.failure,
   });
 
   final List<HostLanguage> options;
@@ -39,11 +41,12 @@ final class LanguagesLoaded extends LanguagesState {
   final List<HostLanguage> visible;
   final bool saving;
   final bool saveFailed;
+  final AppFailure? failure;
 
   bool get atLimit => selected.length >= max;
   bool get canSave => selected.isNotEmpty && !saving;
 
-  LanguagesLoaded copyWith({List<String>? selected, String? query, bool? saving, bool? saveFailed}) {
+  LanguagesLoaded copyWith({List<String>? selected, String? query, bool? saving, bool? saveFailed, AppFailure? failure}) {
     final q = query ?? this.query;
     return LanguagesLoaded(
       options: options,
@@ -53,6 +56,7 @@ final class LanguagesLoaded extends LanguagesState {
       visible: q == this.query ? visible : filter(options, q),
       saving: saving ?? this.saving,
       saveFailed: saveFailed ?? this.saveFailed,
+      failure: saveFailed == false ? null : failure ?? this.failure,
     );
   }
 
@@ -71,6 +75,7 @@ class LanguagesController extends Notifier<LanguagesState> {
   }
 
   Future<void> load() async {
+    final previous = state;
     state = const LanguagesLoading();
     try {
       final data = await ref.read(verificationRepositoryProvider).languages();
@@ -83,8 +88,10 @@ class LanguagesController extends Notifier<LanguagesState> {
         query: '',
         visible: data.options,
       );
-    } on AppFailure {
-      if (ref.mounted) state = const LanguagesFailed();
+    } on CancelledFailure {
+      if (ref.mounted) state = previous;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = LanguagesFailed(failure: failure);
     }
   }
 
@@ -110,8 +117,11 @@ class LanguagesController extends Notifier<LanguagesState> {
     try {
       await ref.read(verificationRepositoryProvider).saveLanguages(s.selected);
       return true;
-    } on AppFailure {
-      if (ref.mounted) state = s.copyWith(saveFailed: true);
+    } on CancelledFailure {
+      if (ref.mounted) state = s;
+      return false;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = s.copyWith(saveFailed: true, failure: failure);
       return false;
     } finally {
       if (ref.mounted) {

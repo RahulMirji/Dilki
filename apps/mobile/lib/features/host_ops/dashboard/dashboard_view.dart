@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
-import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/theme/host_dashboard_theme.dart';
 import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
@@ -11,7 +12,7 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/host_dashboard_art.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -69,6 +70,36 @@ class DashboardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final loaded = state is DashboardLoaded ? state as DashboardLoaded : null;
+    if (state case DashboardFailed(:final failure)) {
+      return DilkiBackground.dashboard(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+                child: _Header(name: name, avatar: avatar, initial: initial, onAvatar: onAvatar),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom)),
+                  child: FailureStateRegion(
+                    child: FailureStateCard(
+                      title: l.dashErrorTitle,
+                      failure: failure,
+                      online: deviceOnline,
+                      onRetry: onRetry,
+                      retryLabel: l.dashRetry,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return DilkiBackground.dashboard(
       child: SafeArea(
         bottom: false,
@@ -106,21 +137,14 @@ class DashboardView extends StatelessWidget {
                   _Metrics(state: loaded, onRetry: onRetry),
                 ],
               ),
-            ] else if (state is DashboardFailed)
-              _Surface(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FText(l.dashErrorTitle, style: HostDashboardText.preferences),
-                      const SizedBox(height: 8),
-                      FText(l.dashErrorBody, style: AppText.body),
-                      const SizedBox(height: 20),
-                      DilkiButton(label: l.dashRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-                    ],
-                  ),
-                ),
+            ] else if (state case DashboardFailed(:final failure))
+              FailureStateCard(
+                title: l.dashErrorTitle,
+
+                failure: failure,
+                online: deviceOnline,
+                onRetry: onRetry,
+                retryLabel: l.dashRetry,
               )
             else ...[
               const _Surface(
@@ -151,7 +175,16 @@ class DashboardView extends StatelessWidget {
         PersistentBanner(message: l.dashBackgroundUnavailable, variant: BannerVariant.warning),
       if (!a.online && a.backgroundReason == 'EXPIRED')
         PersistentBanner(message: l.dashAvailabilityExpired, variant: BannerVariant.warning),
-      if (s.saveFailed) PersistentBanner(message: l.dashSaveError, variant: BannerVariant.error),
+      if (s.saveFailed && s.saveFailure is! CancelledFailure)
+        PersistentBanner(
+          message: FailureMessage.resolve(
+            l,
+            failure: s.saveFailure,
+            title: l.dashSaveError,
+            online: deviceOnline,
+          ).description,
+          variant: BannerVariant.error,
+        ),
       if (s.saveErrorCode == 'HOST_CHANNEL_REQUIRED')
         PersistentBanner(message: l.dashChannelsHint, variant: BannerVariant.warning),
       if (!a.onlineElsewhere && s.saveErrorCode == 'HOST_ONLINE_ON_ANOTHER_DEVICE')
@@ -868,8 +901,8 @@ class _Metrics extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final stats = state.stats;
-    final available = stats != null && stats.activityAvailable && !state.statsFailed;
-    final earningsAvailable = stats != null && stats.earningsAvailable && !state.statsFailed;
+    final available = stats != null && stats.activityAvailable;
+    final earningsAvailable = stats != null && stats.earningsAvailable;
     final number = NumberFormat.decimalPattern(l.localeName);
     final values = <(LucideGlyph, String, String, bool)>[
       (
@@ -930,9 +963,13 @@ class _Metrics extends StatelessWidget {
         ),
         if (state.statsFailed) ...[
           const SizedBox(height: 12),
-          PersistentBanner(message: l.dashStatsError, variant: BannerVariant.error),
-          const SizedBox(height: 8),
-          DilkiButton(label: l.dashRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
+          FailureStateCard(
+            title: l.dashStatsError,
+            failure: state.statsFailure,
+            onRetry: onRetry,
+            retryLabel: l.dashRetry,
+            compact: true,
+          ),
         ] else if (available &&
             stats.diamonds == 0 &&
             stats.callsCompleted == 0 &&

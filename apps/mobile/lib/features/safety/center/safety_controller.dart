@@ -14,14 +14,18 @@ class SafetyLoading extends SafetyState {
 }
 
 class SafetyFailed extends SafetyState {
-  const SafetyFailed({required this.offline});
+  const SafetyFailed({required this.offline, this.failure});
 
-  /// The request did not reach the server (no connection or a timeout).
+  final AppFailure? failure;
+
+  /// The request failed while disconnected (timeouts remain separate).
   final bool offline;
 }
 
 class SafetyLoaded extends SafetyState {
-  const SafetyLoaded(this.resources, {this.saved = false});
+  const SafetyLoaded(this.resources, {this.saved = false, this.failure});
+
+  final AppFailure? failure;
 
   final SafetyResources resources;
 
@@ -44,7 +48,8 @@ class SafetyController extends Notifier<SafetyState> {
   Future<void> load() async {
     final generation = ++_generation;
     final repo = ref.read(safetyRepositoryProvider);
-    state = const SafetyLoading();
+    final previous = state is SafetyLoaded ? state as SafetyLoaded : null;
+    if (previous == null) state = const SafetyLoading();
     unawaited(
       repo.saved().then((saved) {
         if (saved != null && ref.mounted && generation == _generation && state is SafetyLoading) {
@@ -57,7 +62,13 @@ class SafetyController extends Notifier<SafetyState> {
       next = SafetyLoaded(await repo.resources());
     } on AppFailure catch (f) {
       final saved = await repo.saved();
-      next = saved != null ? SafetyLoaded(saved, saved: true) : SafetyFailed(offline: f is NetworkFailure);
+      next =
+          (previous != null
+              ? SafetyLoaded(previous.resources, failure: f is CancelledFailure ? previous.failure : f)
+              : null) ??
+          (saved != null
+              ? SafetyLoaded(saved, saved: true)
+              : SafetyFailed(offline: f is NetworkFailure && !f.timedOut, failure: f));
     }
     if (!ref.mounted || generation != _generation) return;
     state = next;

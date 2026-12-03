@@ -17,7 +17,8 @@ class FiltersLoading extends FiltersLoad {
 }
 
 class FiltersFailed extends FiltersLoad {
-  const FiltersFailed();
+  const FiltersFailed({this.failure});
+  final AppFailure? failure;
 }
 
 class FiltersReady extends FiltersLoad {
@@ -31,12 +32,16 @@ class FilterSearchState {
     this.mode = CallModeFilter.all,
     this.languages = const {},
     this.ageGroups = const {},
+    this.failure,
+    this.refreshing = false,
   });
 
   final FiltersLoad load;
   final CallModeFilter mode;
   final Set<String> languages;
   final Set<String> ageGroups;
+  final AppFailure? failure;
+  final bool refreshing;
 
   /// Something differs from the defaults (Reset enabled).
   bool get changed => mode != CallModeFilter.all || languages.isNotEmpty || ageGroups.isNotEmpty;
@@ -46,16 +51,21 @@ class FilterSearchState {
     CallModeFilter? mode,
     Set<String>? languages,
     Set<String>? ageGroups,
+    AppFailure? Function()? failure,
+    bool? refreshing,
   }) => FilterSearchState(
     load: load ?? this.load,
     mode: mode ?? this.mode,
     languages: languages ?? this.languages,
     ageGroups: ageGroups ?? this.ageGroups,
+    failure: failure == null ? this.failure : failure(),
+    refreshing: refreshing ?? this.refreshing,
   );
 }
 
 /// 14 Filters.
 class FilterSearchController extends Notifier<FilterSearchState> {
+  Future<void>? _loading;
   @override
   FilterSearchState build() {
     unawaited(Future.microtask(load));
@@ -69,13 +79,27 @@ class FilterSearchController extends Notifier<FilterSearchState> {
 
   HostsRepository get _repo => ref.read(hostsRepositoryProvider);
 
-  Future<void> load() async {
-    state = state.copyWith(load: const FiltersLoading());
+  Future<void> load() => _loading ??= _load().whenComplete(() => _loading = null);
+
+  Future<void> _load() async {
+    final previous = state.load;
+    state = state.copyWith(refreshing: true);
     try {
       final filters = await _repo.filters();
-      if (ref.mounted) state = state.copyWith(load: FiltersReady(filters));
-    } on AppFailure {
-      if (ref.mounted) state = state.copyWith(load: const FiltersFailed());
+      if (ref.mounted) state = state.copyWith(load: FiltersReady(filters), failure: () => null, refreshing: false);
+    } on AppFailure catch (error) {
+      if (!ref.mounted) return;
+      if (error is CancelledFailure) {
+        state = state.copyWith(refreshing: false);
+        return;
+      }
+      final transient =
+          error is NetworkFailure || (error is ApiFailure && (error.status == 429 || (error.status ?? 0) >= 500));
+      state = state.copyWith(
+        load: previous is FiltersReady && transient ? previous : FiltersFailed(failure: error),
+        failure: () => error,
+        refreshing: false,
+      );
     }
   }
 

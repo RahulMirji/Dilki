@@ -8,7 +8,7 @@ import 'package:dilki_mobile/features/onboarding/gender/data/gender_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class GenderState {
-  const GenderState({this.selected, this.locked = false, this.busy = false, this.failed = false});
+  const GenderState({this.selected, this.locked = false, this.busy = false, this.failed = false, this.failure});
 
   /// The picked card. When [locked], the gender saved on the account (null until it loaded).
   final Gender? selected;
@@ -22,6 +22,7 @@ class GenderState {
 
   /// The last request failed (the error banner).
   final bool failed;
+  final AppFailure? failure;
 
   bool get canContinue => !busy && (locked || selected != null);
 }
@@ -43,8 +44,10 @@ class GenderController extends Notifier<GenderState> {
       final saved = await ref.read(genderApiProvider).savedGender();
       if (!ref.mounted) return;
       state = saved == null ? const GenderState() : GenderState(selected: saved, locked: true);
-    } on AppFailure {
-      if (ref.mounted) state = const GenderState(locked: true, failed: true);
+    } on CancelledFailure {
+      if (ref.mounted) state = GenderState(selected: state.selected, locked: state.locked);
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = GenderState(locked: true, failed: true, failure: failure);
     }
   }
 
@@ -70,22 +73,27 @@ class GenderController extends Notifier<GenderState> {
         if (!ref.mounted) return null;
         state = const GenderState(locked: true, busy: true);
         await _loadSaved();
-        if (ref.mounted && !state.locked) state = const GenderState(locked: true, failed: true);
+        if (ref.mounted && !state.locked) state = GenderState(locked: true, failed: true, failure: failure);
       } else if (failure.code == 'LEGAL_ACCEPTANCE_REQUIRED') {
         // Refresh the session so the existing router opens the required legal gate.
         try {
           final session = await ref.read(authRepositoryProvider).getSession();
           if (ref.mounted) state = GenderState(selected: gender);
           return session;
-        } on AppFailure {
-          if (ref.mounted) state = GenderState(selected: gender, failed: true);
+        } on CancelledFailure {
+      if (ref.mounted) state = GenderState(selected: state.selected, locked: state.locked);
+    } on AppFailure catch (failure) {
+          if (ref.mounted) state = GenderState(selected: gender, failed: true, failure: failure);
         }
       } else {
-        if (ref.mounted) state = GenderState(selected: gender, failed: true);
+        if (ref.mounted) state = GenderState(selected: gender, failed: true, failure: failure);
       }
       return null;
-    } on AppFailure {
-      if (ref.mounted) state = GenderState(selected: gender, failed: true);
+    } on CancelledFailure {
+      if (ref.mounted) state = GenderState(selected: state.selected, locked: state.locked);
+      return null;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = GenderState(selected: gender, failed: true, failure: failure);
       return null;
     }
   }
@@ -100,8 +108,11 @@ class GenderController extends Notifier<GenderState> {
       final session = await ref.read(authRepositoryProvider).getSession();
       if (ref.mounted) state = GenderState(selected: saved, locked: true);
       return session;
-    } on AppFailure {
-      if (ref.mounted) state = GenderState(selected: saved, locked: true, failed: true);
+    } on CancelledFailure {
+      if (ref.mounted) state = GenderState(selected: state.selected, locked: state.locked);
+      return null;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = GenderState(selected: saved, locked: true, failed: true, failure: failure);
       return null;
     }
   }

@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
@@ -21,6 +22,7 @@ import 'package:flutter/widgets.dart';
 class GenderView extends StatelessWidget {
   const GenderView({
     super.key,
+    this.failure,
     required this.selected,
     required this.locked,
     required this.notice,
@@ -34,6 +36,7 @@ class GenderView extends StatelessWidget {
   /// The gender is saved: [selected] is shown selected, the other card disabled.
   final bool locked;
   final TopNotice? notice;
+  final AppFailure? failure;
   final ButtonUi button;
   final ValueChanged<Gender> onSelect;
   final VoidCallback onContinue;
@@ -57,7 +60,7 @@ class GenderView extends StatelessWidget {
       children: [
         if (notice != null) ...[
           const SizedBox(height: 4),
-          TopNoticeBanner(notice!),
+          TopNoticeBanner(notice!, failure: failure),
           const SizedBox(height: 4),
         ] else
           const SizedBox(height: 12),

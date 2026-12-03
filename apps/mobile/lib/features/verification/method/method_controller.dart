@@ -18,9 +18,10 @@ final class MethodLoading extends MethodState {
 
 /// No open application: pick the method. [failed] when the check could not run.
 final class MethodReady extends MethodState {
-  const MethodReady({required this.selected, this.failed = false});
+  const MethodReady({required this.selected, this.failed = false, this.failure});
   final bool selected;
   final bool failed;
+  final AppFailure? failure;
 }
 
 /// An application already exists: leave 07 for [screenId] (10 pending, 24 approved).
@@ -37,6 +38,7 @@ class MethodController extends Notifier<MethodState> {
   }
 
   Future<void> load() async {
+    final previous = state;
     state = const MethodLoading();
     try {
       final status = await ref.read(verificationRepositoryProvider).applicationStatus();
@@ -49,13 +51,17 @@ class MethodController extends Notifier<MethodState> {
         ),
         ApplicationStatus.none || ApplicationStatus.rejected => const MethodReady(selected: false),
       };
-    } on AppFailure {
-      if (ref.mounted) state = const MethodReady(selected: false, failed: true);
+    } on CancelledFailure {
+      if (ref.mounted) state = previous;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = MethodReady(selected: false, failed: true, failure: failure);
     }
   }
 
   void select() {
-    if (state case MethodReady(:final failed)) state = MethodReady(selected: true, failed: failed);
+    if (state case MethodReady(:final failed, :final failure)) {
+      state = MethodReady(selected: true, failed: failed, failure: failure);
+    }
   }
 }
 

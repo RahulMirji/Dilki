@@ -52,6 +52,11 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
       actor,
     );
   }
+  async cancelOutbound(actor: CallActor, id: string) {
+    const call = await this.calls.cancelOutbound(actor, id);
+    if (call.state === "ENDED") await this.cleanup(call);
+  }
+
   async active(actor: CallActor) {
     if (!this.enabled(actor.userId)) return { enabled: false, call: null };
     const call = await this.calls.active(actor);
@@ -191,6 +196,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     call = await this.videoPermissions(call, strictVideo);
     const now = await this.calls.clock();
     const host = actor.userId === call.host_id;
+    const matching = host ? null : await this.calls.quickMatch(call);
     let credentials =
       call.room_ready &&
       (call.state === "CONNECTING" || call.state === "ACTIVE")
@@ -210,6 +216,8 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     return {
       call: {
         id: call.id,
+        quick_match_attempt_id: matching?.attempt_id ?? null,
+        match_result: matching?.match_result ?? null,
         mode: call.mode,
         can_request_video:
           call.state === "ACTIVE" &&

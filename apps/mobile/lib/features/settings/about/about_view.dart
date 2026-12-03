@@ -8,12 +8,11 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/art_assets.g.dart';
 import 'package:dilki_mobile/shared/art/art_image.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
@@ -74,22 +73,36 @@ class AboutView extends StatelessWidget {
             top: _contentTop,
             // The content runs to the bottom edge (`page(bottom=844)`); only the top bar clips it.
             child: ClipRect(
-              child: SingleChildScrollView(
-                controller: scrollController,
-                // Room under the Company card so the list scrolls past its end, as the frames do (Scrolled at 330).
-                padding: EdgeInsets.only(bottom: 200 + insets.bottom),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(version: version, buildNumber: buildNumber, update: _update(l)),
-                    ...switch (state) {
-                      AboutLoading() => [Semantics(label: l.aboutLoading, child: const _LoadingCards())],
-                      AboutFailed(:final failure) => [_Failed(failure: failure, onRetry: onRetry)],
-                      final AboutLoaded s => _content(l, s.info),
-                    },
-                  ],
-                ),
-              ),
+              child: state is AboutFailed
+                  ? Column(
+                      children: [
+                        _Header(version: version, buildNumber: buildNumber, update: _update(l)),
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(bottom: insets.bottom),
+                            child: FailureStateRegion(
+                              child: _Failed(failure: (state as AboutFailed).failure, onRetry: onRetry),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      controller: scrollController,
+                      // Room under the Company card so the list scrolls past its end, as the frames do (Scrolled at 330).
+                      padding: EdgeInsets.only(bottom: 200 + insets.bottom),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Header(version: version, buildNumber: buildNumber, update: _update(l)),
+                          ...switch (state) {
+                            AboutLoading() => [Semantics(label: l.aboutLoading, child: const _LoadingCards())],
+                            AboutFailed(:final failure) => [_Failed(failure: failure, onRetry: onRetry)],
+                            final AboutLoaded s => _content(l, s.info),
+                          },
+                        ],
+                      ),
+                    ),
             ),
           ),
           Positioned(
@@ -416,26 +429,6 @@ class _Failed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final offline = failure is NetworkFailure;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 40, 24, 0),
-      child: Semantics(
-        liveRegion: true,
-        child: EmptyState(
-          glyph: offline ? LucideGlyph.wifiOff : LucideGlyph.cloudOff,
-          title: offline ? l.aboutOfflineTitle : l.aboutErrorTitle,
-          body: offline ? l.aboutOfflineBody : l.aboutErrorBody,
-          actionGap: 14,
-          actions: [
-            Center(
-              child: SizedBox(
-                width: 196,
-                child: DilkiButton(label: l.aboutRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return FailureStateCard(title: l.aboutErrorTitle, failure: failure, onRetry: onRetry, retryLabel: l.aboutRetry);
   }
 }

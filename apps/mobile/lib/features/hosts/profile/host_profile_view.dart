@@ -3,12 +3,15 @@ import 'dart:ui' as ui;
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
@@ -67,6 +70,45 @@ class HostProfileView extends StatelessWidget {
     final load = state.load;
     final profile = load is ProfileReady ? load.profile : null;
     final toast = state.toast;
+    final cooldown = state.retrySeconds > 0
+        ? l.hostsProfileRetryAfter(formatCountdown(Duration(seconds: state.retrySeconds)))
+        : null;
+    if (load is ProfileFailed) {
+      return DilkiBackground(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: PageBackControl(
+                    child: _MediaButton(glyph: LucideGlyph.arrowLeft, label: l.hostsBack, onTap: onBack),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: FailureStateRegion(
+                  child: FailureStateCard(
+                    title: l.hostsProfileLoadFailedTitle,
+                    failure: load.failure,
+                    fallbackBody: l.hostsProfileError,
+                    online: online,
+                    retrySeconds: state.retrySeconds,
+                    busy: state.refreshing,
+                    onRetry: onRetry,
+                    retryLabel: l.hostsTryAgain,
+                    onBack: onBack,
+                    backLabel: l.hostsBack,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return ColoredBox(
       color: AppColors.cream,
       child: Stack(
@@ -96,14 +138,17 @@ class HostProfileView extends StatelessWidget {
                     ),
                   ),
           ),
-          if (!preview || load is ProfileFailed)
+          if (!preview && profile != null)
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: load is ProfileFailed
-                  ? _Bar.retry(label: l.hostsTryAgain, onRetry: onRetry)
-                  : _Bar(profile: profile, onMessage: onMessage, onCall: onCall),
+              child: _Bar(
+                profile: profile,
+                callsAllowed: online && !state.presenceUncertain && cooldown == null && !state.refreshing,
+                onMessage: onMessage,
+                onCall: onCall,
+              ),
             ),
           Positioned(
             left: 12,
@@ -133,22 +178,31 @@ class HostProfileView extends StatelessWidget {
                 onTap: profile == null ? null : onMore,
               ),
             ),
-          if (load is ProfileFailed)
-            Positioned(
-              left: 24,
-              right: 24,
-              top: 456,
-              child: PersistentBanner(message: l.hostsProfileError, variant: BannerVariant.error),
-            ),
-          if (!online || state.presenceUncertain)
+          if (state.failure != null || !online || state.presenceUncertain)
             Positioned(
               left: 24,
               right: 24,
               top: 111,
-              child: PersistentBanner(
-                message: !online ? l.offlineBanner : l.dashReconnectingBody,
-                variant: !online ? BannerVariant.offline : BannerVariant.warning,
-              ),
+              child: state.failure != null
+                  ? ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
+                      child: SingleChildScrollView(
+                        child: FailureStateCard(
+                          title: l.hostsProfileRefreshFailedTitle,
+                          failure: state.failure,
+                          online: online,
+                          retrySeconds: state.retrySeconds,
+                          busy: state.refreshing,
+                          compact: true,
+                          onRetry: onRetry,
+                          retryLabel: l.hostsTryAgain,
+                        ),
+                      ),
+                    )
+                  : PersistentBanner(
+                      message: !online ? l.offlineBanner : l.dashReconnectingBody,
+                      variant: !online ? BannerVariant.offline : BannerVariant.warning,
+                    ),
             ),
           if (toast != null)
             Positioned(
@@ -727,63 +781,50 @@ class _ModeCard extends StatelessWidget {
 
 /// The frosted call bar: Message, Voice and Video; the busy/offline line above it.
 class _Bar extends StatelessWidget {
-  const _Bar({required this.profile, required this.onMessage, required this.onCall})
-    : retryLabel = null,
-      onRetry = null;
-
-  const _Bar.retry({required String label, required VoidCallback this.onRetry})
-    : retryLabel = label,
-      profile = null,
-      onMessage = null,
-      onCall = null;
+  const _Bar({required this.profile, required this.callsAllowed, required this.onMessage, required this.onCall});
 
   final HostProfile? profile;
   final VoidCallback? onMessage;
   final ValueChanged<CallMode>? onCall;
-  final String? retryLabel;
-  final VoidCallback? onRetry;
+  final bool callsAllowed;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final p = profile;
-    final unavailable = p != null && p.status != HostStatus.online;
-    final retryLabel = this.retryLabel;
+    final unavailable = !callsAllowed || p == null || p.status != HostStatus.online;
     // The buttons sit on the page, no band behind them; the profile scrolls on under them.
     final bar = Container(
       height: 122,
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       alignment: Alignment.topCenter,
-      child: _withRetry(
-        retryLabel,
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Tap(
-              label: l.hostsMessage,
-              onTap: onMessage,
-              child: SizedBox.square(
-                dimension: 56,
-                child: Glass(
-                  radius: 28,
-                  child: Center(
-                    child: LucideIcon(
-                      LucideGlyph.messageCircle,
-                      color: p != null && !p.chatEnabled ? AppColors.disabledText : AppColors.blue,
-                    ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Tap(
+            label: l.hostsMessage,
+            onTap: onMessage,
+            child: SizedBox.square(
+              dimension: 56,
+              child: Glass(
+                radius: 28,
+                child: Center(
+                  child: LucideIcon(
+                    LucideGlyph.messageCircle,
+                    color: p != null && !p.chatEnabled ? AppColors.disabledText : AppColors.blue,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(child: _callButton(l.hostsVoice, LucideGlyph.phone, CallMode.voice, p?.voiceRate, unavailable)),
-            const SizedBox(width: 12),
-            Expanded(child: _callButton(l.hostsVideo, LucideGlyph.video, CallMode.video, p?.videoRate, unavailable)),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: _callButton(l.hostsVoice, LucideGlyph.phone, CallMode.voice, p?.voiceRate, unavailable)),
+          const SizedBox(width: 12),
+          Expanded(child: _callButton(l.hostsVideo, LucideGlyph.video, CallMode.video, p?.videoRate, unavailable)),
+        ],
       ),
     );
-    if (p == null || !unavailable) return bar;
+    if (p == null || p.status == HostStatus.online) return bar;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -814,27 +855,12 @@ class _Bar extends StatelessWidget {
     );
   }
 
-  /// Error: the frame draws the Try again button over the (inert) bar (`gen_16` Error).
-  Widget _withRetry(String? label, Widget row) {
-    if (label == null) return row;
-    return Stack(
-      children: [
-        IgnorePointer(child: ExcludeSemantics(child: row)),
-        DilkiButton(label: label, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-      ],
-    );
-  }
-
   Widget _callButton(String label, LucideGlyph glyph, CallMode mode, int? rate, bool unavailable) {
     final p = profile;
-    // While loading the buttons look ready but do nothing (the frames draw them enabled).
     final enabled =
-        p == null ||
-        (!unavailable && (rate != null || (mode == CallMode.voice ? p.nonBillableVoice : p.nonBillableVideo)));
-    return DilkiButton(
-      label: label,
-      iconLeft: glyph,
-      onPressed: enabled ? () => p == null ? null : onCall?.call(mode) : null,
-    );
+        p != null &&
+        !unavailable &&
+        (rate != null || (mode == CallMode.voice ? p.nonBillableVoice : p.nonBillableVideo));
+    return DilkiButton(label: label, iconLeft: glyph, onPressed: enabled ? () => onCall?.call(mode) : null);
   }
 }

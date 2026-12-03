@@ -1,10 +1,13 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/art_assets.g.dart';
 import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
@@ -24,6 +27,10 @@ class MethodView extends StatelessWidget {
     required this.onBack,
     required this.onSelect,
     required this.onProceed,
+    this.loadFailed = false,
+    this.failure,
+    this.onRetry,
+    this.online,
   });
 
   /// Checking for an existing application: the method card is a skeleton.
@@ -34,46 +41,83 @@ class MethodView extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onSelect;
   final VoidCallback onProceed;
+  final bool loadFailed;
+  final AppFailure? failure;
+  final VoidCallback? onRetry;
+  final bool? online;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    if (loadFailed) {
+      return DilkiBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              DilkiTopBar(
+                leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+                center: StepProgress(step: 6, total: 7, semanticLabel: l.stepOf(6, 7)),
+              ),
+              Expanded(
+                child: FailureStateRegion(
+                  child: FailureStateCard(
+                    title: l.verifyMethodTitle,
+                    failure: failure,
+                    online: online,
+                    onRetry: onRetry,
+                    onBack: onBack,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return OnboardingForm(
       topBar: DilkiTopBar(
         leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
         center: StepProgress(step: 6, total: 7, semanticLabel: l.stepOf(6, 7)),
       ),
-      action: DilkiButton(
-        label: l.verifyMethodProceed,
-        onPressed: canProceed ? onProceed : null,
-        iconRight: canProceed ? LucideGlyph.arrowRight : null,
-      ),
-      children: [
-        if (notice != null) ...[const SizedBox(height: 4), TopNoticeBanner(notice!)] else const SizedBox(height: 8),
-        const HeroArt(ArtAssets.heroVerify, height: 168),
-        const SizedBox(height: 8),
-        _Centered(FText(l.verifyMethodTitle, style: AppText.h2, align: TextAlign.center)),
-        const SizedBox(height: 8),
-        _Centered(FText(l.verifyMethodDescription, style: AppText.body, align: TextAlign.center)),
-        const SizedBox(height: 20),
-        if (loading)
-          const _CardSkeleton()
-        else
-          // The frame keeps the card at 96 while its three description lines need 98; at 1x the
-          // card keeps the drawn height, larger text lets it grow.
-          _FrameHeight(
-            height: 96,
-            child: OptionCard(
-              title: l.verifyMethodVideoTitle,
-              description: l.verifyMethodVideoDescription,
-              leading: OptionIconCircle(LucideGlyph.video, selected: selected),
-              state: selected ? OptionCardState.selected : OptionCardState.unselected,
-              height: 96,
-              onTap: onSelect,
+      action: loadFailed
+          ? const SizedBox.shrink()
+          : DilkiButton(
+              label: l.verifyMethodProceed,
+              onPressed: canProceed ? onProceed : null,
+              iconRight: canProceed ? LucideGlyph.arrowRight : null,
             ),
-          ),
-        const SizedBox(height: 12),
-        const _PrivacyCard(),
+      children: [
+        if (loadFailed) ...[
+          const SizedBox(height: 24),
+          FailureStateCard(title: l.verifyMethodTitle, failure: failure, online: online, onRetry: onRetry),
+        ] else ...[
+          if (notice != null) ...[const SizedBox(height: 4), TopNoticeBanner(notice!)] else const SizedBox(height: 8),
+          const HeroArt(ArtAssets.heroVerify, height: 168),
+          const SizedBox(height: 8),
+          _Centered(FText(l.verifyMethodTitle, style: AppText.h2, align: TextAlign.center)),
+          const SizedBox(height: 8),
+          _Centered(FText(l.verifyMethodDescription, style: AppText.body, align: TextAlign.center)),
+          const SizedBox(height: 20),
+          if (loading)
+            const _CardSkeleton()
+          else
+            // The frame keeps the card at 96 while its three description lines need 98; at 1x the
+            // card keeps the drawn height, larger text lets it grow.
+            _FrameHeight(
+              height: 96,
+              child: OptionCard(
+                title: l.verifyMethodVideoTitle,
+                description: l.verifyMethodVideoDescription,
+                leading: OptionIconCircle(LucideGlyph.video, selected: selected),
+                state: selected ? OptionCardState.selected : OptionCardState.unselected,
+                height: 96,
+                onTap: onSelect,
+              ),
+            ),
+          const SizedBox(height: 12),
+          const _PrivacyCard(),
+        ],
       ],
     );
   }

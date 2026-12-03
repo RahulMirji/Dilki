@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/account/strike/data/strike_models.dart';
@@ -10,7 +11,7 @@ import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -72,17 +73,45 @@ class StrikeNoticeView extends StatelessWidget {
               actions: ActionArea(
                 children: s is StrikeShown
                     ? [
-                        DilkiButton(label: l.strikeAcknowledge, onPressed: onAcknowledge, loading: s.acknowledging),
+                        DilkiButton(
+                          label: l.strikeAcknowledge,
+                          onPressed:
+                              s.failure == null ||
+                                  FailureMessage.kindOf(s.failure) == FailureKind.cancelled ||
+                                  FailureMessage.resolve(l, failure: s.failure, title: l.genericError).retryable
+                              ? onAcknowledge
+                              : null,
+                          loading: s.acknowledging,
+                        ),
                         LinkRow(label: l.strikeGuidelines, onTap: onGuidelines),
                         if (onAppeal != null) LinkRow(label: l.strikeAppeal, onTap: onAppeal),
                       ]
-                    : [DilkiButton(label: l.strikeRetry, onPressed: onRetry)],
+                    : const [],
               ),
-              builder: (context, endPadding) => SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(24, 77, 24, 24 + endPadding),
-                child: s is StrikeShown ? _Notice(state: s, thumbnail: thumbnail) : const _Error(),
-              ),
+              builder: (context, endPadding) => s is StrikeLoadFailed
+                  ? Padding(
+                      padding: EdgeInsets.only(bottom: endPadding),
+                      child: FailureStateRegion(
+                        child: FailureStateCard(
+                          title: l.genericError,
+                          failure: s.failure,
+                          onRetry: onRetry,
+                          retryLabel: l.strikeRetry,
+                        ),
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(24, 77, 24, 24 + endPadding),
+                      child: s is StrikeShown
+                          ? _Notice(state: s, thumbnail: thumbnail)
+                          : FailureStateCard(
+                              title: l.genericError,
+                              failure: s is StrikeLoadFailed ? s.failure : null,
+                              onRetry: onRetry,
+                              retryLabel: l.strikeRetry,
+                            ),
+                    ),
             ),
           ),
         ],
@@ -156,7 +185,7 @@ class _Notice extends StatelessWidget {
         ),
         if (state.ackFailed) ...[
           const SizedBox(height: 16),
-          Center(child: InlineMessage(message: l.genericError, shrinkWrap: true)),
+          FailureStateCard(title: l.genericError, failure: state.failure, compact: true),
         ],
       ],
     );
@@ -235,27 +264,6 @@ class _FlaggedThumbnail extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Error extends StatelessWidget {
-  const _Error();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Center(
-          child: IconHero(glyph: LucideGlyph.shieldAlert, color: AppColors.warning, background: AppColors.creamSurface),
-        ),
-        const SizedBox(height: 24),
-        Semantics(
-          liveRegion: true,
-          child: FText(AppLocalizations.of(context).genericError, style: AppText.body, align: TextAlign.center),
-        ),
-      ],
     );
   }
 }

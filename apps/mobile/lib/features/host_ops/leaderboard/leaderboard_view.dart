@@ -8,7 +8,7 @@ import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controlle
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
@@ -73,29 +73,17 @@ class LeaderboardView extends StatelessWidget {
                         label: l.leaderboardLoading,
                         child: _LoadingBoard(endRoom: endRoom),
                       ),
-                      LeaderboardFailed() => _Scroll(
+                      LeaderboardFailed(:final failure) => PullToRefreshListener(
                         onRefresh: onRefresh,
-                        endRoom: endRoom,
                         child: Padding(
-                          padding: const EdgeInsets.only(top: 96),
-                          child: EmptyState(
-                            glyph: LucideGlyph.cloudOff,
-                            title: l.leaderboardErrorTitle,
-                            body: l.leaderboardErrorBody,
-                            color: AppColors.coral,
-                            background: AppColors.coralTint,
-                            actions: [
-                              Center(
-                                child: SizedBox(
-                                  width: 196,
-                                  child: DilkiButton(
-                                    label: l.leaderboardRetry,
-                                    kind: DilkiButtonKind.secondary,
-                                    onPressed: onRetry,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          padding: EdgeInsets.only(bottom: endRoom),
+                          child: FailureStateRegion(
+                            child: FailureStateCard(
+                              title: l.leaderboardErrorTitle,
+                              failure: failure,
+                              onRetry: onRetry,
+                              retryLabel: l.leaderboardRetry,
+                            ),
                           ),
                         ),
                       ),

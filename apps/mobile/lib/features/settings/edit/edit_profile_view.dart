@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/theme/avatar_palette.dart';
@@ -5,14 +6,13 @@ import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
-import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/profile/profile_avatar_picker.dart';
 import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
@@ -103,6 +103,11 @@ class EditProfileView extends StatelessWidget {
     this.onLocked,
     this.onLanguage,
     this.onSave,
+    this.failure,
+    this.photoFailure,
+    this.photoMessage,
+    this.saveFailure,
+    this.onRetryPhoto,
   });
 
   final EditProfileBody body;
@@ -124,6 +129,11 @@ class EditProfileView extends StatelessWidget {
   final ValueChanged<bool>? onLocked;
   final ValueChanged<String>? onLanguage;
   final VoidCallback? onSave;
+  final AppFailure? failure;
+  final AppFailure? photoFailure;
+  final String? photoMessage;
+  final AppFailure? saveFailure;
+  final VoidCallback? onRetryPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -150,18 +160,15 @@ class EditProfileView extends StatelessWidget {
           child: const DilkiSpinner(color: AppColors.blue),
         ),
       ),
-      EditProfileBody.failed => Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: EmptyState(
-            glyph: LucideGlyph.cloudOff,
-            title: l.editProfileLoadError,
-            actionGap: 20,
-            actions: [
-              DilkiButton(label: l.editProfileRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-              DilkiButton(label: l.editProfileGoBack, kind: DilkiButtonKind.ghost, onPressed: onBack),
-            ],
-          ),
+      EditProfileBody.failed => FailureStateRegion(
+        child: FailureStateCard(
+          title: l.editProfileLoadError,
+          failure: failure,
+          online: online,
+          onRetry: onRetry,
+          retryLabel: l.editProfileRetry,
+          onBack: onBack,
+          backLabel: l.editProfileGoBack,
         ),
       ),
       EditProfileBody.form => SingleChildScrollView(
@@ -237,6 +244,17 @@ class _Form extends StatelessWidget {
             PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
             const SizedBox(height: 12),
           ],
+          if (host.saveFailure != null) ...[
+            FailureStateCard(
+              title: l.editProfileSaveFailedTitle,
+              failure: host.saveFailure,
+              online: online,
+              onRetry: host.onSave,
+              retryLabel: l.editProfileSave,
+              compact: true,
+            ),
+            const SizedBox(height: 16),
+          ],
           ProfileAvatarPicker(
             key: ValueKey(form.avatarGender),
             avatar: ProfileAvatarUi(
@@ -252,6 +270,21 @@ class _Form extends StatelessWidget {
             onPhoto: editable && !form.uploading ? host.onPhoto : null,
             onPreset: editable && !form.uploading ? host.onAvatarPreset : null,
           ),
+          if (host.photoFailure != null || host.photoMessage != null) ...[
+            const SizedBox(height: 12),
+            if (host.photoFailure != null)
+              FailureStateCard(
+                title: l.editProfilePhotoFailedTitle,
+                failure: host.photoFailure,
+                online: online,
+                onRetry: host.onRetryPhoto,
+                retryLabel: l.editProfileRetry,
+                compact: true,
+              )
+            else
+              PersistentBanner(message: host.photoMessage!, variant: BannerVariant.error),
+            const SizedBox(height: 12),
+          ],
           const SizedBox(height: 8),
           _FieldLabel(
             label: l.profileNicknameLabel,

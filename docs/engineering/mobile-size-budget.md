@@ -133,3 +133,10 @@ API 24+ incoming call heads-up alerts use a native custom `RemoteViews` card. It
 ## 1 December 2026 incoming-call screen refresh candidate
 
 The profile ARM64 APK is **48,330,369 bytes (48.33 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `9ce97bbd3db4ebdcbca7885b83421a9599cbb131ef66a4c209e6362c9b135006`. Fresh AOT build ID `fa292fd0c68a781022eabed61bde0073` matches the packaged Dart library. The required helper passed freshness and 50,000,000-byte size gates. The served `/apk` download and USB-installed base APK match this hash. The update retained the existing app install and data. Incoming-call visual acceptance remains with the device tester.
+
+
+## Quick Match and recovery build, 3 December 2026
+
+The clean profile ARM64 APK measures **48,382,585 bytes (48.38 MB)**, below the 50,000,000-byte limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `18584d659f1df97fe73fb905b4d2f18a8346d8b96bb085dc560340459cca2b15`. The required build helper verified fresh AOT build ID `fa292fd0b6cc710622eabed6674961b9` before publishing `.local/voice/dilki-voice-dev.apk`.
+
+An update install succeeded on the USB-connected itel S667LN (Android 13) and ARM64 Android 17 emulator. Both installed base APK hashes match the published artifact. Existing app-data inodes and first-install times remained unchanged. Both app processes launched without observed startup exceptions. The emulator retained its signed-in user Home session. The phone initially showed OTP verification and, at the final check, was signed in to a host account with availability online. No call was active before installation. Physical two-device Quick Match audio/video acceptance remains pending; installation is not proof of media acceptance.

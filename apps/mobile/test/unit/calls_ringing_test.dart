@@ -603,6 +603,18 @@ void main() {
       return router;
     }
 
+    testWidgets('recovered caller renders fallback notice from its snapshot without a route hint', (t) async {
+      final call = CallSession.fromJson(
+        Json({..._callJson(mode: 'VOICE'), 'quick_match_attempt_id': 'attempt-1', 'match_result': 'FALLBACK'}),
+      );
+      await pumpScreens(t, '/screen/17?call=CALL-1&mode=voice', calls: _FakeCalls(call));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Connecting with another available host'), findsOneWidget);
+      expect(call.quickMatchAttemptId, 'attempt-1');
+      expect(call.asVideo().matchResult, 'FALLBACK');
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+
     String at(GoRouter r) => r.state.uri.toString();
 
     /// The label of a call button sits under its circle; the tap target is the circle.

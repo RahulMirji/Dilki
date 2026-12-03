@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
@@ -5,7 +6,7 @@ import 'package:dilki_mobile/features/verification/data/verification_repository.
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
@@ -28,7 +29,8 @@ final class LanguagesBodyLoading extends LanguagesBody {
 }
 
 final class LanguagesBodyFailed extends LanguagesBody {
-  const LanguagesBodyFailed();
+  const LanguagesBodyFailed({this.failure});
+  final AppFailure? failure;
 }
 
 final class LanguagesBodyList extends LanguagesBody {
@@ -56,6 +58,8 @@ class LanguagesView extends StatelessWidget {
     required this.onRetry,
     required this.onBack,
     required this.onSave,
+    this.failure,
+    this.online,
   });
 
   final bool asSheet;
@@ -70,10 +74,55 @@ class LanguagesView extends StatelessWidget {
   final VoidCallback onRetry;
   final VoidCallback onBack;
   final VoidCallback onSave;
+  final AppFailure? failure;
+  final bool? online;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    if (body case LanguagesBodyFailed(:final failure)) {
+      final recovery = FailureStateRegion(
+        child: FailureStateCard(
+          title: l.verifyLanguagesTitle,
+          failure: failure,
+          online: online,
+          onRetry: onRetry,
+          retryLabel: l.verifyLanguagesRetry,
+          onBack: onBack,
+        ),
+      );
+      if (asSheet) {
+        return DilkiBackground(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: AppColors.scrim),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: MediaQuery.paddingOf(context).top + 12,
+                bottom: 0,
+                child: DilkiSheet(child: recovery),
+              ),
+            ],
+          ),
+        );
+      }
+      return DilkiBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              DilkiTopBar(
+                leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+                center: StepProgress(step: 7, total: 7, semanticLabel: l.stepOf(7, 7)),
+              ),
+              Expanded(child: recovery),
+            ],
+          ),
+        ),
+      );
+    }
+
     final button = DilkiButton(
       label: asSheet ? l.verifyLanguagesSave : l.verifyLanguagesContinue,
       onPressed: buttonEnabled && !saving ? onSave : null,
@@ -90,7 +139,7 @@ class LanguagesView extends StatelessWidget {
         children: [
           if (notice != null) ...[
             const SizedBox(height: 4),
-            TopNoticeBanner(notice!),
+            TopNoticeBanner(notice!, failure: failure),
             const SizedBox(height: 16),
           ] else
             const SizedBox(height: 8),
@@ -122,6 +171,7 @@ class LanguagesView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (notice != null) ...[TopNoticeBanner(notice!, failure: failure), const SizedBox(height: 16)],
                     ..._content(l),
                     ActionArea(inline: true, children: [button]),
                   ],
@@ -164,16 +214,12 @@ class LanguagesView extends StatelessWidget {
       const SizedBox(height: 12),
       switch (b) {
         LanguagesBodyLoading() => const _ChipSkeletons(),
-        LanguagesBodyFailed() => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InlineMessage(message: l.verifyLanguagesLoadFailed),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: 160,
-              child: DilkiButton(label: l.verifyLanguagesRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-            ),
-          ],
+        LanguagesBodyFailed(:final failure) => FailureStateCard(
+          title: l.verifyLanguagesTitle,
+          failure: failure,
+          online: online,
+          onRetry: onRetry,
+          retryLabel: l.verifyLanguagesRetry,
         ),
         LanguagesBodyList(visible: final v) when v.isEmpty => _NoResult(l),
         LanguagesBodyList(:final visible, :final selected, :final atLimit) => Transform.translate(

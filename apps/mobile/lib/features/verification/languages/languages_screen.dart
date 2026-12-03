@@ -48,7 +48,7 @@ class _LanguagesScreenState extends ConsumerState<LanguagesScreen> {
     final ctrl = ref.read(languagesControllerProvider.notifier);
     final body = switch (s) {
       LanguagesLoading() => const LanguagesBodyLoading(),
-      LanguagesFailed() => const LanguagesBodyFailed(),
+      LanguagesFailed(:final failure) => LanguagesBodyFailed(failure: failure),
       LanguagesLoaded(:final visible, :final selected, :final max) => LanguagesBodyList(
         visible: visible,
         selected: selected,
@@ -63,6 +63,8 @@ class _LanguagesScreenState extends ConsumerState<LanguagesScreen> {
         body: LanguagesView(
           asSheet: widget.asSheet,
           body: body,
+          failure: loaded?.failure,
+          online: online,
           notice: !online
               ? TopNotice.offline
               : loaded?.saveFailed ?? false

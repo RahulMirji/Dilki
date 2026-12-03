@@ -435,7 +435,7 @@ void main() {
       final container = ProviderScope.containerOf(t.element(find.byType(BlockedScreen)));
       await container.read(blockedControllerProvider.notifier).load();
       await t.pumpAndSettle();
-      expect(find.text("You're offline."), findsOneWidget);
+      expect(find.text(lookupAppLocalizations(const Locale('en')).failureOfflineBody), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
 
       repo.listFailure = null;
@@ -589,10 +589,11 @@ void main() {
 
       repo.failure = const NetworkFailure();
       await c.read(safetyControllerProvider.notifier).load();
-      expect((c.read(safetyControllerProvider) as SafetyFailed).offline, isTrue);
+      expect((c.read(safetyControllerProvider) as SafetyLoaded).failure, same(repo.failure));
+      expect((c.read(safetyControllerProvider) as SafetyLoaded).resources.region, 'India');
       repo.failure = const ContractFailure('x');
       await c.read(safetyControllerProvider.notifier).load();
-      expect((c.read(safetyControllerProvider) as SafetyFailed).offline, isFalse);
+      expect((c.read(safetyControllerProvider) as SafetyLoaded).failure, same(repo.failure));
       repo.failure = null;
       await c.read(safetyControllerProvider.notifier).load();
       expect(c.read(safetyControllerProvider), isA<SafetyLoaded>());
@@ -722,7 +723,7 @@ void main() {
     ) async {
       final repo = _FakeSafety()..failure = const NetworkFailure();
       await pumpScreen(t, repo);
-      final offlineLine = find.text("You're offline. Connect to load the helplines.");
+      final offlineLine = find.text(lookupAppLocalizations(const Locale('en')).failureConnectionBody);
       await scrollTo(t, offlineLine);
       expect(find.text('Safety tips'), findsOneWidget); // the static guidance stays
       online.add(false);
@@ -740,7 +741,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text("We couldn't load the helplines."), findsOneWidget);
       repo.failure = null;
-      await t.tap(find.text('Try again'));
+      await scrollTo(t, find.text('Retry'));
+      await t.tap(find.text('Retry'));
       await t.pumpAndSettle();
       expect(find.text('Emergency help (India)'), findsOneWidget);
     });

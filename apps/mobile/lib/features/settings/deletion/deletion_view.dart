@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
@@ -6,6 +7,7 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -13,7 +15,6 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
-import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
@@ -53,6 +54,7 @@ class DeletionView extends StatelessWidget {
     required this.onBack,
     required this.onRetry,
     this.form,
+    this.failure,
     this.toast,
     this.scrollController,
     this.onChecked,
@@ -61,6 +63,7 @@ class DeletionView extends StatelessWidget {
 
   final DeletionBody body;
   final bool online;
+  final AppFailure? failure;
 
   /// Required when [body] is [DeletionBody.form].
   final DeletionForm? form;
@@ -97,18 +100,15 @@ class DeletionView extends StatelessWidget {
           child: const DilkiSpinner(color: AppColors.blue),
         ),
       ),
-      DeletionBody.failed => Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: EmptyState(
-            glyph: LucideGlyph.cloudOff,
-            title: l.deletionLoadError,
-            actionGap: 20,
-            actions: [
-              DilkiButton(label: l.deletionRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-              DilkiButton(label: l.deletionGoBack, kind: DilkiButtonKind.ghost, onPressed: onBack),
-            ],
-          ),
+      DeletionBody.failed => FailureStateRegion(
+        child: FailureStateCard(
+          title: l.deletionLoadError,
+          failure: failure,
+          online: online,
+          onRetry: onRetry,
+          retryLabel: l.deletionRetry,
+          onBack: onBack,
+          backLabel: l.deletionGoBack,
         ),
       ),
       DeletionBody.form => SingleChildScrollView(

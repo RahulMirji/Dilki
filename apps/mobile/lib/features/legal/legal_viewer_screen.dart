@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/features/legal/data/legal_models.dart';
@@ -92,11 +93,14 @@ class _LegalViewerScreenState extends ConsumerState<LegalViewerScreen> {
                 scrollController: _scroll,
                 agreed: s.agreed,
                 accepting: s.accepting,
-                toast: switch (s.acceptError) {
-                  LegalAcceptError.offline => l.offlineBanner,
-                  LegalAcceptError.failed => l.genericError,
-                  null => null,
-                },
+                toast: s.acceptError == null
+                    ? null
+                    : FailureMessage.resolve(
+                        l,
+                        failure: s.acceptFailure,
+                        title: l.genericError,
+                        online: isOnline(ref),
+                      ).description,
                 onBack: () => context.backToPrevious(),
                 onLanguage: _ctrl.selectLanguage,
                 onTextSize: _ctrl.setLarge,

@@ -1,4 +1,9 @@
 import "reflect-metadata";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+import { openapi } from "../src/platform/openapi/openapi.js";
+import { Prisma } from "@prisma/client";
+import { QuickMatchService } from "../src/modules/calls/application/quick-match.service.js";
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -30,6 +35,7 @@ import { CallConfig } from "../src/modules/calls/infrastructure/call-config.js";
 import { PrismaCallsRepository } from "../src/modules/calls/infrastructure/prisma-calls.repository.js";
 import { LivekitProvider } from "../src/modules/calls/infrastructure/livekit.provider.js";
 import { StorageProvider } from "../src/modules/uploads/infrastructure/storage.provider.js";
+import { purgeQuickMatchAttempts } from "../scripts/retention.js";
 import { seedLegalSamples } from "../scripts/seed-legal-samples.js";
 import { Database } from "../src/platform/database/prisma.service.js";
 import { SendCallPushJob } from "../src/modules/calls/jobs/send-call-push.job.js";
@@ -141,6 +147,7 @@ before(async () => {
     HOST: "127.0.0.1",
     REDIS_KEY_PREFIX: namespace,
     PUBLIC_REQUESTS_PER_IP_PER_MIN: "10000",
+    PROTECTED_REQUESTS_PER_IP_PER_MIN: "10000",
     AUTH_REQUESTS_PER_USER_PER_MIN: "10000",
     LOCAL_VOICE_CALLS_ENABLED: "true",
     CALL_PUSH_ENABLED: "true",
@@ -2169,4 +2176,302 @@ test('disabling push at API startup revokes background leases while preserving f
   assert.equal(availability.background_expires_at, null);
   assert.equal(availability.online, true);
   assert.equal((await get(caller, `/calls/${response.json().call.id}`)).json().call.status, 'ACTIVE');
+});
+
+// Quick Match uses the same real HTTP auth, database reservations and RTC boundary as direct calls.
+async function quickFixtures(hosts = 1) {
+  settings.accounts.clear();
+  const caller = await fixture();
+  const available: Fixture[] = [];
+  for (let i = 0; i < hosts; i++) available.push(await fixture('HOST'));
+  return { caller, hosts: available };
+}
+const quick = (caller: Fixture, languages: string[] = [], mode = 'voice', key = randomUUID()) =>
+  post(caller, '/calls/quick-match', { mode, languages }, { 'idempotency-key': key });
+const cancelQuick = (caller: Fixture, id: string) => post(caller, `/calls/quick-match/${id}/cancel`);
+
+function validateCallSnapshot(call: unknown) {
+  const ajv = new Ajv2020({ strict: false });
+  (addFormats as unknown as (a: Ajv2020) => void)(ajv);
+  ajv.addSchema(openapi(app), 'calls');
+  const validate = ajv.getSchema('calls#/components/schemas/VoiceCallResponse')!;
+  assert(validate(call), JSON.stringify(validate.errors));
+}
+
+test('Quick Match connects the sole available host and reuses the voice accept/media lifecycle', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  const response = await quick(caller, ['kn']);
+  assert.equal(response.statusCode, 200, response.body);
+  const { call, match_result } = response.json();
+  assert.equal(call.peer.id, host!.id);
+  assert.equal(call.status, 'RINGING');
+  assert.equal(match_result, 'FALLBACK');
+  const accepted = await post(host!, `/calls/${call.id}/accept`);
+  assert.equal(accepted.statusCode, 200, accepted.body);
+  assert.equal(accepted.json().call.status, 'CONNECTING');
+  assert.ok(accepted.json().call.rtc.token);
+});
+
+test('Quick Match prefers any requested language and only falls back when that pool is unavailable', async () => {
+  const { caller, hosts: [preferred, fallback] } = await quickFixtures(2);
+  await owner.query("UPDATE host_profiles SET languages=ARRAY['kn'] WHERE user_id=$1", [preferred!.id]);
+  const result = await quick(caller, ['hi', 'kn']);
+  assert.equal(result.statusCode, 200, result.body);
+  assert.equal(result.json().call.peer.id, preferred!.id);
+  assert.equal(result.json().match_result, 'PREFERRED');
+  await cancelQuick(caller, result.json().attempt_id);
+  const occupying = await fixture();
+  assert.equal((await create(occupying, preferred!)).statusCode, 200);
+  const next = await quick(caller, ['kn']);
+  assert.equal(next.statusCode, 200, next.body);
+  assert.equal(next.json().call.peer.id, fallback!.id);
+  assert.equal(next.json().match_result, 'FALLBACK');
+});
+
+test('Quick Match does not relax video capability, leases, blocks or admission during fallback', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  await owner.query('UPDATE host_profiles SET video_enabled=false WHERE user_id=$1', [host!.id]);
+  const unavailable = await quick(caller, ['kn'], 'video');
+  assert.equal(unavailable.statusCode, 409, unavailable.body);
+  assert.equal(unavailable.json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+  await owner.query('UPDATE host_profiles SET video_enabled=true WHERE user_id=$1', [host!.id]);
+  const video = await quick(caller, [], 'video');
+  assert.equal(video.statusCode, 200, video.body);
+  assert.equal(video.json().call.mode, 'video');
+  assert.equal(video.json().match_result, 'ANY');
+  const accepted = await post(host!, `/calls/${video.json().call.id}/accept`);
+  assert.equal(accepted.statusCode, 200, accepted.body);
+  assert.ok(accepted.json().call.rtc.token);
+  await cancelQuick(caller, video.json().attempt_id);
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()-interval '1 second',background_until=NULL WHERE user_id=$1", [host!.id]);
+  assert.equal((await quick(caller)).json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+  await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()+interval '5 minutes' WHERE user_id=$1", [host!.id]);
+  for (const [actor, target] of [[caller, host!], [host!, caller]]) {
+    assert.equal((await post(actor, '/blocks', { user_id: target.id })).statusCode, 200);
+    assert.equal((await quick(caller)).json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+    await app.inject({ method: 'DELETE', url: `/v1/blocks/${target.id}`, headers: actor.headers });
+  }
+  settings.accounts.delete(host!.id);
+  assert.equal((await quick(caller)).json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+});
+
+test('Quick Match concurrent retries create one reservation and one incoming intent', async () => {
+  const { caller } = await quickFixtures(3);
+  const key = randomUUID();
+  const responses = await Promise.all(Array.from({ length: 8 }, () => quick(caller, ['en'], 'voice', key)));
+  for (const response of responses) assert.equal(response.statusCode, 200, response.body);
+  assert.equal(new Set(responses.map((r) => r.json().call.id)).size, 1);
+  const call = responses[0]!.json().call;
+  assert.equal((await owner.query('SELECT * FROM call_participants WHERE call_id=$1', [call.id])).rowCount, 2);
+  assert.equal((await owner.query("SELECT * FROM call_push_deliveries WHERE call_id=$1 AND event='incoming'", [call.id])).rowCount, 1);
+  assert.equal((await quick(caller, [], 'voice', key)).json().error.code, 'IDEMPOTENCY_CONFLICT');
+});
+
+test('Quick Match simultaneous callers cannot claim the same host', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  const other = await fixture();
+  const responses = await Promise.all([quick(caller), quick(other)]);
+  assert.deepEqual(responses.map((r) => r.statusCode).sort(), [200, 409]);
+  assert.equal((await owner.query('SELECT * FROM call_participants WHERE user_id=$1', [host!.id])).rowCount, 1);
+  const winner = responses.find((r) => r.statusCode === 200)!;
+  const actor = winner === responses[0] ? caller : other;
+  assert.equal((await quick(actor)).json().error.code, 'CALL_ALREADY_IN_CALL');
+});
+
+test('Quick Match cancellation before start is durable and session-owned', async () => {
+  const { caller } = await quickFixtures();
+  const id = randomUUID();
+  assert.equal((await cancelQuick(caller, id)).statusCode, 200);
+  assert.equal((await quick(caller, [], 'voice', id)).json().error.code, 'QUICK_MATCH_CANCELLED');
+  assert.equal((await owner.query('SELECT * FROM call_participants WHERE user_id=$1', [caller.id])).rowCount, 0);
+  const stranger = await fixture();
+  assert.equal((await cancelQuick(stranger, id)).statusCode, 200);
+  assert.equal((await owner.query('SELECT * FROM quick_match_attempts WHERE attempt_id=$1', [id])).rowCount, 2);
+});
+
+test('Quick Match racing cancellation leaves no abandoned ring or reservation', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  const id = randomUUID();
+  const [started, cancelled] = await Promise.all([quick(caller, [], 'voice', id), cancelQuick(caller, id)]);
+  assert.equal(cancelled.statusCode, 200, cancelled.body);
+  assert.ok([200, 409].includes(started.statusCode), started.body);
+  assert.equal((await owner.query('SELECT * FROM call_participants WHERE user_id IN ($1,$2)', [caller.id, host!.id])).rowCount, 0);
+  assert.equal((await quick(caller, [], 'voice', id)).json().error.code, 'QUICK_MATCH_CANCELLED');
+  assert.equal((await cancelQuick(caller, id)).statusCode, 200);
+});
+
+test('Quick Match retries no-host outcomes consistently and validates language codes', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  await owner.query('UPDATE host_profiles SET voice_enabled=false WHERE user_id=$1', [host!.id]);
+  const id = randomUUID();
+  assert.equal((await quick(caller, [], 'voice', id)).json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+  await owner.query('UPDATE host_profiles SET voice_enabled=true WHERE user_id=$1', [host!.id]);
+  assert.equal((await quick(caller, [], 'voice', id)).json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+  assert.equal((await quick(caller, ['Kannada'])).statusCode, 422);
+  assert.equal((await quick(caller, ['kn', 'kn'])).statusCode, 422);
+  assert.equal((await quick(caller, ['en'])).statusCode, 200);
+});
+
+test('Quick Match rechecks changed host languages inside the call transaction', async () => {
+  const { caller, hosts: [first, second] } = await quickFixtures(2);
+  await owner.query("UPDATE host_profiles SET languages=ARRAY['kn'] WHERE user_id IN ($1,$2)", [first!.id, second!.id]);
+  const repository = app.get(PrismaCallsRepository);
+  const original = repository.createInTransaction.bind(repository);
+  let changed = false;
+  repository.createInTransaction = async (tx, actor, hostId, key, mode, languages, retryExisting) => {
+    if (!changed) {
+      changed = true;
+      await owner.query("UPDATE host_profiles SET languages=ARRAY['en'] WHERE user_id=$1", [hostId]);
+    }
+    return original(tx, actor, hostId, key, mode, languages, retryExisting);
+  };
+  try {
+    const matched = await quick(caller, ['kn']);
+    assert.equal(matched.statusCode, 200, matched.body);
+    assert.equal(matched.json().match_result, 'PREFERRED');
+    const { rows: [profile] } = await owner.query('SELECT languages FROM host_profiles WHERE user_id=$1', [matched.json().call.peer.id]);
+    assert.deepEqual(profile.languages, ['kn']);
+  } finally { repository.createInTransaction = original; }
+});
+
+
+test('Quick Match retention preserves live calls and removes old terminal attempt keys', async () => {
+  const { caller } = await quickFixtures();
+  const result = await quick(caller);
+  assert.equal(result.statusCode, 200, result.body);
+  const id = result.json().attempt_id;
+  await owner.query("UPDATE quick_match_attempts SET created_at=clock_timestamp()-interval '8 days' WHERE attempt_id=$1", [id]);
+  assert.equal(await purgeQuickMatchAttempts(owner), 0);
+  assert.equal((await cancelQuick(caller, id)).statusCode, 200);
+  assert.equal(await purgeQuickMatchAttempts(owner), 1);
+});
+
+
+test('Quick Match does not reuse a direct-call key for a different operation', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  const id = randomUUID();
+  const direct = await create(caller, host!, id);
+  assert.equal(direct.statusCode, 200, direct.body);
+  assert.equal((await post(caller, `/calls/${direct.json().call.id}/end`, { reason: 'CANCELLED' })).statusCode, 200);
+  const matched = await quick(caller, [], 'voice', id);
+  assert.equal(matched.statusCode, 409, matched.body);
+  assert.equal(matched.json().error.code, 'IDEMPOTENCY_CONFLICT');
+});
+
+
+test('Quick Match candidate queries stay inside admission and handle dense, single and empty pools', async () => {
+  const { caller, hosts } = await quickFixtures(3);
+  const matching = app.get(QuickMatchService) as unknown as {
+    candidates(actor: {userId:string;sessionId:string;deviceId:string}, mode:'voice', languages:string[], excluded:string[]): Promise<{id:string}[]>;
+  };
+  const database = app.get(Database) as unknown as { $queryRaw(query: Prisma.Sql): Promise<unknown> };
+  const originalQuery = database.$queryRaw;
+  const execute = originalQuery.bind(database);
+  let captured: Prisma.Sql | undefined;
+  database.$queryRaw = async (query) => {
+    if (query.sql?.includes('ORDER BY random()')) captured = query;
+    return execute(query);
+  };
+  const samples: object[] = [];
+  try {
+    for (const count of [3, 1, 0]) {
+      for (const [i, host] of hosts.entries()) {
+        await owner.query("UPDATE host_profiles SET online_until=clock_timestamp()+($2::int*interval '1 minute'),background_until=NULL WHERE user_id=$1", [host.id, i<count ? 5 : -1]);
+      }
+      const durations: number[] = [];
+      for (let sample = 0; sample < 20; sample++) {
+        const before = performance.now();
+        const rows = await matching.candidates({userId:caller.id,sessionId:caller.session,deviceId:caller.device}, 'voice', [], []);
+        durations.push(performance.now()-before);
+        assert.equal(rows.length, count);
+        assert.ok(rows.every((row) => hosts.slice(0,count).some((host) => host.id===row.id)));
+      }
+      assert.ok(captured);
+      const plan = await execute(Prisma.sql`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${captured}`);
+      durations.sort((a,b)=>a-b);
+      samples.push({available:count,admitted_hosts:3,samples:durations.length,median_ms:durations[10],p95_ms:durations[18],plan});
+    }
+  } finally { database.$queryRaw = originalQuery; }
+  if (process.env.DILKI_QUICK_MATCH_BENCH_OUT) {
+    await writeFile(process.env.DILKI_QUICK_MATCH_BENCH_OUT, JSON.stringify(samples,null,2));
+  }
+});
+
+test('Quick Match cancellation survives failure after the durable tombstone commits', async () => {
+  for (const recoverByAcceptance of [false, true]) {
+    const { caller, hosts: [host] } = await quickFixtures();
+    const matched = await quick(caller);
+    assert.equal(matched.statusCode, 200, matched.body);
+    const id = matched.json().attempt_id, callId = matched.json().call.id;
+    const original = calls.cancelOutbound.bind(calls);
+    calls.cancelOutbound = async () => { throw new Error('Controlled outage after cancellation commit'); };
+    try {
+      assert.equal((await cancelQuick(caller, id)).statusCode, 500);
+    } finally { calls.cancelOutbound = original; }
+    if (recoverByAcceptance) {
+      const response = await post(host!, `/calls/${callId}/accept`);
+      assert.equal(response.statusCode, 200, response.body);
+      assert.equal(response.json().call.status, 'ENDED');
+      assert.equal(response.json().call.end_reason, 'CANCELLED');
+    } else {
+      await calls.sweep();
+      assert.equal((await get(caller, `/calls/${callId}`)).json().call.status, 'ENDED');
+    }
+    assert.equal((await owner.query('SELECT * FROM call_participants WHERE call_id=$1', [callId])).rowCount, 0);
+  }
+});
+
+
+test('Quick Match still uses the sole host as fallback when its languages change during selection', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  await owner.query("UPDATE host_profiles SET languages=ARRAY['kn'] WHERE user_id=$1", [host!.id]);
+  const repository = app.get(PrismaCallsRepository);
+  const original = repository.createInTransaction.bind(repository);
+  let changed = false;
+  repository.createInTransaction = async (tx, actor, hostId, key, mode, languages, retryExisting) => {
+    if (!changed) {
+      changed = true;
+      await owner.query("UPDATE host_profiles SET languages=ARRAY['hi'] WHERE user_id=$1", [hostId]);
+    }
+    return original(tx, actor, hostId, key, mode, languages, retryExisting);
+  };
+  try {
+    const response = await quick(caller, ['kn']);
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().call.peer.id, host!.id);
+    assert.equal(response.json().match_result, 'FALLBACK');
+  } finally { repository.createInTransaction = original; }
+});
+
+
+test('Quick Match caller snapshots retain fallback metadata across active and direct recovery', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  const response = await quick(caller, ['kn']);
+  assert.equal(response.statusCode, 200, response.body);
+  const { call, attempt_id } = response.json();
+  for (const path of ['/calls/active', `/calls/${call.id}`]) {
+    const recovered = await get(caller, path);
+    assert.equal(recovered.statusCode, 200, recovered.body);
+    assert.equal(recovered.json().call.quick_match_attempt_id, attempt_id);
+    assert.equal(recovered.json().call.match_result, 'FALLBACK');
+    validateCallSnapshot(recovered.json().call);
+  }
+  const incoming = await get(host!, '/calls/active');
+  assert.equal(incoming.json().call.quick_match_attempt_id, null);
+  assert.equal(incoming.json().call.match_result, null);
+  validateCallSnapshot(incoming.json().call);
+  await post(host!, `/calls/${call.id}/decline`);
+  const retry = await quick(caller, ['kn'], 'voice', attempt_id);
+  assert.equal(retry.statusCode, 200, retry.body);
+  assert.equal(retry.json().call.status, 'ENDED');
+  assert.equal(retry.json().call.id, call.id);
+});
+
+test('direct calls do not acquire Quick Match metadata', async () => {
+  const { caller, call } = await newCall();
+  const recovered = await get(caller, `/calls/${call.id}`);
+  assert.equal(recovered.statusCode, 200, recovered.body);
+  assert.equal(recovered.json().call.quick_match_attempt_id, null);
+  assert.equal(recovered.json().call.match_result, null);
+  validateCallSnapshot(recovered.json().call);
 });

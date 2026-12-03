@@ -1,3 +1,5 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/theme/avatar_palette.dart';
@@ -48,6 +50,7 @@ class BasicProfileView extends StatelessWidget {
     this.selectedAvatarPresetId,
     this.onAvatarPreset,
     this.banner,
+    this.failure,
     this.actionLabel,
     this.nicknameEnabled = true,
     this.nicknameCount = 0,
@@ -73,6 +76,7 @@ class BasicProfileView extends StatelessWidget {
   /// The host variant (Host-* frames): "callers" in the subtitle, Continue instead of Complete Setup.
   final bool host;
   final ProfileBanner? banner;
+  final AppFailure? failure;
   final String? actionLabel;
   final bool nicknameEnabled;
   final ProfileAvatarUi avatar;
@@ -146,7 +150,9 @@ class BasicProfileView extends StatelessWidget {
       banner: banner == null
           ? null
           : ProfileStatusBanner(
-              message: banner == ProfileBanner.offline ? l.offlineBanner : l.genericError,
+              message: banner == ProfileBanner.offline
+                  ? l.offlineBanner
+                  : FailureMessage.resolve(l, title: l.profileTitle, failure: failure).body,
               offline: banner == ProfileBanner.offline,
             ),
       children: [

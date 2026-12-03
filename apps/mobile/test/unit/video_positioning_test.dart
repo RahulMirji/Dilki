@@ -209,7 +209,7 @@ void main() {
     final video = _Video(const VideoLoadFailed());
     await _pump(tester, video);
     final l = AppLocalizations.of(frameContext());
-    expect(find.text(l.genericError), findsOneWidget);
+    expect(find.text(l.failureUnexpectedBody), findsOneWidget);
     final retry = find.text(l.verifyVideoTryAgain);
     await tester.ensureVisible(retry);
     await tester.pumpAndSettle();

@@ -18,7 +18,8 @@ class SendRateLimited extends PhoneSendError {
 }
 
 class SendFailed extends PhoneSendError {
-  const SendFailed();
+  const SendFailed({this.failure});
+  final AppFailure? failure;
 }
 
 class NumberBlocked extends PhoneSendError {
@@ -109,10 +110,12 @@ class PhoneController extends Notifier<PhoneFormState> {
         case 'AUTH_PHONE_INVALID':
           state = state.copyWith(sending: false, showInvalid: true);
         default:
-          state = state.copyWith(sending: false, error: () => const SendFailed());
+          state = state.copyWith(sending: false, error: () => SendFailed(failure: f));
       }
-    } on AppFailure {
-      state = state.copyWith(sending: false, error: () => const SendFailed());
+    } on CancelledFailure {
+      if (ref.mounted) state = state.copyWith(sending: false);
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = state.copyWith(sending: false, error: () => SendFailed(failure: failure));
     }
     return null;
   }
