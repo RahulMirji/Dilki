@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsUUID } from "class-validator";
 
 export class CreateVoiceCallRequest {
@@ -61,11 +61,20 @@ export class VideoUpgradeResponse {
 export class GetVideoUpgradeResponse {
   @ApiProperty({ type: VideoUpgradeResponse }) upgrade!: VideoUpgradeResponse;
 }
+@ApiExtraModels(VideoUpgradeResponse, CallRtcResponse)
 export class VoiceCallResponse {
   @ApiProperty({ format: "uuid" }) id!: string;
+  @ApiPropertyOptional({ type: String, format: "uuid", nullable: true })
+  quick_match_attempt_id?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    enum: ["PREFERRED", "FALLBACK", "ANY", null],
+    nullable: true,
+  })
+  match_result?: string | null;
   @ApiProperty({ enum: ["voice", "video"] }) mode!: string;
   @ApiProperty() can_request_video!: boolean;
-  @ApiProperty({ type: VideoUpgradeResponse, nullable: true })
+  @ApiProperty({ anyOf: [{ $ref: getSchemaPath(VideoUpgradeResponse) }, { type: "null" }] })
   upgrade!: VideoUpgradeResponse | null;
   @ApiProperty({ enum: ["RINGING", "CONNECTING", "ACTIVE", "ENDED"] })
   status!: string;
@@ -90,7 +99,7 @@ export class VoiceCallResponse {
   @ApiProperty({ type: String, nullable: true }) end_reason!: string | null;
   @ApiProperty({ type: "integer", minimum: 0 }) duration_seconds!: number;
   @ApiProperty({ format: "date-time" }) server_time!: string;
-  @ApiProperty({ type: CallRtcResponse, nullable: true })
+  @ApiProperty({ anyOf: [{ $ref: getSchemaPath(CallRtcResponse) }, { type: "null" }] })
   rtc!: CallRtcResponse | null;
 }
 export class GetVoiceCallResponse {

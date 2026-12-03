@@ -14725,6 +14725,30 @@
           "requests_left"
         ]
       },
+      "CallRtcResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Short-lived mode-scoped token for this participant and room. Never log or cache."
+          },
+          "identity": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "token",
+          "identity",
+          "room"
+        ]
+      },
       "CallPeerResponse": {
         "type": "object",
         "properties": {
@@ -14759,36 +14783,31 @@
           "languages"
         ]
       },
-      "CallRtcResponse": {
-        "type": "object",
-        "properties": {
-          "url": {
-            "type": "string"
-          },
-          "token": {
-            "type": "string",
-            "description": "Short-lived mode-scoped token for this participant and room. Never log or cache."
-          },
-          "identity": {
-            "type": "string"
-          },
-          "room": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "token",
-          "identity",
-          "room"
-        ]
-      },
       "VoiceCallResponse": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "quick_match_attempt_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "match_result": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "PREFERRED",
+              "FALLBACK",
+              "ANY",
+              null
+            ]
           },
           "mode": {
             "type": "string",
@@ -14801,13 +14820,12 @@
             "type": "boolean"
           },
           "upgrade": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/VideoUpgradeResponse"
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -14894,13 +14912,12 @@
             "format": "date-time"
           },
           "rtc": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CallRtcResponse"
+              },
+              {
+                "type": "null"
               }
             ]
           }

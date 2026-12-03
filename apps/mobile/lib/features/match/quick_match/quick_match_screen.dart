@@ -8,8 +8,8 @@ import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Opens 13.1 Quick Match Picker over 13. Start Matching opens 15 with the chosen mode;
-/// Recharge opens 30.
+/// Opens 13.1 Quick Match Picker over 13. Start Matching opens Radar (15)
+/// with the selected mode and optional language preferences.
 Future<void> showQuickMatch(BuildContext context) => showDilkiSheet<void>(
   context,
   builder: (sheet) => const SafeArea(bottom: false, child: SingleChildScrollView(child: _QuickMatchSheet())),

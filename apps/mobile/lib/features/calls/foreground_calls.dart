@@ -29,6 +29,7 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
   CallSession? _known;
   CallSession? _observed;
   final _ending = <String>{};
+  final _cancellingMatches = <Future<void> Function()>{};
   bool _foreground = true;
   int _generation = 0;
   int? _pollingGeneration;
@@ -171,6 +172,29 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
     super.dispose();
   }
 
+  void _retryMatchCancellations() {
+    final cancellations = ref.read(pendingQuickMatchCancellationsProvider);
+    final allocations = ref.read(pendingQuickMatchesProvider);
+    for (final entry in cancellations.entries.toList()) {
+      if (!_cancellingMatches.add(entry.value)) continue;
+      unawaited(() async {
+        try {
+          try {
+            await entry.value();
+          } on Object catch (error) {
+            if (!terminalQuickMatchCancellation(error)) return;
+          }
+          if (identical(cancellations[entry.key], entry.value)) {
+            cancellations.remove(entry.key);
+            allocations.remove(entry.key);
+          }
+        } finally {
+          _cancellingMatches.remove(entry.value);
+        }
+      }());
+    }
+  }
+
   Future<void> _poll() async {
     final generation = _generation;
     if (_pollingGeneration == generation || !_foreground || !_eligible) return;
@@ -178,14 +202,10 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
     if (repository is! ActiveCallsRepository) return;
     _pollingGeneration = generation;
     try {
-      final cancellations = ref.read(pendingQuickMatchCancellationsProvider);
-      final allocations = ref.read(pendingQuickMatchesProvider);
-      for (final entry in cancellations.entries.toList()) {
-        await entry.value();
-        if (!mounted || generation != _generation || !_eligible) return;
-        if (identical(cancellations[entry.key], entry.value)) cancellations.remove(entry.key);
-        allocations.remove(entry.key);
-      }
+      // A response already in flight may predate successful cancellation. Keep
+      // ownership for this poll; the next discovery reads the terminal decision.
+      final allocating = {...ref.read(pendingQuickMatchesProvider)};
+      _retryMatchCancellations();
       var call = await (repository as ActiveCallsRepository).active();
       if (!mounted || generation != _generation || !_foreground || !_eligible) return;
       final previous = _known;
@@ -227,11 +247,24 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
         if (media is ManagedCallMedia) await media.disconnect(call.id);
         return;
       }
-      if (call.role == CallRole.user && ref.read(pendingQuickMatchesProvider).isNotEmpty) return;
+      if (call.role == CallRole.user &&
+          (allocating.contains(call.quickMatchAttemptId) ||
+              ref.read(pendingQuickMatchesProvider).contains(call.quickMatchAttemptId))) {
+        return;
+      }
       if (call.status == CallStatus.ringing) {
         final target = call.role == CallRole.host ? '18' : '17';
         if (screen == target && (currentId == call.id || target == '17')) return;
-        router.go(AppRoutes.screen(target, params: {'call': call.id, 'mode': call.kind.wire}));
+        router.go(
+          AppRoutes.screen(
+            target,
+            params: {
+              'call': call.id,
+              'mode': call.kind.wire,
+              if (call.matchResult != null) 'match_result': call.matchResult!,
+            },
+          ),
+        );
       } else if (screen != (call.kind == CallKind.video ? '19' : '20') || currentId != call.id) {
         if (screen == '39' && currentId == call.id) return;
         if (previous?.id == call.id && previous?.status != CallStatus.ringing && screen != '17' && screen != '18') {

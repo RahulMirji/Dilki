@@ -1,4 +1,7 @@
 import "reflect-metadata";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+import { openapi } from "../src/platform/openapi/openapi.js";
 import { Prisma } from "@prisma/client";
 import { QuickMatchService } from "../src/modules/calls/application/quick-match.service.js";
 import { after, before, beforeEach, test } from "node:test";
@@ -2187,6 +2190,14 @@ const quick = (caller: Fixture, languages: string[] = [], mode = 'voice', key = 
   post(caller, '/calls/quick-match', { mode, languages }, { 'idempotency-key': key });
 const cancelQuick = (caller: Fixture, id: string) => post(caller, `/calls/quick-match/${id}/cancel`);
 
+function validateCallSnapshot(call: unknown) {
+  const ajv = new Ajv2020({ strict: false });
+  (addFormats as unknown as (a: Ajv2020) => void)(ajv);
+  ajv.addSchema(openapi(app), 'calls');
+  const validate = ajv.getSchema('calls#/components/schemas/VoiceCallResponse')!;
+  assert(validate(call), JSON.stringify(validate.errors));
+}
+
 test('Quick Match connects the sole available host and reuses the voice accept/media lifecycle', async () => {
   const { caller, hosts: [host] } = await quickFixtures();
   const response = await quick(caller, ['kn']);
@@ -2430,4 +2441,37 @@ test('Quick Match still uses the sole host as fallback when its languages change
     assert.equal(response.json().call.peer.id, host!.id);
     assert.equal(response.json().match_result, 'FALLBACK');
   } finally { repository.createInTransaction = original; }
+});
+
+
+test('Quick Match caller snapshots retain fallback metadata across active and direct recovery', async () => {
+  const { caller, hosts: [host] } = await quickFixtures();
+  const response = await quick(caller, ['kn']);
+  assert.equal(response.statusCode, 200, response.body);
+  const { call, attempt_id } = response.json();
+  for (const path of ['/calls/active', `/calls/${call.id}`]) {
+    const recovered = await get(caller, path);
+    assert.equal(recovered.statusCode, 200, recovered.body);
+    assert.equal(recovered.json().call.quick_match_attempt_id, attempt_id);
+    assert.equal(recovered.json().call.match_result, 'FALLBACK');
+    validateCallSnapshot(recovered.json().call);
+  }
+  const incoming = await get(host!, '/calls/active');
+  assert.equal(incoming.json().call.quick_match_attempt_id, null);
+  assert.equal(incoming.json().call.match_result, null);
+  validateCallSnapshot(incoming.json().call);
+  await post(host!, `/calls/${call.id}/decline`);
+  const retry = await quick(caller, ['kn'], 'voice', attempt_id);
+  assert.equal(retry.statusCode, 200, retry.body);
+  assert.equal(retry.json().call.status, 'ENDED');
+  assert.equal(retry.json().call.id, call.id);
+});
+
+test('direct calls do not acquire Quick Match metadata', async () => {
+  const { caller, call } = await newCall();
+  const recovered = await get(caller, `/calls/${call.id}`);
+  assert.equal(recovered.statusCode, 200, recovered.body);
+  assert.equal(recovered.json().call.quick_match_attempt_id, null);
+  assert.equal(recovered.json().call.match_result, null);
+  validateCallSnapshot(recovered.json().call);
 });

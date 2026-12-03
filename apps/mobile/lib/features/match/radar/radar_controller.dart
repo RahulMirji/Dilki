@@ -28,6 +28,8 @@ class RadarController extends Notifier<RadarState> {
   bool _handedOff = false;
   bool _requestActive = false;
   int _generation = 0;
+  Timer? _stillLooking;
+  final _cancellationRequests = <String, Future<void>>{};
   late MatchRepository _repository;
   late Set<String> _allocations;
 
@@ -35,19 +37,17 @@ class RadarController extends Notifier<RadarState> {
   RadarState build() {
     _repository = ref.read(matchRepositoryProvider);
     _allocations = ref.read(pendingQuickMatchesProvider);
-    final repository = _repository;
     final allocations = _allocations;
     final cancellations = ref.read(pendingQuickMatchCancellationsProvider);
     ref.onDispose(() {
+      _stillLooking?.cancel();
       final id = _attempt;
       if (!_handedOff && id != null) {
-        Future<void> cancelAttempt() => repository.cancel(id);
-        cancellations[id] = cancelAttempt;
-        unawaited(
-          cancelAttempt().then<void>((_) {
-            if (identical(cancellations[id], cancelAttempt)) cancellations.remove(id);
-            allocations.remove(id);
-          }, onError: (Object _) {}),
+        queueQuickMatchCancellation(
+          id: id,
+          cancel: () => _cancelAttempt(id),
+          cancellations: cancellations,
+          allocations: allocations,
         );
       }
     });
@@ -63,6 +63,7 @@ class RadarController extends Notifier<RadarState> {
         [
           'QUICK_MATCH_EXPIRED',
           'QUICK_MATCH_CANCELLED',
+          'QUICK_MATCH_ENDED',
           'QUICK_MATCH_CAMERA_REQUIRED',
           'QUICK_MATCH_MICROPHONE_REQUIRED',
         ].contains(failure.code);
@@ -92,14 +93,27 @@ class RadarController extends Notifier<RadarState> {
           );
         }
       }
+      _stillLooking = Timer(const Duration(seconds: 4), () {
+        if (ref.mounted && generation == _generation && _requestActive) {
+          state = const RadarState(phase: RadarPhase.stillLooking);
+        }
+      });
       final result = await _repository.start(
         args.mode,
         attemptId: id,
         languages: args.languages == null || args.languages!.isEmpty ? [] : args.languages!.split(','),
       );
       if (!ref.mounted || generation != _generation) return;
-      _handedOff = true;
       _allocations.remove(id);
+      if (result.call.ended) {
+        _attempt = null;
+        state = const RadarState(
+          phase: RadarPhase.failed,
+          failure: ApiFailure(status: 409, code: 'QUICK_MATCH_ENDED'),
+        );
+        return;
+      }
+      _handedOff = true;
       state = RadarState(phase: RadarPhase.matched, callId: result.call.id, matchResult: result.result);
     } on Object catch (cause) {
       final error = AppFailure.from(cause);
@@ -121,7 +135,10 @@ class RadarController extends Notifier<RadarState> {
       if (error is ApiFailure && (error.status ?? 500) < 500) _allocations.remove(id);
       state = RadarState(phase: noHosts ? RadarPhase.noHosts : RadarPhase.failed, failure: noHosts ? null : error);
     } finally {
-      if (generation == _generation) _requestActive = false;
+      if (generation == _generation) {
+        _stillLooking?.cancel();
+        _requestActive = false;
+      }
     }
   }
 
@@ -136,19 +153,49 @@ class RadarController extends Notifier<RadarState> {
 
   Future<void> cancel() async {
     if (!ref.mounted || state.phase == RadarPhase.cancelling) return;
-    ++_generation;
+    final generation = ++_generation;
+    _stillLooking?.cancel();
     _requestActive = false;
     _handedOff = false;
     state = const RadarState(phase: RadarPhase.cancelling);
     final id = _attempt;
     try {
-      if (id != null) await _repository.cancel(id);
+      if (id != null) await _cancelAttempt(id);
       if (id != null) _allocations.remove(id);
-      if (ref.mounted) state = const RadarState(phase: RadarPhase.cancelled);
+      if (_attempt == id) _attempt = null;
+      if (ref.mounted && generation == _generation) state = const RadarState(phase: RadarPhase.cancelled);
     } on Object catch (cause) {
       final error = AppFailure.from(cause);
-      if (ref.mounted) state = RadarState(phase: RadarPhase.failed, failure: error, cancelPending: true);
+      if (ref.mounted && generation == _generation) {
+        state = RadarState(phase: RadarPhase.failed, failure: error, cancelPending: true);
+      }
     }
+  }
+
+  Future<void> _cancelAttempt(String id) => _cancellationRequests.putIfAbsent(
+    id,
+    () => Future<void>.sync(() => _repository.cancel(id)).whenComplete(() {
+      unawaited(_cancellationRequests.remove(id));
+    }),
+  );
+
+  /// Leaving never depends on connectivity. Cleanup remains owned by this account.
+  void leave() {
+    if (!ref.mounted) return;
+    ++_generation;
+    _stillLooking?.cancel();
+    _requestActive = false;
+    final id = _attempt;
+    if (!_handedOff && id != null) {
+      queueQuickMatchCancellation(
+        id: id,
+        cancel: () => _cancelAttempt(id),
+        cancellations: ref.read(pendingQuickMatchCancellationsProvider),
+        allocations: _allocations,
+      );
+    }
+    _attempt = null;
+    state = const RadarState(phase: RadarPhase.cancelled);
   }
 }
 

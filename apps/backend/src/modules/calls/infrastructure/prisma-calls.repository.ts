@@ -69,6 +69,16 @@ export class PrismaCallsRepository {
     if (!this.owns(call, actor)) return undefined;
     return call;
   }
+  async quickMatch(call: CallRecord) {
+    const [attempt] = await this.db.$queryRaw<
+      { attempt_id: string; match_result: string | null }[]
+    >`SELECT attempt_id,match_result FROM quick_match_attempts
+      WHERE caller_id=${call.caller_id}::uuid
+        AND caller_device_id=${call.caller_device_id}::uuid
+        AND attempt_id=${call.idempotency_key}::uuid
+        AND call_id=${call.id}::uuid`;
+    return attempt ?? null;
+  }
   owns(call: CallRecord, actor: CallActor) {
     return (
       (call.caller_id === actor.userId &&

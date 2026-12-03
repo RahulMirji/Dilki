@@ -30,7 +30,7 @@ class QuickMatchController extends Notifier<QuickMatchState> {
 
   Future<void> load() async {
     if (!ref.mounted) return;
-    state = QuickMatchState(selected: state.selected, matchLanguages: state.matchLanguages);
+    state = QuickMatchState(selected: state.selected, matchLanguages: state.matchLanguages, languages: state.languages);
     try {
       if (!ref.read(appEnvironmentProvider).voiceCalls) {
         throw const ApiFailure(status: 403, code: 'CALL_FEATURE_UNAVAILABLE');
@@ -51,6 +51,7 @@ class QuickMatchController extends Notifier<QuickMatchState> {
         state = QuickMatchState(
           selected: state.selected,
           matchLanguages: state.matchLanguages,
+          languages: state.languages,
           loading: false,
           failure: error,
         );

@@ -273,6 +273,8 @@ class CallSession {
     this.serverTime,
     this.endedAt,
     this.durationSeconds = 0,
+    this.quickMatchAttemptId,
+    this.matchResult,
   });
 
   final String id;
@@ -288,6 +290,8 @@ class CallSession {
   final DateTime? serverTime;
   final DateTime? endedAt;
   final int durationSeconds;
+  final String? quickMatchAttemptId;
+  final String? matchResult;
 
   /// Diamonds per minute, charged from pickup ("80/min, charged from pickup."); null for the
   /// host's side, which earns rather than pays.
@@ -333,6 +337,8 @@ class CallSession {
     serverTime: serverTime,
     endedAt: endedAt,
     durationSeconds: durationSeconds,
+    quickMatchAttemptId: quickMatchAttemptId,
+    matchResult: matchResult,
   );
 
   factory CallSession.fromJson(Json j) {
@@ -372,6 +378,8 @@ class CallSession {
       serverTime: optionalDate('server_time'),
       endedAt: optionalDate('ended_at'),
       durationSeconds: j.raw['duration_seconds'] is int ? j.integer('duration_seconds') : 0,
+      quickMatchAttemptId: j.raw['quick_match_attempt_id'] is String ? j.str('quick_match_attempt_id') : null,
+      matchResult: j.raw['match_result'] is String ? j.str('match_result') : null,
     );
   }
 }

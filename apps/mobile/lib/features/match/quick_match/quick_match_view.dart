@@ -14,7 +14,7 @@ import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
 /// 13.1 Quick Match Picker (`qm_sheet()`): title, the Voice and Video cards, the balance line,
-/// "Match my languages first" and Start Matching (or Recharge when the balance is too low).
+/// "Match my languages first" and Start Matching after real call availability loads.
 class QuickMatchSheetView extends StatelessWidget {
   const QuickMatchSheetView({
     super.key,

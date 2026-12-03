@@ -27,7 +27,7 @@ class RadarScreen extends ConsumerStatefulWidget {
 }
 
 class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProviderStateMixin {
-  late final MatchMode _mode = widget.params['mode'] == MatchMode.voice.name ? MatchMode.voice : MatchMode.video;
+  late final MatchMode _mode = widget.params['mode'] == MatchMode.video.name ? MatchMode.video : MatchMode.voice;
   late final RadarArgs _args = (mode: _mode, languages: widget.params['languages']);
   late final AnimationController _orbit = AnimationController(vsync: this, duration: const Duration(seconds: 12));
 
@@ -72,6 +72,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProv
     final l = AppLocalizations.of(context);
     final failure = s.failure;
     final code = failure is ApiFailure ? failure.code : null;
+    final ended = code == 'QUICK_MATCH_ENDED';
     final permissionBody = switch (code) {
       'QUICK_MATCH_CAMERA_REQUIRED' => l.qmCameraRequired,
       'QUICK_MATCH_MICROPHONE_REQUIRED' => l.qmMicrophoneRequired,
@@ -81,7 +82,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProv
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(ctrl.cancel());
+          if (!didPop) ctrl.leave();
         },
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.dark,
@@ -92,9 +93,15 @@ class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProv
                     child: SafeArea(
                       child: FailureStateRegion(
                         child: FailureStateCard(
-                          title: l.homeQuickMatch,
-                          failure: permissionBody == null ? failure : null,
-                          fallbackBody: permissionBody ?? (code == 'CALL_ALREADY_IN_CALL' ? l.qmAlreadyInCall : null),
+                          title: ended ? l.ringUnavailableTitle : l.homeQuickMatch,
+                          failure: permissionBody == null && !ended ? failure : null,
+                          fallbackBody:
+                              permissionBody ??
+                              (ended
+                                  ? l.radarNoHostsBody
+                                  : code == 'CALL_ALREADY_IN_CALL'
+                                  ? l.qmAlreadyInCall
+                                  : null),
                           online: isOnline(ref),
                           onRetry: s.cancelPending
                               ? ctrl.cancel
@@ -102,7 +109,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProv
                               ? ctrl.openSettings
                               : ctrl.start,
                           retryLabel: permissionBody != null ? l.verifyOpenSettings : null,
-                          onBack: ctrl.cancel,
+                          onBack: ctrl.leave,
                           backLabel: l.radarBackHome,
                         ),
                       ),
@@ -117,7 +124,7 @@ class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProv
                     orbitTurns: MediaQuery.disableAnimationsOf(context) ? null : _orbit,
                     onCancel: () => unawaited(ctrl.cancel()),
                     onTryAgain: () => unawaited(ctrl.start()),
-                    onBackHome: () => context.goScreen('13'),
+                    onBackHome: ctrl.leave,
                   ),
           ),
         ),

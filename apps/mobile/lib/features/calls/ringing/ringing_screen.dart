@@ -107,7 +107,7 @@ class _RingingScreenState extends ConsumerState<RingingScreen> {
             onCancel: () => unawaited(ctrl.cancel()),
             onSpeaker: ctrl.toggleSpeaker,
             showMediaControls: true,
-            languageFallback: widget.params['match_result'] == 'FALLBACK',
+            languageFallback: (s.call?.matchResult ?? widget.params['match_result']) == 'FALLBACK',
             onBackToProfile: _backToProfile,
           ),
         ),

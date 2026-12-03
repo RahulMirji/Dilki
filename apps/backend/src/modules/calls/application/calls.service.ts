@@ -196,6 +196,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     call = await this.videoPermissions(call, strictVideo);
     const now = await this.calls.clock();
     const host = actor.userId === call.host_id;
+    const matching = host ? null : await this.calls.quickMatch(call);
     let credentials =
       call.room_ready &&
       (call.state === "CONNECTING" || call.state === "ACTIVE")
@@ -215,6 +216,8 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     return {
       call: {
         id: call.id,
+        quick_match_attempt_id: matching?.attempt_id ?? null,
+        match_result: matching?.match_result ?? null,
         mode: call.mode,
         can_request_video:
           call.state === "ACTIVE" &&

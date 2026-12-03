@@ -28,12 +28,12 @@ import 'package:go_router/go_router.dart';
 
 import '../support/frame_harness.dart';
 
-QuickMatchResult result(MatchMode mode) => QuickMatchResult(
+QuickMatchResult result(MatchMode mode, {CallStatus status = CallStatus.ringing}) => QuickMatchResult(
   result: 'FALLBACK',
   call: CallSession(
     id: 'call-1',
     kind: mode == MatchMode.voice ? CallKind.voice : CallKind.video,
-    status: CallStatus.ringing,
+    status: status,
     peer: const CallPeer(id: 'host-1', name: 'Host'),
     ringTimeout: const Duration(seconds: 30),
     nonBillable: true,
@@ -45,9 +45,14 @@ class Matches implements MatchRepository {
   final starts = <({MatchMode mode, String id, List<String> languages})>[];
   final cancellations = <String>[];
   Completer<QuickMatchResult>? gate;
-  AppFailure? startFailure, cancelFailure;
+  Completer<void>? cancelGate;
+  AppFailure? startFailure, cancelFailure, preferencesFailure;
   @override
-  Future<MatchPreferences> preferences() async => defaults;
+  Future<MatchPreferences> preferences() async {
+    if (preferencesFailure case final error?) throw error;
+    return defaults;
+  }
+
   @override
   Future<QuickMatchResult> start(MatchMode mode, {required String attemptId, required List<String> languages}) async {
     starts.add((mode: mode, id: attemptId, languages: languages));
@@ -59,6 +64,7 @@ class Matches implements MatchRepository {
   Future<void> cancel(String id) async {
     cancellations.add(id);
     if (cancelFailure case final error?) throw error;
+    if (cancelGate case final pending?) await pending.future;
   }
 }
 
@@ -78,7 +84,7 @@ class Permissions implements DevicePermissions {
   Future<void> openSettings() async {}
 }
 
-ProviderContainer setup(Matches matches, Permissions permissions) {
+ProviderContainer setup(Matches matches, Permissions permissions, {bool online = true}) {
   final c = ProviderContainer(
     overrides: [
       appEnvironmentProvider.overrideWithValue(
@@ -86,6 +92,7 @@ ProviderContainer setup(Matches matches, Permissions permissions) {
       ),
       matchRepositoryProvider.overrideWithValue(matches),
       devicePermissionsProvider.overrideWithValue(permissions),
+      onlineProvider.overrideWith((_) => Stream.value(online)),
     ],
     retry: (_, _) => null,
   );
@@ -142,7 +149,95 @@ class Transport implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+Future<({GoRouter router, ProviderContainer container})> mountRadar(
+  WidgetTester t,
+  Matches matches,
+  Permissions permissions, {
+  String? mode = 'voice',
+  bool online = true,
+}) async {
+  final container = setup(matches, permissions, online: online);
+  final router = GoRouter(
+    initialLocation: '/screen/15${mode == null ? '' : '?mode=$mode'}',
+    routes: [
+      GoRoute(
+        path: '/screen/13',
+        builder: (_, _) => const Scaffold(body: Text('Home')),
+      ),
+      GoRoute(
+        path: '/screen/15',
+        builder: (_, state) => RadarScreen(params: state.uri.queryParameters),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await loadAppFonts();
+  await t.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        routerConfig: router,
+        theme: buildAppTheme(),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) =>
+            MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+  return (router: router, container: container);
+}
+
 void main() {
+  for (final systemBack in [false, true]) {
+    testWidgets('offline ${systemBack ? 'system back' : 'Back to home'} leaves and queues cleanup', (t) async {
+      final matches = Matches()
+        ..startFailure = const NetworkFailure()
+        ..cancelFailure = const NetworkFailure();
+      final h = await mountRadar(t, matches, Permissions(), online: false);
+      final id = matches.starts.single.id;
+      if (systemBack) {
+        await t.binding.handlePopRoute();
+      } else {
+        await t.tap(find.text('Back to home'));
+      }
+      await t.pumpAndSettle();
+      expect(h.router.state.uri.path, '/screen/13');
+      expect(h.container.read(pendingQuickMatchCancellationsProvider), contains(id));
+      expect(h.container.read(pendingQuickMatchesProvider), contains(id));
+      expect(matches.cancellations, [id]);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  for (final mode in <String?>[null, 'invalid']) {
+    testWidgets('missing or unknown mode $mode defaults to voice without camera access', (t) async {
+      final matches = Matches()..startFailure = const NetworkFailure();
+      final permissions = Permissions();
+      await mountRadar(t, matches, permissions, mode: mode);
+      expect(matches.starts.single.mode, MatchMode.voice);
+      expect(permissions.checked, [AppPermission.microphone]);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  testWidgets('still looking appears only while allocation is pending', (t) async {
+    final matches = Matches()..gate = Completer<QuickMatchResult>();
+    final h = await mountRadar(t, matches, Permissions());
+    const args = (mode: MatchMode.voice, languages: null);
+    expect(h.container.read(radarControllerProvider(args)).phase, RadarPhase.searching);
+    await t.pump(const Duration(seconds: 4));
+    expect(h.container.read(radarControllerProvider(args)).phase, RadarPhase.stillLooking);
+    h.container.read(radarControllerProvider(args).notifier).leave();
+    await t.pumpAndSettle();
+    matches.gate!.complete(result(MatchMode.voice));
+    await t.pump();
+    await t.pump(const Duration(seconds: 4));
+    expect(h.router.state.uri.path, '/screen/13');
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('picker passes the latest mode and language switch through the real Radar route', (t) async {
     final matches = Matches();
     final permissions = Permissions();
@@ -399,6 +494,77 @@ void main() {
       expect(m.starts.last.id == id, !noHosts);
     });
   }
+  test('leaving during explicit cancellation shares the in-flight request', () async {
+    final m = Matches()
+      ..gate = Completer<QuickMatchResult>()
+      ..cancelGate = Completer<void>();
+    final c = setup(m, Permissions());
+    final sub = c.listen(radarControllerProvider(voice), (_, _) {});
+    await pumpEventQueue();
+    final ctrl = c.read(radarControllerProvider(voice).notifier);
+    final cancelling = ctrl.cancel();
+    ctrl.leave();
+    sub.close();
+    await pumpEventQueue();
+    expect(m.cancellations, hasLength(1));
+    m.cancelGate!.complete();
+    await cancelling;
+    await pumpEventQueue();
+    expect(c.read(pendingQuickMatchCancellationsProvider), isEmpty);
+    m.gate!.complete(result(MatchMode.voice));
+    await pumpEventQueue();
+  });
+  test('confirmed cancellation is not repeated on disposal', () async {
+    final m = Matches()..gate = Completer<QuickMatchResult>();
+    final c = setup(m, Permissions());
+    final sub = c.listen(radarControllerProvider(voice), (_, _) {});
+    await pumpEventQueue();
+    await c.read(radarControllerProvider(voice).notifier).cancel();
+    sub.close();
+    await pumpEventQueue();
+    expect(m.cancellations, hasLength(1));
+    expect(c.read(pendingQuickMatchCancellationsProvider), isEmpty);
+    m.gate!.complete(result(MatchMode.voice));
+    await pumpEventQueue();
+  });
+  test('ended retry result stays on recovery and next retry uses a fresh attempt', () async {
+    final m = Matches()..gate = Completer<QuickMatchResult>();
+    final c = setup(m, Permissions());
+    final sub = c.listen(radarControllerProvider(voice), (_, _) {});
+    addTearDown(sub.close);
+    await pumpEventQueue();
+    final id = m.starts.single.id;
+    m.gate!.complete(result(MatchMode.voice, status: CallStatus.ended));
+    await pumpEventQueue();
+    final state = c.read(radarControllerProvider(voice));
+    expect(state.phase, RadarPhase.failed);
+    expect((state.failure as ApiFailure).code, 'QUICK_MATCH_ENDED');
+    expect(state.callId, isNull);
+    expect(c.read(pendingQuickMatchesProvider), isEmpty);
+    m.gate = null;
+    await c.read(radarControllerProvider(voice).notifier).start();
+    expect(m.starts.last.id, isNot(id));
+    expect(c.read(radarControllerProvider(voice)).phase, RadarPhase.matched);
+  });
+  test('preferences refresh retains selected languages through loading and failure', () async {
+    final m = Matches();
+    final c = setup(m, Permissions());
+    final sub = c.listen(quickMatchControllerProvider, (_, _) {});
+    addTearDown(sub.close);
+    await pumpEventQueue();
+    final ctrl = c.read(quickMatchControllerProvider.notifier);
+    ctrl.select(MatchMode.video);
+    ctrl.setMatchLanguages(false);
+    m.preferencesFailure = const NetworkFailure();
+    final loading = ctrl.load();
+    expect(c.read(quickMatchControllerProvider).languages, ['hi']);
+    await loading;
+    final state = c.read(quickMatchControllerProvider);
+    expect(state.languages, ['hi']);
+    expect(state.selected, MatchMode.video);
+    expect(state.matchLanguages, isFalse);
+    expect(state.failure, isA<NetworkFailure>());
+  });
   test('disposed cancellation failures remain queued for foreground recovery', () async {
     final m = Matches()
       ..gate = Completer<QuickMatchResult>()
