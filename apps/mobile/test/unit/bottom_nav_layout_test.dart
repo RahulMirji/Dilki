@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -41,6 +42,30 @@ List<BottomNavItem> _items(List<ShellTab> tabs, {bool badge = false}) => [
 
 void main() {
   _NavTestBinding();
+
+  testWidgets('host tab changes keep capsule and icon positions stable', (tester) async {
+    List<Rect>? first;
+    for (final tab in ShellTab.hostTabs) {
+      await pumpFrame(
+        tester,
+        Scaffold(
+          body: AppShellView(
+            tab: tab,
+            unreadChats: 0,
+            onTab: (_) {},
+            dashboardStyle: tab == ShellTab.hostDashboard || tab == ShellTab.hostProfile,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      final positions = [
+        for (final label in ['Dashboard', 'Messages', 'Leaderboard', 'Earnings', 'Profile'])
+          tester.getRect(find.byTooltip(label)),
+      ];
+      first ??= positions;
+      expect(positions, first);
+    }
+  });
 
   for (final width in [320.0, 390.0, 448.0]) {
     for (final host in [false, true]) {

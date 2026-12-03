@@ -42,6 +42,8 @@ First-page responses include `observed_at`, recorded by PostgreSQL before readin
 
 The mobile queue rejects initial-snapshot replays, duplicates, obsolete refresh/filter responses and historical starts. A monotonic timestamp/UUID floor prevents a displaced older arrival from returning just because a newer host went offline. Hosts who genuinely go online again can rejoin with their new timestamp. Successful feed refreshes clear the notification; failed refreshes do not mark it read. App backgrounding and covered pages use the existing polling pause.
 
+Presence polling is guarded per feed generation. An outstanding request from an older filter selection cannot delay a poll for refreshed results, and completing that old request cannot release the current generation's poll guard.
+
 The pill appears only beyond the third actual card boundary, accounting for banner/notice height and responsive card sizing. It shows at most five borderless circular portraits. `avatar_preset_id` resolves through the bundled reviewed avatar catalogue; uploaded/unknown photos retain the authenticated photo cache fallback. Older APIs without `observed_at` keep normal feed behavior without fabricating notifications.
 
 ## Filters and UI previews
@@ -49,5 +51,7 @@ The pill appears only beyond the third actual card boundary, accounting for bann
 The filter sheet gets language codes and localized labels from `GET /hosts/filters`, using the same supported-language catalogue as host onboarding. Apply sends the selected codes and optional `VOICE` or `VIDEO` mode to `GET /hosts`. A host must support the chosen call channel and speak at least one selected language. All modes and an empty language selection omit those query parameters. The server filters PostgreSQL records before pagination and preserves eligibility and block checks. Age groups remain hidden while the API returns `age_groups: null`.
 
 Apply reads the controller's latest draft, including rapid selections before a UI repaint. Closing the sheet discards unapplied changes. Reset clears the draft; Apply then reloads the unfiltered first page. Changing filters clears old cards and cursors while loading. Failed filtered requests cannot substitute the unfiltered offline cache; a failed refresh of the same selection can retain its last verified results with presence marked uncertain.
+
+Loading placeholders start at the same position as the loaded cards, without a search placeholder. The top fade tracks both scroll activity and content-metric changes, including shorter filtered results and controller replacement. All five host tabs use the same navigation inset, so changing tabs does not move the capsule horizontally.
 
 These Flutter-rendered previews use test fixtures and bundled avatar artwork, without live account data: [Home and navigation](images/discovery-home-native.png), [filter sheet](images/discovery-filters-native.png). Quick Match swaps voice/video icons every two seconds with a visual shake only, pauses when scrolling or covered/backgrounded, and respects reduced motion. The user navigation capsule is narrower than the five-tab host capsule while retaining comparable item spacing.

@@ -4,6 +4,7 @@ import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_quick_match_button.dart';
 import 'package:dilki_mobile/features/home/home_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/host_list_card.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -32,6 +33,8 @@ HomeView _home({
   ScrollController? controller,
   VoidCallback? onTap,
   bool empty = false,
+  bool loading = false,
+  HomeNotice? notice,
   ValueChanged<bool>? onTopHostsPassed,
   List<FeedHost> arrivals = const [],
   bool showArrivals = false,
@@ -41,26 +44,28 @@ HomeView _home({
   initial: 'A',
   avatar: null,
   balance: '0',
-  feed: HomeFeedUi(
-    banners: const [],
-    hosts: empty
-        ? const []
-        : [
-            for (var i = 0; i < hostCount; i++)
-              FeedHost(
-                id: 'host-$i',
-                name: 'Host $i',
-                photoUrl: null,
-                presence: HostPresence.offline,
-                countryCode: 'IN',
-                state: 'Karnataka',
-                languages: const ['English'],
-                voiceRate: null,
-                videoRate: null,
-              ),
-          ],
-  ),
-  notice: null,
+  feed: loading
+      ? null
+      : HomeFeedUi(
+          banners: const [],
+          hosts: empty
+              ? const []
+              : [
+                  for (var i = 0; i < hostCount; i++)
+                    FeedHost(
+                      id: 'host-$i',
+                      name: 'Host $i',
+                      photoUrl: null,
+                      presence: HostPresence.offline,
+                      countryCode: 'IN',
+                      state: 'Karnataka',
+                      languages: const ['English'],
+                      voiceRate: null,
+                      videoRate: null,
+                    ),
+                ],
+        ),
+  notice: notice,
   filterCount: 0,
   image: (_) => null,
   onAvatar: () {},
@@ -81,7 +86,65 @@ HomeView _home({
 
 bool _active(WidgetTester tester) => tester.widget<HomeQuickMatchButton>(find.byType(HomeQuickMatchButton)).active;
 
+int _topBlurs() => find.byType(BackdropFilter).evaluate().where((element) {
+  final box = element.renderObject! as RenderBox;
+  return (box.localToGlobal(Offset.zero).dy - HomeView.contentTop * 0.4).abs() < 0.01 &&
+      (box.size.height - HomeView.contentTop * 0.6).abs() < 0.01;
+}).length;
+
 void main() {
+  testWidgets('loading cards align with loaded cards without a search placeholder', (tester) async {
+    await pumpFrame(tester, Scaffold(body: _home(loading: true)));
+    final photos = find.byWidgetPredicate((w) => w is Skeleton && w.height == 0);
+    final skeletonTop = tester.getRect(photos.first).top - 6;
+    expect(find.byWidgetPredicate((w) => w is Skeleton && w.height == 56), findsNothing);
+    await pumpFrame(tester, Scaffold(body: _home()));
+    expect(tester.getRect(find.byType(HostListCard).first).top, closeTo(skeletonTop, 0.01));
+    await pumpFrame(tester, Scaffold(body: _home(loading: true, notice: HomeNotice.error)));
+    expect(find.byWidgetPredicate((w) => w is Skeleton && w.height == 56), findsNothing);
+  });
+
+  testWidgets('metrics-only changes clear the top fade when the feed returns to its start', (tester) async {
+    final controller = ScrollController(initialScrollOffset: 80);
+    addTearDown(controller.dispose);
+    await pumpFrame(tester, Scaffold(body: _home(controller: controller)));
+    expect(_topBlurs(), 1);
+    final context = tester.element(find.byType(CustomScrollView));
+    ScrollMetricsNotification(
+      metrics: FixedScrollMetrics(
+        minScrollExtent: 0,
+        maxScrollExtent: 0,
+        pixels: 0,
+        viewportDimension: 800,
+        axisDirection: AxisDirection.down,
+        devicePixelRatio: 3,
+      ),
+      context: context,
+    ).dispatch(context);
+    await tester.pump();
+    expect(_topBlurs(), 0);
+  });
+
+  testWidgets('shrinking results and replacing controllers resync the fade to the actual offset', (tester) async {
+    final original = ScrollController(initialScrollOffset: 80);
+    final replacement = ScrollController(initialScrollOffset: 80);
+    addTearDown(original.dispose);
+    addTearDown(replacement.dispose);
+    await pumpFrame(tester, Scaffold(body: _home(controller: original)));
+    expect(_topBlurs(), 1);
+    await pumpFrame(tester, Scaffold(body: _home(controller: original, empty: true)));
+    await tester.pumpAndSettle();
+    expect(original.offset, 0);
+    expect(_topBlurs(), 0);
+    await pumpFrame(tester, Scaffold(body: _home(controller: replacement)));
+    await tester.pumpAndSettle();
+    expect(_topBlurs(), replacement.offset > 0.5 ? 1 : 0);
+    replacement.jumpTo(80);
+    await tester.pumpAndSettle();
+    expect(_topBlurs(), 1);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [390.0, 448.0]) {
     testWidgets('the new-host gate follows the third card boundary at width $width', (tester) async {
       final controller = ScrollController();

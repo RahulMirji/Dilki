@@ -22,6 +22,8 @@ class _FakeFeed implements FeedRepository {
   List<FeedHost> recent = [];
   Future<List<FeedHost>>? recentPending;
   int recentCalls = 0;
+  bool deferPresence = false;
+  final presenceRequests = <Completer<Map<String, HostPresenceUpdate>>>[];
 
   @override
   Future<List<FeedHost>> recentOnline({
@@ -60,7 +62,12 @@ class _FakeFeed implements FeedRepository {
   }
 
   @override
-  Future<Map<String, HostPresenceUpdate>> presence(List<String> ids) async => {};
+  Future<Map<String, HostPresenceUpdate>> presence(List<String> ids) async {
+    if (!deferPresence) return {};
+    final pending = Completer<Map<String, HostPresenceUpdate>>();
+    presenceRequests.add(pending);
+    return pending.future;
+  }
 
   @override
   Future<CachedFeed?> cached() async => saved;
@@ -124,6 +131,34 @@ HomeState _state(ProviderContainer c) => c.read(homeControllerProvider);
 void main() {
   group('new online arrivals', () {
     final baseline = DateTime.utc(2026, 12, 3, 10);
+    test('new filters can poll while an obsolete generation is pending', () async {
+      final feed = _FakeFeed()
+        ..pages = [
+          _page(['host'], null, observedAt: baseline),
+        ];
+      final c = _container(feed);
+      await pumpEventQueue();
+      final ctrl = c.read(homeControllerProvider.notifier);
+      feed.deferPresence = true;
+      addTearDown(() {
+        for (final request in feed.presenceRequests) {
+          if (!request.isCompleted) request.complete({});
+        }
+      });
+      final obsolete = ctrl.pollPresence();
+      expect(feed.presenceRequests, hasLength(1));
+      c.read(feedFiltersProvider.notifier).apply(const FeedFilters(languages: ['kn']));
+      await pumpEventQueue();
+      ctrl.watchNewOnline(true);
+      expect(feed.presenceRequests, hasLength(2));
+      feed.presenceRequests.first.complete({});
+      await obsolete;
+      await ctrl.pollPresence();
+      expect(feed.presenceRequests, hasLength(2));
+      feed.presenceRequests.last.complete({});
+      await pumpEventQueue();
+      expect(feed.recentCalls, 1);
+    });
     FeedHost arrival(int n, {HostPresence presence = HostPresence.online}) => _host(
       'new-$n',
       presence: presence,

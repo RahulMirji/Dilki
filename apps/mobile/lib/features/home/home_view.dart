@@ -370,26 +370,58 @@ class _FeedEdgeFade extends StatefulWidget {
 class _FeedEdgeFadeState extends State<_FeedEdgeFade> {
   static const _topHeight = HomeView._topFadeHeight;
   late double _topStrength;
+  bool _updateScheduled = false;
 
   static double _strength(double offset) => (offset / 12).clamp(0.0, 1.0);
 
   @override
   void initState() {
     super.initState();
+    _topStrength = _controllerStrength();
+  }
+
+  double _controllerStrength() {
     final controller = widget.controller;
-    _topStrength = _strength(
+    return _strength(
       controller == null
           ? 0
           : controller.hasClients
-          ? controller.offset
+          ? controller.offset - controller.position.minScrollExtent
           : controller.initialScrollOffset,
     );
   }
 
+  @override
+  void didUpdateWidget(_FeedEdgeFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      _topStrength = _controllerStrength();
+      // Scrollable may attach its existing position to the new controller later this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _update(_controllerStrength());
+      });
+    }
+  }
+
+  void _update(double strength) {
+    if (strength == _topStrength) return;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      _topStrength = strength;
+      if (!_updateScheduled) {
+        _updateScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _updateScheduled = false;
+          if (mounted) setState(() {});
+        });
+      }
+      return;
+    }
+    setState(() => _topStrength = strength);
+  }
+
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
-      final strength = _strength(notification.metrics.pixels - notification.metrics.minScrollExtent);
-      if (strength != _topStrength) setState(() => _topStrength = strength);
+      _update(_strength(notification.metrics.pixels - notification.metrics.minScrollExtent));
     }
     return false;
   }
@@ -399,45 +431,53 @@ class _FeedEdgeFadeState extends State<_FeedEdgeFade> {
     final bottomHeight = MediaQuery.viewInsetsOf(context).bottom > 0
         ? 0.0
         : DilkiBottomNav.bottomGap(MediaQuery.paddingOf(context).bottom) + DilkiBottomNav.barHeight / 2;
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: ClipRect(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.white.withValues(alpha: 1 - _topStrength),
-                  AppColors.white.withValues(alpha: 1 - _topStrength * 0.8),
-                  AppColors.white,
-                  AppColors.white,
-                  AppColors.white.withValues(alpha: bottomHeight > 0 ? 0 : 1),
-                ],
-                stops: [
-                  0,
-                  math.min(_topHeight * 0.5 / bounds.height, 0.25),
-                  math.min(_topHeight / bounds.height, 0.5),
-                  1 - math.min(bottomHeight / bounds.height, 0.5),
-                  1,
-                ],
-              ).createShader(bounds),
-              child: widget.child,
-            ),
-            if (_topStrength > 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: _topHeight,
-                child: _BlurredEdge(top: true, strength: _topStrength * 0.45),
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) {
+        if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
+          _update(_strength(notification.metrics.pixels - notification.metrics.minScrollExtent));
+        }
+        return false;
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) => LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.white.withValues(alpha: 1 - _topStrength),
+                    AppColors.white.withValues(alpha: 1 - _topStrength * 0.8),
+                    AppColors.white,
+                    AppColors.white,
+                    AppColors.white.withValues(alpha: bottomHeight > 0 ? 0 : 1),
+                  ],
+                  stops: [
+                    0,
+                    math.min(_topHeight * 0.5 / bounds.height, 0.25),
+                    math.min(_topHeight / bounds.height, 0.5),
+                    1 - math.min(bottomHeight / bounds.height, 0.5),
+                    1,
+                  ],
+                ).createShader(bounds),
+                child: widget.child,
               ),
-            if (bottomHeight > 0)
-              Positioned(left: 0, right: 0, bottom: 0, height: bottomHeight, child: const _BlurredEdge(top: false)),
-          ],
+              if (_topStrength > 0)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: _topHeight,
+                  child: _BlurredEdge(top: true, strength: _topStrength * 0.45),
+                ),
+              if (bottomHeight > 0)
+                Positioned(left: 0, right: 0, bottom: 0, height: bottomHeight, child: const _BlurredEdge(top: false)),
+            ],
+          ),
         ),
       ),
     );
@@ -897,17 +937,11 @@ class _LoadingBody extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            const Positioned(
-              left: HomeView._sidePadding,
-              right: HomeView._sidePadding,
-              top: 12,
-              child: Skeleton(height: 56, radius: 28),
-            ),
             for (var card = 0; card < 2; card++)
               Positioned(
                 left: HomeView._sidePadding,
                 right: HomeView._sidePadding,
-                top: 84 + card * (height + 8),
+                top: 12 + card * (height + 8),
                 height: height,
                 child: Glass(
                   radius: 24,

@@ -130,7 +130,7 @@ class HomeLoaded extends HomeState {
 class HomeController extends Notifier<HomeState> {
   Timer? _presenceTimer;
   int _generation = 0;
-  bool _polling = false;
+  int? _pollingGeneration;
   Future<void>? _loading;
   String? _loadKey;
   bool _watchNewOnline = false;
@@ -320,13 +320,13 @@ class HomeController extends Notifier<HomeState> {
 
   Future<void> pollPresence() async {
     final s = state;
-    if (s is! HomeLoaded || s.offline || s.refreshing || _polling) return;
+    if (s is! HomeLoaded || s.offline || s.refreshing || _pollingGeneration == _generation) return;
     final generation = _generation;
     final ids = {
       for (final h in [...s.featured, ...s.hosts]) h.id,
     }.toList();
     if (ids.isEmpty) return;
-    _polling = true;
+    _pollingGeneration = generation;
     try {
       for (var offset = 0; offset < ids.length; offset += 50) {
         final changes = await _repo.presence(ids.sublist(offset, (offset + 50).clamp(0, ids.length)));
@@ -352,7 +352,7 @@ class HomeController extends Notifier<HomeState> {
         state = current.copyWith(presenceUncertain: true);
       }
     } finally {
-      _polling = false;
+      if (_pollingGeneration == generation) _pollingGeneration = null;
     }
   }
 }
