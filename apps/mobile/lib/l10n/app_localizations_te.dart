@@ -917,19 +917,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get drawerLoadError => 'మీ ప్రొఫైల్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించడానికి ట్యాప్ చేయండి.';
 
   @override
-  String get hostsSearchTitle => 'సెర్చ్ & ఫిల్టర్‌లు';
-
-  @override
-  String get hostsSearchHint => 'పేరుతో హోస్ట్‌లను వెతకండి';
-
-  @override
   String get hostsClose => 'మూసివేయండి';
-
-  @override
-  String get hostsRecentSearches => 'ఇటీవలి సెర్చ్‌లు';
-
-  @override
-  String get hostsClearAll => 'అన్నీ క్లియర్ చేయండి';
 
   @override
   String get hostsCallMode => 'కాల్ మోడ్';
@@ -960,12 +948,6 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get hostsResetFilters => 'ఫిల్టర్‌లు రీసెట్ చేయండి';
-
-  @override
-  String get hostsNoResultsTitle => 'హోస్ట్‌లు ఎవరూ దొరకలేదు.';
-
-  @override
-  String get hostsNoResultsBody => 'వేరే పేరు లేదా హోస్ట్ ID ప్రయత్నించండి.';
 
   @override
   String get hostsFiltersError => 'ఫిల్టర్‌లు లోడ్ చేయలేకపోయాం. కాసేపట్లో మళ్లీ ప్రయత్నించండి.';
@@ -1309,9 +1291,6 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get homeMenu => 'మెనూ తెరవండి';
-
-  @override
-  String get homeSearchHint => 'పేరుతో హోస్ట్‌లను వెతకండి';
 
   @override
   String get homeFilters => 'ఫిల్టర్‌లు';

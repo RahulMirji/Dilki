@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export const feedCategories = [
   'POPULAR',
@@ -10,6 +10,12 @@ export const feedCategories = [
 ] as const;
 
 export class ListHostsRequest {
+  @ApiPropertyOptional({ type: String, format: 'date-time', description: 'Return up to five currently online hosts who went online after this server timestamp.' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @MaxLength(35)
+  recent_since?: string;
+
   @ApiPropertyOptional({ enum: [...feedCategories] })
   @IsOptional()
   @IsIn([...feedCategories])

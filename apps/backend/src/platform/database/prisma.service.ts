@@ -67,6 +67,7 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT id FROM host_verifications LIMIT 0`;
     await this.$queryRaw`SELECT id FROM discovery_hosts LIMIT 0`;
     await this.$queryRaw`SELECT presence_version,background_until,availability_session_id FROM host_profiles LIMIT 0`;
+    await this.$queryRaw`SELECT went_online_at FROM host_profiles LIMIT 0`;
     await this.$queryRaw`SELECT host_availability_version FROM call_sessions LIMIT 0`;
     await this.$queryRaw`SELECT id FROM call_push_deliveries LIMIT 0`;
     await this.$queryRaw`SELECT quiet_timezone FROM notification_preferences LIMIT 0`;

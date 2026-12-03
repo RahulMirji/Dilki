@@ -36,6 +36,7 @@ class HostListCard extends StatelessWidget {
     required this.onVideo,
     required this.onMessage,
     this.height,
+    this.frameInset = _inset,
   });
 
   final String name;
@@ -57,6 +58,9 @@ class HostListCard extends StatelessWidget {
 
   /// The feed may shorten the card to keep two portraits above the floating controls.
   final double? height;
+
+  /// Space between the glass frame and photograph; home uses the slimmer approved frame.
+  final double frameInset;
 
   static const designWidth = 342.0;
   static const _inset = 8.0;
@@ -100,7 +104,7 @@ class HostListCard extends StatelessWidget {
                     child: CustomPaint(
                       painter: const GlassPainter(radius: 24),
                       child: Padding(
-                        padding: const EdgeInsets.all(_inset),
+                        padding: EdgeInsets.all(frameInset),
                         child: _Photo(photo: photo),
                       ),
                     ),

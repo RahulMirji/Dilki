@@ -5,13 +5,11 @@ import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Host discovery and the public host profile (draft contract in
-/// `tool/mock_api/modules/hosts.md`). Every method throws an [AppFailure]. Paths are relative
+/// Filter options and public host profiles from the backend. Every method throws an
+/// [AppFailure]. Paths are relative
 /// to the API base URL, which already ends in `/v1`.
 abstract class HostsRepository {
   Future<HostFilters> filters();
-  Future<void> clearRecentSearches();
-  Future<List<HostSummary>> search(String query, CallModeFilter mode);
   Future<HostProfile> profile(String id);
   Future<void> setFavorite(String id, {required bool favorite});
 }
@@ -33,17 +31,6 @@ class HostsRemote implements HostsRepository {
   Future<HostFilters> filters() => _call(() async {
     final res = await _dio.get<Object?>('/hosts/filters');
     return HostFilters.fromJson(Json.of(res.data));
-  });
-
-  @override
-  Future<void> clearRecentSearches() => _call(() => _dio.delete<Object?>('/hosts/recent-searches'));
-
-  @override
-  Future<List<HostSummary>> search(String query, CallModeFilter mode) => _call(() async {
-    final res = await _dio.get<Object?>('/hosts/search', queryParameters: {'q': query, 'mode': mode.wire});
-    final hosts = Json.of(res.data).raw['hosts'];
-    if (hosts is! List) throw const ContractFailure('"hosts" must be a list');
-    return [for (final h in hosts) HostSummary.fromJson(Json.of(h, '"hosts"'))];
   });
 
   @override

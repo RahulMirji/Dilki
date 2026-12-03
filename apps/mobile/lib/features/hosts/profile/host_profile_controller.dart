@@ -125,7 +125,7 @@ class HostProfileController extends Notifier<HostProfileState> {
       final load = state.load;
       final presence = changes[hostId];
       if (load is ProfileReady && presence != null) {
-        final status = switch (presence) {
+        final status = switch (presence.presence) {
           HostPresence.online => HostStatus.online,
           HostPresence.busy => HostStatus.busy,
           HostPresence.offline => HostStatus.offline,

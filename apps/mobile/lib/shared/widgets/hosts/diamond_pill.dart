@@ -15,12 +15,59 @@ class DiamondPill extends StatelessWidget {
     required this.semanticLabel,
     required this.onTap,
     this.plus = true,
+    this.compact = false,
   });
 
   final String value;
   final String semanticLabel;
   final VoidCallback? onTap;
   final bool plus;
+
+  /// Keeps the 40 px height while reducing the standard pill's width by 30%.
+  final bool compact;
+
+  Widget _compactContent(BuildContext context) {
+    final measurement = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: AppText.label.textStyle(text: value),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = (measurement.width + (plus ? 86 : 56)) * 0.7;
+    measurement.dispose();
+    return SizedBox(
+      width: width,
+      height: 40,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          children: [
+            const LucideIcon(LucideGlyph.gem, size: 16, color: AppColors.blue),
+            const SizedBox(width: 4),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: FText(value, style: AppText.label, color: AppColors.navy, maxLines: 1),
+              ),
+            ),
+            if (plus) ...[
+              const SizedBox(width: 4),
+              const SizedBox.square(
+                dimension: 20,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
+                  child: Center(child: LucideIcon(LucideGlyph.plus, size: 14, color: AppColors.blue)),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,39 +81,41 @@ class DiamondPill extends StatelessWidget {
         onTap: onTap,
         child: Glass(
           radius: 20,
-          child: SizedBox(
-            height: 40,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(14, 10, 8, 0),
-                  child: LucideIcon(LucideGlyph.gem, size: 20, color: AppColors.blue),
-                ),
-                BaselineBox(
-                  baseline: 25,
-                  style: AppText.label,
-                  child: FText(value, style: AppText.label, color: AppColors.navy, maxLines: 1),
-                ),
-                if (plus) ...[
-                  const SizedBox(width: 10),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 6),
-                    child: SizedBox.square(
-                      dimension: 28,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
-                        child: Center(child: LucideIcon(LucideGlyph.plus, size: 18, color: AppColors.blue)),
+          child: compact
+              ? _compactContent(context)
+              : SizedBox(
+                  height: 40,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(14, 10, 8, 0),
+                        child: LucideIcon(LucideGlyph.gem, size: 20, color: AppColors.blue),
                       ),
-                    ),
+                      BaselineBox(
+                        baseline: 25,
+                        style: AppText.label,
+                        child: FText(value, style: AppText.label, color: AppColors.navy, maxLines: 1),
+                      ),
+                      if (plus) ...[
+                        const SizedBox(width: 10),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: SizedBox.square(
+                            dimension: 28,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
+                              child: Center(child: LucideIcon(LucideGlyph.plus, size: 18, color: AppColors.blue)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ] else
+                        const SizedBox(width: 14),
+                    ],
                   ),
-                  const SizedBox(width: 6),
-                ] else
-                  const SizedBox(width: 14),
-              ],
-            ),
-          ),
+                ),
         ),
       ),
     );

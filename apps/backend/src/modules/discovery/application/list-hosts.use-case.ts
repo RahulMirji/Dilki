@@ -33,6 +33,9 @@ interface DiscoveryHost {
   state: string | null;
   languages: string[];
   activated_at: Date;
+  went_online_at: Date | null;
+  sort_time: Date;
+  discovery_rank?: number;
   online: boolean;
   busy: boolean;
   voice_enabled: boolean;
@@ -73,16 +76,34 @@ export class ListHostsUseCase {
     return Prisma.sql`NOT EXISTS (SELECT 1 FROM user_blocks b
       WHERE (b.blocker_id=${viewer}::uuid AND b.blocked_id=h.id) OR (b.blocker_id=h.id AND b.blocked_id=${viewer}::uuid))`;
   }
-  private async rows(viewer: string, where: Prisma.Sql, limit = pageSize + 1) {
-    return this.db.mediaViewer(
-      viewer,
-      (tx) => tx.$queryRaw<DiscoveryHost[]>`
+  private rowsQuery(
+    viewer: string,
+    where: Prisma.Sql,
+    limit: number,
+    order: Prisma.Sql,
+  ) {
+    return Prisma.sql`
       SELECT h.id,h.public_id,h.nickname,h.age,h.state,h.languages,h.activated_at,
+        p.went_online_at,COALESCE(p.went_online_at,p.activated_at) AS sort_time,
         h.online,h.voice_enabled,h.video_enabled,EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy,
-        h.avatar_preset_id,a.id AS photo_asset_id FROM discovery_hosts h
+        h.avatar_preset_id,a.id AS photo_asset_id FROM host_profiles p
+      -- Keep the ordered profile scan outside the volatile eligibility/presence view.
+      JOIN LATERAL (SELECT * FROM discovery_hosts h WHERE h.id=p.user_id OFFSET 0) h ON true
       LEFT JOIN media_assets a ON a.id=h.avatar_asset_id AND a.user_id=h.id
         AND a.purpose='AVATAR' AND a.status='APPROVED' AND a.object_key IS NOT NULL
-      WHERE ${where} AND ${this.unblocked(viewer)} ORDER BY h.activated_at DESC,h.id DESC LIMIT ${limit}`,
+      WHERE p.activated_at IS NOT NULL AND ${where} AND ${this.unblocked(viewer)}
+      ORDER BY ${order} LIMIT ${limit}`;
+  }
+  private rows(viewer: string, where: Prisma.Sql, limit = pageSize + 1) {
+    return this.db.mediaViewer(viewer, (tx) =>
+      tx.$queryRaw<DiscoveryHost[]>(
+        this.rowsQuery(
+          viewer,
+          where,
+          limit,
+          Prisma.sql`p.activated_at DESC,p.user_id DESC`,
+        ),
+      ),
     );
   }
   home(user: UserRecord): GetHomeResponse {
@@ -109,6 +130,7 @@ export class ListHostsUseCase {
   ): Promise<ListHostsResponse> {
     assertPostOnboardingAccess(user);
     const languages = [...new Set(query.languages?.split(",") ?? [])].sort();
+    if (query.recent_since && query.cursor) throw new ApiError("VALIDATION_FAILED", 422);
     if (
       languages.some(
         (code) => !profileLanguages.some((item) => item.code === code),
@@ -122,16 +144,19 @@ export class ListHostsUseCase {
       .update(JSON.stringify([category, query.mode ?? null, languages]))
       .digest("hex")
       .slice(0, 16);
-    let after = Prisma.sql`true`;
+    let cursor: { time: Date; id: string; rank: number | null } | undefined;
     if (query.cursor) {
       try {
         if (!/^[A-Za-z0-9_-]+$/.test(query.cursor)) throw new Error();
         const decoded: unknown = JSON.parse(
           Buffer.from(query.cursor, "base64url").toString("utf8"),
         );
-        if (!Array.isArray(decoded) || decoded.length !== 3) throw new Error();
-        const [time, id, key] = decoded;
+        if (!Array.isArray(decoded) || ![3, 4].includes(decoded.length))
+          throw new Error();
+        const legacy = decoded.length === 3;
+        const [rank, time, id, key] = legacy ? [null, ...decoded] : decoded;
         if (
+          (!legacy && ![0, 1, 2].includes(rank)) ||
           typeof time !== "string" ||
           typeof id !== "string" ||
           !uuidPattern.test(id) ||
@@ -139,26 +164,84 @@ export class ListHostsUseCase {
           new Date(time).toISOString() !== time
         )
           throw new Error();
-        after = Prisma.sql`(h.activated_at,h.id)<(${new Date(time)},${id}::uuid)`;
+        cursor = { time: new Date(time), id, rank };
       } catch {
         throw new ApiError("HOST_CURSOR_INVALID", 422);
       }
     }
-    const where = Prisma.sql`${after}
-      AND ${languages.length ? Prisma.sql`h.languages && ARRAY[${Prisma.join(languages)}]::text[]` : Prisma.sql`true`}
-      AND ${category === "VIDEO" || query.mode === "VIDEO" ? Prisma.sql`h.video_enabled` : Prisma.sql`true`}
-      AND ${category === "AUDIO" || query.mode === "VOICE" ? Prisma.sql`h.voice_enabled` : Prisma.sql`true`}`;
-    const rows = await this.rows(user.id, where),
-      page = rows.slice(0, pageSize);
+    const where = Prisma.sql`${languages.length ? Prisma.sql`p.languages && ARRAY[${Prisma.join(languages)}]::text[]` : Prisma.sql`true`}
+      AND ${category === "VIDEO" || query.mode === "VIDEO" ? Prisma.sql`p.video_enabled` : Prisma.sql`true`}
+      AND ${category === "AUDIO" || query.mode === "VOICE" ? Prisma.sql`p.voice_enabled` : Prisma.sql`true`}`;
+    const legacy = cursor?.rank === null;
+    let observedAt: Date | undefined;
+    const recentSince = query.recent_since ? new Date(query.recent_since) : null;
+    const rows = recentSince
+      ? await this.db.mediaViewer(user.id, (tx) => tx.$queryRaw<DiscoveryHost[]>(
+          this.rowsQuery(user.id, Prisma.sql`${where}
+            AND COALESCE(p.went_online_at,p.activated_at)>${recentSince}
+            AND p.went_online_at>${recentSince}
+            AND GREATEST(p.online_until,p.background_until)>statement_timestamp()
+            AND h.online AND NOT EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=p.user_id)`,
+            5, Prisma.sql`COALESCE(p.went_online_at,p.activated_at) DESC,p.user_id DESC`)))
+      : legacy
+      ? await this.rows(
+          user.id,
+          Prisma.sql`${where} AND (p.activated_at,p.user_id)<(${cursor!.time},${cursor!.id}::uuid)`,
+        )
+      : await this.db.mediaViewer(user.id, async (tx) => {
+          if (!cursor) {
+            const [stamp] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
+            observedAt = stamp!.now;
+          }
+          const found: DiscoveryHost[] = [];
+          // Only fill lower-priority groups when the higher group cannot fill this page.
+          for (
+            let rank = cursor?.rank ?? 2;
+            rank >= 0 && found.length <= pageSize;
+            rank--
+          ) {
+            const busy = Prisma.sql`EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=p.user_id)`;
+            const group =
+              rank === 2
+                ? Prisma.sql`GREATEST(p.online_until,p.background_until)>statement_timestamp() AND h.online AND NOT ${busy}`
+                : rank === 1
+                  ? busy
+                  : Prisma.sql`NOT h.online AND NOT ${busy}`;
+            const time =
+              rank === 0
+                ? Prisma.sql`p.activated_at`
+                : Prisma.sql`COALESCE(p.went_online_at,p.activated_at)`;
+            const after =
+              cursor?.rank === rank
+                ? Prisma.sql`(${time},p.user_id)<(${cursor.time},${cursor.id}::uuid)`
+                : Prisma.sql`true`;
+            const batch = await tx.$queryRaw<DiscoveryHost[]>(
+              this.rowsQuery(
+                user.id,
+                Prisma.sql`${where} AND ${group} AND ${after}`,
+                pageSize + 1 - found.length,
+                Prisma.sql`${time} DESC,p.user_id DESC`,
+              ),
+            );
+            found.push(
+              ...batch.map((host) => ({ ...host, discovery_rank: rank })),
+            );
+          }
+          return found;
+        });
+    const page = rows.slice(0, pageSize);
     const locale = this.locale(language),
       last = page.at(-1);
     return {
+      ...(observedAt ? { observed_at: observedAt.toISOString() } : {}),
       ...(query.cursor ? {} : { featured: [] }),
       items: page.map((host) => ({
         id: host.id,
         name: host.nickname,
         photo_url: this.photo(host),
+        avatar_preset_id: host.photo_asset_id ? null : host.avatar_preset_id,
         presence: host.busy ? "BUSY" : host.online ? "ONLINE" : "OFFLINE",
+        went_online_at: host.went_online_at?.toISOString() ?? null,
         country: "IN",
         state:
           profileStates.find((item) => item.code === host.state)?.names[
@@ -186,11 +269,19 @@ export class ListHostsUseCase {
       next_cursor:
         rows.length > pageSize && last
           ? Buffer.from(
-              JSON.stringify([
-                last.activated_at.toISOString(),
-                last.id,
-                filterKey,
-              ]),
+              JSON.stringify(
+                legacy
+                  ? [last.activated_at.toISOString(), last.id, filterKey]
+                  : [
+                      last.discovery_rank,
+                      (last.discovery_rank === 0
+                        ? last.activated_at
+                        : last.sort_time
+                      ).toISOString(),
+                      last.id,
+                      filterKey,
+                    ],
+              ),
             ).toString("base64url")
           : null,
     };
@@ -210,12 +301,17 @@ export class ListHostsUseCase {
     ];
     if (requested.length > 50 || requested.some((id) => !uuidPattern.test(id)))
       throw new ApiError("VALIDATION_FAILED", 422);
-    if (!requested.length) return { presence: {} };
+    if (!requested.length) return { presence: {}, went_online_at: {} };
     const rows = await this.db.$queryRaw<
-      { id: string; online: boolean; busy: boolean }[]
+      {
+        id: string;
+        online: boolean;
+        busy: boolean;
+        went_online_at: Date | null;
+      }[]
     >`
-      SELECT id,online,EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy
-      FROM discovery_hosts h WHERE id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})
+      SELECT h.id,h.online,p.went_online_at,EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=h.id) AS busy
+      FROM discovery_hosts h JOIN host_profiles p ON p.user_id=h.id WHERE h.id IN (${Prisma.join(requested.map((id) => Prisma.sql`${id}::uuid`))})
       AND ${this.unblocked(user.id)}`;
     const online = new Map(
       rows.map((row) => [
@@ -223,9 +319,15 @@ export class ListHostsUseCase {
         row.busy ? "BUSY" : row.online ? "ONLINE" : "OFFLINE",
       ]),
     );
+    const onlineTimes = new Map(
+      rows.map((row) => [row.id, row.went_online_at?.toISOString() ?? null]),
+    );
     return {
       presence: Object.fromEntries(
         requested.map((id) => [id, online.get(id) ?? "OFFLINE"]),
+      ),
+      went_online_at: Object.fromEntries(
+        requested.map((id) => [id, onlineTimes.get(id) ?? null]),
       ),
     };
   }
@@ -249,7 +351,11 @@ export class ListHostsUseCase {
     language?: string,
   ): Promise<HostProfileResponse> {
     assertPostOnboardingAccess(user);
-    const [host] = await this.rows(user.id, Prisma.sql`h.id=${id}::uuid`, 1);
+    const [host] = await this.rows(
+      user.id,
+      Prisma.sql`p.user_id=${id}::uuid`,
+      1,
+    );
     if (!host) throw new ApiError("HOST_NOT_FOUND", 404);
     const locale = this.locale(language),
       photo = this.photo(host);

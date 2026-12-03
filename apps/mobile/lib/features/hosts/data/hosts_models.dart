@@ -71,31 +71,6 @@ class HostFilters {
   final List<FilterOption>? ageGroups;
 }
 
-/// One row of the search results.
-class HostSummary {
-  const HostSummary({
-    required this.id,
-    required this.name,
-    required this.publicId,
-    required this.photoUrl,
-    required this.status,
-  });
-
-  factory HostSummary.fromJson(Json j) => HostSummary(
-    id: j.str('id'),
-    name: j.str('name'),
-    publicId: j.str('public_id'),
-    photoUrl: j.strOrNull('photo_url'),
-    status: HostStatus.fromWire(j.str('status')),
-  );
-
-  final String id;
-  final String name;
-  final String publicId;
-  final String? photoUrl;
-  final HostStatus status;
-}
-
 /// `GET /v1/hosts/:id`: the public profile of 16.
 class HostProfile {
   const HostProfile({

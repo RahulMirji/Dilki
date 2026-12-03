@@ -1685,35 +1685,11 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load your profile. Tap to try again.'**
   String get drawerLoadError;
 
-  /// 14 Filter & Search: sheet title
-  ///
-  /// In en, this message translates to:
-  /// **'Search & filters'**
-  String get hostsSearchTitle;
-
-  /// 14: search field placeholder
-  ///
-  /// In en, this message translates to:
-  /// **'Search hosts by name'**
-  String get hostsSearchHint;
-
   /// Semantics label of the close (x) button of a sheet
   ///
   /// In en, this message translates to:
   /// **'Close'**
   String get hostsClose;
-
-  /// 14: section label above the recent searches
-  ///
-  /// In en, this message translates to:
-  /// **'Recent searches'**
-  String get hostsRecentSearches;
-
-  /// 14: link that clears the recent searches
-  ///
-  /// In en, this message translates to:
-  /// **'Clear all'**
-  String get hostsClearAll;
 
   /// 14: section label of the call mode filter
   ///
@@ -1774,18 +1750,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset Filters'**
   String get hostsResetFilters;
-
-  /// 14: empty search result title
-  ///
-  /// In en, this message translates to:
-  /// **'No hosts found.'**
-  String get hostsNoResultsTitle;
-
-  /// 14: empty search result body
-  ///
-  /// In en, this message translates to:
-  /// **'Try another name or Host ID.'**
-  String get hostsNoResultsBody;
 
   /// 14: error banner
   ///
@@ -2362,12 +2326,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open menu'**
   String get homeMenu;
-
-  /// 13: read-only search row, opens 14
-  ///
-  /// In en, this message translates to:
-  /// **'Search hosts by name'**
-  String get homeSearchHint;
 
   /// 13: filters button semantics, opens 14
   ///

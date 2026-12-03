@@ -190,7 +190,7 @@ Future<(ProviderContainer, GoRouter, _Auth)> _pump(
     ),
   );
   await t.pump(const Duration(milliseconds: 300));
-  await t.tap(find.text(lookupAppLocalizations(const Locale('en')).navProfile));
+  await t.tap(find.byTooltip(lookupAppLocalizations(const Locale('en')).navProfile));
   await t.pump();
   await t.pump(const Duration(milliseconds: 400));
   return (container, router, auth);

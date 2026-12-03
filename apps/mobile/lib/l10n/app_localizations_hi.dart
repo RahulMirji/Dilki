@@ -902,19 +902,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get drawerLoadError => 'आपकी प्रोफ़ाइल लोड नहीं हो पाई। फिर कोशिश के लिए टैप करें।';
 
   @override
-  String get hostsSearchTitle => 'खोज और फ़िल्टर';
-
-  @override
-  String get hostsSearchHint => 'नाम से होस्ट खोजें';
-
-  @override
   String get hostsClose => 'बंद करें';
-
-  @override
-  String get hostsRecentSearches => 'हाल की खोजें';
-
-  @override
-  String get hostsClearAll => 'सब हटाएँ';
 
   @override
   String get hostsCallMode => 'कॉल मोड';
@@ -945,12 +933,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get hostsResetFilters => 'फ़िल्टर हटाएँ';
-
-  @override
-  String get hostsNoResultsTitle => 'कोई होस्ट नहीं मिला।';
-
-  @override
-  String get hostsNoResultsBody => 'कोई दूसरा नाम या होस्ट ID आज़माएँ।';
 
   @override
   String get hostsFiltersError => 'फ़िल्टर लोड नहीं हो पाए। थोड़ी देर में फिर कोशिश करें।';
@@ -1284,9 +1266,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get homeMenu => 'मेन्यू खोलें';
-
-  @override
-  String get homeSearchHint => 'नाम से होस्ट खोजें';
 
   @override
   String get homeFilters => 'फ़िल्टर';

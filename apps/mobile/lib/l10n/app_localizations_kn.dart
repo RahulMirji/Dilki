@@ -910,19 +910,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get drawerLoadError => 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.';
 
   @override
-  String get hostsSearchTitle => 'ಹುಡುಕಾಟ ಮತ್ತು ಫಿಲ್ಟರ್‌ಗಳು';
-
-  @override
-  String get hostsSearchHint => 'ಹೆಸರಿನಿಂದ ಹೋಸ್ಟ್‌ಗಳನ್ನು ಹುಡುಕಿ';
-
-  @override
   String get hostsClose => 'ಮುಚ್ಚಿ';
-
-  @override
-  String get hostsRecentSearches => 'ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು';
-
-  @override
-  String get hostsClearAll => 'ಎಲ್ಲಾ ಅಳಿಸಿ';
 
   @override
   String get hostsCallMode => 'ಕರೆ ಮೋಡ್';
@@ -953,12 +941,6 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get hostsResetFilters => 'ಫಿಲ್ಟರ್ ಮರುಹೊಂದಿಸಿ';
-
-  @override
-  String get hostsNoResultsTitle => 'ಯಾವುದೇ ಹೋಸ್ಟ್ ಸಿಗಲಿಲ್ಲ.';
-
-  @override
-  String get hostsNoResultsBody => 'ಬೇರೆ ಹೆಸರು ಅಥವಾ ಹೋಸ್ಟ್ ID ಪ್ರಯತ್ನಿಸಿ.';
 
   @override
   String get hostsFiltersError => 'ಫಿಲ್ಟರ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
@@ -1292,9 +1274,6 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get homeMenu => 'ಮೆನು ತೆರೆಯಿರಿ';
-
-  @override
-  String get homeSearchHint => 'ಹೆಸರಿನಿಂದ ಹೋಸ್ಟ್‌ಗಳನ್ನು ಹುಡುಕಿ';
 
   @override
   String get homeFilters => 'ಫಿಲ್ಟರ್‌ಗಳು';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
@@ -17,7 +19,25 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 /// A feed that answers from fields the test sets: [failure] makes every call throw.
 class _FakeFeed implements FeedRepository {
+  List<FeedHost> recent = [];
+  Future<List<FeedHost>>? recentPending;
+  int recentCalls = 0;
+  bool deferPresence = false;
+  final presenceRequests = <Completer<Map<String, HostPresenceUpdate>>>[];
+
+  @override
+  Future<List<FeedHost>> recentOnline({
+    required DateTime since,
+    required FeedCategory category,
+    required FeedFilters filters,
+  }) async {
+    recentCalls++;
+    return recentPending ?? recent;
+  }
+
   AppFailure? failure;
+  AppFailure? nextPageFailure;
+  Completer<HostsPage>? pendingFirstPage;
   CachedFeed? saved;
   var homeCalls = 0;
 
@@ -36,11 +56,18 @@ class _FakeFeed implements FeedRepository {
   @override
   Future<HostsPage> hosts({required FeedCategory category, required FeedFilters filters, String? cursor}) async {
     if (failure != null) throw failure!;
+    if (cursor == null && pendingFirstPage != null) return pendingFirstPage!.future;
+    if (cursor != null && nextPageFailure != null) throw nextPageFailure!;
     return pages[cursor == null ? 0 : int.parse(cursor)];
   }
 
   @override
-  Future<Map<String, HostPresence>> presence(List<String> ids) async => {};
+  Future<Map<String, HostPresenceUpdate>> presence(List<String> ids) async {
+    if (!deferPresence) return {};
+    final pending = Completer<Map<String, HostPresenceUpdate>>();
+    presenceRequests.add(pending);
+    return pending.future;
+  }
 
   @override
   Future<CachedFeed?> cached() async => saved;
@@ -63,11 +90,13 @@ FeedHost _host(
   String? state = 'Karnataka',
   bool chatEnabled = true,
   bool nonBillableVoice = false,
+  DateTime? wentOnlineAt,
 }) => FeedHost(
   id: id,
   name: 'Host $id',
   photoUrl: null,
   presence: presence,
+  wentOnlineAt: wentOnlineAt,
   countryCode: 'IN',
   state: state,
   languages: const ['Hindi'],
@@ -78,8 +107,12 @@ FeedHost _host(
   nonBillableVoice: nonBillableVoice,
 );
 
-HostsPage _page(List<String> ids, String? next, {List<String> featured = const []}) =>
-    HostsPage(featured: featured.map(_host).toList(), items: ids.map(_host).toList(), nextCursor: next);
+HostsPage _page(List<String> ids, String? next, {List<String> featured = const [], DateTime? observedAt}) => HostsPage(
+  featured: featured.map(_host).toList(),
+  items: ids.map(_host).toList(),
+  nextCursor: next,
+  observedAt: observedAt,
+);
 
 const _serverError = ApiFailure(status: 500, code: 'SERVER_ERROR');
 
@@ -96,6 +129,126 @@ ProviderContainer _container(_FakeFeed feed) {
 HomeState _state(ProviderContainer c) => c.read(homeControllerProvider);
 
 void main() {
+  group('new online arrivals', () {
+    final baseline = DateTime.utc(2026, 12, 3, 10);
+    test('new filters can poll while an obsolete generation is pending', () async {
+      final feed = _FakeFeed()
+        ..pages = [
+          _page(['host'], null, observedAt: baseline),
+        ];
+      final c = _container(feed);
+      await pumpEventQueue();
+      final ctrl = c.read(homeControllerProvider.notifier);
+      feed.deferPresence = true;
+      addTearDown(() {
+        for (final request in feed.presenceRequests) {
+          if (!request.isCompleted) request.complete({});
+        }
+      });
+      final obsolete = ctrl.pollPresence();
+      expect(feed.presenceRequests, hasLength(1));
+      c.read(feedFiltersProvider.notifier).apply(const FeedFilters(languages: ['kn']));
+      await pumpEventQueue();
+      ctrl.watchNewOnline(true);
+      expect(feed.presenceRequests, hasLength(2));
+      feed.presenceRequests.first.complete({});
+      await obsolete;
+      await ctrl.pollPresence();
+      expect(feed.presenceRequests, hasLength(2));
+      feed.presenceRequests.last.complete({});
+      await pumpEventQueue();
+      expect(feed.recentCalls, 1);
+    });
+    FeedHost arrival(int n, {HostPresence presence = HostPresence.online}) => _host(
+      'new-$n',
+      presence: presence,
+      wentOnlineAt: baseline.add(Duration(seconds: n)),
+    );
+
+    test('initial snapshot entries and obsolete requests do not create false arrivals', () async {
+      final initial = arrival(1);
+      final feed = _FakeFeed()
+        ..pages = [
+          HostsPage(featured: const [], items: [initial], nextCursor: null, observedAt: baseline),
+        ];
+      final c = _container(feed);
+      await pumpEventQueue();
+      final ctrl = c.read(homeControllerProvider.notifier);
+      feed.recent = [initial];
+      ctrl.watchNewOnline(true);
+      await pumpEventQueue();
+      expect((_state(c) as HomeLoaded).newlyOnline, isEmpty);
+      final response = Completer<List<FeedHost>>();
+      feed.recentPending = response.future;
+      final pending = ctrl.pollPresence();
+      await pumpEventQueue();
+      await ctrl.refresh();
+      response.complete([arrival(2)]);
+      await pending;
+      expect((_state(c) as HomeLoaded).newlyOnline, isEmpty);
+    });
+
+    test(
+      'only polls global arrivals after the top three, caps at five and never resurrects dropped arrivals',
+      () async {
+        final feed = _FakeFeed()
+          ..pages = [
+            _page(['old-1', 'old-2'], null, observedAt: baseline),
+          ];
+        final c = _container(feed);
+        await pumpEventQueue();
+        final ctrl = c.read(homeControllerProvider.notifier);
+        await ctrl.pollPresence();
+        expect(feed.recentCalls, 0);
+        feed.recent = [for (var n = 1; n <= 6; n++) arrival(n)];
+        ctrl.watchNewOnline(true);
+        await pumpEventQueue();
+        expect((_state(c) as HomeLoaded).newlyOnline.map((h) => h.id), ['new-6', 'new-5', 'new-4', 'new-3', 'new-2']);
+        feed.recent = [for (var n = 1; n <= 5; n++) arrival(n), arrival(6, presence: HostPresence.offline)];
+        await ctrl.pollPresence();
+        expect((_state(c) as HomeLoaded).newlyOnline.map((h) => h.id), ['new-5', 'new-4', 'new-3', 'new-2']);
+        feed.recent = [arrival(7), arrival(7), arrival(8, presence: HostPresence.busy)];
+        await ctrl.pollPresence();
+        expect((_state(c) as HomeLoaded).newlyOnline.map((h) => h.id), ['new-7']);
+        feed.recent = [];
+        await ctrl.pollPresence();
+        expect((_state(c) as HomeLoaded).newlyOnline, isEmpty);
+        ctrl.watchNewOnline(false);
+        final calls = feed.recentCalls;
+        await ctrl.pollPresence();
+        expect(feed.recentCalls, calls);
+      },
+    );
+
+    test('ignores historical online hosts, clears after a successful refresh and supports older APIs', () async {
+      final feed = _FakeFeed()
+        ..pages = [
+          _page(['old'], null, observedAt: baseline),
+        ];
+      final c = _container(feed);
+      await pumpEventQueue();
+      final ctrl = c.read(homeControllerProvider.notifier);
+      feed.recent = [_host('historic', wentOnlineAt: baseline.subtract(const Duration(seconds: 1))), arrival(1)];
+      ctrl.watchNewOnline(true);
+      await pumpEventQueue();
+      expect((_state(c) as HomeLoaded).newlyOnline.map((h) => h.id), ['new-1']);
+      feed.pages = [
+        _page(['new-1'], null, observedAt: baseline.add(const Duration(seconds: 10))),
+      ];
+      await ctrl.refresh();
+      expect((_state(c) as HomeLoaded).newlyOnline, isEmpty);
+      await ctrl.pollPresence();
+      expect((_state(c) as HomeLoaded).newlyOnline, isEmpty);
+      feed.pages = [
+        _page(['old-api'], null),
+      ];
+      await ctrl.refresh();
+      final calls = feed.recentCalls;
+      await ctrl.pollPresence();
+      expect(feed.recentCalls, calls);
+    });
+  });
+
   group('HomeController', () {
     test('a failed first load is HomeFailed, and a refresh that works loads the feed', () async {
       final feed = _FakeFeed()..failure = _serverError;
@@ -147,6 +300,36 @@ void main() {
       expect(_state(c2), isA<HomeFailed>());
     });
 
+    test('new filters hide previous results and never fall back to the unfiltered cache', () async {
+      final feed = _FakeFeed()..saved = CachedFeed(summary: _summary, page: _page(['unfiltered-cache'], null));
+      final c = _container(feed);
+      await pumpEventQueue();
+      feed.pendingFirstPage = Completer<HostsPage>();
+      c.read(feedFiltersProvider.notifier).apply(const FeedFilters(mode: 'VIDEO', languages: ['kn']));
+      expect(_state(c), isA<HomeLoading>());
+      feed.pendingFirstPage!.completeError(const NetworkFailure());
+      await pumpEventQueue();
+      expect(_state(c), isA<HomeFailed>());
+      expect(c.read(feedFiltersProvider).mode, 'VIDEO');
+      expect(c.read(feedFiltersProvider).languages, ['kn']);
+    });
+
+    test('failed refresh keeps matching filtered results instead of the default cached feed', () async {
+      final feed = _FakeFeed()..saved = CachedFeed(summary: _summary, page: _page(['unfiltered-cache'], null));
+      final c = _container(feed);
+      await pumpEventQueue();
+      feed.pages = [
+        _page(['filtered-result'], null),
+      ];
+      c.read(feedFiltersProvider.notifier).apply(const FeedFilters(languages: ['kn']));
+      await pumpEventQueue();
+      feed.failure = const NetworkFailure();
+      await c.read(homeControllerProvider.notifier).refresh();
+      final loaded = _state(c) as HomeLoaded;
+      expect(loaded.listed.map((h) => h.id), ['filtered-result']);
+      expect(loaded.presenceUncertain, isTrue);
+    });
+
     test('the next page is appended when the grid nears its end, and the last page stops it', () async {
       final feed = _FakeFeed()
         ..pages = [
@@ -173,6 +356,54 @@ void main() {
       final c = _container(feed);
       await pumpEventQueue();
       expect((_state(c) as HomeLoaded).listed.map((h) => h.id), ['HST-0', 'HST-1', 'HST-2']);
+    });
+
+    test('an obsolete server cursor refreshes the feed instead of trapping pagination', () async {
+      final feed = _FakeFeed()
+        ..pages = [
+          _page(['HST-1'], '1'),
+          _page(['HST-2'], null),
+        ];
+      final c = _container(feed);
+      await pumpEventQueue();
+      feed.nextPageFailure = const ApiFailure(status: 422, code: 'HOST_CURSOR_INVALID');
+      feed.pages[0] = _page(['HST-3'], null);
+      await c.read(homeControllerProvider.notifier).loadMore();
+      final state = _state(c) as HomeLoaded;
+      expect(state.listed.map((host) => host.id), ['HST-3']);
+      expect(state.nextCursor, isNull);
+      expect(state.loadingMore, isFalse);
+    });
+
+    test('server online times order loaded hosts and presence updates preserve heartbeat position', () async {
+      final earlier = DateTime.utc(2026, 12, 3, 9), later = DateTime.utc(2026, 12, 3, 10);
+      final feed = _FakeFeed()
+        ..pages = [
+          HostsPage(
+            featured: const [],
+            items: [
+              _host('offline', presence: HostPresence.offline),
+              _host('busy', presence: HostPresence.busy, wentOnlineAt: later),
+              _host('older', wentOnlineAt: earlier),
+              _host('newer', wentOnlineAt: later),
+            ],
+            nextCursor: null,
+          ),
+        ];
+      final c = _container(feed);
+      await pumpEventQueue();
+      List<String> order() => (_state(c) as HomeLoaded).listed.map((h) => h.id).toList();
+      expect(order(), ['newer', 'older', 'busy', 'offline']);
+      final controller = c.read(homeControllerProvider.notifier);
+      final newest = later.add(const Duration(minutes: 1));
+      controller.applyPresence({'offline': HostPresenceUpdate(HostPresence.online, wentOnlineAt: newest)});
+      expect(order(), ['offline', 'newer', 'older', 'busy']);
+      controller.applyPresence({'older': HostPresenceUpdate(HostPresence.online, wentOnlineAt: earlier)});
+      expect(order().first, 'offline');
+      controller.applyPresence({'offline': const HostPresenceUpdate(HostPresence.offline)});
+      expect(order(), ['newer', 'older', 'busy', 'offline']);
+      controller.applyPresence({'older': HostPresenceUpdate(HostPresence.online, wentOnlineAt: newest)});
+      expect(order().first, 'older');
     });
   });
 
@@ -227,6 +458,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(
             body: HomeView(
+              name: 'Aarav',
               initial: 'A',
               avatar: null,
               balance: '1,250',
@@ -236,7 +468,6 @@ void main() {
               image: (_) => null,
               onAvatar: () {},
               onBalance: () {},
-              onSearch: () {},
               onFilters: () {},
               onBanner: (_) {},
               onHost: (h) => taps.add('host ${h.id}'),
@@ -274,8 +505,8 @@ void main() {
       await pump(tester, [_host('HST-1'), _host('HST-2', state: null)]);
       expect(find.byType(HostListCard), findsNWidgets(2));
       final cardSize = tester.getSize(find.byType(HostListCard).first);
-      expect(cardSize.width, 342);
-      expect(cardSize.height, lessThan(HostListCard.heightFor(cardSize.width)));
+      expect(cardSize.width, 358);
+      expect(cardSize.height, lessThanOrEqualTo(HostListCard.heightFor(342)));
       expect(
         tester.getRect(find.byType(HostListCard).last).bottom,
         lessThanOrEqualTo(tester.getRect(find.bySemanticsLabel(en.homeQuickMatch)).top - 12),
@@ -350,6 +581,7 @@ void main() {
           localizationsDelegates: appLocalizationsDelegates,
           home: Scaffold(
             body: HomeView(
+              name: null,
               initial: 'A',
               avatar: null,
               balance: null,
@@ -359,7 +591,6 @@ void main() {
               image: (_) => null,
               onAvatar: () {},
               onBalance: () {},
-              onSearch: () {},
               onFilters: () {},
               onBanner: (_) {},
               onHost: (_) {},

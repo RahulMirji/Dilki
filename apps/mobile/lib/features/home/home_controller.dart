@@ -11,8 +11,15 @@ class FeedFiltersController extends Notifier<FeedFilters> {
   @override
   FeedFilters build() => const FeedFilters();
 
-  void apply(FeedFilters filters) => state = filters;
-  void reset() => state = const FeedFilters();
+  void apply(FeedFilters filters) {
+    final normalized = FeedFilters(
+      mode: filters.mode,
+      languages: List.unmodifiable(filters.languages.toSet().toList()..sort()),
+    );
+    if (!state.matches(normalized)) state = normalized;
+  }
+
+  void reset() => apply(const FeedFilters());
 }
 
 final feedFiltersProvider = NotifierProvider<FeedFiltersController, FeedFilters>(FeedFiltersController.new);
@@ -44,6 +51,8 @@ class HomeLoaded extends HomeState {
     this.refreshing = false,
     this.loadingMore = false,
     this.presenceUncertain = false,
+    this.newlyOnline = const [],
+    this.filters = const FeedFilters(),
   });
 
   final HomeSummary summary;
@@ -57,16 +66,40 @@ class HomeLoaded extends HomeState {
   final bool refreshing;
   final bool loadingMore;
   final bool presenceUncertain;
+  final List<FeedHost> newlyOnline;
+  final FeedFilters filters;
 
   bool get isEmpty => featured.isEmpty && hosts.isEmpty;
 
-  /// The one list 13 shows: [featured] first, then [hosts], each host once.
+  /// The one list 13 shows: combine [featured] and [hosts], each host once, then show
+  /// online hosts first with the most recent server-recorded Online transition first.
   List<FeedHost> get listed {
     final seen = <String>{};
-    return [
+    final combined = [
       for (final h in [...featured, ...hosts])
         if (seen.add(h.id)) h,
     ];
+    final position = {for (var i = 0; i < combined.length; i++) combined[i].id: i};
+    int rank(HostPresence presence) => switch (presence) {
+      HostPresence.online => 0,
+      HostPresence.busy => 1,
+      HostPresence.offline => 2,
+    };
+    combined.sort((a, b) {
+      final group = rank(a.presence).compareTo(rank(b.presence));
+      if (group != 0) return group;
+      if (a.presence != HostPresence.offline) {
+        final at = a.wentOnlineAt, bt = b.wentOnlineAt;
+        if (at != null && bt != null) {
+          final time = bt.compareTo(at);
+          return time != 0 ? time : b.id.compareTo(a.id);
+        }
+        if (at != null) return -1;
+        if (bt != null) return 1;
+      }
+      return position[a.id]!.compareTo(position[b.id]!);
+    });
+    return combined;
   }
 
   HomeLoaded copyWith({
@@ -76,6 +109,7 @@ class HomeLoaded extends HomeState {
     bool? refreshing,
     bool? loadingMore,
     bool? presenceUncertain,
+    List<FeedHost>? newlyOnline,
   }) => HomeLoaded(
     summary: summary,
     featured: featured ?? this.featured,
@@ -86,6 +120,8 @@ class HomeLoaded extends HomeState {
     refreshing: refreshing ?? this.refreshing,
     loadingMore: loadingMore ?? this.loadingMore,
     presenceUncertain: presenceUncertain ?? this.presenceUncertain,
+    newlyOnline: newlyOnline ?? this.newlyOnline,
+    filters: filters,
   );
 }
 
@@ -94,9 +130,13 @@ class HomeLoaded extends HomeState {
 class HomeController extends Notifier<HomeState> {
   Timer? _presenceTimer;
   int _generation = 0;
-  bool _polling = false;
+  int? _pollingGeneration;
   Future<void>? _loading;
   String? _loadKey;
+  bool _watchNewOnline = false;
+  DateTime? _arrivalBaseline;
+  final _initialOnlineTimes = <String, DateTime?>{};
+  FeedHost? _arrivalFloor;
 
   static const presenceInterval = Duration(seconds: 15);
 
@@ -125,6 +165,11 @@ class HomeController extends Notifier<HomeState> {
       final results = await Future.wait<Object>([_repo.home(), _repo.hosts(category: category, filters: filters)]);
       if (!ref.mounted || gen != _generation) return;
       final page = results[1] as HostsPage;
+      _arrivalBaseline = page.observedAt;
+      _initialOnlineTimes
+        ..clear()
+        ..addEntries([...page.featured, ...page.items].map((h) => MapEntry(h.id, h.wentOnlineAt)));
+      _arrivalFloor = null;
       state = HomeLoaded(
         summary: results[0] as HomeSummary,
         featured: page.featured,
@@ -132,11 +177,13 @@ class HomeController extends Notifier<HomeState> {
         nextCursor: page.nextCursor,
         category: category,
         offline: false,
+        filters: filters,
       );
     } on AppFailure catch (e) {
       if (!ref.mounted || gen != _generation) return;
       final current = state;
-      if (e is NetworkFailure) {
+      // The saved page contains the unfiltered Popular feed only.
+      if (e is NetworkFailure && category == FeedCategory.popular && filters.activeCount == 0) {
         final saved = await _repo.cached();
         if (!ref.mounted || gen != _generation) return;
         if (saved != null) {
@@ -159,17 +206,19 @@ class HomeController extends Notifier<HomeState> {
   /// Pull to refresh (and after the filters changed).
   Future<void> refresh() {
     final filters = ref.read(feedFiltersProvider);
+    final category = _category;
     final languages = filters.languages.toList()..sort();
-    final key = '${_category.wire}|${filters.mode}|${languages.join(',')}|${ref.read(localeControllerProvider)}';
+    final key = '${category.wire}|${filters.mode}|${languages.join(',')}|${ref.read(localeControllerProvider)}';
     if (_loading != null && key == _loadKey) return _loading!;
     _loadKey = key;
     final s = state;
     if (s is HomeLoaded) {
-      state = s.copyWith(refreshing: true);
+      // Old cards and cursors belong to the previous filter selection.
+      state = s.filters.matches(filters) ? s.copyWith(refreshing: true) : const HomeLoading();
     } else if (s is HomeFailed) {
       state = const HomeFailed(refreshing: true);
     }
-    final pending = _load(_category);
+    final pending = _load(category);
     _loading = pending;
     return pending.whenComplete(() {
       if (identical(_loading, pending)) {
@@ -194,19 +243,25 @@ class HomeController extends Notifier<HomeState> {
       final now = state;
       if (!ref.mounted || gen != _generation || now is! HomeLoaded) return;
       state = now.copyWith(hosts: [...now.hosts, ...page.items], nextCursor: () => page.nextCursor, loadingMore: false);
-    } on AppFailure {
+    } on AppFailure catch (error) {
       final now = state;
-      if (ref.mounted && gen == _generation && now is HomeLoaded) state = now.copyWith(loadingMore: false);
+      if (ref.mounted && gen == _generation && now is HomeLoaded) {
+        if (error is ApiFailure && error.code == 'HOST_CURSOR_INVALID') {
+          await refresh();
+        } else {
+          state = now.copyWith(loadingMore: false);
+        }
+      }
     }
   }
 
   /// Applies presence changes (the cards cross-fade their badge).
-  void applyPresence(Map<String, HostPresence> changes) {
+  void applyPresence(Map<String, HostPresenceUpdate> changes) {
     final s = state;
     if (s is! HomeLoaded || changes.isEmpty) return;
     List<FeedHost> map(List<FeedHost> list) => [
       for (final h in list)
-        if (changes[h.id] case final p? when p != h.presence) h.withPresence(p) else h,
+        if (changes[h.id] case final update?) h.withPresence(update.presence, wentOnlineAt: update.wentOnlineAt) else h,
     ];
     state = s.copyWith(featured: map(s.featured), hosts: map(s.hosts));
   }
@@ -224,20 +279,69 @@ class HomeController extends Notifier<HomeState> {
     _presenceTimer = null;
   }
 
+  /// Global discovery snapshots run only while the viewer is past the first three hosts.
+  void watchNewOnline(bool watching) {
+    if (_watchNewOnline == watching) return;
+    _watchNewOnline = watching;
+    if (watching) {
+      if (state case final HomeLoaded current) state = current.copyWith(newlyOnline: const []);
+      unawaited(pollPresence());
+    }
+  }
+
+  static int _arrivalOrder(FeedHost a, FeedHost b) {
+    final time = a.wentOnlineAt!.compareTo(b.wentOnlineAt!);
+    return time != 0 ? time : a.id.compareTo(b.id);
+  }
+
+  void _applyArrivals(List<FeedHost> snapshot) {
+    final current = state;
+    final baseline = _arrivalBaseline;
+    if (current is! HomeLoaded || baseline == null) return;
+    final seen = <String>{};
+    final fresh = [
+      for (final host in snapshot)
+        if (host.presence == HostPresence.online &&
+            host.wentOnlineAt != null &&
+            host.wentOnlineAt!.isAfter(baseline) &&
+            _initialOnlineTimes[host.id] != host.wentOnlineAt &&
+            (_arrivalFloor == null || _arrivalOrder(host, _arrivalFloor!) >= 0) &&
+            seen.add(host.id))
+          host,
+    ]..sort((a, b) => _arrivalOrder(b, a));
+    final recent = fresh.take(5).toList();
+    // Once five newer arrivals displace an older one, it cannot reappear merely
+    // because another host goes offline. A genuine new Online event can rejoin.
+    if (recent.length == 5 && (_arrivalFloor == null || _arrivalOrder(recent.last, _arrivalFloor!) > 0)) {
+      _arrivalFloor = recent.last;
+    }
+    state = current.copyWith(newlyOnline: recent);
+  }
+
   Future<void> pollPresence() async {
     final s = state;
-    if (s is! HomeLoaded || s.offline || s.refreshing || _polling) return;
+    if (s is! HomeLoaded || s.offline || s.refreshing || _pollingGeneration == _generation) return;
     final generation = _generation;
     final ids = {
       for (final h in [...s.featured, ...s.hosts]) h.id,
     }.toList();
     if (ids.isEmpty) return;
-    _polling = true;
+    _pollingGeneration = generation;
     try {
       for (var offset = 0; offset < ids.length; offset += 50) {
         final changes = await _repo.presence(ids.sublist(offset, (offset + 50).clamp(0, ids.length)));
         if (!ref.mounted || generation != _generation) return;
         applyPresence(changes);
+      }
+      final baseline = _arrivalBaseline;
+      if (_watchNewOnline && baseline != null) {
+        final arrivals = await _repo.recentOnline(
+          since: baseline,
+          category: s.category,
+          filters: ref.read(feedFiltersProvider),
+        );
+        if (!ref.mounted || generation != _generation) return;
+        if (_watchNewOnline) _applyArrivals(arrivals);
       }
       if (state case final HomeLoaded current when ref.mounted && generation == _generation) {
         state = current.copyWith(presenceUncertain: false);
@@ -248,7 +352,7 @@ class HomeController extends Notifier<HomeState> {
         state = current.copyWith(presenceUncertain: true);
       }
     } finally {
-      _polling = false;
+      if (_pollingGeneration == generation) _pollingGeneration = null;
     }
   }
 }

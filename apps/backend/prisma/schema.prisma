@@ -285,6 +285,7 @@ model HostProfile {
   video_enabled          Boolean   @default(true)
   chat_enabled           Boolean   @default(true)
   online_until           DateTime? @db.Timestamptz(3)
+  went_online_at         DateTime? @db.Timestamptz(3)
   online_device_id        String?   @db.Uuid
   background_until        DateTime? @db.Timestamptz(3)
   background_unavailable_at DateTime? @db.Timestamptz(3)

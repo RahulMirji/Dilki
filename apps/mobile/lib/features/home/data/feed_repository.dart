@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,6 +51,8 @@ class FeedHost {
     this.chatEnabled = false,
     this.nonBillableVoice = false,
     this.nonBillableVideo = false,
+    this.wentOnlineAt,
+    this.avatarPresetId,
   });
 
   factory FeedHost.fromJson(Json j) {
@@ -74,7 +77,9 @@ class FeedHost {
       id: j.str('id'),
       name: j.str('name'),
       photoUrl: j.strOrNull('photo_url'),
+      avatarPresetId: j.strOrNull('avatar_preset_id'),
       presence: presenceFromWire(j.str('presence')),
+      wentOnlineAt: j.dateTimeOrNull('went_online_at'),
       countryCode: j.strOrNull('country'),
       state: j.strOrNull('state'),
       age: age,
@@ -93,7 +98,9 @@ class FeedHost {
   final String id;
   final String name;
   final String? photoUrl;
+  final String? avatarPresetId;
   final HostPresence presence;
+  final DateTime? wentOnlineAt;
   final String? countryCode;
 
   /// The Indian state the host is from (`state`, a display name); null hides it on the card.
@@ -109,11 +116,13 @@ class FeedHost {
   final bool nonBillableVoice;
   final bool nonBillableVideo;
 
-  FeedHost withPresence(HostPresence p) => FeedHost(
+  FeedHost withPresence(HostPresence p, {DateTime? wentOnlineAt}) => FeedHost(
     id: id,
     name: name,
     photoUrl: photoUrl,
+    avatarPresetId: avatarPresetId,
     presence: p,
+    wentOnlineAt: wentOnlineAt ?? this.wentOnlineAt,
     countryCode: countryCode,
     state: state,
     age: age,
@@ -127,6 +136,13 @@ class FeedHost {
     nonBillableVoice: nonBillableVoice,
     nonBillableVideo: nonBillableVideo,
   );
+}
+
+class HostPresenceUpdate {
+  const HostPresenceUpdate(this.presence, {this.wentOnlineAt});
+
+  final HostPresence presence;
+  final DateTime? wentOnlineAt;
 }
 
 /// A server banner (`GET /home` `banners`); [target] is the design screen ID it opens.
@@ -217,7 +233,7 @@ class HomeSummary {
 
 /// One page of `GET /hosts`. [featured] comes with the first page only; 13 lists it above [items].
 class HostsPage {
-  const HostsPage({required this.featured, required this.items, required this.nextCursor});
+  const HostsPage({required this.featured, required this.items, required this.nextCursor, this.observedAt});
 
   factory HostsPage.fromJson(Json j) {
     List<FeedHost> list(String key) {
@@ -231,12 +247,14 @@ class HostsPage {
       featured: j.raw['featured'] == null ? const [] : list('featured'),
       items: list('items'),
       nextCursor: j.strOrNull('next_cursor'),
+      observedAt: j.dateTimeOrNull('observed_at'),
     );
   }
 
   final List<FeedHost> featured;
   final List<FeedHost> items;
   final String? nextCursor;
+  final DateTime? observedAt;
 }
 
 /// The feed filters set in 14 (Filter & Search) and applied to `GET /hosts`.
@@ -248,6 +266,8 @@ class FeedFilters {
   final List<String> languages;
 
   int get activeCount => (mode == null ? 0 : 1) + languages.length;
+
+  bool matches(FeedFilters other) => mode == other.mode && setEquals(languages.toSet(), other.languages.toSet());
 }
 
 /// The saved feed shown offline (13 Offline-Cached).
@@ -258,11 +278,16 @@ class CachedFeed {
 }
 
 abstract class FeedRepository {
+  Future<List<FeedHost>> recentOnline({
+    required DateTime since,
+    required FeedCategory category,
+    required FeedFilters filters,
+  });
   Future<HomeSummary> home();
   Future<HostsPage> hosts({required FeedCategory category, required FeedFilters filters, String? cursor});
 
   /// Current presence of [ids] (`GET /hosts/presence`).
-  Future<Map<String, HostPresence>> presence(List<String> ids);
+  Future<Map<String, HostPresenceUpdate>> presence(List<String> ids);
 
   /// The last real answers of [home] and the first page of [hosts], or null.
   Future<CachedFeed?> cached();
@@ -323,13 +348,34 @@ class FeedRemote implements FeedRepository {
       });
 
   @override
-  Future<Map<String, HostPresence>> presence(List<String> ids) => _call(() async {
+  Future<List<FeedHost>> recentOnline({
+    required DateTime since,
+    required FeedCategory category,
+    required FeedFilters filters,
+  }) => _call(() async {
+    final res = await _dio.get<Object?>(
+      '/hosts',
+      queryParameters: {
+        'recent_since': since.toUtc().toIso8601String(),
+        'category': category.wire,
+        'mode': ?filters.mode,
+        if (filters.languages.isNotEmpty) 'languages': filters.languages.join(','),
+      },
+    );
+    // A notification snapshot must never replace the cached full feed page.
+    return HostsPage.fromJson(Json.of(res.data)).items;
+  });
+
+  @override
+  Future<Map<String, HostPresenceUpdate>> presence(List<String> ids) => _call(() async {
     final res = await _dio.get<Object?>('/hosts/presence', queryParameters: {'ids': ids.join(',')});
-    final m = Json.of(res.data).obj('presence').raw;
+    final body = Json.of(res.data);
+    final m = body.obj('presence').raw;
+    final times = body.objOrNull('went_online_at');
     return {
       for (final e in m.entries)
         e.key: e.value is String
-            ? presenceFromWire(e.value! as String)
+            ? HostPresenceUpdate(presenceFromWire(e.value! as String), wentOnlineAt: times?.dateTimeOrNull(e.key))
             : throw ContractFailure('"presence.${e.key}" must be a string'),
     };
   });
