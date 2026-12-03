@@ -1,5 +1,15 @@
 # Git branch context and working-copy guide
 
+## Current workspace update — 3 December 2026
+
+At Rahul's request, the original workspace at `/Users/apple/Clinet Projects/Dilki.in` now uses `codex/next-work`, created from local `dev` after `git pull --ff-only origin dev` reached `f0913c6`. A fresh fetch before opening the discovery PR confirmed that `origin/dev` remains at this commit and includes merged notification-preferences PR #36. All 12 unfinished local files listed below remain unchanged and are excluded from the PR.
+
+The branch contains the approved Home header, wider cards, progressive edge fades, shared liquid-glass navigation, animated Quick Match shortcut, online-recency discovery and real new-online notifications. Filters use the existing API and PostgreSQL host capabilities/languages; current selections and pagination remain consistent across Apply, Reset and request failures. The PR targets `dev`. Validation uses an isolated checkout so the preserved unfinished tests and mock files do not affect the candidate. No new APK is built for the PR.
+
+This update supersedes the older snapshot's instructions to continue work on `codex/notification-preferences`. Use `codex/next-work` for the next task; retain the older branch descriptions as history and verify remote state again before acting.
+
+## Historical snapshot — 2 December 2026
+
 | Field | Detail |
 |---|---|
 | Status | Verified snapshot on **2 December 2026, Asia/Kolkata**, after PR #35 merged and notification PR #36 integrated current `dev`. Branch tips can change; fetch and verify before acting. |

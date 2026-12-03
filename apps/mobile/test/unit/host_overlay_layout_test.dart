@@ -56,6 +56,7 @@ void main() {
             unreadChats: 0,
             onTab: (_) {},
             child: HomeView(
+              name: 'Shreya',
               initial: 'S',
               avatar: photos[_hosts.first.photoUrl],
               balance: '0',
@@ -65,7 +66,6 @@ void main() {
               image: (url) => photos[url],
               onAvatar: () {},
               onBalance: () {},
-              onSearch: () {},
               onFilters: () {},
               onBanner: (_) {},
               onHost: (_) {},
@@ -85,7 +85,8 @@ void main() {
       final first = tester.getRect(cards.first), second = tester.getRect(cards.last);
       final quickMatch = tester.getRect(find.bySemanticsLabel('Quick Match'));
       final navigation = tester.getRect(find.byType(DilkiBottomNav));
-      expect(first.width, size.width - 48);
+      expect(first.width, size.width - 32);
+      expect(first.left, 16);
       expect(second.top - first.bottom, 8);
       expect(second.bottom, lessThanOrEqualTo(quickMatch.top - 12));
       expect(quickMatch.bottom, lessThanOrEqualTo(navigation.top - 8));
@@ -94,6 +95,8 @@ void main() {
         final card = find.ancestor(of: find.text(name), matching: find.byType(HostListCard));
         final photo = find.descendant(of: card, matching: find.byKey(const ValueKey('host-card-photo')));
         final bounds = tester.getRect(photo);
+        expect(bounds.left - tester.getRect(card).left, 6);
+        expect(bounds.width, tester.getRect(card).width - 12);
         expect(bounds.contains(tester.getCenter(find.text(name))), isTrue);
         for (final label in [
           'Voice call ${name.split(',').first}',

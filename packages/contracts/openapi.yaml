@@ -5224,6 +5224,16 @@
         "operationId": "discoveryListHosts",
         "parameters": [
           {
+            "name": "recent_since",
+            "required": false,
+            "in": "query",
+            "description": "Return up to five currently online hosts who went online after this server timestamp.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
             "name": "category",
             "required": false,
             "in": "query",
@@ -13900,15 +13910,32 @@
                 "OFFLINE"
               ]
             }
+          },
+          "went_online_at": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         },
         "required": [
-          "presence"
+          "presence",
+          "went_online_at"
         ]
       },
       "FeedHostResponse": {
         "type": "object",
         "properties": {
+          "avatar_preset_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -13928,6 +13955,13 @@
               "BUSY",
               "OFFLINE"
             ]
+          },
+          "went_online_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "country": {
             "type": [
@@ -14001,6 +14035,7 @@
           "name",
           "photo_url",
           "presence",
+          "went_online_at",
           "country",
           "state",
           "age",
@@ -14017,6 +14052,10 @@
       "ListHostsResponse": {
         "type": "object",
         "properties": {
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
           "featured": {
             "type": "array",
             "items": {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
@@ -129,6 +130,16 @@ class FilterSearchController extends Notifier<FilterSearchState> {
   Set<String> _toggle(Set<String> set, String code) => set.contains(code) ? ({...set}..remove(code)) : {...set, code};
 
   void reset() => state = state.copyWith(mode: CallModeFilter.all, languages: const {}, ageGroups: const {});
+
+  /// Submit the latest draft, including selections made before the next UI frame.
+  void apply() => ref
+      .read(feedFiltersProvider.notifier)
+      .apply(
+        FeedFilters(
+          mode: state.mode == CallModeFilter.all ? null : state.mode.wire,
+          languages: state.languages.toList(),
+        ),
+      );
 
   Future<void> clearRecent() async {
     final load = state.load;

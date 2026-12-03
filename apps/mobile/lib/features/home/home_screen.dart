@@ -33,6 +33,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
   bool _showNewHosts = false;
+  bool _wasAtTop = true;
 
   HomeController get _ctrl => ref.read(homeControllerProvider.notifier);
 
@@ -51,7 +52,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startPresence();
-      unawaited(_refresh());
+      unawaited(_restoreFeed());
     } else {
       _ctrl.stopPresenceUpdates();
     }
@@ -62,11 +63,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     return _ctrl.refresh();
   }
 
+  Future<void> _restoreFeed() {
+    final current = ref.read(homeControllerProvider);
+    // Returning to a lower part of the feed must not mark unseen arrivals as read.
+    if (_showNewHosts && current is HomeLoaded && !current.offline) return _ctrl.pollPresence();
+    return _refresh();
+  }
+
   void _onScroll() {
-    final show = _scroll.hasClients && _scroll.offset > 450;
-    if (show != _showNewHosts) {
-      setState(() => _showNewHosts = show);
+    final atTop = _scroll.hasClients && _scroll.offset <= 0.5;
+    final returned = atTop && !_wasAtTop;
+    _wasAtTop = atTop;
+    final current = ref.read(homeControllerProvider);
+    if (returned && current is HomeLoaded && current.newlyOnline.isNotEmpty) {
+      unawaited(_refresh());
     }
+  }
+
+  void _onTopHostsPassed(bool passed) {
+    if (_showNewHosts != passed) setState(() => _showNewHosts = passed);
+    _ctrl.watchNewOnline(passed);
   }
 
   void _scrollToTopAndRefresh() {
@@ -132,7 +148,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           next.value == true &&
           (WidgetsBinding.instance.lifecycleState == null ||
               WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed)) {
-        unawaited(_refresh());
+        unawaited(_restoreFeed());
       }
     });
     // A block or unblock changes who the server lists.
@@ -164,6 +180,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       child: AppShell(
         tab: ShellTab.explore,
         child: HomeView(
+          name: nickname == null || nickname.isEmpty ? null : nickname,
           initial: nickname == null || nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
           avatar: accountAvatarImage(ref, summary?.avatarUrl),
           balance: summary == null ? null : NumberFormat.decimalPattern(locale).format(summary.balance),
@@ -172,12 +189,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           filterCount: filters.activeCount,
           image: _image,
           scrollController: _scroll,
-          showNewHostsPill: _showNewHosts,
+          showNewHostsPill: _showNewHosts && s is HomeLoaded && !s.offline && !s.presenceUncertain && !s.refreshing,
+          newOnlineHosts: s is HomeLoaded ? s.newlyOnline : const [],
+          onTopHostsPassed: _onTopHostsPassed,
           onNewHostsTap: _scrollToTopAndRefresh,
           retrying: s is HomeFailed && s.refreshing,
           onAvatar: () => AppShell.openDrawer(context),
           onBalance: () => context.pushScreen<void>('30'),
-          onSearch: () => context.pushScreen<void>('14'),
           onFilters: () => context.pushScreen<void>('14'),
           onBanner: (b) => b.kind == BannerKind.spin
               ? unawaited(

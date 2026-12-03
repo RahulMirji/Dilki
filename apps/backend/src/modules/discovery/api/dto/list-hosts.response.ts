@@ -25,10 +25,13 @@ export class GetHomeResponse {
 }
 
 export class FeedHostResponse {
+  @ApiPropertyOptional({ type: String, nullable: true }) avatar_preset_id?: string | null;
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
   @ApiProperty({ type: String, nullable: true }) photo_url!: string | null;
   @ApiProperty({ enum: ["ONLINE", "BUSY", "OFFLINE"] }) presence!: string;
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  went_online_at!: string | null;
   @ApiProperty({ type: String, nullable: true }) country!: string | null;
   @ApiProperty({ type: String, nullable: true }) state!: string | null;
   @ApiProperty({ type: "integer", nullable: true }) age!: number | null;
@@ -53,6 +56,7 @@ export class FeedHostResponse {
 }
 
 export class ListHostsResponse {
+  @ApiPropertyOptional({ type: String, format: 'date-time' }) observed_at?: string;
   @ApiPropertyOptional({ type: [FeedHostResponse] })
   featured?: FeedHostResponse[];
   @ApiProperty({ type: [FeedHostResponse] }) items!: FeedHostResponse[];
@@ -68,4 +72,13 @@ export class GetHostsPresenceResponse {
     },
   })
   presence!: Record<string, string>;
+  @ApiProperty({
+    type: "object",
+    additionalProperties: {
+      type: "string",
+      format: "date-time",
+      nullable: true,
+    },
+  })
+  went_online_at!: Record<string, string | null>;
 }

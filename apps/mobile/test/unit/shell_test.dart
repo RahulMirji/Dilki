@@ -241,7 +241,7 @@ void main() {
       ),
     );
     await t.pump();
-    await t.tap(find.text('Wallet'));
+    await t.tap(find.byTooltip('Wallet'));
     expect(tapped, ShellTab.wallet);
   });
 
@@ -274,7 +274,7 @@ void main() {
 
     testWidgets('a tab tap goes straight through when the tab has nothing to protect', (t) async {
       await pumpShell(t);
-      await t.tap(find.text('Wallet'));
+      await t.tap(find.byTooltip('Wallet'));
       await t.pumpAndSettle();
       expect(find.text('screen 30'), findsOneWidget);
     });
@@ -288,7 +288,7 @@ void main() {
           return false;
         },
       );
-      await t.tap(find.text('Wallet'));
+      await t.tap(find.byTooltip('Wallet'));
       await t.pumpAndSettle();
       expect(asked, 1);
       expect(find.text('screen 30'), findsNothing);
@@ -297,7 +297,7 @@ void main() {
 
     testWidgets('a tab tap leaves when the answer is yes', (t) async {
       await pumpShell(t, confirmLeave: () async => true);
-      await t.tap(find.text('Wallet'));
+      await t.tap(find.byTooltip('Wallet'));
       await t.pumpAndSettle();
       expect(find.text('screen 30'), findsOneWidget);
     });
@@ -311,7 +311,7 @@ void main() {
           return true;
         },
       );
-      await t.tap(find.text('Explore'));
+      await t.tap(find.byTooltip('Explore'));
       await t.pumpAndSettle();
       expect(asked, 0);
     });

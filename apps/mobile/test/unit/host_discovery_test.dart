@@ -14,7 +14,6 @@ import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_screen.dart';
-import 'package:dilki_mobile/features/hosts/search/filter_search_controller.dart';
 import 'package:dilki_mobile/features/hosts/search/filter_search_screen.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -22,6 +21,7 @@ import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/host_list_card.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/page_back_frame.dart';
+import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -426,19 +426,16 @@ void main() {
         .descendant(of: find.byType(HostListCard), matching: find.byKey(const ValueKey('host-card-photo')))
         .first;
     final previewRect = tester.getRect(preview);
-    expect(previewRect.height, closeTo(tester.getSize(find.byType(HostListCard)).height - 16, 0.01));
+    expect(previewRect.height, closeTo(tester.getSize(find.byType(HostListCard)).height - 12, 0.01));
     expect(tester.getRect(find.text('DatabaseHost, 28')).bottom, lessThan(previewRect.bottom));
     expect(find.descendant(of: preview, matching: find.byType(ShaderMask)), findsAtLeastNWidgets(2));
     final container = ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
     unawaited(router.push<void>('/screen/14'));
     await tester.pumpAndSettle();
-    final filterController = container.read(filterSearchControllerProvider.notifier);
-    unawaited(filterController.searchNow('DatabaseHost'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-    expect(tester.widget<HostPhoto>(find.byType(HostPhoto)).image, isA<MemoryImage>());
-    filterController.setQuery('');
-    await tester.pumpAndSettle();
+    expect(find.text('Filters'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Search hosts by name'), findsNothing);
+    expect(api.requests.any((r) => r.uri.path == '/v1/hosts/search'), isFalse);
     final language = find.text('Kannada').last;
     await tester.ensureVisible(language);
     await tester.tap(language);
@@ -449,6 +446,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(feedFiltersProvider).languages, ['kn']);
     expect(api.requests.where((r) => r.uri.path == '/v1/hosts').last.queryParameters['languages'], 'kn');
+
+    Future<void> openFilters() async {
+      unawaited(router.push<void>('/screen/14'));
+      await tester.pumpAndSettle();
+    }
+
+    await openFilters();
+    final selectedLanguage = tester.widget<DilkiChip>(
+      find.ancestor(of: find.text('Kannada'), matching: find.byType(DilkiChip)),
+    );
+    expect(selectedLanguage.state, DilkiChipState.selected);
+    await tester.tap(find.text('Video Only'));
+    await tester.tap(find.text('Hindi'));
+    await tester.ensureVisible(find.text('Apply Filters'));
+    await tester.tap(find.text('Apply Filters'));
+    await tester.pumpAndSettle();
+    final combined = api.requests.where((r) => r.uri.path == '/v1/hosts').last.queryParameters;
+    expect(combined['mode'], 'VIDEO');
+    expect(combined['languages'], 'hi,kn');
+    expect(combined.containsKey('cursor'), isFalse);
+
+    await openFilters();
+    expect(
+      tester.widget<SegmentedTabs<CallModeFilter>>(find.byType(SegmentedTabs<CallModeFilter>)).selected,
+      CallModeFilter.video,
+    );
+    await tester.tap(find.text('Voice Only'));
+    await tester.tap(find.bySemanticsLabel('Close'));
+    await tester.pumpAndSettle();
+    expect(container.read(feedFiltersProvider).mode, 'VIDEO');
+
+    await openFilters();
+    await tester.ensureVisible(find.text('Reset Filters'));
+    await tester.tap(find.text('Reset Filters'));
+    await tester.ensureVisible(find.text('Apply Filters'));
+    await tester.tap(find.text('Apply Filters'));
+    await tester.pumpAndSettle();
+    final reset = api.requests.where((r) => r.uri.path == '/v1/hosts').last.queryParameters;
+    expect(reset.containsKey('mode'), isFalse);
+    expect(reset.containsKey('languages'), isFalse);
+    expect(container.read(feedFiltersProvider).activeCount, 0);
     await tester.tap(find.text('DatabaseHost, 28').first);
     await tester.pumpAndSettle();
     expect(tester.widget<HostProfileScreen>(find.byType(HostProfileScreen)).params['id'], _id);

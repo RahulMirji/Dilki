@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fixtures/hosts/hosts_fixtures.dart';
 import '../support/frame_harness.dart';
 
-// 14 Filter & Search and 16 Host Profile, filled with the frames' sample hosts.
+// 14 Filters and 16 Host Profile, filled with the frames' sample hosts.
 
 void _noop() {}
 
@@ -33,17 +33,7 @@ Widget _scaffold(Widget child) => Scaffold(resizeToAvoidBottomInset: false, body
 
 // ---------------------------------------------------------------- 14
 
-Future<void> _search(
-  WidgetTester t,
-  String frame,
-  FilterSearchState state, {
-  bool online = true,
-  String query = '',
-}) async {
-  final controller = TextEditingController(text: query);
-  final focus = FocusNode();
-  addTearDown(controller.dispose);
-  addTearDown(focus.dispose);
+Future<void> _search(WidgetTester t, String frame, FilterSearchState state, {bool online = true}) async {
   await pumpFrame(
     t,
     _scaffold(
@@ -51,13 +41,7 @@ Future<void> _search(
         child: FilterSearchView(
           state: state,
           online: online,
-          queryController: controller,
-          queryFocus: focus,
-          photoOf: _photo,
           onClose: _noop,
-          onQuery: (_) {},
-          onRecent: (_) {},
-          onClearRecent: _noop,
           onMode: (_) {},
           onLanguage: (_) {},
           onShowAllLanguages: _noop,
@@ -65,20 +49,14 @@ Future<void> _search(
           onApply: _noop,
           onReset: _noop,
           onRetry: _noop,
-          onHost: (_) {},
         ),
       ),
     ),
   );
-  if (query.isNotEmpty) {
-    await t.showKeyboard(find.byType(TextField).first);
-    await t.pump();
-  }
   // Behind the sheet the frames draw 13 Home (another worker's screen): masked.
   final sheetTop = t.getTopLeft(find.byType(DilkiSheet)).dy;
   // Declared chip deviation (as 06 and 09A, test/parity/README.md): the generator sizes chips
-  // with estimated text widths, so chips and their labels sit a few px off. The recent-search
-  // row is compared up to its first chip; the language chips are masked.
+  // with estimated text widths, so language chips and their labels sit a few px off.
   final chipMasks = [
     for (final e in find.byType(Wrap).evaluate())
       if (e.renderObject case final RenderBox box when box.hasSize)
@@ -92,15 +70,11 @@ FilterSearchState _filters({
   Set<String> langs = const {},
   Set<String> ages = const {},
   bool withAges = false,
-  SearchPhase search = const SearchIdle(),
-  String query = '',
 }) => FilterSearchState(
   load: FiltersReady(sampleFilters(ageGroups: withAges)),
   mode: mode,
   languages: langs,
   ageGroups: ages,
-  query: query,
-  search: search,
 );
 
 // ---------------------------------------------------------------- 16
@@ -163,40 +137,13 @@ Future<void> _profile(
 }
 
 void main() {
-  group('14 Filter & Search', () {
+  group('14 Filters', () {
     testWidgets('Default', (t) => _search(t, '14_Filter-Search_Default', _filters()));
     testWidgets(
       'Filters-Changed',
       (t) => _search(t, '14_Filter-Search_Filters-Changed', _filters(mode: CallModeFilter.video, langs: {'hi', 'kn'})),
     );
     testWidgets('Nothing-Selected', (t) => _search(t, '14_Filter-Search_Nothing-Selected', _filters()));
-    testWidgets(
-      'Searching',
-      (t) => _search(
-        t,
-        '14_Filter-Search_Searching',
-        _filters(search: const SearchRunning(), query: 'Pri'),
-        query: 'Pri',
-      ),
-    );
-    testWidgets(
-      'Results',
-      (t) => _search(
-        t,
-        '14_Filter-Search_Results',
-        _filters(search: SearchResults(sampleResults()), query: 'Pri'),
-        query: 'Pri',
-      ),
-    );
-    testWidgets(
-      'No-Results',
-      (t) => _search(
-        t,
-        '14_Filter-Search_No-Results',
-        _filters(search: const SearchNoResults(), query: 'Zxq'),
-        query: 'Zxq',
-      ),
-    );
     testWidgets('Offline', (t) => _search(t, '14_Filter-Search_Offline', _filters(), online: false));
     testWidgets('Error', (t) => _search(t, '14_Filter-Search_Error', const FilterSearchState(load: FiltersFailed())));
     testWidgets(

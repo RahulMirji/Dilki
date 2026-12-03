@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +77,7 @@ Future<void> _noop() async {}
 
 Widget _home({HomeFeedUi? feed, String balance = '1,250', HomeNotice? notice, int filters = 0, double scroll = 0}) =>
     HomeView(
+      name: 'Aarav',
       initial: 'A',
       avatar: null,
       balance: balance,
@@ -84,7 +87,6 @@ Widget _home({HomeFeedUi? feed, String balance = '1,250', HomeNotice? notice, in
       image: _image,
       onAvatar: () {},
       onBalance: () {},
-      onSearch: () {},
       onFilters: () {},
       onBanner: (_) {},
       onHost: (_) {},
@@ -110,7 +112,19 @@ void main() {
 
     testWidgets('Loading', (t) => home(t, 'Loading', _home()));
     testWidgets('Default', (t) => home(t, 'Default', _home(feed: _feed())));
-    testWidgets('Scrolled', (t) => home(t, 'Scrolled', _home(feed: _feed(), scroll: 300)));
+    testWidgets(
+      'Scrolled',
+      (t) => home(
+        t,
+        'Scrolled',
+        AppShellView(
+          tab: ShellTab.explore,
+          unreadChats: 0,
+          onTab: (_) {},
+          child: _home(feed: _feed(), scroll: 300),
+        ),
+      ),
+    );
     testWidgets(
       'Filters-Active',
       (t) => home(

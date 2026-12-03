@@ -25,15 +25,16 @@ Future<T?> showDilkiSheet<T>(BuildContext context, {required WidgetBuilder build
 /// at 72% and a White 1.2 px rim on top, top radius 24 and the 40 x 4 grab handle 8 px from
 /// the top. [child] is laid out from the sheet top.
 class DilkiSheet extends StatelessWidget {
-  const DilkiSheet({super.key, required this.child, this.handle = true});
+  const DilkiSheet({super.key, required this.child, this.handle = true, this.shadow = true});
 
   final Widget child;
   final bool handle;
+  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: const _SheetPainter(),
+      painter: _SheetPainter(shadow: shadow),
       child: Stack(
         children: [
           child,
@@ -57,7 +58,9 @@ class DilkiSheet extends StatelessWidget {
 }
 
 class _SheetPainter extends CustomPainter {
-  const _SheetPainter();
+  const _SheetPainter({required this.shadow});
+
+  final bool shadow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -67,13 +70,15 @@ class _SheetPainter extends CustomPainter {
       ..addRRect(
         RRect.fromRectAndCorners(rect, topLeft: const Radius.circular(24), topRight: const Radius.circular(24)),
       );
-    final shadow = AppShadows.large;
-    canvas.drawPath(
-      path.shift(Offset(shadow.dx, shadow.dy)),
-      Paint()
-        ..color = shadow.color.withValues(alpha: shadow.opacity)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.sigma),
-    );
+    if (shadow) {
+      final shadow = AppShadows.large;
+      canvas.drawPath(
+        path.shift(Offset(shadow.dx, shadow.dy)),
+        Paint()
+          ..color = shadow.color.withValues(alpha: shadow.opacity)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.sigma),
+      );
+    }
     canvas.drawPath(path, Paint()..color = AppColors.cream);
     canvas.drawPath(path, Paint()..color = AppColors.white.withValues(alpha: 0.72));
     canvas.drawPath(
@@ -86,5 +91,5 @@ class _SheetPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SheetPainter oldDelegate) => false;
+  bool shouldRepaint(_SheetPainter oldDelegate) => shadow != oldDelegate.shadow;
 }

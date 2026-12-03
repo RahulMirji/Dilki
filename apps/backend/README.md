@@ -20,6 +20,8 @@ The authentication, legal-consent, profile, avatar-upload and female-host-onboar
 
 Host dashboard availability requires additive migration `202611280004_host_presence_ownership`. Apply migrations before deploying this backend. Availability responses carry device ownership, expiry/server timestamps, and a lease generation. Renewals (`renew: true` with `online: true` and `lease_id`) can only extend the owning device's active lease; preferences never renew it. Shell summaries expose the host discovery ID and return null for unavailable earnings; host stats explicitly return `available: false`. [Dashboard lifecycle and rollback details](../../docs/engineering/host-onboarding-completion.md#host-dashboard-and-discovery).
 
+Host discovery now lists available online hosts by their most recent Online transition, followed by busy and offline hosts. Apply `202612030001_discovery_online_recency` first. Heartbeats do not promote hosts. [Ordering, cursor compatibility, measured query costs and rollback](../../docs/engineering/discovery-ranking.md).
+
 ## Local setup
 
 Use Node 24.17.0 from `.node-version` and pnpm 11.25.0. On the current Mac, Node 24 is installed under `/usr/local/bin`.

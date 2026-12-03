@@ -2035,7 +2035,7 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   assert.equal((await get('/hosts?languages=invalid')).statusCode, 422);
   assert.equal((await get('/hosts?cursor=bad')).statusCode, 422);
   assert.equal((await get('/hosts/presence?ids=bad')).statusCode, 422);
-  assert.deepEqual((await get('/hosts/presence?ids=')).json(), { presence: {} });
+  assert.deepEqual((await get('/hosts/presence?ids=')).json(), { presence: {}, went_online_at: {} });
   assert.equal((await get('/hosts/presence?ids=,,')).statusCode, 422);
   assert.equal((await get('/hosts/bad')).statusCode, 422);
   assert.equal((await get('/hosts/bad/photo')).statusCode, 422);
@@ -2059,7 +2059,15 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   }
 
   await post('/users/permissions', { camera: true, microphone: true, notifications: true }, host.auth);
-  assert.equal((await post('/host/availability', { online: true }, host.auth)).json().online, true);
+  const onlineLease=(await post('/host/availability', { online: true }, host.auth)).json();
+  assert.equal(onlineLease.online, true);
+  const onlineTime=(await get(`/hosts/presence?ids=${host.id}`)).json().went_online_at[host.id];
+  assert.equal(typeof onlineTime,'string');
+  await delay(5);
+  assert.equal((await post('/host/availability',{online:true,renew:true,lease_id:onlineLease.lease_id},host.auth)).statusCode,200);
+  assert.equal((await post('/host/availability',{online:true},host.auth)).statusCode,200);
+  assert.equal((await post('/host/availability',{channels:{chat:false}},host.auth)).statusCode,200);
+  assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().went_online_at[host.id],onlineTime);
   assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'ONLINE');
   const mixedIds = [host.id, host.id.toUpperCase(), ` ${host.id.toUpperCase()} `].join(',');
   assert.deepEqual((await get('/hosts/presence?ids=' + encodeURIComponent(mixedIds))).json().presence, { [host.id]: 'ONLINE' });
@@ -2069,6 +2077,7 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   await post('/host/availability', { online: false }, host.auth);
   assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'OFFLINE');
   await post('/host/availability', { online: true }, host.auth);
+  assert((await get(`/hosts/presence?ids=${host.id}`)).json().went_online_at[host.id]>onlineTime);
   await owner.query("UPDATE host_profiles SET online_until=now()-interval '1 second' WHERE user_id=$1", [host.id]);
   assert.equal((await get(`/hosts/presence?ids=${host.id}`)).json().presence[host.id], 'OFFLINE');
   assert.equal((await get(photoPath)).statusCode, 200);
@@ -2131,16 +2140,84 @@ test('discovery serves real activated hosts, scoped shared photos, filters, stab
   assert.equal(second.items.length, 4);
   assert.equal(second.next_cursor, null);
   assert(!Object.hasOwn(second, 'featured'));
+  const cursorParts=JSON.parse(Buffer.from(first.next_cursor,'base64url').toString('utf8'));
+  assert.equal(cursorParts[0],0);
+  const oldCursor=Buffer.from(JSON.stringify(cursorParts.slice(1))).toString('base64url');
+  const legacyPage=(await get('/hosts?languages=ur&cursor='+oldCursor)).json();
+  assert.deepEqual(legacyPage.items.map((item:{id:string})=>item.id),second.items.map((item:{id:string})=>item.id));
   assert.deepEqual([...first.items, ...second.items].map((item: { id: string }) => item.id), ids.sort().reverse());
   assert.equal((await get('/hosts?languages=ur&mode=VIDEO')).json().items.length, 0);
   assert.equal((await get('/hosts?languages=ur&category=VIDEO')).json().items.length, 0);
   assert.equal((await get('/hosts?languages=ur&mode=VOICE')).json().items.length, 20);
   assert.equal((await get('/hosts?languages=ur&category=AUDIO')).json().items.length, 20);
+  // Combine API language codes with the host's real channel settings in PostgreSQL.
+  await owner.query('UPDATE host_profiles SET video_enabled=true,voice_enabled=false WHERE user_id=$1', [ids[0]]);
+  await owner.query("UPDATE host_profiles SET video_enabled=true,languages=ARRAY['ur','kn'] WHERE user_id=$1", [ids[1]]);
+  const videoIds=(await get('/hosts?languages=ur&mode=VIDEO')).json().items.map((item:{id:string})=>item.id);
+  assert.deepEqual(new Set(videoIds),new Set([ids[0],ids[1]]));
+  for (const languages of ['kn','kn,ta']) {
+    const combined=(await get('/hosts?languages='+languages+'&mode=VIDEO')).json();
+    assert.deepEqual(combined.items.map((item:{id:string})=>item.id),[ids[1]]);
+    assert.equal(combined.next_cursor,null);
+  }
+  assert.deepEqual((await get('/hosts?languages=ta&mode=VIDEO')).json().items,[]);
+  const voiceFirst=(await get('/hosts?languages=ur&mode=VOICE')).json();
+  const voiceNext=(await get('/hosts?languages=ur&mode=VOICE&cursor='+voiceFirst.next_cursor)).json();
+  const voiceIds=[...voiceFirst.items,...voiceNext.items].map((item:{id:string})=>item.id);
+  assert.equal(voiceIds.length,24);
+  assert(!voiceIds.includes(ids[0]));
+  assert(voiceIds.includes(ids[1]));
+  assert.equal((await get('/hosts?languages=ur&mode=VOICE&cursor='+first.next_cursor)).statusCode,422);
+  assert.equal((await get('/hosts?mode=INVALID')).statusCode,422);
+  await owner.query("UPDATE host_profiles SET video_enabled=false,voice_enabled=true,languages=ARRAY['ur'] WHERE user_id=ANY($1::uuid[])", [[ids[0],ids[1]]]);
   assert.equal((await get('/hosts/presence?ids=' + Array.from({ length: 51 }, () => randomUUID()).join(','))).statusCode, 422);
+
+  // Presence ordering spans pages; tied starts use the UUID, not activation date or heartbeat time.
+  await owner.query(`UPDATE host_profiles SET online_until=clock_timestamp()+interval '5 minutes',
+    went_online_at=CASE WHEN user_id=$2::uuid THEN '2026-01-02'::timestamptz
+      WHEN user_id=$3::uuid THEN '2026-01-04'::timestamptz ELSE '2026-01-03'::timestamptz END
+    WHERE user_id=ANY($1::uuid[])`,[ids,ids[0],ids[1]]);
+  const rankedFirst=(await get('/hosts?languages=ur')).json();
+  assert.equal(rankedFirst.items[0].id,ids[1]);
+  assert.equal(JSON.parse(Buffer.from(rankedFirst.next_cursor,'base64url').toString())[0],2);
+  const rankedSecond=(await get('/hosts?languages=ur&cursor='+rankedFirst.next_cursor)).json();
+  const expectedOnline=[ids[1],...ids.filter((id)=>id!==ids[0]&&id!==ids[1]).sort().reverse(),ids[0]];
+  assert.deepEqual([...rankedFirst.items,...rankedSecond.items].map((item:{id:string})=>item.id),[...expectedOnline,host.id]);
+  assert.equal(rankedSecond.next_cursor,null);
+
+  assert.equal(typeof rankedFirst.observed_at, 'string');
+  assert.equal((await get('/hosts?recent_since=not-a-date')).statusCode, 422);
+  assert.equal((await get('/hosts?recent_since=2025-01-01T00:00:00.000Z&cursor='+rankedFirst.next_cursor)).statusCode, 422);
+  const recentPath='/hosts?languages=ur&recent_since=';
+  const recent=(await get(recentPath+'2025-01-01T00:00:00.000Z')).json();
+  assert.equal(recent.items.length,5);
+  assert.deepEqual(recent.items.map((item:{id:string})=>item.id),expectedOnline.slice(0,5));
+  assert.equal(recent.next_cursor,null);
+  assert(recent.items.every((item:{presence:string})=>item.presence==='ONLINE'));
+  assert.deepEqual((await get(recentPath+'2026-01-03T00:00:00.000Z')).json().items.map((item:{id:string})=>item.id),[ids[1]]);
+  assert.equal((await get('/hosts?mode=VIDEO&languages=ur&recent_since=2025-01-01T00:00:00.000Z')).json().items.length,0);
+  await owner.query("UPDATE users SET avatar_preset_id='v1-female-01' WHERE id=$1",[ids[1]]);
+  assert.equal((await get(recentPath+'2026-01-03T00:00:00.000Z')).json().items[0].avatar_preset_id,'v1-female-01');
+
+  const busyCall=randomUUID();
+  await owner.query(`INSERT INTO call_sessions(id,caller_id,host_id,caller_session_id,host_session_id,
+    caller_device_id,host_device_id,idempotency_key,room_name,ring_expires_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,clock_timestamp()+interval '30 seconds')`,
+    [busyCall,host.id,ids[1],randomUUID(),randomUUID(),randomUUID(),randomUUID(),randomUUID(),'discovery-'+busyCall]);
+  await owner.query('INSERT INTO call_participants(user_id,call_id) VALUES($1,$2)',[ids[1],busyCall]);
+  assert.equal((await get(recentPath+'2026-01-03T00:00:00.000Z')).json().items.length,0);
+  const busyFirst=(await get('/hosts?languages=ur')).json();
+  const busySecond=(await get('/hosts?languages=ur&cursor='+busyFirst.next_cursor)).json();
+  assert.deepEqual([...busyFirst.items,...busySecond.items].map((item:{id:string})=>item.id),
+    [...expectedOnline.filter((id)=>id!==ids[1]),ids[1],host.id]);
+  assert.equal(busySecond.items.at(-2).presence,'BUSY');
+  await owner.query('DELETE FROM call_participants WHERE call_id=$1',[busyCall]);
+  await owner.query('DELETE FROM call_sessions WHERE id=$1',[busyCall]);
   await publishTerms('discovery-new-host-terms', undefined, 'host_terms');
   assert.equal((await get(`/hosts/${host.id}`)).statusCode, 404);
   assert.equal((await get(photoPath)).statusCode, 404);
   assert.equal((await get('/hosts?languages=ur')).json().items.length, 0);
+  assert.equal((await get(recentPath+'2025-01-01T00:00:00.000Z')).json().items.length,0);
 });
 
 test('dashboard closes the host discovery loop with owned leases, durable channels and honest stats', async () => {
