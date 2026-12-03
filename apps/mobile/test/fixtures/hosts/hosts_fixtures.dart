@@ -29,13 +29,6 @@ HostFilters sampleFilters({bool ageGroups = false}) => HostFilters(
       : null,
 );
 
-List<HostSummary> sampleResults() => const [
-  HostSummary(id: 'h1', name: 'Priya', publicId: 'H-20481', photoUrl: 'priya.jpg', status: HostStatus.online),
-  HostSummary(id: 'h2', name: 'Ananya', publicId: 'H-10932', photoUrl: 'ananya.jpg', status: HostStatus.online),
-  HostSummary(id: 'h3', name: 'Meera', publicId: 'H-33017', photoUrl: 'priya_full.jpg', status: HostStatus.busy),
-  HostSummary(id: 'h4', name: 'Sana', publicId: 'H-41120', photoUrl: 'ananya_alt.jpg', status: HostStatus.online),
-];
-
 HostProfile sampleProfile({
   bool longBio = false,
   bool photos = true,

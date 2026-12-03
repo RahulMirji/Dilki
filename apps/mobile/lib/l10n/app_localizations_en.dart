@@ -905,19 +905,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerLoadError => 'Couldn\'t load your profile. Tap to try again.';
 
   @override
-  String get hostsSearchTitle => 'Search & filters';
-
-  @override
-  String get hostsSearchHint => 'Search hosts by name';
-
-  @override
   String get hostsClose => 'Close';
-
-  @override
-  String get hostsRecentSearches => 'Recent searches';
-
-  @override
-  String get hostsClearAll => 'Clear all';
 
   @override
   String get hostsCallMode => 'Call mode';
@@ -948,12 +936,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hostsResetFilters => 'Reset Filters';
-
-  @override
-  String get hostsNoResultsTitle => 'No hosts found.';
-
-  @override
-  String get hostsNoResultsBody => 'Try another name or Host ID.';
 
   @override
   String get hostsFiltersError => 'We couldn\'t load filters. Try again in a moment.';
@@ -1287,9 +1269,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeMenu => 'Open menu';
-
-  @override
-  String get homeSearchHint => 'Search hosts by name';
 
   @override
   String get homeFilters => 'Filters';

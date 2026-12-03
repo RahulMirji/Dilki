@@ -139,12 +139,6 @@ class _Api implements HttpClientAdapter {
       case '/v1/hosts/$_id':
         if (profileStatus != 200) return ResponseBody.fromString('{}', profileStatus);
         response = _profile();
-      case '/v1/hosts/search':
-        response = {
-          'hosts': [
-            {'id': _id, 'name': 'DatabaseHost', 'public_id': '12345678', 'photo_url': _photo, 'status': 'ONLINE'},
-          ],
-        };
       case '/v1/shell/summary':
         response = {
           'nickname': 'Viewer',

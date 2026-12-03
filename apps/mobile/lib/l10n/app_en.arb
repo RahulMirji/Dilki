@@ -1162,25 +1162,9 @@
   "@drawerLoadError": {
     "description": "00.1 drawer: header when the profile summary failed to load."
   },
-  "hostsSearchTitle": "Search & filters",
-  "@hostsSearchTitle": {
-    "description": "14 Filter & Search: sheet title"
-  },
-  "hostsSearchHint": "Search hosts by name",
-  "@hostsSearchHint": {
-    "description": "14: search field placeholder"
-  },
   "hostsClose": "Close",
   "@hostsClose": {
     "description": "Semantics label of the close (x) button of a sheet"
-  },
-  "hostsRecentSearches": "Recent searches",
-  "@hostsRecentSearches": {
-    "description": "14: section label above the recent searches"
-  },
-  "hostsClearAll": "Clear all",
-  "@hostsClearAll": {
-    "description": "14: link that clears the recent searches"
   },
   "hostsCallMode": "Call mode",
   "@hostsCallMode": {
@@ -1221,14 +1205,6 @@
   "hostsResetFilters": "Reset Filters",
   "@hostsResetFilters": {
     "description": "14: ghost button that clears the filters"
-  },
-  "hostsNoResultsTitle": "No hosts found.",
-  "@hostsNoResultsTitle": {
-    "description": "14: empty search result title"
-  },
-  "hostsNoResultsBody": "Try another name or Host ID.",
-  "@hostsNoResultsBody": {
-    "description": "14: empty search result body"
   },
   "hostsFiltersError": "We couldn't load filters. Try again in a moment.",
   "@hostsFiltersError": {
@@ -1731,10 +1707,6 @@
   "homeMenu": "Open menu",
   "@homeMenu": {
     "description": "13: avatar button that opens the side drawer (00.1)"
-  },
-  "homeSearchHint": "Search hosts by name",
-  "@homeSearchHint": {
-    "description": "13: read-only search row, opens 14"
   },
   "homeFilters": "Filters",
   "@homeFilters": {

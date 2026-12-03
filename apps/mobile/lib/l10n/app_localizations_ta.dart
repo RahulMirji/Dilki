@@ -920,19 +920,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get drawerLoadError => 'உங்கள் சுயவிவரத்தை ஏற்ற முடியவில்லை. மீண்டும் முயல தட்டவும்.';
 
   @override
-  String get hostsSearchTitle => 'தேடல் & வடிப்பான்கள்';
-
-  @override
-  String get hostsSearchHint => 'பெயர் மூலம் ஹோஸ்ட்களைத் தேடுங்கள்';
-
-  @override
   String get hostsClose => 'மூடு';
-
-  @override
-  String get hostsRecentSearches => 'சமீபத்திய தேடல்கள்';
-
-  @override
-  String get hostsClearAll => 'அனைத்தையும் அழி';
 
   @override
   String get hostsCallMode => 'அழைப்பு வகை';
@@ -963,12 +951,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get hostsResetFilters => 'வடிப்பான்களை மீட்டமை';
-
-  @override
-  String get hostsNoResultsTitle => 'ஹோஸ்ட்கள் யாரும் கிடைக்கவில்லை.';
-
-  @override
-  String get hostsNoResultsBody => 'வேறு பெயர் அல்லது ஹோஸ்ட் ID ஐ முயலவும்.';
 
   @override
   String get hostsFiltersError => 'வடிப்பான்களை ஏற்ற முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலவும்.';
@@ -1312,9 +1294,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get homeMenu => 'மெனுவைத் திற';
-
-  @override
-  String get homeSearchHint => 'பெயர் மூலம் ஹோஸ்ட்களைத் தேடுங்கள்';
 
   @override
   String get homeFilters => 'வடிப்பான்கள்';
