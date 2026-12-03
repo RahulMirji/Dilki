@@ -2,10 +2,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:dilki_mobile/app/router.dart';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/theme/app_theme.dart';
+import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/home/home_screen.dart';
@@ -16,19 +23,25 @@ import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart
 import 'package:dilki_mobile/features/hosts/profile/host_profile_screen.dart';
 import 'package:dilki_mobile/features/hosts/search/filter_search_screen.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/startup/startup.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/host_list_card.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/page_back_frame.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
+import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../support/frame_harness.dart' show loadAppFonts, settleAssets;
 
 const _id = '00000000-0000-4000-8000-000000000001';
 const _photo = 'https://api.test/v1/hosts/$_id/photo?v=asset';
@@ -77,6 +90,7 @@ class _Api implements HttpClientAdapter {
   String presence = 'ONLINE';
   bool paginated = false;
   int profileStatus = 200;
+  int? profileRetryAfter = 3;
   bool homeOffline = false;
   int presenceStatus = 200;
   int photoStatus = 200;
@@ -137,7 +151,20 @@ class _Api implements HttpClientAdapter {
           'presence': {for (final id in (options.queryParameters['ids']! as String).split(',')) id: presence},
         };
       case '/v1/hosts/$_id':
-        if (profileStatus != 200) return ResponseBody.fromString('{}', profileStatus);
+        if (profileStatus != 200) {
+          return ResponseBody.fromString(
+            jsonEncode({
+              'error': {
+                'code': profileStatus == 429 ? 'RATE_LIMITED' : 'PROFILE_FAILED',
+                'retry_after': profileRetryAfter,
+              },
+            }),
+            profileStatus,
+            headers: {
+              Headers.contentTypeHeader: [Headers.jsonContentType],
+            },
+          );
+        }
         response = _profile();
       case '/v1/shell/summary':
         response = {
@@ -170,6 +197,40 @@ class _Api implements HttpClientAdapter {
 Dio _dio(_Api api) =>
     Dio(BaseOptions(baseUrl: 'https://api.test/v1', headers: {'Authorization': 'Bearer viewer'}))
       ..httpClientAdapter = api;
+
+class _LimitedProfiles implements HostsRepository {
+  AppFailure? failure;
+  var requests = 0;
+  Map<String, Object?>? profileData;
+
+  @override
+  Future<HostProfile> profile(String id) async {
+    requests++;
+    if (failure case final error?) throw error;
+    return HostProfile.fromJson(Json(profileData ?? _profile()));
+  }
+
+  @override
+  Future<HostFilters> filters() async => const HostFilters(recentSearches: [], languages: [], ageGroups: null);
+
+  @override
+  Future<void> setFavorite(String id, {required bool favorite}) async {}
+}
+
+class _PresenceFeed extends FeedRemote {
+  _PresenceFeed() : super(Dio());
+
+  var requests = 0;
+  AppFailure? failure;
+  HostPresence value = HostPresence.offline;
+
+  @override
+  Future<Map<String, HostPresenceUpdate>> presence(List<String> ids) async {
+    requests++;
+    if (failure case final error?) throw error;
+    return {for (final id in ids) id: HostPresenceUpdate(value)};
+  }
+}
 
 void main() {
   setUp(() => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty());
@@ -258,6 +319,243 @@ void main() {
     api.profileStatus = 404;
     await container.read(provider.notifier).refresh();
     expect(container.read(provider).load, isA<ProfileFailed>());
+  });
+
+  test('profile repository preserves the rate-limit delay from the real response envelope', () async {
+    final api = _Api()..profileStatus = 429;
+    await expectLater(
+      HostsRemote(_dio(api)).profile(_id),
+      throwsA(
+        isA<ApiFailure>()
+            .having((e) => e.status, 'status', 429)
+            .having((e) => e.retryAfter, 'retry delay', const Duration(seconds: 3)),
+      ),
+    );
+  });
+
+  testWidgets('profile retries wait for retry_after without automatic requests at expiry', (tester) async {
+    final profiles = _LimitedProfiles()
+      ..failure = const ApiFailure(status: 429, code: 'RATE_LIMITED', retryAfter: Duration(seconds: 3));
+    final container = ProviderContainer(
+      overrides: [
+        hostsRepositoryProvider.overrideWithValue(profiles),
+        onlineProvider.overrideWith((_) => Stream.value(true)),
+        clockProvider.overrideWithValue(tester.binding.clock.now),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = hostProfileControllerProvider(_id);
+    container.listen(provider, (_, _) {});
+    await tester.pump();
+    expect(container.read(provider).load, isA<ProfileFailed>());
+    expect(container.read(provider).retrySeconds, 3);
+    final ctrl = container.read(provider.notifier);
+    for (var i = 0; i < 5; i++) {
+      await ctrl.refresh();
+    }
+    expect(profiles.requests, 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(container.read(provider).retrySeconds, 1);
+    profiles.failure = null;
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(provider).retrySeconds, 0);
+    expect(profiles.requests, 1);
+    final retry = ctrl.load();
+    await tester.pump();
+    await retry;
+    expect(container.read(provider).load, isA<ProfileReady>());
+    expect(profiles.requests, 2);
+  });
+
+  testWidgets('rate-limited refresh preserves profile and pauses presence until the deadline', (tester) async {
+    var now = DateTime.utc(2026, 12, 3);
+    final profiles = _LimitedProfiles();
+    final presence = _PresenceFeed();
+    final container = ProviderContainer(
+      overrides: [
+        hostsRepositoryProvider.overrideWithValue(profiles),
+        onlineProvider.overrideWith((_) => Stream.value(true)),
+        feedRepositoryProvider.overrideWithValue(presence),
+        clockProvider.overrideWithValue(() => now),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = hostProfileControllerProvider(_id);
+    container.listen(provider, (_, _) {});
+    await tester.pump();
+    final ready = container.read(provider).load;
+    final ctrl = container.read(provider.notifier);
+    profiles.failure = const ApiFailure(status: 429, code: 'RATE_LIMITED', retryAfter: Duration(seconds: 3));
+    final limited = ctrl.refresh();
+    await tester.pump();
+    await limited;
+    expect(container.read(provider).load, same(ready));
+    expect(container.read(provider).presenceUncertain, isTrue);
+    expect(container.read(provider).retrySeconds, 3);
+    final before = profiles.requests;
+    await ctrl.pollPresence();
+    await ctrl.refresh();
+    expect(profiles.requests, before);
+    expect(presence.requests, 0);
+    // Resume after wall time advances, before the next countdown tick.
+    now = now.add(const Duration(seconds: 8));
+    profiles.failure = null;
+    final resumed = ctrl.refresh();
+    await tester.pump();
+    await resumed;
+    expect(container.read(provider).retrySeconds, 0);
+    expect(container.read(provider).presenceUncertain, isFalse);
+    await ctrl.pollPresence();
+    expect(presence.requests, 1);
+  });
+
+  testWidgets('rate limits without retry_after use a short fallback and cancel on disposal', (tester) async {
+    final profiles = _LimitedProfiles()..failure = const ApiFailure(status: 429, code: 'RATE_LIMITED');
+    final container = ProviderContainer(
+      overrides: [
+        hostsRepositoryProvider.overrideWithValue(profiles),
+        onlineProvider.overrideWith((_) => Stream.value(true)),
+        clockProvider.overrideWithValue(tester.binding.clock.now),
+      ],
+    );
+    final provider = hostProfileControllerProvider(_id);
+    container.listen(provider, (_, _) {});
+    await tester.pump();
+    expect(container.read(provider).retrySeconds, 5);
+    container.dispose();
+    await tester.pump(const Duration(seconds: 10));
+    expect(profiles.requests, 1);
+  });
+
+  testWidgets('presence throttling starts the same profile cooldown', (tester) async {
+    final profiles = _LimitedProfiles();
+    final presence = _PresenceFeed()
+      ..failure = const ApiFailure(status: 429, code: 'RATE_LIMITED', retryAfter: Duration(seconds: 2));
+    final container = ProviderContainer(
+      overrides: [
+        hostsRepositoryProvider.overrideWithValue(profiles),
+        onlineProvider.overrideWith((_) => Stream.value(true)),
+        feedRepositoryProvider.overrideWithValue(presence),
+        clockProvider.overrideWithValue(tester.binding.clock.now),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = hostProfileControllerProvider(_id);
+    container.listen(provider, (_, _) {});
+    await tester.pump();
+    final ctrl = container.read(provider.notifier);
+    await ctrl.pollPresence();
+    expect(container.read(provider).retrySeconds, 2);
+    expect(container.read(provider).presenceUncertain, isTrue);
+    await ctrl.pollPresence();
+    expect(presence.requests, 1);
+    await tester.pump(const Duration(seconds: 2));
+    presence.failure = null;
+    await ctrl.pollPresence();
+    expect(presence.requests, 2);
+    expect(container.read(provider).presenceUncertain, isFalse);
+  });
+
+  for (final failure in <AppFailure>[
+    const NetworkFailure(),
+    const NetworkFailure(timedOut: true),
+    const ApiFailure(status: 403, code: 'FORBIDDEN'),
+    const ApiFailure(status: 404, code: 'NOT_FOUND'),
+    const ApiFailure(status: 429, code: 'RATE_LIMITED'),
+    const ApiFailure(status: 503, code: 'UNAVAILABLE'),
+  ]) {
+    test('profile failure retains $failure', () async {
+      final profiles = _LimitedProfiles()..failure = failure;
+      final container = ProviderContainer(
+        overrides: [
+          hostsRepositoryProvider.overrideWithValue(profiles),
+          onlineProvider.overrideWith((_) => Stream.value(true)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final provider = hostProfileControllerProvider(_id);
+      container.listen(provider, (_, _) {});
+      await pumpEventQueue();
+      expect((container.read(provider).load as ProfileFailed).failure, same(failure));
+    });
+  }
+
+  test('call admission stays gated after reconnect until confirmed presence and honors channels', () async {
+    final profiles = _LimitedProfiles()
+      ..profileData = {..._profile(), 'voice_rate': null, 'video_rate': null, 'non_billable_voice': true};
+    final presence = _PresenceFeed()..value = HostPresence.online;
+    final connection = StreamController<bool>();
+    addTearDown(connection.close);
+    final container = ProviderContainer(
+      overrides: [
+        hostsRepositoryProvider.overrideWithValue(profiles),
+        feedRepositoryProvider.overrideWithValue(presence),
+        onlineProvider.overrideWith((_) => connection.stream),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = hostProfileControllerProvider(_id);
+    container.listen(provider, (_, _) {});
+    connection.add(true);
+    await pumpEventQueue();
+    final ctrl = container.read(provider.notifier);
+    expect(ctrl.call(CallMode.voice), '17', reason: 'allowlisted free voice remains available');
+    expect(ctrl.call(CallMode.video), isNull, reason: 'a disabled channel has no price or admission');
+    connection.add(false);
+    await pumpEventQueue();
+    expect(ctrl.call(CallMode.voice), isNull);
+    expect(container.read(provider).presenceUncertain, isTrue);
+    connection.add(true);
+    await pumpEventQueue();
+    expect(ctrl.call(CallMode.voice), isNull, reason: 'connectivity does not confirm cached presence');
+    await ctrl.pollPresence();
+    expect(ctrl.call(CallMode.voice), '17');
+    for (final value in [HostPresence.busy, HostPresence.offline]) {
+      presence.value = value;
+      await ctrl.pollPresence();
+      expect(ctrl.call(CallMode.voice), isNull);
+    }
+    presence.value = HostPresence.online;
+    await ctrl.pollPresence();
+    presence.failure = const NetworkFailure(timedOut: true);
+    await ctrl.pollPresence();
+    expect(ctrl.call(CallMode.voice), isNull);
+    expect(container.read(provider).failure, same(presence.failure));
+    presence.failure = null;
+    await ctrl.pollPresence();
+    expect(ctrl.call(CallMode.voice), '17');
+    profiles.failure = const CancelledFailure();
+    final previous = container.read(provider).load;
+    await ctrl.refresh();
+    expect(container.read(provider).load, same(previous));
+    expect(container.read(provider).failure, isNull);
+    expect(ctrl.call(CallMode.voice), '17');
+  });
+
+  testWidgets('profile cooldown cannot admit calls at expiry until a confirmed refresh', (tester) async {
+    final profiles = _LimitedProfiles()..profileData = {..._profile(), 'non_billable_voice': true};
+    final container = ProviderContainer(
+      overrides: [
+        hostsRepositoryProvider.overrideWithValue(profiles),
+        onlineProvider.overrideWith((_) => Stream.value(true)),
+        clockProvider.overrideWithValue(tester.binding.clock.now),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = hostProfileControllerProvider(_id);
+    container.listen(provider, (_, _) {});
+    await tester.pump();
+    final ctrl = container.read(provider.notifier);
+    expect(ctrl.call(CallMode.voice), '17');
+    profiles.failure = const ApiFailure(status: 429, code: 'RATE_LIMITED', retryAfter: Duration(seconds: 2));
+    await ctrl.refresh();
+    expect(ctrl.call(CallMode.voice), isNull);
+    await tester.pump(const Duration(seconds: 2));
+    expect(container.read(provider).retrySeconds, 0);
+    expect(ctrl.call(CallMode.voice), isNull);
+    profiles.failure = null;
+    await ctrl.refresh();
+    expect(ctrl.call(CallMode.voice), '17');
   });
 
   test('presence batches feeds larger than 50 hosts', () async {
@@ -361,6 +659,130 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<HostListCard>(find.byType(HostListCard)).photo, isA<MemoryImage>());
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Filters overlays the mounted Home and preserves its feed on dismissal', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 47, bottom: 34)
+      ..viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+    addTearDown(tester.view.reset);
+    await loadAppFonts();
+    final api = _Api()..hostCount = 6;
+    final container = ProviderContainer(
+      overrides: [
+        dioProvider.overrideWithValue(_dio(api)),
+        appVersionProvider.overrideWithValue('1.0.0'),
+        onlineProvider.overrideWith((_) => Stream.value(true)),
+        startupProvider.overrideWith((_) async => const OpenScreen('13')),
+      ],
+      retry: (_, _) => null,
+    );
+    addTearDown(container.dispose);
+    container
+        .read(sessionProvider.notifier)
+        .set(
+          const SessionInfo(
+            status: AccountStatus.active,
+            role: UserRole.user,
+            onboardingStep: OnboardingStep.done,
+            legalAcceptanceRequired: false,
+            strikePending: false,
+          ),
+        );
+    await container.read(startupProvider.future);
+    final router = container.read(routerProvider);
+    final frame = GlobalKey();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: RepaintBoundary(
+          key: frame,
+          child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            routerConfig: router,
+            theme: buildAppTheme(),
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final home = tester.state(find.byType(HomeScreen));
+    final scroll = tester.widget<HomeView>(find.byType(HomeView)).scrollController!;
+    scroll.jumpTo(180);
+    await tester.pumpAndSettle();
+    final offset = scroll.offset;
+    final feed = container.read(homeControllerProvider) as HomeLoaded;
+    final feedRequests = api.requests.where((r) => r.uri.path == '/v1/hosts').length;
+    final l = AppLocalizations.of(tester.element(find.byType(HomeView)));
+
+    Future<void> capture(String name) async {
+      final directory = Platform.environment['DILKI_FILTER_OVERLAY_CAPTURE_DIR'];
+      if (directory == null) return;
+      await settleAssets(tester);
+      final boundary = frame.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final bitmap = (await tester.runAsync(() => boundary.toImage(pixelRatio: 3)))!;
+      final data = (await tester.runAsync(() => bitmap.toByteData(format: ui.ImageByteFormat.png)))!;
+      await tester.runAsync(() async {
+        final file = File('$directory/$name.png');
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(data.buffer.asUint8List());
+      });
+      bitmap.dispose();
+    }
+
+    Future<void> open() async {
+      await tester.tap(find.bySemanticsLabel(l.homeFilters));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/screen/14');
+      expect(find.byType(HomeScreen), findsOneWidget, reason: 'Home must remain visible below the sheet.');
+      expect(tester.state(find.byType(HomeScreen)), same(home));
+      expect(ModalRoute.of(tester.element(find.byType(FilterSearchScreen)))!.opaque, isFalse);
+      expect(find.byType(TopBarButton), findsNothing, reason: 'The sheet owns Close; no separate page back header.');
+      expect(scroll.offset, offset);
+      expect(tester.takeException(), isNull);
+    }
+
+    void expectPreserved() {
+      expect(router.state.uri.path, '/screen/13');
+      expect(tester.state(find.byType(HomeScreen)), same(home));
+      expect(scroll.offset, offset);
+      expect(container.read(homeControllerProvider), same(feed));
+      expect(api.requests.where((r) => r.uri.path == '/v1/hosts').length, feedRequests);
+      expect(container.read(feedFiltersProvider).activeCount, 0);
+    }
+
+    await capture('home-before');
+    await open();
+    await capture('filters-over-home');
+    await tester.tap(find.descendant(of: find.byType(FilterSearchScreen), matching: find.text('Kannada')));
+    await tester.tap(find.bySemanticsLabel(l.hostsClose));
+    await tester.pumpAndSettle();
+    expectPreserved();
+    await open();
+    final top = tester.getTopLeft(find.byType(DilkiSheet)).dy;
+    await tester.tapAt(Offset(190, top / 2));
+    await tester.pumpAndSettle();
+    expectPreserved();
+    await open();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expectPreserved();
+    await open();
+    await tester.tap(find.descendant(of: find.byType(FilterSearchScreen), matching: find.text('Kannada')));
+    await tester.tap(find.text('Apply Filters'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/screen/13');
+    expect(tester.state(find.byType(HomeScreen)), same(home));
+    expect(container.read(feedFiltersProvider).languages, ['kn']);
+    expect(api.requests.where((r) => r.uri.path == '/v1/hosts').last.queryParameters['languages'], 'kn');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.read(homeControllerProvider.notifier).stopPresenceUpdates();
   });
 
   testWidgets('user sees photo, applies a language filter, then taps through to real profile', (tester) async {
@@ -493,7 +915,8 @@ void main() {
     final offlineRefresh = container.read(homeControllerProvider.notifier).refresh();
     await tester.pumpAndSettle();
     await offlineRefresh;
-    expect((container.read(homeControllerProvider) as HomeLoaded).offline, isTrue);
+    expect((container.read(homeControllerProvider) as HomeLoaded).presenceUncertain, isTrue);
+    expect((container.read(homeControllerProvider) as HomeLoaded).offline, isFalse);
     api.homeOffline = false;
     connection.add(true);
     await tester.pumpAndSettle();

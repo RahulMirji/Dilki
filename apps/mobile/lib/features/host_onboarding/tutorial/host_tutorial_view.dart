@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/host_onboarding/data/host_terms_repository.dart';
@@ -6,7 +7,7 @@ import 'package:dilki_mobile/features/onboarding/gender/top_notice.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -70,7 +71,7 @@ class HostTutorialView extends StatelessWidget {
     final endRoom = trailingRoom + actionRoom(context);
     final Widget body = switch (s) {
       TutorialLoading() => const _LoadingContent(),
-      TutorialFailed() => _FailedContent(l: l, onRetry: onRetry),
+      TutorialFailed(:final failure) => _FailedContent(l: l, failure: failure, online: online, onRetry: onRetry),
       final TutorialReady r => NotificationListener<ScrollMetricsNotification>(
         onNotification: (n) {
           _checkEnd(n.metrics, endRoom);
@@ -128,7 +129,10 @@ class HostTutorialView extends StatelessWidget {
               top: top,
               child: CustomPaint(
                 painter: _BackgroundStrip(top: top, screen: mq.size),
-                child: Padding(padding: const EdgeInsets.fromLTRB(24, 4, 24, 4), child: TopNoticeBanner(notice)),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 4),
+                  child: TopNoticeBanner(notice, failure: ready?.failure),
+                ),
               ),
             ),
         ],
@@ -433,26 +437,21 @@ class _LoadingContent extends StatelessWidget {
 }
 
 class _FailedContent extends StatelessWidget {
-  const _FailedContent({required this.l, required this.onRetry});
+  const _FailedContent({required this.l, required this.online, required this.onRetry, this.failure});
 
   final AppLocalizations l;
   final VoidCallback onRetry;
+  final AppFailure? failure;
+  final bool online;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FText(l.tutorialHeading, style: AppText.h2),
-        const SizedBox(height: 16),
-        InlineMessage(message: l.genericError),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: 160,
-          child: DilkiButton(label: l.tutorialTryAgain, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-        ),
-      ],
+  Widget build(BuildContext context) => FailureStateRegion(
+    child: FailureStateCard(
+      title: l.tutorialTitle,
+      failure: failure,
+      online: online,
+      onRetry: onRetry,
+      retryLabel: l.tutorialTryAgain,
     ),
   );
 }

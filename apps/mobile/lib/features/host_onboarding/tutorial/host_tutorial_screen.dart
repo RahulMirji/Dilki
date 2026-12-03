@@ -43,8 +43,8 @@ class _HostTutorialScreenState extends ConsumerState<HostTutorialScreen> {
     try {
       final session = await ref.read(authRepositoryProvider).getSession();
       if (mounted) goToSession(context, ref, session);
-    } on AppFailure {
-      if (mounted) ref.read(hostTutorialControllerProvider.notifier).sessionReloadFailed();
+    } on AppFailure catch (failure) {
+      if (mounted) ref.read(hostTutorialControllerProvider.notifier).sessionReloadFailed(failure: failure);
     }
   }
 

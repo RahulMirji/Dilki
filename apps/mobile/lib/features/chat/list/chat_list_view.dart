@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
@@ -11,6 +12,7 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -18,6 +20,7 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -173,7 +176,7 @@ class ChatListView extends StatelessWidget {
       case ChatListTab.chats:
         return switch (state.chats) {
           PagedLoading() => Semantics(label: l.chatListLoading, child: const _SkeletonRows()),
-          PagedFailed() => _ErrorBlock(onRetry: onRetry),
+          PagedFailed(:final failure) => _ErrorBlock(failure: failure, online: deviceOnline, onRetry: onRetry),
           PagedLoaded(:final items) when items.isEmpty && state.searching => _Still(
             top: 150 - 40,
             child: EmptyState(
@@ -228,7 +231,12 @@ class ChatListView extends StatelessWidget {
       case ChatListTab.notices:
         return switch (state.notices) {
           PagedLoading() => Semantics(label: l.chatListLoading, child: const _SkeletonRows()),
-          PagedFailed() => _ErrorBlock(onRetry: onRetry),
+          PagedFailed(:final failure) => _ErrorBlock(
+            title: l.chatNoticesLoadFailedTitle,
+            failure: failure,
+            online: deviceOnline,
+            onRetry: onRetry,
+          ),
           PagedLoaded(:final items) when items.isEmpty => _Still(
             top: 170 - 40,
             child: EmptyState(
@@ -251,7 +259,12 @@ class ChatListView extends StatelessWidget {
         };
       case ChatListTab.requests:
         return switch (state.requests) {
-          RequestsFailed() => _ErrorBlock(onRetry: onRetry),
+          RequestsFailed(:final failure) => _ErrorBlock(
+            title: l.chatRequestsLoadFailedTitle,
+            failure: failure,
+            online: deviceOnline,
+            onRetry: onRetry,
+          ),
           RequestsLoaded(:final requests) when requests.items.isEmpty => _Still(
             top: 170 - 40,
             child: EmptyState(
@@ -325,28 +338,27 @@ class _Still extends StatelessWidget {
 }
 
 class _ErrorBlock extends StatelessWidget {
-  const _ErrorBlock({required this.onRetry});
+  const _ErrorBlock({this.title, required this.failure, required this.online, required this.onRetry});
+  final String? title;
 
+  final AppFailure? failure;
+  final bool online;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return _Still(
-      top: 150 - 40,
-      child: EmptyState(
-        glyph: LucideGlyph.cloudOff,
-        title: l.chatListErrorTitle,
-        body: l.chatListErrorBody,
-        actionGap: 14,
-        actions: [
-          Center(
-            child: SizedBox(
-              width: 196,
-              child: DilkiButton(label: l.chatListRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-            ),
-          ),
-        ],
+    return Padding(
+      padding: EdgeInsets.only(bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom)),
+      child: FailureStateRegion(
+        child: FailureStateCard(
+          title: title ?? l.chatListErrorTitle,
+
+          failure: failure,
+          online: online,
+          onRetry: onRetry,
+          retryLabel: l.chatListRetry,
+        ),
       ),
     );
   }

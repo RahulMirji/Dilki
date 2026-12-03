@@ -123,6 +123,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => page(context, OtpScreen(args: OtpArgs.fromQuery(state.uri.queryParameters)!)),
       ),
       GoRoute(
+        path: '/screen/14',
+        // Filters cover the current feed; a normal page would hide Home and add a back header.
+        pageBuilder: (context, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          restorationId: state.pageKey.value,
+          opaque: false,
+          transitionDuration: const Duration(milliseconds: 300),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
+          child: screenBuilders['14']!(state.uri.queryParameters),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) => SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+            child: child,
+          ),
+        ),
+      ),
+      GoRoute(
         path: '/screen/:id',
         // Every screen of the design set has a builder (test/unit/navigation_test.dart), so an
         // unknown ID is only a typo'd or stale link: it goes to the splash, which routes on.

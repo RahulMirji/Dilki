@@ -10,11 +10,8 @@ import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/data/hosts_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,15 +99,21 @@ class _CallEndedScreenState extends ConsumerState<CallEndedScreen> {
                 ),
               ),
             ),
-            CallEndedFailed() => DilkiBackground(
-              child: CenterState(
-                glyph: LucideGlyph.cloudOff,
-                title: l.endedLoadErrorTitle,
-                body: l.endedLoadErrorBody,
-                actions: [
-                  DilkiButton(label: l.endedRetry, onPressed: () => unawaited(ctrl.load())),
-                  LinkRow(label: l.endedDone, onTap: () => _leave(null)),
-                ],
+            CallEndedFailed(:final failure) => DilkiBackground(
+              child: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: FailureStateCard(
+                      title: l.endedLoadErrorTitle,
+                      failure: failure,
+                      onRetry: () => unawaited(ctrl.load()),
+                      retryLabel: l.endedRetry,
+                      onBack: () => _leave(null),
+                      backLabel: l.endedDone,
+                    ),
+                  ),
+                ),
               ),
             ),
             final CallEndedLoaded s => CallEndedView(

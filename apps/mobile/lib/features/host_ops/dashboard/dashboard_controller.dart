@@ -21,7 +21,9 @@ class DashboardLoading extends DashboardState {
 }
 
 class DashboardFailed extends DashboardState {
-  const DashboardFailed();
+  const DashboardFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 class DashboardLoaded extends DashboardState {
@@ -34,6 +36,8 @@ class DashboardLoaded extends DashboardState {
     this.saveFailed = false,
     this.connectionUncertain = false,
     this.statsFailed = false,
+    this.statsFailure,
+    this.saveFailure,
     this.pendingOnline,
     this.saveErrorCode,
     this.rejectedRequirements = const {},
@@ -42,6 +46,8 @@ class DashboardLoaded extends DashboardState {
   final HostAvailability availability;
   final HostStats? stats;
   final bool statsFailed;
+  final AppFailure? statsFailure;
+  final AppFailure? saveFailure;
   final bool connectionUncertain;
   final bool? pendingOnline;
   final String? saveErrorCode;
@@ -77,6 +83,8 @@ class DashboardLoaded extends DashboardState {
     bool? saveFailed,
     bool? connectionUncertain,
     bool? statsFailed,
+    AppFailure? statsFailure,
+    AppFailure? saveFailure,
     bool? pendingOnline,
     String? saveErrorCode,
     bool clearPending = false,
@@ -91,6 +99,8 @@ class DashboardLoaded extends DashboardState {
     saveFailed: saveFailed ?? this.saveFailed,
     connectionUncertain: connectionUncertain ?? this.connectionUncertain,
     statsFailed: statsFailed ?? this.statsFailed,
+    statsFailure: statsFailed == false ? null : statsFailure ?? this.statsFailure,
+    saveFailure: clearError ? null : saveFailure ?? this.saveFailure,
     pendingOnline: clearPending ? null : pendingOnline ?? this.pendingOnline,
     saveErrorCode: clearError ? null : saveErrorCode ?? this.saveErrorCode,
     rejectedRequirements: rejectedRequirements ?? this.rejectedRequirements,
@@ -214,10 +224,10 @@ class DashboardController extends Notifier<DashboardState> {
       if (renewOwnedLease && availability.online && availability.ownedByThisDevice && _active) {
         await _renewLease();
       }
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       if (!ref.mounted || generation != _generation) return;
       final current = state;
-      state = current is DashboardLoaded ? current.copyWith(connectionUncertain: true) : const DashboardFailed();
+      state = current is DashboardLoaded ? current.copyWith(connectionUncertain: true) : DashboardFailed(failure);
       _scheduleHeartbeat();
     }
     // Metrics never hold availability, permissions, or heartbeat scheduling hostage.
@@ -232,9 +242,9 @@ class DashboardController extends Notifier<DashboardState> {
       if (state case final DashboardLoaded current) {
         state = current.copyWith(stats: stats, statsFailed: false);
       }
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       if (!ref.mounted || generation != _statsGeneration) return;
-      if (state case final DashboardLoaded current) state = current.copyWith(statsFailed: true);
+      if (state case final DashboardLoaded current) state = current.copyWith(statsFailed: true, statsFailure: failure);
     }
   }
 
@@ -260,6 +270,7 @@ class DashboardController extends Notifier<DashboardState> {
       stats: current is DashboardLoaded ? current.stats : null,
       granted: granted ?? (current is DashboardLoaded ? current.granted : const {}),
       statsFailed: current is DashboardLoaded && current.statsFailed,
+      statsFailure: current is DashboardLoaded ? current.statsFailure : null,
       notice: availability.autoOffline ?? (current is DashboardLoaded ? current.notice : null),
     );
     _scheduleHeartbeat();
@@ -365,6 +376,7 @@ class DashboardController extends Notifier<DashboardState> {
         state = current.copyWith(
           saveFailed: code != HostOpsRepository.notReadyCode && code != 'HOST_ONLINE_ON_ANOTHER_DEVICE',
           saveErrorCode: code,
+          saveFailure: failure,
           rejectedRequirements: failure is ApiFailure && failure.details['missing'] is List
               ? (failure.details['missing'] as List).whereType<String>().toSet()
               : const {},
@@ -381,6 +393,7 @@ class DashboardController extends Notifier<DashboardState> {
         connectionUncertain: true,
         saveFailed: failure != null,
         saveErrorCode: code,
+        saveFailure: failure,
         saving: false,
         clearPending: true,
         rejectedRequirements: failure is ApiFailure && failure.details['missing'] is List

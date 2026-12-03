@@ -26,6 +26,7 @@ class RingingView extends StatelessWidget {
     required this.onSpeaker,
     required this.onBackToProfile,
     this.showMediaControls = true,
+    this.languageFallback = false,
   });
 
   final CallKind kind;
@@ -44,6 +45,7 @@ class RingingView extends StatelessWidget {
   final VoidCallback onSpeaker;
   final VoidCallback onBackToProfile;
   final bool showMediaControls;
+  final bool languageFallback;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +98,15 @@ class RingingView extends StatelessWidget {
                             ? 128
                             : 160,
                       ),
+                      if (languageFallback && !failure && !cancelling) ...[
+                        const SizedBox(height: 16),
+                        FText(
+                          l.qmLanguageFallback,
+                          style: AppText.notice,
+                          color: AppColors.slate,
+                          align: TextAlign.center,
+                        ),
+                      ],
                       if (body != null) ...[
                         const SizedBox(height: 18),
                         ConstrainedBox(

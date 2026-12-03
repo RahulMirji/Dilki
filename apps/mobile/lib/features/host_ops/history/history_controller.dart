@@ -16,7 +16,9 @@ class HistoryLoading extends HistoryBody {
 }
 
 class HistoryFailed extends HistoryBody {
-  const HistoryFailed();
+  const HistoryFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 class HistoryLoaded extends HistoryBody {
@@ -93,18 +95,19 @@ class HistoryController extends Notifier<HistoryState> {
     try {
       final page = await _repo.calls(filters.firstPage());
       next = HistoryLoaded(items: page.items, nextCursor: page.nextCursor);
-    } on NetworkFailure {
+    } on NetworkFailure catch (failure) {
+      if (keepOnFailure) return;
       final saved = await _repo.cachedCalls(filters);
       if (saved != null) {
         next = HistoryLoaded(items: saved.items, nextCursor: saved.nextCursor, cached: true);
       } else if (keepOnFailure) {
         return;
       } else {
-        next = const HistoryFailed();
+        next = HistoryFailed(failure);
       }
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       if (keepOnFailure) return;
-      next = const HistoryFailed();
+      next = HistoryFailed(failure);
     }
     if (!ref.mounted || generation != _generation) return;
     state = HistoryState(filters: filters, body: next);

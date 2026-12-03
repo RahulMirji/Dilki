@@ -8,14 +8,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum BlockPhase { loading, targetFailed, confirm, blocking, failed, offline, done }
 
 class BlockState {
-  const BlockState({required this.phase, this.target});
+  const BlockState({required this.phase, this.target, this.failure});
 
   final BlockPhase phase;
+  final AppFailure? failure;
 
   /// Set once the person loaded.
   final ReportTarget? target;
 
-  BlockState copyWith({BlockPhase? phase}) => BlockState(phase: phase ?? this.phase, target: target);
+  BlockState copyWith({BlockPhase? phase, AppFailure? failure}) => BlockState(
+    phase: phase ?? this.phase,
+    target: target,
+    failure: phase == BlockPhase.blocking || phase == BlockPhase.done ? null : failure ?? this.failure,
+  );
 }
 
 /// 16's Block: asks to confirm, then `POST /blocks` with no reason and no report. The person
@@ -37,8 +42,8 @@ class BlockController extends Notifier<BlockState> {
     BlockState next;
     try {
       next = BlockState(phase: BlockPhase.confirm, target: await ref.read(reportRepositoryProvider).target(subject));
-    } on AppFailure {
-      next = const BlockState(phase: BlockPhase.targetFailed);
+    } on AppFailure catch (failure) {
+      next = BlockState(phase: BlockPhase.targetFailed, failure: failure);
     }
     if (ref.mounted) state = next;
   }
@@ -51,16 +56,20 @@ class BlockController extends Notifier<BlockState> {
     if (target == null || !const {BlockPhase.confirm, BlockPhase.failed, BlockPhase.offline}.contains(s.phase)) return;
     state = s.copyWith(phase: BlockPhase.blocking);
     BlockPhase outcome;
+    AppFailure? failure;
     try {
       await ref.read(blocksRepositoryProvider).block(target.id);
       outcome = BlockPhase.done;
       if (ref.mounted) ref.read(blocksRevisionProvider.notifier).bump();
-    } on NetworkFailure {
-      outcome = BlockPhase.offline;
-    } on AppFailure {
-      outcome = BlockPhase.failed;
+    } on AppFailure catch (error) {
+      failure = error;
+      outcome = error is CancelledFailure
+          ? BlockPhase.confirm
+          : error is NetworkFailure && !error.timedOut
+          ? BlockPhase.offline
+          : BlockPhase.failed;
     }
-    if (ref.mounted) state = state.copyWith(phase: outcome);
+    if (ref.mounted) state = state.copyWith(phase: outcome, failure: failure);
   }
 }
 

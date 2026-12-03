@@ -105,6 +105,8 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
         ref.read(callVideoWithdrawalsProvider).clear();
         // End an uncertain create retry with the account that owned it.
         ref.invalidate(callsRepositoryProvider);
+        ref.invalidate(pendingQuickMatchesProvider);
+        ref.invalidate(pendingQuickMatchCancellationsProvider);
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _start();
@@ -176,6 +178,14 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
     if (repository is! ActiveCallsRepository) return;
     _pollingGeneration = generation;
     try {
+      final cancellations = ref.read(pendingQuickMatchCancellationsProvider);
+      final allocations = ref.read(pendingQuickMatchesProvider);
+      for (final entry in cancellations.entries.toList()) {
+        await entry.value();
+        if (!mounted || generation != _generation || !_eligible) return;
+        if (identical(cancellations[entry.key], entry.value)) cancellations.remove(entry.key);
+        allocations.remove(entry.key);
+      }
       var call = await (repository as ActiveCallsRepository).active();
       if (!mounted || generation != _generation || !_foreground || !_eligible) return;
       final previous = _known;
@@ -217,6 +227,7 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
         if (media is ManagedCallMedia) await media.disconnect(call.id);
         return;
       }
+      if (call.role == CallRole.user && ref.read(pendingQuickMatchesProvider).isNotEmpty) return;
       if (call.status == CallStatus.ringing) {
         final target = call.role == CallRole.host ? '18' : '17';
         if (screen == target && (currentId == call.id || target == '17')) return;

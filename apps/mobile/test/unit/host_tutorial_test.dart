@@ -358,7 +358,7 @@ void main() {
       await t.tap(find.text(en.tutorialProceed));
       await t.pumpAndSettle();
       expect(find.byType(HostTutorialScreen), findsOneWidget);
-      expect(find.bySemanticsLabel(en.genericError), findsOneWidget);
+      expect(find.bySemanticsLabel(en.failureConnectionBody), findsOneWidget);
     });
 
     testWidgets('a failed accept shows the error banner and stays', (t) async {
@@ -370,7 +370,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text(en.tutorialProceed));
       await t.pumpAndSettle();
-      expect(find.bySemanticsLabel(en.genericError), findsOneWidget);
+      expect(find.bySemanticsLabel(en.failureConnectionBody), findsOneWidget);
       expect(find.byType(HostTutorialScreen), findsOneWidget);
     });
 

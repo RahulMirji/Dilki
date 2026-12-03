@@ -30,7 +30,9 @@ class DeletionOtpLocked extends DeletionOtpProblem {
 
 /// The request failed for another reason (network, server); the code may be tried again.
 class DeletionOtpFailed extends DeletionOtpProblem {
-  const DeletionOtpFailed();
+  const DeletionOtpFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 /// The step-up sheet: the code that was sent and how its entry went.
@@ -214,7 +216,7 @@ class DeletionController extends Notifier<DeletionState> {
     } on AppFailure catch (f) {
       final now = _ready?.otp;
       if (!ref.mounted || now == null) return;
-      _setOtp(now.copyWith(resending: false, problem: () => _problemOf(f) ?? const DeletionOtpFailed()));
+      _setOtp(now.copyWith(resending: false, problem: () => _problemOf(f) ?? DeletionOtpFailed(f)));
     }
   }
 
@@ -262,7 +264,7 @@ class DeletionController extends Notifier<DeletionState> {
         _setOtp(now.otp!.copyWith(deleting: false, problem: () => const DeletionOtpExpired()));
         return false;
       }
-      _setOtp(now.otp!.copyWith(deleting: false, problem: () => _problemOf(f) ?? const DeletionOtpFailed()));
+      _setOtp(now.otp!.copyWith(deleting: false, problem: () => _problemOf(f) ?? DeletionOtpFailed(f)));
       return false;
     }
   }

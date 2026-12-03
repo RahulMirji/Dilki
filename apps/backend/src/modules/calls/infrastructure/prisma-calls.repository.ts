@@ -23,6 +23,7 @@ type Pair = {
   sessions: SessionRecord[];
   host:
     | {
+        languages: string[];
         online_device_id: string | null;
         ready: boolean;
         eligible: boolean;
@@ -121,7 +122,7 @@ export class PrismaCallsRepository {
           ORDER BY created_at DESC,id DESC LIMIT 1) ORDER BY id FOR UPDATE`;
     const [host] = await tx.$queryRaw<
       NonNullable<Pair["host"]>[]
-    >`SELECT p.online_device_id,p.presence_version,host_availability_until(p) AS effective_until,
+    >`SELECT p.languages,p.online_device_id,p.presence_version,host_availability_until(p) AS effective_until,
       EXISTS(SELECT 1 FROM discovery_hosts h WHERE h.id=p.user_id) AS ready,
       EXISTS(SELECT 1 FROM discovery_hosts h WHERE h.id=p.user_id AND h.online AND h.voice_enabled)
         AND COALESCE(host_availability_until(p)>clock_timestamp(),false) AS eligible,
@@ -168,68 +169,69 @@ export class PrismaCallsRepository {
     );
   }
 
-  async create(
-    actor: CallActor,
-    hostId: string,
-    key: string,
-    mode: "voice" | "video" = "voice",
-  ) {
-    if (actor.userId === hostId)
-      throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
-    return this.db.$transaction(async (tx) => {
-      const pair = await this.pair(tx, actor.userId, hostId, actor.sessionId);
-      await this.interactions.assertCanInteract(tx, actor.userId, hostId);
-      const [retry] = await tx.$queryRaw<
-        CallRecord[]
-      >`SELECT * FROM call_sessions WHERE caller_id=${actor.userId}::uuid
-        AND caller_device_id=${actor.deviceId}::uuid AND idempotency_key=${key}::uuid`;
-      if (retry) {
-        if (
-          retry.host_id !== hostId ||
-          retry.initial_mode !== mode ||
-          retry.caller_session_id !== actor.sessionId
-        )
-          throw new ApiError("IDEMPOTENCY_CONFLICT", 409);
-        return retry;
-      }
-      const hostSession = pair.sessions.find((s) => s.user_id === hostId);
+  async create(actor: CallActor, hostId: string, key: string, mode: "voice" | "video" = "voice") {
+    return this.db.$transaction((tx) => this.createInTransaction(tx, actor, hostId, key, mode));
+  }
+
+  /** Quick Match shares the exact admission, lock order, reservation and push transaction. */
+  async createInTransaction(tx: Tx, actor: CallActor, hostId: string, key: string,
+    mode: "voice" | "video", languages: string[] = [], retryExisting = true) {
+    if (actor.userId === hostId) throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
+    const pair = await this.pair(tx, actor.userId, hostId, actor.sessionId);
+    await this.interactions.assertCanInteract(tx, actor.userId, hostId);
+    if (languages.length && !pair.host?.languages.some((code) => languages.includes(code)))
+      throw new ApiError("QUICK_MATCH_LANGUAGE_CHANGED", 409);
+    const [retry] = await tx.$queryRaw<
+      CallRecord[]
+    >`SELECT * FROM call_sessions WHERE caller_id=${actor.userId}::uuid
+      AND caller_device_id=${actor.deviceId}::uuid AND idempotency_key=${key}::uuid`;
+    if (retry) {
+      if (!retryExisting) throw new ApiError("IDEMPOTENCY_CONFLICT", 409);
       if (
-        !hostSession ||
-        !(mode === "video" ? pair.host?.video_eligible : pair.host?.eligible) ||
-        !pair.host?.online_device_id ||
-        hostSession.device_id !== pair.host.online_device_id ||
-        !this.valid(
-          pair,
-          actor.userId,
-          hostId,
-          actor.sessionId,
-          hostSession.id,
-          actor.deviceId,
-          hostSession.device_id,
-        )
+        retry.host_id !== hostId ||
+        retry.initial_mode !== mode ||
+        retry.caller_session_id !== actor.sessionId
       )
-        throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
-      // The interaction guard shares account/pair locks with block writes.
-      const busy = await tx.$queryRaw<
-        { user_id: string }[]
-      >`SELECT user_id FROM call_participants
-        WHERE user_id IN (${actor.userId}::uuid,${hostId}::uuid)`;
-      if (busy.length)
-        throw new ApiError(
-          busy.some((p) => p.user_id === hostId)
-            ? "CALL_HOST_BUSY"
-            : "CALL_ALREADY_IN_CALL",
-          409,
-        );
-      const id = randomUUID();
-      const [call] = await tx.$queryRaw<CallRecord[]>`INSERT INTO call_sessions
-        (id,caller_id,host_id,caller_session_id,host_session_id,host_availability_version,interaction_version,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,video_grants_ready,ring_expires_at)
-        VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,${pair.host.presence_version}::uuid,${pair.interaction.version}::uuid,
-          ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},LEAST(clock_timestamp()+interval '30 seconds',${pair.host.effective_until})) RETURNING *`;
-      await tx.$executeRaw`INSERT INTO call_participants(user_id,call_id) VALUES(${actor.userId}::uuid,${id}::uuid),(${hostId}::uuid,${id}::uuid)`;
-      await this.enqueuePush(tx, call!, "incoming");
-      return call;
-    });
+        throw new ApiError("IDEMPOTENCY_CONFLICT", 409);
+      return retry;
+    }
+    const hostSession = pair.sessions.find((s) => s.user_id === hostId);
+    if (
+      !hostSession ||
+      !(mode === "video" ? pair.host?.video_eligible : pair.host?.eligible) ||
+      !pair.host?.online_device_id ||
+      hostSession.device_id !== pair.host.online_device_id ||
+      !this.valid(
+        pair,
+        actor.userId,
+        hostId,
+        actor.sessionId,
+        hostSession.id,
+        actor.deviceId,
+        hostSession.device_id,
+      )
+    )
+      throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
+    // The interaction guard shares account/pair locks with block writes.
+    const busy = await tx.$queryRaw<
+      { user_id: string }[]
+    >`SELECT user_id FROM call_participants
+      WHERE user_id IN (${actor.userId}::uuid,${hostId}::uuid)`;
+    if (busy.length)
+      throw new ApiError(
+        busy.some((p) => p.user_id === hostId)
+          ? "CALL_HOST_BUSY"
+          : "CALL_ALREADY_IN_CALL",
+        409,
+      );
+    const id = randomUUID();
+    const [call] = await tx.$queryRaw<CallRecord[]>`INSERT INTO call_sessions
+      (id,caller_id,host_id,caller_session_id,host_session_id,host_availability_version,interaction_version,caller_device_id,host_device_id,idempotency_key,room_name,mode,initial_mode,video_grants_ready,ring_expires_at)
+      VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,${pair.host.presence_version}::uuid,${pair.interaction.version}::uuid,
+        ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},LEAST(clock_timestamp()+interval '30 seconds',${pair.host.effective_until})) RETURNING *`;
+    await tx.$executeRaw`INSERT INTO call_participants(user_id,call_id) VALUES(${actor.userId}::uuid,${id}::uuid),(${hostId}::uuid,${id}::uuid)`;
+    await this.enqueuePush(tx, call!, "incoming");
+    return call;
   }
 
   private async locked<T>(
@@ -271,6 +273,13 @@ export class PrismaCallsRepository {
     return this.db.$queryRaw<CallRecord[]>`SELECT * FROM call_sessions WHERE state<>'ENDED' AND
       ((caller_id=${a}::uuid AND host_id=${b}::uuid) OR (caller_id=${b}::uuid AND host_id=${a}::uuid))`;
   }
+  private async quickMatchCancelled(tx: Tx, call: CallRecord) {
+    const rows = await tx.$queryRaw<{ cancelled: boolean }[]>`SELECT true AS cancelled FROM quick_match_attempts
+      WHERE caller_id=${call.caller_id}::uuid AND caller_device_id=${call.caller_device_id}::uuid
+      AND attempt_id=${call.idempotency_key}::uuid AND call_id=${call.id}::uuid AND status='CANCELLED'`;
+    return rows.length > 0;
+  }
+
   private async finish(tx: Tx, call: CallRecord, reason: string) {
     if (call.state === "ENDED") return call;
     const [ended] = await tx.$queryRaw<
@@ -296,6 +305,9 @@ export class PrismaCallsRepository {
         throw new ApiError("CALL_FORBIDDEN", 403);
       if (call.state === "ENDED") return call;
       if (this.revoked(call, pair)) return this.finish(tx, call, "BLOCKED");
+      if (await this.quickMatchCancelled(tx, call)) {
+        return this.finish(tx, call, call.state === "ACTIVE" ? "HUNG_UP" : "CANCELLED");
+      }
       if (
         call.state === "RINGING" &&
         call.ring_expires_at.getTime() <= pair.now.getTime()
@@ -346,6 +358,14 @@ export class PrismaCallsRepository {
       return connecting;
     });
   }
+  async cancelOutbound(actor: CallActor, id: string) {
+    return this.locked(id, (tx, call) => {
+      this.authorize(call, actor);
+      if (actor.userId !== call.caller_id) throw new ApiError("CALL_FORBIDDEN", 403);
+      return this.finish(tx, call, call.state === "ACTIVE" ? "HUNG_UP" : "CANCELLED");
+    });
+  }
+
   async claimPreparation(id: string) {
     const lease = randomUUID();
     const claimed = await this.db
@@ -397,6 +417,9 @@ export class PrismaCallsRepository {
     return this.locked(original.id, async (tx, call, pair) => {
       if (call.state === "ENDED") return call;
       if (this.revoked(call, pair)) return this.finish(tx, call, "BLOCKED");
+      if (await this.quickMatchCancelled(tx, call)) {
+        return this.finish(tx, call, call.state === "ACTIVE" ? "HUNG_UP" : "CANCELLED");
+      }
       if (
         !this.valid(
           pair,
@@ -530,6 +553,9 @@ export class PrismaCallsRepository {
         throw new ApiError("CALL_FORBIDDEN", 403);
       if (call.state === "ENDED") throw new ApiError("CALL_ALREADY_ENDED", 409);
       if (this.revoked(call, pair)) return this.finish(tx, call, "BLOCKED");
+      if (await this.quickMatchCancelled(tx, call)) {
+        return this.finish(tx, call, call.state === "ACTIVE" ? "HUNG_UP" : "CANCELLED");
+      }
       await this.expireVideo(tx, id);
       const [request] = await tx.$queryRaw<
         VideoRequestRecord[]

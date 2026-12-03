@@ -20,17 +20,20 @@ class StrikeLoading extends StrikeNoticeState {
 
 /// The notice could not be loaded (network, server or contract error).
 class StrikeLoadFailed extends StrikeNoticeState {
-  const StrikeLoadFailed();
+  const StrikeLoadFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 /// The notice: Warning, Strike-1, Strike-2-Thumbnail or Final-Warning; Acknowledging while
 /// [acknowledging]. [ackFailed] shows the error line after a failed acknowledgement.
 class StrikeShown extends StrikeNoticeState {
-  const StrikeShown(this.strike, {this.acknowledging = false, this.ackFailed = false});
+  const StrikeShown(this.strike, {this.acknowledging = false, this.ackFailed = false, this.failure});
 
   final PendingStrike strike;
   final bool acknowledging;
   final bool ackFailed;
+  final AppFailure? failure;
 }
 
 /// Nothing is left to acknowledge (it was done on another device): open [session]'s screen.
@@ -67,8 +70,8 @@ class StrikeNoticeController extends Notifier<StrikeNoticeState> {
       ref.read(sessionProvider.notifier).set(next);
       state = const StrikeLoading();
       await _load();
-    } on AppFailure {
-      if (ref.mounted) state = StrikeShown(s.strike, ackFailed: true);
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = StrikeShown(s.strike, ackFailed: failure is! CancelledFailure, failure: failure);
     }
     return null;
   }
@@ -86,8 +89,8 @@ class StrikeNoticeController extends Notifier<StrikeNoticeState> {
       if (!ref.mounted) return;
       // Still flagged with nothing to show would loop between 57 and itself.
       state = session.strikePending ? const StrikeLoadFailed() : StrikeCleared(session);
-    } on AppFailure {
-      if (ref.mounted) state = const StrikeLoadFailed();
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = StrikeLoadFailed(failure);
     }
   }
 }

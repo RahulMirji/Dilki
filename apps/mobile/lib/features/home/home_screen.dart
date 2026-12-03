@@ -186,6 +186,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           balance: summary == null ? null : NumberFormat.decimalPattern(locale).format(summary.balance),
           feed: feed,
           notice: notice,
+          failure: switch (s) {
+            HomeFailed(:final failure) => failure,
+            HomeLoaded(:final failure, :final presenceFailure) => failure ?? presenceFailure,
+            _ => null,
+          },
+          online: connected,
           filterCount: filters.activeCount,
           image: _image,
           scrollController: _scroll,

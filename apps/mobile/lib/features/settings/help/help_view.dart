@@ -1,4 +1,3 @@
-import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
@@ -8,6 +7,7 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -62,6 +62,17 @@ class HelpView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final insets = MediaQuery.paddingOf(context);
+    final searchInput = DilkiTextInput(
+      controller: searchController,
+      focusNode: searchFocus,
+      hint: l.helpSearchHint,
+      semanticLabel: l.helpSearchHint,
+      leadingGlyph: LucideGlyph.search,
+      textInputAction: TextInputAction.search,
+      onChanged: onSearch,
+      onSubmitted: onSearch,
+    );
+
     final body = state.body;
     final toast = this.toast;
     final contact = onContact;
@@ -74,43 +85,59 @@ class HelpView extends StatelessWidget {
             // The content runs on behind Contact Support to the bottom edge; scrolled to its end
             // it stops 24 px + 16 px above the button.
             child: ClipRect(
-              child: SingleChildScrollView(
-                // The frames start the content at 115 (12 under the top bar).
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  115 - _contentTop,
-                  24,
-                  24 + insets.bottom + MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (body is HelpLoaded && body.cached) ...[
-                      PersistentBanner(message: l.helpOfflineCached, variant: BannerVariant.offline),
-                      const SizedBox(height: 12),
-                    ],
-                    DilkiTextInput(
-                      controller: searchController,
-                      focusNode: searchFocus,
-                      hint: l.helpSearchHint,
-                      semanticLabel: l.helpSearchHint,
-                      leadingGlyph: LucideGlyph.search,
-                      textInputAction: TextInputAction.search,
-                      onChanged: onSearch,
-                      onSubmitted: onSearch,
-                    ),
-                    const SizedBox(height: 24),
-                    ..._content(l, body),
-                    if (contact != null)
-                      ActionArea(
-                        inline: true,
+              child: body is HelpFailed
+                  ? Column(
+                      children: [
+                        Padding(padding: const EdgeInsets.fromLTRB(24, 12, 24, 0), child: searchInput),
+                        Expanded(
+                          child: FailureStateRegion(
+                            padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + insets.bottom),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ..._content(l, body),
+                                if (contact != null) ...[
+                                  const SizedBox(height: 12),
+                                  DilkiButton(
+                                    label: l.helpContact,
+                                    kind: DilkiButtonKind.secondary,
+                                    onPressed: contact,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      // The frames start the content at 115 (12 under the top bar).
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        115 - _contentTop,
+                        24,
+                        24 + insets.bottom + MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact),
+                          if (body is HelpLoaded && body.cached) ...[
+                            PersistentBanner(message: l.helpOfflineCached, variant: BannerVariant.offline),
+                            const SizedBox(height: 12),
+                          ],
+                          searchInput,
+                          const SizedBox(height: 24),
+                          ..._content(l, body),
+                          if (contact != null)
+                            ActionArea(
+                              inline: true,
+                              children: [
+                                DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact),
+                              ],
+                            ),
                         ],
                       ),
-                  ],
-                ),
-              ),
+                    ),
             ),
           ),
           if (toast != null)
@@ -140,27 +167,13 @@ class HelpView extends StatelessWidget {
       case HelpLoading():
         return [Semantics(label: l.helpLoading, child: const _LoadingRows())];
       case HelpFailed(:final failure):
-        final offline = failure is NetworkFailure;
         return [
-          Padding(
-            padding: const EdgeInsets.only(top: 140 - 40 - 24),
-            child: Semantics(
-              liveRegion: true,
-              child: EmptyState(
-                glyph: offline ? LucideGlyph.wifiOff : LucideGlyph.cloudOff,
-                title: offline ? l.helpOfflineTitle : l.helpErrorTitle,
-                body: offline ? l.helpOfflineBody : l.helpErrorBody,
-                actionGap: 14,
-                actions: [
-                  Center(
-                    child: SizedBox(
-                      width: 196,
-                      child: DilkiButton(label: l.helpRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          FailureStateCard(
+            title: l.helpErrorTitle,
+            failure: failure,
+            onRetry: onRetry,
+            retryLabel: l.helpRetry,
+            onBack: onBack,
           ),
         ];
       case HelpLoaded(:final page):

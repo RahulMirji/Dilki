@@ -54,7 +54,9 @@ class LegalReady extends LegalContent {
 
 /// Nothing to show: offline with no saved copy, or the server failed or broke the contract.
 class LegalFailed extends LegalContent {
-  const LegalFailed({required this.offline});
+  const LegalFailed({required this.offline, this.failure});
+
+  final AppFailure? failure;
 
   final bool offline;
 }
@@ -69,6 +71,7 @@ class LegalState {
     this.agreed = false,
     this.accepting = false,
     this.acceptError,
+    this.acceptFailure,
   });
 
   /// The document language (the language tabs), an app language code.
@@ -82,6 +85,7 @@ class LegalState {
   final bool agreed;
   final bool accepting;
   final LegalAcceptError? acceptError;
+  final AppFailure? acceptFailure;
 
   LegalState copyWith({
     String? language,
@@ -90,6 +94,7 @@ class LegalState {
     bool? agreed,
     bool? accepting,
     LegalAcceptError? Function()? acceptError,
+    AppFailure? acceptFailure,
   }) => LegalState(
     language: language ?? this.language,
     content: content ?? this.content,
@@ -97,6 +102,7 @@ class LegalState {
     agreed: agreed ?? this.agreed,
     accepting: accepting ?? this.accepting,
     acceptError: acceptError != null ? acceptError() : this.acceptError,
+    acceptFailure: acceptError != null && acceptError() == null ? null : acceptFailure ?? this.acceptFailure,
   );
 }
 
@@ -127,12 +133,12 @@ class LegalController extends Notifier<LegalState> {
       next = LegalReady(fetched.document);
       loadedLanguage = fetched.document.locale ?? language;
       unawaited(_save(cache, language, fetched.body));
-    } on NetworkFailure {
+    } on NetworkFailure catch (failure) {
       final saved = await cache.read(args.type, language);
-      next = saved == null ? const LegalFailed(offline: true) : LegalReady(saved, saved: true);
+      next = saved == null ? LegalFailed(offline: !failure.timedOut, failure: failure) : LegalReady(saved, saved: true);
       loadedLanguage = saved?.locale ?? language;
-    } on AppFailure {
-      next = const LegalFailed(offline: false);
+    } on AppFailure catch (failure) {
+      next = LegalFailed(offline: false, failure: failure);
     }
     if (ref.mounted && id == _request) state = state.copyWith(content: next, language: loadedLanguage);
   }
@@ -191,17 +197,41 @@ class LegalController extends Notifier<LegalState> {
           if (ref.mounted && refreshFailure.status == 401) {
             await ref.read(sessionProvider.notifier).signOut();
           }
-          if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
-        } on AppFailure {
-          if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
+          if (ref.mounted) {
+            state = state.copyWith(
+              accepting: false,
+              acceptError: () => LegalAcceptError.failed,
+              acceptFailure: refreshFailure,
+            );
+          }
+        } on AppFailure catch (failure) {
+          if (ref.mounted) {
+            state = state.copyWith(
+              accepting: false,
+              acceptError: () => failure is CancelledFailure ? null : LegalAcceptError.failed,
+              acceptFailure: failure,
+            );
+          }
         }
       } else {
-        state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
+        state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed, acceptFailure: f);
       }
-    } on NetworkFailure {
-      if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.offline);
-    } on AppFailure {
-      if (ref.mounted) state = state.copyWith(accepting: false, acceptError: () => LegalAcceptError.failed);
+    } on NetworkFailure catch (failure) {
+      if (ref.mounted) {
+        state = state.copyWith(
+          accepting: false,
+          acceptError: () => failure.timedOut ? LegalAcceptError.failed : LegalAcceptError.offline,
+          acceptFailure: failure,
+        );
+      }
+    } on AppFailure catch (failure) {
+      if (ref.mounted) {
+        state = state.copyWith(
+          accepting: false,
+          acceptError: () => failure is CancelledFailure ? null : LegalAcceptError.failed,
+          acceptFailure: failure,
+        );
+      }
     }
     return null;
   }

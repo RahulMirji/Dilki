@@ -23,7 +23,9 @@ class PagedLoading<T> extends PagedBody<T> {
 }
 
 class PagedFailed<T> extends PagedBody<T> {
-  const PagedFailed();
+  const PagedFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 class PagedLoaded<T> extends PagedBody<T> {
@@ -56,7 +58,9 @@ class RequestsLoading extends RequestsBody {
 }
 
 class RequestsFailed extends RequestsBody {
-  const RequestsFailed();
+  const RequestsFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 class RequestsLoaded extends RequestsBody {
@@ -191,7 +195,7 @@ class ChatListController extends Notifier<ChatListState> {
     try {
       final page = await _repo.chats(query: query.isEmpty ? null : query);
       next = PagedLoaded(items: page.items, nextCursor: page.nextCursor);
-    } on NetworkFailure {
+    } on NetworkFailure catch (failure) {
       // Offline over a live list: keep the live list (the saved copy is older).
       final saved = query.isEmpty && !keep ? await _repo.cachedChats() : null;
       if (saved != null) {
@@ -200,14 +204,14 @@ class ChatListController extends Notifier<ChatListState> {
         _endLoadMore(generation);
         return;
       } else {
-        next = const PagedFailed();
+        next = PagedFailed(failure);
       }
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       if (keep) {
         _endLoadMore(generation);
         return;
       }
-      next = const PagedFailed();
+      next = PagedFailed(failure);
     }
     if (!ref.mounted || generation != _chatsGeneration) return;
     state = state.copyWith(chats: next);
@@ -349,9 +353,9 @@ class ChatListController extends Notifier<ChatListState> {
     try {
       final page = await _repo.notices();
       next = PagedLoaded(items: page.items, nextCursor: page.nextCursor);
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       if (keep) return;
-      next = const PagedFailed();
+      next = PagedFailed(failure);
     }
     if (!ref.mounted || generation != _noticesGeneration) return;
     state = state.copyWith(notices: next);
@@ -382,9 +386,9 @@ class ChatListController extends Notifier<ChatListState> {
     RequestsBody next;
     try {
       next = RequestsLoaded(await _repo.requests());
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       if (keep) return;
-      next = const RequestsFailed();
+      next = RequestsFailed(failure);
     }
     if (!ref.mounted) return;
     state = state.copyWith(requests: next);

@@ -256,3 +256,8 @@ The push payload currently contains the caller name but no photo. The heads-up a
 ## Incoming-call screen visual refresh, 1 December 2026
 
 The Flutter incoming screen now places the caller name and call type above the portrait, shows a deadline-driven circular progress ring and seconds over the portrait, and uses equal Decline / Answer controls at the bottom. The portrait breathes between scale 1.00 and 1.015 while the screen is visible. The ring reads the same server-derived deadline and clock as before; controller, timeout, permission and call-action behavior are unchanged. Screen-reader countdown announcements remain at the existing intervals. Device call acceptance for this visual update remains pending.
+
+
+## Quick Match device installation, 3 December 2026
+
+The [Quick Match implementation](quick-match.md), recovery screens and filter-overlay fix are included in the latest clean profile ARM64 build: **48,382,585 bytes (48.38 MB)**, package `in.dilki.mobile.dev`, code `2001`, SHA-256 `18584d659f1df97fe73fb905b4d2f18a8346d8b96bb085dc560340459cca2b15`, AOT ID `fa292fd0b6cc710622eabed6674961b9`. The size/freshness gates passed, and update installation on both the itel S667LN and emulator preserved existing app data. Both installed APK hashes match the artifact. The emulator retains its signed-in user session. The phone initially showed OTP verification and, at the final check, was signed in to a host account and online. Local API readiness is healthy. No call was placed during this installation; physical two-device media acceptance remains pending.

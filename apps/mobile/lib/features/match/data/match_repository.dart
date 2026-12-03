@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,7 +17,7 @@ enum MatchMode {
       values.firstWhere((m) => m.wire == v, orElse: () => throw ContractFailure('unknown mode "$v"'));
 }
 
-/// One mode of `GET /match/quote`.
+/// Legacy quote fixture shape; the real Quick Match flow does not request `/match/quote`.
 class ModeQuote {
   const ModeQuote({required this.fromPrice, required this.coversMinutes, required this.fewOnline});
 
@@ -34,7 +35,7 @@ class ModeQuote {
   final bool fewOnline;
 }
 
-/// `GET /match/quote`: what 13.1 shows.
+/// Legacy quote fixture compatibility; the current picker uses account admission and saved languages.
 class MatchQuote {
   const MatchQuote({required this.voice, required this.video, required this.lastMode, required this.matchLanguages});
 
@@ -56,79 +57,70 @@ class MatchQuote {
   ModeQuote of(MatchMode m) => m == MatchMode.voice ? voice : video;
 }
 
-/// Status of a running match (`GET /match/{id}`).
-sealed class MatchStatus {
-  const MatchStatus();
-
-  factory MatchStatus.fromJson(Json j) => switch (j.str('status')) {
-    'SEARCHING' => const MatchSearching(),
-    'MATCHED' => MatchFound(j.str('call_id')),
-    'NO_HOSTS' => const MatchNoHosts(),
-    'CANCELLED' => const MatchCancelled(),
-    final s => throw ContractFailure('unknown match status "$s"'),
-  };
+/// Account defaults from existing real APIs. No quote or invented prices are required.
+class MatchPreferences {
+  const MatchPreferences({required this.enabled, required this.languages, this.inCall = false});
+  final bool enabled;
+  final List<String> languages;
+  final bool inCall;
 }
 
-class MatchSearching extends MatchStatus {
-  const MatchSearching();
-}
-
-class MatchFound extends MatchStatus {
-  const MatchFound(this.callId);
-  final String callId;
-}
-
-class MatchNoHosts extends MatchStatus {
-  const MatchNoHosts();
-}
-
-class MatchCancelled extends MatchStatus {
-  const MatchCancelled();
+class QuickMatchResult {
+  const QuickMatchResult({required this.call, required this.result});
+  final CallSession call;
+  final String result;
 }
 
 abstract class MatchRepository {
-  Future<MatchQuote> quote();
-
-  /// Starts matching; returns the match ID.
-  Future<String> start(MatchMode mode, {required bool matchLanguages});
-  Future<MatchStatus> status(String matchId);
-  Future<void> cancel(String matchId);
+  Future<MatchPreferences> preferences();
+  Future<QuickMatchResult> start(MatchMode mode, {required String attemptId, required List<String> languages});
+  Future<void> cancel(String attemptId);
 }
 
-/// Over `dioProvider`. Every method throws an [AppFailure].
 class MatchRemote implements MatchRepository {
   MatchRemote(this._dio);
   final Dio _dio;
-
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
       return await run();
-    } on Object catch (e) {
-      throw AppFailure.from(e);
+    } on Object catch (error) {
+      throw AppFailure.from(error);
     }
   }
 
   @override
-  Future<MatchQuote> quote() => _call(() async {
-    final res = await _dio.get<Object?>('/match/quote');
-    return MatchQuote.fromJson(Json.of(res.data));
+  Future<MatchPreferences> preferences() => _call(() async {
+    final responses = await Future.wait([_dio.get<Object?>('/calls/active'), _dio.get<Object?>('/users/me')]);
+    final admission = Json.of(responses[0].data);
+    final profile = Json.of(responses[1].data);
+    return MatchPreferences(
+      enabled: admission.boolean('enabled'),
+      languages: profile.strings('languages'),
+      inCall: admission.objOrNull('call') != null,
+    );
   });
-
   @override
-  Future<String> start(MatchMode mode, {required bool matchLanguages}) => _call(() async {
-    final res = await _dio.post<Object?>('/match', data: {'mode': mode.wire, 'match_languages': matchLanguages});
-    return Json.of(res.data).str('match_id');
-  });
-
+  Future<QuickMatchResult> start(MatchMode mode, {required String attemptId, required List<String> languages}) => _call(
+    () async {
+      final response = await _dio.post<Object?>(
+        '/calls/quick-match',
+        data: {'mode': mode.name, 'languages': languages},
+        options: Options(headers: {'Idempotency-Key': attemptId}),
+      );
+      final data = Json.of(response.data);
+      final result = data.str('match_result');
+      if (!['PREFERRED', 'FALLBACK', 'ANY'].contains(result)) throw const ContractFailure('Unknown Quick Match result');
+      final call = CallSession.fromJson(data.obj('call'));
+      if (call.kind.wire != mode.name || data.str('attempt_id') != attemptId) {
+        throw const ContractFailure('Quick Match response does not match its request');
+      }
+      return QuickMatchResult(call: call, result: result);
+    },
+  );
   @override
-  Future<MatchStatus> status(String matchId) => _call(() async {
-    final res = await _dio.get<Object?>('/match/$matchId');
-    return MatchStatus.fromJson(Json.of(res.data));
-  });
-
-  @override
-  Future<void> cancel(String matchId) => _call(() async {
-    await _dio.delete<Object?>('/match/$matchId');
+  Future<void> cancel(String attemptId) => _call(() async {
+    final response = await _dio.post<Object?>('/calls/quick-match/${Uri.encodeComponent(attemptId)}/cancel');
+    if (!Json.of(response.data).boolean('cancelled')) throw const ContractFailure('Cancellation was not confirmed');
   });
 }
 

@@ -231,6 +231,7 @@ describe(
         MEDIA_SCANNER: "stub",
         MEDIA_MODERATION: "stub",
         PUBLIC_REQUESTS_PER_IP_PER_MIN: "10000",
+        PROTECTED_REQUESTS_PER_IP_PER_MIN: "10000",
         RESEND_API_KEY: "test-only",
         ADMIN_EMAIL_FROM: "Dilki <reviewer@example.test>",
       });

@@ -529,7 +529,7 @@ void main() {
       await pump(t, location: '/screen/39?host=h_priya&action=block', blocks: blocks);
       await t.tap(find.text(en.blockConfirm));
       await t.pumpAndSettle();
-      expect(find.text(en.blockFailed('Priya')), findsOneWidget);
+      expect(find.textContaining(en.blockFailed('Priya')), findsOneWidget);
       expect(find.text('screen 13'), findsNothing);
       blocks.failure = null;
       await t.tap(find.text(en.blockConfirm));

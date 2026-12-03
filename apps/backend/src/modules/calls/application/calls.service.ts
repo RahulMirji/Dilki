@@ -52,6 +52,11 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
       actor,
     );
   }
+  async cancelOutbound(actor: CallActor, id: string) {
+    const call = await this.calls.cancelOutbound(actor, id);
+    if (call.state === "ENDED") await this.cleanup(call);
+  }
+
   async active(actor: CallActor) {
     if (!this.enabled(actor.userId)) return { enabled: false, call: null };
     const call = await this.calls.active(actor);

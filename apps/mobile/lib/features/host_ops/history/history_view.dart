@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
@@ -10,13 +11,14 @@ import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -100,7 +102,7 @@ class HistoryView extends StatelessWidget {
                   child: ClipRect(
                     child: switch (body) {
                       HistoryLoading() => const _LoadingList(),
-                      HistoryFailed() => _ErrorBlock(onRetry: onRetry),
+                      HistoryFailed(:final failure) => _ErrorBlock(failure: failure, onRetry: onRetry),
                       final HistoryLoaded b when b.items.isEmpty => _EmptyBlock(
                         filtered: state.filtered,
                         onReset: onResetFilters,
@@ -521,44 +523,23 @@ class _EmptyBlock extends StatelessWidget {
 }
 
 class _ErrorBlock extends StatelessWidget {
-  const _ErrorBlock({required this.onRetry});
+  const _ErrorBlock({required this.failure, required this.onRetry});
 
+  final AppFailure? failure;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return SingleChildScrollView(
-      physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Mid-screen: a taller or shorter screen than the 844 frame moves it by half the difference.
-          SizedBox(height: math.max(0, 69 + (MediaQuery.sizeOf(context).height - 844) / 2)),
-          const Center(
-            child: _StateCircle(
-              glyph: LucideGlyph.refreshCw,
-              size: 40,
-              color: AppColors.coral,
-              background: AppColors.coralTint,
-            ),
-          ),
-          const SizedBox(height: 24),
-          Semantics(
-            liveRegion: true,
-            child: FText(l.callHistoryErrorTitle, style: AppText.h4, align: TextAlign.center),
-          ),
-          const SizedBox(height: 4),
-          FText(l.callHistoryErrorBody, style: AppText.body, align: TextAlign.center),
-          const SizedBox(height: 20),
-          Center(
-            child: SizedBox(
-              width: 160,
-              child: DilkiButton(label: l.callHistoryRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-            ),
-          ),
-        ],
+    return Padding(
+      padding: EdgeInsets.only(bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom)),
+      child: FailureStateRegion(
+        child: FailureStateCard(
+          title: l.callHistoryErrorTitle,
+          failure: failure,
+          onRetry: onRetry,
+          retryLabel: l.callHistoryRetry,
+        ),
       ),
     );
   }

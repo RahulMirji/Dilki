@@ -29,3 +29,9 @@ class CallSessionTracker extends Notifier<CallSession?> {
 }
 
 final callSessionTrackerProvider = NotifierProvider<CallSessionTracker, CallSession?>(CallSessionTracker.new);
+
+/// An allocation screen owns outgoing navigation until it confirms a match or cancellation.
+final pendingQuickMatchesProvider = Provider<Set<String>>((ref) => {});
+
+/// Retry cancellation after a disposed search loses its network response.
+final pendingQuickMatchCancellationsProvider = Provider<Map<String, Future<void> Function()>>((ref) => {});

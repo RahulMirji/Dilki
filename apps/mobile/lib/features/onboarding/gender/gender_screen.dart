@@ -56,6 +56,7 @@ class GenderScreen extends ConsumerWidget {
         resizeToAvoidBottomInset: false,
         body: GenderView(
           selected: s.selected,
+          failure: s.failure,
           locked: s.locked,
           notice: !online
               ? TopNotice.offline

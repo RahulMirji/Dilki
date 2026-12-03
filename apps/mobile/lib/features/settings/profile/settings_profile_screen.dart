@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
@@ -133,6 +134,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
       stateName: options?.stateByCode(profile?.stateCode)?.name,
       languageNames: {for (final choice in options?.languages ?? const <ProfileChoice>[]) choice.code: choice.name},
       optionsFailed: optionState.hasError,
+      optionsFailure: optionState.hasError ? AppFailure.from(optionState.error!) : null,
       onBack: () => context.canPop() ? context.pop() : context.goScreen(_host ? '26' : '13'),
       onRetry: _retry,
       onOpen: (d) => unawaited(_open(d)),

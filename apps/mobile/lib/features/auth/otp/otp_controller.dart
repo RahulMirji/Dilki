@@ -35,7 +35,8 @@ class OtpResendLimited extends OtpProblem {
 
 /// Network or server error; nothing about the code itself.
 class OtpRequestFailed extends OtpProblem {
-  const OtpRequestFailed();
+  const OtpRequestFailed({this.failure});
+  final AppFailure? failure;
 }
 
 class OtpFormState {
@@ -131,7 +132,7 @@ class OtpController extends Notifier<OtpFormState> {
         'AUTH_OTP_EXPIRED' => const OtpExpired(),
         'AUTH_OTP_LOCKED' when f.retryAfter != null => OtpLocked(_now.add(f.retryAfter!)),
         'AUTH_OTP_RATE_LIMITED' || 'RATE_LIMITED' when f.retryAfter != null => OtpLocked(_now.add(f.retryAfter!)),
-        _ => const OtpRequestFailed(),
+        _ => OtpRequestFailed(failure: f),
       };
       state = state.copyWith(
         verifying: false,
@@ -140,8 +141,10 @@ class OtpController extends Notifier<OtpFormState> {
         // An expired code can be replaced right away.
         resendAt: problem is OtpExpired ? _now : null,
       );
-    } on AppFailure {
-      state = state.copyWith(verifying: false, problem: () => const OtpRequestFailed());
+    } on CancelledFailure {
+      if (ref.mounted) state = state.copyWith(verifying: false);
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = state.copyWith(verifying: false, problem: () => OtpRequestFailed(failure: failure));
     }
     return null;
   }
@@ -161,10 +164,12 @@ class OtpController extends Notifier<OtpFormState> {
     } on ApiFailure catch (f) {
       final problem = (f.code == 'AUTH_OTP_RATE_LIMITED' || f.code == 'RATE_LIMITED') && f.retryAfter != null
           ? OtpResendLimited(_now.add(f.retryAfter!))
-          : const OtpRequestFailed();
+          : OtpRequestFailed(failure: f);
       state = state.copyWith(resending: false, problem: () => problem);
-    } on AppFailure {
-      state = state.copyWith(resending: false, problem: () => const OtpRequestFailed());
+    } on CancelledFailure {
+      if (ref.mounted) state = state.copyWith(resending: false);
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = state.copyWith(resending: false, problem: () => OtpRequestFailed(failure: failure));
     }
   }
 }

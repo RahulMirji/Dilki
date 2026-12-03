@@ -31,6 +31,23 @@ export async function purgeRetainedHistory(owner: Pool, auditDays = 180, smsDays
   return counts;
 }
 
+/** Operational attempt keys are retained for seven days, without deleting a live allocation. */
+export async function purgeQuickMatchAttempts(owner: Pool) {
+  const { rows } = await owner.query<{ role: string }>('SELECT current_user AS role');
+  if (rows[0].role !== 'dilki_owner') throw new Error('Retention requires the migration role');
+  let deleted = 0;
+  for (let batch = 0; batch < 10; batch++) {
+    const result = await owner.query(`DELETE FROM quick_match_attempts WHERE (caller_id,caller_device_id,attempt_id) IN (
+      SELECT a.caller_id,a.caller_device_id,a.attempt_id FROM quick_match_attempts a
+      WHERE a.created_at<clock_timestamp()-interval '7 days'
+      AND NOT EXISTS(SELECT 1 FROM call_sessions c WHERE c.id=a.call_id AND c.state<>'ENDED')
+      ORDER BY a.created_at LIMIT 1000 FOR UPDATE OF a SKIP LOCKED)`);
+    deleted += result.rowCount ?? 0;
+    if ((result.rowCount ?? 0) < 1000) break;
+  }
+  return deleted;
+}
+
 if (process.argv[1]?.endsWith('/retention.js')) {
   config({ path: resolve(backendRoot, '.env'), quiet: true });
   if (!process.env.MIGRATE_DATABASE_URL?.trim()) throw new Error('Missing MIGRATE_DATABASE_URL');
@@ -40,6 +57,7 @@ if (process.argv[1]?.endsWith('/retention.js')) {
     connectionTimeoutMillis: 1000,
   });
   try {
+    console.log({ quick_match_attempts: await purgeQuickMatchAttempts(owner) });
     console.log(
       await purgeRetainedHistory(
         owner,

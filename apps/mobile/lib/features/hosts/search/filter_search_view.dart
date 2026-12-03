@@ -5,7 +5,7 @@ import 'package:dilki_mobile/features/hosts/search/filter_search_controller.dart
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -101,27 +101,34 @@ class FilterSearchView extends StatelessWidget {
 
   List<Widget> _body(AppLocalizations l) {
     final load = state.load;
-    if (!online || load is FiltersFailed) {
-      return [
+    final failure = load is FiltersFailed ? load.failure : state.failure;
+    final feedback = <Widget>[
+      if (!online || failure != null || load is FiltersFailed)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: online
-              ? PersistentBanner(message: l.hostsFiltersError, variant: BannerVariant.error)
-              : PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
+          child: FailureStateCard(
+            title: l.hostsFiltersLoadFailedTitle,
+            failure: failure,
+            fallbackBody: l.hostsFiltersError,
+            online: online,
+            busy: state.refreshing,
+            compact: load is FiltersReady,
+            onRetry: onRetry,
+            retryLabel: l.hostsTryAgain,
+            onBack: load is FiltersReady ? null : onClose,
+            backLabel: l.hostsClose,
+          ),
         ),
-        const SizedBox(height: 24),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: DilkiButton(label: l.hostsTryAgain, kind: DilkiButtonKind.secondary, onPressed: onRetry),
-        ),
-      ];
-    }
+      if (!online || failure != null || load is FiltersFailed) const SizedBox(height: 24),
+    ];
+    if (load is FiltersFailed || (!online && load is! FiltersReady)) return feedback;
     if (load is! FiltersReady) {
       return [for (var i = 0; i < 3; i++) const _SkeletonRow()];
     }
     final f = load.filters;
     final ages = f.ageGroups;
     return [
+      ...feedback,
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(

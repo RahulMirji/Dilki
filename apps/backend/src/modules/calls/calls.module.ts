@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { HostCallHistoryService } from "./application/host-call-history.service.js";
+import { QuickMatchService } from "./application/quick-match.service.js";
 import { CallsController } from "./api/calls.controller.js";
 import { CallsService } from "./application/calls.service.js";
 import { CallRtc } from "./application/ports.js";
@@ -16,6 +17,7 @@ import { BlocksModule } from "../blocks/index.js";
     HostCallHistoryService,
     PrismaCallsRepository,
     CallsService,
+    QuickMatchService,
     { provide: CallRtc, useClass: LivekitProvider },
   ],
   exports: [CallsService, CallConfig, HostCallHistoryService],

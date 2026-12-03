@@ -1,13 +1,12 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
-
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
-/// Toast (`toast()`): 48 high, radius 24, Navy at 92% with the `sh-card` shadow; a White
-/// 20 px icon at x 16 and Body Medium White text on the baseline 29 from x 44.
+/// Toast (`toast()`): at least 48 high, radius 24, Navy at 92% with the `sh-card` shadow.
+/// The White icon and Body Medium text share measured flow so recovery copy can wrap.
 class DilkiToast extends StatelessWidget {
   const DilkiToast({super.key, required this.message, this.glyph = LucideGlyph.checkCircle});
 
@@ -22,29 +21,23 @@ class DilkiToast extends StatelessWidget {
       excludeSemantics: true,
       child: CustomPaint(
         painter: const _ToastPainter(),
-        child: SizedBox(
-          height: 48,
-          width: double.infinity,
-          child: Stack(
-            children: [
-              Positioned(left: 16, top: 14, child: LucideIcon(glyph, size: 20, color: AppColors.white)),
-              Positioned(
-                left: 44,
-                right: 16,
-                top: 0,
-                child: BaselineBox(
-                  baseline: 29,
-                  style: AppText.bodyMedium,
-                  child: FText(
-                    message,
-                    style: AppText.bodyMedium,
-                    color: AppColors.white,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: LucideIcon(glyph, size: 20, color: AppColors.white),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FText(message, style: AppText.bodyMedium, color: AppColors.white),
+                ),
+              ],
+            ),
           ),
         ),
       ),

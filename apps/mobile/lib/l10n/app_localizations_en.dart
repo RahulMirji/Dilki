@@ -5288,4 +5288,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callInteractionBlocked => 'You cannot contact this account.';
+
+  @override
+  String hostsProfileRetryAfter(String time) {
+    return 'Please wait $time, then try loading this profile again.';
+  }
+
+  @override
+  String get failureOfflineBody => 'Connect to the internet, then try again.';
+
+  @override
+  String get failureConnectionBody => 'We couldn’t reach Dilki. Please try again.';
+
+  @override
+  String get failureTimeoutBody => 'The request took too long. Please try again.';
+
+  @override
+  String get failureServerBody => 'Dilki couldn’t complete this request. Please try again shortly.';
+
+  @override
+  String get failureUnavailableBody =>
+      'This content is no longer available. You can go back and choose something else.';
+
+  @override
+  String get failureForbiddenBody => 'Your account doesn’t have access to this content or action.';
+
+  @override
+  String get failureSessionBody => 'Your session has expired. Please sign in again.';
+
+  @override
+  String failureRateLimitBody(String time) {
+    return 'Please wait $time, then try again.';
+  }
+
+  @override
+  String get failureRateLimitUnknownBody => 'Please wait a moment before trying again.';
+
+  @override
+  String get failureUnexpectedBody => 'We couldn’t load this correctly. Please try again.';
+
+  @override
+  String get failureSecureBody => 'We couldn’t establish a secure connection. Please try again later.';
+
+  @override
+  String get failureValidationBody => 'Some details couldn’t be accepted. Review them before trying again.';
+
+  @override
+  String failureRetryIn(String time) {
+    return 'Try again in $time';
+  }
+
+  @override
+  String get homeLoadFailedTitle => 'Hosts couldn’t load';
+
+  @override
+  String get homeRefreshFailedTitle => 'Hosts couldn’t refresh';
+
+  @override
+  String get hostsProfileLoadFailedTitle => 'Profile couldn’t load';
+
+  @override
+  String get hostsProfileRefreshFailedTitle => 'Profile couldn’t refresh';
+
+  @override
+  String get hostsFiltersLoadFailedTitle => 'Filters couldn’t load';
+
+  @override
+  String get verificationStatusUnavailableTitle => 'Verification status unavailable';
+
+  @override
+  String get editProfilePhotoRejected => 'This photo couldn’t be accepted. Choose a different photo.';
+
+  @override
+  String get editProfilePhotoTooLarge => 'This photo is too large. Choose a smaller photo.';
+
+  @override
+  String get editProfilePhotoPermission => 'Photo access is off. Allow access in Settings, then try again.';
+
+  @override
+  String get editProfilePhotoReadFailed => 'We couldn’t open this photo. Choose another photo or take a new one.';
+
+  @override
+  String get verificationUploadFailedTitle => 'Video not submitted';
+
+  @override
+  String get editProfilePhotoProcessing => 'This photo is still being checked. Try again shortly.';
+
+  @override
+  String get failureStorageBody => 'We couldn’t access saved app data. Please try again.';
+
+  @override
+  String get failureConfigurationBody => 'Dilki can’t connect with its current settings. Please contact support.';
+
+  @override
+  String get editProfileSaveFailedTitle => 'Changes not saved';
+
+  @override
+  String get editProfilePhotoFailedTitle => 'Photo not updated';
+
+  @override
+  String get restoreLoadFailedTitle => 'Account details couldn’t load';
+
+  @override
+  String get restoreActionFailedTitle => 'Account not restored';
+
+  @override
+  String get chatNoticesLoadFailedTitle => 'Notices couldn’t load';
+
+  @override
+  String get chatRequestsLoadFailedTitle => 'Message requests couldn’t load';
+
+  @override
+  String get qmSetupFailedTitle => 'Quick Match couldn’t load';
+
+  @override
+  String get qmLanguagePreferenceBody =>
+      'Try my selected languages first. If nobody is available, find another available host.';
+
+  @override
+  String get qmAlreadyInCall => 'You already have a call in progress.';
+
+  @override
+  String get qmUnavailable => 'Quick Match isn’t available for this account yet.';
+
+  @override
+  String get qmMicrophoneRequired => 'Allow microphone access to start a call.';
+
+  @override
+  String get qmCameraRequired => 'Allow camera and microphone access to start a video call.';
+
+  @override
+  String get qmLanguageFallback => 'Connecting with another available host';
+
+  @override
+  String get qmAnyLanguageBody => 'Find any available host, regardless of language.';
 }

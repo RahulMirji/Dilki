@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/avatar_palette.dart';
+import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_api.dart';
 import 'package:dilki_mobile/features/onboarding/profile/data/profile_models.dart';
 import 'package:dilki_mobile/features/settings/data/my_profile.dart';
@@ -63,6 +64,9 @@ class EditPhotoPreset extends EditPhoto {
 /// What a save ended with, for the screen to show.
 enum SaveOutcome { saved, failed, invalid }
 
+/// Local photo errors have a different remedy from an upload request failure.
+enum EditPhotoIssue { rejected, tooLarge, permission, unreadable, processing }
+
 sealed class EditProfileState {
   const EditProfileState();
 }
@@ -89,6 +93,10 @@ class EditProfileReady extends EditProfileState {
     this.saving = false,
     this.canPersist = true,
     this.personalPhoto,
+    this.saveFailure,
+    this.photoFailure,
+    this.photoIssue,
+    this.failedPhotoBytes,
   });
 
   /// As loaded (or as last saved).
@@ -107,6 +115,10 @@ class EditProfileReady extends EditProfileState {
   final NicknameProblem? nicknameProblem;
   final bool saving;
   final bool canPersist;
+  final AppFailure? saveFailure;
+  final AppFailure? photoFailure;
+  final EditPhotoIssue? photoIssue;
+  final Uint8List? failedPhotoBytes;
 
   bool get _languagesChanged {
     final a = languageCodes.toSet();
@@ -160,6 +172,10 @@ class EditProfileReady extends EditProfileState {
     NicknameProblem? Function()? nicknameProblem,
     bool? saving,
     EditPhoto? Function()? personalPhoto,
+    AppFailure? Function()? saveFailure,
+    AppFailure? Function()? photoFailure,
+    EditPhotoIssue? Function()? photoIssue,
+    Uint8List? Function()? failedPhotoBytes,
   }) => EditProfileReady(
     profile: profile ?? this.profile,
     options: options,
@@ -171,6 +187,10 @@ class EditProfileReady extends EditProfileState {
     saving: saving ?? this.saving,
     canPersist: canPersist,
     personalPhoto: personalPhoto == null ? this.personalPhoto : personalPhoto(),
+    saveFailure: saveFailure == null ? this.saveFailure : saveFailure(),
+    photoFailure: photoFailure == null ? this.photoFailure : photoFailure(),
+    photoIssue: photoIssue == null ? this.photoIssue : photoIssue(),
+    failedPhotoBytes: failedPhotoBytes == null ? this.failedPhotoBytes : failedPhotoBytes(),
   );
 }
 
@@ -178,6 +198,17 @@ class EditProfileReady extends EditProfileState {
 /// changed fields with `PATCH /users/me`.
 class EditProfileController extends Notifier<EditProfileState> {
   int _upload = 0;
+  DateTime? _saveRetryAt;
+  DateTime? _photoRetryAt;
+  DateTime? _loadRetryAt;
+
+  bool _waiting(DateTime? until) => until != null && ref.read(clockProvider)().isBefore(until);
+
+  DateTime? _retryAt(AppFailure failure) {
+    if (failure is! ApiFailure || failure.status != 429) return null;
+    final wait = failure.retryAfter;
+    return wait == null || wait <= Duration.zero ? null : ref.read(clockProvider)().add(wait);
+  }
 
   @override
   EditProfileState build() {
@@ -191,6 +222,8 @@ class EditProfileController extends Notifier<EditProfileState> {
   };
 
   Future<void> load() async {
+    if (_waiting(_loadRetryAt)) return;
+    final previous = state;
     state = const EditProfileLoading();
     try {
       final profileLoad = ref.read(myProfileRepositoryProvider).load();
@@ -212,7 +245,8 @@ class EditProfileController extends Notifier<EditProfileState> {
       );
     } on AppFailure catch (f) {
       if (!ref.mounted) return;
-      state = EditProfileFailed(f);
+      _loadRetryAt = _retryAt(f);
+      state = f is CancelledFailure ? previous : EditProfileFailed(f);
     }
   }
 
@@ -223,7 +257,11 @@ class EditProfileController extends Notifier<EditProfileState> {
     final length = editNicknameLength(value.trim());
     final valid =
         length >= editNicknameMinLength && length <= r.options.nicknameMaxLength && _nicknameChars.hasMatch(value);
-    state = r.copyWith(nickname: value, nicknameProblem: () => valid ? null : NicknameProblem.invalid);
+    state = r.copyWith(
+      nickname: value,
+      nicknameProblem: () => valid ? null : NicknameProblem.invalid,
+      saveFailure: () => null,
+    );
   }
 
   void setStateCode(String code) {
@@ -253,10 +291,11 @@ class EditProfileController extends Notifier<EditProfileState> {
     final r = _ready;
     if (r == null || r.saving) return;
     _upload++;
+    final clean = r.copyWith(photoFailure: () => null, photoIssue: () => null, failedPhotoBytes: () => null);
     if (r.photo is EditPhotoReady && r.profile.avatarPresetId != null) {
-      state = r.copyWith(photo: const EditPhotoCurrent(), personalPhoto: () => null);
+      state = clean.copyWith(photo: const EditPhotoCurrent(), personalPhoto: () => null);
     } else {
-      state = r.copyWith(photo: const EditPhotoRemoved(), personalPhoto: () => const EditPhotoRemoved());
+      state = clean.copyWith(photo: const EditPhotoRemoved(), personalPhoto: () => const EditPhotoRemoved());
     }
   }
 
@@ -264,7 +303,8 @@ class EditProfileController extends Notifier<EditProfileState> {
     final r = _ready;
     if (r == null || r.saving || r.personalPhoto == null) return;
     _upload++;
-    state = r.copyWith(photo: r.personalPhoto);
+    final clean = r.copyWith(photoFailure: () => null, photoIssue: () => null, failedPhotoBytes: () => null);
+    state = clean.copyWith(photo: r.personalPhoto);
   }
 
   void selectPreset(PresetAvatarTheme preset) {
@@ -273,16 +313,33 @@ class EditProfileController extends Notifier<EditProfileState> {
       return;
     }
     _upload++;
-    state = r.copyWith(photo: EditPhotoPreset(preset));
+    final clean = r.copyWith(photoFailure: () => null, photoIssue: () => null, failedPhotoBytes: () => null);
+    state = clean.copyWith(photo: EditPhotoPreset(preset));
+  }
+
+  void reportPhotoIssue(EditPhotoIssue issue) {
+    final r = _ready;
+    if (r == null || r.saving || r.uploading) return;
+    state = r.copyWith(photoIssue: () => issue, photoFailure: () => null, failedPhotoBytes: () => null);
+  }
+
+  Future<bool> retryPhoto() async {
+    final bytes = _ready?.failedPhotoBytes;
+    return bytes == null ? false : uploadPhoto(bytes);
   }
 
   /// Uploads a cropped photo; a failure goes back to the photo before. Returns false then.
   Future<bool> uploadPhoto(Uint8List jpeg) async {
     final r = _ready;
-    if (r == null || r.saving) return false;
+    if (r == null || r.saving || r.uploading || _waiting(_photoRetryAt)) return false;
     final before = r.photo;
     final run = ++_upload;
-    state = r.copyWith(photo: EditPhotoUploading(jpeg));
+    state = r.copyWith(
+      photo: EditPhotoUploading(jpeg),
+      photoFailure: () => null,
+      photoIssue: () => null,
+      failedPhotoBytes: () => null,
+    );
     try {
       final result = await ref
           .read(uploaderProvider)
@@ -290,7 +347,7 @@ class EditProfileController extends Notifier<EditProfileState> {
       final now = _ready;
       if (!ref.mounted || run != _upload || now == null) return false;
       if (result.state != UploadState.ready) {
-        state = now.copyWith(photo: before);
+        state = now.copyWith(photo: before, photoIssue: () => EditPhotoIssue.rejected);
         return false;
       }
       state = now.copyWith(
@@ -298,9 +355,17 @@ class EditProfileController extends Notifier<EditProfileState> {
         personalPhoto: () => EditPhotoReady(bytes: jpeg, uploadId: result.uploadId),
       );
       return true;
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       final now = _ready;
-      if (ref.mounted && run == _upload && now != null) state = now.copyWith(photo: before);
+      if (ref.mounted && run == _upload && now != null) {
+        _photoRetryAt = _retryAt(failure);
+        state = now.copyWith(
+          photo: before,
+          photoFailure: () => failure is CancelledFailure || failure is UploadStillProcessing ? null : failure,
+          photoIssue: () => failure is UploadStillProcessing ? EditPhotoIssue.processing : null,
+          failedPhotoBytes: () => failure is CancelledFailure ? null : jpeg,
+        );
+      }
       return false;
     }
   }
@@ -308,8 +373,8 @@ class EditProfileController extends Notifier<EditProfileState> {
   /// Sends the changed fields. A refused nickname stays on the form as its message.
   Future<SaveOutcome?> save() async {
     final r = _ready;
-    if (r == null || !r.canSave) return null;
-    state = r.copyWith(saving: true);
+    if (r == null || !r.canSave || _waiting(_saveRetryAt)) return null;
+    state = r.copyWith(saving: true, saveFailure: () => null);
     try {
       final saved = await ref.read(myProfileRepositoryProvider).update(r.change);
       if (!ref.mounted) return SaveOutcome.saved;
@@ -332,7 +397,13 @@ class EditProfileController extends Notifier<EditProfileState> {
         ApiFailure(code: MyProfileRepository.nicknameInvalid) => NicknameProblem.invalid,
         _ => null,
       };
-      state = now.copyWith(saving: false, nicknameProblem: problem == null ? null : () => problem);
+      _saveRetryAt = _retryAt(f);
+      state = now.copyWith(
+        saving: false,
+        nicknameProblem: problem == null ? null : () => problem,
+        saveFailure: () => problem == null && f is! CancelledFailure ? f : null,
+      );
+      if (f is CancelledFailure) return null;
       return problem == null ? SaveOutcome.failed : SaveOutcome.invalid;
     }
   }

@@ -80,6 +80,7 @@ before(async () => {
     OTP_SEND_PER_DEVICE_PER_H: '10000',
     OTP_VERIFY_PER_IP_PER_MIN: '10000',
     PUBLIC_REQUESTS_PER_IP_PER_MIN: '10000',
+    PROTECTED_REQUESTS_PER_IP_PER_MIN: '10000',
     OTP_HOURLY_SEND_CAP: '10000',
     OTP_DAILY_SEND_CAP: '10000',
     OTP_TEST_NUMBERS: '',
@@ -481,7 +482,7 @@ test('generated schemas validate every implemented operation and error responses
             .filter((method) => method in route!).length,
         0,
       ),
-    61,
+    63,
   );
 });
 

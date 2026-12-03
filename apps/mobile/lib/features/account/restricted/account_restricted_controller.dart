@@ -21,7 +21,9 @@ class RestrictedReady extends RestrictedState {
 
 /// The session has no usable restriction details (a contract error).
 class RestrictedError extends RestrictedState {
-  const RestrictedError({super.busy});
+  const RestrictedError({super.busy, this.failure});
+
+  final AppFailure? failure;
 }
 
 /// Where 56 sends the user once the account state has changed.
@@ -49,8 +51,8 @@ class AccountRestrictedController extends Notifier<RestrictedState> {
     if (session == null) return const RestrictedError();
     try {
       return RestrictedReady(Restriction.fromSession(session));
-    } on ContractFailure {
-      return const RestrictedError();
+    } on ContractFailure catch (failure) {
+      return RestrictedError(failure: failure);
     }
   }
 
@@ -63,7 +65,7 @@ class AccountRestrictedController extends Notifier<RestrictedState> {
     if (before.busy) return null;
     state = switch (before) {
       RestrictedReady(:final restriction) => RestrictedReady(restriction, busy: true),
-      RestrictedError() => const RestrictedError(busy: true),
+      RestrictedError(:final failure) => RestrictedError(busy: true, failure: failure),
     };
     try {
       final session = await ref.read(authRepositoryProvider).getSession();
@@ -77,9 +79,9 @@ class AccountRestrictedController extends Notifier<RestrictedState> {
         await signOut();
         return const RestrictedSignedOut();
       }
-      state = before;
-    } on AppFailure {
-      if (ref.mounted) state = before;
+      state = before is RestrictedError ? RestrictedError(failure: f) : before;
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = before is RestrictedError ? RestrictedError(failure: failure) : before;
     }
     return null;
   }

@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/account/restore/data/account_deletion.dart';
@@ -7,6 +8,7 @@ import 'package:dilki_mobile/shared/art/art_image.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -36,11 +38,17 @@ class AccountRestoreView extends StatelessWidget {
     required this.onContinueDeletion,
     required this.onContactSupport,
     this.scrollController,
+    this.failure,
+    this.onRetry,
+    this.online,
   });
 
   /// Null while loading, or when loading failed (then only the banner and the actions show).
   final AccountDeletion? deletion;
   final bool loading;
+  final AppFailure? failure;
+  final VoidCallback? onRetry;
+  final bool? online;
   final RestoreBanner? banner;
   final bool limitReached;
   final bool restoring;
@@ -79,12 +87,10 @@ class AccountRestoreView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: top),
-          if (banner != null)
+          if (banner == RestoreBanner.offline && d != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-              child: banner == RestoreBanner.offline
-                  ? PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline)
-                  : PersistentBanner(message: l.genericError, variant: BannerVariant.error),
+              child: PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
             ),
           // The content runs on behind the actions to the bottom edge, ending 24 px above them.
           Expanded(
@@ -106,13 +112,34 @@ class AccountRestoreView extends StatelessWidget {
                       padding: EdgeInsets.only(bottom: endPadding),
                       child: loading
                           ? const Center(child: DilkiSpinner(color: AppColors.blue))
-                          : const SizedBox.shrink(),
+                          : FailureStateRegion(
+                              child: FailureStateCard(
+                                title: l.restoreLoadFailedTitle,
+                                failure: failure,
+                                online: online,
+                                onRetry: onRetry,
+                              ),
+                            ),
                     )
                   : SingleChildScrollView(
                       controller: scrollController,
                       physics: const ClampingScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(24, 24, 24, endSpace + endPadding),
-                      child: _Content(deletion: d, limitReached: limitReached),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (banner == RestoreBanner.error) ...[
+                            FailureStateCard(
+                              title: l.restoreActionFailedTitle,
+                              failure: failure,
+                              online: online,
+                              compact: true,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          _Content(deletion: d, limitReached: limitReached),
+                        ],
+                      ),
                     ),
             ),
           ),

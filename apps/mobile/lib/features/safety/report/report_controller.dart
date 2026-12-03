@@ -23,7 +23,9 @@ class TargetLoading extends ReportTargetBody {
 }
 
 class TargetFailed extends ReportTargetBody {
-  const TargetFailed();
+  const TargetFailed([this.failure]);
+
+  final AppFailure? failure;
 }
 
 class TargetLoaded extends ReportTargetBody {
@@ -74,12 +76,14 @@ class ReportState {
     this.phase = ReportPhase.form,
     this.caseId,
     this.comment = '',
+    this.failure,
   });
 
   final ReportTargetBody target;
   final ReportReason? reason;
   final ReportShot shot;
   final ReportPhase phase;
+  final AppFailure? failure;
 
   /// Set once [phase] is [ReportPhase.done].
   final String? caseId;
@@ -100,6 +104,7 @@ class ReportState {
     ReportPhase? phase,
     String? caseId,
     String? comment,
+    AppFailure? failure,
   }) => ReportState(
     target: target ?? this.target,
     reason: reason ?? this.reason,
@@ -107,6 +112,9 @@ class ReportState {
     phase: phase ?? this.phase,
     caseId: caseId ?? this.caseId,
     comment: comment ?? this.comment,
+    failure: phase == ReportPhase.form || phase == ReportPhase.submitting || phase == ReportPhase.done
+        ? null
+        : failure ?? this.failure,
   );
 }
 
@@ -184,8 +192,8 @@ class ReportController extends Notifier<ReportState> {
         }
       }
       next = TargetLoaded(await _repo.target(subject));
-    } on AppFailure {
-      next = const TargetFailed();
+    } on AppFailure catch (failure) {
+      next = TargetFailed(failure);
     }
     if (ref.mounted && generation == _generation) state = state.copyWith(target: next);
   }
@@ -296,8 +304,13 @@ class ReportController extends Notifier<ReportState> {
       if (!ref.mounted || generation != _generation) return;
       ref.read(blocksRevisionProvider.notifier).bump();
       state = state.copyWith(phase: ReportPhase.done, caseId: caseId);
-    } on AppFailure {
-      if (ref.mounted && generation == _generation) state = state.copyWith(phase: ReportPhase.failed);
+    } on AppFailure catch (failure) {
+      if (ref.mounted && generation == _generation) {
+        state = state.copyWith(
+          phase: failure is CancelledFailure ? ReportPhase.form : ReportPhase.failed,
+          failure: failure,
+        );
+      }
     }
   }
 

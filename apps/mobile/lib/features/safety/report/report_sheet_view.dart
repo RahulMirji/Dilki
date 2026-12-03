@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
+import 'package:dilki_mobile/core/network/failure_message.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/safety/report/data/report_repository.dart';
@@ -8,6 +9,7 @@ import 'package:dilki_mobile/features/safety/report/report_controller.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
@@ -102,16 +104,20 @@ class _Form extends StatelessWidget {
     final target = s.target;
     final busy = s.phase == ReportPhase.submitting;
     final banner = switch (target) {
-      TargetFailed() => PersistentBanner(
-        message: l.reportTargetFailed,
-        variant: BannerVariant.error,
-        actionLabel: view.onRetryTarget == null ? null : l.reportRetry,
-        onAction: view.onRetryTarget,
+      TargetFailed(:final failure) => FailureStateCard(
+        title: l.reportTargetFailed,
+        failure: failure,
+        online: view.deviceOnline,
+        onRetry: view.onRetryTarget,
+        retryLabel: l.reportRetry,
+        compact: true,
       ),
       _ when !view.deviceOnline => PersistentBanner(message: l.reportOffline, variant: BannerVariant.offline),
-      _ when s.phase == ReportPhase.failed => PersistentBanner(
-        message: l.reportSendFailed,
-        variant: BannerVariant.error,
+      _ when s.phase == ReportPhase.failed => FailureStateCard(
+        title: l.reportSendFailed,
+        failure: s.failure,
+        online: view.deviceOnline,
+        compact: true,
       ),
       _ => null,
     };
@@ -173,9 +179,7 @@ class _Form extends StatelessWidget {
                   // Evidence uploads are not served yet: the tile is shown greyed out, not tappable.
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: ExcludeSemantics(
-                      child: Opacity(opacity: 0.4, child: _ScreenshotTile.disabledTile()),
-                    ),
+                    child: ExcludeSemantics(child: Opacity(opacity: 0.4, child: _ScreenshotTile.disabledTile())),
                   ),
                   const SizedBox(height: 8),
                   InlineMessage(
@@ -198,7 +202,13 @@ class _Form extends StatelessWidget {
                   label: l.reportSubmit,
                   kind: DilkiButtonKind.destructive,
                   loading: busy,
-                  onPressed: s.canSubmit && view.deviceOnline ? view.onSubmit : null,
+                  onPressed:
+                      s.canSubmit &&
+                          view.deviceOnline &&
+                          (s.failure == null ||
+                              FailureMessage.resolve(l, failure: s.failure, title: l.reportSendFailed).retryable)
+                      ? view.onSubmit
+                      : null,
                 ),
                 SizedBox(height: inset),
               ],

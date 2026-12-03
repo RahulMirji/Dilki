@@ -1,66 +1,77 @@
 import 'dart:async';
-
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/match/data/match_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// 13.1 Quick Match Picker. [quote] is null while the prices load (Loading-Prices) or when
-/// they failed ([failed]); the mode cards stay selectable meanwhile.
 class QuickMatchState {
-  const QuickMatchState({required this.selected, this.quote, this.matchLanguages, this.failed = false});
-
-  final MatchMode? selected;
-  final MatchQuote? quote;
-
-  /// The switch; null until the quote brought the saved choice.
-  final bool? matchLanguages;
-  final bool failed;
-
-  bool get loading => quote == null && !failed;
-
-  /// The balance covers less than one minute in the selected mode (Balance-Too-Low).
-  bool get balanceTooLow {
-    final q = quote;
-    final m = selected;
-    return q != null && m != null && q.of(m).coversMinutes < 1;
-  }
-
-  bool get canStart => quote != null && selected != null && !balanceTooLow;
-
-  QuickMatchState copyWith({MatchMode? selected, bool? matchLanguages}) => QuickMatchState(
-    selected: selected ?? this.selected,
-    quote: quote,
-    matchLanguages: matchLanguages ?? this.matchLanguages,
-    failed: failed,
-  );
+  const QuickMatchState({
+    this.selected = MatchMode.voice,
+    this.matchLanguages = true,
+    this.languages = const [],
+    this.loading = true,
+    this.failure,
+  });
+  final MatchMode selected;
+  final bool matchLanguages;
+  final List<String> languages;
+  final bool loading;
+  final AppFailure? failure;
+  bool get canStart => !loading && failure == null;
 }
 
 class QuickMatchController extends Notifier<QuickMatchState> {
   @override
   QuickMatchState build() {
     unawaited(Future.microtask(load));
-    return const QuickMatchState(selected: null);
+    return const QuickMatchState();
   }
 
   Future<void> load() async {
-    final picked = state.selected;
-    state = QuickMatchState(selected: picked);
+    if (!ref.mounted) return;
+    state = QuickMatchState(selected: state.selected, matchLanguages: state.matchLanguages);
     try {
-      final q = await ref.read(matchRepositoryProvider).quote();
+      if (!ref.read(appEnvironmentProvider).voiceCalls) {
+        throw const ApiFailure(status: 403, code: 'CALL_FEATURE_UNAVAILABLE');
+      }
+      final defaults = await ref.read(matchRepositoryProvider).preferences();
       if (!ref.mounted) return;
-      // The last used mode is preselected unless the user already picked one.
-      state = QuickMatchState(selected: state.selected ?? q.lastMode, quote: q, matchLanguages: q.matchLanguages);
-    } on AppFailure {
-      if (ref.mounted) state = QuickMatchState(selected: state.selected, failed: true);
+      if (!defaults.enabled) throw const ApiFailure(status: 403, code: 'CALL_FEATURE_UNAVAILABLE');
+      if (defaults.inCall) throw const ApiFailure(status: 409, code: 'CALL_ALREADY_IN_CALL');
+      final filters = ref.read(feedFiltersProvider).languages;
+      state = QuickMatchState(
+        selected: state.selected,
+        matchLanguages: state.matchLanguages,
+        languages: List.unmodifiable(filters.isEmpty ? defaults.languages : filters),
+        loading: false,
+      );
+    } on AppFailure catch (error) {
+      if (ref.mounted) {
+        state = QuickMatchState(
+          selected: state.selected,
+          matchLanguages: state.matchLanguages,
+          loading: false,
+          failure: error,
+        );
+      }
     }
   }
 
-  void select(MatchMode mode) => state = state.copyWith(selected: mode);
-
-  void setMatchLanguages(bool on) {
-    if (state.matchLanguages == null) return;
-    state = state.copyWith(matchLanguages: on);
-  }
+  void select(MatchMode mode) => state = QuickMatchState(
+    selected: mode,
+    matchLanguages: state.matchLanguages,
+    languages: state.languages,
+    loading: state.loading,
+    failure: state.failure,
+  );
+  void setMatchLanguages(bool on) => state = QuickMatchState(
+    selected: state.selected,
+    matchLanguages: on,
+    languages: state.languages,
+    loading: state.loading,
+    failure: state.failure,
+  );
 }
 
 final quickMatchControllerProvider = NotifierProvider.autoDispose<QuickMatchController, QuickMatchState>(

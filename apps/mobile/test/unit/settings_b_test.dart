@@ -874,7 +874,7 @@ void main() {
       await t.pumpAndSettle();
       expect(stayedLoaded, isTrue, reason: 'a background refresh must not show loading skeletons');
       expect(find.bySemanticsLabel('Offers & promotions'), findsOneWidget);
-      expect(find.text("You're offline."), findsNothing);
+      expect(find.text(lookupAppLocalizations(const Locale('en')).failureConnectionBody), findsNothing);
     });
 
     testWidgets('resume refresh permits turning quiet hours off from the already-open sheet', (t) async {
@@ -1185,7 +1185,7 @@ void main() {
       await _pumpApp(t, router, overrides(repo, [], store: false));
       unawaited(router.push('/screen/63'));
       await t.pumpAndSettle();
-      expect(find.text("You're offline."), findsOneWidget);
+      expect(find.text(lookupAppLocalizations(const Locale('en')).failureConnectionBody), findsOneWidget);
       expect(find.text('Version 1.0.0 (build 112)'), findsOneWidget, reason: 'the version is local');
       repo.failure = null;
       await t.tap(find.text('Try again'));

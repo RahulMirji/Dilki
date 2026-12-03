@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/host_onboarding/data/host_status_repository.dart';
@@ -8,6 +9,7 @@ import 'package:dilki_mobile/shared/art/art_image.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -52,6 +54,54 @@ Widget _statusLayout({required Widget content, Widget? banner}) => DilkiBackgrou
     ),
   ),
 );
+
+/// A failed status request does not change the application's eligibility or decision.
+class UnavailableStatusView extends StatelessWidget {
+  const UnavailableStatusView({
+    super.key,
+    this.failure,
+    this.retrying = false,
+    required this.online,
+    required this.onRetry,
+    this.onSignOut,
+    this.onContactSupport,
+  });
+
+  final AppFailure? failure;
+  final bool retrying;
+  final bool online;
+  final VoidCallback onRetry;
+  final VoidCallback? onSignOut;
+  final VoidCallback? onContactSupport;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return _statusLayout(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FailureStateCard(
+            title: l.verificationStatusUnavailableTitle,
+            failure: failure,
+            online: online,
+            busy: retrying,
+            onRetry: onRetry,
+          ),
+          if (onContactSupport != null) ...[
+            const SizedBox(height: 12),
+            LinkRow(label: l.resultContactSupport, onTap: onContactSupport),
+          ],
+          if (onSignOut != null) ...[
+            const SizedBox(height: 12),
+            LinkRow(label: l.settingsLogOut, onTap: onSignOut),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 /// 10 Verification Pending: clock, centered review status and expected time. No guest exit.
 class PendingView extends StatelessWidget {

@@ -1209,7 +1209,7 @@ void main() {
       final api = _FakeProfileApi();
       when(api.options).thenThrow(const ContractFailure('"languages" is not an object'));
       await pumpScreen(tester, api);
-      expect(find.text(en.genericError), findsOneWidget);
+      expect(find.text(en.failureUnexpectedBody), findsOneWidget);
       expect(find.text(en.profileSubtitle), findsOneWidget);
       expect(find.text(en.profileReferralToggle), findsNothing);
       final retry = Completer<ProfileOptions>();
@@ -1218,13 +1218,13 @@ void main() {
       await tester.tap(find.text(en.systemRetry));
       await tester.pump();
       await tester.pump();
-      expect(find.text(en.genericError), findsOneWidget);
+      expect(find.text(en.failureUnexpectedBody), findsOneWidget);
       expect(tester.widget<ProfileSubmitButton>(find.byType(ProfileSubmitButton)).loading, isTrue);
       expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
       retry.complete(_options);
       await tester.pump();
       await tester.pump();
-      expect(find.text(en.genericError), findsNothing);
+      expect(find.text(en.failureUnexpectedBody), findsNothing);
       expect(find.text(en.profileReferralToggle), findsOneWidget);
       verify(api.options).called(2);
     });
@@ -1256,7 +1256,7 @@ void main() {
       retry.completeError(const NetworkFailure());
       await tester.pump();
       await tester.pump();
-      expect(find.text(en.genericError), findsOneWidget);
+      expect(find.text(en.failureConnectionBody), findsOneWidget);
       expect(find.text(en.systemRetry), findsOneWidget);
       expect(tester.widget<ProfileSubmitButton>(find.byType(ProfileSubmitButton)).loading, isFalse);
       expect(tester.widget<TextField>(find.byType(TextField).first).enabled, isFalse);

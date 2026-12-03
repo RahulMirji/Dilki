@@ -7,6 +7,7 @@ import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
@@ -72,20 +73,36 @@ class AccountRestrictedView extends StatelessWidget {
                     LinkRow(label: l.restrictedGuidelines, onTap: onGuidelines),
                     LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
                   ],
-                  RestrictedError(:final busy) => [
-                    DilkiButton(label: l.restrictedRetry, onPressed: onRetry, loading: busy),
-                    LinkRow(label: l.restrictedLogOut, onTap: onLogOut),
-                  ],
+                  RestrictedError() => [LinkRow(label: l.restrictedLogOut, onTap: onLogOut)],
                 },
               ),
-              builder: (context, endPadding) => SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(24, 93, 24, 24 + endPadding),
-                child: switch (s) {
-                  RestrictedReady(:final restriction) => _Details(restriction: restriction, now: now),
-                  RestrictedError() => const _Error(),
-                },
-              ),
+              builder: (context, endPadding) => s is RestrictedError
+                  ? Padding(
+                      padding: EdgeInsets.only(bottom: endPadding),
+                      child: FailureStateRegion(
+                        child: FailureStateCard(
+                          title: l.genericError,
+                          failure: s.failure,
+                          onRetry: onRetry,
+                          retryLabel: l.restrictedRetry,
+                          busy: s.busy,
+                        ),
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(24, 93, 24, 24 + endPadding),
+                      child: switch (s) {
+                        RestrictedReady(:final restriction) => _Details(restriction: restriction, now: now),
+                        RestrictedError(:final failure, :final busy) => FailureStateCard(
+                          title: l.genericError,
+                          failure: failure,
+                          onRetry: onRetry,
+                          retryLabel: l.restrictedRetry,
+                          busy: busy,
+                        ),
+                      },
+                    ),
             ),
           ),
         ],
@@ -164,27 +181,6 @@ class _Details extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         FText(info, style: AppText.body),
-      ],
-    );
-  }
-}
-
-class _Error extends StatelessWidget {
-  const _Error();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Center(
-          child: IconHero(glyph: LucideGlyph.shieldAlert, color: AppColors.warning, background: AppColors.creamSurface),
-        ),
-        const SizedBox(height: 32),
-        Semantics(
-          liveRegion: true,
-          child: FText(AppLocalizations.of(context).genericError, style: AppText.body, align: TextAlign.center),
-        ),
       ],
     );
   }

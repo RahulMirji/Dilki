@@ -30,6 +30,10 @@ class MethodScreen extends ConsumerWidget {
         body: MethodView(
           loading: loading,
           selected: selected,
+          loadFailed: failed,
+          failure: s is MethodReady ? s.failure : null,
+          onRetry: ctrl.load,
+          online: online,
           notice: !online
               ? TopNotice.offline
               : failed

@@ -287,6 +287,24 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> callsQuickMatch(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/calls/quick-match',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> callsCancelQuickMatch(String attempt, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/calls/quick-match/${Uri.encodeComponent(attempt)}/cancel',
+
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
   Future<Object?> callsActive({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/calls/active',

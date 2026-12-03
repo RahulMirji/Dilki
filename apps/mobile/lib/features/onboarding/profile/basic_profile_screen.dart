@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
@@ -338,6 +339,7 @@ class _BasicProfileScreenState extends ConsumerState<BasicProfileScreen> {
           body: BasicProfileView(
             host: host,
             banner: banner,
+            failure: optionsFailed && optionsValue.error != null ? AppFailure.from(optionsValue.error!) : s.failure,
             actionLabel: optionsFailed || _retryingOptions ? l.systemRetry : null,
             nicknameEnabled: options != null,
             avatar: ProfileAvatarUi(

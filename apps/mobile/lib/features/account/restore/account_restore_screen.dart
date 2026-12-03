@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/account/restore/account_actions.dart';
-
 import 'package:dilki_mobile/features/account/restore/account_restore_controller.dart';
 import 'package:dilki_mobile/features/account/restore/account_restore_view.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +57,9 @@ class _AccountRestoreScreenState extends ConsumerState<AccountRestoreScreen> {
           body: AccountRestoreView(
             deletion: s.deletion,
             loading: s.loading,
+            failure: s.failure,
+            online: online,
+            onRetry: _ctrl.load,
             banner: !online ? RestoreBanner.offline : (s.failed ? RestoreBanner.error : null),
             limitReached: s.limitReached,
             restoring: s.restoring,

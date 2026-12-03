@@ -4,6 +4,7 @@ import { ValkeyClient } from '../cache/valkey.client.js';
 import { OtpPolicy } from '../../modules/auth/index.js';
 import { ApiError } from './api-exception.filter.js';
 import type { AuthenticatedRequest } from './client-context.js';
+import { publicRoutes } from '../auth/public-routes.js';
 
 @Injectable()
 export class RateLimitGuard implements CanActivate {
@@ -18,6 +19,10 @@ export class RateLimitGuard implements CanActivate {
     const user = request.principal?.user;
     if ((this.scope === 'user') !== Boolean(user)) return true;
     if (!user && request.routeOptions.url === '/v1/health/live') return true;
+    // Before JWT validation, protected API traffic needs a coarse shared-IP budget.
+    // Public/auth/admin routes retain the stricter public budget regardless of headers.
+    const path = request.routeOptions.url ?? '';
+    const protectedRoute = path.startsWith('/v1/') && !publicRoutes.has(`${request.method} ${path}`);
     const identity = user ? `user:${user.id}` : `ip:${this.policy.hashIp(request.ip)}`;
     const photo = Boolean(user) && request.routeOptions.url === '/v1/hosts/:id/photo';
     const callPoll =
@@ -31,14 +36,16 @@ export class RateLimitGuard implements CanActivate {
         ? this.env.number('HOST_PHOTO_REQUESTS_PER_USER_PER_MIN', 600)
         : user
           ? this.env.number('AUTH_REQUESTS_PER_USER_PER_MIN', 120)
-          : this.env.number('PUBLIC_REQUESTS_PER_IP_PER_MIN', 60);
+          : protectedRoute
+            ? this.env.number('PROTECTED_REQUESTS_PER_IP_PER_MIN', 1200)
+            : this.env.number('PUBLIC_REQUESTS_PER_IP_PER_MIN', 60);
     let result: number[];
     try {
       await this.client.connect();
       result = (await this.client.redis.eval(
         `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return {n,redis.call('TTL',KEYS[1])}`,
         1,
-        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:${callPoll ? 'call-poll' : photo ? 'host-photos' : 'requests'}:${identity}`,
+        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:${callPoll ? 'call-poll' : photo ? 'host-photos' : !user && protectedRoute ? 'protected' : 'requests'}:${identity}`,
       )) as number[];
     } catch {
       throw new ApiError('SERVICE_UNAVAILABLE', 503, null, 5);

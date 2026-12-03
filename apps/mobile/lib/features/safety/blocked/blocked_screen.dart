@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/safety/blocked/blocked_controller.dart';
 import 'package:dilki_mobile/features/safety/blocked/blocked_view.dart';
@@ -82,7 +83,9 @@ class _BlockedScreenState extends ConsumerState<BlockedScreen> {
   Widget build(BuildContext context) {
     ref.listen<AsyncValue<bool>>(onlineProvider, (previous, next) {
       final s = ref.read(blockedControllerProvider);
-      if (next.value == true && previous?.value == false && s is BlockedFailed && s.offline) {
+      if (next.value == true &&
+          previous?.value == false &&
+          ((s is BlockedFailed && s.offline) || (s is BlockedLoaded && s.failure is NetworkFailure))) {
         unawaited(_ctrl.load());
       }
     });
@@ -92,6 +95,7 @@ class _BlockedScreenState extends ConsumerState<BlockedScreen> {
         resizeToAvoidBottomInset: false,
         body: BlockedView(
           state: ref.watch(blockedControllerProvider),
+          deviceOnline: isOnline(ref),
           toast: _toast,
           onBack: () => context.backOrScreen('40'),
           onNearEnd: () => unawaited(ref.read(blockedControllerProvider.notifier).loadMore()),

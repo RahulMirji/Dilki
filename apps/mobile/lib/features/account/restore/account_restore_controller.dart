@@ -9,6 +9,7 @@ class AccountRestoreState {
     this.deletion,
     this.loading = false,
     this.failed = false,
+    this.failure,
     this.restoring = false,
     this.limitReached = false,
   });
@@ -19,19 +20,26 @@ class AccountRestoreState {
 
   /// The last request failed (network, server or contract): the Error banner.
   final bool failed;
+  final AppFailure? failure;
   final bool restoring;
 
   /// No restores left (`can_restore` false, or the restore was refused for that reason).
   final bool limitReached;
 
-  AccountRestoreState copyWith({bool? loading, bool? failed, bool? restoring, bool? limitReached}) =>
-      AccountRestoreState(
-        deletion: deletion,
-        loading: loading ?? this.loading,
-        failed: failed ?? this.failed,
-        restoring: restoring ?? this.restoring,
-        limitReached: limitReached ?? this.limitReached,
-      );
+  AccountRestoreState copyWith({
+    bool? loading,
+    bool? failed,
+    bool? restoring,
+    bool? limitReached,
+    AppFailure? failure,
+  }) => AccountRestoreState(
+    deletion: deletion,
+    loading: loading ?? this.loading,
+    failed: failed ?? this.failed,
+    failure: failed == false ? null : failure ?? this.failure,
+    restoring: restoring ?? this.restoring,
+    limitReached: limitReached ?? this.limitReached,
+  );
 }
 
 /// 03A Account Restore: loads the deletion details and restores the account.
@@ -47,8 +55,8 @@ class AccountRestoreController extends Notifier<AccountRestoreState> {
       final deletion = await _api.getDeletion();
       if (!ref.mounted) return;
       state = AccountRestoreState(deletion: deletion, limitReached: !deletion.canRestore);
-    } on AppFailure {
-      if (ref.mounted) state = state.copyWith(loading: false, failed: true);
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = state.copyWith(loading: false, failed: failure is! CancelledFailure, failure: failure);
     }
   }
 
@@ -66,7 +74,7 @@ class AccountRestoreController extends Notifier<AccountRestoreState> {
       if (!ref.mounted) return null;
       state = f is ApiFailure && f.code == AccountApi.restoreLimitCode
           ? state.copyWith(restoring: false, limitReached: true)
-          : state.copyWith(restoring: false, failed: true);
+          : state.copyWith(restoring: false, failed: f is! CancelledFailure, failure: f);
     }
     return null;
   }

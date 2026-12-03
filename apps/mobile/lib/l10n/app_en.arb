@@ -7484,5 +7484,166 @@
     "description": "Host availability or persisted call outcome."
   },
   "callEndBlocked": "This call ended because one of you blocked the other.",
-  "callInteractionBlocked": "You cannot contact this account."
+  "callInteractionBlocked": "You cannot contact this account.",
+  "hostsProfileRetryAfter": "Please wait {time}, then try loading this profile again.",
+  "@hostsProfileRetryAfter": {
+    "description": "16: server rate-limit cooldown before another profile request. time is a localized minutes:seconds countdown.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "failureOfflineBody": "Connect to the internet, then try again.",
+  "@failureOfflineBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureConnectionBody": "We couldn’t reach Dilki. Please try again.",
+  "@failureConnectionBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureTimeoutBody": "The request took too long. Please try again.",
+  "@failureTimeoutBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureServerBody": "Dilki couldn’t complete this request. Please try again shortly.",
+  "@failureServerBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureUnavailableBody": "This content is no longer available. You can go back and choose something else.",
+  "@failureUnavailableBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureForbiddenBody": "Your account doesn’t have access to this content or action.",
+  "@failureForbiddenBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureSessionBody": "Your session has expired. Please sign in again.",
+  "@failureSessionBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureRateLimitBody": "Please wait {time}, then try again.",
+  "@failureRateLimitBody": {
+    "description": "User-facing error recovery message.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "00:36"
+      }
+    }
+  },
+  "failureRateLimitUnknownBody": "Please wait a moment before trying again.",
+  "@failureRateLimitUnknownBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureUnexpectedBody": "We couldn’t load this correctly. Please try again.",
+  "@failureUnexpectedBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureSecureBody": "We couldn’t establish a secure connection. Please try again later.",
+  "@failureSecureBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureValidationBody": "Some details couldn’t be accepted. Review them before trying again.",
+  "@failureValidationBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureRetryIn": "Try again in {time}",
+  "@failureRetryIn": {
+    "description": "User-facing error recovery message.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "00:36"
+      }
+    }
+  },
+  "homeLoadFailedTitle": "Hosts couldn’t load",
+  "@homeLoadFailedTitle": {
+    "description": "User-facing error recovery message."
+  },
+  "homeRefreshFailedTitle": "Hosts couldn’t refresh",
+  "@homeRefreshFailedTitle": {
+    "description": "User-facing error recovery message."
+  },
+  "hostsProfileLoadFailedTitle": "Profile couldn’t load",
+  "@hostsProfileLoadFailedTitle": {
+    "description": "User-facing error recovery message."
+  },
+  "hostsProfileRefreshFailedTitle": "Profile couldn’t refresh",
+  "@hostsProfileRefreshFailedTitle": {
+    "description": "User-facing error recovery message."
+  },
+  "hostsFiltersLoadFailedTitle": "Filters couldn’t load",
+  "@hostsFiltersLoadFailedTitle": {
+    "description": "User-facing error recovery message."
+  },
+  "verificationStatusUnavailableTitle": "Verification status unavailable",
+  "@verificationStatusUnavailableTitle": {
+    "description": "User-facing error recovery message."
+  },
+  "editProfilePhotoRejected": "This photo couldn’t be accepted. Choose a different photo.",
+  "@editProfilePhotoRejected": {
+    "description": "User-facing error recovery message."
+  },
+  "editProfilePhotoTooLarge": "This photo is too large. Choose a smaller photo.",
+  "@editProfilePhotoTooLarge": {
+    "description": "User-facing error recovery message."
+  },
+  "editProfilePhotoPermission": "Photo access is off. Allow access in Settings, then try again.",
+  "@editProfilePhotoPermission": {
+    "description": "User-facing error recovery message."
+  },
+  "editProfilePhotoReadFailed": "We couldn’t open this photo. Choose another photo or take a new one.",
+  "@editProfilePhotoReadFailed": {
+    "description": "User-facing error recovery message."
+  },
+  "verificationUploadFailedTitle": "Video not submitted",
+  "@verificationUploadFailedTitle": {
+    "description": "User-facing error recovery message."
+  },
+  "editProfilePhotoProcessing": "This photo is still being checked. Try again shortly.",
+  "@editProfilePhotoProcessing": {
+    "description": "User-facing error recovery message."
+  },
+  "failureStorageBody": "We couldn’t access saved app data. Please try again.",
+  "@failureStorageBody": {
+    "description": "User-facing error recovery message."
+  },
+  "failureConfigurationBody": "Dilki can’t connect with its current settings. Please contact support.",
+  "@failureConfigurationBody": {
+    "description": "User-facing error recovery message."
+  },
+  "editProfileSaveFailedTitle": "Changes not saved",
+  "@editProfileSaveFailedTitle": {
+    "description": "Task-specific heading for recoverable profile errors."
+  },
+  "editProfilePhotoFailedTitle": "Photo not updated",
+  "@editProfilePhotoFailedTitle": {
+    "description": "Task-specific heading for recoverable profile errors."
+  },
+  "restoreLoadFailedTitle": "Account details couldn’t load",
+  "@restoreLoadFailedTitle": {
+    "description": "Task-specific heading for a failed request."
+  },
+  "restoreActionFailedTitle": "Account not restored",
+  "@restoreActionFailedTitle": {
+    "description": "Task-specific heading for a failed request."
+  },
+  "chatNoticesLoadFailedTitle": "Notices couldn’t load",
+  "@chatNoticesLoadFailedTitle": {
+    "description": "Task-specific heading for a failed request."
+  },
+  "chatRequestsLoadFailedTitle": "Message requests couldn’t load",
+  "@chatRequestsLoadFailedTitle": {
+    "description": "Task-specific heading for a failed request."
+  },
+  "qmSetupFailedTitle": "Quick Match couldn’t load",
+  "qmLanguagePreferenceBody": "Try my selected languages first. If nobody is available, find another available host.",
+  "qmAlreadyInCall": "You already have a call in progress.",
+  "qmUnavailable": "Quick Match isn’t available for this account yet.",
+  "qmMicrophoneRequired": "Allow microphone access to start a call.",
+  "qmCameraRequired": "Allow camera and microphone access to start a video call.",
+  "qmLanguageFallback": "Connecting with another available host",
+  "qmAnyLanguageBody": "Find any available host, regardless of language."
 }

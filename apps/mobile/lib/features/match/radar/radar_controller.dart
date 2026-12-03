@@ -1,117 +1,157 @@
 import 'dart:async';
-
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
-import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/match/data/match_repository.dart';
+import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
-/// What 15 Matching Radar shows.
-enum RadarPhase { searching, stillLooking, noHosts, cancelling, cancelled, matched }
+/// Searching reflects the real allocation request; host acceptance belongs to Ringing.
+enum RadarPhase { searching, stillLooking, noHosts, failed, cancelling, cancelled, matched }
+
+typedef RadarArgs = ({MatchMode mode, String? languages});
 
 class RadarState {
-  const RadarState({required this.phase, this.matchId, this.callId, this.failed = false});
-
+  const RadarState({required this.phase, this.callId, this.matchResult, this.failure, this.cancelPending = false});
   final RadarPhase phase;
-  final String? matchId;
-
-  /// Set once a host accepted (the screen opens 17 with it).
   final String? callId;
-
-  /// Starting the match failed (shown like No-Hosts with Try again).
-  final bool failed;
-
-  RadarState copyWith({RadarPhase? phase, String? matchId, String? callId, bool? failed}) => RadarState(
-    phase: phase ?? this.phase,
-    matchId: matchId ?? this.matchId,
-    callId: callId ?? this.callId,
-    failed: failed ?? this.failed,
-  );
+  final String? matchResult;
+  final AppFailure? failure;
+  final bool cancelPending;
 }
 
-/// 15: starts a match in [mode], polls it, switches to Still-Looking after [stillAfter] and
-/// gives up with No-Hosts when the server says so (or after [giveUpAfter]).
 class RadarController extends Notifier<RadarState> {
-  RadarController(this.mode);
-
-  final MatchMode mode;
-
-  static const pollEvery = Duration(seconds: 2);
-  static const stillAfter = Duration(seconds: 10);
-  static const giveUpAfter = Duration(seconds: 30);
-
-  Timer? _poll;
-  DateTime? _started;
-
-  MatchRepository get _repo => ref.read(matchRepositoryProvider);
-  DateTime get _now => ref.read(clockProvider)();
+  RadarController(this.args);
+  final RadarArgs args;
+  String? _attempt;
+  bool _handedOff = false;
+  bool _requestActive = false;
+  int _generation = 0;
+  late MatchRepository _repository;
+  late Set<String> _allocations;
 
   @override
   RadarState build() {
-    ref.onDispose(() => _poll?.cancel());
+    _repository = ref.read(matchRepositoryProvider);
+    _allocations = ref.read(pendingQuickMatchesProvider);
+    final repository = _repository;
+    final allocations = _allocations;
+    final cancellations = ref.read(pendingQuickMatchCancellationsProvider);
+    ref.onDispose(() {
+      final id = _attempt;
+      if (!_handedOff && id != null) {
+        Future<void> cancelAttempt() => repository.cancel(id);
+        cancellations[id] = cancelAttempt;
+        unawaited(
+          cancelAttempt().then<void>((_) {
+            if (identical(cancellations[id], cancelAttempt)) cancellations.remove(id);
+            allocations.remove(id);
+          }, onError: (Object _) {}),
+        );
+      }
+    });
     unawaited(Future.microtask(start));
     return const RadarState(phase: RadarPhase.searching);
   }
 
   Future<void> start() async {
-    _poll?.cancel();
+    if (!ref.mounted || _requestActive || state.phase == RadarPhase.cancelling) return;
+    final failure = state.failure;
+    final resetAttempt =
+        failure is ApiFailure &&
+        [
+          'QUICK_MATCH_EXPIRED',
+          'QUICK_MATCH_CANCELLED',
+          'QUICK_MATCH_CAMERA_REQUIRED',
+          'QUICK_MATCH_MICROPHONE_REQUIRED',
+        ].contains(failure.code);
+    final uncertain = state.phase == RadarPhase.failed && !resetAttempt;
+    final id = uncertain && _attempt != null ? _attempt! : const Uuid().v4();
+    if (_attempt case final previous? when previous != id) _allocations.remove(previous);
+    _attempt = id;
+    _allocations.add(id);
+    final generation = ++_generation;
+    _requestActive = true;
     state = const RadarState(phase: RadarPhase.searching);
-    _started = _now;
     try {
-      final id = await _repo.start(mode, matchLanguages: true);
-      if (!ref.mounted) return;
-      state = state.copyWith(matchId: id);
-      _poll = Timer.periodic(pollEvery, (_) => unawaited(poll()));
-    } on AppFailure {
-      if (ref.mounted) state = const RadarState(phase: RadarPhase.noHosts, failed: true);
-    }
-  }
-
-  Future<void> poll() async {
-    final id = state.matchId;
-    if (id == null || state.phase != RadarPhase.searching && state.phase != RadarPhase.stillLooking) return;
-    final elapsed = _now.difference(_started ?? _now);
-    try {
-      final status = await _repo.status(id);
-      if (!ref.mounted) return;
-      switch (status) {
-        case MatchFound(:final callId):
-          _poll?.cancel();
-          state = state.copyWith(phase: RadarPhase.matched, callId: callId);
-        case MatchNoHosts():
-          _poll?.cancel();
-          state = state.copyWith(phase: RadarPhase.noHosts);
-        case MatchCancelled():
-          _poll?.cancel();
-          state = state.copyWith(phase: RadarPhase.cancelled);
-        case MatchSearching():
-          if (elapsed >= giveUpAfter) {
-            _poll?.cancel();
-            unawaited(_repo.cancel(id).then<void>((_) {}, onError: (Object _) {}));
-            state = state.copyWith(phase: RadarPhase.noHosts);
-          } else if (elapsed >= stillAfter) {
-            state = state.copyWith(phase: RadarPhase.stillLooking);
-          }
+      if (!ref.read(appEnvironmentProvider).voiceCalls) {
+        throw const ApiFailure(status: 403, code: 'CALL_FEATURE_UNAVAILABLE');
       }
-    } on AppFailure {
-      // Offline or a server hiccup: keep looking; the banner shows connectivity.
+      final permissions = ref.read(devicePermissionsProvider);
+      for (final permission in [AppPermission.microphone, if (args.mode == MatchMode.video) AppPermission.camera]) {
+        var access = await permissions.status(permission);
+        if (access == PermissionAnswer.denied) access = await permissions.request(permission);
+        if (!ref.mounted || generation != _generation) return;
+        if (access != PermissionAnswer.granted) {
+          throw ApiFailure(
+            status: 403,
+            code: permission == AppPermission.camera
+                ? 'QUICK_MATCH_CAMERA_REQUIRED'
+                : 'QUICK_MATCH_MICROPHONE_REQUIRED',
+          );
+        }
+      }
+      final result = await _repository.start(
+        args.mode,
+        attemptId: id,
+        languages: args.languages == null || args.languages!.isEmpty ? [] : args.languages!.split(','),
+      );
+      if (!ref.mounted || generation != _generation) return;
+      _handedOff = true;
+      _allocations.remove(id);
+      state = RadarState(phase: RadarPhase.matched, callId: result.call.id, matchResult: result.result);
+    } on Object catch (cause) {
+      final error = AppFailure.from(cause);
+      if (!ref.mounted || generation != _generation) return;
+      if (uncertain &&
+          error is ApiFailure &&
+          ['QUICK_MATCH_CAMERA_REQUIRED', 'QUICK_MATCH_MICROPHONE_REQUIRED'].contains(error.code)) {
+        try {
+          await _repository.cancel(id);
+        } on Object catch (cancelError) {
+          if (ref.mounted && generation == _generation) {
+            state = RadarState(phase: RadarPhase.failed, failure: AppFailure.from(cancelError), cancelPending: true);
+          }
+          return;
+        }
+        if (!ref.mounted || generation != _generation) return;
+      }
+      final noHosts = error is ApiFailure && error.code == 'QUICK_MATCH_NO_HOSTS_AVAILABLE';
+      if (error is ApiFailure && (error.status ?? 500) < 500) _allocations.remove(id);
+      state = RadarState(phase: noHosts ? RadarPhase.noHosts : RadarPhase.failed, failure: noHosts ? null : error);
+    } finally {
+      if (generation == _generation) _requestActive = false;
     }
   }
 
-  /// Cancel Match: Cancelling until the server confirms, then Cancelled (the screen leaves).
-  Future<void> cancel() async {
-    _poll?.cancel();
-    final id = state.matchId;
-    state = state.copyWith(phase: RadarPhase.cancelling);
+  Future<void> openSettings() async {
     try {
-      if (id != null) await _repo.cancel(id);
-    } on AppFailure {
-      // The server ends an abandoned match on its own.
-    } finally {
-      if (ref.mounted) state = state.copyWith(phase: RadarPhase.cancelled);
+      await ref.read(devicePermissionsProvider).openSettings();
+      if (ref.mounted) await start();
+    } on Object catch (error) {
+      if (ref.mounted) state = RadarState(phase: RadarPhase.failed, failure: AppFailure.from(error));
+    }
+  }
+
+  Future<void> cancel() async {
+    if (!ref.mounted || state.phase == RadarPhase.cancelling) return;
+    ++_generation;
+    _requestActive = false;
+    _handedOff = false;
+    state = const RadarState(phase: RadarPhase.cancelling);
+    final id = _attempt;
+    try {
+      if (id != null) await _repository.cancel(id);
+      if (id != null) _allocations.remove(id);
+      if (ref.mounted) state = const RadarState(phase: RadarPhase.cancelled);
+    } on Object catch (cause) {
+      final error = AppFailure.from(cause);
+      if (ref.mounted) state = RadarState(phase: RadarPhase.failed, failure: error, cancelPending: true);
     }
   }
 }
 
-final radarControllerProvider = NotifierProvider.autoDispose.family<RadarController, RadarState, MatchMode>(
+final radarControllerProvider = NotifierProvider.autoDispose.family<RadarController, RadarState, RadarArgs>(
   RadarController.new,
 );

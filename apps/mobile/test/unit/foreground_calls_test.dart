@@ -165,6 +165,37 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
   });
+  testWidgets('foreground recovery retries a disposed Quick Match cancellation before navigation', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    final allocations = h.container.read(pendingQuickMatchesProvider)..add('attempt-1');
+    var cancellations = 0;
+    h.container.read(pendingQuickMatchCancellationsProvider)['attempt-1'] = () async {
+      cancellations++;
+      if (cancellations == 1) throw const NetworkFailure();
+    };
+    await h.mount(tester);
+    expect(cancellations, 1);
+    expect(allocations, contains('attempt-1'));
+    expect(h.screen, '/screen/13');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(cancellations, 2);
+    expect(allocations, isEmpty);
+    expect(h.container.read(pendingQuickMatchCancellationsProvider), isEmpty);
+  });
+  testWidgets('Quick Match owns outgoing navigation until its allocation finishes', (tester) async {
+    final h = _Harness(initialScreen: '15', host: false);
+    addTearDown(() => h.close(tester));
+    h.container.read(pendingQuickMatchesProvider).add('attempt-1');
+    h.calls.current = _call(role: CallRole.user);
+    await h.mount(tester);
+    expect(h.screen, '/screen/15');
+    h.container.read(pendingQuickMatchesProvider).remove('attempt-1');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(h.screen, '/screen/17');
+  });
   testWidgets('discovery preserves a pushed outgoing screen while its create is in flight', (tester) async {
     final h = _Harness(initialScreen: '13', host: false);
     addTearDown(() => h.close(tester));

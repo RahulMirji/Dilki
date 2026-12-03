@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
@@ -18,6 +19,7 @@ import 'package:flutter/widgets.dart';
 class RoleView extends StatelessWidget {
   const RoleView({
     super.key,
+    this.failure,
     required this.selected,
     required this.failed,
     required this.button,
@@ -30,6 +32,7 @@ class RoleView extends StatelessWidget {
 
   /// The last save failed (the error banner under the top bar).
   final bool failed;
+  final AppFailure? failure;
   final ButtonUi button;
   final VoidCallback onBack;
   final ValueChanged<IntendedRole> onSelect;
@@ -54,7 +57,7 @@ class RoleView extends StatelessWidget {
       children: [
         if (failed) ...[
           const SizedBox(height: 4),
-          const TopNoticeBanner(TopNotice.error),
+          TopNoticeBanner(TopNotice.error, failure: failure),
         ] else
           const SizedBox(height: 8),
         const HeroArt(ArtAssets.heroGirlClean, height: 164),

@@ -1,13 +1,19 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/match/data/match_repository.dart';
 import 'package:dilki_mobile/features/match/radar/radar_controller.dart';
 import 'package:dilki_mobile/features/match/radar/radar_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// 15 Matching Radar. Route params: `mode` (`voice` / `video`), optional `photo` and
 /// `initial` of the user (from 13). A match opens 17; Cancel and Back go to 13.
@@ -22,16 +28,22 @@ class RadarScreen extends ConsumerStatefulWidget {
 
 class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProviderStateMixin {
   late final MatchMode _mode = widget.params['mode'] == MatchMode.voice.name ? MatchMode.voice : MatchMode.video;
+  late final RadarArgs _args = (mode: _mode, languages: widget.params['languages']);
   late final AnimationController _orbit = AnimationController(vsync: this, duration: const Duration(seconds: 12));
 
   @override
   void initState() {
     super.initState();
-    ref.listenManual(radarControllerProvider(_mode), (_, next) {
-      if (next.phase == RadarPhase.matched && next.callId != null) {
-        context.goScreen('17', params: {'call': next.callId!, 'mode': _mode.name});
+    ref.listenManual(radarControllerProvider(_args), (_, next) {
+      final matchResult = next.matchResult;
+      if (next.phase == RadarPhase.matched && next.callId != null && matchResult != null) {
+        context.goScreen('17', params: {'call': next.callId!, 'mode': _mode.name, 'match_result': matchResult});
       } else if (next.phase == RadarPhase.cancelled) {
-        context.goScreen('13');
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.goScreen('13');
+        }
       }
     });
   }
@@ -54,28 +66,59 @@ class _RadarScreenState extends ConsumerState<RadarScreen> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(radarControllerProvider(_mode));
-    final ctrl = ref.read(radarControllerProvider(_mode).notifier);
+    final s = ref.watch(radarControllerProvider(_args));
+    final ctrl = ref.read(radarControllerProvider(_args).notifier);
     final photo = widget.params['photo'];
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(ctrl.cancel());
-      },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
-        child: Scaffold(
-          resizeToAvoidBottomInset: false,
-          body: RadarView(
-            mode: _mode,
-            phase: s.phase,
-            offline: !isOnline(ref),
-            photo: photo == null ? null : NetworkImage(photo),
-            initial: widget.params['initial'],
-            orbitTurns: MediaQuery.disableAnimationsOf(context) ? null : _orbit,
-            onCancel: () => unawaited(ctrl.cancel()),
-            onTryAgain: () => unawaited(ctrl.start()),
-            onBackHome: () => context.goScreen('13'),
+    final l = AppLocalizations.of(context);
+    final failure = s.failure;
+    final code = failure is ApiFailure ? failure.code : null;
+    final permissionBody = switch (code) {
+      'QUICK_MATCH_CAMERA_REQUIRED' => l.qmCameraRequired,
+      'QUICK_MATCH_MICROPHONE_REQUIRED' => l.qmMicrophoneRequired,
+      _ => null,
+    };
+    return PageBackControl(
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(ctrl.cancel());
+        },
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: s.phase == RadarPhase.failed
+                ? DilkiBackground(
+                    child: SafeArea(
+                      child: FailureStateRegion(
+                        child: FailureStateCard(
+                          title: l.homeQuickMatch,
+                          failure: permissionBody == null ? failure : null,
+                          fallbackBody: permissionBody ?? (code == 'CALL_ALREADY_IN_CALL' ? l.qmAlreadyInCall : null),
+                          online: isOnline(ref),
+                          onRetry: s.cancelPending
+                              ? ctrl.cancel
+                              : permissionBody != null
+                              ? ctrl.openSettings
+                              : ctrl.start,
+                          retryLabel: permissionBody != null ? l.verifyOpenSettings : null,
+                          onBack: ctrl.cancel,
+                          backLabel: l.radarBackHome,
+                        ),
+                      ),
+                    ),
+                  )
+                : RadarView(
+                    mode: _mode,
+                    phase: s.phase,
+                    offline: !isOnline(ref),
+                    photo: photo == null ? null : NetworkImage(photo),
+                    initial: widget.params['initial'],
+                    orbitTurns: MediaQuery.disableAnimationsOf(context) ? null : _orbit,
+                    onCancel: () => unawaited(ctrl.cancel()),
+                    onTryAgain: () => unawaited(ctrl.start()),
+                    onBackHome: () => context.goScreen('13'),
+                  ),
           ),
         ),
       ),

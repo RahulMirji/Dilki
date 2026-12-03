@@ -80,6 +80,7 @@ class BasicProfileState {
     this.avatar = const NoAvatar(),
     this.saving = false,
     this.failed = false,
+    this.failure,
   });
 
   final String nickname;
@@ -102,6 +103,7 @@ class BasicProfileState {
 
   /// The last save or upload failed (the Error banner).
   final bool failed;
+  final AppFailure? failure;
 
   BasicProfileState copyWith({
     String? nickname,
@@ -115,6 +117,7 @@ class BasicProfileState {
     AvatarState? avatar,
     bool? saving,
     bool? failed,
+    AppFailure? failure,
   }) => BasicProfileState(
     nickname: nickname ?? this.nickname,
     nicknameProblem: nicknameProblem != null ? nicknameProblem() : this.nicknameProblem,
@@ -127,6 +130,7 @@ class BasicProfileState {
     avatar: avatar ?? this.avatar,
     saving: saving ?? this.saving,
     failed: failed ?? this.failed,
+    failure: failed == false ? null : failure ?? this.failure,
   );
 }
 
@@ -336,11 +340,12 @@ class BasicProfileController extends Notifier<BasicProfileState> {
         avatar: result.state == UploadState.ready ? AvatarReady(jpeg, result.uploadId) : const AvatarRejected(),
       );
       if (result.state == UploadState.ready) await _persistAvatar(uploadId: result.uploadId);
-    } on AppFailure {
+    } on AppFailure catch (failure) {
       if (!ref.mounted || run != _avatarRun) return;
       state = state.copyWith(
         avatar: previous is AvatarReady || previous is AvatarPreset ? previous : AvatarTaken(jpeg),
-        failed: true,
+        failed: failure is! CancelledFailure,
+        failure: failure,
       );
     }
   }
@@ -416,10 +421,10 @@ class BasicProfileController extends Notifier<BasicProfileState> {
       } else if (f.code == 'PROFILE_REFERRAL_INVALID') {
         state = state.copyWith(saving: false, referralInvalid: true);
       } else {
-        state = state.copyWith(saving: false, failed: true);
+        state = state.copyWith(saving: false, failed: true, failure: f);
       }
-    } on AppFailure {
-      if (ref.mounted) state = state.copyWith(saving: false, failed: true);
+    } on AppFailure catch (failure) {
+      if (ref.mounted) state = state.copyWith(saving: false, failed: failure is! CancelledFailure, failure: failure);
     }
     return null;
   }
