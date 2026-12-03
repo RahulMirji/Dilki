@@ -7,6 +7,8 @@ import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/features/settings/about/about_controller.dart';
 import 'package:dilki_mobile/features/settings/about/about_screen.dart';
@@ -17,6 +19,7 @@ import 'package:dilki_mobile/features/settings/help/help_screen.dart';
 import 'package:dilki_mobile/features/settings/notifications/data/notification_prefs_repository.dart';
 import 'package:dilki_mobile/features/settings/notifications/notification_prefs_controller.dart';
 import 'package:dilki_mobile/features/settings/notifications/notification_prefs_screen.dart';
+import 'package:dilki_mobile/features/settings/notifications/quiet_hours_sheet.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -132,17 +135,20 @@ class _FakePrefs implements NotificationPrefsRepository {
   Completer<void>? gate;
   AppFailure? saveFailure;
   var loads = 0;
+  Future<NotificationPrefs> Function()? loadReply;
+  Future<NotificationPrefs> Function(NotifChange)? saveReply;
 
   @override
   Future<NotificationPrefs> load() async {
     loads++;
     if (loadFailure != null) throw loadFailure!;
-    return current;
+    return loadReply == null ? current : await loadReply!();
   }
 
   @override
   Future<NotificationPrefs> save(NotifChange change) async {
     saves.add(change);
+    if (saveReply != null) return saveReply!(change);
     final g = gate;
     if (g != null) await g.future;
     if (saveFailure != null) throw saveFailure!;
@@ -292,6 +298,61 @@ ProviderContainer _helpContainer(_FakeHelp repo, [HelpCache? cache]) {
 void main() {
   // ================================================================ 60
   group('NotificationPrefsRemote', () {
+    test('the backend shapes parse: user and online host, quiet hours with a timezone, no presence', () {
+      // As returned by apps/backend notification-preferences.service.ts (#32).
+      final user = NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'OTHER',
+              'categories': [
+                {'key': 'chat_messages', 'enabled': true, 'lock': null},
+                {'key': 'offers', 'enabled': false, 'lock': null},
+                {'key': 'payments', 'enabled': true, 'lock': null},
+                {'key': 'account_safety', 'enabled': true, 'lock': 'SECURITY'},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': {'from': '22:30', 'to': '07:00', 'timezone': 'Asia/Kolkata'},
+        }),
+      );
+      expect(user.groups.single.categories.map((c) => c.key), [
+        NotifCategoryKey.chatMessages,
+        NotifCategoryKey.offers,
+        NotifCategoryKey.payments,
+        NotifCategoryKey.accountSafety,
+      ]);
+      expect(user.presenceFrequency, isNull, reason: 'the frequency tabs stay hidden');
+      expect(user.quietHours, const QuietHours(from: '22:30', to: '07:00'));
+      final host = NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'HOST_ALERTS',
+              'categories': [
+                {'key': 'incoming_calls', 'enabled': true, 'lock': 'ONLINE'},
+                {'key': 'chat_requests', 'enabled': true, 'lock': null},
+                {'key': 'payouts_kyc', 'enabled': true, 'lock': 'SECURITY'},
+              ],
+            },
+            {
+              'kind': 'OTHER',
+              'categories': [
+                {'key': 'chat_messages', 'enabled': true, 'lock': null},
+                {'key': 'account_safety', 'enabled': true, 'lock': 'SECURITY'},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': null,
+        }),
+      );
+      expect(host.groups.map((g) => g.kind), [NotifGroupKind.hostAlerts, NotifGroupKind.other]);
+      expect(host.category(NotifCategoryKey.incomingCalls)!.lock, NotifLock.online);
+      expect(host.quietHours, isNull);
+    });
+
     test('maps groups, locks, frequency and quiet hours; PATCH sends one change', () async {
       final server = _Server(200, _prefsJson());
       final repo = NotificationPrefsRemote(_dio(server));
@@ -471,6 +532,224 @@ void main() {
       expect(s.prefs.presenceFrequency, PresenceFrequency.maxOnePerDay);
     });
 
+    test('leaving during a save ignores late answers and cancels unsent edits without throwing', () async {
+      final repo = _FakePrefs()..gate = Completer<void>();
+      final c = ProviderContainer(overrides: [notificationPrefsRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(c.dispose);
+      final subscription = c.listen(notifPrefsControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final first = ctrl.setCategory(NotifCategoryKey.offers, true);
+      final queued = ctrl.setCategory(NotifCategoryKey.chatMessages, false);
+      await pumpEventQueue();
+      subscription.close();
+      await pumpEventQueue();
+      repo.gate!.complete();
+      expect(await first, isNull);
+      expect(await queued, isNull);
+      expect(repo.saves, hasLength(1));
+    });
+
+    test('same-role session replacement fences old saves and their queued edits', () async {
+      final repo = _FakePrefs()..gate = Completer<void>();
+      final c = _prefsContainer(repo);
+      SessionInfo signedIn() => SessionInfo(
+        status: AccountStatus.active,
+        role: UserRole.user,
+        onboardingStep: OnboardingStep.done,
+        legalAcceptanceRequired: false,
+        strikePending: false,
+      );
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final first = ctrl.setCategory(NotifCategoryKey.offers, true);
+      final queued = ctrl.setCategory(NotifCategoryKey.chatMessages, false);
+      await pumpEventQueue();
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      repo.gate!.complete();
+      expect(await first, isNull);
+      expect(await queued, isNull);
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.category(NotifCategoryKey.offers)!.enabled, isFalse);
+      expect(state.prefs.category(NotifCategoryKey.chatMessages)!.enabled, isTrue);
+      expect(state.busy, isFalse);
+      expect(repo.saves, hasLength(1));
+    });
+
+    test('a rejected save reloads effective locks after host availability changes', () async {
+      final repo = _FakePrefs()
+        ..current = NotificationPrefs.fromJson(
+          Json.of({
+            'groups': [
+              {
+                'kind': 'HOST_ALERTS',
+                'categories': [
+                  {'key': 'incoming_calls', 'enabled': false, 'lock': null},
+                ],
+              },
+            ],
+            'presence_frequency': null,
+            'quiet_hours': null,
+          }),
+        );
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      repo.current = NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'HOST_ALERTS',
+              'categories': [
+                {'key': 'incoming_calls', 'enabled': true, 'lock': 'ONLINE'},
+                {'key': 'chat_messages', 'enabled': true, 'lock': null},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': null,
+        }),
+      );
+      repo.saveFailure = const ApiFailure(status: 409, code: 'NOTIFICATION_PREFERENCE_LOCKED');
+      expect(await ctrl.setCategory(NotifCategoryKey.incomingCalls, true), isFalse);
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.category(NotifCategoryKey.incomingCalls)!.lock, NotifLock.online);
+      expect(state.prefs.category(NotifCategoryKey.incomingCalls)!.enabled, isTrue);
+      expect(repo.loads, 2);
+    });
+
+    test('new canonical locks win over pending edits even when later reconciliation is offline', () async {
+      NotificationPrefs hostPrefs({required bool online, required bool chat}) => NotificationPrefs.fromJson(
+        Json.of({
+          'groups': [
+            {
+              'kind': 'HOST_ALERTS',
+              'categories': [
+                {'key': 'incoming_calls', 'enabled': true, 'lock': online ? 'ONLINE' : null},
+              ],
+            },
+            {
+              'kind': 'OTHER',
+              'categories': [
+                {'key': 'chat_messages', 'enabled': chat, 'lock': null},
+              ],
+            },
+          ],
+          'presence_frequency': null,
+          'quiet_hours': null,
+        }),
+      );
+      final repo = _FakePrefs()..current = hostPrefs(online: false, chat: true);
+      final first = Completer<NotificationPrefs>();
+      final second = Completer<NotificationPrefs>();
+      repo.saveReply = (change) =>
+          (change as CategoryChange).key == NotifCategoryKey.chatMessages ? first.future : second.future;
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final chat = ctrl.setCategory(NotifCategoryKey.chatMessages, false);
+      final incoming = ctrl.setCategory(NotifCategoryKey.incomingCalls, false);
+      first.complete(hostPrefs(online: true, chat: false));
+      expect(await chat, isTrue);
+      await pumpEventQueue();
+      var category = (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(
+        NotifCategoryKey.incomingCalls,
+      )!;
+      expect(category.lock, NotifLock.online);
+      expect(category.enabled, isTrue);
+      repo.loadFailure = const NetworkFailure();
+      second.completeError(const ApiFailure(status: 409, code: 'NOTIFICATION_PREFERENCE_LOCKED'));
+      expect(await incoming, isFalse);
+      category = (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(
+        NotifCategoryKey.incomingCalls,
+      )!;
+      expect(category.lock, NotifLock.online);
+      expect(category.enabled, isTrue);
+    });
+
+    test('a reload cannot hide an in-flight quiet-hours save', () async {
+      final repo = _FakePrefs()..gate = Completer<void>();
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final pending = ctrl.setQuietHours(null);
+      expect((c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).busy, isTrue);
+      await ctrl.load();
+      await ctrl.refresh();
+      expect(repo.loads, 1);
+      repo.gate!.complete();
+      expect(await pending, isTrue);
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.quietHours, isNull);
+      expect(state.busy, isFalse);
+    });
+
+    test('a late background refresh never replaces a newer refresh', () async {
+      final repo = _FakePrefs();
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final older = Completer<NotificationPrefs>();
+      final newer = Completer<NotificationPrefs>();
+      repo.loadReply = () => older.future;
+      final first = ctrl.refresh();
+      repo.loadReply = () => newer.future;
+      final second = ctrl.refresh();
+      newer.complete(_prefs().withCategory(NotifCategoryKey.offers, true));
+      await second;
+      older.complete(_prefs());
+      await first;
+      expect(
+        (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(NotifCategoryKey.offers)!.enabled,
+        isTrue,
+      );
+    });
+
+    test('a refresh started before a completed save cannot restore the old value', () async {
+      final repo = _FakePrefs();
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      final refreshing = ctrl.refresh();
+      expect(c.read(notifPrefsControllerProvider), isA<NotifPrefsLoaded>());
+      expect(await ctrl.setCategory(NotifCategoryKey.offers, true), isTrue);
+      response.complete(_prefs());
+      await refreshing;
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.category(NotifCategoryKey.offers)!.enabled, isTrue);
+      expect(state.busy, isFalse);
+    });
+
+    test('session replacement ignores an earlier account background refresh', () async {
+      final repo = _FakePrefs();
+      final c = _prefsContainer(repo);
+      SessionInfo signedIn() => SessionInfo(
+        status: AccountStatus.active,
+        role: UserRole.user,
+        onboardingStep: OnboardingStep.done,
+        legalAcceptanceRequired: false,
+        strikePending: false,
+      );
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      final refreshing = c.read(notifPrefsControllerProvider.notifier).refresh();
+      repo.loadReply = null;
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      response.complete(_prefs().withCategory(NotifCategoryKey.offers, true));
+      await refreshing;
+      expect(
+        (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(NotifCategoryKey.offers)!.enabled,
+        isFalse,
+      );
+    });
+
     test('locked, unknown and unchanged toggles send nothing', () async {
       final repo = _FakePrefs();
       final c = _prefsContainer(repo);
@@ -550,6 +829,83 @@ void main() {
       expect(find.text('Notifications are off for Dilki on this phone.'), findsNothing);
     });
 
+    testWidgets('resuming reloads current server choices as well as OS permission', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final permissions = _Permissions(PermissionAnswer.granted);
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, permissions));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      final offers = find.bySemanticsLabel('Offers & promotions');
+      expect(t.getSemantics(offers).flagsCollection.isToggled, Tristate.isFalse);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      repo.current = repo.current.withCategory(NotifCategoryKey.offers, true);
+      permissions.answer = PermissionAnswer.denied;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(repo.loads, 2);
+      expect(t.getSemantics(offers).flagsCollection.isToggled, Tristate.isTrue);
+      expect(find.text('Notifications are off for Dilki on this phone.'), findsOneWidget);
+    });
+
+    testWidgets('resume refresh keeps loaded preferences visible when the network fails', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump();
+      final stayedLoaded = find.bySemanticsLabel('Offers & promotions').evaluate().isNotEmpty;
+      response.completeError(const NetworkFailure());
+      await t.pumpAndSettle();
+      expect(stayedLoaded, isTrue, reason: 'a background refresh must not show loading skeletons');
+      expect(find.bySemanticsLabel('Offers & promotions'), findsOneWidget);
+      expect(find.text("You're offline."), findsNothing);
+    });
+
+    testWidgets('resume refresh permits turning quiet hours off from the already-open sheet', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel(RegExp('^Quiet hours, ')));
+      await t.pumpAndSettle();
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump();
+      await t.tap(find.text('Turn off quiet hours'));
+      await t.pumpAndSettle();
+      final savedWhileRefreshing = repo.saves.isNotEmpty;
+      response.complete(_prefs());
+      await t.pumpAndSettle();
+      expect(savedWhileRefreshing, isTrue, reason: 'resume must not reject an open sheet save');
+      expect((repo.saves.single as QuietHoursChange).quietHours, isNull);
+      expect(find.text('Off'), findsOneWidget, reason: 'a late refresh must not restore the old schedule');
+      expect(find.text('Turn off quiet hours'), findsNothing);
+    });
+
     testWidgets('offline: switches are disabled and the banner says why; load error has Try again', (t) async {
       await _phone(t);
       final repo = _FakePrefs();
@@ -592,6 +948,56 @@ void main() {
       await t.pumpAndSettle();
       expect(repo.saves.single, isA<QuietHoursChange>());
       expect(find.text('No presence or promotion alerts during these hours.'), findsNothing);
+    });
+
+    testWidgets('quiet hours: Turn off sends null and the row says Off', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel(RegExp('^Quiet hours, ')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Turn off quiet hours'));
+      await t.pumpAndSettle();
+      expect((repo.saves.single as QuietHoursChange).quietHours, isNull);
+      expect(repo.saves.single.toJson(), {'quiet_hours': null});
+      expect(find.text('Off'), findsOneWidget);
+    });
+
+    testWidgets('quiet hours: the same start and end time cannot be saved', (t) async {
+      await _phone(t);
+      var saves = 0;
+      final router = _router(
+        '60',
+        (_) => Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: QuietHoursSheet(
+              initial: null,
+              onSave: (_) async {
+                saves++;
+                return true;
+              },
+              onPick: (context, current, title) async => '09:00',
+            ),
+          ),
+        ),
+      );
+      await _pumpApp(t, router, overrides(_FakePrefs(), _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      expect(find.text('Turn off quiet hours'), findsNothing, reason: 'quiet hours are off already');
+      // Both pickers show the hint until a time is chosen; each tap picks 09:00.
+      await t.tap(find.text('Choose').first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Choose').first);
+      await t.pumpAndSettle();
+      expect(find.text('Choose a different end time.'), findsOneWidget);
+      await t.tap(find.text('Save'));
+      await t.pumpAndSettle();
+      expect(saves, 0);
     });
   });
 

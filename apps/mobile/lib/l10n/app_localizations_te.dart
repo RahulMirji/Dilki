@@ -3047,6 +3047,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get notifPrefsQuietSave => 'సేవ్ చేయండి';
 
   @override
+  String get notifPrefsQuietTurnOff => 'నిశ్శబ్ద సమయం ఆఫ్ చేయండి';
+
+  @override
+  String get notifPrefsQuietSameTime => 'వేరే ముగింపు సమయం ఎంచుకోండి.';
+
+  @override
   String get notifPrefsQuietDone => 'పూర్తయింది';
 
   @override

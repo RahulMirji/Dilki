@@ -900,6 +900,8 @@
   "notifPrefsQuietTo": "వరకు",
   "notifPrefsQuietPick": "ఎంచుకోండి",
   "notifPrefsQuietSave": "సేవ్ చేయండి",
+  "notifPrefsQuietTurnOff": "నిశ్శబ్ద సమయం ఆఫ్ చేయండి",
+  "notifPrefsQuietSameTime": "వేరే ముగింపు సమయం ఎంచుకోండి.",
   "notifPrefsQuietDone": "పూర్తయింది",
   "notifPrefsQuietHour": "గంట",
   "notifPrefsQuietMinute": "నిమిషం",

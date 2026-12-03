@@ -3021,6 +3021,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get notifPrefsQuietSave => 'सेव करें';
 
   @override
+  String get notifPrefsQuietTurnOff => 'शांत समय बंद करें';
+
+  @override
+  String get notifPrefsQuietSameTime => 'खत्म होने का अलग समय चुनें।';
+
+  @override
   String get notifPrefsQuietDone => 'हो गया';
 
   @override

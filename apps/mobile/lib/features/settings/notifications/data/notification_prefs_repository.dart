@@ -222,10 +222,11 @@ class FrequencyChange extends NotifChange {
 class QuietHoursChange extends NotifChange {
   const QuietHoursChange(this.quietHours);
 
-  final QuietHours quietHours;
+  /// Null turns quiet hours off.
+  final QuietHours? quietHours;
 
   @override
-  Map<String, Object?> toJson() => {'quiet_hours': quietHours.toJson()};
+  Map<String, Object?> toJson() => {'quiet_hours': quietHours?.toJson()};
 }
 
 abstract interface class NotificationPrefsRepository {

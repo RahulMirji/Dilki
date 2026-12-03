@@ -3066,6 +3066,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get notifPrefsQuietSave => 'சேமி';
 
   @override
+  String get notifPrefsQuietTurnOff => 'அமைதி நேரத்தை அணை';
+
+  @override
+  String get notifPrefsQuietSameTime => 'வேறு முடிவு நேரத்தைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
   String get notifPrefsQuietDone => 'முடிந்தது';
 
   @override

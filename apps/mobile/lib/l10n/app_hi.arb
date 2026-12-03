@@ -900,6 +900,8 @@
   "notifPrefsQuietTo": "तक",
   "notifPrefsQuietPick": "चुनें",
   "notifPrefsQuietSave": "सेव करें",
+  "notifPrefsQuietTurnOff": "शांत समय बंद करें",
+  "notifPrefsQuietSameTime": "खत्म होने का अलग समय चुनें।",
   "notifPrefsQuietDone": "हो गया",
   "notifPrefsQuietHour": "घंटा",
   "notifPrefsQuietMinute": "मिनट",

@@ -3025,6 +3025,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefsQuietSave => 'Save';
 
   @override
+  String get notifPrefsQuietTurnOff => 'Turn off quiet hours';
+
+  @override
+  String get notifPrefsQuietSameTime => 'Choose a different end time.';
+
+  @override
   String get notifPrefsQuietDone => 'Done';
 
   @override

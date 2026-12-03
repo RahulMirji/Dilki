@@ -22,7 +22,9 @@ class QuietHoursSheet extends StatefulWidget {
   const QuietHoursSheet({super.key, required this.initial, required this.onSave, this.onPick});
 
   final QuietHours? initial;
-  final Future<bool> Function(QuietHours hours) onSave;
+
+  /// Saves the window, or turns quiet hours off with null.
+  final Future<bool> Function(QuietHours? hours) onSave;
 
   /// Opens the time wheel for a field; defaults to [showTimeWheelSheet]. Answers HH:MM or null.
   final Future<String?> Function(BuildContext context, String? current, String title)? onPick;
@@ -52,17 +54,17 @@ class _QuietHoursSheetState extends State<QuietHoursSheet> {
     });
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool off = false}) async {
     final from = _from;
     final to = _to;
-    if (from == null || to == null || _saving) return;
+    if ((!off && (from == null || to == null)) || _saving) return;
     setState(() {
       _saving = true;
       _failed = false;
     });
     var ok = false;
     try {
-      ok = await widget.onSave(QuietHours(from: from, to: to));
+      ok = await widget.onSave(off ? null : QuietHours(from: from!, to: to!));
     } finally {
       if (mounted) {
         setState(() {
@@ -84,6 +86,8 @@ class _QuietHoursSheetState extends State<QuietHoursSheet> {
       return time.format(DateTime(2000, 1, 1, int.parse(h), int.parse(m)));
     }
 
+    // The server refuses a window that starts and ends at the same minute.
+    final same = _from != null && _from == _to;
     const h3End = 24 + 30.0;
     const bodyTop = 62.0;
     Widget field(String label, String? value, {required bool from}) => Column(
@@ -126,13 +130,27 @@ class _QuietHoursSheetState extends State<QuietHoursSheet> {
                 Expanded(child: field(l.notifPrefsQuietTo, _to, from: false)),
               ],
             ),
-            if (_failed) ...[const SizedBox(height: 12), InlineMessage(message: l.notifPrefsSaveFailed)],
-            SizedBox(height: _failed ? 86 - 12 - 19 : 86),
+            if (same) ...[
+              const SizedBox(height: 12),
+              InlineMessage(message: l.notifPrefsQuietSameTime),
+            ] else if (_failed) ...[
+              const SizedBox(height: 12),
+              InlineMessage(message: l.notifPrefsSaveFailed),
+            ],
+            SizedBox(height: _failed || same ? 86 - 12 - 19 : 86),
             DilkiButton(
               label: l.notifPrefsQuietSave,
               loading: _saving,
-              onPressed: _from == null || _to == null ? null : () => unawaited(_save()),
+              onPressed: _from == null || _to == null || same ? null : () => unawaited(_save()),
             ),
+            if (widget.initial != null) ...[
+              const SizedBox(height: 12),
+              DilkiButton(
+                label: l.notifPrefsQuietTurnOff,
+                kind: DilkiButtonKind.ghost,
+                onPressed: _saving ? null : () => unawaited(_save(off: true)),
+              ),
+            ],
             // Save ends 34 px above the screen bottom: the home indicator inset, at least 24.
             SizedBox(height: math.max(24, MediaQuery.paddingOf(context).bottom)),
           ],
