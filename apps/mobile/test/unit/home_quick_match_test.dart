@@ -268,6 +268,19 @@ void main() {
     expect(_active(tester), isTrue);
   });
 
+  testWidgets('restored offsets beyond a shorter feed clamp without rebuilding during layout', (tester) async {
+    final controller = ScrollController(initialScrollOffset: 2000);
+    addTearDown(controller.dispose);
+    await pumpFrame(tester, Scaffold(body: _home(controller: controller)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(controller.offset, lessThanOrEqualTo(controller.position.maxScrollExtent));
+    expect(_active(tester), isFalse);
+    controller.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(_active(tester), isTrue);
+  });
+
   testWidgets('an empty host feed has no floating shortcut', (tester) async {
     await pumpFrame(tester, Scaffold(body: _home(empty: true)));
     expect(find.byType(HomeQuickMatchButton), findsNothing);

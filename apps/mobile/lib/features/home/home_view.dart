@@ -25,6 +25,7 @@ import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// The banner above the feed.
@@ -247,6 +248,7 @@ class _QuickMatchLayer extends StatefulWidget {
 class _QuickMatchLayerState extends State<_QuickMatchLayer> {
   late bool _atTop;
   bool _scrolling = false;
+  bool _updateScheduled = false;
 
   bool _controllerAtTop() {
     final controller = widget.controller;
@@ -275,6 +277,20 @@ class _QuickMatchLayerState extends State<_QuickMatchLayer> {
     final atTop = (metrics.pixels - metrics.minScrollExtent).abs() <= 0.5;
     final isScrolling = scrolling ?? _scrolling;
     if (atTop == _atTop && isScrolling == _scrolling) return;
+    // Restoring an offset beyond a shorter feed can start a ballistic scroll
+    // during viewport layout. Defer that rebuild, retaining the latest metrics.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      _atTop = atTop;
+      _scrolling = isScrolling;
+      if (!_updateScheduled) {
+        _updateScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _updateScheduled = false;
+          if (mounted) setState(() {});
+        });
+      }
+      return;
+    }
     setState(() {
       _atTop = atTop;
       _scrolling = isScrolling;
