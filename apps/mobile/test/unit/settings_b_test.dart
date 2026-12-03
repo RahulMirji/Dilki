@@ -677,6 +677,7 @@ void main() {
       final pending = ctrl.setQuietHours(null);
       expect((c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).busy, isTrue);
       await ctrl.load();
+      await ctrl.refresh();
       expect(repo.loads, 1);
       repo.gate!.complete();
       expect(await pending, isTrue);
@@ -685,7 +686,7 @@ void main() {
       expect(state.busy, isFalse);
     });
 
-    test('a late read never replaces a newer reload', () async {
+    test('a late background refresh never replaces a newer refresh', () async {
       final repo = _FakePrefs();
       final c = _prefsContainer(repo);
       await pumpEventQueue();
@@ -693,9 +694,9 @@ void main() {
       final older = Completer<NotificationPrefs>();
       final newer = Completer<NotificationPrefs>();
       repo.loadReply = () => older.future;
-      final first = ctrl.load();
+      final first = ctrl.refresh();
       repo.loadReply = () => newer.future;
-      final second = ctrl.load();
+      final second = ctrl.refresh();
       newer.complete(_prefs().withCategory(NotifCategoryKey.offers, true));
       await second;
       older.complete(_prefs());
@@ -703,6 +704,49 @@ void main() {
       expect(
         (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(NotifCategoryKey.offers)!.enabled,
         isTrue,
+      );
+    });
+
+    test('a refresh started before a completed save cannot restore the old value', () async {
+      final repo = _FakePrefs();
+      final c = _prefsContainer(repo);
+      await pumpEventQueue();
+      final ctrl = c.read(notifPrefsControllerProvider.notifier);
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      final refreshing = ctrl.refresh();
+      expect(c.read(notifPrefsControllerProvider), isA<NotifPrefsLoaded>());
+      expect(await ctrl.setCategory(NotifCategoryKey.offers, true), isTrue);
+      response.complete(_prefs());
+      await refreshing;
+      final state = c.read(notifPrefsControllerProvider) as NotifPrefsLoaded;
+      expect(state.prefs.category(NotifCategoryKey.offers)!.enabled, isTrue);
+      expect(state.busy, isFalse);
+    });
+
+    test('session replacement ignores an earlier account background refresh', () async {
+      final repo = _FakePrefs();
+      final c = _prefsContainer(repo);
+      SessionInfo signedIn() => SessionInfo(
+        status: AccountStatus.active,
+        role: UserRole.user,
+        onboardingStep: OnboardingStep.done,
+        legalAcceptanceRequired: false,
+        strikePending: false,
+      );
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      final refreshing = c.read(notifPrefsControllerProvider.notifier).refresh();
+      repo.loadReply = null;
+      c.read(sessionProvider.notifier).set(signedIn());
+      await pumpEventQueue();
+      response.complete(_prefs().withCategory(NotifCategoryKey.offers, true));
+      await refreshing;
+      expect(
+        (c.read(notifPrefsControllerProvider) as NotifPrefsLoaded).prefs.category(NotifCategoryKey.offers)!.enabled,
+        isFalse,
       );
     });
 
@@ -807,6 +851,59 @@ void main() {
       expect(repo.loads, 2);
       expect(t.getSemantics(offers).flagsCollection.isToggled, Tristate.isTrue);
       expect(find.text('Notifications are off for Dilki on this phone.'), findsOneWidget);
+    });
+
+    testWidgets('resume refresh keeps loaded preferences visible when the network fails', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump();
+      final stayedLoaded = find.bySemanticsLabel('Offers & promotions').evaluate().isNotEmpty;
+      response.completeError(const NetworkFailure());
+      await t.pumpAndSettle();
+      expect(stayedLoaded, isTrue, reason: 'a background refresh must not show loading skeletons');
+      expect(find.bySemanticsLabel('Offers & promotions'), findsOneWidget);
+      expect(find.text("You're offline."), findsNothing);
+    });
+
+    testWidgets('resume refresh permits turning quiet hours off from the already-open sheet', (t) async {
+      await _phone(t);
+      final repo = _FakePrefs();
+      final router = _router('60', (_) => const NotificationPrefsScreen());
+      await _pumpApp(t, router, overrides(repo, _Permissions(PermissionAnswer.granted)));
+      unawaited(router.push('/screen/60'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel(RegExp('^Quiet hours, ')));
+      await t.pumpAndSettle();
+      final response = Completer<NotificationPrefs>();
+      repo.loadReply = () => response.future;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump();
+      await t.tap(find.text('Turn off quiet hours'));
+      await t.pumpAndSettle();
+      final savedWhileRefreshing = repo.saves.isNotEmpty;
+      response.complete(_prefs());
+      await t.pumpAndSettle();
+      expect(savedWhileRefreshing, isTrue, reason: 'resume must not reject an open sheet save');
+      expect((repo.saves.single as QuietHoursChange).quietHours, isNull);
+      expect(find.text('Off'), findsOneWidget, reason: 'a late refresh must not restore the old schedule');
+      expect(find.text('Turn off quiet hours'), findsNothing);
     });
 
     testWidgets('offline: switches are disabled and the banner says why; load error has Try again', (t) async {

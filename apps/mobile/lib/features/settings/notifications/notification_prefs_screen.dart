@@ -36,7 +36,7 @@ class _NotificationPrefsScreenState extends ConsumerState<NotificationPrefsScree
     _lifecycle = AppLifecycleListener(
       onResume: () {
         unawaited(_checkPermission());
-        unawaited(_ctrl.load());
+        unawaited(_ctrl.refresh());
       },
     );
     unawaited(_checkPermission());

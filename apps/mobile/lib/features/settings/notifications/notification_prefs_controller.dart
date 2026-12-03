@@ -58,6 +58,8 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
   int _read = 0;
 
   Future<(int, NotificationPrefs, bool)> _save(NotifChange change) {
+    // A read started before this edit cannot overwrite its optimistic or confirmed result.
+    _read++;
     final seq = ++_sent;
     final generation = _generation;
     final repo = _repo;
@@ -111,6 +113,25 @@ class NotifPrefsController extends Notifier<NotifPrefsState> {
       if (ref.mounted && generation == _generation && read == _read) state = NotifPrefsLoaded(prefs: prefs);
     } on Object catch (e) {
       if (ref.mounted && generation == _generation && read == _read) state = NotifPrefsFailed(AppFailure.from(e));
+    }
+  }
+
+  /// Refresh locks and choices after resume without replacing the loaded screen or an open
+  /// sheet. A transient failure keeps the last confirmed values; connectivity shows its banner.
+  Future<void> refresh() async {
+    if (!ref.mounted) return;
+    final current = state;
+    if (current is! NotifPrefsLoaded) return load();
+    if (current.busy) return;
+    final generation = _generation;
+    final read = ++_read;
+    try {
+      final prefs = await _repo.load();
+      if (!ref.mounted || generation != _generation || read != _read) return;
+      final now = state;
+      if (now is NotifPrefsLoaded && !now.busy) state = NotifPrefsLoaded(prefs: prefs);
+    } on Object {
+      // Background refresh is best effort. Initial and explicit retry loads still show errors.
     }
   }
 

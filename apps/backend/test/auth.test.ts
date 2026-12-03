@@ -476,10 +476,12 @@ test('generated schemas validate every implemented operation and error responses
       .filter(([path]) => !path.startsWith('/admin/v1/'))
       .map(([, route]) => route)
       .reduce(
-        (n, route) => n + ['get', 'post'].filter((method) => method in route!).length,
+        (n, route) =>
+          n + ['get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'trace']
+            .filter((method) => method in route!).length,
         0,
       ),
-    58,
+    61,
   );
 });
 

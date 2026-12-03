@@ -20,6 +20,7 @@ export class QuietHoursBody {
   timezone?: string;
 }
 
+@ApiExtraModels(QuietHoursBody)
 export class UpdateNotificationPreferencesRequest {
   @ApiPropertyOptional({
     type: 'object',
@@ -31,8 +32,12 @@ export class UpdateNotificationPreferencesRequest {
   @IsObject()
   categories?: Record<string, unknown>;
 
-  @ApiPropertyOptional({ type: QuietHoursBody, nullable: true, description: 'null turns quiet hours off.' })
+  @ApiPropertyOptional({
+    oneOf: [{ $ref: getSchemaPath(QuietHoursBody) }, { type: 'null' }],
+    description: 'null turns quiet hours off.',
+  })
   @ValidateIf((_, value) => value !== undefined && value !== null)
+  @IsObject()
   @ValidateNested()
   @Type(() => QuietHoursBody)
   quiet_hours?: QuietHoursBody | null;

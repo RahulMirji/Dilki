@@ -16051,16 +16051,15 @@
             "description": "Only the categories sent change; others keep their saved value."
           },
           "quiet_hours": {
-            "description": "null turns quiet hours off.",
-            "type": [
-              "object",
-              "null"
-            ],
-            "allOf": [
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/QuietHoursBody"
+              },
+              {
+                "type": "null"
               }
-            ]
+            ],
+            "description": "null turns quiet hours off."
           }
         },
         "unevaluatedProperties": false

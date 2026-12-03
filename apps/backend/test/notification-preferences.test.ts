@@ -314,7 +314,7 @@ test('quiet hours save an overnight window with its timezone, reject invalid and
   assert.equal(saved.statusCode, 200, saved.body);
   assert.deepEqual(saved.json().quiet_hours, { from: '22:30', to: '07:00', timezone: 'Asia/Kolkata' });
   assert.deepEqual((await read(account.auth)).json().quiet_hours, { from: '22:30', to: '07:00', timezone: 'Asia/Kolkata' });
-  for (const quiet of [{ from: '24:00', to: '07:00' }, { from: '7:00', to: '08:00' }, { from: '22:00' }, { from: '22:00', to: '07:00', timezone: 'UTC' }])
+  for (const quiet of [[], '22:00', true, 42, { from: '24:00', to: '07:00' }, { from: '7:00', to: '08:00' }, { from: '22:00' }, { from: '22:00', to: '07:00', timezone: 'UTC' }])
     assert.equal((await patch(account.auth, { quiet_hours: quiet })).statusCode, 422, JSON.stringify(quiet));
   const equal = await patch(account.auth, { quiet_hours: { from: '09:00', to: '09:00' } });
   assert.equal(equal.json().error.code, 'QUIET_HOURS_EMPTY');
@@ -347,4 +347,23 @@ test('responses conform to OpenAPI', async () => {
     const validate = ajv.getSchema(`notif#/paths/~1v1~1notification-preferences/${method}/responses/200/content/application~1json/schema`)!;
     assert(validate(response.json()), JSON.stringify(validate.errors));
   }
+});
+
+test('request payloads conform to OpenAPI, including turning quiet hours off', () => {
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  (addFormats as unknown as (a: Ajv2020) => void)(ajv);
+  ajv.addSchema(openapi(app), 'notif-request');
+  const validate = ajv.getSchema('notif-request#/components/schemas/UpdateNotificationPreferencesRequest')!;
+  for (const body of [
+    { categories: { offers: true } },
+    { quiet_hours: null },
+    { quiet_hours: { from: '22:00', to: '07:00' } },
+    { categories: { chat_messages: false }, quiet_hours: { from: '23:00', to: '06:00', timezone: 'Asia/Kolkata' } },
+  ]) assert(validate(body), `${JSON.stringify(body)}: ${JSON.stringify(validate.errors)}`);
+  for (const body of [
+    { quiet_hours: [] }, { quiet_hours: '22:00' }, { quiet_hours: true }, { quiet_hours: 42 },
+    { quiet_hours: { from: '22:00' } },
+    { quiet_hours: { from: '24:00', to: '07:00' } },
+    { quiet_hours: { from: '22:00', to: '07:00', timezone: 'UTC' } },
+  ]) assert.equal(validate(body), false, JSON.stringify(body));
 });
