@@ -1627,5 +1627,11 @@
   "qmMicrophoneRequired": "அழைப்பைத் தொடங்க மைக்ரோஃபோன் அனுமதியை வழங்கவும்.",
   "qmCameraRequired": "வீடியோ அழைப்பைத் தொடங்க கேமரா மற்றும் மைக்ரோஃபோன் அனுமதியை வழங்கவும்.",
   "qmLanguageFallback": "வேறு கிடைக்கும் ஹோஸ்டுடன் இணைக்கப்படுகிறது",
-  "qmAnyLanguageBody": "\u0bae\u0bca\u0bb4\u0bbf\u0baf\u0bc8\u0baa\u0bcd \u0baa\u0bca\u0bb0\u0bc1\u0b9f\u0bcd\u0baa\u0b9f\u0bc1\u0ba4\u0bcd\u0ba4\u0bbe\u0bae\u0bb2\u0bcd \u0b95\u0bbf\u0b9f\u0bc8\u0b95\u0bcd\u0b95\u0bc1\u0bae\u0bcd \u0b8e\u0ba8\u0bcd\u0ba4 \u0bb9\u0bcb\u0bb8\u0bcd\u0b9f\u0bc8\u0baf\u0bc1\u0bae\u0bcd \u0b95\u0ba3\u0bcd\u0b9f\u0bb1\u0bbf\u0baf\u0bb5\u0bc1\u0bae\u0bcd."
+  "qmAnyLanguageBody": "மொழியைப் பொருட்படுத்தாமல் கிடைக்கும் எந்த ஹோஸ்டையும் கண்டறியவும்.",
+  "chatFreeTest": "சோதனை அரட்டை இலவசம். வைரங்கள் கழிக்கப்படாது.",
+  "chatAcceptRequests": "புதிய செய்திக் கோரிக்கைகளை ஏற்கவும்",
+  "chatAcceptRequestsBody": "கோரிக்கைகளை நிறுத்தினாலும் ஏற்கனவே உள்ள உரையாடல்கள் தொடரும்.",
+  "chatOfflineDelivery": "செய்திகள் சேமிக்கப்பட்டன. தொகுப்பாளர் திரும்பியதும் படிக்கலாம்.",
+  "chatPushMessage": "உங்களுக்கு புதிய செய்தி வந்துள்ளது",
+  "chatPushRequest": "உங்களுக்கு புதிய செய்திக் கோரிக்கை வந்துள்ளது"
 }

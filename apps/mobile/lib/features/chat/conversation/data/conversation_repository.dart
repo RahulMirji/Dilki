@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/chat_socket.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -43,6 +44,16 @@ abstract interface class ChatEvents {
   Stream<ChatEvent> get events;
 }
 
+abstract interface class ChatTypingEvents {
+  void typing(String chatId, {required bool typing});
+}
+
+/// Writes and acknowledgments used by the real durable chat service.
+abstract interface class ChatLifecycleRepository {
+  Future<String> openHost(String hostId);
+  Future<void> acknowledge(String chatId, String messageId, {required bool read});
+}
+
 class NoChatEvents implements ChatEvents {
   const NoChatEvents();
 
@@ -64,10 +75,13 @@ class ChatEventBus implements ChatEvents {
   Future<void> close() => _controller.close();
 }
 
-class ConversationRemote implements ConversationRepository {
-  ConversationRemote(this._dio, {String Function()? clientMsgId}) : _id = clientMsgId ?? (() => const Uuid().v4());
+class ConversationRemote implements ConversationRepository, ChatLifecycleRepository {
+  ConversationRemote(this._dio, {String Function()? clientMsgId, this.accountId})
+    : _id = clientMsgId ?? (() => const Uuid().v4());
 
   final Dio _dio;
+  final String? accountId;
+  Options get _options => Options(extra: {if (accountId != null) 'expectedAccountId': accountId});
   final String Function() _id;
 
   Future<T> _call<T>(Future<T> Function() run) async {
@@ -84,8 +98,27 @@ class ConversationRemote implements ConversationRepository {
   String newClientMsgId() => _id();
 
   @override
+  Future<String> openHost(String hostId) => _call(() async {
+    final response = await _dio.post<Object?>('/chats', data: {'host_id': hostId}, options: _options);
+    return Json.of(response.data).str('chat_id');
+  });
+
+  @override
+  Future<void> acknowledge(String chatId, String messageId, {required bool read}) => _call(
+    () => _dio.post<Object?>(
+      '${_chat(chatId)}/${read ? 'read' : 'delivered'}',
+      data: {'up_to_message_id': messageId},
+      options: _options,
+    ),
+  );
+
+  @override
   Future<MessagePage> messages(String chatId, {String? cursor}) => _call(() async {
-    final res = await _dio.get<Object?>('${_chat(chatId)}/messages', queryParameters: {'cursor': ?cursor});
+    final res = await _dio.get<Object?>(
+      '${_chat(chatId)}/messages',
+      queryParameters: {'cursor': ?cursor},
+      options: _options,
+    );
     final j = Json.of(res.data);
     final raw = j.raw['items'];
     if (raw is! List) throw const ContractFailure('"items" must be a list');
@@ -101,6 +134,7 @@ class ConversationRemote implements ConversationRepository {
     final res = await _dio.post<Object?>(
       '${_chat(chatId)}/messages',
       data: {'client_msg_id': clientMsgId, 'text': text},
+      options: _options,
     );
     final j = Json.of(res.data);
     return SentMessage(message: ChatMessage.fromJson(j.obj('message')), meta: ChatMeta.fromJson(j.obj('chat')));
@@ -108,22 +142,25 @@ class ConversationRemote implements ConversationRepository {
 
   @override
   Future<ChatMeta> mute(String chatId, MuteDuration duration) => _call(() async {
-    final res = await _dio.patch<Object?>(_chat(chatId), data: {'mute': duration.wire});
+    final res = await _dio.patch<Object?>(_chat(chatId), data: {'mute': duration.wire}, options: _options);
     return ChatMeta.fromJson(Json.of(res.data).obj('chat'));
   });
 
   @override
-  Future<void> clear(String chatId) => _call(() => _dio.patch<Object?>(_chat(chatId), data: {'clear': true}));
+  Future<void> clear(String chatId) =>
+      _call(() => _dio.patch<Object?>(_chat(chatId), data: {'clear': true}, options: _options));
 
   @override
-  Future<void> block(String userId) => _call(() => _dio.post<Object?>('/blocks', data: {'user_id': userId}));
+  Future<void> block(String userId) =>
+      _call(() => _dio.post<Object?>('/blocks', data: {'user_id': userId}, options: _options));
 
   @override
-  Future<void> unblock(String userId) => _call(() => _dio.delete<Object?>('/blocks/${Uri.encodeComponent(userId)}'));
+  Future<void> unblock(String userId) =>
+      _call(() => _dio.delete<Object?>('/blocks/${Uri.encodeComponent(userId)}', options: _options));
 }
 
 final conversationRepositoryProvider = Provider<ConversationRepository>(
-  (ref) => ConversationRemote(ref.watch(dioProvider)),
+  (ref) => ConversationRemote(ref.watch(dioProvider), accountId: ref.watch(chatAccountProvider)),
 );
 
 /// The app WebSocket (`chat_socket.dart`). Tests override it with a [ChatEventBus].

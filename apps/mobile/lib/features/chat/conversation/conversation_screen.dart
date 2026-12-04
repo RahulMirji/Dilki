@@ -8,6 +8,9 @@ import 'package:dilki_mobile/features/chat/conversation/conversation_controller.
 import 'package:dilki_mobile/features/chat/conversation/conversation_view.dart';
 import 'package:dilki_mobile/features/chat/conversation/conversation_widgets.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_local_store.dart';
+import 'package:dilki_mobile/features/chat/data/chat_peer_photo.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -34,12 +37,60 @@ class ConversationScreen extends ConsumerStatefulWidget {
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
 
-class _ConversationScreenState extends ConsumerState<ConversationScreen> {
+class _ConversationScreenState extends ConsumerState<ConversationScreen> with WidgetsBindingObserver {
   /// Null when the route names no thread and no host.
-  late final String? _chatId = _nonEmpty(widget.params['chat']) ?? _nonEmpty(widget.params['host']);
+  late final String? _chatId =
+      _nonEmpty(widget.params['chat']) ??
+      (_nonEmpty(widget.params['host']) == null ? null : 'host:${widget.params['host']}');
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _busy = false;
+  bool _sending = false;
+  Timer? _draftTimer;
+  bool _restoredDraft = false;
+  bool _settingDraft = false;
+  bool _draftDirty = false;
+  bool _backing = false;
+  ChatLocalStore? _draftStore;
+  String? _draftAccount;
+  String? _draftThread;
+  int _draftGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _text.addListener(_changed);
+  }
+
+  void _changed() {
+    if (_settingDraft || _chatId == null) return;
+    _draftDirty = true;
+    _ctrl.typing(_text.text.trim().isNotEmpty);
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) unawaited(_saveDraft().catchError((Object _) {}));
+    });
+  }
+
+  /// Capture the original account/store before awaiting platform storage or route disposal.
+  Future<void> _saveDraft() async {
+    final store = _draftStore, account = _draftAccount, thread = _draftThread;
+    if (!_draftDirty || store == null || account == null || thread == null) return;
+    final text = _text.text;
+    await store.saveDraft(account, thread, text);
+    if (mounted && identical(store, _draftStore) && account == _draftAccount && _text.text == text) {
+      _draftDirty = false;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_chatId != null) {
+      _ctrl.setVisible(state == AppLifecycleState.resumed && (ModalRoute.of(context)?.isCurrent ?? false));
+    }
+    if (state == AppLifecycleState.resumed && _chatId != null) unawaited(_ctrl.refresh());
+  }
 
   static String? _nonEmpty(String? v) => v == null || v.trim().isEmpty ? null : v;
 
@@ -53,6 +104,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _draftTimer?.cancel();
+    // External navigation and system Back also preserve edits inside the debounce window.
+    unawaited(_saveDraft().catchError((Object _) {}));
+    _text.removeListener(_changed);
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -73,18 +129,43 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   void _back() {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.goScreen('27');
-    }
+    if (_backing) return;
+    _backing = true;
+    _draftTimer?.cancel();
+    unawaited(() async {
+      try {
+        await _saveDraft();
+        if (!mounted) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.goScreen('27');
+        }
+      } on Object {
+        if (mounted) _toast(AppLocalizations.of(context).chatConvActionFailed, LucideGlyph.alertCircle);
+      } finally {
+        _backing = false;
+      }
+    }());
   }
 
   void _send() {
     final text = _text.text;
-    if (text.trim().isEmpty) return;
-    _text.clear();
-    unawaited(_ctrl.send(text));
+    if (_sending || text.trim().isEmpty) return;
+    _sending = true;
+    unawaited(() async {
+      try {
+        final sent = await _ctrl.send(text);
+        if (mounted && sent && _text.text == text) {
+          _text.clear();
+          await _ctrl.saveDraft('');
+        }
+      } on Object {
+        if (mounted) _toast(AppLocalizations.of(context).chatConvActionFailed, LucideGlyph.alertCircle);
+      } finally {
+        _sending = false;
+      }
+    }());
   }
 
   void _call(String mode) {
@@ -169,6 +250,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(chatAccountProvider, (previous, next) {
+      if (previous == next) return;
+      _draftTimer?.cancel();
+      _draftStore = null;
+      _draftAccount = null;
+      _draftThread = null;
+      _draftDirty = false;
+      ++_draftGeneration;
+      _restoredDraft = false;
+      _settingDraft = true;
+      _text.clear();
+      _settingDraft = false;
+    });
     final chatId = _chatId;
     if (chatId == null) {
       final l = AppLocalizations.of(context);
@@ -187,6 +281,41 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       );
     }
     final state = ref.watch(conversationControllerProvider(chatId));
+    final account = ref.watch(chatAccountProvider);
+    final store = ref.watch(chatLocalStoreProvider);
+    if (state is ConvReady && account != null) {
+      _draftStore = store;
+      _draftAccount = account;
+      _draftThread = state.meta.id;
+    }
+    final visible =
+        (ModalRoute.isCurrentOf(context) ?? false) &&
+        !{
+          AppLifecycleState.inactive,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.detached,
+        }.contains(WidgetsBinding.instance.lifecycleState);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _ctrl.setVisible(visible);
+      if (state is ConvReady && !_restoredDraft) {
+        _restoredDraft = true;
+        final draftGeneration = _draftGeneration;
+        unawaited(() async {
+          try {
+            final draft = await _ctrl.draft();
+            if (mounted && draftGeneration == _draftGeneration && _text.text.isEmpty && draft != null) {
+              _settingDraft = true;
+              _text.text = draft;
+              _settingDraft = false;
+            }
+          } on Object {
+            /* Leave composition usable if secure storage is unavailable. */
+          }
+        }());
+      }
+    });
     final photoUrl = state is ConvReady ? state.meta.peer.photoUrl : null;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -198,7 +327,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           today: ref.watch(clockProvider)().toLocal(),
           controller: _text,
           focusNode: _focus,
-          photo: photoUrl == null ? null : NetworkImage(photoUrl),
+          photo: chatPeerPhotoImage(ref, photoUrl),
           onBack: _back,
           onProfile: _profile,
           onVoiceCall: () => _call('voice'),

@@ -7645,5 +7645,11 @@
   "qmMicrophoneRequired": "Allow microphone access to start a call.",
   "qmCameraRequired": "Allow camera and microphone access to start a video call.",
   "qmLanguageFallback": "Connecting with another available host",
-  "qmAnyLanguageBody": "Find any available host, regardless of language."
+  "qmAnyLanguageBody": "Find any available host, regardless of language.",
+  "chatFreeTest": "Free test chat. No diamonds are charged.",
+  "chatAcceptRequests": "Accept new message requests",
+  "chatAcceptRequestsBody": "Existing conversations stay open when requests are off.",
+  "chatOfflineDelivery": "Messages are saved. This host can read them when they return.",
+  "chatPushMessage": "You have a new message",
+  "chatPushRequest": "You have a new message request"
 }

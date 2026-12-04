@@ -5437,4 +5437,22 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get qmAnyLanguageBody => 'ಭಾಷೆಯನ್ನು ಪರಿಗಣಿಸದೆ ಲಭ್ಯವಿರುವ ಯಾವುದೇ ಹೋಸ್ಟ್ ಅನ್ನು ಹುಡುಕಿ.';
+
+  @override
+  String get chatFreeTest => 'ಪರೀಕ್ಷಾ ಚಾಟ್ ಉಚಿತ. ಡೈಮಂಡ್ ಕಡಿತವಾಗುವುದಿಲ್ಲ.';
+
+  @override
+  String get chatAcceptRequests => 'ಹೊಸ ಸಂದೇಶ ವಿನಂತಿಗಳನ್ನು ಸ್ವೀಕರಿಸಿ';
+
+  @override
+  String get chatAcceptRequestsBody => 'ವಿನಂತಿಗಳನ್ನು ನಿಲ್ಲಿಸಿದರೂ ಈಗಿರುವ ಸಂಭಾಷಣೆಗಳು ಮುಂದುವರಿಯುತ್ತವೆ.';
+
+  @override
+  String get chatOfflineDelivery => 'ಸಂದೇಶಗಳು ಉಳಿದಿವೆ. ಹೋಸ್ಟ್ ಮರಳಿದಾಗ ಓದಬಹುದು.';
+
+  @override
+  String get chatPushMessage => 'ನಿಮಗೆ ಹೊಸ ಸಂದೇಶ ಬಂದಿದೆ';
+
+  @override
+  String get chatPushRequest => 'ನಿಮಗೆ ಹೊಸ ಸಂದೇಶ ವಿನಂತಿ ಬಂದಿದೆ';
 }

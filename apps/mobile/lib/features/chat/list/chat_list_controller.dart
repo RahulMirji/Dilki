@@ -2,15 +2,22 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart'
-    show ChatResync, MessageArrived, chatEventsProvider;
+    show
+        ChatEvent,
+        ChatEvents,
+        NoChatEvents,
+        ChatResync,
+        ChatThreadChanged,
+        MessageArrived,
+        MessageStatusChanged,
+        chatEventsProvider;
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
-import 'package:dilki_mobile/features/host_ops/dashboard/dashboard_controller.dart';
-import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The tabs of 27. Requests is host-only.
+/// The tabs of 27. Requests stays visible for both roles; incoming requests are host-only.
 enum ChatListTab { chats, requests, notices }
 
 /// A cursor-paged list of 27 (conversations or notices). Exclusive cases.
@@ -82,6 +89,8 @@ class ChatListState {
     required this.requests,
     this.chatOff = false,
     this.turningOn = false,
+    this.preferenceLoaded = false,
+    this.preferenceFailure,
     this.openSwipe,
   });
 
@@ -100,6 +109,10 @@ class ChatListState {
   /// The host's Chat channel is off: no new requests arrive.
   final bool chatOff;
   final bool turningOn;
+  final bool preferenceLoaded;
+  final AppFailure? preferenceFailure;
+
+  bool get acceptNewRequests => !chatOff;
 
   /// The conversation whose swipe actions are showing.
   final String? openSwipe;
@@ -114,6 +127,8 @@ class ChatListState {
     RequestsBody? requests,
     bool? chatOff,
     bool? turningOn,
+    bool? preferenceLoaded,
+    AppFailure? Function()? preferenceFailure,
     String? Function()? openSwipe,
   }) => ChatListState(
     host: host,
@@ -124,13 +139,15 @@ class ChatListState {
     requests: requests ?? this.requests,
     chatOff: chatOff ?? this.chatOff,
     turningOn: turningOn ?? this.turningOn,
+    preferenceLoaded: preferenceLoaded ?? this.preferenceLoaded,
+    preferenceFailure: preferenceFailure == null ? this.preferenceFailure : preferenceFailure(),
     openSwipe: openSwipe == null ? this.openSwipe : openSwipe(),
   );
 }
 
 /// 27 Chat List: conversations of `GET /chats` (searchable, paged, cached for offline), the
 /// System Notices of `GET /notices`, and on the host side the requests of
-/// `GET /host/chat-requests` plus the Chat channel of `GET /host/availability`.
+/// `GET /host/chat-requests`. New requests are enabled by default; consent is per request.
 class ChatListController extends Notifier<ChatListState> {
   ChatListController(this.host);
 
@@ -141,6 +158,8 @@ class ChatListController extends Notifier<ChatListState> {
   /// Bumped by every new first page of conversations; an answer of an older one is dropped.
   int _chatsGeneration = 0;
   int _noticesGeneration = 0;
+  int _requestsGeneration = 0;
+  int _sessionGeneration = 0;
   Timer? _search;
 
   /// Waits a moment after a socket event, so a burst of messages reads the list once.
@@ -149,28 +168,58 @@ class ChatListController extends Notifier<ChatListState> {
 
   ChatRepository get _repo => ref.read(chatRepositoryProvider);
 
+  bool _current(int session) => ref.mounted && session == _sessionGeneration;
+
   @override
   ChatListState build() {
+    ref.watch(
+      sessionProvider.select((session) {
+        final user = session?.raw['user'];
+        return (session != null, session?.raw['account_id'] ?? (user is Map ? user['id'] : null), session?.role);
+      }),
+    );
+    final session = ++_sessionGeneration;
+    ++_chatsGeneration;
+    ++_noticesGeneration;
+    ++_requestsGeneration;
+    _refreshing.clear();
     // New messages and a socket resync change previews, unread counts and the order.
-    final events = ref.read(chatEventsProvider).events.listen((e) {
-      if (e is! ChatResync && e is! MessageArrived) return;
+    void onEvent(ChatEvent e) {
+      if (!_current(session)) return;
+      if (e is! ChatResync && e is! MessageArrived && e is! MessageStatusChanged && e is! ChatThreadChanged) return;
       _live?.cancel();
       _live = Timer(liveRefreshDelay, () {
-        if (ref.mounted && state.tab == ChatListTab.chats && state.query.trim().isEmpty) unawaited(refresh());
+        if (!_current(session)) return;
+        unawaited(loadChats(keepList: true));
+        if (host) unawaited(loadRequests(keepList: true));
       });
+    }
+
+    StreamSubscription<ChatEvent>? events;
+    void connect(ChatEvents source) {
+      unawaited(events?.cancel());
+      events = source.events.listen(onEvent);
+    }
+
+    connect(ref.read(chatEventsProvider));
+    ref.listen<ChatEvents>(chatEventsProvider, (_, next) {
+      connect(next);
+      if (next is! NoChatEvents) onEvent(const ChatResync());
     });
     // Notices come in the app language: load them again on a switch.
     ref.listen(localeControllerProvider, (_, _) {
-      if (state.notices is PagedLoaded<SystemNotice>) unawaited(loadNotices(keepList: true));
+      if (_current(session) && state.notices is PagedLoaded<SystemNotice>) unawaited(loadNotices(keepList: true));
     });
     ref.onDispose(() {
+      if (session == _sessionGeneration) ++_sessionGeneration;
       _search?.cancel();
       _live?.cancel();
-      unawaited(events.cancel());
+      unawaited(events?.cancel());
     });
     unawaited(
       Future.microtask(() async {
-        await Future.wait([loadChats(), if (host) loadRequests(), if (host) _loadChatChannel()]);
+        if (!_current(session)) return;
+        await Future.wait([loadChats(), if (host) loadRequests()]);
       }),
     );
     return ChatListState(
@@ -231,6 +280,7 @@ class ChatListController extends Notifier<ChatListState> {
   /// Pull to refresh on the current tab; keeps what is shown on a failure. One per tab at a time.
   Future<void> refresh() {
     final tab = state.tab;
+    final session = _sessionGeneration;
     return _refreshing[tab] ??=
         switch (tab) {
           ChatListTab.chats => loadChats(keepList: true),
@@ -238,7 +288,9 @@ class ChatListController extends Notifier<ChatListState> {
           ChatListTab.notices => loadNotices(keepList: true),
         }.whenComplete(
           // Not `remove`: it returns this very future, which whenComplete would then wait for.
-          () => _refreshing.removeWhere((t, _) => t == tab),
+          () {
+            if (_current(session)) _refreshing.removeWhere((t, _) => t == tab);
+          },
         );
   }
 
@@ -291,20 +343,22 @@ class ChatListController extends Notifier<ChatListState> {
 
   /// Mutes or unmutes a conversation. False when the server refused (the row is unchanged).
   Future<bool> toggleMute(ChatSummary chat) async {
+    final session = _sessionGeneration;
     final muted = !chat.muted;
     _replaceChat(chat.withMuted(muted));
     state = state.copyWith(openSwipe: () => null);
     try {
       await _repo.setMuted(chat.id, muted: muted);
-      return true;
+      return _current(session);
     } on AppFailure {
-      if (ref.mounted) _replaceChat(chat);
+      if (_current(session)) _replaceChat(chat);
       return false;
     }
   }
 
   /// Deletes a conversation from the list. False when the server refused (the row comes back).
   Future<bool> delete(ChatSummary chat) async {
+    final session = _sessionGeneration;
     final body = state.chats;
     if (body is! PagedLoaded<ChatSummary>) return false;
     final index = body.items.indexWhere((c) => c.id == chat.id);
@@ -315,9 +369,9 @@ class ChatListController extends Notifier<ChatListState> {
     );
     try {
       await _repo.delete(chat.id);
-      return true;
+      return _current(session);
     } on AppFailure {
-      if (!ref.mounted) return false;
+      if (!_current(session)) return false;
       final now = state.chats;
       if (now is PagedLoaded<ChatSummary> && now.items.every((c) => c.id != chat.id)) {
         final items = [...now.items]..insert(index.clamp(0, now.items.length), chat);
@@ -337,7 +391,6 @@ class ChatListController extends Notifier<ChatListState> {
 
   Future<void> setTab(ChatListTab tab) async {
     if (tab == state.tab) return;
-    if (tab == ChatListTab.requests && !host) return;
     state = state.copyWith(tab: tab, openSwipe: () => null);
     if (tab == ChatListTab.notices && state.notices is! PagedLoaded<SystemNotice>) await loadNotices();
     if (tab == ChatListTab.requests && state.requests is RequestsFailed) await loadRequests();
@@ -381,6 +434,9 @@ class ChatListController extends Notifier<ChatListState> {
 
   Future<void> loadRequests({bool keepList = false}) async {
     if (!host) return;
+    final session = _sessionGeneration;
+    final generation = ++_requestsGeneration;
+    final before = state.requests;
     final keep = keepList && state.requests is RequestsLoaded;
     if (!keep) state = state.copyWith(requests: const RequestsLoading());
     RequestsBody next;
@@ -390,7 +446,13 @@ class ChatListController extends Notifier<ChatListState> {
       if (keep) return;
       next = RequestsFailed(failure);
     }
-    if (!ref.mounted) return;
+    if (!_current(session) || generation != _requestsGeneration) return;
+    if (next is RequestsLoaded && before is RequestsLoaded) {
+      final now = state.requests;
+      if (now is RequestsLoaded) {
+        next = RequestsLoaded(next.requests, busy: now.busy);
+      }
+    }
     state = state.copyWith(requests: next);
   }
 
@@ -398,14 +460,16 @@ class ChatListController extends Notifier<ChatListState> {
   /// conversation ID, or null when the server refused.
   Future<String?> accept(ChatRequest request) async {
     if (!_markBusy(request.id)) return null;
+    final session = _sessionGeneration;
     try {
       final chatId = await _repo.accept(request.id);
-      if (!ref.mounted) return chatId;
+      if (!_current(session)) return null;
+      ++_requestsGeneration;
       _remove(request.id);
       unawaited(loadChats(keepList: true));
       return chatId;
     } on AppFailure {
-      if (ref.mounted) _unmarkBusy(request.id);
+      if (_current(session)) _unmarkBusy(request.id);
       return null;
     }
   }
@@ -413,12 +477,15 @@ class ChatListController extends Notifier<ChatListState> {
   /// Declines a request (the sender is not told). False when the server refused.
   Future<bool> decline(ChatRequest request) async {
     if (!_markBusy(request.id)) return false;
+    final session = _sessionGeneration;
     try {
       await _repo.decline(request.id);
-      if (ref.mounted) _remove(request.id);
+      if (!_current(session)) return false;
+      ++_requestsGeneration;
+      _remove(request.id);
       return true;
     } on AppFailure {
-      if (ref.mounted) _unmarkBusy(request.id);
+      if (_current(session)) _unmarkBusy(request.id);
       return false;
     }
   }
@@ -440,37 +507,6 @@ class ChatListController extends Notifier<ChatListState> {
     final body = state.requests;
     if (body is! RequestsLoaded) return;
     state = state.copyWith(requests: RequestsLoaded(body.requests.without(id), busy: {...body.busy}..remove(id)));
-  }
-
-  // ---------------------------------------------------------------- chat channel (host)
-
-  Future<void> _loadChatChannel() async {
-    try {
-      final availability = await ref.read(hostOpsRepositoryProvider).availability();
-      if (ref.mounted) state = state.copyWith(chatOff: !availability.chat);
-    } on AppFailure {
-      // Unknown channel state: no banner rather than a wrong one.
-    }
-  }
-
-  /// "Turn on" of the Chat-off banner. False when the server refused.
-  Future<bool> turnChatOn() async {
-    if (!host || state.turningOn) return false;
-    state = state.copyWith(turningOn: true);
-    try {
-      final repo = ref.read(hostOpsRepositoryProvider);
-      final before = await repo.availability();
-      final a = await repo.setAvailability(channels: {HostChannel.chat: true}, leaseId: before.leaseId);
-      if (ref.mounted) state = state.copyWith(chatOff: !a.chat);
-      if (ref.mounted && ref.exists(dashboardControllerProvider)) {
-        await ref.read(dashboardControllerProvider.notifier).refresh();
-      }
-      return a.chat;
-    } on AppFailure {
-      return false;
-    } finally {
-      if (ref.mounted) state = state.copyWith(turningOn: false);
-    }
   }
 }
 

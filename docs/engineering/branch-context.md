@@ -1,5 +1,19 @@
 # Git branch context and working-copy guide
 
+## Active workspace update — 4 December 2026
+
+The original workspace remains on `codex/chat-feature`, based on `origin/dev` at `0a2df79`. The working changes implement [durable local/test text chat](text-chat.md): offline host delivery, explicit request acceptance, account-scoped encrypted retry recovery, authenticated realtime events, Android notifications and the shared in-call conversation. These changes do not implement paid messaging or iOS native push. Both participants require explicit local/test admission; chat does not depend on or modify calling presence.
+
+The same working changes now include the owner-approved conversation/request row redesign and participant-authorized profile photos. The latest refinement removes the request toggle, enables reception by default even for legacy off values, enlarges request photos and uses matching blue Accept/red Decline pills. Per-request consent, call settings and the existing theme remain intact. Fresh remote verification for this redesign still found `origin/dev` at `0a2df79`.
+
+All 12 unfinished local files listed below remain byte-for-byte unchanged and are excluded from the chat PR into `dev`. Validation uses a separate clean checkout so the preserved camera/avatar tests and mock files do not change the candidate's gate results. The PR includes durable chat, default-enabled request reception, participant photos and the approved row layouts; Chats and Requests remain visible for both roles, with an empty user-side Requests state. Keep ignored runtime credentials, media, APKs and app sessions intact. This update supersedes the active-branch instructions below; retain earlier branches as history.
+
+## Active workspace update — 3 December 2026
+
+At Rahul's request, the original workspace at `/Users/apple/Clinet Projects/Dilki.in` now uses `codex/chat-feature`, created directly from freshly fetched `origin/dev` at `0a2df79` after PR #42 merged the host-profile recovery work. All 12 unfinished local files listed below remain preserved byte-for-byte. This branch is the starting point for the chat feature; no chat implementation has been added yet.
+
+This update supersedes the active-branch instructions below. Retain the previous branches as history and verify remote state before acting on this snapshot.
+
 ## Current workspace update — 3 December 2026
 
 The active workspace now uses `codex/host-profile-recovery`, created directly from freshly fetched `origin/dev` at `4ebbf5d` after [PR #41](https://github.com/RahulMirji/Dilki/pull/41) merged. It fixes the confirmed shared-IP rate-limit collision and profile cooldown handling: protected API traffic has a separate coarse IP budget, public/auth/admin traffic retains its stricter limit, and validated per-user budgets remain authoritative. Profiles honor `retry_after`, pause retries and presence reads during the countdown, and show one retry action without overlapping call controls. The historical Home/feed request burst's source remains unconfirmed and is not changed speculatively. All 12 unfinished local files listed below remain preserved unchanged. The current source also contains the five error-UI batches: measured recovery cards and retained error causes, verification/upload recovery, per-section messages, conservative profile call gating and readable photo/form feedback in all five languages. These changes do not implement payments or payouts. The source also includes the [real Quick Match allocation flow](quick-match.md), using existing local/test call admission, language-first fallback and durable cancellation. A clean 48,382,585-byte profile ARM64 APK containing these fixes was installed as an update on the USB phone and emulator on 3 December 2026; app data was preserved. See the [device handoff](foreground-voice-calls.md#quick-match-device-installation-3-december-2026).

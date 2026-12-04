@@ -9,8 +9,10 @@ import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_controller.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -71,7 +73,24 @@ abstract interface class CallPushPresentation {
   Future<void> incomingScreen(String callId, {required bool visible});
 }
 
-class AndroidCallPush implements CallPushPlatform, CallPushPresentation {
+class PushChatAction {
+  const PushChatAction(this.chatId, this.sessionId, this.deliveryId);
+  final String chatId, sessionId, deliveryId;
+  static PushChatAction? parse(Object? value) {
+    if (value is! Map) return null;
+    final uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    final values = [value['chatId'], value['sessionId'], value['deliveryId']];
+    if (values.any((v) => v is! String || !uuid.hasMatch(v))) return null;
+    return PushChatAction(values[0] as String, values[1] as String, values[2] as String);
+  }
+}
+
+abstract interface class ChatPushActions {
+  Future<PushChatAction?> takeChatAction();
+  Future<void> acknowledgeChat(PushChatAction action);
+}
+
+class AndroidCallPush implements CallPushPlatform, CallPushPresentation, ChatPushActions {
   AndroidCallPush({this.channel = const MethodChannel('in.dilki.mobile/call_push')}) {
     channel.setMethodCallHandler((call) async {
       if (call.method == 'changed' || call.method == 'action') _changes.add(null);
@@ -98,6 +117,12 @@ class AndroidCallPush implements CallPushPlatform, CallPushPresentation {
   @override
   Future<void> incomingScreen(String callId, {required bool visible}) =>
       channel.invokeMethod<void>('incomingScreen', {'callId': callId, 'visible': visible});
+  @override
+  Future<PushChatAction?> takeChatAction() async =>
+      PushChatAction.parse(await channel.invokeMethod<Object?>('takeChatAction'));
+  @override
+  Future<void> acknowledgeChat(PushChatAction action) =>
+      channel.invokeMethod<void>('ackChatAction', {'deliveryId': action.deliveryId});
   Future<void> close() async {
     channel.setMethodCallHandler(null);
     await _changes.close();
@@ -154,9 +179,8 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
   bool get _eligible {
     final session = ref.read(sessionProvider);
     return session != null &&
-        session.role == UserRole.host &&
         session.status == AccountStatus.active &&
-        session.hostStage == HostOnboardingStage.active &&
+        (session.onboardingStep == OnboardingStep.done || session.hostStage == HostOnboardingStage.active) &&
         !session.legalAcceptanceRequired;
   }
 
@@ -256,6 +280,9 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
         'video': l.incomingVideoCall,
         'answer': l.callControlAnswer,
         'decline': l.callDecline,
+        'chatChannel': l.chatListTabChats,
+        'chatMessage': l.chatPushMessage,
+        'chatRequest': l.chatPushRequest,
       });
       if (!mounted || generation != _generation) {
         await platform.configure(null, {});
@@ -303,7 +330,11 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       // Local native scope is available before token registration/network refresh.
       // GET still validates the current authenticated device/session on the server.
       action = await platform.takeAction();
-      if (!mounted || generation != _generation || action == null) return;
+      if (!mounted || generation != _generation) return;
+      if (action == null) {
+        await _dispatchChat(platform, generation);
+        return;
+      }
       final session = await platform.currentSession();
       if (!mounted || generation != _generation || !_eligible) return;
       if (action.expired || session != action.sessionId || _handled.contains(key(action))) {
@@ -390,6 +421,40 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       }
     }
     return true;
+  }
+
+  Future<void> _dispatchChat(CallPushPlatform platform, int generation) async {
+    if (platform is! ChatPushActions) return;
+    final chats = platform as ChatPushActions;
+    final action = await chats.takeChatAction();
+    if (action == null || !mounted || generation != _generation) return;
+    if (await platform.currentSession() != action.sessionId) {
+      await chats.acknowledgeChat(action);
+      return;
+    }
+    if (!mounted || generation != _generation || !_eligible || !_visible) return;
+    try {
+      final response = await ref
+          .read(dioProvider)
+          .get<Map<String, dynamic>>(
+            '/chats/${action.chatId}/messages',
+            options: Options(extra: {'expectedAccountId': ref.read(chatAccountProvider)}),
+          );
+      if (!mounted || generation != _generation || !_eligible || !_visible) return;
+      final meta = response.data?['chat'];
+      final pending = meta is Map && meta['viewer_role'] == 'HOST' && meta['state'] == 'REQUEST_PENDING';
+      unawaited(
+        ref
+            .read(routerProvider)
+            .push<void>(
+              AppRoutes.screen(pending ? '27' : '28', params: pending ? {'tab': 'requests'} : {'chat': action.chatId}),
+            ),
+      );
+      await chats.acknowledgeChat(action);
+    } on Object catch (failure) {
+      final error = AppFailure.from(failure);
+      if (error is ApiFailure && [403, 404].contains(error.status)) await chats.acknowledgeChat(action);
+    }
   }
 
   @override

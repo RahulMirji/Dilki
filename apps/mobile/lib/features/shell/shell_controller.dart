@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,7 +36,31 @@ class ShellController extends Notifier<ShellState> {
 
   @override
   ShellState build() {
-    ref.watch(sessionProvider.select((s) => (s != null, s?.role, s?.onboardingStep, s?.hostStage)));
+    ref.watch(
+      sessionProvider.select((s) => (s != null, s?.raw['account_id'], s?.role, s?.onboardingStep, s?.hostStage)),
+    );
+    Timer? pending;
+    void onEvent(ChatEvent event) {
+      if (event is PeerTyping) return;
+      pending?.cancel();
+      pending = Timer(const Duration(milliseconds: 500), () => unawaited(refresh()));
+    }
+
+    StreamSubscription<ChatEvent>? events;
+    void connect(ChatEvents source) {
+      unawaited(events?.cancel());
+      events = source.events.listen(onEvent);
+    }
+
+    connect(ref.read(chatEventsProvider));
+    ref.listen<ChatEvents>(chatEventsProvider, (_, next) {
+      connect(next);
+      if (next is! NoChatEvents) onEvent(const ChatResync());
+    });
+    ref.onDispose(() {
+      pending?.cancel();
+      unawaited(events?.cancel());
+    });
     _generation++;
     _loading = false;
     // After build: the load sets the state.

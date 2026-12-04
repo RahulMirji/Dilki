@@ -142,6 +142,29 @@ class _MemoryStorage extends Fake implements FlutterSecureStorage {
   }
 }
 
+/// Stops a header pass before it reads tokens, including the token client's retry.
+class _DeviceGateStore extends SecureStore {
+  _DeviceGateStore(super.storage, {this.gateOnCall = 1});
+  final int gateOnCall;
+  int calls = 0;
+  final started = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<String> deviceId() async {
+    if (++calls == gateOnCall) {
+      started.complete();
+      await release.future;
+    }
+    return '30000000-0000-4000-8000-000000000001';
+  }
+}
+
+String _jwt(String subject, {String revision = '1'}) {
+  String part(Object body) => base64Url.encode(utf8.encode(jsonEncode(body))).replaceAll('=', '');
+  return '${part({'alg': 'none'})}.${part({'sub': subject, 'revision': revision})}.test-signature';
+}
+
 /// The client under test, its transport, its token store and the session-expired count.
 class _Api {
   _Api(FutureOr<ResponseBody> Function(RequestOptions options) respond, {SecureStore? store, AppEnvironment env = _env})
@@ -553,6 +576,95 @@ void main() {
       final api = _Api((o) => _error(500, 'SERVER_ERROR'));
       expect(await _failure(api.get('/me')), _apiFailure(500, 'SERVER_ERROR'));
       expect(api.adapter.calls('/auth/refresh'), 0);
+    });
+  });
+
+  group('account-scoped chat requests', () {
+    const accountA = '00000000-0000-4000-8000-000000000001';
+    const accountB = '00000000-0000-4000-8000-000000000002';
+    const path = '/chats/thread-a/messages';
+    final options = Options(extra: {'expectedAccountId': accountA});
+
+    test('matching account JWT sends normally and a mismatched account never reaches transport', () async {
+      final tokenA = _jwt(accountA), tokenB = _jwt(accountB);
+      final store = SecureStore(_MemoryStorage());
+      await store.writeTokens(TokenPair(accessToken: tokenA, refreshToken: 'refresh-a'));
+      final api = _Api((_) => _json(200, {}), store: store);
+      expect((await api.get(path, options: options)).statusCode, 200);
+      expect(api.adapter.sent.single.authorization, 'Bearer $tokenA');
+      await store.clearTokens();
+      await store.writeTokens(TokenPair(accessToken: tokenB, refreshToken: 'refresh-b'));
+      expect(await _failure(api.get(path, options: options)), isA<SecurityFailure>());
+      expect(api.adapter.sent, hasLength(1));
+      expect(api.expired, 0);
+    });
+
+    test('a queued account-A send cannot acquire account-B credentials', () async {
+      final tokenA = _jwt(accountA), tokenB = _jwt(accountB);
+      final store = _DeviceGateStore(_MemoryStorage());
+      await store.writeTokens(TokenPair(accessToken: tokenA, refreshToken: 'refresh-a'));
+      final api = _Api((_) => _json(200, {}), store: store);
+      final failure = _failure(api.dio.post<Object?>(path, data: {'text': 'Private A message'}, options: options));
+      await store.started.future.timeout(_deadline);
+      await store.clearTokens();
+      await store.writeTokens(TokenPair(accessToken: tokenB, refreshToken: 'refresh-b'));
+      store.release.complete();
+      expect(await failure, isA<SecurityFailure>());
+      expect(api.adapter.sent, isEmpty);
+      expect((await store.readTokens())!.accessToken, tokenB);
+      expect(api.expired, 0);
+    });
+
+    test('a late account-A 401 cannot refresh or retry under account B', () async {
+      final tokenA = _jwt(accountA), tokenB = _jwt(accountB);
+      final store = SecureStore(_MemoryStorage());
+      await store.writeTokens(TokenPair(accessToken: tokenA, refreshToken: 'refresh-a'));
+      final sent = Completer<void>(), reply = Completer<ResponseBody>();
+      final api = _Api((_) {
+        sent.complete();
+        return reply.future;
+      }, store: store);
+      final failure = _failure(api.get(path, options: options));
+      await sent.future.timeout(_deadline);
+      await store.clearTokens();
+      await store.writeTokens(TokenPair(accessToken: tokenB, refreshToken: 'refresh-b'));
+      reply.complete(_json(401, _expiredToken));
+      expect(await failure, _apiFailure(401, 'AUTH_TOKEN_EXPIRED'));
+      expect(api.adapter.to(path).map((request) => request.authorization), ['Bearer $tokenA']);
+      expect(api.adapter.calls('/auth/refresh'), 0);
+      expect((await store.readTokens())!.accessToken, tokenB);
+      expect(api.expired, 0);
+    });
+
+    test('account switch after refresh cannot authenticate the retry as the next account', () async {
+      final tokenA = _jwt(accountA), tokenA2 = _jwt(accountA, revision: '2'), tokenB = _jwt(accountB);
+      final store = _DeviceGateStore(_MemoryStorage(), gateOnCall: 3);
+      await store.writeTokens(TokenPair(accessToken: tokenA, refreshToken: 'refresh-a'));
+      final api = _Api(
+        (request) => request.path == '/auth/refresh'
+            ? _json(200, {'access_token': tokenA2, 'refresh_token': 'refresh-a2'})
+            : _json(401, _expiredToken),
+        store: store,
+      );
+      final failure = _failure(api.get(path, options: options));
+      await store.started.future.timeout(_deadline);
+      await store.clearTokens();
+      await store.writeTokens(TokenPair(accessToken: tokenB, refreshToken: 'refresh-b'));
+      store.release.complete();
+      expect(await failure, isA<SecurityFailure>());
+      expect(api.adapter.calls('/auth/refresh'), 1);
+      expect(api.adapter.to(path).map((request) => request.authorization), ['Bearer $tokenA']);
+      expect((await store.readTokens())!.accessToken, tokenB);
+      expect(api.expired, 0);
+    });
+
+    test('missing or unreadable account token fails closed for scoped chat work', () async {
+      final store = SecureStore(_MemoryStorage());
+      final api = _Api((_) => _json(200, {}), store: store);
+      expect(await _failure(api.get(path, options: options)), isA<SecurityFailure>());
+      await store.writeTokens(const TokenPair(accessToken: 'not-a-jwt', refreshToken: 'refresh-a'));
+      expect(await _failure(api.get(path, options: options)), isA<SecurityFailure>());
+      expect(api.adapter.sent, isEmpty);
     });
   });
 }

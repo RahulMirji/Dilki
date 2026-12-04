@@ -5,6 +5,8 @@ import 'package:dilki_mobile/core/storage/account_caches.dart';
 import 'package:dilki_mobile/core/theme/app_theme.dart';
 import 'package:dilki_mobile/features/calls/foreground_calls.dart';
 import 'package:dilki_mobile/features/calls/platform/call_push.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
+import 'package:dilki_mobile/features/chat/data/chat_sync.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/layout/app_viewport.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +24,8 @@ class DilkiApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // The per-account offline copies go with the session (see the provider).
     ref.watch(accountCachesGuardProvider);
+    ref.watch(chatStorageGuardProvider);
+    ref.watch(chatSyncProvider);
     return CallPushRegistration(
       child: ForegroundCalls(
         child: MaterialApp.router(

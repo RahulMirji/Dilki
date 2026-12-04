@@ -361,9 +361,11 @@ test('report validation refuses unsupported contexts, evidence, self, unknown ta
     target = await host('ValidateMe');
   for (const kind of ['CHAT']) {
     const lookup = await get(`/reports/target?context=${kind}&id=${randomUUID()}`, user.auth);
-    assert.equal(lookup.json().error.code, 'REPORT_CONTEXT_UNSUPPORTED', kind);
+    assert.equal(lookup.statusCode,404);
+    assert.equal(lookup.json().error.code, 'REPORT_TARGET_NOT_FOUND', kind);
     const filed = await fileReport(user, report(target.id, { context: { kind, id: randomUUID() } }));
-    assert.equal(filed.json().error.code, 'REPORT_CONTEXT_UNSUPPORTED', kind);
+    assert.equal(filed.statusCode,404);
+    assert.equal(filed.json().error.code, 'REPORT_TARGET_NOT_FOUND', kind);
   }
   for (const context of [undefined, null, {}, { kind: 'PROFILE' }, { id: target.id }]) {
     const malformed = await fileReport(user, report(target.id, { context }));

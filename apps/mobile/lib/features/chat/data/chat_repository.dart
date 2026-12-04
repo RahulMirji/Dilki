@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +39,12 @@ abstract interface class ChatRepository {
   Future<ChatPage<SystemNotice>> notices({String? cursor});
 }
 
+/// New-request consent is independent of the host's live calling availability.
+abstract interface class ChatPreferenceRepository {
+  Future<bool> acceptsNewRequests();
+  Future<bool> setAcceptNewRequests(bool accept);
+}
+
 /// Saves the body of the last unfiltered first page of `GET /chats` per account.
 class ChatListCache {
   ChatListCache(this._prefs);
@@ -60,10 +68,33 @@ class ChatListCache {
   }
 }
 
-class ChatRemote implements ChatRepository {
-  ChatRemote(this._dio, this._cache, this._scope);
+/// Production inbox previews use Keychain/Keystore. Plain legacy copies are discarded.
+class EncryptedChatListCache extends ChatListCache {
+  EncryptedChatListCache(this.secure) : super(SharedPreferences.getInstance);
+  final SecureStore secure;
+  int get revision => secure.tokenRevision;
+  @override
+  Future<Object?> read(String scope) async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys().where((key) => key.startsWith('dilki.chats.'))) {
+      await prefs.remove(key);
+    }
+    final value = await secure.readChatCopy(scope);
+    return value == null ? null : jsonDecode(value);
+  }
+
+  Future<void> writeGuarded(String scope, Object? body, int revision) =>
+      secure.writeChatCopy(scope, jsonEncode(body), expectedRevision: revision);
+  @override
+  Future<void> write(String scope, Object? body) => writeGuarded(scope, body, revision);
+}
+
+class ChatRemote implements ChatRepository, ChatPreferenceRepository {
+  ChatRemote(this._dio, this._cache, this._scope, {this.accountId});
 
   final Dio _dio;
+  final String? accountId;
+  Options get _options => Options(extra: {if (accountId != null) 'expectedAccountId': accountId});
   final ChatListCache _cache;
 
   /// The signed-in account (public ID); null while unknown: nothing is cached then.
@@ -82,15 +113,22 @@ class ChatRemote implements ChatRepository {
   @override
   Future<ChatPage<ChatSummary>> chats({String? query, String? cursor}) => _call(() async {
     final q = query?.trim();
+    final scope = _scope();
+    final cache = _cache;
+    final revision = cache is EncryptedChatListCache ? cache.revision : 0;
     final res = await _dio.get<Object?>(
       '/chats',
       queryParameters: {if (q != null && q.isNotEmpty) 'q': q, 'cursor': ?cursor},
+      options: _options,
     );
     final page = chatPageFromJson(res.data);
-    final scope = _scope();
-    if ((q == null || q.isEmpty) && cursor == null && scope != null) {
+    if ((q == null || q.isEmpty) && cursor == null && scope != null && _scope() == scope) {
       try {
-        await _cache.write(scope, res.data);
+        if (cache is EncryptedChatListCache) {
+          await cache.writeGuarded(scope, res.data, revision);
+        } else {
+          await cache.write(scope, res.data);
+        }
       } on Object {
         // A copy that cannot be saved only costs the offline view.
       }
@@ -104,6 +142,7 @@ class ChatRemote implements ChatRepository {
     if (scope == null) return null;
     try {
       final body = await _cache.read(scope);
+      if (_scope() != scope) return null;
       return body == null ? null : chatPageFromJson(body);
     } on Object {
       return null;
@@ -111,21 +150,22 @@ class ChatRemote implements ChatRepository {
   }
 
   @override
-  Future<void> setMuted(String chatId, {required bool muted}) =>
-      _call(() => _dio.patch<Object?>('/chats/${_id(chatId)}', data: {'mute': muted ? 'always' : 'off'}));
+  Future<void> setMuted(String chatId, {required bool muted}) => _call(
+    () => _dio.patch<Object?>('/chats/${_id(chatId)}', data: {'mute': muted ? 'always' : 'off'}, options: _options),
+  );
 
   @override
-  Future<void> delete(String chatId) => _call(() => _dio.delete<Object?>('/chats/${_id(chatId)}'));
+  Future<void> delete(String chatId) => _call(() => _dio.delete<Object?>('/chats/${_id(chatId)}', options: _options));
 
   @override
   Future<ChatRequests> requests() => _call(() async {
-    final res = await _dio.get<Object?>('/host/chat-requests');
+    final res = await _dio.get<Object?>('/host/chat-requests', options: _options);
     return ChatRequests.fromJson(res.data);
   });
 
   @override
   Future<String> accept(String requestId) => _call(() async {
-    final res = await _dio.post<Object?>('/host/chat-requests/${_id(requestId)}/accept');
+    final res = await _dio.post<Object?>('/host/chat-requests/${_id(requestId)}/accept', options: _options);
     final body = res.data;
     if (body is Map && body['chat_id'] is String) return body['chat_id'] as String;
     throw const ContractFailure('"chat_id" must be a string');
@@ -133,20 +173,41 @@ class ChatRemote implements ChatRepository {
 
   @override
   Future<void> decline(String requestId) =>
-      _call(() => _dio.post<Object?>('/host/chat-requests/${_id(requestId)}/decline'));
+      _call(() => _dio.post<Object?>('/host/chat-requests/${_id(requestId)}/decline', options: _options));
+
+  bool _acceptsNewRequests(Object? body) {
+    if (body is Map && body['accept_new_requests'] is bool) return body['accept_new_requests'] as bool;
+    throw const ContractFailure('"accept_new_requests" must be a bool');
+  }
+
+  @override
+  Future<bool> acceptsNewRequests() => _call(() async {
+    final response = await _dio.get<Object?>('/host/chat-preferences', options: _options);
+    return _acceptsNewRequests(response.data);
+  });
+
+  @override
+  Future<bool> setAcceptNewRequests(bool accept) => _call(() async {
+    final response = await _dio.patch<Object?>(
+      '/host/chat-preferences',
+      data: {'accept_new_requests': accept},
+      options: _options,
+    );
+    return _acceptsNewRequests(response.data);
+  });
 
   @override
   Future<ChatPage<SystemNotice>> notices({String? cursor}) => _call(() async {
-    final res = await _dio.get<Object?>('/notices', queryParameters: {'cursor': ?cursor});
+    final res = await _dio.get<Object?>('/notices', queryParameters: {'cursor': ?cursor}, options: _options);
     return noticePageFromJson(res.data);
   });
 }
 
-final chatListCacheProvider = Provider<ChatListCache>((ref) => ChatListCache(SharedPreferences.getInstance));
+final chatListCacheProvider = Provider<ChatListCache>((ref) => EncryptedChatListCache(ref.watch(secureStoreProvider)));
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   return ChatRemote(ref.watch(dioProvider), ref.watch(chatListCacheProvider), () {
     final shell = ref.read(shellControllerProvider);
     return shell is ShellLoaded ? shell.summary.publicId : null;
-  });
+  }, accountId: ref.watch(chatAccountProvider));
 });

@@ -1,15 +1,26 @@
-import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaClient, type Prisma } from '@prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { Environment } from '../config/environment.js';
+import {
+  Inject,
+  Injectable,
+  OnModuleDestroy,
+  OnModuleInit,
+} from "@nestjs/common";
+import { PrismaClient, type Prisma } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Environment } from "../config/environment.js";
 
 /** Transaction-local identity prevents pooled connections from leaking media access. */
-export async function bindMediaOwner(tx: Prisma.TransactionClient, userId: string) {
+export async function bindMediaOwner(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
   await tx.$queryRaw`SELECT set_config('dilki.media_owner', ${userId}, true), set_config('dilki.media_worker', 'off', true), set_config('dilki.media_viewer', '', true)`;
 }
 
 @Injectable()
-export class Database extends PrismaClient implements OnModuleDestroy, OnModuleInit {
+export class Database
+  extends PrismaClient
+  implements OnModuleDestroy, OnModuleInit
+{
   constructor(@Inject(Environment) env: Environment) {
     super({
       adapter: new PrismaPg({
@@ -20,7 +31,10 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
       log: [],
     });
   }
-  mediaOwner<T>(userId: string, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  mediaOwner<T>(
+    userId: string,
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
     return this.$transaction(async (tx) => {
       await bindMediaOwner(tx, userId);
       return work(tx);
@@ -28,7 +42,10 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
   }
 
   /** Shared host avatars are readable only under the actual authenticated viewer. */
-  mediaViewer<T>(userId: string, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  mediaViewer<T>(
+    userId: string,
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
     return this.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT set_config('dilki.media_owner', '', true), set_config('dilki.media_worker', 'off', true), set_config('dilki.media_viewer', ${userId}, true)`;
       return work(tx);
@@ -51,12 +68,16 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
       has_table_privilege(current_user,'auth_events','UPDATE') OR
       has_table_privilege(current_user,'auth_events','DELETE') OR
       has_table_privilege(current_user,'auth_events','TRUNCATE') AS unsafe`;
-    if (role.unsafe) throw new Error('Runtime database role can mutate authentication history');
+    if (role.unsafe)
+      throw new Error(
+        "Runtime database role can mutate authentication history",
+      );
     const [legal] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
       has_table_privilege(current_user,'legal_documents','INSERT,UPDATE,DELETE,TRUNCATE') OR
       has_table_privilege(current_user,'legal_document_translations','INSERT,UPDATE,DELETE,TRUNCATE') OR
       has_table_privilege(current_user,'legal_acceptances','UPDATE,DELETE,TRUNCATE') AS unsafe`;
-    if (legal.unsafe) throw new Error('Runtime database role can mutate legal evidence');
+    if (legal.unsafe)
+      throw new Error("Runtime database role can mutate legal evidence");
     // Require the additive gender migration before exposing its routes.
     await this.$queryRaw`SELECT gender FROM users LIMIT 0`;
     await this.$queryRaw`SELECT profile_completed_at FROM users LIMIT 0`;
@@ -66,12 +87,17 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT purged_at FROM media_assets LIMIT 0`;
     await this.$queryRaw`SELECT id FROM host_verifications LIMIT 0`;
     await this.$queryRaw`SELECT id FROM discovery_hosts LIMIT 0`;
-    await this.$queryRaw`SELECT presence_version,background_until,availability_session_id FROM host_profiles LIMIT 0`;
+    await this
+      .$queryRaw`SELECT presence_version,background_until,availability_session_id FROM host_profiles LIMIT 0`;
     await this.$queryRaw`SELECT went_online_at FROM host_profiles LIMIT 0`;
-    await this.$queryRaw`SELECT host_availability_version FROM call_sessions LIMIT 0`;
+    await this
+      .$queryRaw`SELECT host_availability_version FROM call_sessions LIMIT 0`;
     await this.$queryRaw`SELECT id FROM call_push_deliveries LIMIT 0`;
     await this.$queryRaw`SELECT attempt_id FROM quick_match_attempts LIMIT 0`;
-    await this.$queryRaw`SELECT quiet_timezone FROM notification_preferences LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM chat_threads LIMIT 0`;
+    await this.$queryRaw`SELECT session_id FROM chat_push_deliveries LIMIT 0`;
+    await this
+      .$queryRaw`SELECT quiet_timezone FROM notification_preferences LIMIT 0`;
     // Discovery filters on blocks, so the API must not start without them.
     await this.$queryRaw`SELECT blocker_id FROM user_blocks LIMIT 0`;
     await this.$queryRaw`SELECT case_ref FROM user_reports LIMIT 0`;
@@ -79,20 +105,26 @@ export class Database extends PrismaClient implements OnModuleDestroy, OnModuleI
     await this.$queryRaw`SELECT interaction_version FROM call_sessions LIMIT 0`;
     const [reports] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
       has_table_privilege(current_user,'user_reports','UPDATE,DELETE,TRUNCATE') AS unsafe`;
-    if (reports?.unsafe) throw new Error('Runtime database role can mutate report evidence');
+    if (reports?.unsafe)
+      throw new Error("Runtime database role can mutate report evidence");
     const [review] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
       has_column_privilege(current_user,'host_verifications','status','UPDATE') OR
       has_table_privilege(current_user,'host_verifications','DELETE,TRUNCATE') OR
       has_table_privilege(current_user,'host_verification_events','INSERT,UPDATE,DELETE,TRUNCATE') AS unsafe`;
-    if (review.unsafe) throw new Error('Runtime database role can mutate host review evidence');
+    if (review.unsafe)
+      throw new Error("Runtime database role can mutate host review evidence");
     const [media] = await this.$queryRaw<
       { enabled: boolean; bypassed: boolean }[]
     >`SELECT c.relrowsecurity AS enabled,
       (r.rolsuper OR r.rolbypassrls OR (c.relowner = r.oid AND NOT c.relforcerowsecurity)) AS bypassed
       FROM pg_class c, pg_roles r
       WHERE c.oid='media_assets'::regclass AND r.rolname=current_user`;
-    if (!media?.enabled) throw new Error('Media row-level security migration is required');
-    if (media.bypassed) throw new Error('Runtime database role bypasses media row-level security');
+    if (!media?.enabled)
+      throw new Error("Media row-level security migration is required");
+    if (media.bypassed)
+      throw new Error(
+        "Runtime database role bypasses media row-level security",
+      );
   }
   async onModuleDestroy() {
     await this.$disconnect();

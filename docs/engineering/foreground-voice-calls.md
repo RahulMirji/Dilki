@@ -1,5 +1,12 @@
 # Foreground audio and video calls on the local Mac stack
 
+## Text-chat integration handoff — 4 December 2026
+
+The [durable text-chat slice](text-chat.md) now connects the in-call chat sheet to the same persistent conversation used by Messages. Accepting a call never accepts a pending chat request; host chat consent remains explicit. Offline chat does not acquire or renew a calling presence lease. Existing camera visibility, media, PiP and call lifecycle behavior remain covered by the focused call regressions.
+
+The clean profile ARM64 candidate, including the final inbox/request redesign, is 48,435,653 bytes and passed the 50,000,000-byte size/freshness gate. It was installed as an emulator update without clearing data; installed/download SHA-256 matches are recorded in the chat handoff. No active call participants existed before installation. No physical phone was attached, so this handoff does not claim fresh two-phone calling, chat or FCM acceptance. Earlier sections below retain their dated snapshots; their disabled-chat descriptions are superseded by this update.
+
+
 ## Implemented scope
 
 The normal app's host profile, outgoing ring, incoming ring, voice/video call and ended screens are wired to authenticated calling endpoints and self-hosted LiveKit. This slice is non-billable, restricted to explicit local/test accounts, and requires both apps to remain foreground. There is no account-login bypass or provider secret in the app.

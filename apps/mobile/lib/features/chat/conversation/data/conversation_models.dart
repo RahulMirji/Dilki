@@ -36,6 +36,7 @@ class ChatMessage {
     required this.createdAt,
     required this.status,
     this.masked = false,
+    this.sequence,
   });
 
   factory ChatMessage.fromJson(Json j) {
@@ -49,6 +50,7 @@ class ChatMessage {
       createdAt: created,
       status: MessageStatus.parse(j.str('status')),
       masked: j.boolean('masked'),
+      sequence: j.strOrNull('sequence') == null ? null : int.tryParse(j.str('sequence')),
     );
   }
 
@@ -62,6 +64,7 @@ class ChatMessage {
   final DateTime createdAt;
   final MessageStatus status;
   final bool masked;
+  final int? sequence;
 
   ChatMessage withStatus(MessageStatus s) => ChatMessage(
     id: id,
@@ -71,6 +74,7 @@ class ChatMessage {
     createdAt: createdAt,
     status: s,
     masked: masked,
+    sequence: sequence,
   );
 
   /// The same message: same server id, or the same `client_msg_id`.
@@ -143,6 +147,8 @@ class ChatMeta {
     required this.muted,
     this.quota,
     this.balance,
+    this.freeTest = false,
+    this.canUnblock = true,
   });
 
   factory ChatMeta.fromJson(Json j) {
@@ -158,9 +164,11 @@ class ChatMeta {
       viewerIsHost: host,
       state: state,
       muted: j.boolean('muted'),
+      freeTest: j.strOrNull('billing_mode') == 'FREE_TEST',
+      canUnblock: j.raw['can_unblock'] == null ? true : j.boolean('can_unblock'),
       // Users pay per message after the free ones; hosts never do.
-      quota: host ? null : ChatQuota.fromJson(j.obj('quota')),
-      balance: host ? null : j.integer('balance'),
+      quota: host || j.strOrNull('billing_mode') == 'FREE_TEST' ? null : ChatQuota.fromJson(j.obj('quota')),
+      balance: host || j.strOrNull('billing_mode') == 'FREE_TEST' ? null : j.integer('balance'),
     );
   }
 
@@ -171,6 +179,8 @@ class ChatMeta {
   final bool muted;
   final ChatQuota? quota;
   final int? balance;
+  final bool freeTest;
+  final bool canUnblock;
 
   ChatMeta copyWith({ChatThreadState? state, bool? muted}) => ChatMeta(
     id: id,
@@ -180,6 +190,8 @@ class ChatMeta {
     muted: muted ?? this.muted,
     quota: quota,
     balance: balance,
+    freeTest: freeTest,
+    canUnblock: canUnblock,
   );
 
   /// The free messages are used up and the balance does not cover one more.
@@ -258,4 +270,9 @@ class PeerTyping extends ChatThreadEvent {
   const PeerTyping(super.chatId, {required this.typing});
 
   final bool typing;
+}
+
+/// Canonical thread state or unread position changed; reload without inferring acceptance from a reply.
+class ChatThreadChanged extends ChatThreadEvent {
+  const ChatThreadChanged(super.chatId);
 }

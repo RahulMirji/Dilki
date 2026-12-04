@@ -5455,4 +5455,22 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get qmAnyLanguageBody => 'భాషతో సంబంధం లేకుండా అందుబాటులో ఉన్న హోస్ట్‌ను కనుగొనండి.';
+
+  @override
+  String get chatFreeTest => 'పరీక్ష చాట్ ఉచితం. డైమండ్లు తగ్గవు.';
+
+  @override
+  String get chatAcceptRequests => 'కొత్త సందేశ అభ్యర్థనలను అనుమతించండి';
+
+  @override
+  String get chatAcceptRequestsBody => 'అభ్యర్థనలు ఆపినా ప్రస్తుత సంభాషణలు కొనసాగుతాయి.';
+
+  @override
+  String get chatOfflineDelivery => 'సందేశాలు భద్రపడ్డాయి. హోస్ట్ తిరిగి వచ్చినప్పుడు చదవగలరు.';
+
+  @override
+  String get chatPushMessage => 'మీకు కొత్త సందేశం వచ్చింది';
+
+  @override
+  String get chatPushRequest => 'మీకు కొత్త సందేశ అభ్యర్థన వచ్చింది';
 }

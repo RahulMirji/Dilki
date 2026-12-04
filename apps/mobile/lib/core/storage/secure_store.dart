@@ -118,13 +118,34 @@ class SecureStore {
       // Nothing more to do: the memory cache already says "signed out".
     }
     try {
-      for (final key in (await _storage.readAll()).keys.where((key) => key.startsWith('dilki.report.')).toList()) {
+      for (final key
+          in (await _storage.readAll()).keys
+              .where((key) => key.startsWith('dilki.report.') || key.startsWith('dilki.chat.'))
+              .toList()) {
         await _storage.delete(key: key);
       }
     } on Exception {
       // Account-scoped keys cannot be read by the next account even if cleanup fails.
     }
   }
+
+  /// Encrypted inbox copies share the token lifecycle and serialized logout cleanup.
+  Future<String?> readChatCopy(String account) => _serialize(() async {
+    try {
+      return await _storage.read(key: 'dilki.chat.inbox.$account');
+    } on Exception catch (e) {
+      throw StorageFailure('read chat cache: ${e.runtimeType}');
+    }
+  });
+
+  Future<void> writeChatCopy(String account, String value, {required int expectedRevision}) => _serialize(() async {
+    if (expectedRevision != _tokenRevision) throw const StorageFailure('chat session changed');
+    try {
+      await _storage.write(key: 'dilki.chat.inbox.$account', value: value);
+    } on Exception catch (e) {
+      throw StorageFailure('write chat cache: ${e.runtimeType}');
+    }
+  });
 
   /// Sensitive report attempts use the existing Keychain/Keystore, never plain preferences.
   Future<String?> readReportAttempt(String key, {required int expectedRevision}) => _serialize(() async {

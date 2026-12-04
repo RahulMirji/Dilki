@@ -6,6 +6,7 @@ import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
+import 'package:dilki_mobile/features/chat/data/chat_peer_photo.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_view.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
@@ -44,8 +45,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   void initState() {
     super.initState();
     final tab = switch (widget.params['tab']) {
-      'requests' when _host => ChatListTab.requests,
-      'notices' => ChatListTab.notices,
+      'requests' => ChatListTab.requests,
       _ => null,
     };
     final peer = widget.params['peer']?.trim();
@@ -87,7 +87,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     super.dispose();
   }
 
-  static ImageProvider? _image(String? url) => url == null ? null : NetworkImage(url);
+  ImageProvider? _image(String? url) => chatPeerPhotoImage(ref, url);
 
   /// 28 on top; back on 27 the list is read again (unread count, preview, a mute or block in 28).
   Future<void> _openChat(String chatId) async {
@@ -158,11 +158,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     if (!await _ctrl.decline(request) && mounted) _toast(l.chatListActionFailed);
   }
 
-  Future<void> _turnOn() async {
-    final l = AppLocalizations.of(context);
-    if (!await _ctrl.turnChatOn() && mounted) _toast(l.chatListTurnOnFailed);
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(chatListControllerProvider(_host));
@@ -182,6 +177,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             searchController: _search,
             searchFocus: _searchFocus,
             scrollController: _scroll,
+            showNotices: false,
             onQuery: _ctrl.setQuery,
             onTab: (tab) => unawaited(_ctrl.setTab(tab)),
             onChat: (chat) => unawaited(_openChat(chat.id)),
@@ -190,7 +186,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             onDelete: (chat) => unawaited(_delete(chat)),
             onAccept: (r) => unawaited(_accept(r)),
             onDecline: (r) => unawaited(_decline(r)),
-            onTurnOn: () => unawaited(_turnOn()),
+            onTurnOn: () {},
             onExplore: () => context.goScreen('13'),
             onRetry: () => unawaited(_ctrl.retry()),
             onRefresh: _ctrl.refresh,

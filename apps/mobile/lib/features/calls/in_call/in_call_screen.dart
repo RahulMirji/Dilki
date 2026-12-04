@@ -20,6 +20,7 @@ import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart
 import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
 import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
 import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
+import 'package:dilki_mobile/features/chat/conversation/in_call_chat_sheet.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -50,7 +51,6 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
     final id? when id.isNotEmpty => id,
     _ => null,
   };
-  final _chat = TextEditingController();
   bool _sheetOpen = false;
   bool _leaving = false;
   FloatingCallPlatform? _floating;
@@ -75,7 +75,6 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
     WidgetsBinding.instance.removeObserver(this);
     final id = _callId;
     if (id != null) unawaited(_floating?.screenVisible(id, false));
-    _chat.dispose();
     super.dispose();
   }
 
@@ -221,17 +220,24 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
     ),
   );
 
-  Future<void> _openChat(String name) => showDilkiSheet<void>(
-    context,
-    builder: (sheetContext) => InCallChatDrawer(
-      name: name,
-      messages: const [],
-      available: false,
-      controller: _chat,
-      onSend: (_) {},
-      onClose: () => Navigator.of(sheetContext).pop(),
-    ),
-  );
+  Future<void> _openChat() async {
+    if (_sheetOpen || _callId == null) return;
+    final state = ref.read(inCallControllerProvider(_callId));
+    if (state is! InCallLive || state.ended || state.ending) return;
+    setState(() => _sheetOpen = true);
+    try {
+      await showDilkiSheet<void>(
+        context,
+        builder: (_) => InCallChatSheet(
+          peerId: state.call.peer.id,
+          name: state.call.peer.name,
+          viewerIsHost: state.call.role == CallRole.host,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sheetOpen = false);
+    }
+  }
 
   Future<void> _minimizePreview() async {
     final state = ref.read(inCallControllerProvider(_callId!));
@@ -426,7 +432,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
             onVideo: s.canRequestVideoAt(ref.read(clockProvider)()) ? () => unawaited(_ctrl.requestVideo()) : null,
             onMore: () => unawaited(_openSafety()),
             onMinimize: _minimizePreview,
-            onChat: () => unawaited(_openChat(peer.name)),
+            onChat: () => unawaited(_openChat()),
             onEmojis: () => unawaited(_openReactions()),
             onMute: () => unawaited(_ctrl.toggleMute()),
             onEnd: () => unawaited(_ctrl.end()),
@@ -459,7 +465,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
             onCamera: () => unawaited(_ctrl.toggleCamera()),
             onSpeaker: () => unawaited(_ctrl.toggleSpeaker()),
             onEnd: () => unawaited(_ctrl.end()),
-            onChat: () => unawaited(_openChat(peer.name)),
+            onChat: () => unawaited(_openChat()),
             onFlip: () => unawaited(_ctrl.flipCamera()),
             onAddDiamonds: () => unawaited(_openTopUp()),
             onDismissWeak: _ctrl.keepVideo,

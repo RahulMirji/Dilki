@@ -5492,4 +5492,22 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get qmAnyLanguageBody => 'மொழியைப் பொருட்படுத்தாமல் கிடைக்கும் எந்த ஹோஸ்டையும் கண்டறியவும்.';
+
+  @override
+  String get chatFreeTest => 'சோதனை அரட்டை இலவசம். வைரங்கள் கழிக்கப்படாது.';
+
+  @override
+  String get chatAcceptRequests => 'புதிய செய்திக் கோரிக்கைகளை ஏற்கவும்';
+
+  @override
+  String get chatAcceptRequestsBody => 'கோரிக்கைகளை நிறுத்தினாலும் ஏற்கனவே உள்ள உரையாடல்கள் தொடரும்.';
+
+  @override
+  String get chatOfflineDelivery => 'செய்திகள் சேமிக்கப்பட்டன. தொகுப்பாளர் திரும்பியதும் படிக்கலாம்.';
+
+  @override
+  String get chatPushMessage => 'உங்களுக்கு புதிய செய்தி வந்துள்ளது';
+
+  @override
+  String get chatPushRequest => 'உங்களுக்கு புதிய செய்திக் கோரிக்கை வந்துள்ளது';
 }

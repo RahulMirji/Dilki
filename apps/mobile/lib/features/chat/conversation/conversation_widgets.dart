@@ -572,7 +572,7 @@ class _ComposerInput extends StatelessWidget {
 
   static const _height = 48.0;
   static const _baseline = 30.0;
-  static const maxLength = 1000;
+  static const maxLength = 2000;
 
   @override
   Widget build(BuildContext context) {

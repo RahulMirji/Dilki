@@ -11,10 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Successful photos survive tab changes, within a bounded in-memory session cache.
 /// Failed requests are removed immediately; refreshing a screen retries its photo providers.
 class HostPhotoCache {
-  HostPhotoCache(this._dio, {this.capacity = 100, DateTime Function()? now}) : _now = now ?? DateTime.now;
+  HostPhotoCache(this._dio, {this.capacity = 100, DateTime Function()? now, this.accountId})
+    : _now = now ?? DateTime.now;
 
   final Dio _dio;
   final int capacity;
+  final String? accountId;
   final DateTime Function() _now;
   final _entries = <String, (DateTime, Future<ImageProvider>)>{};
   final _requests = <CancelToken>{};
@@ -50,7 +52,10 @@ class HostPhotoCache {
       final response = await _dio.get<ResponseBody>(
         path,
         cancelToken: cancel,
-        options: Options(responseType: ResponseType.stream),
+        options: Options(
+          responseType: ResponseType.stream,
+          extra: {if (accountId != null) 'expectedAccountId': accountId},
+        ),
       );
       final body = response.data;
       if (body == null) throw const ContractFailure('empty host photo');
@@ -80,8 +85,10 @@ class HostPhotoCache {
 
 final hostPhotoCacheProvider = Provider<HostPhotoCache>((ref) {
   // Account switches go through sign-out. Ordinary session metadata refreshes keep photos.
-  ref.watch(sessionProvider.select((session) => (session != null, session?.status)));
-  final cache = HostPhotoCache(ref.watch(dioProvider));
+  final scope = ref.watch(
+    sessionProvider.select((session) => (session != null, session?.status, session?.raw['account_id'])),
+  );
+  final cache = HostPhotoCache(ref.watch(dioProvider), accountId: scope.$3 is String ? scope.$3 as String : null);
   ref.onDispose(cache.clear);
   return cache;
 });

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
@@ -8,6 +9,8 @@ import 'package:dilki_mobile/features/calls/in_call/in_call_screen.dart';
 import 'package:dilki_mobile/features/calls/in_call/video_call_view.dart';
 import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
 import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/features/chat/conversation/in_call_chat_sheet.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -113,6 +116,43 @@ class _Calls extends Fake implements CallsRepository {
   }
 }
 
+class _SheetChats extends Fake implements ConversationRepository, ChatLifecycleRepository {
+  final sent = <({String chatId, String text})>[];
+  final meta = const ChatMeta(
+    id: 'CHAT-PEER',
+    peer: ChatPeer(id: 'peer', name: 'Peer', online: false),
+    viewerIsHost: false,
+    state: ChatThreadState.open,
+    muted: false,
+    freeTest: true,
+  );
+  @override
+  Future<String> openHost(String hostId) async => meta.id;
+  @override
+  Future<MessagePage> messages(String chatId, {String? cursor}) async =>
+      MessagePage(meta: meta, items: const [], nextCursor: null);
+  @override
+  String newClientMsgId() => '20000000-0000-4000-8000-000000000001';
+  @override
+  Future<SentMessage> send(String chatId, {required String clientMsgId, required String text}) async {
+    sent.add((chatId: chatId, text: text));
+    return SentMessage(
+      meta: meta,
+      message: ChatMessage(
+        id: 'M-CALL',
+        clientMsgId: clientMsgId,
+        fromMe: true,
+        text: text,
+        createdAt: DateTime.utc(2026, 12, 4),
+        status: MessageStatus.sent,
+      ),
+    );
+  }
+
+  @override
+  Future<void> acknowledge(String chatId, String messageId, {required bool read}) async {}
+}
+
 void main() {
   testWidgets('remote end waits out slow PiP teardown before opening the summary on resume', (tester) async {
     final platform = _Floating(), media = _Media(), events = CallEventBus();
@@ -175,6 +215,8 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final platform = _Floating(), media = _Media();
+    final calls = _Calls();
+    final chats = _SheetChats();
     final owner = BackgroundCallMedia(media: media, platform: platform, permissions: _Permissions());
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpWidget(
@@ -182,9 +224,12 @@ void main() {
         overrides: [
           androidBackgroundCallsProvider.overrideWithValue(true),
           callPlatformProvider.overrideWithValue(platform),
-          callsRepositoryProvider.overrideWithValue(_Calls()),
+          callsRepositoryProvider.overrideWithValue(calls),
           callMediaProvider.overrideWithValue(owner),
           callEventsProvider.overrideWithValue(const NoCallEvents()),
+          conversationRepositoryProvider.overrideWithValue(chats),
+          chatEventsProvider.overrideWithValue(const NoChatEvents()),
+          onlineProvider.overrideWith((_) => Stream.value(true)),
         ],
         child: MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -197,7 +242,19 @@ void main() {
     media.cameras.clear();
     tester.widget<VideoCallView>(find.byType(VideoCallView)).onChat();
     await tester.pumpAndSettle();
+    expect(find.byType(InCallChatSheet), findsOneWidget);
     expect(platform.screens.last, (visible: true, allowPip: false));
+    expect(media.cameras, isEmpty);
+    final joins = media.connections;
+    final l = AppLocalizations.of(tester.element(find.byType(InCallChatSheet)));
+    await tester.enterText(find.byType(TextField), 'Video call message');
+    await tester.pump();
+    await tester.tap(find.byTooltip(l.inCallSend));
+    await tester.pumpAndSettle();
+    expect(chats.sent, [(chatId: 'CHAT-PEER', text: 'Video call message')]);
+    expect(find.text('Video call message'), findsOneWidget);
+    expect(calls.endings, 0);
+    expect(media.connections, joins);
     expect(media.cameras, isEmpty);
     final context = tester.element(find.byType(InCallScreen));
     Navigator.of(context).pop();
