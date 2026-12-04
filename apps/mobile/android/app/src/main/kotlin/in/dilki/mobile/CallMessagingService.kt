@@ -30,7 +30,10 @@ import java.util.UUID
 
 class CallMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) { CallPushRuntime.tokenChanged() }
-    override fun onMessageReceived(message: RemoteMessage) { CallPushRuntime.receive(this, message.data) }
+    override fun onMessageReceived(message: RemoteMessage) {
+        if (message.data["event"] == "chat") ChatPushRuntime.receive(this, message.data)
+        else CallPushRuntime.receive(this, message.data)
+    }
 }
 
 /** Native notification delivery works without starting Flutter or a microphone. */
@@ -80,6 +83,11 @@ internal object CallPushRuntime {
                                 result.success(null)
                             } else result.success(value.keys().asSequence().associateWith { value.get(it) } + ("remainingMs" to remaining))
                         }
+                        "takeChatAction" -> result.success(ChatPushRuntime.takeAction(context))
+                        "ackChatAction" -> {
+                            ChatPushRuntime.acknowledge(context, call.argument<String>("deliveryId"))
+                            result.success(null)
+                        }
                         "session" -> result.success(prefs(context).getString("session", null))
                         "ackAction" -> {
                             val stored = prefs(context).getString("pending", null)?.let { JSONObject(it) }
@@ -116,6 +124,7 @@ internal object CallPushRuntime {
     }
 
     @Synchronized private fun configure(context: Context, session: String?, labels: Map<String, String>) {
+        ChatPushRuntime.configure(context, session, labels)
         val store = prefs(context)
         if (store.getString("session", null) != session) {
             clearNotifications(context)
@@ -280,6 +289,10 @@ internal object CallPushRuntime {
     }
 
     @Synchronized fun action(context: Context, intent: Intent?) {
+        if (ChatPushRuntime.action(context, intent)) {
+            main.post { channel?.invokeMethod("action", null) }
+            return
+        }
         val action = intent?.getStringExtra("pushAction") ?: return
         intent.removeExtra("pushAction")
         if (action !in setOf("open", "answer", "decline")) return

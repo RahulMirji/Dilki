@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import type { UserRecord } from './ports.js';
+import { Injectable } from "@nestjs/common";
+import type { UserRecord } from "./ports.js";
 
 export function sessionView(user: UserRecord) {
   return {
+    account_id: user.id,
     status: user.status,
     role: user.role,
     ...(user.intended_role ? { intended_role: user.intended_role } : {}),

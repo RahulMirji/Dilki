@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
@@ -10,6 +11,11 @@ import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_screen.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_sheets.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_controller.dart';
+import 'package:dilki_mobile/features/chat/conversation/conversation_controller.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/features/chat/conversation/in_call_chat_sheet.dart';
+import 'package:dilki_mobile/features/chat/data/chat_local_store.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
@@ -161,6 +167,66 @@ class _Purchases implements StorePurchases {
 
   @override
   Future<String> purchase(String bundleId) => completer.future;
+}
+
+class _ChatStorage implements ChatLocalStorage {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
+class _InCallChats extends Fake implements ConversationRepository, ChatLifecycleRepository {
+  final opened = <String>[];
+  final sent = <({String thread, String key, String text})>[];
+  final messagesRead = <String>[];
+  final messagesStored = <ChatMessage>[];
+  Completer<void>? sendGate;
+  final meta = const ChatMeta(
+    id: 'CHAT-1',
+    peer: ChatPeer(id: 'HST-1', name: 'Priya', online: false),
+    viewerIsHost: false,
+    state: ChatThreadState.open,
+    muted: false,
+    freeTest: true,
+  );
+
+  @override
+  Future<String> openHost(String hostId) async {
+    opened.add(hostId);
+    return meta.id;
+  }
+
+  @override
+  Future<MessagePage> messages(String chatId, {String? cursor}) async {
+    messagesRead.add(chatId);
+    return MessagePage(meta: meta, items: List.of(messagesStored), nextCursor: null);
+  }
+
+  @override
+  String newClientMsgId() => '10000000-0000-4000-8000-${(sent.length + 1).toString().padLeft(12, '0')}';
+
+  @override
+  Future<SentMessage> send(String chatId, {required String clientMsgId, required String text}) async {
+    sent.add((thread: chatId, key: clientMsgId, text: text));
+    await sendGate?.future;
+    final message = ChatMessage(
+      id: 'M-${sent.length}',
+      clientMsgId: clientMsgId,
+      fromMe: true,
+      text: text,
+      createdAt: _start,
+      status: MessageStatus.sent,
+    );
+    messagesStored.add(message);
+    return SentMessage(message: message, meta: meta);
+  }
+
+  @override
+  Future<void> acknowledge(String chatId, String messageId, {required bool read}) async {}
 }
 
 /// The test clock (moved by hand in the video request tests).
@@ -658,6 +724,11 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(t.view.reset);
       final calls = _Calls(_call(mode: 'voice', nonBillable: nonBillable));
+      final chats = _InCallChats();
+      final chatEvents = ChatEventBus();
+      addTearDown(chatEvents.close);
+      final localChats = ChatLocalStore(storage: _ChatStorage());
+      const chatAccount = '00000000-0000-4000-8000-000000000001';
       final router = GoRouter(
         initialLocation: '/screen/20?call=CALL-1',
         routes: [
@@ -681,6 +752,11 @@ void main() {
             callMediaProvider.overrideWithValue(media),
             cameraPermissionProvider.overrideWithValue(_Camera(CameraAccess.granted)),
             clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
+            conversationRepositoryProvider.overrideWithValue(chats),
+            chatEventsProvider.overrideWithValue(chatEvents),
+            chatAccountProvider.overrideWithValue(chatAccount),
+            chatLocalStoreProvider.overrideWithValue(localChats),
+            onlineProvider.overrideWith((_) => Stream.value(true)),
           ],
           child: MaterialApp.router(
             routerConfig: router,
@@ -705,11 +781,58 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(find.bySemanticsLabel(l.inCallChat));
         await t.pumpAndSettle();
-        expect(find.text(l.callChatSoon), findsOneWidget);
-        expect(t.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+        expect(find.byType(InCallChatSheet), findsOneWidget);
+        expect(t.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+        expect(chats.opened, ['HST-1']);
+        expect(chats.messagesRead, ['CHAT-1']);
+        final container = ProviderScope.containerOf(t.element(find.byType(InCallScreen)));
+        final thread = conversationControllerProvider('CHAT-1');
+        final keepThread = container.listen(thread, (_, _) {});
+        final controller = container.read(thread.notifier);
+        chats.sendGate = Completer<void>();
+        await t.enterText(find.byType(TextField), 'Message sent during call');
+        await t.pump();
+        await t.tap(find.byTooltip(l.inCallSend));
+        await t.pump();
+        expect(chats.sent.single.thread, 'CHAT-1');
+        final queued = await localChats.pending(chatAccount);
+        expect(queued.single.chatId, 'CHAT-1');
+        expect(queued.single.clientMsgId, chats.sent.single.key);
+        expect(queued.single.text, 'Message sent during call');
+        expect(calls.ended, isEmpty);
+        // Closing while HTTP is pending must not restore the queued message as a draft.
+        await t.tap(find.bySemanticsLabel(l.inCallClose));
+        await t.pumpAndSettle();
+        expect(await localChats.readDraft(chatAccount, 'CHAT-1'), isNull);
+        await t.tap(find.bySemanticsLabel(l.inCallChat));
+        await t.pumpAndSettle();
+        expect(t.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+        expect(container.read(thread.notifier), same(controller));
+        chats.sendGate!.complete();
+        await t.pumpAndSettle();
+        expect(await localChats.pending(chatAccount), isEmpty);
+        expect((container.read(thread) as ConvReady).messages.single.text, 'Message sent during call');
+        expect(container.read(thread.notifier), same(controller));
+        chatEvents.add(
+          MessageArrived(
+            'CHAT-1',
+            ChatMessage(
+              id: 'M-REPLY',
+              clientMsgId: null,
+              fromMe: false,
+              text: 'Reply from Messages',
+              createdAt: _start,
+              status: MessageStatus.sent,
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Reply from Messages'), findsOneWidget);
         expect(calls.ended, isEmpty);
         await t.tap(find.bySemanticsLabel(l.inCallClose));
         await t.pumpAndSettle();
+        expect(container.read(thread.notifier), same(controller));
+        keepThread.close();
         await t.tap(find.bySemanticsLabel(l.callControlEmojis));
         await t.pumpAndSettle();
         expect(find.text(l.callReactionsSoon), findsOneWidget);

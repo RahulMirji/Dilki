@@ -5420,4 +5420,22 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get qmAnyLanguageBody => 'भाषा की परवाह किए बिना किसी भी उपलब्ध होस्ट को खोजें।';
+
+  @override
+  String get chatFreeTest => 'टेस्ट चैट मुफ़्त है। कोई डायमंड नहीं कटेगा।';
+
+  @override
+  String get chatAcceptRequests => 'नए संदेश अनुरोध स्वीकार करें';
+
+  @override
+  String get chatAcceptRequestsBody => 'अनुरोध बंद होने पर भी मौजूदा बातचीत जारी रहेगी।';
+
+  @override
+  String get chatOfflineDelivery => 'संदेश सेव हैं। होस्ट वापस आकर उन्हें पढ़ सकते हैं।';
+
+  @override
+  String get chatPushMessage => 'आपके लिए नया संदेश है';
+
+  @override
+  String get chatPushRequest => 'आपके लिए नया संदेश अनुरोध है';
 }

@@ -131,8 +131,8 @@ class ConversationView extends StatelessWidget {
   }
 
   static ComposerMode _mode(ConvReady r) => switch (r.meta.state) {
-    ChatThreadState.requestPending => ComposerMode.pending,
-    ChatThreadState.blocked => ComposerMode.blocked,
+    ChatThreadState.requestPending => r.canSend ? ComposerMode.enabled : ComposerMode.pending,
+    ChatThreadState.blocked => r.meta.canUnblock ? ComposerMode.blocked : ComposerMode.disabled,
     ChatThreadState.hostNotAccepting => ComposerMode.disabled,
     ChatThreadState.open => r.canSend ? ComposerMode.enabled : ComposerMode.disabled,
   };
@@ -187,6 +187,10 @@ class _Thread extends StatelessWidget {
     final quota = meta.quota;
     final banners = <Widget>[];
     var lastIsQuota = false;
+    if (meta.freeTest) {
+      banners.add(PersistentBanner(message: l.chatFreeTest, glyph: LucideGlyph.messageCircle));
+      if (!meta.peer.online) banners.add(PersistentBanner(message: l.chatOfflineDelivery, glyph: LucideGlyph.clock));
+    }
     if (quota != null && meta.state != ChatThreadState.hostNotAccepting) {
       if (quota.freeLeft > 0) {
         banners.add(QuotaBar(quota: quota));
@@ -201,7 +205,7 @@ class _Thread extends StatelessWidget {
         );
       }
     }
-    if (meta.state == ChatThreadState.hostNotAccepting) {
+    if (meta.state == ChatThreadState.hostNotAccepting || (meta.state == ChatThreadState.blocked && !meta.canUnblock)) {
       banners.add(PersistentBanner(message: l.chatConvHostNotAccepting, glyph: LucideGlyph.messageCircle));
       lastIsQuota = false;
     }

@@ -11,6 +11,8 @@ import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/chat/conversation/conversation_controller.dart';
 import 'package:dilki_mobile/features/chat/conversation/conversation_screen.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_local_store.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +45,21 @@ class _Server implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _MemoryChatStorage implements ChatLocalStorage {
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
 }
 
 Dio _dio(_Server s) => Dio(BaseOptions(baseUrl: 'http://mock.test'))..httpClientAdapter = s;
@@ -551,6 +568,7 @@ void main() {
       bool online = true,
       ChatMeta? meta,
       String location = '/screen/28?host=H-1',
+      ChatLocalStore? localStore,
     }) async {
       await loadAppFonts();
       t.view.physicalSize = const Size(390, 844) * 3;
@@ -581,6 +599,8 @@ void main() {
         ProviderScope(
           overrides: [
             conversationRepositoryProvider.overrideWithValue(repo),
+            if (localStore != null) chatAccountProvider.overrideWithValue('00000000-0000-4000-8000-000000000001'),
+            if (localStore != null) chatLocalStoreProvider.overrideWithValue(localStore),
             onlineProvider.overrideWith((ref) => Stream.value(online)),
             clockProvider.overrideWithValue(() => DateTime.utc(2026, 10, 20, 10)),
             remoteConfigProvider.overrideWith(
@@ -639,6 +659,28 @@ void main() {
       await t.tap(find.text('Report'));
       await t.pumpAndSettle();
       expect(find.text('screen 39 {host: H-1, chat: C-1}'), findsOneWidget);
+    });
+
+    testWidgets('rapid Send taps keep one send and one durable attempt while the response is pending', (t) async {
+      final store = ChatLocalStore(storage: _MemoryChatStorage());
+      final (repo, _) = await pump(t, localStore: store);
+      repo.sendGate = Completer<void>();
+      await t.enterText(find.byType(TextField), 'Send this message once');
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Send'));
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Send'));
+      await t.tap(find.bySemanticsLabel('Send'));
+      await t.pump();
+      expect(repo.sends, [('k-1', 'Send this message once')]);
+      final pending = await store.pending('00000000-0000-4000-8000-000000000001');
+      expect(pending, hasLength(1));
+      expect(pending.single.clientMsgId, 'k-1');
+      repo.sendGate!.complete();
+      await t.pump(const Duration(seconds: 1));
+      expect(repo.sends, hasLength(1));
+      expect(await store.pending('00000000-0000-4000-8000-000000000001'), isEmpty);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('a muted thread offers Unmute, which sends mute off', (t) async {

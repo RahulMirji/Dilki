@@ -9820,6 +9820,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Find any available host, regardless of language.'**
   String get qmAnyLanguageBody;
+
+  /// No description provided for @chatFreeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Free test chat. No diamonds are charged.'**
+  String get chatFreeTest;
+
+  /// No description provided for @chatAcceptRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept new message requests'**
+  String get chatAcceptRequests;
+
+  /// No description provided for @chatAcceptRequestsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing conversations stay open when requests are off.'**
+  String get chatAcceptRequestsBody;
+
+  /// No description provided for @chatOfflineDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages are saved. This host can read them when they return.'**
+  String get chatOfflineDelivery;
+
+  /// No description provided for @chatPushMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a new message'**
+  String get chatPushMessage;
+
+  /// No description provided for @chatPushRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a new message request'**
+  String get chatPushRequest;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

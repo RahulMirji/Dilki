@@ -33,7 +33,7 @@ import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 typedef ChatImage = ImageProvider? Function(String? url);
 
 /// 27 Chat List (`s27()` in `_gen/screens_g.py`): the T2 title, the optional offline and
-/// Chat-off banners, the search field, the tabs and the list of the selected tab, clipped 98 px
+/// banner, the search field, the tabs and the list of the selected tab, clipped 98 px
 /// above the bottom. The tab bar belongs to the app shell (00), which draws it over this view.
 class ChatListView extends StatelessWidget {
   const ChatListView({
@@ -58,6 +58,8 @@ class ChatListView extends StatelessWidget {
     required this.onRefresh,
     required this.onNearEnd,
     this.scrollController,
+    this.onRequestPreference,
+    this.showNotices = true,
   });
 
   final ChatListState state;
@@ -84,6 +86,8 @@ class ChatListView extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onNearEnd;
   final ScrollController? scrollController;
+  final ValueChanged<bool>? onRequestPreference;
+  final bool showNotices;
 
   static const contentTop = 103.0;
 
@@ -94,7 +98,7 @@ class ChatListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final requests = state.requests;
-    final pending = requests is RequestsLoaded ? requests.requests.items.length : 0;
+    final pending = state.host && requests is RequestsLoaded ? requests.requests.items.length : 0;
     final number = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
     return DilkiBackground(
       child: Stack(
@@ -113,17 +117,6 @@ class ChatListView extends StatelessWidget {
                     _pad(PersistentBanner(message: l.chatListOffline, variant: BannerVariant.offline)),
                     const SizedBox(height: 12),
                   ],
-                  if (state.host && state.chatOff) ...[
-                    _pad(
-                      PersistentBanner(
-                        message: l.chatListChatOff,
-                        glyph: LucideGlyph.messageCircle,
-                        actionLabel: l.chatListTurnOn,
-                        onAction: state.turningOn ? null : onTurnOn,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
                   _pad(
                     DilkiTextInput(
                       controller: searchController,
@@ -140,8 +133,8 @@ class ChatListView extends StatelessWidget {
                     _Tabs(
                       items: [
                         (ChatListTab.chats, l.chatListTabChats),
-                        if (state.host) (ChatListTab.requests, l.chatListTabRequests),
-                        (ChatListTab.notices, l.chatListTabNotices),
+                        (ChatListTab.requests, l.chatListTabRequests),
+                        if (showNotices) (ChatListTab.notices, l.chatListTabNotices),
                       ],
                       selected: state.tab,
                       onSelect: onTab,
@@ -258,6 +251,12 @@ class ChatListView extends StatelessWidget {
           ),
         };
       case ChatListTab.requests:
+        if (!state.host) {
+          return _Still(
+            top: 170 - 40,
+            child: EmptyState(glyph: LucideGlyph.mail, title: l.chatListRequestsEmptyTitle),
+          );
+        }
         return switch (state.requests) {
           RequestsFailed(:final failure) => _ErrorBlock(
             title: l.chatRequestsLoadFailedTitle,
@@ -278,16 +277,14 @@ class ChatListView extends StatelessWidget {
             loadingMore: false,
             children: [
               for (final r in requests.items)
-                Padding(
-                  padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
-                  child: _RequestCard(
-                    request: r,
-                    time: _time(l, context, r.createdAt)!,
-                    image: image(r.user.photoUrl),
-                    busy: busy.contains(r.id),
-                    onAccept: () => onAccept(r),
-                    onDecline: () => onDecline(r),
-                  ),
+                _RequestCard(
+                  key: ValueKey('request:${r.id}'),
+                  request: r,
+                  time: _time(l, context, r.createdAt)!,
+                  image: image(r.user.photoUrl),
+                  busy: busy.contains(r.id),
+                  onAccept: () => onAccept(r),
+                  onDecline: () => onDecline(r),
                 ),
               SizedBox(
                 height: 28,
@@ -495,9 +492,8 @@ class _SegmentPainter extends CustomPainter {
   bool shouldRepaint(_SegmentPainter oldDelegate) => false;
 }
 
-/// `chat_row()`: a 72 px slot with a frosted tile (inset 12 / 4), the 48 px avatar, the name
-/// with the verified badge, the preview, the time and the unread count. Swiping left shows
-/// Mute and Delete (`swipe_actions()`), 72 px each, by moving the row 144 px.
+/// A flat conversation row: a 52 px photo, two text lines and a trailing time/count.
+/// Swiping left shows Mute and Delete, 72 px each, by moving the row 144 px.
 class _ChatRow extends StatefulWidget {
   const _ChatRow({
     super.key,
@@ -528,10 +524,14 @@ class _ChatRow extends StatefulWidget {
   State<_ChatRow> createState() => _ChatRowState();
 }
 
+const _rowName = FStyle(size: 16, weight: FontWeight.w600, lineHeight: 24);
+const _rowPreview = FStyle(size: 14, weight: FontWeight.w400, lineHeight: 20, color: AppColors.slate);
+const _rowTime = FStyle(size: 12, weight: FontWeight.w400, lineHeight: 18);
+
 class _ChatRowState extends State<_ChatRow> {
   double _drag = 0;
 
-  static const _count = FStyle(size: 11, weight: FontWeight.w700, lineHeight: 14);
+  static const _count = FStyle(size: 11, weight: FontWeight.w600, lineHeight: 14);
   static const _actionLabel = FStyle(size: 12, weight: FontWeight.w600, lineHeight: 18);
 
   @override
@@ -541,98 +541,112 @@ class _ChatRowState extends State<_ChatRow> {
     final unread = chat.unreadCount > 0;
     final preview = chat.typing ? l.chatListTyping : chat.lastMessage?.text;
     final time = widget.time;
-    final initial = chat.peer.name.characters.first.toUpperCase();
-    final unreadText = chat.unreadCount > 99 ? l.navBadgeOverflow : '${chat.unreadCount}';
-    final row = SizedBox(
-      height: 72,
-      child: Stack(
-        children: [
-          const Positioned(left: 12, right: 12, top: 4, bottom: 4, child: Glass(radius: 20, shadow: false)),
-          Positioned(
-            left: 24,
-            top: 12,
-            // The user side shows hosts' photos edge to edge; the host side uses the avatar.
-            child: widget.host
-                ? DilkiAvatar(size: 48, image: widget.image, initial: initial)
-                : ClipOval(
-                    child: SizedBox.square(dimension: 48, child: HostPhoto(image: widget.image, iconSize: 24)),
-                  ),
-          ),
-          Positioned(
-            left: 84,
-            right: 24,
-            top: 0,
+    final unreadText = chat.unreadCount > 99
+        ? l.navBadgeOverflow
+        : NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag()).format(chat.unreadCount);
+    final row = Stack(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 80),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _RowAvatar(key: ValueKey('chat-avatar:${chat.id}'), image: widget.image, name: chat.peer.name),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 190),
-                          child: LineText(chat.peer.name, style: AppText.bodyMedium, baseline: 31),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: FText(
+                                    chat.peer.name,
+                                    key: ValueKey('chat-name:${chat.id}'),
+                                    style: _rowName,
+                                    weight: unread ? FontWeight.w700 : FontWeight.w600,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (chat.peer.verified) ...[
+                                  const SizedBox(width: 4),
+                                  const LucideIcon(LucideGlyph.badgeCheck, size: 16, color: AppColors.blue),
+                                ],
+                                if (chat.muted) ...[
+                                  const SizedBox(width: 4),
+                                  const LucideIcon(LucideGlyph.bellOff, size: 14, color: AppColors.tertiary),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (time != null) ...[
+                            const SizedBox(width: 8),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 96),
+                              child: FText(
+                                time,
+                                key: ValueKey('chat-time:${chat.id}'),
+                                style: _rowTime,
+                                color: unread ? AppColors.blue : AppColors.tertiary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                align: TextAlign.end,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                      if (chat.peer.verified) ...[
-                        const SizedBox(width: 4),
-                        const Padding(
-                          padding: EdgeInsets.only(top: 17),
-                          child: LucideIcon(LucideGlyph.badgeCheck, size: 16, color: AppColors.blue),
-                        ),
-                      ],
-                      if (chat.muted) ...[
-                        const SizedBox(width: 4),
-                        const Padding(
-                          padding: EdgeInsets.only(top: 18),
-                          child: LucideIcon(LucideGlyph.bellOff, size: 14, color: AppColors.tertiary),
-                        ),
-                      ],
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: preview == null
+                                ? const SizedBox(height: 20)
+                                : FText(
+                                    preview,
+                                    key: ValueKey('chat-preview:${chat.id}'),
+                                    style: _rowPreview,
+                                    color: chat.typing ? AppColors.blue : AppColors.slate,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                          ),
+                          if (unread) ...[
+                            const SizedBox(width: 12),
+                            Container(
+                              key: ValueKey('chat-unread:${chat.id}'),
+                              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                              decoration: BoxDecoration(color: AppColors.blue, borderRadius: BorderRadius.circular(20)),
+                              child: FText(unreadText, style: _count, color: AppColors.white, align: TextAlign.center),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                if (time != null)
-                  LineText(
-                    time,
-                    style: AppText.caption,
-                    baseline: 31,
-                    color: unread ? AppColors.blue : AppColors.tertiary,
-                    align: TextAlign.end,
-                  ),
               ],
             ),
           ),
-          if (preview != null)
-            Positioned(
-              left: 84,
-              top: 0,
-              // `chat_row()` keeps previews narrower than 220 px on the 390 frame (they end 86 px
-              // before the row's right edge, clear of the unread count) and cuts longer ones.
-              right: 86,
-              child: _Preview(text: preview, unread: unread, typing: chat.typing),
-            ),
-          if (unread)
-            Positioned(
-              right: 24,
-              top: 37,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 20),
-                height: 20,
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                decoration: BoxDecoration(color: AppColors.blue, borderRadius: BorderRadius.circular(10)),
-                child: LineText(
-                  unreadText,
-                  style: _count,
-                  baseline: 14,
-                  color: AppColors.white,
-                  align: TextAlign.center,
-                ),
-              ),
-            ),
-        ],
-      ),
+        ),
+        Positioned(
+          left: 90,
+          right: 24,
+          bottom: 0,
+          child: SizedBox(
+            key: ValueKey('chat-divider:${chat.id}'),
+            height: 0.5,
+            child: const ColoredBox(color: AppColors.border),
+          ),
+        ),
+      ],
     );
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final semanticsLabel = [chat.peer.name, ?preview, ?time, if (unread) l.chatListUnread(chat.unreadCount)].join(', ');
@@ -650,10 +664,8 @@ class _ChatRowState extends State<_ChatRow> {
           if (_drag < -24 || v < -300) widget.onSwipe(true);
           if (_drag > 24 || v > 300) widget.onSwipe(false);
         },
-        child: SizedBox(
-          height: 72,
+        child: ClipRect(
           child: Stack(
-            clipBehavior: Clip.none,
             children: [
               if (widget.open)
                 Positioned(
@@ -662,6 +674,7 @@ class _ChatRowState extends State<_ChatRow> {
                   bottom: 0,
                   width: _ChatRow.actionsWidth,
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _action(
                         chat.muted ? l.chatListUnmute : l.chatListMute,
@@ -692,45 +705,57 @@ class _ChatRowState extends State<_ChatRow> {
     onTap: onTap,
     child: SizedBox(
       width: 72,
-      height: 72,
       child: ColoredBox(
         color: color,
-        child: Stack(
-          children: [
-            Positioned(left: 24, top: 14, child: LucideIcon(glyph, color: AppColors.white)),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: LineText(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              LucideIcon(glyph, color: AppColors.white),
+              const SizedBox(height: 4),
+              FText(
                 label,
                 style: _actionLabel,
-                baseline: 56,
                 color: AppColors.white,
                 align: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
   );
 }
 
-class _Preview extends StatelessWidget {
-  const _Preview({required this.text, required this.unread, required this.typing});
-
-  final String text;
-  final bool unread;
-  final bool typing;
+/// Both inbox roles use the same circular photo and recover to an initial if decoding fails.
+class _RowAvatar extends StatelessWidget {
+  const _RowAvatar({super.key, required this.image, required this.name, this.size = 52});
+  final ImageProvider? image;
+  final String name;
+  final double size;
 
   @override
-  Widget build(BuildContext context) => LineText(
-    text,
-    style: unread && !typing ? AppText.notice.copyWith(weight: FontWeight.w500) : AppText.notice,
-    baseline: 52,
-    color: typing ? AppColors.blue : (unread ? AppColors.navy : AppColors.slate),
-  );
+  Widget build(BuildContext context) {
+    final initial = name.characters.firstOrNull?.toUpperCase();
+    final fallback = DilkiAvatar(size: size, initial: initial);
+    return SizedBox.square(
+      dimension: size,
+      child: ClipOval(
+        child: image == null
+            ? fallback
+            : Image(
+                image: image!,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+  }
 }
 
 /// `notice_card()`: frosted card, the 40 px icon disc, title and time on the baseline 33, the
@@ -798,10 +823,11 @@ class _NoticeCard extends StatelessWidget {
   }
 }
 
-/// A message request (`s27(tab='Requests')`): a 136 px card with the initial avatar, name and
-/// time, the recharge or New-user pill, the first message, and Accept and Decline.
+/// A flat message request aligned to the conversation text column. Its height follows
+/// the preview, optional account badge and localized actions rather than clipping them.
 class _RequestCard extends StatelessWidget {
   const _RequestCard({
+    super.key,
     required this.request,
     required this.time,
     required this.image,
@@ -816,8 +842,6 @@ class _RequestCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
-
-  static const _name = FStyle(size: 15, weight: FontWeight.w600, lineHeight: 22);
 
   @override
   Widget build(BuildContext context) {
@@ -837,77 +861,105 @@ class _RequestCard extends StatelessWidget {
         : null;
     return Semantics(
       container: true,
-      child: Glass(
-        radius: 20,
-        child: SizedBox(
-          height: 136,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 20,
-                top: 16,
-                child: DilkiAvatar(size: 40, image: image, initial: user.name.characters.first.toUpperCase()),
-              ),
-              Positioned(
-                left: 72,
-                right: 16,
-                top: 0,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: LineText(user.name, style: _name, baseline: 31)),
-                    const SizedBox(width: 8),
-                    LineText(time, style: AppText.caption, baseline: 31, color: AppColors.tertiary),
-                  ],
-                ),
-              ),
-              if (pill != null) Positioned(left: 72, top: 40, child: pill),
-              Positioned(
-                left: 16,
-                right: 16,
-                top: 0,
-                child: LineText(request.preview, style: AppText.notice, baseline: 88),
-              ),
-              // Accept and Decline share the card's width: 16 px in, 14 px apart (148 each in the
-              // 342 px card of the frame).
-              Positioned(
-                left: 16,
-                right: 16,
-                top: 92,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _SmallButton(
-                        label: l.chatListAccept,
-                        semanticsLabel: l.chatListAcceptLabel(user.name),
-                        primary: true,
-                        busy: busy,
-                        onTap: busy ? null : onAccept,
-                      ),
+      child: Stack(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 120),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _RowAvatar(key: ValueKey('request-avatar:${request.id}'), image: image, name: user.name, size: 64),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FText(
+                                user.name,
+                                key: ValueKey('request-name:${request.id}'),
+                                style: _rowName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 96),
+                              child: FText(
+                                time,
+                                key: ValueKey('request-time:${request.id}'),
+                                style: _rowTime,
+                                color: AppColors.tertiary,
+                                align: TextAlign.end,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        FText(
+                          request.preview,
+                          key: ValueKey('request-preview:${request.id}'),
+                          style: _rowPreview,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (pill != null) ...[
+                          const SizedBox(height: 4),
+                          Align(alignment: Alignment.centerLeft, child: pill),
+                        ],
+                        const SizedBox(height: 3),
+                        Wrap(
+                          spacing: 12,
+                          children: [
+                            _SmallButton(
+                              key: ValueKey('request-accept:${request.id}'),
+                              label: l.chatListAccept,
+                              semanticsLabel: l.chatListAcceptLabel(user.name),
+                              primary: true,
+                              busy: busy,
+                              onTap: busy ? null : onAccept,
+                            ),
+                            _SmallButton(
+                              key: ValueKey('request-decline:${request.id}'),
+                              label: l.chatListDecline,
+                              semanticsLabel: l.chatListDeclineLabel(user.name),
+                              primary: false,
+                              busy: false,
+                              onTap: busy ? null : onDecline,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: _SmallButton(
-                        label: l.chatListDecline,
-                        semanticsLabel: l.chatListDeclineLabel(user.name),
-                        primary: false,
-                        busy: false,
-                        onTap: busy ? null : onDecline,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+          Positioned(
+            left: 102,
+            right: 24,
+            bottom: 0,
+            child: SizedBox(
+              key: ValueKey('request-divider:${request.id}'),
+              height: 0.5,
+              child: const ColoredBox(color: AppColors.border),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// The 24 px pill of a request. Its width follows `pill()`, which measures the label at 14/600
-/// and draws it at 12/600.
+/// A compact account badge. Long translations stay inside the request text column.
 class _RequestPill extends StatelessWidget {
   const _RequestPill({required this.label, required this.background, required this.foreground, this.glyph});
 
@@ -919,45 +971,42 @@ class _RequestPill extends StatelessWidget {
   static const _text = FStyle(size: 12, weight: FontWeight.w600, lineHeight: 18);
 
   @override
-  Widget build(BuildContext context) {
-    final painter = TextPainter(
-      text: TextSpan(text: label, style: AppText.label.textStyle()),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width = (painter.width + 24 + (glyph != null ? 24 : 0)).roundToDouble();
-    painter.dispose();
-    return Container(
-      width: width,
-      height: 24,
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(width: 12),
-          if (glyph != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: LucideIcon(glyph!, size: 18, color: foreground),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: _text.textStyle()),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = math.min(constraints.maxWidth, painter.width + 16 + (glyph != null ? 20 : 0));
+      final height = math.max(24.0, painter.height + 6);
+      painter.dispose();
+      return Container(
+        width: width,
+        constraints: BoxConstraints(minHeight: height),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
+        child: Row(
+          children: [
+            if (glyph != null) ...[LucideIcon(glyph!, size: 14, color: foreground), const SizedBox(width: 6)],
+            Flexible(
+              child: FText(label, style: _text, color: foreground, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-            const SizedBox(width: 6),
           ],
-          Flexible(
-            child: LineText(label, style: _text, baseline: 17, color: foreground),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
+    },
+  );
 }
 
-const _smallButton = FStyle(size: 13, weight: FontWeight.w600, lineHeight: 19);
+const _smallButton = FStyle(size: 14, weight: FontWeight.w500, lineHeight: 20);
 
-/// Accept / Decline: 28 high (148 wide on the frame, half the card here), radius 14, 13/600
-/// label; the tap area is 44 high (8 above).
+/// Accept and Decline use compact 34 px blue and red pills. Both keep a minimum
+/// 48 px tap target and grow for localized labels and supported text scaling.
 class _SmallButton extends StatelessWidget {
   const _SmallButton({
+    super.key,
     required this.label,
     required this.semanticsLabel,
     required this.primary,
@@ -972,38 +1021,56 @@ class _SmallButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Tap(
-    label: semanticsLabel,
-    onTap: onTap,
-    child: SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 8),
-        child: Opacity(
-          opacity: onTap == null && !busy ? 0.5 : 1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: primary ? AppColors.blue : AppColors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: primary ? null : Border.all(color: AppColors.border, strokeAlign: BorderSide.strokeAlignCenter),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: _smallButton.textStyle()),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = math.min(constraints.maxWidth, math.max(104.0, painter.width + 24));
+      final visualHeight = math.max(34.0, painter.height + 12);
+      final tapHeight = math.max(48.0, visualHeight + 14);
+      painter.dispose();
+      return Tap(
+        label: semanticsLabel,
+        onTap: onTap,
+        child: SizedBox(
+          width: width,
+          height: tapHeight,
+          child: Center(
+            child: Opacity(
+              opacity: onTap == null && !busy ? 0.5 : 1,
+              child: Container(
+                key: ValueKey(primary ? 'request-accept-pill' : 'request-decline-pill'),
+                width: width,
+                height: visualHeight,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: primary ? AppColors.blue : AppColors.error,
+                  borderRadius: BorderRadius.circular(visualHeight / 2),
+                ),
+                child: busy
+                    ? const DilkiSpinner(color: AppColors.white, radius: 7)
+                    : FText(
+                        label,
+                        style: _smallButton,
+                        color: AppColors.white,
+                        align: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+              ),
             ),
-            child: busy
-                ? const Center(child: DilkiSpinner(color: AppColors.white, radius: 7))
-                : LineText(
-                    label,
-                    style: _smallButton,
-                    baseline: 19,
-                    color: primary ? AppColors.white : AppColors.blue,
-                    align: TextAlign.center,
-                  ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
-/// `skeleton_rows(y, 6)`: a 48 px disc and three bars per 72 px row.
+/// Loading mirrors the 80 px row rhythm, 52 px avatars and shared text inset.
 class _SkeletonRows extends StatelessWidget {
   const _SkeletonRows();
 
@@ -1014,13 +1081,13 @@ class _SkeletonRows extends StatelessWidget {
       children: [
         for (var i = 0; i < 6; i++)
           const SizedBox(
-            height: 72,
+            height: 80,
             child: Stack(
               children: [
-                Positioned(left: 24, top: 12, child: Skeleton(width: 48, height: 48, radius: 24)),
-                Positioned(left: 84, top: 22, child: Skeleton(width: 150, height: 12)),
-                Positioned(left: 84, top: 40, child: Skeleton(width: 100, height: 10)),
-                Positioned(right: 24, top: 28, child: Skeleton(width: 60, height: 14)),
+                Positioned(left: 24, top: 14, child: Skeleton(width: 52, height: 52, radius: 26)),
+                Positioned(left: 90, top: 18, child: Skeleton(width: 150, height: 12)),
+                Positioned(left: 90, top: 44, child: Skeleton(width: 100, height: 10)),
+                Positioned(right: 24, top: 20, child: Skeleton(width: 60, height: 14)),
               ],
             ),
           ),

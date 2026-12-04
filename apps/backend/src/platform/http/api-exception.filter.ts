@@ -86,6 +86,13 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 const messages: Record<string, [string, string]> = {
+  CHAT_UNAVAILABLE: ['Chat is not available for this account.', 'इस खाते के लिए चैट उपलब्ध नहीं है।'],
+  CHAT_NOT_FOUND: ['This conversation is not available.', 'यह बातचीत उपलब्ध नहीं है।'],
+  CHAT_HOST_NOT_ACCEPTING: ['This conversation cannot accept new messages.', 'इस बातचीत में नए संदेश नहीं भेजे जा सकते।'],
+  CHAT_REQUEST_PENDING: ['Accept this message request before replying.', 'जवाब देने से पहले इस संदेश अनुरोध को स्वीकार करें।'],
+  CHAT_REQUEST_EXPIRED: ['This message request has expired.', 'इस संदेश अनुरोध की समय सीमा समाप्त हो गई है।'],
+  CHAT_MESSAGE_NOT_FOUND: ['This message is not available.', 'यह संदेश उपलब्ध नहीं है।'],
+  CHAT_RATE_LIMITED: ['Too many messages. Try again shortly.', 'बहुत सारे संदेश भेजे गए। थोड़ी देर बाद फिर कोशिश करें।'],
   QUICK_MATCH_NO_HOSTS_AVAILABLE: ['No hosts are available for this call right now. Try again shortly.', 'अभी इस कॉल के लिए कोई होस्ट उपलब्ध नहीं है। थोड़ी देर में फिर कोशिश करें।'],
   QUICK_MATCH_CANCELLED: ['This match was cancelled.', 'यह मैच रद्द कर दिया गया है।'],
   QUICK_MATCH_EXPIRED: ['This matching attempt expired. Start a new match.', 'मैच खोजने का समय समाप्त हो गया। नया मैच शुरू करें।'],

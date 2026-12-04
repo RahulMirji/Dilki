@@ -29,6 +29,12 @@ The two positioning examples originally occupied 4,138,537 bytes as PNGs. Lossle
 
 The final APK is about 77.5% smaller than the previous debug download. It was installed over the existing emulator app without clearing account data, and the normal authenticated Home screen opened. The extracted native-library directory contains Flutter, WebRTC and `liblivekit_ffi.so`. The 64 targeted positioning/layout tests and the content gate passed. Two-device speech has not been repeated on this exact optimized artifact; the host was offline during the post-install check. Retest real calling and camera verification on the physical phone before treating this artifact as accepted for distribution.
 
+## Text-chat candidate — 4 December 2026
+
+The clean development profile ARM64 APK containing durable text chat and the final inbox/request redesign is **48,453,609 bytes (48.453609 decimal MB)**. The required build helper verified its packaged Dart build ID against fresh AOT output and published `.local/voice/dilki-voice-dev.apk`. The independent 50,000,000-byte check passed. The normal application ID is `in.dilki.mobile.dev`, version code 2001; existing release signing guards are unchanged.
+
+The reviewed build removes the reception toggle, keeps requests enabled by default, enlarges request avatars and uses a red Decline pill. It also includes the final draft/send recovery and clock-safe native chat notification fixes, replacing the earlier 48,435,653-byte artifact that predated draft-save hardening. The emulator received an update install with its original data and account session retained. Its installed base APK and the fixed LAN download have the same SHA-256 as the delivered artifact. The APK contains only `arm64-v8a` native libraries, including LiveKit. Physical two-phone chat/FCM acceptance and an iPhone runtime check remain pending. This measurement does not claim a production release or repeat two-way calling acceptance. See the [text-chat handoff](text-chat.md).
+
 ## Repeatable local build
 
 From the repository root:

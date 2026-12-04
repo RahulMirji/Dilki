@@ -9,8 +9,10 @@ import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/incoming/incoming_controller.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -71,7 +73,24 @@ abstract interface class CallPushPresentation {
   Future<void> incomingScreen(String callId, {required bool visible});
 }
 
-class AndroidCallPush implements CallPushPlatform, CallPushPresentation {
+class PushChatAction {
+  const PushChatAction(this.chatId, this.sessionId, this.deliveryId);
+  final String chatId, sessionId, deliveryId;
+  static PushChatAction? parse(Object? value) {
+    if (value is! Map) return null;
+    final uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    final values = [value['chatId'], value['sessionId'], value['deliveryId']];
+    if (values.any((v) => v is! String || !uuid.hasMatch(v))) return null;
+    return PushChatAction(values[0] as String, values[1] as String, values[2] as String);
+  }
+}
+
+abstract interface class ChatPushActions {
+  Future<PushChatAction?> takeChatAction();
+  Future<void> acknowledgeChat(PushChatAction action);
+}
+
+class AndroidCallPush implements CallPushPlatform, CallPushPresentation, ChatPushActions {
   AndroidCallPush({this.channel = const MethodChannel('in.dilki.mobile/call_push')}) {
     channel.setMethodCallHandler((call) async {
       if (call.method == 'changed' || call.method == 'action') _changes.add(null);
@@ -98,6 +117,12 @@ class AndroidCallPush implements CallPushPlatform, CallPushPresentation {
   @override
   Future<void> incomingScreen(String callId, {required bool visible}) =>
       channel.invokeMethod<void>('incomingScreen', {'callId': callId, 'visible': visible});
+  @override
+  Future<PushChatAction?> takeChatAction() async =>
+      PushChatAction.parse(await channel.invokeMethod<Object?>('takeChatAction'));
+  @override
+  Future<void> acknowledgeChat(PushChatAction action) =>
+      channel.invokeMethod<void>('ackChatAction', {'deliveryId': action.deliveryId});
   Future<void> close() async {
     channel.setMethodCallHandler(null);
     await _changes.close();
@@ -140,6 +165,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
   Timer? _actionRetry;
   bool _dispatching = false;
   bool _dispatchAgain = false;
+  int _chatRetryAttempts = 0;
   bool _running = false;
   bool _again = false;
   int _generation = 0;
@@ -154,9 +180,8 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
   bool get _eligible {
     final session = ref.read(sessionProvider);
     return session != null &&
-        session.role == UserRole.host &&
         session.status == AccountStatus.active &&
-        session.hostStage == HostOnboardingStage.active &&
+        (session.onboardingStep == OnboardingStep.done || session.hostStage == HostOnboardingStage.active) &&
         !session.legalAcceptanceRequired;
   }
 
@@ -256,6 +281,9 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
         'video': l.incomingVideoCall,
         'answer': l.callControlAnswer,
         'decline': l.callDecline,
+        'chatChannel': l.chatListTabChats,
+        'chatMessage': l.chatPushMessage,
+        'chatRequest': l.chatPushRequest,
       });
       if (!mounted || generation != _generation) {
         await platform.configure(null, {});
@@ -274,8 +302,9 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
     }
   }
 
-  void _syncActions() {
+  void _syncActions({bool automaticRetry = false}) {
     if (!mounted || !_eligible || !_visible) return;
+    if (!automaticRetry) _chatRetryAttempts = 0;
     if (_dispatching) {
       _dispatchAgain = true;
       return;
@@ -303,7 +332,11 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       // Local native scope is available before token registration/network refresh.
       // GET still validates the current authenticated device/session on the server.
       action = await platform.takeAction();
-      if (!mounted || generation != _generation || action == null) return;
+      if (!mounted || generation != _generation) return;
+      if (action == null) {
+        retry = await _dispatchChat(platform, generation);
+        return;
+      }
       final session = await platform.currentSession();
       if (!mounted || generation != _generation || !_eligible) return;
       if (action.expired || session != action.sessionId || _handled.contains(key(action))) {
@@ -336,8 +369,15 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
         if (_dispatchAgain) {
           _dispatchAgain = false;
           _syncActions();
-        } else if (generation == _generation && retry && action != null && !action.expired) {
-          _actionRetry = Timer(const Duration(seconds: 1), _syncActions);
+        } else if (generation == _generation && retry) {
+          if (action != null && !action.expired) {
+            _actionRetry = Timer(const Duration(seconds: 1), () => _syncActions(automaticRetry: true));
+          } else if (action == null && _chatRetryAttempts < 5) {
+            // Chat taps outlive ringing invitations. Bound the wake-up retry burst; resume,
+            // a native change or the foreground registration timer can retry the durable tap later.
+            _chatRetryAttempts++;
+            _actionRetry = Timer(const Duration(seconds: 1), () => _syncActions(automaticRetry: true));
+          }
         }
       }
     }
@@ -390,6 +430,60 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       }
     }
     return true;
+  }
+
+  Future<bool> _dispatchChat(CallPushPlatform platform, int generation) async {
+    if (platform is! ChatPushActions) return false;
+    final chats = platform as ChatPushActions;
+    PushChatAction? action;
+    try {
+      action = await chats.takeChatAction();
+      if (action == null || !mounted || generation != _generation || !_eligible) return false;
+      final session = await platform.currentSession();
+      if (!mounted || generation != _generation || !_eligible) return false;
+      if (session != action.sessionId) {
+        await chats.acknowledgeChat(action);
+        return false;
+      }
+      if (!_visible) return true;
+      final response = await ref
+          .read(dioProvider)
+          .get<Map<String, dynamic>>(
+            '/chats/${action.chatId}/messages',
+            options: Options(extra: {'expectedAccountId': ref.read(chatAccountProvider)}),
+          );
+      if (!mounted || generation != _generation || !_eligible) return false;
+      if (!_visible) return true;
+      final meta = response.data?['chat'];
+      if (meta is! Map || meta['id'] != action.chatId || !['HOST', 'USER'].contains(meta['viewer_role'])) {
+        throw const ContractFailure('invalid chat notification target');
+      }
+      final pending = meta['viewer_role'] == 'HOST' && meta['state'] == 'REQUEST_PENDING';
+      final router = ref.read(routerProvider);
+      final current = router.state.uri;
+      final target = AppRoutes.screen(
+        pending ? '27' : '28',
+        params: pending ? {'tab': 'requests'} : {'chat': action.chatId},
+      );
+      final alreadyVisible = pending
+          ? current.path == '/screen/27' && current.queryParameters['tab'] == 'requests'
+          : current.path == '/screen/28' && current.queryParameters['chat'] == action.chatId;
+      if (!alreadyVisible) unawaited(router.push<void>(target));
+      await chats.acknowledgeChat(action);
+      return false;
+    } on Object catch (failure) {
+      if (!mounted || generation != _generation || !_eligible) return false;
+      final error = AppFailure.from(failure);
+      if (action != null && error is ApiFailure && [403, 404].contains(error.status)) {
+        try {
+          await chats.acknowledgeChat(action);
+          return false;
+        } on Object {
+          return true;
+        }
+      }
+      return true;
+    }
   }
 
   @override

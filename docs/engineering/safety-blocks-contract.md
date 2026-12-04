@@ -22,13 +22,13 @@ All need a signed-in account that finished onboarding (otherwise `409 USER_ONBOA
 | `POST /v1/blocks` | `{"user_id": uuid}` | `200 {"user_id", "blocked_at"}`. Repeating it returns the original `blocked_at`. | `422 BLOCK_SELF`, `404 BLOCK_TARGET_NOT_FOUND` |
 | `GET /v1/blocks?cursor=` | | `200 {"items": [{"user_id", "display_name", "avatar_url", "blocked_at"}], "next_cursor"}`, newest first, 30 per page | `422 BLOCK_CURSOR_INVALID` |
 | `DELETE /v1/blocks/{userId}` | | `204`, also when there was no block | `422 VALIDATION_FAILED` |
-| `GET /v1/reports/target?context=PROFILE\|CALL&id=` | | `200 {"target": {"id", "name"}}` | `422 REPORT_CONTEXT_UNSUPPORTED` (CHAT), `422 REPORT_SELF`, `404 REPORT_TARGET_NOT_FOUND` |
+| `GET /v1/reports/target?context=PROFILE\|CALL\|CHAT&id=` | | `200 {"target": {"id", "name"}}` | `422 REPORT_SELF`, `404 REPORT_TARGET_NOT_FOUND` |
 | `POST /v1/reports` + header `Idempotency-Key: uuid` | `{"target_id", "reason", "comment"?, "context": {"kind": "PROFILE", "id"}, "evidence_asset_ids": []}` | `200 {"case_id": "R-XXXXXXXXXX"}` | `409 IDEMPOTENCY_KEY_REUSED` (same key, different report), `422 REPORT_EVIDENCE_UNSUPPORTED`, the target errors above |
 
 Details:
 
 - `reason` is one of `NUDITY`, `HARASSMENT`, `UNDERAGE`, `FRAUD`, `IMPERSONATION`. `comment` is trimmed; blank is saved as no comment; the limit is 500 user-perceived characters.
-- For `PROFILE`, `context.id` must equal `target_id`, and the target must be a host in discovery. For `CALL`, the authenticated account must be one of the durable call's participants, and `target_id` must be the other participant. Both roles can report active or ended calls, including after relogin. Unrelated IDs return 404; a forged target returns 422. CHAT remains unsupported.
+- For `PROFILE`, `context.id` must equal `target_id`, and the target must be a host in discovery. For `CALL` or `CHAT`, the authenticated account must be one of the durable record's participants, and `target_id` must be the other participant. Both roles can report after relogin. Unrelated IDs return 404; a forged target returns 422. See the [text-chat implementation](text-chat.md).
 - A retry with the same `Idempotency-Key` and the same report returns the same `case_id` and creates nothing new, including under concurrent submissions.
 - CALL retry identity includes the call ID. Existing PROFILE request hashes remain compatible with earlier attempts. Missing or malformed context is rejected before service execution.
 - `avatar_url` in the blocked list is only the shared character avatar. A personal photo is not shown for a blocked account.
@@ -70,7 +70,7 @@ Apply `202612020002_safety_call_integration` after the existing Safety and calli
 ## What this slice does not do
 
 - Screenshot evidence. The tile on screen 39 is shown disabled with a note, and the server refuses evidence ids.
-- Chat report contexts, chat and matching enforcement, the moderation admin queue, and automatic penalties.
+- The moderation admin queue and automatic penalties. Chat contexts and enforcement are implemented in the [text-chat slice](text-chat.md); matching enforcement is part of [Quick Match](quick-match.md).
 
 ## Verification
 

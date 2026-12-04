@@ -3,8 +3,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/env/app_environment.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/storage/secure_store.dart';
+import 'package:dilki_mobile/core/storage/token_pair.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/chat_socket.dart';
-import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -76,6 +83,11 @@ class _BackoffRandom implements math.Random {
 
   @override
   double nextDouble() => throw UnsupportedError('Only integer jitter is expected');
+}
+
+class _NoTokens extends SecureStore {
+  @override
+  Future<TokenPair?> readTokens() async => null;
 }
 
 Future<void> _until(bool Function() done, {Duration max = const Duration(seconds: 3)}) async {
@@ -253,5 +265,163 @@ void main() {
     expect(chatEventOf('not json'), isNull);
     expect(chatEventOf(jsonEncode({'type': 'message.new', 'payload': <String, Object?>{}})), isNull);
     expect(chatEventOf(jsonEncode({'type': 'presence.update', 'payload': <String, Object?>{}})), isNull);
+  });
+
+  test('chat.changed parses and arrives through the authenticated stream', () async {
+    expect(
+      chatEventOf({
+        'type': 'chat.changed',
+        'payload': {'chat_id': 'C-1'},
+      }),
+      isA<ChatThreadChanged>().having((event) => event.chatId, 'chatId', 'C-1'),
+    );
+    expect(chatEventOf({'type': 'chat.changed', 'payload': <String, Object?>{}}), isNull);
+    final server = await _Server.start(_Server.friendly);
+    final events = _events(server.uri);
+    addTearDown(events.dispose);
+    final got = <ChatEvent>[];
+    final sub = events.events.listen(got.add);
+    await _until(() => got.any((event) => event is ChatResync));
+    server.sockets.single.add(
+      jsonEncode({
+        'type': 'chat.changed',
+        'payload': {'chat_id': 'C-2'},
+      }),
+    );
+    await _until(() => got.any((event) => event is ChatThreadChanged));
+    expect(got.whereType<ChatThreadChanged>().single.chatId, 'C-2');
+    await sub.cancel();
+  });
+
+  test('typing waits for auth.ok, throttles each thread and always sends stop', () async {
+    final server = await _Server.start((s, ws) async {
+      ws.listen((data) {
+        s.frames.add((jsonDecode(data as String) as Map).cast<String, Object?>());
+      });
+    });
+    final events = _events(server.uri);
+    addTearDown(events.dispose);
+    events.typing('C-1', typing: true);
+    final got = <ChatEvent>[];
+    final sub = events.events.listen(got.add);
+    await _until(() => server.frames.isNotEmpty);
+    events.typing('C-1', typing: true);
+    events.typing('C-1', typing: false);
+    expect(server.frames, [
+      {'type': 'auth', 'token': 'access'},
+    ]);
+
+    server.sockets.single.add(jsonEncode({'type': 'auth.ok', 'payload': <String, Object?>{}}));
+    await _until(() => got.any((event) => event is ChatResync));
+    events.typing('C-1', typing: true);
+    events.typing('C-1', typing: true);
+    events.typing('C-2', typing: true);
+    events.typing('C-1', typing: false);
+    events.typing('C-1', typing: false);
+    events.typing('C-1', typing: true);
+    await _until(() => server.frames.length >= 6);
+    expect(server.frames.skip(1), [
+      {
+        'type': 'chat.typing',
+        'payload': {'chat_id': 'C-1', 'typing': true},
+      },
+      {
+        'type': 'chat.typing',
+        'payload': {'chat_id': 'C-2', 'typing': true},
+      },
+      {
+        'type': 'chat.typing',
+        'payload': {'chat_id': 'C-1', 'typing': false},
+      },
+      {
+        'type': 'chat.typing',
+        'payload': {'chat_id': 'C-1', 'typing': false},
+      },
+      {
+        'type': 'chat.typing',
+        'payload': {'chat_id': 'C-1', 'typing': true},
+      },
+    ]);
+    await sub.cancel();
+    events.typing('C-1', typing: false);
+    expect(server.frames, hasLength(6));
+  });
+
+  test('typing can refresh after the one-second throttle interval', () async {
+    final server = await _Server.start(_Server.friendly);
+    final events = _events(server.uri);
+    addTearDown(events.dispose);
+    var authed = false;
+    final sub = events.events.listen((event) {
+      if (event is ChatResync) authed = true;
+    });
+    await _until(() => authed);
+    events.typing('C-1', typing: true);
+    events.typing('C-1', typing: true);
+    await Future<void>.delayed(const Duration(milliseconds: 1050));
+    events.typing('C-1', typing: true);
+    await _until(() => server.frames.where((frame) => frame['type'] == 'chat.typing').length == 2);
+    expect(server.frames.where((frame) => frame['type'] == 'chat.typing'), hasLength(2));
+    await sub.cancel();
+  });
+
+  test('a reconnect cannot send typing before the new authentication succeeds', () async {
+    final server = await _Server.start((s, ws) async {
+      ws.listen((data) {
+        final frame = (jsonDecode(data as String) as Map).cast<String, Object?>();
+        s.frames.add(frame);
+        if (frame['type'] == 'auth' && s.sockets.length == 1) {
+          ws.add(jsonEncode({'type': 'auth.ok', 'payload': <String, Object?>{}}));
+        }
+      });
+    });
+    final events = _events(server.uri);
+    addTearDown(events.dispose);
+    var authed = false;
+    final sub = events.events.listen((event) {
+      if (event is ChatResync) authed = true;
+    });
+    await _until(() => authed);
+    events.typing('C-1', typing: true);
+    await _until(() => server.frames.where((frame) => frame['type'] == 'chat.typing').isNotEmpty);
+    await server.sockets.first.close();
+    await _until(() => server.frames.where((frame) => frame['type'] == 'auth').length == 2);
+    events.typing('C-1', typing: true);
+    events.typing('C-1', typing: false);
+    expect(server.frames.where((frame) => frame['type'] == 'chat.typing'), hasLength(1));
+    await sub.cancel();
+  });
+
+  test('provider replaces account sockets and closes the old session stream', () async {
+    final container = ProviderContainer(
+      overrides: [
+        secureStoreProvider.overrideWithValue(_NoTokens()),
+        appEnvironmentProvider.overrideWithValue(
+          const AppEnvironment(flavor: 'dev', apiBaseUrl: 'http://127.0.0.1:1/v1'),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect(container.read(socketChatEventsProvider), isA<NoChatEvents>());
+    SessionInfo session(String id) => SessionInfo(
+      status: AccountStatus.active,
+      role: UserRole.user,
+      onboardingStep: OnboardingStep.done,
+      legalAcceptanceRequired: false,
+      strikePending: false,
+      raw: {
+        'user': {'id': id},
+      },
+    );
+    container.read(sessionProvider.notifier).set(session('account-a'));
+    final first = container.read(socketChatEventsProvider);
+    expect(first, isA<SocketChatEvents>());
+    container.read(sessionProvider.notifier).set(session('account-b'));
+    final second = container.read(socketChatEventsProvider);
+    expect(second, isNot(same(first)));
+    await first.events.drain<void>().timeout(const Duration(seconds: 1));
+    container.read(sessionProvider.notifier).clear();
+    expect(container.read(socketChatEventsProvider), isA<NoChatEvents>());
+    await second.events.drain<void>().timeout(const Duration(seconds: 1));
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dilki_mobile/core/env/app_environment.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
@@ -86,6 +88,9 @@ class _HeaderInterceptor extends Interceptor {
     }
     if (options.extra['auth'] != false) {
       final tokens = await store.readTokens();
+      if (!_matchesAccount(options, tokens?.accessToken)) {
+        return handler.reject(DioException(requestOptions: options, error: const SecurityFailure()));
+      }
       if (tokens != null) {
         options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
       } else {
@@ -118,6 +123,7 @@ class _RefreshInterceptor extends QueuedInterceptor {
     }
     final tokens = await _store.readTokens();
     if (tokens == null) return handler.next(err);
+    if (!_matchesAccount(options, tokens.accessToken)) return handler.next(err);
 
     if (options.headers['Authorization'] != 'Bearer ${tokens.accessToken}') {
       // Another call refreshed while this one waited in the queue.
@@ -169,5 +175,18 @@ class _RefreshInterceptor extends QueuedInterceptor {
     } on DioException catch (e) {
       handler.next(e);
     }
+  }
+}
+
+/// Durable chat work belongs to its original account even if a queued request outlives logout.
+bool _matchesAccount(RequestOptions options, String? token) {
+  final expected = options.extra['expectedAccountId'];
+  if (expected == null) return true;
+  if (token == null) return false;
+  try {
+    final body = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))));
+    return body is Map && body['sub'] == expected;
+  } on Object {
+    return false;
   }
 }

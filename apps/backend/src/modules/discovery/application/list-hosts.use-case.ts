@@ -18,6 +18,7 @@ import type {
 import { assertPostOnboardingAccess } from "../../../platform/auth/onboarding-access.js";
 import type { UserRecord } from "../../auth/application/ports.js";
 import { CallsService } from "../../calls/index.js";
+import { ChatConfig } from "../../chat/domain/chat-config.js";
 import type { ListHostsRequest } from "../api/dto/list-hosts.request.js";
 import type {
   GetHomeResponse,
@@ -53,6 +54,7 @@ export class ListHostsUseCase {
     @Inject(Database) private readonly db: Database,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
     @Inject(CallsService) private readonly calls: CallsService,
+    @Inject(ChatConfig) private readonly chat: ChatConfig,
   ) {}
 
   locale(language?: string) {
@@ -85,7 +87,8 @@ export class ListHostsUseCase {
     return Prisma.sql`
       SELECT h.id,h.public_id,h.nickname,h.age,h.state,h.languages,h.activated_at,
         p.went_online_at,COALESCE(p.went_online_at,p.activated_at) AS sort_time,
-        h.online,h.voice_enabled,h.video_enabled,EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy,
+        h.online,h.voice_enabled,h.video_enabled,
+        EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy,
         h.avatar_preset_id,a.id AS photo_asset_id FROM host_profiles p
       -- Keep the ordered profile scan outside the volatile eligibility/presence view.
       JOIN LATERAL (SELECT * FROM discovery_hosts h WHERE h.id=p.user_id OFFSET 0) h ON true
@@ -130,7 +133,8 @@ export class ListHostsUseCase {
   ): Promise<ListHostsResponse> {
     assertPostOnboardingAccess(user);
     const languages = [...new Set(query.languages?.split(",") ?? [])].sort();
-    if (query.recent_since && query.cursor) throw new ApiError("VALIDATION_FAILED", 422);
+    if (query.recent_since && query.cursor)
+      throw new ApiError("VALIDATION_FAILED", 422);
     if (
       languages.some(
         (code) => !profileLanguages.some((item) => item.code === code),
@@ -174,61 +178,72 @@ export class ListHostsUseCase {
       AND ${category === "AUDIO" || query.mode === "VOICE" ? Prisma.sql`p.voice_enabled` : Prisma.sql`true`}`;
     const legacy = cursor?.rank === null;
     let observedAt: Date | undefined;
-    const recentSince = query.recent_since ? new Date(query.recent_since) : null;
+    const recentSince = query.recent_since
+      ? new Date(query.recent_since)
+      : null;
     const rows = recentSince
-      ? await this.db.mediaViewer(user.id, (tx) => tx.$queryRaw<DiscoveryHost[]>(
-          this.rowsQuery(user.id, Prisma.sql`${where}
+      ? await this.db.mediaViewer(user.id, (tx) =>
+          tx.$queryRaw<DiscoveryHost[]>(
+            this.rowsQuery(
+              user.id,
+              Prisma.sql`${where}
             AND COALESCE(p.went_online_at,p.activated_at)>${recentSince}
             AND p.went_online_at>${recentSince}
             AND GREATEST(p.online_until,p.background_until)>statement_timestamp()
             AND h.online AND NOT EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=p.user_id)`,
-            5, Prisma.sql`COALESCE(p.went_online_at,p.activated_at) DESC,p.user_id DESC`)))
-      : legacy
-      ? await this.rows(
-          user.id,
-          Prisma.sql`${where} AND (p.activated_at,p.user_id)<(${cursor!.time},${cursor!.id}::uuid)`,
+              5,
+              Prisma.sql`COALESCE(p.went_online_at,p.activated_at) DESC,p.user_id DESC`,
+            ),
+          ),
         )
-      : await this.db.mediaViewer(user.id, async (tx) => {
-          if (!cursor) {
-            const [stamp] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`;
-            observedAt = stamp!.now;
-          }
-          const found: DiscoveryHost[] = [];
-          // Only fill lower-priority groups when the higher group cannot fill this page.
-          for (
-            let rank = cursor?.rank ?? 2;
-            rank >= 0 && found.length <= pageSize;
-            rank--
-          ) {
-            const busy = Prisma.sql`EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=p.user_id)`;
-            const group =
-              rank === 2
-                ? Prisma.sql`GREATEST(p.online_until,p.background_until)>statement_timestamp() AND h.online AND NOT ${busy}`
-                : rank === 1
-                  ? busy
-                  : Prisma.sql`NOT h.online AND NOT ${busy}`;
-            const time =
-              rank === 0
-                ? Prisma.sql`p.activated_at`
-                : Prisma.sql`COALESCE(p.went_online_at,p.activated_at)`;
-            const after =
-              cursor?.rank === rank
-                ? Prisma.sql`(${time},p.user_id)<(${cursor.time},${cursor.id}::uuid)`
-                : Prisma.sql`true`;
-            const batch = await tx.$queryRaw<DiscoveryHost[]>(
-              this.rowsQuery(
-                user.id,
-                Prisma.sql`${where} AND ${group} AND ${after}`,
-                pageSize + 1 - found.length,
-                Prisma.sql`${time} DESC,p.user_id DESC`,
-              ),
-            );
-            found.push(
-              ...batch.map((host) => ({ ...host, discovery_rank: rank })),
-            );
-          }
-          return found;
-        });
+      : legacy
+        ? await this.rows(
+            user.id,
+            Prisma.sql`${where} AND (p.activated_at,p.user_id)<(${cursor!.time},${cursor!.id}::uuid)`,
+          )
+        : await this.db.mediaViewer(user.id, async (tx) => {
+            if (!cursor) {
+              const [stamp] = await tx.$queryRaw<
+                { now: Date }[]
+              >`SELECT clock_timestamp() AS now`;
+              observedAt = stamp!.now;
+            }
+            const found: DiscoveryHost[] = [];
+            // Only fill lower-priority groups when the higher group cannot fill this page.
+            for (
+              let rank = cursor?.rank ?? 2;
+              rank >= 0 && found.length <= pageSize;
+              rank--
+            ) {
+              const busy = Prisma.sql`EXISTS(SELECT 1 FROM call_participants c WHERE c.user_id=p.user_id)`;
+              const group =
+                rank === 2
+                  ? Prisma.sql`GREATEST(p.online_until,p.background_until)>statement_timestamp() AND h.online AND NOT ${busy}`
+                  : rank === 1
+                    ? busy
+                    : Prisma.sql`NOT h.online AND NOT ${busy}`;
+              const time =
+                rank === 0
+                  ? Prisma.sql`p.activated_at`
+                  : Prisma.sql`COALESCE(p.went_online_at,p.activated_at)`;
+              const after =
+                cursor?.rank === rank
+                  ? Prisma.sql`(${time},p.user_id)<(${cursor.time},${cursor.id}::uuid)`
+                  : Prisma.sql`true`;
+              const batch = await tx.$queryRaw<DiscoveryHost[]>(
+                this.rowsQuery(
+                  user.id,
+                  Prisma.sql`${where} AND ${group} AND ${after}`,
+                  pageSize + 1 - found.length,
+                  Prisma.sql`${time} DESC,p.user_id DESC`,
+                ),
+              );
+              found.push(
+                ...batch.map((host) => ({ ...host, discovery_rank: rank })),
+              );
+            }
+            return found;
+          });
     const page = rows.slice(0, pageSize);
     const locale = this.locale(language),
       last = page.at(-1);
@@ -254,7 +269,10 @@ export class ListHostsUseCase {
         followers: null,
         voice_rate: null,
         video_rate: null,
-        chat_enabled: false,
+        chat_enabled:
+          user.role === "USER" &&
+          this.chat.allows(user.id) &&
+          this.chat.allows(host.id),
         non_billable_video:
           user.role === "USER" &&
           host.video_enabled &&
@@ -379,7 +397,10 @@ export class ListHostsUseCase {
       followers: null,
       voice_rate: null,
       video_rate: null,
-      chat_enabled: false,
+      chat_enabled:
+        user.role === "USER" &&
+        this.chat.allows(user.id) &&
+        this.chat.allows(host.id),
       favorite: false,
       favorite_enabled: false,
       viewer_balance: 0,

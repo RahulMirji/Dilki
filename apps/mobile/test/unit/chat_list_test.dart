@@ -13,6 +13,7 @@ import 'package:dilki_mobile/features/chat/conversation/data/conversation_reposi
     show ChatEventBus, ChatEvents, ChatResync, NoChatEvents, chatEventsProvider;
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_screen.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
@@ -114,6 +115,7 @@ class _FakeRepo implements ChatRepository {
   final accepted = <String>[];
   final declined = <String>[];
   var noticeCalls = 0;
+  var requestCalls = 0;
 
   @override
   Future<ChatPage<ChatSummary>> chats({String? query, String? cursor}) async {
@@ -143,7 +145,10 @@ class _FakeRepo implements ChatRepository {
   }
 
   @override
-  Future<ChatRequests> requests() async => requestsAnswer;
+  Future<ChatRequests> requests() async {
+    requestCalls++;
+    return requestsAnswer;
+  }
 
   @override
   Future<String> accept(String requestId) async {
@@ -189,10 +194,14 @@ class _FakeHostOps implements HostOpsRepository {
 
   bool chat;
   var failSet = false;
+  var availabilityReads = 0;
   final leases = <String?>[];
 
   @override
-  Future<HostAvailability> availability() async => _availability(chat: chat);
+  Future<HostAvailability> availability() async {
+    availabilityReads++;
+    return _availability(chat: chat);
+  }
 
   @override
   Future<HostAvailability> setAvailability({
@@ -323,6 +332,26 @@ void main() {
       await remote.chats(query: ' pri ', cursor: 'p2');
       expect(server.last!.queryParameters, {'q': 'pri', 'cursor': 'p2'});
       expect(cache.saved, isEmpty);
+    });
+
+    test('repository caches by session UUID while the shell has no summary', () async {
+      final cache = _MemoryCache();
+      final server = _Server(200, {
+        'items': [_chatJson],
+        'next_cursor': null,
+      });
+      final c = ProviderContainer(
+        overrides: [
+          chatAccountProvider.overrideWithValue('00000000-0000-4000-8000-000000000001'),
+          chatListCacheProvider.overrideWithValue(cache),
+          dioProvider.overrideWithValue(_dio(server)),
+        ],
+      );
+      addTearDown(c.dispose);
+      final remote = c.read(chatRepositoryProvider);
+      await remote.chats();
+      expect(cache.saved.keys, ['00000000-0000-4000-8000-000000000001']);
+      expect((await remote.cachedChats())!.items.single.id, 'chat_1');
     });
 
     test('cachedChats reads the saved copy; none without an account', () async {
@@ -486,12 +515,20 @@ void main() {
       expect((read(c).notices as PagedLoaded<SystemNotice>).items.single.kind, NoticeKind.safety);
     });
 
-    test('a user has no Requests tab', () async {
-      final c = _container(_FakeRepo());
+    test('a user can select empty Requests without host API calls or changing Chats', () async {
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a')], nextCursor: null);
+      final c = _container(repo);
       await pumpEventQueue();
       expect(read(c).requests, isNull);
       await ctrl(c).setTab(ChatListTab.requests);
-      expect(read(c).tab, ChatListTab.chats);
+      expect(read(c).tab, ChatListTab.requests);
+      await ctrl(c).refresh();
+      await ctrl(c).retry();
+      expect(repo.requestCalls, 0);
+      expect(read(c).requests, isNull);
+      await ctrl(c).setTab(ChatListTab.chats);
+      expect(ids(c), ['a']);
+      expect(repo.deleted, isEmpty);
     });
 
     test('host: accept moves a request to Chats; decline removes it; failures keep it', () async {
@@ -499,7 +536,7 @@ void main() {
       final c = _container(repo, host: true, hostOps: _FakeHostOps(chat: false));
       await pumpEventQueue();
       final s = read(c, host: true);
-      expect(s.chatOff, isTrue);
+      expect(s.chatOff, isFalse, reason: 'Legacy call-channel flags never disable message requests');
       final requests = (s.requests! as RequestsLoaded).requests.items;
       expect(requests.map((r) => r.id), ['req_1', 'req_2']);
 
@@ -533,17 +570,22 @@ void main() {
       expect(repo.declined, isEmpty);
     });
 
-    test('host: Turn on clears the banner; a failure keeps it', () async {
+    test('host inbox refresh and resync never read or change calling availability', () async {
       final hostOps = _FakeHostOps(chat: false)..failSet = true;
-      final c = _container(_FakeRepo(), host: true, hostOps: hostOps);
+      final events = ChatEventBus();
+      addTearDown(events.close);
+      final repo = _FakeRepo();
+      final c = _container(repo, host: true, hostOps: hostOps, events: events);
       await pumpEventQueue();
-      expect(await ctrl(c, host: true).turnChatOn(), isFalse);
-      expect(read(c, host: true).chatOff, isTrue);
-      expect(read(c, host: true).turningOn, isFalse);
-      hostOps.failSet = false;
-      expect(await ctrl(c, host: true).turnChatOn(), isTrue);
+      await ctrl(c, host: true).refresh();
+      final beforeResync = repo.queries.length;
+      events.add(const ChatResync());
+      await Future<void>.delayed(ChatListController.liveRefreshDelay + const Duration(milliseconds: 100));
+      expect(repo.queries.length, beforeResync + 1);
       expect(read(c, host: true).chatOff, isFalse);
-      expect(hostOps.leases, everyElement('00000000-0000-4000-8000-000000000001'));
+      expect(hostOps.availabilityReads, 0);
+      expect(hostOps.leases, isEmpty);
+      expect((read(c, host: true).requests! as RequestsLoaded).requests.items, isNotEmpty);
     });
   });
 
@@ -555,6 +597,9 @@ void main() {
       _FakeRepo repo, {
       String location = '/screen/27',
       bool online = true,
+      bool host = false,
+      _FakeHostOps? hostOps,
+      HttpClientAdapter? peerApi,
     }) async {
       t.view
         ..physicalSize = const Size(390, 844)
@@ -564,8 +609,9 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           chatRepositoryProvider.overrideWithValue(repo),
+          if (peerApi != null) dioProvider.overrideWithValue(Dio()..httpClientAdapter = peerApi),
           chatEventsProvider.overrideWithValue(const NoChatEvents()),
-          hostOpsRepositoryProvider.overrideWithValue(_FakeHostOps(chat: true)),
+          hostOpsRepositoryProvider.overrideWithValue(hostOps ?? _FakeHostOps(chat: true)),
           shellRepositoryProvider.overrideWithValue(_ShellRepo()),
           onlineProvider.overrideWith((ref) => Stream.value(online)),
           clockProvider.overrideWithValue(() => DateTime(2026, 10, 28, 9, 41)),
@@ -576,9 +622,9 @@ void main() {
       c
           .read(sessionProvider.notifier)
           .set(
-            const SessionInfo(
+            SessionInfo(
               status: AccountStatus.active,
-              role: UserRole.user,
+              role: host ? UserRole.host : UserRole.user,
               onboardingStep: OnboardingStep.done,
               legalAcceptanceRequired: false,
               strikePending: false,
@@ -654,6 +700,34 @@ void main() {
       expect(repo.queries.length, before + 1);
     });
 
+    testWidgets('Requests stays visible and opens an empty state beside an existing user chat', (t) async {
+      await loadAppFonts();
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a', name: 'Shreya M')], nextCursor: null);
+      await pumpScreen(t, repo);
+      expect(find.text(en.chatListTabRequests), findsOneWidget);
+      expect(find.text('Shreya M'), findsOneWidget);
+      await t.tap(find.text(en.chatListTabRequests));
+      await t.pumpAndSettle();
+      expect(find.text(en.chatListRequestsEmptyTitle), findsOneWidget);
+      expect(find.text(en.chatListRequestsEmptyBody), findsNothing);
+      expect(repo.requestCalls, 0);
+      await t.tap(find.text(en.chatListTabChats));
+      await t.pumpAndSettle();
+      expect(find.text('Shreya M'), findsOneWidget);
+      expect(repo.deleted, isEmpty);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('a user Requests deep link opens empty without fetching host data', (t) async {
+      await loadAppFonts();
+      final repo = _FakeRepo();
+      await pumpScreen(t, repo, location: '/screen/27?tab=requests');
+      expect(find.text(en.chatListTabRequests), findsOneWidget);
+      expect(find.text(en.chatListRequestsEmptyTitle), findsOneWidget);
+      expect(repo.requestCalls, 0);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('an empty list offers Explore hosts, which opens 13', (t) async {
       await loadAppFonts();
       await pumpScreen(t, _FakeRepo());
@@ -661,6 +735,22 @@ void main() {
       await t.tap(find.text(en.chatListExplore));
       await t.pumpAndSettle();
       expect(find.textContaining('screen 13'), findsOneWidget);
+    });
+
+    testWidgets('host requests remain visible with no chat-off banner, switch or toggle copy', (t) async {
+      await loadAppFonts();
+      final hostOps = _FakeHostOps(chat: false);
+      await pumpScreen(t, _FakeRepo(), host: true, hostOps: hostOps, location: '/screen/27?tab=requests');
+      expect(find.text('Rohan_K'), findsWidgets);
+      expect(find.byType(Switch), findsNothing);
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(find.text(en.chatListChatOff), findsNothing);
+      expect(find.text(en.chatListTurnOn), findsNothing);
+      expect(find.text(en.chatAcceptRequests), findsNothing);
+      expect(find.text(en.chatAcceptRequestsBody), findsNothing);
+      expect(hostOps.availabilityReads, 0);
+      expect(hostOps.leases, isEmpty);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('offline shows the banner over the saved copy', (t) async {
@@ -682,15 +772,23 @@ void main() {
           'peer': {..._chatJson['peer']! as Map, 'id': 'user_7', 'name': 'Rohan_K'},
         }),
       );
-      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a'), withPeer], nextCursor: null);
-      await pumpScreen(t, repo, location: '/screen/27?peer=user_7');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a')], nextCursor: 'page-2');
+      expect(withPeer.id, 'chat_9');
+      await pumpScreen(t, repo, location: '/screen/27?peer=user_7', peerApi: _Server(200, {'chat_id': 'chat_9'}));
       expect(find.text('screen 28 {chat: chat_9}'), findsOneWidget);
     });
 
     testWidgets('peer= without a conversation stays on 27 and says so', (t) async {
       await loadAppFonts();
       final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a')], nextCursor: null);
-      await pumpScreen(t, repo, location: '/screen/27?peer=user_7');
+      await pumpScreen(
+        t,
+        repo,
+        location: '/screen/27?peer=user_7',
+        peerApi: _Server(404, {
+          'error': {'code': 'CHAT_NOT_FOUND'},
+        }),
+      );
       expect(find.textContaining('screen 28'), findsNothing);
       expect(find.text(en.chatListNoConversation), findsOneWidget);
     });

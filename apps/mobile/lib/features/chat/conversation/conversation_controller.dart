@@ -4,6 +4,8 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_local_store.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 sealed class ConvState {
@@ -55,7 +57,10 @@ class ConvReady extends ConvState {
   );
 
   /// The viewer may type and send (the composer is enabled).
-  bool get canSend => meta.state == ChatThreadState.open && !meta.balanceTooLow;
+  bool get canSend =>
+      (meta.state == ChatThreadState.open ||
+          (meta.freeTest && !meta.viewerIsHost && meta.state == ChatThreadState.requestPending)) &&
+      !meta.balanceTooLow;
 }
 
 /// 28 Chat Conversation for one chat id (`GET /chats/{id}/messages`). Sends are optimistic:
@@ -75,6 +80,12 @@ class ConversationController extends Notifier<ConvState> {
   final _inFlight = <String>{};
   Timer? _typingTimer;
   bool _online = true;
+  bool _visible = false;
+  String? _account;
+  ChatLocalStore? _store;
+  int _generation = 0;
+  final _receipts = <String>{};
+  final _receiptPending = <String>{};
 
   /// Set when an event arrived while the thread was loading: it reloads once the load is in.
   bool _reloadAfterLoad = false;
@@ -94,6 +105,16 @@ class ConversationController extends Notifier<ConvState> {
 
   @override
   ConvState build() {
+    _generation++;
+    _account = ref.watch(chatAccountProvider);
+    _store = ref.watch(chatLocalStoreProvider);
+    _threadId = null;
+    _earlyStatus.clear();
+    _inFlight.clear();
+    _receipts.clear();
+    _receiptPending.clear();
+    _refreshRun = null;
+    _refreshAgain = false;
     _online = ref.read(onlineProvider).value ?? true;
     ref.listen<AsyncValue<bool>>(onlineProvider, (_, next) {
       final online = next.value;
@@ -102,29 +123,75 @@ class ConversationController extends Notifier<ConvState> {
       _online = online;
       if (online && !was) unawaited(_flushQueued());
     });
-    final sub = ref.read(chatEventsProvider).events.listen(_onEvent);
+    StreamSubscription<ChatEvent>? sub;
+    void connect(ChatEvents source) {
+      unawaited(sub?.cancel());
+      sub = source.events.listen(_onEvent);
+    }
+
+    connect(ref.read(chatEventsProvider));
+    ref.listen<ChatEvents>(chatEventsProvider, (_, next) {
+      connect(next);
+      if (next is! NoChatEvents) _onEvent(const ChatResync());
+    });
     ref.onDispose(() {
-      unawaited(sub.cancel());
+      unawaited(sub?.cancel());
       _typingTimer?.cancel();
+      _visible = false;
     });
     unawaited(Future.microtask(_load));
     return const ConvLoading();
   }
 
   Future<void> _load() async {
+    final generation = _generation;
+    final store = _store, account = _account;
     final previous = _ready;
     if (previous == null) state = const ConvLoading();
     _reloadAfterLoad = false;
     ConvState next;
     try {
-      final page = await _repo.messages(chatId);
+      final repo = _repo;
+      final resolved =
+          _threadId ??
+          (chatId.startsWith('host:') && repo is ChatLifecycleRepository
+              ? await (repo as ChatLifecycleRepository).openHost(chatId.substring(5))
+              : chatId.startsWith('host:')
+              ? chatId.substring(5)
+              : chatId);
+      if (!ref.mounted || generation != _generation) return;
+      final page = await repo.messages(resolved);
+      if (!ref.mounted || generation != _generation) return;
       _threadId = page.meta.id;
-      next = ConvReady(meta: page.meta, messages: page.items, nextCursor: page.nextCursor);
+      final pending = account == null
+          ? const <ChatQueuedMessage>[]
+          : await store!.pending(account, chatId: page.meta.id);
+      if (!ref.mounted || generation != _generation) return;
+      final restored = <ChatMessage>[];
+      for (final attempt in pending) {
+        if (page.items.any((m) => m.clientMsgId == attempt.clientMsgId)) {
+          await store!.removePending(account!, attempt.chatId, attempt.clientMsgId);
+          if (!ref.mounted || generation != _generation) return;
+        } else {
+          restored.add(
+            ChatMessage(
+              id: null,
+              clientMsgId: attempt.clientMsgId,
+              fromMe: true,
+              text: attempt.text,
+              createdAt: attempt.createdAt,
+              status: MessageStatus.failed,
+            ),
+          );
+        }
+      }
+      next = ConvReady(meta: page.meta, messages: [...page.items, ...restored], nextCursor: page.nextCursor);
     } on AppFailure catch (failure) {
       next = previous ?? ConvFailed(failure);
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted || generation != _generation) return;
     state = next;
+    if (next is ConvReady) unawaited(_acknowledge());
     if (next is ConvReady && _reloadAfterLoad) unawaited(refresh());
   }
 
@@ -132,12 +199,13 @@ class ConversationController extends Notifier<ConvState> {
 
   /// Pages back in time; a failed page leaves the thread as it was so scrolling up tries again.
   Future<void> loadOlder() async {
+    final generation = _generation;
     final s = state;
     if (s is! ConvReady || s.loadingOlder || s.nextCursor == null) return;
     state = s.copyWith(loadingOlder: true);
     try {
       final page = await _repo.messages(_id, cursor: s.nextCursor);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       final now = _ready;
       if (now == null) return;
       final older = page.items.where((m) => !now.messages.any(m.sameAs));
@@ -148,7 +216,7 @@ class ConversationController extends Notifier<ConvState> {
         loadingOlder: false,
       );
     } on AppFailure {
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       final now = _ready;
       if (now != null) state = now.copyWith(loadingOlder: false);
     }
@@ -161,10 +229,11 @@ class ConversationController extends Notifier<ConvState> {
 
   /// Adds [text] as a Sending message and sends it. Blank text, or a thread that does not take
   /// messages, does nothing.
-  Future<void> send(String text) async {
+  Future<bool> send(String text, {void Function()? onQueued}) async {
     final s = _ready;
     final body = text.trim();
-    if (s == null || body.isEmpty || !s.canSend) return;
+    if (s == null || body.isEmpty || !s.canSend || body.runes.length > 2000) return false;
+    final generation = _generation, store = _store, account = _account, id = _id;
     final message = ChatMessage(
       id: null,
       clientMsgId: _repo.newClientMsgId(),
@@ -173,13 +242,45 @@ class ConversationController extends Notifier<ConvState> {
       createdAt: ref.read(clockProvider)(),
       status: MessageStatus.sending,
     );
-    state = s.copyWith(messages: [...s.messages, message]);
+    if (account != null) {
+      await store!.upsertPending(
+        account,
+        ChatQueuedMessage(chatId: id, clientMsgId: message.clientMsgId!, text: body, createdAt: message.createdAt),
+        clearDraftText: text,
+      );
+    }
+    if (!ref.mounted) {
+      // Route disposal does not revoke an explicit Send. The session outbox owns
+      // delivery after persistence, and the composer must not restore this draft.
+      onQueued?.call();
+      return true;
+    }
+    final current = generation == _generation ? _ready : null;
+    if (current == null || !current.canSend) {
+      // No network submission owns this attempt yet. It must not become background work
+      // when a block, request expiry or account change won the storage race.
+      if (account != null) {
+        try {
+          await store!.removePending(account, id, message.clientMsgId!);
+        } on StorageFailure {
+          // Session invalidation already fences this account's retired store.
+        }
+      }
+      return false;
+    }
+    state = current.copyWith(messages: [...current.messages, message]);
+    onQueued?.call();
+    typing(false);
     if (_online) await _deliver(message);
+    return true;
   }
 
   /// Resends a Failed message with its own `client_msg_id`.
   Future<void> retry(ChatMessage message) async {
     if (message.status != MessageStatus.failed) return;
+    final account = _account, key = message.clientMsgId, generation = _generation;
+    if (account != null && key != null) await _store!.resumePending(account, _id, key);
+    if (!ref.mounted || generation != _generation) return;
     final sending = message.withStatus(MessageStatus.sending);
     _replace(sending);
     if (_online) await _deliver(sending);
@@ -195,11 +296,13 @@ class ConversationController extends Notifier<ConvState> {
   }
 
   Future<void> _deliver(ChatMessage message) async {
+    final generation = _generation, store = _store, account = _account, id = _id;
     final key = message.clientMsgId;
     if (key == null || !_inFlight.add(key)) return;
     try {
       final sent = await _repo.send(_id, clientMsgId: key, text: message.text);
-      if (!ref.mounted) return;
+      if (account != null) await store!.removePending(account, id, key);
+      if (!ref.mounted || generation != _generation) return;
       _threadId = sent.meta.id;
       var stored = sent.message;
       // The peer's phone can confirm before the answer reaches this one.
@@ -207,10 +310,22 @@ class ConversationController extends Notifier<ConvState> {
       if (early != null && stored.status.isBehind(early)) stored = stored.withStatus(early);
       _replace(stored, matching: message, meta: sent.meta);
     } on AppFailure catch (e) {
-      if (!ref.mounted) return;
+      if (account != null &&
+          e is ApiFailure &&
+          e.status != 401 &&
+          e.status != 429 &&
+          (e.status ?? 500) >= 400 &&
+          (e.status ?? 500) < 500) {
+        await store!.stopPending(account, id, key);
+      }
+      if (!ref.mounted || generation != _generation) return;
       // Lost the network on the way: keep it queued for the reconnect.
       if (e is NetworkFailure && !_online) return;
       _replace(message.withStatus(MessageStatus.failed));
+      if (e is ApiFailure &&
+          ['INTERACTION_BLOCKED', 'CHAT_HOST_NOT_ACCEPTING', 'CHAT_REQUEST_EXPIRED'].contains(e.code)) {
+        unawaited(refresh());
+      }
     } finally {
       _inFlight.remove(key);
     }
@@ -225,6 +340,9 @@ class ConversationController extends Notifier<ConvState> {
     for (final m in s.messages) {
       if (!found && m.sameAs(target)) {
         found = true;
+        if (message.id != null && message.id == m.id && message.status.isBehind(m.status)) {
+          message = message.withStatus(m.status);
+        }
         list.add(message);
       } else if (!m.sameAs(message)) {
         list.add(m);
@@ -258,9 +376,11 @@ class ConversationController extends Notifier<ConvState> {
         }
         // A reply in a pending thread means the host accepted: the composer opens after a reload.
         if (!message.fromMe && s.meta.state == ChatThreadState.requestPending) unawaited(refresh());
+        if (!message.fromMe) unawaited(_acknowledge());
       case MessageStatusChanged(:final messageId, :final status):
         if (!s!.messages.any((m) => m.id == messageId)) {
           final before = _earlyStatus[messageId];
+          if (_earlyStatus.length >= 200) _earlyStatus.remove(_earlyStatus.keys.first);
           if (before == null || before.isBehind(status)) _earlyStatus[messageId] = status;
           return;
         }
@@ -273,6 +393,8 @@ class ConversationController extends Notifier<ConvState> {
         _typingTimer?.cancel();
         if (typing) _typingTimer = Timer(typingTimeout, () => _setTyping(false));
         _setTyping(typing);
+      case ChatThreadChanged():
+        unawaited(refresh());
     }
   }
 
@@ -284,25 +406,80 @@ class ConversationController extends Notifier<ConvState> {
 
   /// `PATCH /chats/{id}` mute ([MuteDuration.off] unmutes). Throws the [AppFailure] for the screen's toast.
   Future<void> mute(MuteDuration duration) async {
+    final generation = _generation;
     final meta = await _repo.mute(_id, duration);
-    if (!ref.mounted) return;
+    if (!ref.mounted || generation != _generation) return;
     final s = _ready;
     if (s != null) state = s.copyWith(meta: s.meta.copyWith(muted: meta.muted));
   }
 
   /// `PATCH /chats/{id}` clear: the thread empties on this phone only.
   Future<void> clear() async {
+    final generation = _generation, account = _account, store = _store, id = _id;
     await _repo.clear(_id);
-    if (!ref.mounted) return;
+    if (account != null) {
+      for (final item in await store!.pending(account, chatId: id)) {
+        await store.removePending(account, id, item.clientMsgId);
+      }
+    }
+    if (!ref.mounted || generation != _generation) return;
     final s = _ready;
     if (s != null) state = s.copyWith(messages: const [], clearCursor: true);
   }
 
+  /// Only a resumed, visible thread acknowledges reads. Background delivery never implies a read.
+  void setVisible(bool value) {
+    if (_visible == value) return;
+    _visible = value;
+    if (value) {
+      unawaited(_acknowledge());
+    } else {
+      typing(false);
+    }
+  }
+
+  Future<void> _acknowledge() async {
+    final s = _ready;
+    if (s == null) return;
+    final repo = _repo;
+    if (repo is! ChatLifecycleRepository) return;
+    final last = s.messages.where((m) => !m.fromMe && m.id != null).lastOrNull;
+    if (last?.id == null) return;
+    final read = _visible, key = '${last!.id}:$read', generation = _generation;
+    if (_receipts.contains(key) || !_receiptPending.add(key)) return;
+    try {
+      await (repo as ChatLifecycleRepository).acknowledge(_id, last.id!, read: read);
+      if (ref.mounted && generation == _generation) {
+        _receipts.add(key);
+        if (read) _receipts.add('${last.id}:false');
+        while (_receipts.length > 200) {
+          _receipts.remove(_receipts.first);
+        }
+      }
+    } on AppFailure {
+      /* Canonical reload retries. */
+    } finally {
+      _receiptPending.remove(key);
+    }
+  }
+
+  void typing(bool value) {
+    if (_ready == null) return;
+    final events = ref.read(chatEventsProvider);
+    if (events is ChatTypingEvents && _ready?.canSend == true) (events as ChatTypingEvents).typing(_id, typing: value);
+  }
+
+  Future<String?> draft() async => _account == null ? null : _store!.readDraft(_account!, _id);
+  Future<void> saveDraft(String text) async {
+    if (_account != null) await _store!.saveDraft(_account!, _id, text);
+  }
+
   Future<void> block() async {
+    final generation = _generation;
     final s = _ready;
     if (s == null) return;
     await _repo.block(s.meta.peer.id);
-    if (!ref.mounted) return;
+    if (!ref.mounted || generation != _generation) return;
     final now = _ready;
     if (now == null) return;
     state = now.copyWith(meta: now.meta.copyWith(state: ChatThreadState.blocked));
@@ -310,10 +487,11 @@ class ConversationController extends Notifier<ConvState> {
 
   /// Unblocks, then reloads: the thread may be open, pending or closed again.
   Future<void> unblock() async {
+    final generation = _generation;
     final s = _ready;
     if (s == null || s.meta.state != ChatThreadState.blocked) return;
     await _repo.unblock(s.meta.peer.id);
-    if (!ref.mounted) return;
+    if (!ref.mounted || generation != _generation) return;
     await _load();
   }
 
@@ -321,39 +499,53 @@ class ConversationController extends Notifier<ConvState> {
   /// balance and quota, and after a socket resync for what it may have missed. A refresh asked
   /// for while one runs runs once more after it, so nothing sent in between is skipped.
   Future<void> refresh() {
+    final generation = _generation;
     final running = _refreshRun;
     if (running != null) {
       _refreshAgain = true;
       return running;
     }
-    return _refreshRun = () async {
-      do {
-        _refreshAgain = false;
-        await _refreshOnce();
-      } while (_refreshAgain && ref.mounted);
-    }().whenComplete(() => _refreshRun = null);
+    return _refreshRun =
+        () async {
+          do {
+            _refreshAgain = false;
+            await _refreshOnce();
+          } while (_refreshAgain && ref.mounted && generation == _generation);
+        }().whenComplete(() {
+          if (generation == _generation) _refreshRun = null;
+        });
   }
 
   Future<void> _refreshOnce() async {
+    final generation = _generation;
     if (_ready == null) return _load();
     try {
       final page = await _repo.messages(_id);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       final now = _ready;
       if (now == null) return;
       _threadId = page.meta.id;
       // Older pages already loaded stay (with their cursor); the newest page replaces the rest,
       // and messages not sent yet stay at the end.
       final oldest = page.items.firstOrNull?.createdAt;
-      final older = oldest == null
+      // Only the oldest remote edge proves the retained prefix is contiguous. A new optimistic
+      // send or one late socket message cannot prove that an entire reconnect gap was received.
+      final edge = page.items.firstOrNull;
+      final overlaps = edge != null && now.messages.any((m) => m.id != null && m.id == edge.id);
+      final older = oldest == null || (!overlaps && now.messages.any((m) => m.id != null))
           ? const <ChatMessage>[]
           : [
               for (final m in now.messages)
-                if (m.id != null && m.createdAt.isBefore(oldest) && !page.items.any(m.sameAs)) m,
+                if (m.id != null &&
+                    (m.sequence != null && edge?.sequence != null
+                        ? m.sequence! < edge!.sequence!
+                        : m.createdAt.isBefore(oldest)) &&
+                    !page.items.any(m.sameAs))
+                  m,
             ];
       final local = [
         for (final m in now.messages)
-          if (m.id == null) m,
+          if (m.id == null && !page.items.any(m.sameAs)) m,
       ];
       state = ConvReady(
         meta: page.meta,
@@ -362,6 +554,7 @@ class ConversationController extends Notifier<ConvState> {
         loadingOlder: now.loadingOlder,
         peerTyping: now.peerTyping,
       );
+      unawaited(_acknowledge());
     } on AppFailure {
       // Keep what is on screen; the next send reports any problem.
     }

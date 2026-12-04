@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -43,6 +44,7 @@ ChatThreadEvent? _threadEvent(Json j) {
       status: MessageStatus.read,
     ),
     'chat.typing' => PeerTyping(p.str('chat_id'), typing: p.boolean('typing')),
+    'chat.changed' => ChatThreadChanged(p.str('chat_id')),
     _ => null,
   };
 }
@@ -59,7 +61,7 @@ ChatThreadEvent? _threadEvent(Json j) {
 /// - Reconnects with exponential backoff and jitter while someone listens, and sends the
 ///   highest `seq` seen as `last_seq`; a server `resync` also emits [ChatResync].
 /// - A failed connect, a failed token read and a bad frame never escape as errors.
-class SocketChatEvents implements ChatEvents {
+class SocketChatEvents implements ChatEvents, ChatTypingEvents {
   SocketChatEvents({
     required this.uri,
     required Future<String?> Function() accessToken,
@@ -101,9 +103,40 @@ class SocketChatEvents implements ChatEvents {
   bool _opened = false;
   int? _lastSeq;
   final _sinceFrame = Stopwatch();
+  final _typingClock = Stopwatch()..start();
+  final _typingSentAt = <String, Duration>{};
 
   @override
   Stream<ChatEvent> get events => _controller.stream;
+
+  /// Typing is an authenticated, disposable hint, never an offline queued message.
+  @override
+  void typing(String chatId, {required bool typing}) {
+    final channel = _channel;
+    if (!_authed || channel == null || chatId.isEmpty || !_controller.hasListener) return;
+    final now = _typingClock.elapsed;
+    final previous = _typingSentAt[chatId];
+    if (typing && previous != null && now - previous < const Duration(seconds: 1)) return;
+    try {
+      channel.sink.add(
+        jsonEncode({
+          'type': 'chat.typing',
+          'payload': {'chat_id': chatId, 'typing': typing},
+        }),
+      );
+      if (typing) {
+        // Keep throttle bookkeeping bounded when a session opens many threads.
+        if (!_typingSentAt.containsKey(chatId) && _typingSentAt.length >= 100) {
+          _typingSentAt.remove(_typingSentAt.keys.first);
+        }
+        _typingSentAt[chatId] = now;
+      } else {
+        _typingSentAt.remove(chatId);
+      }
+    } on Object {
+      _lost(_generation);
+    }
+  }
 
   void _start() => unawaited(_open());
 
@@ -239,6 +272,8 @@ class SocketChatEvents implements ChatEvents {
   }
 
   void _teardown() {
+    _authed = false;
+    _typingSentAt.clear();
     _ping?.cancel();
     _ping = null;
     _sinceFrame.stop();
@@ -251,7 +286,10 @@ class SocketChatEvents implements ChatEvents {
 }
 
 final socketChatEventsProvider = Provider<ChatEvents>((ref) {
+  final session = ref.watch(sessionProvider);
+  if (session == null) return const NoChatEvents();
   final env = ref.watch(appEnvironmentProvider);
+  if (!env.isConfigured || ref.watch(onlineProvider).value == false) return const NoChatEvents();
   final store = ref.watch(secureStoreProvider);
   final events = SocketChatEvents(
     uri: socketUriFor(env.apiBaseUrl),

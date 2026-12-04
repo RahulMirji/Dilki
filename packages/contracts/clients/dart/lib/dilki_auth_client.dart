@@ -222,6 +222,171 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> chatsList({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatsOpen(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatWithPeer(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats/peer/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<ResponseBody?> chatGetPeerPhoto(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<ResponseBody>(
+      '/chats/${Uri.encodeComponent(id)}/peer-photo',
+
+      options: Options(responseType: ResponseType.stream, method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatMessagesList(String id, {Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats/${Uri.encodeComponent(id)}/messages',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatMessagesSend(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats/${Uri.encodeComponent(id)}/messages',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatUpdate(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats/${Uri.encodeComponent(id)}',
+      data: body,
+      options: Options(method: 'PATCH', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatDelete(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'DELETE', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatRead(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats/${Uri.encodeComponent(id)}/read',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatDelivered(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/chats/${Uri.encodeComponent(id)}/delivered',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatPreferencesGet({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/chat-preferences',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatPreferencesUpdate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/chat-preferences',
+      data: body,
+      options: Options(method: 'PATCH', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatRequestsList({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/chat-requests',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatRequestAccept(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/chat-requests/${Uri.encodeComponent(id)}/accept',
+
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> chatRequestDecline(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/chat-requests/${Uri.encodeComponent(id)}/decline',
+
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> blocksList({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/blocks',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> blocksCreate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/blocks',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<void> blocksDelete(String userId, {Map<String, String> headers = const {}}) async {
+    await _dio.request<Object?>(
+      '/blocks/${Uri.encodeComponent(userId)}',
+
+      options: Options(method: 'DELETE', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+
+  }
+
   Future<Object?> discoveryGetHome({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/home',
@@ -393,34 +558,6 @@ class DilkiAuthClient {
       options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
-  }
-
-  Future<Object?> blocksList({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
-    final response = await _dio.request<Object?>(
-      '/blocks',
-
-      queryParameters: query,
-      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-    return response.data;
-  }
-
-  Future<Object?> blocksCreate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
-    final response = await _dio.request<Object?>(
-      '/blocks',
-      data: body,
-      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-    return response.data;
-  }
-
-  Future<void> blocksDelete(String userId, {Map<String, String> headers = const {}}) async {
-    await _dio.request<Object?>(
-      '/blocks/${Uri.encodeComponent(userId)}',
-
-      options: Options(method: 'DELETE', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-
   }
 
   Future<Object?> walletGetOffer({Map<String, String> headers = const {}}) async {

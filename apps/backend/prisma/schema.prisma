@@ -425,3 +425,71 @@ model CallParticipant {
   @@index([call_id])
   @@map("call_participants")
 }
+
+// Free local/test durable text chat. SQL migrations own relational and state constraints.
+model ChatThread {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id String @db.Uuid
+  host_id String @db.Uuid
+  state String @default("NEW")
+  request_expires_at DateTime? @db.Timestamptz(3)
+  next_seq BigInt @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  updated_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([user_id,host_id])
+  @@map("chat_threads")
+}
+model ChatParticipant {
+  chat_id String @db.Uuid
+  user_id String @db.Uuid
+  read_seq BigInt @default(0)
+  delivered_seq BigInt @default(0)
+  cleared_seq BigInt @default(0)
+  hidden Boolean @default(false)
+  muted_always Boolean @default(false)
+  mute_until DateTime? @db.Timestamptz(3)
+  @@id([chat_id,user_id])
+  @@index([user_id,chat_id],map:"chat_participants_user")
+  @@map("chat_participants")
+}
+model ChatMessage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chat_id String @db.Uuid
+  sender_id String @db.Uuid
+  client_msg_id String @db.Uuid
+  seq BigInt
+  text String
+  masked Boolean @default(false)
+  request_hash String @db.Char(64)
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([chat_id,seq])
+  @@unique([sender_id,client_msg_id])
+  @@index([sender_id,created_at],map:"chat_messages_sender_time")
+  @@map("chat_messages")
+}
+model ChatEvent {
+  id BigInt @id @default(autoincrement())
+  recipient_id String @db.Uuid
+  chat_id String @db.Uuid
+  type String
+  payload Json
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@index([recipient_id,id],map:"chat_events_recipient")
+  @@map("chat_events")
+}
+model ChatPushDelivery {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message_id String @db.Uuid
+  recipient_id String @db.Uuid
+  device_id String @db.Uuid
+  session_id String @db.Uuid
+  kind String
+  state String @default("PENDING")
+  attempts Int @default(0)
+  available_at DateTime @default(now()) @db.Timestamptz(3)
+  lease_until DateTime? @db.Timestamptz(3)
+  claim_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([message_id,device_id])
+  @@map("chat_push_deliveries")
+}

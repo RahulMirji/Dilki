@@ -24,7 +24,8 @@ export class RateLimitGuard implements CanActivate {
     const path = request.routeOptions.url ?? '';
     const protectedRoute = path.startsWith('/v1/') && !publicRoutes.has(`${request.method} ${path}`);
     const identity = user ? `user:${user.id}` : `ip:${this.policy.hashIp(request.ip)}`;
-    const photo = Boolean(user) && request.routeOptions.url === '/v1/hosts/:id/photo';
+    const photo = Boolean(user) && request.method === 'GET' &&
+      ['/v1/hosts/:id/photo', '/v1/chats/:id/peer-photo', '/v1/calls/:id/peer-photo'].includes(path);
     const callPoll =
       request.method === 'GET' &&
       ['/v1/calls/active', '/v1/calls/:id'].includes(request.routeOptions.url ?? '');

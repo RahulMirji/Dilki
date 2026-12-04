@@ -5422,4 +5422,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qmAnyLanguageBody => 'Find any available host, regardless of language.';
+
+  @override
+  String get chatFreeTest => 'Free test chat. No diamonds are charged.';
+
+  @override
+  String get chatAcceptRequests => 'Accept new message requests';
+
+  @override
+  String get chatAcceptRequestsBody => 'Existing conversations stay open when requests are off.';
+
+  @override
+  String get chatOfflineDelivery => 'Messages are saved. This host can read them when they return.';
+
+  @override
+  String get chatPushMessage => 'You have a new message';
+
+  @override
+  String get chatPushRequest => 'You have a new message request';
 }
