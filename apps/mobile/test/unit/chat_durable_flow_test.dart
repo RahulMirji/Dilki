@@ -26,11 +26,18 @@ class _MemoryStorage implements ChatLocalStorage {
   final values = <String, String>{};
   bool failWrite = false;
   bool failDelete = false;
+  Completer<void>? writeStarted;
+  Completer<void>? releaseWrite;
 
   @override
   Future<String?> read(String key) async => values[key];
   @override
   Future<void> write(String key, String value) async {
+    final started = writeStarted, release = releaseWrite;
+    writeStarted = null;
+    releaseWrite = null;
+    started?.complete();
+    if (release != null) await release.future;
     if (failWrite) throw StateError('Storage unavailable');
     values[key] = value;
   }
@@ -299,6 +306,148 @@ void main() {
     expect(repo.sends.map((call) => call.chatId).toSet(), {_chat});
     expect((container.read(conversationControllerProvider(_chat)) as ConvReady).canSend, isTrue);
     expect(await store.pending(_accountA), isEmpty);
+  });
+
+  test('a queued write rejected by a later blocked state leaves no orphan send attempt', () async {
+    final storage = _MemoryStorage(), repo = _Repository(meta: _meta(state: ChatThreadState.open));
+    final store = ChatLocalStore(storage: storage);
+    final container = _container(repo: repo, store: store);
+    addTearDown(container.dispose);
+    await _load(container);
+    final controller = container.read(conversationControllerProvider(_chat).notifier);
+    final started = Completer<void>(), release = Completer<void>();
+    storage.writeStarted = started;
+    storage.releaseWrite = release;
+    var accepted = false;
+    final sending = controller.send('Do not send after this block', onQueued: () => accepted = true);
+    await started.future;
+    repo.meta = _meta(state: ChatThreadState.blocked);
+    await controller.refresh();
+    expect((container.read(conversationControllerProvider(_chat)) as ConvReady).canSend, isFalse);
+    release.complete();
+    expect(await sending, isFalse);
+    expect(accepted, isFalse);
+    expect(await store.pending(_accountA), isEmpty);
+    expect(repo.sends, isEmpty);
+    expect((container.read(conversationControllerProvider(_chat)) as ConvReady).messages, isEmpty);
+  });
+
+  test('account replacement during queued storage removes only the old unsubmitted attempt', () async {
+    final storage = _MemoryStorage(), a = _Repository(), b = _Repository();
+    final stores = {_accountA: ChatLocalStore(storage: storage), _accountB: ChatLocalStore(storage: storage)};
+    final container = ProviderContainer(
+      overrides: [
+        chatAccountProvider.overrideWith((ref) => ref.watch(_activeAccount)),
+        chatLocalStoreProvider.overrideWith((ref) => stores[ref.watch(_activeAccount)]!),
+        conversationRepositoryProvider.overrideWith((ref) => ref.watch(_activeAccount) == _accountA ? a : b),
+        chatEventsProvider.overrideWithValue(const NoChatEvents()),
+        onlineProvider.overrideWith((_) => Stream.value(true)),
+        clockProvider.overrideWithValue(() => DateTime.utc(2026, 12, 4)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await _load(container);
+    final started = Completer<void>(), release = Completer<void>();
+    storage.writeStarted = started;
+    storage.releaseWrite = release;
+    final sending = container.read(conversationControllerProvider(_chat).notifier).send('Old unsubmitted text');
+    await started.future;
+    container.read(_activeAccount.notifier).switchTo(_accountB);
+    await _settle();
+    release.complete();
+    expect(await sending, isFalse);
+    expect(await stores[_accountA]!.pending(_accountA), isEmpty);
+    expect(await stores[_accountB]!.pending(_accountB), isEmpty);
+    expect(a.sends, isEmpty);
+    expect(b.sends, isEmpty);
+  });
+
+  test('leaving while enqueue storage waits preserves the explicit send for session replay', () async {
+    final storage = _MemoryStorage(), repo = _Repository();
+    final store = ChatLocalStore(storage: storage);
+    final first = _container(repo: repo, store: store);
+    await _load(first);
+    final started = Completer<void>(), release = Completer<void>();
+    storage.writeStarted = started;
+    storage.releaseWrite = release;
+    var accepted = false;
+    final sending = first
+        .read(conversationControllerProvider(_chat).notifier)
+        .send('Intent survives route disposal', onQueued: () => accepted = true);
+    await started.future;
+    first.dispose();
+    release.complete();
+    expect(await sending, isTrue);
+    expect(accepted, isTrue);
+    expect(repo.sends, isEmpty);
+    final attempt = (await store.pending(_accountA)).single;
+    final reopened = _container(repo: repo, store: store);
+    addTearDown(reopened.dispose);
+    final ready = await _load(reopened);
+    expect(ready.messages.single.clientMsgId, attempt.clientMsgId);
+    await reopened.read(conversationControllerProvider(_chat).notifier).retry(ready.messages.single);
+    expect(repo.sends.single.clientMsgId, attempt.clientMsgId);
+    expect(await store.pending(_accountA), isEmpty);
+  });
+
+  test('durable queue acceptance clears only the original draft before the network completes', () async {
+    final storage = _MemoryStorage(), store = ChatLocalStore(storage: storage), repo = _Repository();
+    final container = _container(repo: repo, store: store);
+    addTearDown(container.dispose);
+    await _load(container);
+    const original = '  Original composed message  ';
+    await store.saveDraft(_accountA, _chat, original);
+    repo.sendGate = Completer<void>();
+    var accepted = false;
+    final sending = container
+        .read(conversationControllerProvider(_chat).notifier)
+        .send(original, onQueued: () => accepted = true);
+    await _settle();
+    expect(accepted, isTrue);
+    expect(await store.readDraft(_accountA, _chat), isNull);
+    expect((await store.pending(_accountA)).single.text, original.trim());
+    expect(repo.sends.single.text, original.trim());
+    repo.sendGate!.complete();
+    expect(await sending, isTrue);
+    expect(await store.pending(_accountA), isEmpty);
+  });
+
+  test('queueing a send cannot erase a newer composer draft', () async {
+    final store = ChatLocalStore(storage: _MemoryStorage()), repo = _Repository();
+    final container = _container(repo: repo, store: store, online: false);
+    addTearDown(container.dispose);
+    await _load(container);
+    await store.saveDraft(_accountA, _chat, 'Newer text already entered');
+    expect(await container.read(conversationControllerProvider(_chat).notifier).send('Earlier send snapshot'), isTrue);
+    expect(await store.readDraft(_accountA, _chat), 'Newer text already entered');
+    expect((await store.pending(_accountA)).single.text, 'Earlier send snapshot');
+  });
+
+  testWidgets('send then immediately leave does not restore the queued outgoing draft', (tester) async {
+    final storage = _MemoryStorage(), store = ChatLocalStore(storage: storage), repo = _Repository();
+    final container = _container(repo: repo, store: store);
+    addTearDown(container.dispose);
+    final router = await _screen(tester, container);
+    await tester.enterText(find.byType(TextField), 'Queue this before leaving');
+    final l = AppLocalizations.of(tester.element(find.byType(ConversationScreen)));
+    await tester.pump();
+    repo.sendGate = Completer<void>();
+    await tester.tap(find.bySemanticsLabel(l.chatConvSend));
+    await tester.pump();
+    expect(repo.sends, hasLength(1));
+    expect(await store.readDraft(_accountA, _chat), isNull);
+    await tester.tap(find.bySemanticsLabel(l.back));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/screen/27');
+    expect(await store.readDraft(_accountA, _chat), isNull);
+    expect((await store.pending(_accountA)).single.text, 'Queue this before leaving');
+    repo.sendGate!.complete();
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/screen/28?chat=$_chat'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(repo.stored.values.single.text, 'Queue this before leaving');
+    expect(tester.takeException(), isNull);
   });
 
   test('controller recreation keeps queued identity and retried sends commit once', () async {

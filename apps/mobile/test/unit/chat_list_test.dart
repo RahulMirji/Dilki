@@ -13,6 +13,7 @@ import 'package:dilki_mobile/features/chat/conversation/data/conversation_reposi
     show ChatEventBus, ChatEvents, ChatResync, NoChatEvents, chatEventsProvider;
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_screen.dart';
 import 'package:dilki_mobile/features/host_ops/data/host_ops_repository.dart';
@@ -333,6 +334,26 @@ void main() {
       expect(cache.saved, isEmpty);
     });
 
+    test('repository caches by session UUID while the shell has no summary', () async {
+      final cache = _MemoryCache();
+      final server = _Server(200, {
+        'items': [_chatJson],
+        'next_cursor': null,
+      });
+      final c = ProviderContainer(
+        overrides: [
+          chatAccountProvider.overrideWithValue('00000000-0000-4000-8000-000000000001'),
+          chatListCacheProvider.overrideWithValue(cache),
+          dioProvider.overrideWithValue(_dio(server)),
+        ],
+      );
+      addTearDown(c.dispose);
+      final remote = c.read(chatRepositoryProvider);
+      await remote.chats();
+      expect(cache.saved.keys, ['00000000-0000-4000-8000-000000000001']);
+      expect((await remote.cachedChats())!.items.single.id, 'chat_1');
+    });
+
     test('cachedChats reads the saved copy; none without an account', () async {
       final cache = _MemoryCache()
         ..saved['acct'] = {
@@ -578,6 +599,7 @@ void main() {
       bool online = true,
       bool host = false,
       _FakeHostOps? hostOps,
+      HttpClientAdapter? peerApi,
     }) async {
       t.view
         ..physicalSize = const Size(390, 844)
@@ -587,6 +609,7 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           chatRepositoryProvider.overrideWithValue(repo),
+          if (peerApi != null) dioProvider.overrideWithValue(Dio()..httpClientAdapter = peerApi),
           chatEventsProvider.overrideWithValue(const NoChatEvents()),
           hostOpsRepositoryProvider.overrideWithValue(hostOps ?? _FakeHostOps(chat: true)),
           shellRepositoryProvider.overrideWithValue(_ShellRepo()),
@@ -749,15 +772,23 @@ void main() {
           'peer': {..._chatJson['peer']! as Map, 'id': 'user_7', 'name': 'Rohan_K'},
         }),
       );
-      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a'), withPeer], nextCursor: null);
-      await pumpScreen(t, repo, location: '/screen/27?peer=user_7');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a')], nextCursor: 'page-2');
+      expect(withPeer.id, 'chat_9');
+      await pumpScreen(t, repo, location: '/screen/27?peer=user_7', peerApi: _Server(200, {'chat_id': 'chat_9'}));
       expect(find.text('screen 28 {chat: chat_9}'), findsOneWidget);
     });
 
     testWidgets('peer= without a conversation stays on 27 and says so', (t) async {
       await loadAppFonts();
       final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a')], nextCursor: null);
-      await pumpScreen(t, repo, location: '/screen/27?peer=user_7');
+      await pumpScreen(
+        t,
+        repo,
+        location: '/screen/27?peer=user_7',
+        peerApi: _Server(404, {
+          'error': {'code': 'CHAT_NOT_FOUND'},
+        }),
+      );
       expect(find.textContaining('screen 28'), findsNothing);
       expect(find.text(en.chatListNoConversation), findsOneWidget);
     });

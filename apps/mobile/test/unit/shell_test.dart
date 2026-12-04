@@ -136,6 +136,21 @@ void main() {
       await pumpEventQueue();
       expect((c.read(shellControllerProvider) as ShellLoaded).summary.publicId, 'B');
     });
+    test('a refresh requested during an older read runs once more for the unread badge', () async {
+      final old = Completer<ShellSummary>();
+      repo.results
+        ..add(() => old.future)
+        ..add(() => ShellSummary.fromJson(Json.of({..._json, 'unread_chats': 9})));
+      c.listen(shellControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      await c.read(shellControllerProvider.notifier).refresh();
+      await c.read(shellControllerProvider.notifier).refresh();
+      old.complete(ShellSummary.fromJson(Json.of(_json)));
+      await pumpEventQueue();
+      expect(repo.calls, 2);
+      expect((c.read(shellControllerProvider) as ShellLoaded).summary.unreadChats, 9);
+    });
+
     test('saved identity wins over an older summary and survives an offline refresh', () async {
       final stale = Completer<ShellSummary>();
       repo.results

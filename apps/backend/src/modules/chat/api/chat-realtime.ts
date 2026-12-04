@@ -9,6 +9,8 @@ import { WebSocketServer, WebSocket } from "ws";
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { isUUID } from "class-validator";
+import proxyaddr from "@fastify/proxy-addr";
+import { Environment } from "../../../platform/config/environment.js";
 import {
   TokenSigner,
   SessionRepository,
@@ -23,9 +25,19 @@ interface Connection {
   sessionId?: string;
   cursor: bigint;
   busy: boolean;
+  polling: boolean;
   typingAt: number;
   frames: number;
   frameWindow: number;
+}
+
+export function chatClientAddress(
+  request: IncomingMessage,
+  trustedProxies: string[],
+) {
+  return trustedProxies.length
+    ? proxyaddr(request, proxyaddr.compile(trustedProxies))
+    : request.socket.remoteAddress;
 }
 /** Raw /ws matches Flutter's existing protocol. Durable REST state is authoritative after every reconnect. */
 @Injectable()
@@ -43,6 +55,7 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(TokenSigner) private readonly signer: TokenSigner,
     @Inject(SessionRepository) private readonly sessions: SessionRepository,
     @Inject(ChatService) private readonly chats: ChatService,
+    @Inject(Environment) private readonly env: Environment,
   ) {}
   private upgrade = (
     request: IncomingMessage,
@@ -54,7 +67,8 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
       socket.destroy();
       return;
     }
-    const address = request.socket.remoteAddress;
+    // Match HTTP trust-proxy handling; untrusted Forwarded-For headers never select a quota key.
+    const address = chatClientAddress(request, this.env.trustedProxies);
     const same = [...this.server.clients].filter(
       (ws) =>
         (ws as WebSocket & { chatAddress?: string }).chatAddress === address,
@@ -100,6 +114,7 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
       ws,
       cursor: 0n,
       busy: false,
+      polling: false,
       typingAt: 0,
       frames: 0,
       frameWindow: Date.now(),
@@ -174,7 +189,12 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
             if (peer)
               for (const other of this.sockets)
                 if (other.user?.id === peer) {
-                  await this.validate(other);
+                  try {
+                    await this.validate(other);
+                  } catch {
+                    other.ws.close(1008);
+                    continue;
+                  }
                   this.send(other, "chat.typing", {
                     chat_id: p.chat_id,
                     typing: p.typing,
@@ -204,8 +224,9 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
     c.sessionId = principal.session.id;
   }
   private async poll(c: Connection) {
-    if (!c.user || c.busy || c.ws.readyState !== WebSocket.OPEN) return;
-    c.busy = true;
+    if (!c.user || c.busy || c.polling || c.ws.readyState !== WebSocket.OPEN)
+      return;
+    c.polling = true;
     try {
       await this.validate(c);
       const rows = await this.chats.db.$queryRaw<
@@ -232,7 +253,7 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
     } catch {
       c.ws.close(1008);
     } finally {
-      c.busy = false;
+      c.polling = false;
     }
   }
   onModuleDestroy() {

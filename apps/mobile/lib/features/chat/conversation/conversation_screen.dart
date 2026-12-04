@@ -55,6 +55,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Wi
   String? _draftAccount;
   String? _draftThread;
   int _draftGeneration = 0;
+  Completer<bool>? _enqueue;
+  String? _enqueueText;
 
   @override
   void initState() {
@@ -78,6 +80,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Wi
     final store = _draftStore, account = _draftAccount, thread = _draftThread;
     if (!_draftDirty || store == null || account == null || thread == null) return;
     final text = _text.text;
+    final enqueue = _enqueue;
+    if (enqueue != null && text == _enqueueText && await enqueue.future) return;
     await store.saveDraft(account, thread, text);
     if (mounted && identical(store, _draftStore) && account == _draftAccount && _text.text == text) {
       _draftDirty = false;
@@ -153,16 +157,32 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Wi
     final text = _text.text;
     if (_sending || text.trim().isEmpty) return;
     _sending = true;
+    _draftTimer?.cancel();
+    final enqueue = Completer<bool>();
+    _enqueue = enqueue;
+    _enqueueText = text;
+    final generation = _draftGeneration;
     unawaited(() async {
       try {
-        final sent = await _ctrl.send(text);
-        if (mounted && sent && _text.text == text) {
-          _text.clear();
-          await _ctrl.saveDraft('');
-        }
+        await _ctrl.send(
+          text,
+          onQueued: () {
+            if (!enqueue.isCompleted) enqueue.complete(true);
+            if (!mounted || generation != _draftGeneration || _text.text != text) return;
+            _draftDirty = false;
+            _settingDraft = true;
+            _text.clear();
+            _settingDraft = false;
+          },
+        );
       } on Object {
         if (mounted) _toast(AppLocalizations.of(context).chatConvActionFailed, LucideGlyph.alertCircle);
       } finally {
+        if (!enqueue.isCompleted) enqueue.complete(false);
+        if (identical(_enqueue, enqueue)) {
+          _enqueue = null;
+          _enqueueText = null;
+        }
         _sending = false;
       }
     }());
@@ -305,7 +325,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> with Wi
         unawaited(() async {
           try {
             final draft = await _ctrl.draft();
-            if (mounted && draftGeneration == _draftGeneration && _text.text.isEmpty && draft != null) {
+            if (mounted &&
+                draftGeneration == _draftGeneration &&
+                !_draftDirty &&
+                _enqueue == null &&
+                _text.text.isEmpty &&
+                draft != null) {
               _settingDraft = true;
               _text.text = draft;
               _settingDraft = false;

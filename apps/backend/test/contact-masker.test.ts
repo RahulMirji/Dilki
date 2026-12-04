@@ -94,7 +94,10 @@ test("masks URLs and social handles while preserving sentence punctuation", () =
   ])
     assert.deepEqual(
       maskContact(`Find me: ${value}.`),
-      { text: "Find me: XXXXXXXX.", masked: true },
+      {
+        text: `Find me: ${"X".repeat(Math.min(8, [...value].length))}.`,
+        masked: true,
+      },
       value,
     );
 });
@@ -148,7 +151,7 @@ test("redacts multiple contacts and leaves an already masked message stable", ()
     "नमस्ते alice@example.com, कॉल 9876543210 या @alice पर।",
   );
   assert.deepEqual(first, {
-    text: "नमस्ते XXXXXXXX, कॉल XXXXXXXX या XXXXXXXX पर।",
+    text: "नमस्ते XXXXXXXX, कॉल XXXXXXXX या XXXXXX पर।",
     masked: true,
   });
   assert.deepEqual(maskContact(first.text), {
@@ -163,4 +166,14 @@ test("normalization alone is not reported as contact masking", () => {
     masked: false,
   });
   assert.deepEqual(maskContact(""), { text: "", masked: false });
+});
+
+test("short contact spans never expand a maximum-length message", () => {
+  for (const token of ["@a", "a.io", "@राहुल"]) {
+    const raw = (token + " ").repeat(Math.floor(2000 / (token.length + 1)));
+    const result = maskContact(raw);
+    assert(result.masked);
+    assert([...result.text].length <= [...raw.normalize("NFKC")].length);
+    assert(!result.text.includes(token));
+  }
 });

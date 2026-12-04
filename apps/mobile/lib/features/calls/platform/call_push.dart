@@ -165,6 +165,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
   Timer? _actionRetry;
   bool _dispatching = false;
   bool _dispatchAgain = false;
+  int _chatRetryAttempts = 0;
   bool _running = false;
   bool _again = false;
   int _generation = 0;
@@ -301,8 +302,9 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
     }
   }
 
-  void _syncActions() {
+  void _syncActions({bool automaticRetry = false}) {
     if (!mounted || !_eligible || !_visible) return;
+    if (!automaticRetry) _chatRetryAttempts = 0;
     if (_dispatching) {
       _dispatchAgain = true;
       return;
@@ -332,7 +334,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       action = await platform.takeAction();
       if (!mounted || generation != _generation) return;
       if (action == null) {
-        await _dispatchChat(platform, generation);
+        retry = await _dispatchChat(platform, generation);
         return;
       }
       final session = await platform.currentSession();
@@ -367,8 +369,15 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
         if (_dispatchAgain) {
           _dispatchAgain = false;
           _syncActions();
-        } else if (generation == _generation && retry && action != null && !action.expired) {
-          _actionRetry = Timer(const Duration(seconds: 1), _syncActions);
+        } else if (generation == _generation && retry) {
+          if (action != null && !action.expired) {
+            _actionRetry = Timer(const Duration(seconds: 1), () => _syncActions(automaticRetry: true));
+          } else if (action == null && _chatRetryAttempts < 5) {
+            // Chat taps outlive ringing invitations. Bound the wake-up retry burst; resume,
+            // a native change or the foreground registration timer can retry the durable tap later.
+            _chatRetryAttempts++;
+            _actionRetry = Timer(const Duration(seconds: 1), () => _syncActions(automaticRetry: true));
+          }
         }
       }
     }
@@ -423,37 +432,57 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
     return true;
   }
 
-  Future<void> _dispatchChat(CallPushPlatform platform, int generation) async {
-    if (platform is! ChatPushActions) return;
+  Future<bool> _dispatchChat(CallPushPlatform platform, int generation) async {
+    if (platform is! ChatPushActions) return false;
     final chats = platform as ChatPushActions;
-    final action = await chats.takeChatAction();
-    if (action == null || !mounted || generation != _generation) return;
-    if (await platform.currentSession() != action.sessionId) {
-      await chats.acknowledgeChat(action);
-      return;
-    }
-    if (!mounted || generation != _generation || !_eligible || !_visible) return;
+    PushChatAction? action;
     try {
+      action = await chats.takeChatAction();
+      if (action == null || !mounted || generation != _generation || !_eligible) return false;
+      final session = await platform.currentSession();
+      if (!mounted || generation != _generation || !_eligible) return false;
+      if (session != action.sessionId) {
+        await chats.acknowledgeChat(action);
+        return false;
+      }
+      if (!_visible) return true;
       final response = await ref
           .read(dioProvider)
           .get<Map<String, dynamic>>(
             '/chats/${action.chatId}/messages',
             options: Options(extra: {'expectedAccountId': ref.read(chatAccountProvider)}),
           );
-      if (!mounted || generation != _generation || !_eligible || !_visible) return;
+      if (!mounted || generation != _generation || !_eligible) return false;
+      if (!_visible) return true;
       final meta = response.data?['chat'];
-      final pending = meta is Map && meta['viewer_role'] == 'HOST' && meta['state'] == 'REQUEST_PENDING';
-      unawaited(
-        ref
-            .read(routerProvider)
-            .push<void>(
-              AppRoutes.screen(pending ? '27' : '28', params: pending ? {'tab': 'requests'} : {'chat': action.chatId}),
-            ),
+      if (meta is! Map || meta['id'] != action.chatId || !['HOST', 'USER'].contains(meta['viewer_role'])) {
+        throw const ContractFailure('invalid chat notification target');
+      }
+      final pending = meta['viewer_role'] == 'HOST' && meta['state'] == 'REQUEST_PENDING';
+      final router = ref.read(routerProvider);
+      final current = router.state.uri;
+      final target = AppRoutes.screen(
+        pending ? '27' : '28',
+        params: pending ? {'tab': 'requests'} : {'chat': action.chatId},
       );
+      final alreadyVisible = pending
+          ? current.path == '/screen/27' && current.queryParameters['tab'] == 'requests'
+          : current.path == '/screen/28' && current.queryParameters['chat'] == action.chatId;
+      if (!alreadyVisible) unawaited(router.push<void>(target));
       await chats.acknowledgeChat(action);
+      return false;
     } on Object catch (failure) {
+      if (!mounted || generation != _generation || !_eligible) return false;
       final error = AppFailure.from(failure);
-      if (error is ApiFailure && [403, 404].contains(error.status)) await chats.acknowledgeChat(action);
+      if (action != null && error is ApiFailure && [403, 404].contains(error.status)) {
+        try {
+          await chats.acknowledgeChat(action);
+          return false;
+        } on Object {
+          return true;
+        }
+      }
+      return true;
     }
   }
 

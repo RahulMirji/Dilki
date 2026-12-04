@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
 import org.json.JSONObject
 import java.util.UUID
 
@@ -16,7 +18,6 @@ import java.util.UUID
 internal object ChatPushRuntime {
     private const val CHANNEL = "dilki_chat_v1"
     private const val TAG = "dilki-chat:"
-    private const val DAY = 86_400_000L
     private const val MAX_THREADS = 100
     private val uuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
@@ -28,6 +29,12 @@ internal object ChatPushRuntime {
     private fun enabled(context: Context): Boolean = context.packageName == "in.dilki.mobile.dev" &&
         context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
             .metaData?.getBoolean("in.dilki.mobile.CALL_PUSH_ENABLED", false) == true
+
+    private fun boot(context: Context): Int = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+
+    private fun current(context: Context, value: JSONObject, now: Long): Boolean =
+        value.optInt("boot", -2) == boot(context) &&
+            ChatPushTiming.active(value.optLong("received", -1), value.optLong("expires", -1), now)
 
     @Synchronized fun configure(context: Context, session: String?, labels: Map<String, String>) {
         val store = prefs(context)
@@ -54,10 +61,10 @@ internal object ChatPushRuntime {
     /** Persist at most one nonce per thread; expire and bound records without touching call hints. */
     private fun cleanup(context: Context, incoming: String? = null) {
         val store = prefs(context)
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         val entries = store.all.filterKeys { it.startsWith("thread:") }.mapNotNull { (key, raw) ->
             val value = json(raw as? String)
-            if (value == null || value.optString("session") != store.getString("session", null) || value.optLong("expires", 0) <= now) {
+            if (value == null || value.optString("session") != store.getString("session", null) || !current(context, value, now)) {
                 store.edit().remove(key).commit()
                 manager(context).cancel(TAG + key.removePrefix("thread:"), 0)
                 null
@@ -69,7 +76,7 @@ internal object ChatPushRuntime {
             manager(context).cancel(TAG + key.removePrefix("thread:"), 0)
         }
         val pending = json(store.getString("pending", null))
-        if (pending != null && (pending.optString("sessionId") != store.getString("session", null) || pending.optLong("expires", 0) <= now)) {
+        if (pending != null && (pending.optString("sessionId") != store.getString("session", null) || !current(context, pending, now))) {
             store.edit().remove("pending").commit()
         }
     }
@@ -80,8 +87,8 @@ internal object ChatPushRuntime {
         val session = data["recipient_session_id"]?.takeIf { uuid.matches(it) } ?: return
         val kind = data["kind"]?.takeIf { it == "chat_messages" || it == "chat_requests" } ?: return
         val sent = data["sent_at_ms"]?.toLongOrNull() ?: return
-        val now = System.currentTimeMillis()
-        if (sent < now - DAY || sent > now + 60_000) return
+        val now = SystemClock.elapsedRealtime()
+        val expires = ChatPushTiming.expires(sent, now) ?: return
         val store = prefs(context)
         if (session != store.getString("session", null) || !manager(context).areNotificationsEnabled()) return
         cleanup(context, chat)
@@ -89,8 +96,7 @@ internal object ChatPushRuntime {
         // A delayed FCM retry must not replace a newer thread hint.
         if (previous != null && previous.optLong("sent", 0) > sent) return
         val nonce = previous?.optString("nonce")?.takeIf { uuid.matches(it) } ?: UUID.randomUUID().toString()
-        val expires = (sent + DAY).coerceAtMost(now + DAY)
-        val record = JSONObject(mapOf("session" to session, "nonce" to nonce, "expires" to expires, "updated" to now, "sent" to sent))
+        val record = JSONObject(mapOf("session" to session, "nonce" to nonce, "expires" to expires, "updated" to now, "sent" to sent, "received" to now, "boot" to boot(context)))
         if (!store.edit().putString("thread:$chat", record.toString()).commit()) return
         val intent = Intent(context, MainActivity::class.java)
             .setData(Uri.Builder().scheme("dilki-chat-push").authority("thread").appendPath(session).appendPath(chat).build())
@@ -127,7 +133,7 @@ internal object ChatPushRuntime {
         val record = json(store.getString("thread:$chat", null)) ?: return false
         if (session != store.getString("session", null) || record.optString("session") != session || record.optString("nonce") != nonce) return false
         val pending = JSONObject(mapOf("chatId" to chat, "sessionId" to session, "deliveryId" to UUID.randomUUID().toString(),
-            "expires" to record.optLong("expires", 0)))
+            "expires" to record.optLong("expires", 0), "received" to record.optLong("received", -1), "boot" to boot(context)))
         if (!store.edit().putString("pending", pending.toString()).remove("thread:$chat").commit()) return false
         manager(context).cancel(TAG + chat, 0)
         return true

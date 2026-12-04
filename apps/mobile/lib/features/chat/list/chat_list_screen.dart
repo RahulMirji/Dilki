@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_routes.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/data/chat_peer_photo.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_view.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
@@ -16,6 +18,7 @@ import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,27 +59,27 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     });
   }
 
-  /// Opens the conversation with [peer] once the first page of conversations has answered.
+  /// Resolve the durable pair independently of inbox pagination or request acceptance.
   void _openPeer(String peer) {
-    if (_tryOpenPeer(peer, ref.read(chatListControllerProvider(_host)))) return;
-    late final ProviderSubscription<ChatListState> sub;
-    sub = ref.listenManual(chatListControllerProvider(_host), (_, next) {
-      if (_tryOpenPeer(peer, next)) sub.close();
-    });
-  }
-
-  /// False while the conversations are still loading.
-  bool _tryOpenPeer(String peer, ChatListState s) {
-    final body = s.chats;
-    if (body is PagedLoading<ChatSummary>) return false;
-    if (!mounted) return true;
-    final chat = body is PagedLoaded<ChatSummary> ? body.items.where((c) => c.peer.id == peer).firstOrNull : null;
-    if (chat != null) {
-      unawaited(_openChat(chat.id));
-    } else {
-      _toast(AppLocalizations.of(context).chatListNoConversation);
-    }
-    return true;
+    unawaited(() async {
+      final account = ref.read(chatAccountProvider);
+      try {
+        final response = await ref
+            .read(dioProvider)
+            .get<Map<String, dynamic>>(
+              '/chats/peer/${Uri.encodeComponent(peer)}',
+              options: Options(extra: {'expectedAccountId': ?account}),
+            );
+        final id = response.data?['chat_id'];
+        if (!mounted || ref.read(chatAccountProvider) != account) return;
+        if (id is! String || id.isEmpty) throw const ContractFailure('invalid chat identity');
+        await _openChat(id);
+      } on Object {
+        if (mounted && ref.read(chatAccountProvider) == account) {
+          _toast(AppLocalizations.of(context).chatListNoConversation);
+        }
+      }
+    }());
   }
 
   @override

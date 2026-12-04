@@ -5,7 +5,6 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/storage/secure_store.dart';
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/data/chat_session.dart';
-import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,8 +205,6 @@ class ChatRemote implements ChatRepository, ChatPreferenceRepository {
 final chatListCacheProvider = Provider<ChatListCache>((ref) => EncryptedChatListCache(ref.watch(secureStoreProvider)));
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
-  return ChatRemote(ref.watch(dioProvider), ref.watch(chatListCacheProvider), () {
-    final shell = ref.read(shellControllerProvider);
-    return shell is ShellLoaded ? shell.summary.publicId : null;
-  }, accountId: ref.watch(chatAccountProvider));
+  final account = ref.watch(chatAccountProvider);
+  return ChatRemote(ref.watch(dioProvider), ref.watch(chatListCacheProvider), () => account, accountId: account);
 });

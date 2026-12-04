@@ -17,7 +17,7 @@ final chatSyncProvider = Provider<void>((ref) {
     if (!alive || running || !(ref.read(onlineProvider).value ?? true)) return;
     running = true;
     try {
-      for (final item in await store.pending(account)) {
+      for (final item in await store.pending(account, includeStopped: false)) {
         if (!alive || !(ref.read(onlineProvider).value ?? true)) break;
         final key = item.clientMsgId;
         if (stopped.contains(key) || (nextTry[key]?.isAfter(DateTime.now()) ?? false)) continue;
@@ -30,7 +30,8 @@ final chatSyncProvider = Provider<void>((ref) {
         } on AppFailure catch (error) {
           final count = (attempts[key] ?? 0) + 1;
           attempts[key] = count;
-          if (error is ApiFailure && error.status != 429 && (error.status ?? 500) < 500) {
+          if (error is ApiFailure && error.status != 401 && error.status != 429 && (error.status ?? 500) < 500) {
+            await store.stopPending(account, item.chatId, key);
             stopped.add(key);
           } else if (count >= 5) {
             stopped.add(key);
@@ -48,7 +49,12 @@ final chatSyncProvider = Provider<void>((ref) {
 
   final sub = ref.watch(chatEventsProvider).events.listen((event) {
     if (!alive) return;
-    if (event is ChatResync) unawaited(flush());
+    if (event is ChatResync) {
+      attempts.clear();
+      stopped.clear();
+      nextTry.clear();
+      unawaited(flush());
+    }
     if (event is MessageArrived &&
         !event.message.fromMe &&
         event.message.id != null &&

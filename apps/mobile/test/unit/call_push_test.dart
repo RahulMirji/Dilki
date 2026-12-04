@@ -62,6 +62,7 @@ class _Push extends Fake implements CallPushPlatform, ChatPushActions {
   String chatRole = 'USER', chatState = 'OPEN';
   int? chatDeniedStatus;
   int chatNetworkFailures = 0;
+  int chatAcknowledgeFailures = 0;
   Completer<void>? chatGate;
   @override
   Stream<void> get changes => events.stream;
@@ -93,6 +94,10 @@ class _Push extends Fake implements CallPushPlatform, ChatPushActions {
 
   @override
   Future<void> acknowledgeChat(PushChatAction action) async {
+    if (chatAcknowledgeFailures > 0) {
+      chatAcknowledgeFailures--;
+      throw const NetworkFailure();
+    }
     acknowledgedChats.add(action.deliveryId);
     if (pendingChat?.deliveryId == action.deliveryId) pendingChat = null;
   }
@@ -432,10 +437,85 @@ void main() {
       expect(container.read(routerProvider).state.uri.path, '/screen/24');
       expect(push.pendingChat, isNull);
       expect(push.acknowledgedChats, [_id]);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(requests.where((request) => request.path.startsWith('/chats/')), hasLength(1));
     });
   }
 
-  scenario('transient chat lookup failure retains the action for a later retry', (
+  for (final failure in ['network', 'server']) {
+    scenario('transient $failure chat lookup retries automatically and opens one canonical target', (
+      tester,
+      container,
+      push,
+      permissions,
+      calls,
+      requests,
+      setGate,
+    ) async {
+      const action = PushChatAction(_chat, _session, _id);
+      push.chatRole = failure == 'server' ? 'HOST' : 'USER';
+      push.chatState = failure == 'server' ? 'REQUEST_PENDING' : 'OPEN';
+      if (failure == 'network') {
+        push.chatNetworkFailures = 1;
+      } else {
+        push.chatDeniedStatus = 503;
+      }
+      push.pendingChat = action;
+      push.events.add(null);
+      await tester.pumpAndSettle();
+      expect(push.pendingChat, same(action));
+      expect(push.acknowledgedChats, isEmpty);
+      expect(container.read(routerProvider).state.uri.path, '/screen/24');
+      push.chatDeniedStatus = null;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(requests.where((request) => request.path.startsWith('/chats/')), hasLength(2));
+      final router = container.read(routerProvider);
+      expect(router.state.uri.path, failure == 'server' ? '/screen/27' : '/screen/28');
+      expect(router.state.uri.queryParameters, failure == 'server' ? {'tab': 'requests'} : {'chat': _chat});
+      expect(push.pendingChat, isNull);
+      expect(push.acknowledgedChats, [_id]);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/screen/24', reason: 'Wake-up retries must add one route only');
+    });
+  }
+
+  for (final pending in [false, true]) {
+    scenario('chat tap coalesces an already visible ${pending ? 'Requests' : 'conversation'} target', (
+      tester,
+      container,
+      push,
+      permissions,
+      calls,
+      requests,
+      setGate,
+    ) async {
+      push.chatRole = pending ? 'HOST' : 'USER';
+      push.chatState = pending ? 'REQUEST_PENDING' : 'OPEN';
+      final router = container.read(routerProvider);
+      final target = pending ? '/screen/27?tab=requests' : '/screen/28?chat=$_chat';
+      unawaited(router.push<void>(target));
+      await tester.pumpAndSettle();
+      push.pendingChat = const PushChatAction(_chat, _session, _id);
+      push.events.add(null);
+      await tester.pumpAndSettle();
+      expect(
+        requests.where((r) => r.path == '/chats/$_chat/messages'),
+        hasLength(1),
+        reason: 'Visible targets still require authorization',
+      );
+      expect(push.acknowledgedChats, [_id]);
+      expect(router.state.uri.toString(), target);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/screen/24', reason: 'No duplicate target may remain under the visible page');
+      expect(router.canPop(), isFalse);
+    });
+  }
+
+  scenario('chat wake-up retries are bounded and a later native change can resume them', (
     tester,
     container,
     push,
@@ -444,19 +524,104 @@ void main() {
     requests,
     setGate,
   ) async {
-    const action = PushChatAction(_chat, _session, _id);
-    push.chatNetworkFailures = 1;
-    push.pendingChat = action;
+    push.chatNetworkFailures = 100;
+    push.pendingChat = const PushChatAction(_chat, _session, _id);
     push.events.add(null);
     await tester.pumpAndSettle();
-    expect(push.pendingChat, same(action));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+    expect(requests.where((r) => r.path == '/chats/$_chat/messages'), hasLength(6));
+    expect(push.pendingChat, isNotNull);
     expect(push.acknowledgedChats, isEmpty);
     expect(container.read(routerProvider).state.uri.path, '/screen/24');
+    push.chatNetworkFailures = 0;
     push.events.add(null);
     await tester.pumpAndSettle();
-    expect(requests.where((request) => request.path.startsWith('/chats/')), hasLength(2));
     expect(container.read(routerProvider).state.uri.path, '/screen/28');
+    expect(push.acknowledgedChats, [_id]);
+  });
+
+  scenario('a chat acknowledgement retry does not push the same conversation twice', (
+    tester,
+    container,
+    push,
+    permissions,
+    calls,
+    requests,
+    setGate,
+  ) async {
+    push.chatAcknowledgeFailures = 1;
+    push.pendingChat = const PushChatAction(_chat, _session, _id);
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    final router = container.read(routerProvider);
+    expect(router.state.uri.path, '/screen/28');
+    expect(push.pendingChat, isNotNull);
+    expect(push.acknowledgedChats, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(requests.where((r) => r.path.startsWith('/chats/')), hasLength(2));
+    expect(push.acknowledgedChats, [_id]);
     expect(push.pendingChat, isNull);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/screen/24');
+    expect(router.canPop(), isFalse);
+  });
+
+  scenario('finishing an old chat tap never erases a newer delivery', (
+    tester,
+    container,
+    push,
+    permissions,
+    calls,
+    requests,
+    setGate,
+  ) async {
+    push.chatGate = Completer<void>();
+    push.pendingChat = const PushChatAction(_chat, _session, _id);
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    expect(requests.where((r) => r.path.startsWith('/chats/')), hasLength(1));
+    push.pendingChat = const PushChatAction(_chat, _session, _session);
+    push.events.add(null);
+    push.chatGate!.complete();
+    await tester.pumpAndSettle();
+    expect(push.acknowledgedChats, [_id, _session]);
+    expect(push.pendingChat, isNull);
+    final router = container.read(routerProvider);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/screen/24');
+    expect(router.canPop(), isFalse);
+  });
+
+  scenario('a pending call action keeps priority over a chat notification tap', (
+    tester,
+    container,
+    push,
+    permissions,
+    calls,
+    requests,
+    setGate,
+  ) async {
+    calls.getGate = Completer<void>();
+    push.pending = _action(_id, _session, 'decline', DateTime.now().add(const Duration(seconds: 20)));
+    push.pendingChat = const PushChatAction(_chat, _session, _id);
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    expect(calls.gets, 1);
+    expect(requests.where((r) => r.path.startsWith('/chats/')), isEmpty);
+    expect(push.acknowledgedChats, isEmpty);
+    calls.getGate!.complete();
+    await tester.pumpAndSettle();
+    expect(calls.declines, 1);
+    expect(push.pendingChat, isNotNull);
+    push.events.add(null);
+    await tester.pumpAndSettle();
+    expect(container.read(routerProvider).state.uri.path, '/screen/28');
     expect(push.acknowledgedChats, [_id]);
   });
 

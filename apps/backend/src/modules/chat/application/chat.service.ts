@@ -219,7 +219,11 @@ export class ChatService {
       (t.state === "PENDING" && t.request_expires_at! <= new Date())
     )
       state = "HOST_NOT_ACCEPTING";
-    else if (t.state === "PENDING") state = "REQUEST_PENDING";
+    else if (
+      t.state === "PENDING" ||
+      (t.state === "NEW" && viewer === t.host_id)
+    )
+      state = "REQUEST_PENDING";
     const [ownBlock] = await tx.$queryRaw<
       { blocked: boolean }[]
     >`SELECT EXISTS(SELECT 1 FROM user_blocks
@@ -241,10 +245,19 @@ export class ChatService {
       can_unblock: ownBlock?.blocked ?? false,
     };
   }
-  private async present(tx: Reader, m: Message, viewer: string) {
-    const [recipient] = await tx.$queryRaw<
-      Participant[]
-    >`SELECT * FROM chat_participants WHERE chat_id=${m.chat_id}::uuid AND user_id<>${m.sender_id}::uuid`;
+  private async present(
+    tx: Reader,
+    m: Message,
+    viewer: string,
+    receipt?: Participant,
+  ) {
+    const recipient =
+      receipt ??
+      (
+        await tx.$queryRaw<
+          Participant[]
+        >`SELECT * FROM chat_participants WHERE chat_id=${m.chat_id}::uuid AND user_id<>${m.sender_id}::uuid`
+      )[0];
     return {
       id: m.id,
       client_msg_id: m.client_msg_id,
@@ -315,13 +328,26 @@ export class ChatService {
       Message[]
     >`SELECT * FROM chat_messages WHERE chat_id=${id}::uuid
       AND seq>${p.cleared_seq} AND seq<${before} ORDER BY seq DESC LIMIT 51`;
+    const receipts = await this.db.$queryRaw<
+      (Participant & { user_id: string })[]
+    >`SELECT * FROM chat_participants WHERE chat_id=${id}::uuid`;
+    const receiptByRecipient = new Map(
+      receipts.map((receipt) => [receipt.user_id, receipt]),
+    );
     return {
       chat: await this.meta(this.db, t, user.id),
       items: await Promise.all(
         rows
           .slice(0, 50)
           .reverse()
-          .map((m) => this.present(this.db, m, user.id)),
+          .map((m) =>
+            this.present(
+              this.db,
+              m,
+              user.id,
+              receiptByRecipient.get(this.peer(t, m.sender_id)),
+            ),
+          ),
       ),
       next_cursor: rows.length > 50 ? String(rows[49]!.seq) : null,
     };
@@ -448,13 +474,12 @@ export class ChatService {
       JOIN users u ON u.id=CASE WHEN t.user_id=${user.id}::uuid THEN t.host_id ELSE t.user_id END
       LEFT JOIN LATERAL(SELECT text,created_at FROM chat_messages WHERE chat_id=t.id AND seq>p.cleared_seq ORDER BY seq DESC LIMIT 1) last ON true
       WHERE NOT p.hidden AND t.next_seq>0 AND (t.updated_at,t.id)<(${stamp},${boundary}::uuid)
+        AND u.id=ANY(${[...this.config.accounts]}::uuid[])
         AND (t.user_id=${user.id}::uuid OR t.state='ACCEPTED')
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=t.user_id AND b.blocked_id=t.host_id) OR (b.blocker_id=t.host_id AND b.blocked_id=t.user_id))
         AND (${q}='' OR strpos(lower(u.nickname),lower(${q}))>0 OR EXISTS(SELECT 1 FROM chat_messages m WHERE m.chat_id=t.id AND m.seq>p.cleared_seq AND strpos(lower(m.text),lower(${q}))>0))
       ORDER BY t.updated_at DESC,t.id DESC LIMIT 51`;
-    const visible = rows
-      .slice(0, 50)
-      .filter((t) => this.config.allows(this.peer(t, user.id)));
+    const visible = rows.slice(0, 50);
     return {
       items: await Promise.all(
         visible.map(async (t) => ({

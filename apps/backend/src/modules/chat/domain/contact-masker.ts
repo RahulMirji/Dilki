@@ -152,7 +152,9 @@ export function maskContact(input: string): { text: string; masked: boolean } {
   let output = "",
     position = 0;
   for (const span of merged) {
-    output += text.slice(position, span.start) + replacement;
+    // Short handles/domains must not expand a valid message beyond the storage limit.
+    const width = [...text.slice(span.start, span.end)].length;
+    output += text.slice(position, span.start) + replacement.slice(0, width);
     position = span.end;
   }
   return { text: output + text.slice(position), masked: merged.length > 0 };

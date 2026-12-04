@@ -26,10 +26,11 @@ class ShellFailed extends ShellState {
 
 /// Loads `GET /shell/summary` once per signed-in session; [refresh] loads it again (drawer
 /// opened, retry). Signing out or in starts over, so the next account never sees the last
-/// one's summary, and nothing keyed by [ShellSummary.publicId] (the offline caches of 25 and
-/// 27) is written or read under the wrong account.
+/// one's summary, and nothing keyed by [ShellSummary.publicId] is written or read under
+/// the wrong account. Chat's encrypted inbox uses the authenticated UUID independently.
 class ShellController extends Notifier<ShellState> {
   var _loading = false;
+  var _refreshAgain = false;
 
   /// Bumped for reads and saved identities; earlier session or request responses are dropped.
   var _generation = 0;
@@ -63,6 +64,7 @@ class ShellController extends Notifier<ShellState> {
     });
     _generation++;
     _loading = false;
+    _refreshAgain = false;
     // After build: the load sets the state.
     unawaited(Future.microtask(refresh));
     return const ShellLoading();
@@ -90,7 +92,10 @@ class ShellController extends Notifier<ShellState> {
   }
 
   Future<void> refresh({bool force = false}) async {
-    if (_loading && !force) return;
+    if (_loading && !force) {
+      _refreshAgain = true;
+      return;
+    }
     final generation = ++_generation;
     _loading = true;
     // A reload keeps what is shown; only a failed state goes back to loading.
@@ -101,7 +106,13 @@ class ShellController extends Notifier<ShellState> {
     } on AppFailure {
       if (ref.mounted && generation == _generation && state is! ShellLoaded) state = const ShellFailed();
     } finally {
-      if (generation == _generation) _loading = false;
+      if (generation == _generation) {
+        _loading = false;
+        if (_refreshAgain) {
+          _refreshAgain = false;
+          unawaited(refresh());
+        }
+      }
     }
   }
 }

@@ -10,18 +10,21 @@ class ChatQueuedMessage {
     required this.clientMsgId,
     required this.text,
     required this.createdAt,
+    this.stopped = false,
   });
 
   final String chatId;
   final String clientMsgId;
   final String text;
   final DateTime createdAt;
+  final bool stopped;
 
   Map<String, Object> toJson() => {
     'chat_id': chatId,
     'client_msg_id': clientMsgId,
     'text': text,
     'created_at': createdAt.toUtc().toIso8601String(),
+    if (stopped) 'stopped': true,
   };
 }
 
@@ -100,7 +103,7 @@ class ChatLocalStore {
       if (json['version'] != 1 || json['account_id'] != account) throw const FormatException();
       final drafts = json['drafts'] as List<dynamic>;
       final pending = json['pending'] as List<dynamic>;
-      if (drafts.length > maxDrafts || pending.length > maxPending) throw const FormatException();
+      if (drafts.length > maxDrafts || pending.length > maxPending * 2) throw const FormatException();
       final data = _ChatLocalData();
       for (final value in drafts) {
         final item = value as Map<String, dynamic>;
@@ -118,12 +121,17 @@ class ChatLocalStore {
           clientMsgId: item['client_msg_id'] as String,
           text: item['text'] as String,
           createdAt: DateTime.parse(item['created_at'] as String),
+          stopped: item['stopped'] == true,
         );
         _validateMessage(message);
         if (data.pending.any((entry) => _sameAttempt(entry, message.chatId, message.clientMsgId))) {
           throw const FormatException();
         }
         data.pending.add(message);
+      }
+      if (data.pending.where((message) => !message.stopped).length > maxPending ||
+          data.pending.where((message) => message.stopped).length > maxPending) {
+        throw const FormatException();
       }
       return data;
     } on Object {
@@ -187,11 +195,16 @@ class ChatLocalStore {
   Future<void> removeDraft(String accountId, String chatId) => saveDraft(accountId, chatId, '');
 
   /// Attempts remain in original enqueue order; filtering never changes that order.
-  Future<List<ChatQueuedMessage>> pending(String accountId, {String? chatId}) => _run(accountId, (account) async {
-    if (chatId != null) _checkId(chatId);
-    final data = await _read(account);
-    return List.unmodifiable(data.pending.where((message) => chatId == null || message.chatId == chatId));
-  });
+  Future<List<ChatQueuedMessage>> pending(String accountId, {String? chatId, bool includeStopped = true}) =>
+      _run(accountId, (account) async {
+        if (chatId != null) _checkId(chatId);
+        final data = await _read(account);
+        return List.unmodifiable(
+          data.pending.where(
+            (message) => (chatId == null || message.chatId == chatId) && (includeStopped || !message.stopped),
+          ),
+        );
+      });
 
   void _validateMessage(ChatQueuedMessage message) {
     _checkId(message.chatId);
@@ -204,27 +217,69 @@ class ChatLocalStore {
       message.chatId == chatId && message.clientMsgId == clientMsgId;
 
   /// A full outbox refuses new attempts instead of dropping unacknowledged sends.
-  Future<void> upsertPending(String accountId, ChatQueuedMessage message) => _run(accountId, (account) async {
-    _validateMessage(message);
-    final data = await _read(account);
-    final index = data.pending.indexWhere((entry) => _sameAttempt(entry, message.chatId, message.clientMsgId));
-    if (index < 0) {
-      if (data.pending.length >= maxPending) throw const StorageFailure('chat outbox is full');
-      data.pending.add(message);
-    } else {
-      final previous = data.pending[index];
-      if (previous.text != message.text || previous.createdAt != message.createdAt) {
-        throw const StorageFailure('chat retry identity changed');
-      }
-    }
-    await _write(account, data);
-  });
+  Future<void> upsertPending(String accountId, ChatQueuedMessage message, {String? clearDraftText}) =>
+      _run(accountId, (account) async {
+        _validateMessage(message);
+        final data = await _read(account);
+        if (clearDraftText != null && data.drafts[message.chatId] == clearDraftText) {
+          data.drafts.remove(message.chatId);
+        }
+        final index = data.pending.indexWhere((entry) => _sameAttempt(entry, message.chatId, message.clientMsgId));
+        if (index < 0) {
+          if (data.pending.where((entry) => !entry.stopped).length >= maxPending) {
+            throw const StorageFailure('chat outbox is full');
+          }
+          data.pending.add(message);
+        } else {
+          final previous = data.pending[index];
+          if (previous.text != message.text || previous.createdAt != message.createdAt) {
+            throw const StorageFailure('chat retry identity changed');
+          }
+        }
+        await _write(account, data);
+      });
 
   Future<void> removePending(String accountId, String chatId, String clientMsgId) => _run(accountId, (account) async {
     _checkId(chatId);
     _checkId(clientMsgId);
     final data = await _read(account);
     data.pending.removeWhere((entry) => _sameAttempt(entry, chatId, clientMsgId));
+    await _write(account, data);
+  });
+
+  Future<void> resumePending(String accountId, String chatId, String clientMsgId) => _run(accountId, (account) async {
+    final data = await _read(account);
+    final index = data.pending.indexWhere((entry) => _sameAttempt(entry, chatId, clientMsgId));
+    if (index < 0 || !data.pending[index].stopped) return;
+    if (data.pending.where((entry) => !entry.stopped).length >= maxPending) {
+      throw const StorageFailure('chat outbox is full');
+    }
+    final message = data.pending[index];
+    data.pending[index] = ChatQueuedMessage(
+      chatId: message.chatId,
+      clientMsgId: message.clientMsgId,
+      text: message.text,
+      createdAt: message.createdAt,
+    );
+    await _write(account, data);
+  });
+
+  /// Preserve server-rejected text for manual retry without occupying the active outbox.
+  Future<void> stopPending(String accountId, String chatId, String clientMsgId) => _run(accountId, (account) async {
+    final data = await _read(account);
+    final index = data.pending.indexWhere((entry) => _sameAttempt(entry, chatId, clientMsgId));
+    if (index < 0) return;
+    final message = data.pending[index];
+    data.pending[index] = ChatQueuedMessage(
+      chatId: message.chatId,
+      clientMsgId: message.clientMsgId,
+      text: message.text,
+      createdAt: message.createdAt,
+      stopped: true,
+    );
+    while (data.pending.where((entry) => entry.stopped).length > maxPending) {
+      data.pending.removeAt(data.pending.indexWhere((entry) => entry.stopped));
+    }
     await _write(account, data);
   });
 

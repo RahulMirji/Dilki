@@ -4,7 +4,7 @@
 
 The [durable text-chat slice](text-chat.md) now connects the in-call chat sheet to the same persistent conversation used by Messages. Accepting a call never accepts a pending chat request; host chat consent remains explicit. Offline chat does not acquire or renew a calling presence lease. Existing camera visibility, media, PiP and call lifecycle behavior remain covered by the focused call regressions.
 
-The clean profile ARM64 candidate, including the final inbox/request redesign, is 48,435,653 bytes and passed the 50,000,000-byte size/freshness gate. It was installed as an emulator update without clearing data; installed/download SHA-256 matches are recorded in the chat handoff. No active call participants existed before installation. No physical phone was attached, so this handoff does not claim fresh two-phone calling, chat or FCM acceptance. Earlier sections below retain their dated snapshots; their disabled-chat descriptions are superseded by this update.
+The clean profile ARM64 candidate, including the final inbox/request redesign, is 48,453,609 bytes and passed the 50,000,000-byte size/freshness gate. It was installed as an emulator update without clearing data; installed/download SHA-256 matches are recorded in the chat handoff. No active call participants existed before installation. No physical phone was attached, so this handoff does not claim fresh two-phone calling, chat or FCM acceptance. Earlier sections below retain their dated snapshots; their disabled-chat descriptions are superseded by this update.
 
 
 ## Implemented scope

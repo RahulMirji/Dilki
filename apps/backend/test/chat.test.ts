@@ -563,6 +563,110 @@ test("chat requires explicit local/test account admission on both sides", async 
   );
 });
 
+test("an empty thread keeps the host composer pending while its initiating user can send", async () => {
+  const { viewer, target, chat } = await pair();
+  const hostView = await get(`/chats/${chat}/messages`, target);
+  assert.equal(hostView.statusCode, 200, hostView.body);
+  assert.equal(hostView.json().chat.viewer_role, "HOST");
+  assert.equal(hostView.json().chat.state, "REQUEST_PENDING");
+  assert.deepEqual(hostView.json().items, []);
+  const userView = await get(`/chats/${chat}/messages`, viewer);
+  assert.equal(userView.statusCode, 200, userView.body);
+  assert.equal(userView.json().chat.state, "OPEN");
+  const prematureReply = await message(
+    chat,
+    target,
+    "No request to answer yet",
+  );
+  assert.equal(prematureReply.statusCode, 409, prematureReply.body);
+  assert.equal(prematureReply.json().error.code, "CHAT_REQUEST_PENDING");
+  assert.equal(
+    (await post(`/host/chat-requests/${chat}/accept`, target)).statusCode,
+    409,
+  );
+  assert.equal(
+    (await message(chat, viewer, "The actual request starts here")).statusCode,
+    200,
+  );
+  assert.equal(
+    (await get(`/chats/${chat}/messages`, target)).json().chat.state,
+    "REQUEST_PENDING",
+  );
+  assert.equal(
+    (await post(`/host/chat-requests/${chat}/accept`, target)).statusCode,
+    200,
+  );
+  assert.equal(
+    (await get(`/chats/${chat}/messages`, target)).json().chat.state,
+    "OPEN",
+  );
+});
+
+test("inbox pagination excludes removed allowlist peers before filling each page", async () => {
+  const target = await host();
+  // Seed only historical inbox rows. Authentication and the viewing host still use real endpoints.
+  const historical = Array.from({ length: 103 }, (_, index) => {
+    const id = randomUUID();
+    const phone = "+91" + nextPhone++;
+    if (index >= 51) app.get(ChatConfig).accounts.add(id);
+    return {
+      id,
+      chat: randomUUID(),
+      phone,
+      hash: createHash("sha256").update(phone).digest("hex"),
+      index,
+    };
+  });
+  const payload = JSON.stringify(historical);
+  await owner.query(
+    `INSERT INTO users(id,phone_e164,phone_hash,status,role,onboarding_step,nickname,profile_completed_at,legal_acceptance_required)
+    SELECT (entry->>'id')::uuid,entry->>'phone',entry->>'hash','ACTIVE','USER','DONE','Historical inbox peer',now(),false
+    FROM jsonb_array_elements($1::jsonb) entry`,
+    [payload],
+  );
+  await owner.query(
+    `INSERT INTO chat_threads(id,user_id,host_id,state,next_seq,updated_at)
+    SELECT (entry->>'chat')::uuid,(entry->>'id')::uuid,$2,'ACCEPTED',1,
+      now()-((entry->>'index')::int+1)*interval '1 second' FROM jsonb_array_elements($1::jsonb) entry`,
+    [payload, target.id],
+  );
+  await owner.query(
+    `INSERT INTO chat_participants(chat_id,user_id)
+    SELECT (entry->>'chat')::uuid,(entry->>'id')::uuid FROM jsonb_array_elements($1::jsonb) entry
+    UNION ALL SELECT (entry->>'chat')::uuid,$2::uuid FROM jsonb_array_elements($1::jsonb) entry`,
+    [payload, target.id],
+  );
+  await owner.query(
+    `INSERT INTO chat_messages(chat_id,sender_id,client_msg_id,seq,text,request_hash)
+    SELECT (entry->>'chat')::uuid,(entry->>'id')::uuid,gen_random_uuid(),1,'Historical message',repeat('a',64)
+    FROM jsonb_array_elements($1::jsonb) entry`,
+    [payload],
+  );
+  try {
+    const first = await get("/chats", target);
+    assert.equal(first.statusCode, 200, first.body);
+    const expected = historical.slice(51).map((entry) => entry.chat);
+    assert.deepEqual(
+      first.json().items.map((item: { id: string }) => item.id),
+      expected.slice(0, 50),
+    );
+    assert.equal(typeof first.json().next_cursor, "string");
+    const second = await get(
+      `/chats?cursor=${encodeURIComponent(first.json().next_cursor)}`,
+      target,
+    );
+    assert.equal(second.statusCode, 200, second.body);
+    assert.deepEqual(
+      second.json().items.map((item: { id: string }) => item.id),
+      expected.slice(50),
+    );
+    assert.equal(second.json().next_cursor, null);
+  } finally {
+    for (const entry of historical)
+      app.get(ChatConfig).accounts.delete(entry.id);
+  }
+});
+
 test("unrelated accounts cannot read, send, acknowledge or accept another conversation", async () => {
   const { viewer, target, chat } = await pair();
   const outsider = await user(),
@@ -841,6 +945,40 @@ test("receipts require recipient acknowledgement and never move backward", async
     ).statusCode,
     404,
   );
+  const reply = await message(
+    chat,
+    target,
+    "A reply has the opposite receipt owner",
+  );
+  assert.equal(reply.statusCode, 200, reply.body);
+  assert.equal(
+    (await get(`/chats/${chat}/messages`, viewer)).json().items.at(-1).status,
+    "SENT",
+  );
+  assert.equal(
+    (
+      await post(`/chats/${chat}/delivered`, viewer, {
+        up_to_message_id: reply.json().message.id,
+      })
+    ).statusCode,
+    200,
+  );
+  for (const participant of [viewer, target]) {
+    const page = await get(`/chats/${chat}/messages`, participant);
+    assert.equal(page.statusCode, 200, page.body);
+    const statuses = page
+      .json()
+      .items.map((item: { id: string; status: string }) => [
+        item.id,
+        item.status,
+      ]);
+    assert.equal(statuses.at(-1)[1], "DELIVERED");
+    assert(
+      statuses
+        .slice(0, -1)
+        .every(([, status]: [string, string]) => status === "READ"),
+    );
+  }
 });
 
 test("mute and clear affect only their participant; deleting never removes the peer history", async () => {
@@ -1029,6 +1167,20 @@ test("server masks contact details before persistence, inbox preview and durable
     [chat],
   );
   assert(events.rows.every((row) => row.text === sent.json().message.text));
+});
+
+test("short contact masking does not reject an otherwise valid 2000-character message", async () => {
+  const { viewer, target, chat } = await pair();
+  const text = "x".repeat(1997) + " @a";
+  assert.equal([...text].length, 2000);
+  const sent = await message(chat, viewer, text);
+  assert.equal(sent.statusCode, 200, sent.body);
+  assert.equal(sent.json().message.masked, true);
+  assert(!sent.json().message.text.includes("@a"));
+  assert([...sent.json().message.text].length <= 2000);
+  const received = await get(`/chats/${chat}/messages`, target);
+  assert.equal(received.statusCode, 200, received.body);
+  assert.equal(received.json().items[0].text, sent.json().message.text);
 });
 
 test("CHAT reports resolve only durable participants and report creation blocks future sends", async () => {

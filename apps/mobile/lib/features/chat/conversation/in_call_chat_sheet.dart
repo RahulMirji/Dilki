@@ -53,6 +53,8 @@ class _InCallChatSheetState extends ConsumerState<InCallChatSheet> with WidgetsB
   bool _visible = false;
   bool _readable = false;
   int _resolution = 0;
+  Completer<bool>? _enqueue;
+  String? _enqueueText;
 
   @override
   void initState() {
@@ -64,11 +66,6 @@ class _InCallChatSheetState extends ConsumerState<InCallChatSheet> with WidgetsB
 
   Future<void> _resolve() async {
     final revision = ++_resolution;
-    if (!widget.viewerIsHost) {
-      _thread = 'host:${widget.peerId}';
-      _resolving = false;
-      return;
-    }
     if (mounted) {
       setState(() {
         _resolving = true;
@@ -77,6 +74,17 @@ class _InCallChatSheetState extends ConsumerState<InCallChatSheet> with WidgetsB
     }
     try {
       final account = ref.read(chatAccountProvider);
+      if (!widget.viewerIsHost) {
+        final repository = ref.read(conversationRepositoryProvider);
+        if (repository is! ChatLifecycleRepository) throw const ContractFailure('chat lifecycle unavailable');
+        final id = await (repository as ChatLifecycleRepository).openHost(widget.peerId);
+        if (!mounted || revision != _resolution || ref.read(chatAccountProvider) != account) return;
+        setState(() {
+          _thread = id;
+          _resolving = false;
+        });
+        return;
+      }
       final response = await ref
           .read(dioProvider)
           .get<Object?>(
@@ -113,8 +121,11 @@ class _InCallChatSheetState extends ConsumerState<InCallChatSheet> with WidgetsB
   Future<void> _saveDraft() async {
     final controller = _controller;
     if (controller == null) return;
+    final text = _text.text;
+    final enqueue = _enqueue;
     try {
-      await controller.saveDraft(_text.text);
+      if (enqueue != null && text == _enqueueText && await enqueue.future) return;
+      await controller.saveDraft(text);
     } on Object {
       if (mounted) setState(() => _actionFailed = true);
     }
@@ -155,21 +166,34 @@ class _InCallChatSheetState extends ConsumerState<InCallChatSheet> with WidgetsB
       _actionFailed = false;
     });
     _draftTimer?.cancel();
+    final enqueue = Completer<bool>();
+    _enqueue = enqueue;
+    _enqueueText = text;
     try {
-      final accepted = await controller.send(text);
+      final accepted = await controller.send(
+        text,
+        onQueued: () {
+          if (!enqueue.isCompleted) enqueue.complete(true);
+          if (!mounted || _text.text != text) return;
+          _edited = false;
+          _restoringDraft = true;
+          _text.clear();
+          _restoringDraft = false;
+        },
+      );
       if (!mounted) return;
-      if (accepted && _text.text == text) {
-        _text.clear();
-        await controller.saveDraft('');
-      } else if (accepted) {
-        await controller.saveDraft(_text.text);
-      } else if (!accepted) {
+      if (!accepted) {
         setState(() => _actionFailed = true);
       }
     } on Object {
       // Storage must accept the outbox entry before the input can be cleared.
       if (mounted) setState(() => _actionFailed = true);
     } finally {
+      if (!enqueue.isCompleted) enqueue.complete(false);
+      if (identical(_enqueue, enqueue)) {
+        _enqueue = null;
+        _enqueueText = null;
+      }
       if (mounted) setState(() => _sending = false);
     }
   }
@@ -211,7 +235,7 @@ class _InCallChatSheetState extends ConsumerState<InCallChatSheet> with WidgetsB
     _draftTimer?.cancel();
     _controller?.setVisible(false);
     final controller = _controller;
-    if (controller != null && _edited) unawaited(controller.saveDraft(_text.text).catchError((Object _) {}));
+    if (controller != null && _edited) unawaited(_saveDraft());
     _text.removeListener(_changed);
     _text.dispose();
     _focus.dispose();

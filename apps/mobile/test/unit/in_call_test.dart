@@ -786,7 +786,7 @@ void main() {
         expect(chats.opened, ['HST-1']);
         expect(chats.messagesRead, ['CHAT-1']);
         final container = ProviderScope.containerOf(t.element(find.byType(InCallScreen)));
-        final thread = conversationControllerProvider('host:HST-1');
+        final thread = conversationControllerProvider('CHAT-1');
         final keepThread = container.listen(thread, (_, _) {});
         final controller = container.read(thread.notifier);
         chats.sendGate = Completer<void>();
@@ -800,6 +800,14 @@ void main() {
         expect(queued.single.clientMsgId, chats.sent.single.key);
         expect(queued.single.text, 'Message sent during call');
         expect(calls.ended, isEmpty);
+        // Closing while HTTP is pending must not restore the queued message as a draft.
+        await t.tap(find.bySemanticsLabel(l.inCallClose));
+        await t.pumpAndSettle();
+        expect(await localChats.readDraft(chatAccount, 'CHAT-1'), isNull);
+        await t.tap(find.bySemanticsLabel(l.inCallChat));
+        await t.pumpAndSettle();
+        expect(t.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+        expect(container.read(thread.notifier), same(controller));
         chats.sendGate!.complete();
         await t.pumpAndSettle();
         expect(await localChats.pending(chatAccount), isEmpty);

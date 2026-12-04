@@ -229,11 +229,11 @@ class ConversationController extends Notifier<ConvState> {
 
   /// Adds [text] as a Sending message and sends it. Blank text, or a thread that does not take
   /// messages, does nothing.
-  Future<bool> send(String text) async {
+  Future<bool> send(String text, {void Function()? onQueued}) async {
     final s = _ready;
     final body = text.trim();
     if (s == null || body.isEmpty || !s.canSend || body.runes.length > 2000) return false;
-    final generation = _generation;
+    final generation = _generation, store = _store, account = _account, id = _id;
     final message = ChatMessage(
       id: null,
       clientMsgId: _repo.newClientMsgId(),
@@ -242,16 +242,34 @@ class ConversationController extends Notifier<ConvState> {
       createdAt: ref.read(clockProvider)(),
       status: MessageStatus.sending,
     );
-    if (_account != null) {
-      await _store!.upsertPending(
-        _account!,
-        ChatQueuedMessage(chatId: _id, clientMsgId: message.clientMsgId!, text: body, createdAt: message.createdAt),
+    if (account != null) {
+      await store!.upsertPending(
+        account,
+        ChatQueuedMessage(chatId: id, clientMsgId: message.clientMsgId!, text: body, createdAt: message.createdAt),
+        clearDraftText: text,
       );
     }
-    if (!ref.mounted || generation != _generation) return false;
-    final current = _ready;
-    if (current == null || !current.canSend) return false;
+    if (!ref.mounted) {
+      // Route disposal does not revoke an explicit Send. The session outbox owns
+      // delivery after persistence, and the composer must not restore this draft.
+      onQueued?.call();
+      return true;
+    }
+    final current = generation == _generation ? _ready : null;
+    if (current == null || !current.canSend) {
+      // No network submission owns this attempt yet. It must not become background work
+      // when a block, request expiry or account change won the storage race.
+      if (account != null) {
+        try {
+          await store!.removePending(account, id, message.clientMsgId!);
+        } on StorageFailure {
+          // Session invalidation already fences this account's retired store.
+        }
+      }
+      return false;
+    }
     state = current.copyWith(messages: [...current.messages, message]);
+    onQueued?.call();
     typing(false);
     if (_online) await _deliver(message);
     return true;
@@ -260,6 +278,9 @@ class ConversationController extends Notifier<ConvState> {
   /// Resends a Failed message with its own `client_msg_id`.
   Future<void> retry(ChatMessage message) async {
     if (message.status != MessageStatus.failed) return;
+    final account = _account, key = message.clientMsgId, generation = _generation;
+    if (account != null && key != null) await _store!.resumePending(account, _id, key);
+    if (!ref.mounted || generation != _generation) return;
     final sending = message.withStatus(MessageStatus.sending);
     _replace(sending);
     if (_online) await _deliver(sending);
@@ -289,6 +310,14 @@ class ConversationController extends Notifier<ConvState> {
       if (early != null && stored.status.isBehind(early)) stored = stored.withStatus(early);
       _replace(stored, matching: message, meta: sent.meta);
     } on AppFailure catch (e) {
+      if (account != null &&
+          e is ApiFailure &&
+          e.status != 401 &&
+          e.status != 429 &&
+          (e.status ?? 500) >= 400 &&
+          (e.status ?? 500) < 500) {
+        await store!.stopPending(account, id, key);
+      }
       if (!ref.mounted || generation != _generation) return;
       // Lost the network on the way: keep it queued for the reconnect.
       if (e is NetworkFailure && !_online) return;
@@ -400,6 +429,7 @@ class ConversationController extends Notifier<ConvState> {
 
   /// Only a resumed, visible thread acknowledges reads. Background delivery never implies a read.
   void setVisible(bool value) {
+    if (_visible == value) return;
     _visible = value;
     if (value) {
       unawaited(_acknowledge());
