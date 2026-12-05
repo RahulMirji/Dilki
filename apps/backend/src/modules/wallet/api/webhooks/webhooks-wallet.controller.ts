@@ -24,13 +24,14 @@ export class WalletWebhooksController {
     @Headers("x-razorpay-signature") signature: string,
     @Headers("x-razorpay-event-id") event: string,
   ) {
+    const raw = req.rawBody ?? (Buffer.isBuffer(req.body) ? req.body : undefined);
     if (
-      !req.rawBody ||
+      !raw ||
       typeof signature !== "string" ||
       typeof event !== "string"
     )
       throw new ApiError("PAYMENT_SIGNATURE_INVALID");
-    await this.wallet.webhook(req.rawBody, signature, event);
+    await this.wallet.webhook(raw, signature, event);
     return { received: true };
   }
 }

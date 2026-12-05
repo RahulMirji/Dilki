@@ -8,7 +8,7 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { ApiOperation, ApiProperty } from "@nestjs/swagger";
+import { ApiOperation, ApiProperty, ApiOkResponse } from "@nestjs/swagger";
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -81,6 +81,7 @@ export class CommerceController {
   }
   @Get()
   @ApiOperation({ operationId: "adminGetCommerce" })
+  @ApiOkResponse({schema:{type:'object',required:['pricing','bundles','orders','can_publish'],properties:{pricing:{type:'object',additionalProperties:true},bundles:{type:'array',items:{type:'object',additionalProperties:true}},orders:{type:'array',items:{type:'object',additionalProperties:true}},can_publish:{type:'boolean'}}}})
   async get(@Req() req: AdminRequest) {
     this.access(req);
     const p = (
@@ -96,7 +97,7 @@ export class CommerceController {
     ).rows;
     const orders = (
       await this.db.pool.query(
-        "SELECT id,user_id,bundle_name,amount_paise,state,provider_order_id,provider_payment_id,created_at FROM wallet_purchase_orders ORDER BY created_at DESC LIMIT 50",
+        "SELECT id,user_id,bundle_name,amount_paise,state,review_reason,provider_order_id,provider_payment_id,created_at FROM wallet_purchase_orders ORDER BY created_at DESC LIMIT 50",
       )
     ).rows;
     return {
@@ -109,6 +110,7 @@ export class CommerceController {
   @Post("publish")
   @HttpCode(200)
   @ApiOperation({ operationId: "adminPublishPricing" })
+  @ApiOkResponse({schema:{type:'object',required:['pricing_version'],properties:{pricing_version:{type:'string',format:'uuid'}}}})
   async publish(@Req() req: AdminRequest, @Body() body: PublishPricing) {
     this.access(req, true);
     if (

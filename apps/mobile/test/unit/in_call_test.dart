@@ -34,6 +34,8 @@ CallSession _call({
   String status = 'ACTIVE',
   bool host = false,
   bool nonBillable = false,
+  bool paid = false,
+  Map<String, Object?>? billing,
   Map<String, Object?>? upgrade,
 }) => CallSession.fromJson(
   Json({
@@ -44,9 +46,10 @@ CallSession _call({
     'ring_timeout_s': 30,
     if (!host && !nonBillable) 'rate_per_minute': mode == 'voice' ? 40 : 80,
     if (!host && !nonBillable && mode == 'voice') 'video_rate_per_minute': 80,
-    if (nonBillable) 'billing_mode': 'NON_BILLABLE',
-    if (nonBillable) 'can_request_video': true,
-    if (nonBillable) 'role': host ? 'HOST' : 'USER',
+    if (paid) 'billing_mode': 'PAID_TEST' else if (nonBillable) 'billing_mode': 'NON_BILLABLE',
+    'billing': ?billing,
+    if (nonBillable || paid) 'can_request_video': true,
+    if (nonBillable || paid) 'role': host ? 'HOST' : 'USER',
     'upgrade': ?upgrade,
     'started_at': _start.toIso8601String(),
     if (status == 'ENDED') 'end_reason': 'HUNG_UP',
@@ -175,6 +178,11 @@ class _VerifiedOrders implements PaymentOrderRepository {
   final PaymentOrderStatus status;
   @override
   Future<PaymentOrder> getOrder(String id) async => PaymentOrder(id: id, status: status, diamonds: 50, newBalance: 60);
+}
+
+class _UnreadableOrders implements PaymentOrderRepository {
+  @override
+  Future<PaymentOrder> getOrder(String id) async => throw const NetworkFailure();
 }
 
 class _ChatStorage implements ChatLocalStorage {
@@ -436,6 +444,30 @@ void main() {
       expect(s.calls.ended, ['CALL-1']);
       expect(_live(s.c).ended, isTrue);
     });
+  });
+
+  test('paid initial and upgraded snapshots retain current billing and clear absent billing', () async {
+    final billing = <String, Object?>{'spendable_subunits': 100, 'reserved_subunits': 25,
+      'seconds_left': 32, 'subunits_per_diamond': 300};
+    final s = _setup(call: _call(mode: 'voice', paid: true, billing: billing), poll: const Duration(milliseconds: 20));
+    await pumpEventQueue();
+    expect(_live(s.c).billing?.balance, 100);
+    expect(_live(s.c).billing?.minutesLeft, 0);
+    s.calls.call = _call(mode: 'video', paid: true, billing: {...billing, 'spendable_subunits': 50});
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(_live(s.c).billing?.balance, 50);
+    s.calls.call = _call(mode: 'video', paid: true);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(_live(s.c).billing, isNull);
+  });
+  test('paid video checks diamond denomination before requesting camera access', () async {
+    final s = _setup(call: _call(mode: 'voice', paid: true, billing: {
+      'spendable_subunits': 100, 'reserved_subunits': 25, 'seconds_left': 32, 'subunits_per_diamond': 300,
+    }));
+    await pumpEventQueue();
+    await s.c.read(inCallControllerProvider('CALL-1').notifier).requestVideo();
+    expect(_live(s.c).notice?.kind, InCallNoticeKind.videoNeedsDiamonds);
+    expect(s.calls.upgradeCalls, isEmpty);
   });
 
   group('switching a voice call to video (20.1, the caller)', () {
@@ -721,6 +753,16 @@ void main() {
       final result = c.read(lowBalanceControllerProvider.notifier).buy(bundle);
       purchases.completer.complete('ORD-PENDING');
       expect(await result, (orderId: 'ORD-PENDING', diamonds: 0));
+    });
+
+    test('a lost confirmation read retains the existing order for the result screen', () async {
+      final purchases = _Purchases();
+      final c = ProviderContainer(overrides: [storeRepositoryProvider.overrideWithValue(_Store()),
+        storePurchasesProvider.overrideWithValue(purchases), paymentOrderRepositoryProvider.overrideWithValue(_UnreadableOrders())]);
+      addTearDown(c.dispose); c.listen(lowBalanceControllerProvider, (_, _) {}); await pumpEventQueue();
+      final bundle = (c.read(lowBalanceControllerProvider) as LowBalanceReady).bundles.single;
+      final pending = c.read(lowBalanceControllerProvider.notifier).buy(bundle); purchases.completer.complete('ORD-RECOVER');
+      expect(await pending, (orderId: 'ORD-RECOVER', diamonds: 0));
     });
 
     test('a failed purchase shows the failed state', () async {

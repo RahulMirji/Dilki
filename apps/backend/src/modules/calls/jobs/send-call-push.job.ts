@@ -65,7 +65,7 @@ export class SendCallPushJob implements OnModuleInit, OnModuleDestroy {
       JOIN users h ON h.id=c.host_id JOIN users u ON u.id=c.caller_id
       WHERE c.id=${row.call_id}::uuid AND d.platform='ANDROID' AND d.push_token IS NOT NULL AND d.notifications_granted
         AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND h.status='ACTIVE' AND u.status='ACTIVE'`;
-    if (!target || !this.config.allows(target.host_id) || !this.config.allows(target.caller_id) ||
+    if (!target || !this.config.samePool(target.host_id, target.caller_id) ||
       (row.event === 'incoming' ? target.state !== 'RINGING' ||
         (target.availability_version !== null && target.availability_version !== target.presence_version) : target.state === 'RINGING')) return this.complete(row, 'SKIPPED');
     try {

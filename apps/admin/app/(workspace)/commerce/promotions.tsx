@@ -1,9 +1,10 @@
+import {unstable_rethrow} from 'next/navigation';
 import {adminApi} from '@/lib/api';
 import {publishPromotion,pausePromotion} from './promotion-actions';
 interface Campaign{id:string;kind:string;version:number;percent:number;segments:number[];min_paise:string;max_discount_paise:string;daily_budget_paise:string;ttl_hours:number;bundle_codes:string[];ends_at:string|null;paused:boolean;}
 interface Promotions{campaigns:Campaign[];can_publish:boolean;grants:{id:string;user_id:string;kind:string;percent:number;expires_at:string;bound_order_id:string|null;redeemed_at:string|null;used_discount_paise:string|null}[];}
 export async function PromotionsPanel(){
- let data:Promotions;try{data=await adminApi<Promotions>('/commerce/promotions');}catch{return <section className="card" style={{padding:24}}><h3>Recharge promotions</h3><p>Promotion administration is unavailable.</p></section>;}
+ let data:Promotions;try{data=await adminApi<Promotions>('/commerce/promotions');}catch(error){unstable_rethrow(error);return <section className="card" style={{padding:24}}><h3>Recharge promotions</h3><p>Promotion administration is unavailable.</p></section>;}
  return <section><h3>Recharge promotions</h3><p>Development defaults · Client confirmation pending. Free spins grant a discount, not a wallet credit. Each displayed segment is equally likely.</p>
  {data.campaigns.map(c=><article className="card" key={c.id} style={{padding:24,marginBottom:16}}>
   <h4>{c.kind==='SPIN'?'Daily lucky spin':'First recharge welcome'} · Version {c.version} · {c.paused?'Paused':'Active'}</h4>

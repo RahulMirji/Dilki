@@ -96,6 +96,15 @@ export class Database
     await this.$queryRaw`SELECT attempt_id FROM quick_match_attempts LIMIT 0`;
     await this.$queryRaw`SELECT id FROM chat_threads LIMIT 0`;
     await this.$queryRaw`SELECT session_id FROM chat_push_deliveries LIMIT 0`;
+    await this.$queryRaw`SELECT reconcile_attempts,review_reason FROM wallet_purchase_orders LIMIT 0`;
+    const [wallet] = await this.$queryRaw<{ unsafe: boolean }[]>`SELECT
+      EXISTS(SELECT 1 FROM unnest(ARRAY['wallet_pricing_versions','wallet_bundles','commercial_audit_events','wallet_promotion_campaigns']) t
+        WHERE has_table_privilege(current_user,t,'INSERT,UPDATE,DELETE,TRUNCATE')) OR
+      EXISTS(SELECT 1 FROM unnest(ARRAY['ledger_accounts','wallet_purchase_orders','wallet_payment_attempts','webhook_events','call_billing_states','call_media_intervals','chat_daily_usage']) t
+        WHERE has_table_privilege(current_user,t,'DELETE,TRUNCATE')) OR
+      EXISTS(SELECT 1 FROM unnest(ARRAY['ledger_journals','ledger_lines','call_usage_charges','chat_message_billing','wallet_spin_attempts','wallet_recharge_quotes']) t
+        WHERE has_table_privilege(current_user,t,'UPDATE,DELETE,TRUNCATE')) AS unsafe`;
+    if (wallet?.unsafe) throw new Error('Runtime database role can rewrite wallet terms or financial evidence');
     await this
       .$queryRaw`SELECT quiet_timezone FROM notification_preferences LIMIT 0`;
     // Discovery filters on blocks, so the API must not start without them.

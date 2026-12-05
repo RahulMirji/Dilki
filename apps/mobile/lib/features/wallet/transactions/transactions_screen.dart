@@ -83,7 +83,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           onPaymentIssue: support == null ? null : () => unawaited(openExternalLink(support)),
           onCheckStatus: () {
             Navigator.of(sheetContext).pop();
-            unawaited(context.pushScreen('48', params: {'order': detail.orderId!, 'celebrate':'1'}));
+            unawaited(context.pushScreen('48', params: {'order': detail.orderId!, 'receipt': '1'}));
           },
         ),
       );

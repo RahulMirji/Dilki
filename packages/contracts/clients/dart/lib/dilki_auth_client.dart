@@ -578,15 +578,6 @@ class DilkiAuthClient {
     return response.data;
   }
 
-  Future<Object?> callsLivekitWebhook({Map<String, String> headers = const {}}) async {
-    final response = await _dio.request<Object?>(
-      '/webhooks/livekit',
-
-      options: Options(method: 'POST', headers: headers, extra: {'auth': false}),
-    );
-    return response.data;
-  }
-
   Future<Object?> walletGetSpin({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/wallet/spin',
@@ -720,15 +711,6 @@ class DilkiAuthClient {
 
       queryParameters: query,
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-    return response.data;
-  }
-
-  Future<Object?> walletRazorpayWebhook({Map<String, String> headers = const {}}) async {
-    final response = await _dio.request<Object?>(
-      '/webhooks/razorpay',
-
-      options: Options(method: 'POST', headers: headers, extra: {'auth': false}),
     );
     return response.data;
   }

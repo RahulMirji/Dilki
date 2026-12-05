@@ -365,8 +365,10 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    for (final celebrate in [false, true]) {
-      testWidgets('success closes after 500 ms${celebrate ? ' after the celebration is dismissed' : ''}', (t) async {
+    for (final mode in ['ordinary', 'celebrate', 'receipt']) {
+      final celebrate = mode == 'celebrate';
+      final receipt = mode == 'receipt';
+      testWidgets('successful result timing: $mode', (t) async {
         when(() => repo.getOrder('paid')).thenAnswer(
           (_) async => const PaymentOrder(
             id: 'paid',
@@ -394,7 +396,7 @@ void main() {
             GoRoute(
               path: '/result',
               pageBuilder: (_, _) => NoTransitionPage(
-                child: PaymentResultScreen(params: {'order': 'paid', if (celebrate) 'celebrate': '1'}),
+                child: PaymentResultScreen(params: {'order': 'paid', if (celebrate) 'celebrate': '1', if (receipt) 'receipt': '1'}),
               ),
             ),
           ],
@@ -427,6 +429,12 @@ void main() {
           await t.pump();
         }
         expect(find.text('Payment successful'), findsOneWidget);
+        if (receipt) {
+          await t.pump(const Duration(seconds: 2));
+          expect(find.text('Payment successful'), findsOneWidget);
+          expect(find.text('View receipt'), findsOneWidget);
+          return;
+        }
         await t.pump(const Duration(milliseconds: 499));
         expect(find.text('Payment successful'), findsOneWidget);
         await t.pump(const Duration(milliseconds: 1));

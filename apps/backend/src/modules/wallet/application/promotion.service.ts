@@ -71,7 +71,10 @@ export class PromotionService {
   constructor(
     @Inject(Database) readonly db: Database,
     @Inject(Environment) readonly env: Environment,
-  ) {}
+  ) {
+    if (env.values.WALLET_PROMOTIONS_ENABLED === 'true' && !['local', 'test'].includes(env.appEnv))
+      throw new Error('Development promotions require APP_ENV local/test');
+  }
   get enabled() {
     return (
       this.env.values.WALLET_PROMOTIONS_ENABLED === "true" &&
@@ -86,7 +89,7 @@ export class PromotionService {
     return (
       await tx.$queryRaw<
         { now: Date; day: string; reset: Date }[]
-      >`SELECT clock_timestamp() AS now,(clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::date::text AS day,(((clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::date+1)::timestamp AT TIME ZONE 'Asia/Kolkata') AS reset`
+      >`SELECT statement_timestamp() AS now,(statement_timestamp() AT TIME ZONE 'Asia/Kolkata')::date::text AS day,(((statement_timestamp() AT TIME ZONE 'Asia/Kolkata')::date+1)::timestamp AT TIME ZONE 'Asia/Kolkata') AS reset`
     )[0]!;
   }
   async accountLock(tx: Tx, user: string) {
@@ -103,8 +106,8 @@ export class PromotionService {
       )[0] ?? null
     );
   }
-  private async budget(tx: Reader, c: Campaign, lock = false) {
-    const { day } = await this.clock(tx);
+  private async budget(tx: Reader, c: Campaign, lock = false, issuedDay?: string) {
+    const day = issuedDay ?? (await this.clock(tx)).day;
     if (lock)
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"promo:" + c.campaign_key + ":" + day},0))`;
     const [r] = await tx.$queryRaw<
@@ -118,13 +121,15 @@ export class PromotionService {
     c: Campaign,
     percent: number,
     source: string,
+    issuedDay?: string,
   ) {
-    if (!(await this.budget(tx, c, true)))
+    const day = issuedDay ?? (await this.clock(tx)).day;
+    if (!(await this.budget(tx, c, true, day)))
       throw new ApiError("PROMOTION_BUDGET_EXHAUSTED", 409);
     return (
       await tx.$queryRaw<
         Grant[]
-      >`INSERT INTO wallet_promotion_grants(user_id,campaign_id,source_key,percent,reserved_paise,expires_at) VALUES(${user}::uuid,${c.id}::uuid,${source},${percent},${c.max_discount_paise},clock_timestamp()+${c.ttl_hours}*interval '1 hour') RETURNING *`
+      >`INSERT INTO wallet_promotion_grants(user_id,campaign_id,source_key,percent,reserved_paise,issued_on,expires_at) VALUES(${user}::uuid,${c.id}::uuid,${source},${percent},${c.max_discount_paise},${day}::date,clock_timestamp()+${c.ttl_hours}*interval '1 hour') RETURNING *`
     )[0]!;
   }
   private prize(g: Grant, c: Campaign, left: number) {
@@ -147,7 +152,7 @@ export class PromotionService {
     const used = await this.db.$queryRaw<
       { id: string }[]
     >`SELECT id FROM wallet_spin_attempts WHERE user_id=${user}::uuid AND realm='TEST' AND india_date=${time.day}::date`;
-    const available = await this.budget(this.db, c);
+    const available = await this.budget(this.db, c, false, time.day);
     return {
       wheel: {
         version: c.id,
@@ -193,7 +198,7 @@ export class PromotionService {
         throw new ApiError("SPIN_CAMPAIGN_CHANGED", 409);
       const id = randomUUID(),
         percent = c.segments[randomInt(c.segments.length)]!;
-      const g = await this.grant(tx, user, c, percent, "SPIN:" + id);
+      const g = await this.grant(tx, user, c, percent, "SPIN:" + id, time.day);
       await tx.$executeRaw`INSERT INTO wallet_spin_attempts(id,user_id,campaign_id,india_date,idempotency_key,segment_id,grant_id) VALUES(${id}::uuid,${user}::uuid,${c.id}::uuid,${time.day}::date,${key}::uuid,${String(percent)},${g.id}::uuid)`;
       return { prize: this.prize(g, c, 0) };
     });
@@ -283,9 +288,10 @@ export class PromotionService {
         percent: number;
         max_discount_paise: bigint;
         min_paise: bigint;
+        subunits_per_diamond: bigint;
         kind: string;
       }[]
-    >`SELECT o.*,g.percent,c.max_discount_paise,c.min_paise,c.kind FROM wallet_promotion_grants g JOIN wallet_purchase_orders o ON o.id=g.bound_order_id JOIN wallet_promotion_campaigns c ON c.id=g.campaign_id WHERE g.user_id=${user}::uuid AND g.realm='TEST' AND g.redeemed_at IS NULL AND o.state IN('CREATING','PENDING') ORDER BY g.created_at DESC LIMIT 1`;
+    >`SELECT o.*,g.percent,c.max_discount_paise,c.min_paise,c.kind,p.subunits_per_diamond FROM wallet_promotion_grants g JOIN wallet_purchase_orders o ON o.id=g.bound_order_id JOIN wallet_promotion_campaigns c ON c.id=g.campaign_id JOIN wallet_pricing_versions p ON p.id=o.pricing_version_id WHERE g.user_id=${user}::uuid AND g.realm='TEST' AND g.redeemed_at IS NULL AND (o.state IN('CREATING','PENDING') OR (o.state='REVIEW' AND o.review_reason='CREATION_UNCERTAIN')) ORDER BY g.created_at DESC LIMIT 1`;
     if (resume)
       return {
         offer: {
@@ -294,7 +300,7 @@ export class PromotionService {
           bundle_id: resume.bundle_id,
           diamonds: number(resume.credited_subunits),
           bonus_diamonds: 0,
-          subunits_per_diamond: 300,
+          subunits_per_diamond: number(resume.subunits_per_diamond),
           price: { currency: "INR", amount_minor: number(resume.amount_paise) },
           original_price: {
             currency: "INR",

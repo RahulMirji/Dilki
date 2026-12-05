@@ -7,6 +7,7 @@ import { HostOnboardingService } from '../application/host-onboarding.service.js
 import {GetHostWalletResponse} from '../../payouts/api/dto/get-host-wallet.response.js';
 import {WalletService,exact} from '../../wallet/application/wallet.service.js';
 import {ApiError} from '../../../platform/http/api-exception.filter.js';
+import {assertPostOnboardingAccess} from '../../../platform/auth/onboarding-access.js';
 import {
   AcceptHostTermsRequest,
   HostAvailabilityResponse,
@@ -26,6 +27,7 @@ export class HostsController {
     @Inject(WalletService) private readonly wallet:WalletService) {}
   @Get('wallet') @ApiOperation({operationId:'hostGetEarningWallet'}) @ApiOkResponse({type:GetHostWalletResponse})
   async earnings(@Req() req:AuthenticatedRequest){
+    assertPostOnboardingAccess(req.principal.user);
     if(req.principal.user.role!=='HOST'||!this.wallet.admits(req.principal.user.id))throw new ApiError('WALLET_UNAVAILABLE',403);
     const account=await this.wallet.account(this.wallet.db,req.principal.user.id,'EARNINGS','INR_PAISE');
     const [lifetime]=await this.wallet.db.$queryRaw<{amount:bigint}[]>`SELECT COALESCE(sum(GREATEST(l.amount,0)),0)::bigint AS amount FROM ledger_lines l JOIN ledger_accounts a ON a.id=l.account_id WHERE a.owner_id=${req.principal.user.id}::uuid AND a.realm='TEST' AND a.kind='EARNINGS' AND a.unit='INR_PAISE'`;

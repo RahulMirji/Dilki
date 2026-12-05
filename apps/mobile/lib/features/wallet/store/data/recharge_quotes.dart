@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +34,9 @@ abstract interface class RechargeQuotes {
 }
 
 class RechargeQuotesRemote implements RechargeQuotes {
-  RechargeQuotesRemote(this.dio);
+  RechargeQuotesRemote(this.dio, {this.expectedAccountId});
+  final String? expectedAccountId;
+  Options get _options => Options(extra: {if (expectedAccountId != null) 'expectedAccountId': expectedAccountId});
   final Dio dio;
   @override
   Future<RechargeQuote> create(
@@ -45,6 +48,7 @@ class RechargeQuotesRemote implements RechargeQuotes {
     try {
       final r = await dio.post<Object?>(
         '/wallet/recharge-quotes',
+        options: _options,
         data: {
           'bundle_id': bundleId,
           'reward_id': ?rewardId,
@@ -61,7 +65,7 @@ class RechargeQuotesRemote implements RechargeQuotes {
   @override
   Future<List<({String id, int percent, String? resumeQuoteId})>> rewards() async {
     try {
-      final r = await dio.get<Object?>('/wallet/rewards');
+      final r = await dio.get<Object?>('/wallet/rewards', options: _options);
       final raw = Json.of(r.data).raw['items'];
       if (raw is! List) throw const ContractFailure('rewards must be a list');
       return [
@@ -78,4 +82,6 @@ class RechargeQuotesRemote implements RechargeQuotes {
   }
 }
 
-final rechargeQuotesProvider = Provider<RechargeQuotes>((ref) => RechargeQuotesRemote(ref.watch(dioProvider)));
+final rechargeQuotesProvider = Provider<RechargeQuotes>(
+  (ref) => RechargeQuotesRemote(ref.watch(dioProvider), expectedAccountId: ref.watch(chatAccountProvider)),
+);

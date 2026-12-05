@@ -241,6 +241,9 @@ describe(
           env: process.env,
           stdio: "pipe",
         });
+      // Deployment migrations must grant existing finance logins before the optional maintenance command.
+      const deployed=(await owner.query("SELECT has_table_privilege($1,'wallet_purchase_orders','SELECT') AS orders,has_column_privilege($1,'wallet_pricing_versions','active','UPDATE') AS publish",[decodeURIComponent(adminUrl.username)])).rows[0];
+      assert.equal(deployed.orders,true);assert.equal(deployed.publish,true);
       await grantAdminDatabase(owner, decodeURIComponent(adminUrl.username));
       runtime = new Pool({ connectionString: mobile.toString() });
       adminId = await saveAdmin(owner, email, "Test Reviewer", password);
@@ -936,7 +939,10 @@ describe(
       assert(spec.paths["/admin/v1/verifications/{id}/decision"]);
       const parameters = spec.paths["/admin/v1/me"]!.get!.parameters ?? [];
       assert(!parameters.some((p) => "name" in p && p.name === "X-Device-Id"));
-      assert(!dartClient(spec).includes("adminLogin("));
+      const mobile=dartClient(spec);
+      assert(!mobile.includes("adminLogin("));
+      assert(!mobile.includes("callsLivekitWebhook("));
+      assert(!mobile.includes("walletRazorpayWebhook("));
     });
   },
 );

@@ -34,6 +34,7 @@ export interface WalletOrder {
   provider_order_id: string | null;
   provider_payment_id: string | null;
   state: string;
+  review_reason?: string | null;
   checkout_expires_at: Date;
   create_started_at: Date | null;
   fulfilled_at: Date | null;

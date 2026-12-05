@@ -63,7 +63,9 @@ class _PaymentResultScreenState extends ConsumerState<PaymentResultScreen> {
   }
 
   void _closeSuccessfulResult() {
-    if (!mounted || _celebrationOpen || ModalRoute.of(context)?.isCurrent == false) return;
+    if (widget.params['receipt'] == '1' || !mounted || _celebrationOpen || ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
     _successClose ??= Timer(const Duration(milliseconds: 500), () {
       _successClose = null;
       if (mounted && !_celebrationOpen && ModalRoute.of(context)?.isCurrent != false) {

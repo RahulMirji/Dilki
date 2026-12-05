@@ -63,19 +63,20 @@ class HostWalletView extends StatelessWidget {
     if (wallet?.earningsCurrency != null) {
       final amount = NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(wallet!.available / 100);
       return DilkiBackground(
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-              child: DilkiTopBar(largeTitle: l.hostWalletTitle),
+        child: NavigationScrollFrame(
+          header: DilkiTopBar(largeTitle: l.hostWalletTitle),
+          body: NavigationScrollView(
+            padding: EdgeInsets.fromLTRB(24, 24, 24, barTop + 24),
+            child: KvCard(
+              rows: [
+                KvRow(l.endedNetCredited, amount, emphasis: true),
+                KvRow(
+                  l.hostWalletLifetime,
+                  NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(wallet.lifetimeEarned / 100),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: KvCard(
-                rows: [KvRow(l.endedNetCredited, amount, emphasis: true), KvRow(l.hostWalletTitle, amount)],
-              ),
-            ),
-          ],
+          ),
         ),
       );
     }

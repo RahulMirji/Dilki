@@ -108,7 +108,16 @@ export class WalletService {
     return rows[0]!;
   }
   async balance(user: string, tx: Reader = this.db): Promise<WalletBalance> {
-    const a = await this.account(tx, user, "SPENDING", "DIAMOND_SUBUNIT");
+    const empty: WalletBalance = {
+      balance_subunits: 0, reserved_subunits: 0, spendable_subunits: 0,
+      subunits_per_diamond: 1, revision: 0, frozen: false,
+    };
+    if (!["local", "test"].includes(this.env.appEnv)) return empty;
+    // A read never opens a TEST account. Only an admitted financial write does.
+    const [stored] = await tx.$queryRaw<{ balance: bigint; reserved: bigint; frozen: boolean; revision: bigint }[]>`SELECT balance,reserved,frozen,revision FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind='SPENDING' AND unit='DIAMOND_SUBUNIT'`;
+    // Pausing admission must not hide previously credited funds from owned recovery.
+    if (!stored && !this.admits(user)) return empty;
+    const a = stored ?? {balance: 0n, reserved: 0n, frozen: false, revision: 0n};
     const p = await this.pricing(tx);
     return {
       balance_subunits: exact(a.balance),
@@ -260,24 +269,24 @@ export class WalletService {
     let row = await this.db.$transaction(async (tx) => {
       // All admission decisions for one account share a lock, including different request keys.
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${user.id + ":purchase"},0))`;
-      const [prior] = await tx.$queryRaw<
+      let [prior] = await tx.$queryRaw<
         WalletOrder[]
       >`SELECT * FROM wallet_purchase_orders
         WHERE user_id=${user.id}::uuid AND realm='TEST' AND idempotency_key=${key}::uuid`;
       if (prior && prior.request_hash !== hash)
         throw new ApiError("IDEMPOTENCY_KEY_REUSED", 409);
-      if (prior && !["CREATING", "PENDING"].includes(prior.state)) return prior;
+      if (prior && !this.recoverable(prior)) return prior;
       // An idempotent retry resumes its original amount and pricing snapshot.
       const prepared =
         !prior && quoteId
           ? await this.promotions.prepare(tx, user.id, quoteId)
           : null;
       if (prepared?.boundId) {
-        await tx.$executeRaw`UPDATE wallet_purchase_orders SET checkout_expires_at=clock_timestamp()+interval '30 minutes' WHERE id=${prepared.boundId}::uuid AND state='PENDING'`;
-        return this.order(prepared.boundId, user.id, tx);
+        prior = await this.order(prepared.boundId, user.id, tx);
+        if (!this.recoverable(prior)) return prior;
       }
       const pricing = prior ? null : await this.pricing(tx);
-      const [bundle] = prepared
+      const [bundle] = prior ? [prior] : prepared
         ? [
             {
               id: prepared.quote.bundle_id,
@@ -287,9 +296,7 @@ export class WalletService {
               currency: "INR",
             },
           ]
-        : prior
-          ? [prior]
-          : await tx.$queryRaw<
+        : await tx.$queryRaw<
               {
                 id: string;
                 name: string;
@@ -336,7 +343,7 @@ export class WalletService {
         await this.promotions.bind(tx, prepared.grantId, created!.id);
       return created!;
     });
-    row = await this.ensureProviderOrder(row);
+    row = await this.ensureProviderOrder(row, true);
     return {
       order: await this.presented(row),
       checkout:
@@ -351,6 +358,10 @@ export class WalletService {
             }
           : null,
     };
+  }
+  private recoverable(row: WalletOrder) {
+    return ["CREATING", "PENDING"].includes(row.state) ||
+      (row.state === 'REVIEW' && row.review_reason === 'CREATION_UNCERTAIN');
   }
   /** Releasing a checkout slot never marks the payment failed or cancels late recovery. */
   async closeCheckout(user: UserRecord, id: string) {
@@ -368,11 +379,13 @@ export class WalletService {
     }
     return { order: await this.presented(row) };
   }
-  private async ensureProviderOrder(row: WalletOrder): Promise<WalletOrder> {
-    if (row.provider_order_id || row.state !== "CREATING") return row;
-    const [claimed] = await this.db.$queryRaw<
+  private async ensureProviderOrder(row: WalletOrder, mayCreate = false): Promise<WalletOrder> {
+    if (row.provider_order_id || (row.state !== "CREATING" && !(row.state === 'REVIEW' && row.review_reason === 'CREATION_UNCERTAIN'))) return row;
+    const [claimed] = mayCreate ? await this.db.$queryRaw<
       WalletOrder[]
-    >`UPDATE wallet_purchase_orders SET create_started_at=clock_timestamp() WHERE id=${row.id}::uuid AND create_started_at IS NULL RETURNING *`;
+    >`UPDATE wallet_purchase_orders SET create_started_at=clock_timestamp() WHERE id=${row.id}::uuid AND state='CREATING' AND create_started_at IS NULL RETURNING *` : [];
+    // Workers/readers never steal the first provider POST from its requesting client.
+    if (!claimed && row.create_started_at === null) return this.order(row.id);
     try {
       // An uncertain first creation is searched, never blindly repeated.
       const provider = claimed
@@ -382,27 +395,40 @@ export class WalletService {
             row.id.replaceAll("-", ""),
           )
         : await this.gateway.findOrder(row.id.replaceAll("-", ""));
-      if (!provider) return row;
+      if (!provider) return this.unknownCreation(row);
       if (
         provider.amount !== exact(row.amount_paise) ||
         provider.currency !== row.currency ||
         provider.receipt !== row.id.replaceAll("-", "")
-      )
+      ) {
+        await this.db.$executeRaw`UPDATE wallet_purchase_orders SET state='REVIEW',review_reason='PROVIDER_ORDER_MISMATCH' WHERE id=${row.id}::uuid AND state<>'SUCCEEDED'`;
         throw new ApiError("PAYMENT_ORDER_REVIEW_REQUIRED", 409);
+      }
       await this.db
         .$executeRaw`UPDATE wallet_purchase_orders SET provider_order_id=${provider.id},state='PENDING' WHERE id=${row.id}::uuid AND provider_order_id IS NULL`;
       return this.order(row.id);
     } catch (e) {
-      if (e instanceof WalletGatewayError && e.outcome === "REJECTED") {
+      if (claimed && e instanceof WalletGatewayError && e.outcome === "REJECTED") {
         await this.db.$transaction(async (tx) => {
           await this.promotions.accountLock(tx, row.user_id);
           await tx.$executeRaw`UPDATE wallet_purchase_orders SET state='FAILED' WHERE id=${row.id}::uuid AND provider_order_id IS NULL`;
           await tx.$executeRaw`UPDATE wallet_promotion_grants SET bound_order_id=NULL WHERE bound_order_id=${row.id}::uuid AND redeemed_at IS NULL`;
         });
       }
+      if (e instanceof ApiError && e.code === 'PAYMENT_ORDER_REVIEW_REQUIRED')
+        await this.db.$executeRaw`UPDATE wallet_purchase_orders SET state='REVIEW',review_reason='PROVIDER_ORDER_MISMATCH' WHERE id=${row.id}::uuid AND state<>'SUCCEEDED'`;
       if (!(e instanceof WalletGatewayError)) throw e;
-      return this.order(row.id);
+      return claimed ? this.order(row.id) : this.unknownCreation(row);
     }
+  }
+  private async unknownCreation(row: WalletOrder) {
+    // Unknown delivery cannot safely be repeated or have its coupon released.
+    // Escalate visibly, but keep slow receipt lookup so late evidence can recover.
+    if (row.created_at.getTime() < Date.now() - 3_600_000) {
+      await this.db.$executeRaw`UPDATE wallet_purchase_orders SET state='REVIEW',review_reason='CREATION_UNCERTAIN' WHERE id=${row.id}::uuid AND state='CREATING' AND provider_order_id IS NULL`;
+      this.logger.warn({code: 'PAYMENT_CREATION_REVIEW_REQUIRED', order_id: row.id});
+    }
+    return this.order(row.id);
   }
   async verifyOrder(
     user: UserRecord,
@@ -437,6 +463,8 @@ export class WalletService {
       return;
     }
     await this.db.$transaction(async (tx) => {
+      // Match quote admission's account-first lock order before locking order/grant.
+      await this.promotions.accountLock(tx, original.user_id);
       const row = await this.order(original.id, undefined, tx, true);
       const [claim] = await tx.$queryRaw<
         { order_id: string }[]
@@ -472,7 +500,7 @@ export class WalletService {
   }
   async getOrder(user: UserRecord, id: string) {
     let row = await this.order(id, user.id);
-    if (["CREATING", "PENDING"].includes(row.state) && this.gateway.ready) {
+    if ((["CREATING", "PENDING"].includes(row.state) || row.review_reason === 'CREATION_UNCERTAIN') && this.gateway.ready) {
       try {
         await this.reconcile(row);
         row = await this.order(id, user.id);
@@ -495,17 +523,32 @@ export class WalletService {
         { id: string; recipient_id: string; type: string }[]
       >`SELECT id,recipient_id,type FROM outbox_events WHERE completed_at IS NULL AND next_attempt_at<=clock_timestamp() ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED`;
       for (const row of rows) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('dilki:chat:event-order',0))`;
         await tx.$executeRaw`INSERT INTO chat_events(recipient_id,chat_id,type,payload) VALUES(${row.recipient_id}::uuid,NULL,${row.type},'{}'::jsonb)`;
         await tx.$executeRaw`UPDATE outbox_events SET completed_at=clock_timestamp() WHERE id=${row.id}::uuid`;
       }
       await tx.$executeRaw`DELETE FROM outbox_events WHERE completed_at<clock_timestamp()-interval '7 days'`;
     });
   }
+  // Reserve capacity for both fresh checkouts and the oldest due recovery work.
   async reconcilePending() {
     if (!this.gateway.ready) return;
     const rows = await this.db.$queryRaw<
       WalletOrder[]
-    >`UPDATE wallet_purchase_orders SET reconcile_at=clock_timestamp()+interval '20 seconds',lease_until=clock_timestamp()+interval '15 seconds' WHERE id IN(SELECT id FROM wallet_purchase_orders WHERE state IN('CREATING','PENDING') AND reconcile_at<=clock_timestamp() AND (lease_until IS NULL OR lease_until<clock_timestamp()) ORDER BY reconcile_at LIMIT 10 FOR UPDATE SKIP LOCKED) RETURNING *`;
+    >`WITH fresh AS (
+      SELECT id FROM wallet_purchase_orders WHERE (state IN('CREATING','PENDING') OR (state='REVIEW' AND review_reason='CREATION_UNCERTAIN'))
+        AND reconcile_at<=clock_timestamp() AND (lease_until IS NULL OR lease_until<clock_timestamp())
+      ORDER BY created_at DESC,id DESC LIMIT 5 FOR UPDATE SKIP LOCKED
+    ), backlog AS (
+      SELECT id FROM wallet_purchase_orders WHERE (state IN('CREATING','PENDING') OR (state='REVIEW' AND review_reason='CREATION_UNCERTAIN'))
+        AND reconcile_at<=clock_timestamp() AND (lease_until IS NULL OR lease_until<clock_timestamp())
+        AND id NOT IN(SELECT id FROM fresh)
+      ORDER BY reconcile_at,id LIMIT 5 FOR UPDATE SKIP LOCKED
+    ) UPDATE wallet_purchase_orders SET reconcile_at=clock_timestamp()+
+      CASE WHEN created_at<clock_timestamp()-interval '1 day' THEN interval '1 hour'
+        ELSE LEAST(900,20*power(2,LEAST(reconcile_attempts,6))) * interval '1 second' END,
+      reconcile_attempts=reconcile_attempts+1,lease_until=clock_timestamp()+interval '30 seconds'
+      WHERE id IN(SELECT id FROM fresh UNION ALL SELECT id FROM backlog) RETURNING *`;
     await Promise.all(
       rows.map(async (r) => {
         try {
@@ -526,6 +569,7 @@ export class WalletService {
     let payload: Record<string, unknown>;
     try {
       payload = JSON.parse(body.toString());
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Invalid event envelope');
     } catch {
       throw new ApiError("PAYMENT_EVIDENCE_INVALID");
     }
@@ -538,15 +582,22 @@ export class WalletService {
     if (event!.payload_hash !== hash)
       throw new ApiError("PAYMENT_EVENT_CONFLICT", 409);
     if (event!.processed_at) return;
-    const entity = (
-      payload.payload as
-        | { payment?: { entity?: { order_id?: string } } }
-        | undefined
-    )?.payment?.entity;
-    if (entity?.order_id) {
+    const content = payload.payload as {payment?: {entity?: {order_id?: string}}; order?: {entity?: {id?: string;receipt?: string;amount?: number;currency?: string}}} | undefined;
+    const entity = content?.payment?.entity;
+    const paidOrder = content?.order?.entity;
+    const providerId = entity?.order_id ?? paidOrder?.id;
+    if (typeof providerId === 'string' && /^order_[A-Za-z0-9]+$/.test(providerId)) {
+      // An authenticated order event can repair a lost create response. Amount,
+      // currency and our immutable receipt must all agree before linking identity.
+      if (paidOrder?.id === providerId && /^[a-f0-9]{32}$/.test(paidOrder.receipt ?? '')) {
+        const receipt = paidOrder.receipt!;
+        const id = `${receipt.slice(0,8)}-${receipt.slice(8,12)}-${receipt.slice(12,16)}-${receipt.slice(16,20)}-${receipt.slice(20)}`;
+        if (Number.isSafeInteger(paidOrder.amount) && paidOrder.currency === 'INR')
+          await this.db.$executeRaw`UPDATE wallet_purchase_orders SET provider_order_id=${providerId},state='PENDING' WHERE id=${id}::uuid AND provider_order_id IS NULL AND amount_paise=${BigInt(paidOrder.amount!)} AND currency=${paidOrder.currency} AND (state='CREATING' OR (state='REVIEW' AND review_reason='CREATION_UNCERTAIN'))`;
+      }
       const [row] = await this.db.$queryRaw<
         WalletOrder[]
-      >`SELECT * FROM wallet_purchase_orders WHERE provider_order_id=${entity.order_id}`;
+      >`SELECT * FROM wallet_purchase_orders WHERE provider_order_id=${providerId}`;
       if (row) await this.reconcile(row);
     }
     await this.db
@@ -563,11 +614,14 @@ export class WalletService {
   }
   private history(user: string) {
     return Prisma.sql`SELECT o.id,'RECHARGE'::text AS kind,o.id::text AS source_id,o.created_at,o.credited_subunits AS amount,
-      ${this.orderStatus()} AS status
-      FROM wallet_purchase_orders o WHERE o.user_id=${user}::uuid AND o.realm='TEST'
-      UNION ALL SELECT min(j.id::text)::uuid,j.source,j.source_id,min(j.created_at),sum(l.amount)::bigint,'SUCCEEDED'::text
+      ${this.orderStatus()} AS status,p.subunits_per_diamond
+      FROM wallet_purchase_orders o JOIN wallet_pricing_versions p ON p.id=o.pricing_version_id
+      WHERE o.user_id=${user}::uuid AND o.realm='TEST'
+      UNION ALL SELECT min(j.id::text)::uuid,j.source,j.source_id,min(j.created_at),sum(l.amount)::bigint,'SUCCEEDED'::text,p.subunits_per_diamond
       FROM ledger_lines l JOIN ledger_journals j ON j.id=l.journal_id JOIN ledger_accounts a ON a.id=l.account_id
-      WHERE a.owner_id=${user}::uuid AND a.realm='TEST' AND a.kind='SPENDING' AND j.source IN('CALL','CHAT') GROUP BY j.source,j.source_id`;
+      JOIN wallet_pricing_versions p ON p.id=j.pricing_version_id
+      WHERE a.owner_id=${user}::uuid AND a.realm='TEST' AND a.kind='SPENDING' AND j.source IN('CALL','CHAT')
+      GROUP BY j.source,j.source_id,p.subunits_per_diamond`;
   }
   private async historyItem(r: {
     id: string;
@@ -576,6 +630,7 @@ export class WalletService {
     created_at: Date;
     amount: bigint;
     status: string;
+    subunits_per_diamond: bigint;
   }) {
     let name = "",
       mode = "VOICE",
@@ -603,7 +658,7 @@ export class WalletService {
       kind: r.kind,
       created_at: r.created_at.toISOString(),
       diamonds: exact(r.amount),
-      subunits_per_diamond: 300,
+      subunits_per_diamond: exact(r.subunits_per_diamond),
       status: r.status,
       receipt_id:
         r.kind === "RECHARGE" && r.status === "SUCCEEDED" ? r.source_id : null,
@@ -657,6 +712,7 @@ export class WalletService {
         created_at: Date;
         amount: bigint;
         status: string;
+    subunits_per_diamond: bigint;
       }[]
     >(
       Prisma.sql`SELECT * FROM(${this.history(user.id)}) h WHERE ${where} ORDER BY created_at DESC,id DESC LIMIT 51`,
@@ -671,7 +727,7 @@ export class WalletService {
               JSON.stringify([last.created_at.toISOString(), last.id]),
             ).toString("base64url")
           : null,
-      subunits_per_diamond: 300,
+      subunits_per_diamond: exact(page[0]?.subunits_per_diamond ?? 1n),
     };
   }
   async transactionDetail(user: UserRecord, id: string) {
@@ -683,6 +739,7 @@ export class WalletService {
         created_at: Date;
         amount: bigint;
         status: string;
+    subunits_per_diamond: bigint;
       }[]
     >(
       Prisma.sql`SELECT * FROM(${this.history(user.id)}) h WHERE id=${id}::uuid`,

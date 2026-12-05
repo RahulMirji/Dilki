@@ -1,7 +1,7 @@
 "use server";
 import {adminApi} from '@/lib/api';
 import {revalidatePath} from 'next/cache';
-import {redirect} from 'next/navigation';
+import {redirect,unstable_rethrow} from 'next/navigation';
 export async function publishPricing(form:FormData):Promise<void>{
  const numeric=(key:string)=>Number(form.get(key));
  const codes=form.getAll('bundle_code').map(String);
@@ -11,6 +11,6 @@ export async function publishPricing(form:FormData):Promise<void>{
   voice_host_paise_per_minute:numeric('voice_host_paise_per_minute'),video_host_paise_per_minute:numeric('video_host_paise_per_minute'),
   message_subunits:numeric('message_subunits'),message_host_paise:numeric('message_host_paise'),free_messages:numeric('free_messages'),
   bundles:codes.map(code=>({code,name:String(form.get(`${code}_name`)),amount_paise:numeric(`${code}_amount`),credited_subunits:numeric(`${code}_credit`)}))};
- try{await adminApi('/commerce/publish',payload);}catch{redirect('/commerce?error=1');}
+ try{await adminApi('/commerce/publish',payload);}catch(error){unstable_rethrow(error);redirect('/commerce?error=1');}
  revalidatePath('/commerce');redirect('/commerce?published=1');
 }

@@ -300,6 +300,7 @@ class ConversationController extends Notifier<ConvState> {
   Future<void> retry(ChatMessage message) async {
     if (message.status != MessageStatus.failed) return;
     final account = _account, key = message.clientMsgId, generation = _generation;
+    if (key != null) _acceptedPrices[key] = _ready?.meta.pricingVersion;
     if (account != null && key != null) await _store!.resumePending(account, _id, key);
     if (!ref.mounted || generation != _generation) return;
     final sending = message.withStatus(MessageStatus.sending);
@@ -356,6 +357,7 @@ class ConversationController extends Notifier<ConvState> {
             'INTERACTION_BLOCKED',
             'CHAT_HOST_NOT_ACCEPTING',
             'CHAT_REQUEST_EXPIRED',
+            'CHAT_REQUEST_PENDING',
             'WALLET_PRICING_CONFIRMATION_REQUIRED',
             'WALLET_INSUFFICIENT_BALANCE',
             'WALLET_FROZEN',

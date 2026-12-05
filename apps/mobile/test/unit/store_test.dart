@@ -282,8 +282,7 @@ void main() {
     unawaited(router.push('/screen/30?from=22'));
     await t.pumpAndSettle();
     expect(find.text('Wallet'), findsOneWidget);
-    expect(find.byType(DilkiBottomNav), findsOneWidget);
-    expect(t.widget<DilkiBottomNav>(find.byType(DilkiBottomNav)).active, 2);
+    expect(find.byType(DilkiBottomNav), findsNothing);
     expect(find.text('1,250'), findsOneWidget);
 
     await t.tap(find.bySemanticsLabel(RegExp('100 diamonds')));

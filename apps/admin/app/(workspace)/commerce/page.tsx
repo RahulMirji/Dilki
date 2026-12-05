@@ -1,16 +1,18 @@
+import {unstable_rethrow} from 'next/navigation';
 import {adminApi,AdminApiError} from '@/lib/api';
 import {publishPricing} from './actions';
 import {PromotionsPanel} from './promotions';
 interface Commerce {
  pricing:{id:string;version:number;subunits_per_diamond:string;[key:string]:string|number};
  bundles:{code:string;name:string;amount_paise:string;credited_subunits:string}[];
- orders:{id:string;user_id:string;bundle_name:string;amount_paise:string;state:string;created_at:string}[];
+ orders:{id:string;user_id:string;bundle_name:string;amount_paise:string;state:string;review_reason?:string|null;created_at:string}[];
  can_publish:boolean;
 }
 export default async function CommercePage({searchParams}:{searchParams:Promise<{error?:string;published?:string}>}){
  const search=await searchParams;
  let data:Commerce;
  try{data=await adminApi<Commerce>('/commerce');}catch(error){
+  unstable_rethrow(error);
   return <section className="card" style={{padding:24}}><h2>Wallet payments</h2><p>{error instanceof AdminApiError&&error.status===403?'This account does not have commercial access.':'Payment administration is unavailable. Try again after the service recovers.'}</p></section>;
  }
  const labels=[['voice_subunits_per_minute','Voice customer charge per minute (paise)'],['video_subunits_per_minute','Video customer charge per minute (paise)'],
@@ -19,8 +21,8 @@ export default async function CommercePage({searchParams}:{searchParams:Promise<
  return <section className="overview-queue"><h2>Wallet payments</h2>
   <p>Development prices · Version {data.pricing.version} · Client meeting pending</p>
   <p>One diamond represents {Number(data.pricing.subunits_per_diamond)/100} INR of purchase value. Changes apply to new usage and purchases.</p>
-  {search.error&&<p role="alert">Pricing was not published. Check your access, the current version and exact rate units.</p>}
-  {search.published&&<p role="status">A new pricing version was published.</p>}
+  {search.error&&<p role="alert">{search.error==='promotion'?'Promotion was not saved. Check the campaign version, terms and end date.':'Pricing was not published. Check your access, the current version and exact rate units.'}</p>}
+  {search.published&&<p role="status">{search.published==='promotion'?'Promotion changes were saved.':'A new pricing version was published.'}</p>}
   <form action={publishPricing} className="card" style={{padding:24,overflowX:'auto'}}>
    <input type="hidden" name="previous_version" value={data.pricing.id}/>
    <fieldset disabled={!data.can_publish}><legend>Usage rates</legend>
@@ -41,7 +43,7 @@ export default async function CommercePage({searchParams}:{searchParams:Promise<
   <PromotionsPanel/>
   <h3>Recent test purchases</h3><div className="card" style={{padding:24,overflowX:'auto'}}><table>
    <thead><tr><th>Order</th><th>User</th><th>Package</th><th>Paid amount</th><th>Status</th></tr></thead>
-   <tbody>{data.orders.map(o=><tr key={o.id}><td>{o.id}</td><td>{o.user_id}</td><td>{o.bundle_name}</td><td>₹{(Number(o.amount_paise)/100).toFixed(2)}</td><td>{o.state}</td></tr>)}</tbody>
+   <tbody>{data.orders.map(o=><tr key={o.id}><td>{o.id}</td><td>{o.user_id}</td><td>{o.bundle_name}</td><td>₹{(Number(o.amount_paise)/100).toFixed(2)}</td><td>{o.state}{o.review_reason&&<small style={{display:"block"}}>{o.review_reason.replaceAll("_"," ").toLowerCase()}</small>}</td></tr>)}</tbody>
   </table>{data.orders.length===0&&<p>No test purchases yet.</p>}</div>
  </section>;
 }

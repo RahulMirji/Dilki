@@ -59,9 +59,16 @@ class LowBalanceController extends Notifier<LowBalanceState> {
     state = LowBalanceReady(bundles: s.bundles, purchasing: bundle.id);
     try {
       final orderId = await ref.read(storePurchasesProvider).purchase(bundle.id);
-      final order = await ref.read(paymentOrderRepositoryProvider).getOrder(orderId);
+      // Once an order exists, keep its recovery route even when this optional read fails.
+      var diamonds = 0;
+      try {
+        final order = await ref.read(paymentOrderRepositoryProvider).getOrder(orderId);
+        if (order.status == PaymentOrderStatus.succeeded) diamonds = order.diamonds;
+      } on Object {
+        /* The payment result owns bounded confirmation retries. */
+      }
       if (ref.mounted) state = LowBalanceReady(bundles: s.bundles);
-      return (orderId: orderId, diamonds: order.status == PaymentOrderStatus.succeeded ? order.diamonds : 0);
+      return (orderId: orderId, diamonds: diamonds);
     } on Object catch (_) {
       if (ref.mounted) state = LowBalanceReady(bundles: s.bundles, failed: true);
       return null;

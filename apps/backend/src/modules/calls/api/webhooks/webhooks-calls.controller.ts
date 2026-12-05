@@ -21,6 +21,9 @@ export class CallsWebhooksController {
   if(!event.id||!event.room?.name)return {received:true};
   const payload={event:event.event,room:event.room.name};
   await this.db.$executeRaw`INSERT INTO webhook_events(provider,realm,event_id,payload,payload_hash) VALUES('livekit','TEST',${event.id},${JSON.stringify(payload)}::jsonb,${createHash('sha256').update(raw).digest('hex')}) ON CONFLICT DO NOTHING`;
+  const [stored]=await this.db.$queryRaw<{payload_hash:string;processed_at:Date|null}[]>`SELECT payload_hash,processed_at FROM webhook_events WHERE provider='livekit' AND realm='TEST' AND event_id=${event.id}`;
+  if(stored!.payload_hash!==createHash('sha256').update(raw).digest('hex'))throw new ApiError('RTC_WEBHOOK_EVENT_CONFLICT',409);
+  if(stored!.processed_at)return {received:true};
   const [call]=await this.db.$queryRaw<CallRecord[]>`SELECT * FROM call_sessions WHERE room_name=${event.room.name}`;
   // Re-read current provider state. A late event never resurrects an old room or bills stale time.
   if(call&&call.state!=='ENDED')await this.calls.synchronize(call);

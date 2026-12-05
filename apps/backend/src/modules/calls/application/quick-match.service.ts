@@ -92,7 +92,8 @@ export class QuickMatchService {
       ...new Set([...this.config.accounts, ...this.wallet.accounts]),
     ].filter(
       (id) =>
-        id !== actor.userId && !excluded.includes(id) && this.calls.enabled(id),
+        id !== actor.userId && !excluded.includes(id) && this.calls.enabled(id) &&
+        this.wallet.admits(id) === this.wallet.admits(actor.userId),
     );
     if (!admitted.length) return [];
     return this.db.$queryRaw<

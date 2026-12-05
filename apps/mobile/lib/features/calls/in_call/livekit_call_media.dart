@@ -75,7 +75,6 @@ class LivekitCallMedia implements ManagedCallMedia {
     }
     final session = _AudioSession(call.id);
     session.paid = call.paid;
-    session.controlDeadline = DateTime.now().add(const Duration(seconds: 10));
     _session = session;
     _emit(call.id, _idle);
     return session.joining = _join(session, call);
@@ -106,6 +105,7 @@ class LivekitCallMedia implements ManagedCallMedia {
       session.events = room.createListener()..listen((_) => _refresh(session));
       await room.connect(credentials.url, credentials.token);
       _checkCurrent(session);
+      session.controlDeadline = DateTime.now().add(const Duration(seconds: 10));
       if (room.localParticipant?.identity != credentials.identity || room.name != credentials.room) {
         throw StateError('The audio room does not match the authorized call.');
       }
@@ -238,6 +238,7 @@ class LivekitCallMedia implements ManagedCallMedia {
           ready &&
           (room?.localParticipant?.isCameraEnabled() ?? false) &&
           peers.every((p) => p.videoTrackPublications.any((t) => t.subscribed && t.track != null));
+      final requestedAt = DateTime.now();
       final response = await reportState?.call(session.callId, ready, video);
       if (!_current(session) || response == null) return;
       if (response['status'] == 'ENDED') {
@@ -250,7 +251,7 @@ class LivekitCallMedia implements ManagedCallMedia {
         final control = DateTime.tryParse('${billing['control_until']}');
         final funded = DateTime.tryParse('${billing['funded_until']}');
         final deadline = ready && funded != null && control != null && funded.isBefore(control) ? funded : control;
-        if (deadline != null) session.controlDeadline = DateTime.now().add(deadline.difference(serverTime));
+        if (deadline != null) session.controlDeadline = requestedAt.add(deadline.difference(serverTime));
       }
     } on Object {
       // A missing control acknowledgment never grants more funded media time.

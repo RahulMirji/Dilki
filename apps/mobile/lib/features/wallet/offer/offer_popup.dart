@@ -83,7 +83,7 @@ class _OfferPopupState extends ConsumerState<OfferPopup> {
     if (widget.offer.expiresAt != null) {
       _tick = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
-        if (widget.offer.expired(ref.read(clockProvider)())) {
+        if (widget.offer.expired(ref.read(clockProvider)()) && !_buying) {
           _close();
         } else {
           setState(() {});
@@ -99,7 +99,7 @@ class _OfferPopupState extends ConsumerState<OfferPopup> {
   }
 
   void _close() {
-    if (_closed) return;
+    if (_closed || _buying) return;
     _closed = true;
     _tick?.cancel();
     widget.onClose();
@@ -117,6 +117,7 @@ class _OfferPopupState extends ConsumerState<OfferPopup> {
         _buying = false;
         _failed = !ok;
       });
+      if (ok) _close();
     }
   }
 
@@ -135,134 +136,137 @@ class _OfferPopupState extends ConsumerState<OfferPopup> {
     final reminder = offer.kind == OfferKind.reminder;
     final promo = offer.kind == OfferKind.promo;
 
-    return Material(
-      type: MaterialType.transparency,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                child: ColoredBox(color: _scrim),
+    return PopScope(
+      canPop: !_buying,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: ColoredBox(color: _scrim),
+                ),
               ),
             ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            top: mq.padding.top + 8,
-            child: Row(
-              children: [
-                if (balance != null)
-                  DiamondPill(
-                    value: balance,
-                    semanticLabel: l.offerBalanceSemantics(balance),
-                    onTap: null,
-                    plus: false,
-                  ),
-                const Spacer(),
-                TopBarButton(glyph: LucideGlyph.x, semanticLabel: l.offerClose, onDark: true, onTap: _close),
-              ],
+            Positioned(
+              left: 16,
+              right: 16,
+              top: mq.padding.top + 8,
+              child: Row(
+                children: [
+                  if (balance != null)
+                    DiamondPill(
+                      value: balance,
+                      semanticLabel: l.offerBalanceSemantics(balance),
+                      onTap: null,
+                      plus: false,
+                    ),
+                  const Spacer(),
+                  TopBarButton(glyph: LucideGlyph.x, semanticLabel: l.offerClose, onDark: true, onTap: _close),
+                ],
+              ),
             ),
-          ),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 340, maxHeight: mq.size.height - mq.padding.vertical - 100),
-                child: SingleChildScrollView(
-                  child: Semantics(
-                    scopesRoute: true,
-                    namesRoute: true,
-                    explicitChildNodes: true,
-                    label: reminder
-                        ? l.promoReminderTitle
-                        : promo
-                        ? l.offerTitlePromo
-                        : l.offerTitleFirst,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        FText(
-                          reminder
-                              ? l.promoReminderEyebrow
-                              : promo
-                              ? l.offerEyebrowPromo
-                              : l.offerEyebrowFirst,
-                          style: _headlineTop,
-                          color: AppColors.cream,
-                          align: TextAlign.center,
-                          maxLines: 1,
-                        ),
-                        Semantics(
-                          header: true,
-                          child: FText(
-                            reminder
-                                ? l.promoReminderHeadline
-                                : promo
-                                ? l.offerHeadlinePromo
-                                : l.offerHeadlineFirst,
-                            style: _headline,
-                            color: AppColors.white,
-                            align: TextAlign.center,
-                            maxLines: 2,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        _OfferCard(offer: offer, left: left),
-                        if (offer.maxDiscountPaise > 0) ...[
-                          const SizedBox(height: 12),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 340, maxHeight: mq.size.height - mq.padding.vertical - 100),
+                  child: SingleChildScrollView(
+                    child: Semantics(
+                      scopesRoute: true,
+                      namesRoute: true,
+                      explicitChildNodes: true,
+                      label: reminder
+                          ? l.promoReminderTitle
+                          : promo
+                          ? l.offerTitlePromo
+                          : l.offerTitleFirst,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                           FText(
-                            l.promoTerms(
-                              rupeeAmount(offer.maxDiscountPaise, locale: locale),
-                              rupeeAmount(offer.minRechargePaise, locale: locale),
-                            ),
-                            style: AppText.caption,
-                            color: AppColors.white,
+                            reminder
+                                ? l.promoReminderEyebrow
+                                : promo
+                                ? l.offerEyebrowPromo
+                                : l.offerEyebrowFirst,
+                            style: _headlineTop,
+                            color: AppColors.cream,
                             align: TextAlign.center,
+                            maxLines: 1,
                           ),
-                        ],
-                        const SizedBox(height: 24),
-                        Center(
-                          child: SizedBox(
-                            width: 220,
-                            child: DilkiButton(
-                              label: offer.resumeQuoteId != null ? l.promoResume : l.offerBuyNow,
-                              kind: DilkiButtonKind.coral,
-                              loading: _buying,
-                              onPressed: _buy,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        if (_failed)
                           Semantics(
-                            liveRegion: true,
+                            header: true,
                             child: FText(
-                              l.storePurchaseFailed,
-                              style: AppText.label,
-                              color: AppColors.cream,
+                              reminder
+                                  ? l.promoReminderHeadline
+                                  : promo
+                                  ? l.offerHeadlinePromo
+                                  : l.offerHeadlineFirst,
+                              style: _headline,
+                              color: AppColors.white,
                               align: TextAlign.center,
                               maxLines: 2,
                             ),
-                          )
-                        else
-                          FText(
-                            l.storeSecurityNotice,
-                            style: AppText.caption,
-                            color: AppColors.white.withValues(alpha: 0.72),
-                            align: TextAlign.center,
-                            maxLines: 2,
                           ),
-                      ],
+                          const SizedBox(height: 20),
+                          _OfferCard(offer: offer, left: left),
+                          if (offer.maxDiscountPaise > 0) ...[
+                            const SizedBox(height: 12),
+                            FText(
+                              l.promoTerms(
+                                rupeeAmount(offer.maxDiscountPaise, locale: locale),
+                                rupeeAmount(offer.minRechargePaise, locale: locale),
+                              ),
+                              style: AppText.caption,
+                              color: AppColors.white,
+                              align: TextAlign.center,
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          Center(
+                            child: SizedBox(
+                              width: 220,
+                              child: DilkiButton(
+                                label: offer.resumeQuoteId != null ? l.promoResume : l.offerBuyNow,
+                                kind: DilkiButtonKind.coral,
+                                loading: _buying,
+                                onPressed: _buy,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (_failed)
+                            Semantics(
+                              liveRegion: true,
+                              child: FText(
+                                l.storePurchaseFailed,
+                                style: AppText.label,
+                                color: AppColors.cream,
+                                align: TextAlign.center,
+                                maxLines: 2,
+                              ),
+                            )
+                          else
+                            FText(
+                              l.storeSecurityNotice,
+                              style: AppText.caption,
+                              color: AppColors.white.withValues(alpha: 0.72),
+                              align: TextAlign.center,
+                              maxLines: 2,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

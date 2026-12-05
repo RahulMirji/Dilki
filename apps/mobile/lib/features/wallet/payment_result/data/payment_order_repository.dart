@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -88,14 +89,18 @@ abstract interface class PaymentOrderRepository {
 }
 
 class PaymentOrderRemote implements PaymentOrderRepository {
-  PaymentOrderRemote(this._dio);
+  PaymentOrderRemote(this._dio, {this.expectedAccountId});
+  final String? expectedAccountId;
 
   final Dio _dio;
 
   @override
   Future<PaymentOrder> getOrder(String id) async {
     try {
-      final res = await _dio.get<Object?>('/wallet/orders/$id');
+      final res = await _dio.get<Object?>(
+        '/wallet/orders/$id',
+        options: Options(extra: {if (expectedAccountId != null) 'expectedAccountId': expectedAccountId}),
+      );
       final root = Json.of(res.data);
       return PaymentOrder.fromJson(root.obj('order'));
     } on Object catch (e) {
@@ -105,5 +110,5 @@ class PaymentOrderRemote implements PaymentOrderRepository {
 }
 
 final paymentOrderRepositoryProvider = Provider<PaymentOrderRepository>(
-  (ref) => PaymentOrderRemote(ref.watch(dioProvider)),
+  (ref) => PaymentOrderRemote(ref.watch(dioProvider), expectedAccountId: ref.watch(chatAccountProvider)),
 );

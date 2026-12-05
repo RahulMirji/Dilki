@@ -12237,7 +12237,38 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "campaigns",
+                    "grants",
+                    "can_publish"
+                  ],
+                  "properties": {
+                    "campaigns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "grants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "can_publish": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Error code and safe localized message",
@@ -12383,7 +12414,23 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "campaign_version"
+                  ],
+                  "properties": {
+                    "campaign_version": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Error code and safe localized message",
@@ -12538,7 +12585,22 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "paused"
+                  ],
+                  "properties": {
+                    "paused": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Error code and safe localized message",
@@ -12844,11 +12906,12 @@
         "operationId": "walletSpin",
         "parameters": [
           {
-            "name": "idempotency-key",
+            "name": "Idempotency-Key",
             "required": true,
             "in": "header",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -13910,11 +13973,12 @@
         "operationId": "walletCreateOrder",
         "parameters": [
           {
-            "name": "idempotency-key",
+            "name": "Idempotency-Key",
             "required": true,
             "in": "header",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -15549,7 +15613,43 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "pricing",
+                    "bundles",
+                    "orders",
+                    "can_publish"
+                  ],
+                  "properties": {
+                    "pricing": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "bundles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "can_publish": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Error code and safe localized message",
@@ -15695,7 +15795,23 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "pricing_version"
+                  ],
+                  "properties": {
+                    "pricing_version": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Error code and safe localized message",

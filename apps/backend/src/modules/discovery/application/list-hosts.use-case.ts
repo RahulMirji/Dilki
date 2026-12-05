@@ -272,24 +272,21 @@ export class ListHostsUseCase {
         rating: null,
         follower_count: null,
         followers: null,
-        voice_rate: prices&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
-        video_rate: prices&&host.video_enabled?exact(prices.video_subunits_per_minute/prices.subunits_per_diamond):null,
+        voice_rate: prices&&this.wallet.admits(host.id)&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
+        video_rate: prices&&this.wallet.admits(host.id)&&host.video_enabled?exact(prices.video_subunits_per_minute/prices.subunits_per_diamond):null,
         chat_enabled:
           user.role === "USER" &&
-          (this.chat.allows(user.id)||this.wallet.admits(user.id)) &&
-          (this.chat.allows(host.id)||this.wallet.admits(host.id)),
+          this.chat.samePool(user.id, host.id),
         non_billable_video:
           !paid &&
           user.role === "USER" &&
           host.video_enabled &&
-          this.calls.enabled(user.id) &&
-          this.calls.enabled(host.id),
+          this.calls.pairEnabled(user.id, host.id),
         non_billable_voice:
           !paid &&
           user.role === "USER" &&
           host.voice_enabled &&
-          this.calls.enabled(user.id) &&
-          this.calls.enabled(host.id),
+          this.calls.pairEnabled(user.id, host.id),
       })),
       next_cursor:
         rows.length > pageSize && last
@@ -403,13 +400,12 @@ export class ListHostsUseCase {
       review_count: null,
       talk_hours: null,
       followers: null,
-      voice_rate: prices&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
-      video_rate: prices&&host.video_enabled?exact(prices.video_subunits_per_minute/prices.subunits_per_diamond):null,
-      paid_calls:paid,
+      voice_rate: prices&&this.wallet.admits(host.id)&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
+      video_rate: prices&&this.wallet.admits(host.id)&&host.video_enabled?exact(prices.video_subunits_per_minute/prices.subunits_per_diamond):null,
+      paid_calls:paid&&this.wallet.admits(host.id),
       chat_enabled:
         user.role === "USER" &&
-        (this.chat.allows(user.id)||this.wallet.admits(user.id)) &&
-        (this.chat.allows(host.id)||this.wallet.admits(host.id)),
+        this.chat.samePool(user.id, host.id),
       favorite: false,
       favorite_enabled: false,
       viewer_balance: Math.floor(balance.balance_subunits/balance.subunits_per_diamond),
@@ -417,14 +413,12 @@ export class ListHostsUseCase {
         !paid &&
         user.role === "USER" &&
         host.video_enabled &&
-        this.calls.enabled(user.id) &&
-        this.calls.enabled(host.id),
+        this.calls.pairEnabled(user.id, host.id),
       non_billable_voice:
         !paid &&
         user.role === "USER" &&
         host.voice_enabled &&
-        this.calls.enabled(user.id) &&
-        this.calls.enabled(host.id),
+        this.calls.pairEnabled(user.id, host.id),
     };
   }
 

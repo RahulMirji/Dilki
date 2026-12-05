@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiHeader,
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
@@ -68,12 +69,13 @@ export class WalletController {
   @ApiOperation({ operationId: "walletGetBalance" })
   @ApiOkResponse({ type: WalletBalanceResponse })
   balance(@Req() req: AuthenticatedRequest) {
-    assertPostOnboardingAccess(req.principal.user);
+    this.wallet.assertUser(req.principal.user);
     return this.wallet.balance(req.principal.user.id);
   }
   @Post("orders")
   @HttpCode(200)
   @ApiOperation({ operationId: "walletCreateOrder" })
+  @ApiHeader({name:'Idempotency-Key',required:true,schema:{type:'string',format:'uuid'}})
   @ApiOkResponse({ type: WalletCreateOrderResponse })
   create(
     @Req() req: AuthenticatedRequest,
@@ -145,6 +147,7 @@ export class WalletController {
     @Query("status") status?: string,
     @Query("cursor") cursor?: string,
   ) {
+    assertPostOnboardingAccess(req.principal.user);
     return this.wallet.listTransactions(req.principal.user, {
       tab,
       type,
@@ -160,6 +163,7 @@ export class WalletController {
     @Req() req: AuthenticatedRequest,
     @Param("id", new ParseUUIDPipe()) id: string,
   ) {
+    assertPostOnboardingAccess(req.principal.user);
     return this.wallet.transactionDetail(req.principal.user, id);
   }
   @Get("offer")

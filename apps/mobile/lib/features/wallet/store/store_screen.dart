@@ -69,7 +69,13 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
   }
 
   Future<void> _resume(WalletOffer offer) async {
-    await _handlePurchase(await _ctrl.buyQuote(offer.bundleId, offer.resumeQuoteId!));
+    if (_quoting) return;
+    _quoting = true;
+    try {
+      await _handlePurchase(await _ctrl.buyQuote(offer.bundleId, offer.resumeQuoteId!));
+    } finally {
+      _quoting = false;
+    }
   }
 
   Future<void> _handlePurchase(PurchaseOutcome? outcome) async {
@@ -159,7 +165,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: AppShell(tab: ShellTab.wallet, child: view),
+        body: widget.params['from'] == '22' ? view : AppShell(tab: ShellTab.wallet, child: view),
       ),
     );
   }

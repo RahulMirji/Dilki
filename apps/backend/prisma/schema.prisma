@@ -571,6 +571,8 @@ model LedgerLines {
 }
 
 model WalletPurchaseOrders {
+  reconcile_attempts Int @default(0)
+  review_reason String?
   quote_id String? @unique @db.Uuid
   promotion_grant_id String? @db.Uuid
   list_amount_paise BigInt?

@@ -37,6 +37,9 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
   enabled(userId: string) {
     return this.config.allows(userId)||(this.billing.wallet.admits(userId)&&Boolean(this.config.rtc));
   }
+  pairEnabled(a: string, b: string) {
+    return this.enabled(a) && this.enabled(b) && this.billing.wallet.admits(a) === this.billing.wallet.admits(b);
+  }
   private gate(actor: CallActor) {
     if (!this.enabled(actor.userId))
       throw new ApiError("CALL_FEATURE_UNAVAILABLE", 403);
@@ -48,7 +51,8 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     mode: "voice" | "video" = "voice",
   ) {
     this.gate(actor);
-    if (!this.enabled(hostId)) throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
+    if (!this.pairEnabled(actor.userId, hostId))
+      throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
     return this.snapshot(
       await this.calls.create(actor, hostId, key, mode),
       actor,
@@ -285,7 +289,8 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
       try {
         const peers = await this.rtc.participants(prepared.room_name);
         ready = [prepared.caller_id, prepared.host_id].every((id) =>
-          peers.some((p) => p.identity === id && p.audio),
+          peers.some((p) => p.identity === id && p.audio &&
+            (prepared.billing_mode !== 'PAID_TEST' || prepared.mode !== 'video' || p.video === true)),
         );
       } catch {
         ready = undefined;

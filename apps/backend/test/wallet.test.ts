@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { before, after, test } from "node:test";
+import { before, after, test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash, createHmac } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -614,8 +614,11 @@ test("failed attempts and expired unpaid orders show failure, while later bank c
   );
 });
 
+describe('wallet promotions and review regressions', () => {
+  let previousPromotionFlag: string | undefined;
+  before(() => { previousPromotionFlag=wallet.env.values.WALLET_PROMOTIONS_ENABLED; wallet.env.values.WALLET_PROMOTIONS_ENABLED='true'; });
+  after(() => { if(previousPromotionFlag===undefined) delete wallet.env.values.WALLET_PROMOTIONS_ENABLED; else wallet.env.values.WALLET_PROMOTIONS_ENABLED=previousPromotionFlag; });
 test("promotion previews preserve paise and subunits without granting money, and legacy purchases still work", async () => {
-  wallet.env.values.WALLET_PROMOTIONS_ENABLED = "true";
   const buyer = await checkoutBuyer(),
     bundle = (await wallet.catalog(buyer)).bundles[1]!;
   const offer = await wallet.promotions.offer(buyer.id);
@@ -913,4 +916,150 @@ test("daily entitlement resets at India midnight and campaign version changes ca
   assert.equal((await wallet.promotions.wheel(buyer.id)).wheel.spins_left, 1);
   await wallet.promotions.spin(buyer.id, wheel.version, randomUUID());
   assert.equal((await wallet.promotions.wheel(buyer.id)).wheel.spins_left, 0);
+});
+
+test('disabled balance reads never open TEST ledger accounts', async () => {
+  const buyer = await checkoutBuyer(), prior = wallet.env.values.WALLET_ENABLED;
+  try {
+    wallet.env.values.WALLET_ENABLED = 'false';
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits, 0);
+    assert.equal((await owner.query('SELECT count(*)::int n FROM ledger_accounts WHERE owner_id=$1', [buyer.id])).rows[0].n, 0);
+  } finally { wallet.env.values.WALLET_ENABLED = prior; }
+});
+test('workers cannot claim an untouched first provider creation', async () => {
+  const buyer = await checkoutBuyer(), bundle = (await wallet.catalog(buyer)).bundles[0]!, id = randomUUID(), key = randomUUID();
+  await owner.query(`INSERT INTO wallet_purchase_orders(id,user_id,pricing_version_id,bundle_id,idempotency_key,request_hash,amount_paise,credited_subunits,currency,bundle_name,reconcile_at)
+    VALUES($1,$2,(SELECT pricing_version_id FROM wallet_bundles WHERE id=$3),$3,$4,$5,$6,$7,'INR','Untouched request',now()-interval '1 day')`,
+    [id,buyer.id,bundle.id,key,createHash('sha256').update(bundle.id).digest('hex'),bundle.price.amount_minor,bundle.diamonds]);
+  const creates = gateway.creates;
+  await wallet.reconcilePending();
+  assert.equal(gateway.creates, creates);
+  assert.equal((await owner.query('SELECT create_started_at FROM wallet_purchase_orders WHERE id=$1',[id])).rows[0].create_started_at, null);
+  const result = await wallet.createOrder(buyer,bundle.id,key);
+  assert(result.checkout);
+  assert.equal(result.order.id,id);
+  assert.equal(gateway.creates,creates+1);
+});
+test('a rejected receipt lookup cannot fail an uncertain creation or release its reward', async t => {
+  const buyer=await checkoutBuyer(), bundle=(await wallet.catalog(buyer)).bundles[1]!;
+  const {quote}=await wallet.promotions.quote(buyer.id,bundle.id);
+  const create=t.mock.method(gateway,'createOrder',async()=>{throw new WalletGatewayError('UNCERTAIN');});
+  const original=await wallet.createOrder(buyer,'',randomUUID(),quote.id);
+  create.mock.restore();
+  const lookup=t.mock.method(gateway,'findOrder',async()=>{throw new WalletGatewayError('REJECTED');});
+  await wallet.getOrder(buyer,original.order.id);
+  lookup.mock.restore();
+  const stored=(await owner.query('SELECT state FROM wallet_purchase_orders WHERE id=$1',[original.order.id])).rows[0];
+  assert.equal(stored.state,'CREATING');
+  assert.equal((await owner.query('SELECT bound_order_id FROM wallet_promotion_grants WHERE user_id=$1',[buyer.id])).rows[0].bound_order_id,original.order.id);
+  const provider={id:'order_late'+randomUUID().replaceAll('-',''),amount:quote.price.amount_minor,currency:'INR',receipt:original.order.id.replaceAll('-',''),status:'created'};
+  gateway.orders.set(provider.id,provider);
+  const payment=checkoutPayment('pay_late'+randomUUID().replaceAll('-',''),provider.id,provider.amount);
+  gateway.payments.set(payment.id,payment);
+  assert.equal((await wallet.getOrder(buyer,original.order.id)).order.status,'SUCCEEDED');
+  assert.equal((await wallet.balance(buyer.id)).balance_subunits,bundle.diamonds);
+});
+test('provider order mismatches become durable review records',async t=>{
+  const buyer=await checkoutBuyer(), bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  t.mock.method(gateway,'createOrder',async(amount:number,currency:string,receipt:string)=>({id:'order_mismatch',amount:amount+1,currency,receipt,status:'created'}));
+  await assert.rejects(wallet.createOrder(buyer,bundle.id,randomUUID()),/PAYMENT_ORDER_REVIEW_REQUIRED/);
+  const row=(await owner.query('SELECT state,review_reason FROM wallet_purchase_orders WHERE user_id=$1',[buyer.id])).rows[0];
+  assert.deepEqual(row,{state:'REVIEW',review_reason:'PROVIDER_ORDER_MISMATCH'});
+});
+test('resuming a dismissed promotion still enforces checkout admission limits',async()=>{
+  const buyer=await checkoutBuyer(), bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  const {quote}=await wallet.promotions.quote(buyer.id,bundle.id);
+  const original=await wallet.createOrder(buyer,'',randomUUID(),quote.id);
+  await wallet.closeCheckout(buyer,original.order.id);
+  for(let i=0;i<5;i++)await wallet.createOrder(buyer,bundle.id,randomUUID());
+  await assert.rejects(wallet.createOrder(buyer,'',randomUUID(),quote.id),/WALLET_CHECKOUT_LIMIT/);
+});
+test('reward binding and captured settlement share one lock order',async()=>{
+  const buyer=await checkoutBuyer(), bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  const {wheel}=await wallet.promotions.wheel(buyer.id);
+  const {prize}=await wallet.promotions.spin(buyer.id,wheel.version,randomUUID());
+  const first=(await wallet.promotions.quote(buyer.id,bundle.id,prize.id)).quote;
+  const second=(await wallet.promotions.quote(buyer.id,bundle.id,prize.id)).quote;
+  const created=await wallet.createOrder(buyer,'',randomUUID(),first.id);
+  const payment=checkoutPayment('pay_lock'+randomUUID().replaceAll('-',''),created.checkout!.order_id,created.checkout!.amount);
+  gateway.payments.set(payment.id,payment);
+  const [resume,settled]=await Promise.allSettled([wallet.createOrder(buyer,'',randomUUID(),second.id),wallet.verifyOrder(buyer,created.order.id,payment.id,'verified')]);
+  assert.equal(settled.status,'fulfilled');
+  if(resume.status==='rejected')assert.equal((resume.reason as {code?:string}).code,'PROMOTION_UNAVAILABLE');
+  assert.equal((await wallet.getOrder(buyer,created.order.id)).order.status,'SUCCEEDED');
+  assert.equal((await owner.query('SELECT count(*)::int n FROM ledger_journals WHERE operation_key=$1',['recharge:'+created.order.id])).rows[0].n,1);
+});
+test('runtime cannot publish prices or delete financial evidence',async()=>{
+  for(const table of ['wallet_pricing_versions','wallet_bundles','commercial_audit_events'])
+    await assert.rejects(db.$executeRawUnsafe(`INSERT INTO ${table} DEFAULT VALUES`),/42501|permission denied/);
+  for(const table of ['ledger_accounts','wallet_purchase_orders','wallet_payment_attempts','webhook_events','call_billing_states','call_media_intervals','chat_daily_usage'])
+    await assert.rejects(db.$executeRawUnsafe(`DELETE FROM ${table} WHERE false`),/42501|permission denied/);
+});
+test('signed invalid webhook envelopes fail safely and order-only events recover captures',async()=>{
+  await assert.rejects(wallet.webhook(Buffer.from('null'),'verified','invalid-null'),/PAYMENT_EVIDENCE_INVALID/);
+  const buyer=await checkoutBuyer(),bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  const created=await wallet.createOrder(buyer,bundle.id,randomUUID());
+  const payment=checkoutPayment('pay_orderonly'+randomUUID().replaceAll('-',''),created.checkout!.order_id,created.checkout!.amount);
+  gateway.payments.set(payment.id,payment);
+  const event=Buffer.from(JSON.stringify({event:'order.paid',payload:{order:{entity:{id:created.checkout!.order_id}}}}));
+  await wallet.webhook(event,'verified','order-only-'+randomUUID());
+  assert.equal((await wallet.getOrder(buyer,created.order.id)).order.status,'SUCCEEDED');
+});
+test('Razorpay HTTP boundary encodes exact orders and exposes retryable provider errors',async t=>{
+  const env=new Environment({...wallet.env.values,RAZORPAY_KEY_ID:'rzp_test_example',RAZORPAY_KEY_SECRET:'test-only'}), client=new RazorpayGateway(env);
+  const provider={id:'order_http',amount:6200,currency:'INR',receipt:'receipt_http',status:'created'};
+  const fetch=t.mock.method(globalThis,'fetch',async(url:unknown,init?:RequestInit)=>{
+    assert.equal(new URL(String(url)).origin,'https://api.razorpay.com');
+    if(init?.method==='POST')assert.deepEqual(JSON.parse(String(init.body)),{amount:6200,currency:'INR',receipt:'receipt_http',partial_payment:false});
+    return new Response(JSON.stringify(init?.method==='POST'?provider:{items:[provider]}),{status:200});
+  });
+  assert.equal((await client.createOrder(6200,'INR','receipt_http')).amount,6200);
+  assert.equal((await client.findOrder('receipt_http'))?.id,provider.id);
+  for(const status of [400,429,503]){
+    fetch.mock.mockImplementation(async()=>new Response('{}',{status}));
+    await assert.rejects(client.getPayment('pay_example'),e=>e instanceof WalletGatewayError&&e.status===503&&e.outcome===(status===400?'REJECTED':'UNCERTAIN'));
+  }
+});
+
+test('runtime startup rejects unsafe wallet grants',async()=>{
+  await owner.query('GRANT INSERT ON wallet_pricing_versions TO dilki_app');
+  try { await assert.rejects(db.onModuleInit(),/Runtime database role can rewrite wallet/); }
+  finally { await owner.query('REVOKE INSERT ON wallet_pricing_versions FROM dilki_app'); }
+});
+test('spin day, budget reservation and issued grant use one transaction day across midnight',async t=>{
+  const buyer=await checkoutBuyer(),{wheel}=await wallet.promotions.wheel(buyer.id);
+  let reads=0;
+  t.mock.method(wallet.promotions as unknown as {clock:()=>Promise<{now:Date;day:string;reset:Date}>},'clock',async()=>{
+    reads++;
+    return {now:new Date('2026-12-04T18:29:59.999Z'),day:reads===1?'2026-12-04':'2026-12-05',reset:new Date('2026-12-04T18:30:00Z')};
+  });
+  await wallet.promotions.spin(buyer.id,wheel.version,randomUUID());
+  const row=(await owner.query('SELECT s.india_date::text,g.issued_on::text FROM wallet_spin_attempts s JOIN wallet_promotion_grants g ON g.id=s.grant_id WHERE s.user_id=$1',[buyer.id])).rows[0];
+  assert.deepEqual(row,{india_date:'2026-12-04',issued_on:'2026-12-04'});
+  assert.equal(reads,1);
+});
+
+test('reconciliation gives both a fresh order and the oldest backlog a slot',async()=>{
+  const buyer=await checkoutBuyer(),bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  const ids:string[]=[];
+  for(let i=0;i<13;i++){
+    const id=randomUUID();ids.push(id);
+    await owner.query(`INSERT INTO wallet_purchase_orders(id,user_id,pricing_version_id,bundle_id,idempotency_key,request_hash,amount_paise,credited_subunits,currency,bundle_name,state,provider_order_id,created_at,reconcile_at)
+      VALUES($1,$2,(SELECT pricing_version_id FROM wallet_bundles WHERE id=$3),$3,$4,'fairness',$5,$6,'INR','Fairness','PENDING',$7,
+        CASE WHEN $8 THEN clock_timestamp() ELSE clock_timestamp()-interval '2 hours' END,
+        CASE WHEN $8 THEN clock_timestamp()-interval '1 second' ELSE clock_timestamp()-interval '1 year'+$9*interval '1 second' END)`,
+      [id,buyer.id,bundle.id,randomUUID(),bundle.price.amount_minor,bundle.diamonds,'order_fair'+id.replaceAll('-',''),i===12,i]);
+  }
+  await wallet.reconcilePending();
+  for(const id of [ids[0],ids[12]])
+    assert.equal((await owner.query('SELECT reconcile_attempts FROM wallet_purchase_orders WHERE id=$1',[id])).rows[0].reconcile_attempts,1);
+});
+
+test('a wallet pause preserves read-only historical balances for settlement recovery',async()=>{
+  const buyer=await checkoutBuyer(),pricing=await wallet.pricing(),prior=wallet.env.values.WALLET_ENABLED;
+  await db.$transaction(tx=>wallet.post(tx,buyer.id,'SPENDING','DIAMOND_SUBUNIT',100,'pause-balance:'+buyer.id,'RECHARGE',buyer.id,pricing.id));
+  try { wallet.env.values.WALLET_ENABLED='false'; assert.equal((await wallet.balance(buyer.id)).balance_subunits,100); }
+  finally { wallet.env.values.WALLET_ENABLED=prior; }
+});
+
 });

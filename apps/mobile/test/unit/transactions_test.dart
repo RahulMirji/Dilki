@@ -284,6 +284,6 @@ void main() {
     expect(find.text('Download PDF'), findsNothing);
     await t.tap(find.text('Check status'));
     await t.pumpAndSettle();
-    expect(find.text('screen 48 {order: ORD-88102, celebrate: 1}'), findsOneWidget);
+    expect(find.text('screen 48 {order: ORD-88102, receipt: 1}'), findsOneWidget);
   });
 }

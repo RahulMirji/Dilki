@@ -30,7 +30,10 @@ internal object CheckoutErrorGuard : Application.ActivityLifecycleCallbacks {
         val activity = checkout?.get() ?: return false
         if (activity.isFinishing || activity.isDestroyed) return false
         stop()
-        activity.destroy(Checkout.PAYMENT_CANCELED, "Checkout timed out.")
+        val message = JSONObject().put("error", JSONObject()
+            .put("code", "BAD_REQUEST_ERROR")
+            .put("description", "Checkout timed out.")).toString()
+        activity.destroy(Checkout.PAYMENT_CANCELED, message)
         return true
     }
 
@@ -74,7 +77,9 @@ internal object CheckoutErrorGuard : Application.ActivityLifecycleCallbacks {
                         return data && data.error ? {code:data.error.code,description:data.error.description} : null;
                     } catch (_) { return null; }})()""".trimIndent(),
                 ) { result ->
-                    if (activity.isFinishing || activity.isDestroyed || webView.url != url) return@evaluateJavascript
+                    if (checkout?.get() !== activity || poll == null ||
+                        activity.isFinishing || activity.isDestroyed || !activity.isWebViewVisible(index) ||
+                        webView.url != url) return@evaluateJavascript
                     val error = try { JSONObject(result ?: "null") } catch (_: Exception) { return@evaluateJavascript }
                     if (!CheckoutErrorPolicy.isRateLimit(error.optString("code"), error.optString("description"))) {
                         return@evaluateJavascript

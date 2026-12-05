@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiHeader,
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
@@ -64,6 +65,7 @@ export class WalletPromotionsController {
   @Post("spin")
   @HttpCode(200)
   @ApiOperation({ operationId: "walletSpin" })
+  @ApiHeader({name:'Idempotency-Key',required:true,schema:{type:'string',format:'uuid'}})
   @ApiOkResponse({ type: SpinPrizeResponse })
   spin(
     @Req() req: AuthenticatedRequest,

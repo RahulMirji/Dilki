@@ -89,11 +89,37 @@ jobs:
           MOBILE_TEST_SHARDS: "4"
           MOBILE_TEST_SHARD_INDEX: ${{ matrix.shard }}
 
+  android:
+    name: Android checkout policy tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version-file: apps/mobile/.fvmrc
+          cache: true
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Resolve locked Flutter dependencies
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+      - name: Compile Android checkout guard and run JVM tests
+        working-directory: apps/mobile/android
+        run: |
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > local.properties
+          ./gradlew :app:testDevDebugUnitTest --no-daemon -Ptarget-platform=android-arm64
+
   # Keep the existing required check name. A skipped or cancelled shard never counts as a pass.
   mobile:
     name: mobile
     if: ${{ always() }}
-    needs: [checks, tests]
+    needs: [checks, tests, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -101,8 +127,9 @@ jobs:
         env:
           CHECKS_RESULT: ${{ needs.checks.result }}
           TESTS_RESULT: ${{ needs.tests.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
         run: |
-          if [ "$CHECKS_RESULT" != success ] || [ "$TESTS_RESULT" != success ]; then
+          if [ "$CHECKS_RESULT" != success ] || [ "$TESTS_RESULT" != success ] || [ "$ANDROID_RESULT" != success ]; then
             echo "Mobile checks or test shards did not pass."
             exit 1
           fi

@@ -189,6 +189,17 @@ void main() {
       expect(closed, 1);
     });
 
+    testWidgets('an offer expiring during purchase keeps its route until the purchase finishes', (t) async {
+      var now = _now, closed = 0;
+      final purchase = Completer<bool>();
+      await pump(t, OfferPopup(offer: _offer(left: const Duration(seconds: 1)), balance: null,
+        onBuy: () => purchase.future, onClose: () => closed++), clock: () => now);
+      await t.tap(find.text('Buy now')); await t.pump();
+      now = now.add(const Duration(seconds: 2)); await t.pump(const Duration(seconds: 2));
+      expect(closed, 0);
+      purchase.complete(true); await t.pump(); expect(closed, 1);
+    });
+
     testWidgets('closes itself when the countdown reaches zero', (t) async {
       var now = _now;
       var closed = 0;

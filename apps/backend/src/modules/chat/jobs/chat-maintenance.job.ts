@@ -191,8 +191,7 @@ export class ChatMaintenanceJob implements OnModuleInit, OnModuleDestroy {
       const target = await this.target(row);
       if (
         !target ||
-        !this.config.allows(target.id) ||
-        !this.config.allows(target.sender_id)
+        !this.config.samePool(target.id, target.sender_id)
       )
         return this.complete(row, "SKIPPED");
       const preferences = await this.preferences.get(target);

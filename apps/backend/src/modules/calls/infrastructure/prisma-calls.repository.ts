@@ -478,7 +478,7 @@ export class PrismaCallsRepository {
           await tx.$executeRaw`UPDATE call_sessions SET disconnected_at=NULL WHERE id=${call.id}::uuid`;
         } else {
           // Provider failures are bounded too; no durable call remains live forever.
-          await tx.$executeRaw`UPDATE call_sessions SET disconnected_at=COALESCE(disconnected_at,clock_timestamp()) WHERE id=${call.id}::uuid`;
+          await tx.$executeRaw`UPDATE call_sessions SET disconnected_at=clock_timestamp(),version=version+1 WHERE id=${call.id}::uuid AND disconnected_at IS NULL`;
           const updated = (await this.find(call.id, tx))!;
           if (updated.disconnected_at!.getTime() + 10_000 <= pair.now.getTime())
             return this.finish(tx, updated, "DROPPED");
@@ -586,10 +586,10 @@ export class PrismaCallsRepository {
             ? "DECLINED"
             : "CANCELLED";
       if(action==='accept'&&call.billing_mode==='PAID_TEST'){
-        const [billing]=await tx.$queryRaw<{pricing_version_id:string}[]>`SELECT pricing_version_id FROM call_billing_states WHERE call_id=${id}::uuid`;
+        const [billing]=await tx.$queryRaw<{pricing_version_id:string;reserved_subunits:bigint}[]>`SELECT pricing_version_id,reserved_subunits FROM call_billing_states WHERE call_id=${id}::uuid`;
         const [pricing]=await tx.$queryRaw<{video_subunits_per_minute:bigint}[]>`SELECT video_subunits_per_minute FROM wallet_pricing_versions WHERE id=${billing!.pricing_version_id}::uuid`;
         const balance=await this.billing.wallet.account(tx,call.caller_id,'SPENDING','DIAMOND_SUBUNIT',true);
-        if(balance.frozen||balance.balance<pricing!.video_subunits_per_minute/60n)throw new ApiError('CALL_INSUFFICIENT_BALANCE',409);
+        if(balance.frozen||balance.balance-balance.reserved+billing!.reserved_subunits<pricing!.video_subunits_per_minute/60n)throw new ApiError('CALL_INSUFFICIENT_BALANCE',409);
       }
       if (request.status === target) return (await this.find(id, tx))!;
       if (

@@ -129,6 +129,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     // Not over another screen the user opened in the meantime.
     if (ModalRoute.of(context)?.isCurrent == false) return;
     final locale = Localizations.localeOf(context).toLanguageTag();
+    String? orderId;
     await showOfferPopup(
       context,
       offer: offer,
@@ -137,13 +138,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         denomination: s.summary.subunitsPerDiamond,
         locale: locale,
       ),
-      onBuy: () => _buyOffer(offer),
+      onBuy: () async {
+        orderId = await _buyOffer(offer);
+        return orderId != null;
+      },
     );
+    if (orderId == null || !mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    await context.pushScreen<String>('48', params: {'order': orderId!, 'celebrate': '1'});
+    if (mounted) {
+      unawaited(_ctrl.refresh());
+      unawaited(ref.read(shellControllerProvider.notifier).refresh());
+    }
   }
 
   /// Buy Now: the store purchase of the offer's bundle, then 48 Payment Result for the order
-  /// (the popup closes first). False when the purchase failed: the popup says so.
-  Future<bool> _buyOffer(WalletOffer offer) async {
+  /// (the popup closes first). Null when the purchase failed: the popup says so.
+  Future<String?> _buyOffer(WalletOffer offer) async {
     final String orderId;
     try {
       final purchases = ref.read(storePurchasesProvider);
@@ -164,16 +174,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         orderId = await purchases.purchase(offer.bundleId);
       }
     } on Object catch (_) {
-      return false;
+      return null;
     }
-    if (!mounted) return true;
-    Navigator.of(context, rootNavigator: true).pop();
-    await context.pushScreen<String>('48', params: {'order': orderId, 'celebrate': '1'});
-    if (mounted) {
-      unawaited(_ctrl.refresh());
-      unawaited(ref.read(shellControllerProvider.notifier).refresh());
-    }
-    return true;
+    return orderId;
   }
 
   ImageProvider? _image(String? url) => hostPhotoImage(ref, url);

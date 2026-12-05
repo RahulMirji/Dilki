@@ -1,4 +1,7 @@
+import {createHash} from "node:crypto";
 import "reflect-metadata";
+import { ChatConfig } from "../src/modules/chat/domain/chat-config.js";
+import { ChatService } from "../src/modules/chat/application/chat.service.js";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { openapi } from "../src/platform/openapi/openapi.js";
@@ -14,7 +17,7 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { config } from "dotenv";
 import { Pool } from "pg";
-import { jwtVerify } from "jose";
+import { jwtVerify, SignJWT } from "jose";
 import sharp from "sharp";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { createApp } from "../src/bootstrap.js";
@@ -48,7 +51,7 @@ const databaseName = `dilki_calls_test_${process.pid}`;
 const namespace = `calls-test-${randomUUID()}:`;
 const allowed = new Set<string>();
 const secret = randomBytes(32).toString("hex");
-const media = new Map<string, Array<{ identity: string; audio: boolean }>>();
+const media = new Map<string, Array<{ identity: string; audio: boolean; video?: boolean }>>();
 const prepared: string[] = [];
 const videoGrants: string[] = [];
 let failVideoGrant = false;
@@ -2531,7 +2534,7 @@ test('paid voice and video stop at funded seconds and hide caller balances from 
    assert.equal(created.statusCode,200,created.body);id=created.json().call.id;
    await post(host,`/calls/${id}/accept`);
    const row=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[id])).rows[0];
-   media.set(row.room_name,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);
+   media.set(row.room_name,[{identity:caller.id,audio:true,video:mode==='video'},{identity:host.id,audio:true,video:mode==='video'}]);
    await post(caller,`/calls/${id}/media-state`,{ready:true,video_ready:mode==='video'});
    const hostState=await post(host,`/calls/${id}/media-state`,{ready:true,video_ready:mode==='video'});
    assert.equal(hostState.statusCode,200,hostState.body);
@@ -2548,4 +2551,101 @@ test('paid voice and video stop at funded seconds and hide caller balances from 
    wallet.accounts.delete(caller.id);wallet.accounts.delete(host.id);
   }
  }
+});
+
+test('paid media bills from provider tracks even without or with false client acknowledgements',async()=>{
+ const caller=await fixture(),host=await fixture('HOST'),wallet=app.get(WalletService),previous=wallet.env.values.WALLET_ENABLED;
+ wallet.env.values.WALLET_ENABLED='true';wallet.accounts.add(caller.id);wallet.accounts.add(host.id);
+ try{
+  const pricing=await wallet.pricing();
+  await app.get(Database).$transaction(tx=>wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',100,`authoritative:${caller.id}`,'RECHARGE',caller.id,pricing.id));
+  const created=await post(caller,'/calls',{host_id:host.id,mode:'voice',pricing_version:pricing.id},{'idempotency-key':randomUUID()});
+  assert.equal(created.statusCode,200,created.body);const id=created.json().call.id;
+  await post(host,`/calls/${id}/accept`);
+  const room=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[id])).rows[0].room_name;
+  media.set(room,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);
+  assert.equal((await get(caller,`/calls/${id}`)).json().call.status,'ACTIVE');
+  await owner.query("UPDATE call_billing_states SET last_observed_at=clock_timestamp()-interval '1100 milliseconds' WHERE call_id=$1",[id]);
+  await get(caller,`/calls/${id}`);
+  assert.equal((await wallet.balance(caller.id)).balance_subunits,95);
+  await post(caller,`/calls/${id}/media-state`,{ready:false,video_ready:false});
+  await post(host,`/calls/${id}/media-state`,{ready:false,video_ready:false});
+  await owner.query("UPDATE call_billing_states SET last_observed_at=clock_timestamp()-interval '1100 milliseconds' WHERE call_id=$1",[id]);
+  await get(caller,`/calls/${id}`);
+  assert.equal((await wallet.balance(caller.id)).balance_subunits,90);
+  assert.equal((await wallet.account(app.get(Database),host.id,'EARNINGS','INR_PAISE')).balance,4n);
+ }finally{wallet.env.values.WALLET_ENABLED=previous;wallet.accounts.delete(caller.id);wallet.accounts.delete(host.id);}
+});
+
+test('free and paid test pools cannot pair in either direction',async()=>{
+ const freeUser=await fixture(),freeHost=await fixture('HOST'),paidUser=await fixture(),paidHost=await fixture('HOST'),wallet=app.get(WalletService),previous=wallet.env.values.WALLET_ENABLED;
+ wallet.env.values.WALLET_ENABLED='true';wallet.accounts.add(paidUser.id);wallet.accounts.add(paidHost.id);
+ try{
+  expectError(await create(freeUser,paidHost),409,'CALL_HOST_UNAVAILABLE');
+  expectError(await create(paidUser,freeHost),409,'CALL_HOST_UNAVAILABLE');
+  settings.accounts.delete(paidUser.id);settings.accounts.delete(paidHost.id);
+  assert(settings.samePool(paidUser.id,paidHost.id));
+  assert(!settings.samePool(freeUser.id,paidHost.id));
+ }finally{wallet.env.values.WALLET_ENABLED=previous;wallet.accounts.delete(paidUser.id);wallet.accounts.delete(paidHost.id);}
+});
+
+test('wallet-only chat accounts can open, send, list requests, count unread and receive events',async()=>{
+ const user=await fixture(),host=await fixture('HOST'),free=await fixture(),wallet=app.get(WalletService),chat=app.get(ChatConfig),previous=wallet.env.values.WALLET_ENABLED;
+ wallet.env.values.WALLET_ENABLED='true';wallet.accounts.add(user.id);wallet.accounts.add(host.id);chat.accounts.add(free.id);
+ try{
+  assert(!chat.accounts.has(user.id));assert(!chat.accounts.has(host.id));
+  const opened=await post(user,'/chats',{host_id:host.id});assert.equal(opened.statusCode,200,opened.body);
+  const id=opened.json().meta?.id??opened.json().chat_id??opened.json().id;
+  assert(id,opened.body);
+  const pricing=await wallet.pricing();
+  const sent=await post(user,`/chats/${id}/messages`,{client_msg_id:randomUUID(),text:'Paid admission regression',pricing_version:pricing.id});
+  assert.equal(sent.statusCode,200,sent.body);
+  const requests=await get(host,'/host/chat-requests');assert.equal(requests.statusCode,200,requests.body);assert.equal(requests.json().items.length,1);
+  const inbox=await get(user,'/chats');assert.equal(inbox.statusCode,200,inbox.body);assert.equal(inbox.json().items.length,1);
+  const row=(await owner.query('SELECT * FROM users WHERE id=$1',[host.id])).rows[0];
+  assert.equal(await app.get(ChatService).unread(row),1);
+  assert(await app.get(ChatService).canDeliver(host.id,id,'chat.changed',{}));
+  assert.equal((await post(free,'/chats',{host_id:host.id})).statusCode,404);
+ }finally{wallet.env.values.WALLET_ENABLED=previous;wallet.accounts.delete(user.id);wallet.accounts.delete(host.id);chat.accounts.delete(free.id);}
+});
+
+test('wallet promotion HTTP routes enforce roles, ownership, versions and host earnings access',async t=>{
+ const user=await fixture(),other=await fixture(),host=await fixture('HOST'),wallet=app.get(WalletService);
+ t.mock.getter(wallet.gateway,'ready',()=>true);
+ const previous=wallet.env.values.WALLET_ENABLED,promotions=wallet.env.values.WALLET_PROMOTIONS_ENABLED;
+ wallet.env.values.WALLET_ENABLED=wallet.env.values.WALLET_PROMOTIONS_ENABLED='true';
+ for(const p of [user,other,host])wallet.accounts.add(p.id);
+ try{
+  assert.equal((await get(user,'/wallet')).statusCode,200);
+  assert.equal((await get(host,'/wallet')).statusCode,403);
+  const wheel=await get(user,'/wallet/spin');assert.equal(wheel.statusCode,200,wheel.body);
+  assert.equal((await post(user,'/wallet/spin',{version:wheel.json().wheel.version})).statusCode,422);
+  const spun=await post(user,'/wallet/spin',{version:wheel.json().wheel.version},{'idempotency-key':randomUUID()});assert.equal(spun.statusCode,200,spun.body);
+  const catalog=await get(user,'/wallet/store'),bundle=catalog.json().bundles[0];
+  assert.equal((await post(other,'/wallet/recharge-quotes',{bundle_id:bundle.id,reward_id:spun.json().prize.id})).statusCode,409);
+  const quote=await post(user,'/wallet/recharge-quotes',{bundle_id:bundle.id,reward_id:spun.json().prize.id});assert.equal(quote.statusCode,200,quote.body);
+  assert.equal((await post(other,'/wallet/orders',{quote_id:quote.json().quote.id},{'idempotency-key':randomUUID()})).statusCode,404);
+  assert.equal((await get(host,'/host/earnings?range=today')).statusCode,200);
+  assert.equal((await get(user,'/host/earnings?range=today')).statusCode,403);
+  await owner.query('UPDATE users SET legal_acceptance_required=true WHERE id=ANY($1::uuid[])',[[user.id,host.id]]);
+  assert.equal((await get(user,'/wallet/transactions')).statusCode,403);
+  assert.equal((await get(host,'/host/wallet')).statusCode,403);
+ }finally{wallet.env.values.WALLET_ENABLED=previous;wallet.env.values.WALLET_PROMOTIONS_ENABLED=promotions;for(const p of [user,other,host])wallet.accounts.delete(p.id);}
+});
+
+test('raw wallet webhook bodies reject null safely and LiveKit event IDs bind exact evidence',async t=>{
+  const wallet=app.get(WalletService);
+  t.mock.method(wallet.gateway,'verifyWebhook',()=>true);
+  const invalid=await app.inject({method:'POST',url:'/v1/webhooks/razorpay',headers:{'content-type':'application/webhook+json','x-razorpay-signature':'verified','x-razorpay-event-id':'invalid-null'},payload:'null'});
+  assert.equal(invalid.statusCode,422,invalid.body);assert.equal(invalid.json().error.code,'PAYMENT_EVIDENCE_INVALID');
+  const id=randomUUID();
+  const deliver=async(room:string)=>{
+    const body=JSON.stringify({id,event:'participant_joined',room:{name:room}});
+    const token=await new SignJWT({sha256:createHash('sha256').update(body).digest('base64')}).setProtectedHeader({alg:'HS256'}).setIssuer(settings.rtc!.apiKey).setIssuedAt().setExpirationTime('1m').sign(Buffer.from(secret));
+    return app.inject({method:'POST',url:'/v1/webhooks/livekit',headers:{authorization:token,'content-type':'application/webhook+json'},payload:body});
+  };
+  const first=await deliver('missing-room');assert.equal(first.statusCode,200,first.body);
+  assert.equal((await deliver('missing-room')).statusCode,200);
+  assert.equal((await deliver('different-room')).statusCode,409);
+  assert.equal((await owner.query("SELECT count(*)::int n FROM webhook_events WHERE provider='livekit' AND event_id=$1",[id])).rows[0].n,1);
 });

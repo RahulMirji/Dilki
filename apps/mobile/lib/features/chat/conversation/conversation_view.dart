@@ -3,6 +3,7 @@ import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/chat/conversation/conversation_controller.dart';
 import 'package:dilki_mobile/features/chat/conversation/conversation_widgets.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_models.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
@@ -330,7 +331,9 @@ class _ThreadBanners extends StatelessWidget {
           PersistentBanner(
             message: quota.pricePaise == null
                 ? l.chatConvQuotaUsed(quota.pricePerMessage)
-                : l.chatPaidMessagePrice('₹${(quota.pricePaise! / 100).toStringAsFixed(2)}'),
+                : l.chatPaidMessagePrice(
+                    rupeeAmount(quota.pricePaise!, locale: Localizations.localeOf(context).toLanguageTag()),
+                  ),
             variant: BannerVariant.warning,
             glyph: quota.pricePaise == null ? LucideGlyph.gem : LucideGlyph.messageCircle,
           ),

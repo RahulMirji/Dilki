@@ -23,9 +23,9 @@ export interface GatewayPayment {
   method: string | null;
 }
 
-export class WalletGatewayError extends Error {
+export class WalletGatewayError extends ApiError {
   constructor(readonly outcome: "REJECTED" | "UNCERTAIN") {
-    super("PAYMENT_PROVIDER_UNAVAILABLE");
+    super("PAYMENT_PROVIDER_UNAVAILABLE", 503, null, 5);
   }
 }
 

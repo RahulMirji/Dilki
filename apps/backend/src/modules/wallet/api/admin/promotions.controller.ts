@@ -12,6 +12,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiOperation,
+  ApiOkResponse,
   ApiProperty,
   ApiPropertyOptional,
 } from "@nestjs/swagger";
@@ -22,6 +23,7 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
@@ -63,6 +65,7 @@ export class PublishPromotion {
   @ApiPropertyOptional({ type: String, nullable: true, format: "date-time" })
   @IsOptional()
   @IsString()
+  @IsISO8601({ strict: true })
   ends_at?: string | null;
 }
 export class PausePromotion {
@@ -80,6 +83,7 @@ export class PromotionsAdminController {
   }
   @Get()
   @ApiOperation({ operationId: "adminGetPromotions" })
+  @ApiOkResponse({schema:{type:'object',required:['campaigns','grants','can_publish'],properties:{campaigns:{type:'array',items:{type:'object',additionalProperties:true}},grants:{type:'array',items:{type:'object',additionalProperties:true}},can_publish:{type:'boolean'}}}})
   async list(@Req() req: AdminRequest) {
     this.access(req);
     return {
@@ -99,14 +103,15 @@ export class PromotionsAdminController {
   @Post("publish")
   @HttpCode(200)
   @ApiOperation({ operationId: "adminPublishPromotion" })
+  @ApiOkResponse({schema:{type:'object',required:['campaign_version'],properties:{campaign_version:{type:'string',format:'uuid'}}}})
   async publish(@Req() req: AdminRequest, @Body() body: PublishPromotion) {
     this.access(req, true);
     if (
       !body.reason.trim() ||
       body.daily_budget_paise < body.max_discount_paise ||
       body.bundle_codes.some((c) => !/^[a-z0-9_-]{1,40}$/.test(c)) ||
-      (body.ends_at &&
-        (!Number.isFinite(Date.parse(body.ends_at)) ||
+      (body.ends_at != null &&
+        (!/(Z|[+-]\d{2}:\d{2})$/i.test(body.ends_at) || !Number.isFinite(Date.parse(body.ends_at)) ||
           Date.parse(body.ends_at) <= Date.now()))
     )
       throw new ApiError("VALIDATION_FAILED");
@@ -177,6 +182,7 @@ export class PromotionsAdminController {
   @Post(":id/pause")
   @HttpCode(200)
   @ApiOperation({ operationId: "adminPausePromotion" })
+  @ApiOkResponse({schema:{type:'object',required:['paused'],properties:{paused:{type:'boolean'}}}})
   async pause(
     @Req() req: AdminRequest,
     @Param("id", new ParseUUIDPipe()) id: string,

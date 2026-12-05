@@ -30,6 +30,8 @@ interface Billing {
 export class UsageBilling {
   constructor(@Inject(WalletService) readonly wallet: WalletService) {}
   async admitCall(tx: Tx, call: CallRecord, acceptedPricing?: string) {
+    if (this.wallet.admits(call.caller_id) !== this.wallet.admits(call.host_id))
+      throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
     if (!this.wallet.admits(call.caller_id)) return;
     if (this.wallet.env.values.WALLET_CALLS_PAUSED === "true")
       throw new ApiError("PAID_CALLS_PAUSED", 503);
@@ -111,18 +113,13 @@ export class UsageBilling {
       "DIAMOND_SUBUNIT",
       true,
     );
-    const fresh = (date: Date | null) =>
-      date !== null && now.getTime() - date.getTime() <= 5000;
+    // Only server-observed published tracks establish billable media. Client
+    // acknowledgements are diagnostic and cannot opt an active call out of billing.
     const ready =
       !finish &&
       !a.frozen &&
       providerReady === true &&
-      b.caller_ready &&
-      b.host_ready &&
-      fresh(b.caller_seen_at) &&
-      fresh(b.host_seen_at) &&
-      (call.mode !== "video" ||
-        (call.video_grants_ready && b.caller_video && b.host_video));
+      (call.mode !== "video" || call.video_grants_ready);
     const sameMode = b.mode === call.mode;
     const [interval] = await tx.$queryRaw<
       { id: string }[]
@@ -275,6 +272,7 @@ export class UsageBilling {
     pending: boolean,
     acceptedPricing?: string,
   ) {
+    if (this.wallet.admits(user) !== this.wallet.admits(host)) throw new ApiError('CHAT_UNAVAILABLE', 403);
     if (!this.wallet.admits(user)) return;
     if (this.wallet.env.values.WALLET_CHAT_PAUSED === "true")
       throw new ApiError("PAID_CHAT_PAUSED", 503);
@@ -283,10 +281,12 @@ export class UsageBilling {
       throw new ApiError("WALLET_PRICING_CONFIRMATION_REQUIRED", 409, {
         pricing_version: p.id,
       });
-    await tx.$executeRaw`INSERT INTO chat_daily_usage(realm,user_id,ist_date) VALUES('TEST',${user}::uuid,(clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::date) ON CONFLICT DO NOTHING`;
+    const [clock] = await tx.$queryRaw<{ day: string }[]>`SELECT (statement_timestamp() AT TIME ZONE 'Asia/Kolkata')::date::text AS day`;
+    const day = clock!.day;
+    await tx.$executeRaw`INSERT INTO chat_daily_usage(realm,user_id,ist_date) VALUES('TEST',${user}::uuid,${day}::date) ON CONFLICT DO NOTHING`;
     const [c] = await tx.$queryRaw<
       { free_used: number; introductions_used: number }[]
-    >`SELECT * FROM chat_daily_usage WHERE realm='TEST' AND user_id=${user}::uuid AND ist_date=(clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::date FOR UPDATE`;
+    >`SELECT * FROM chat_daily_usage WHERE realm='TEST' AND user_id=${user}::uuid AND ist_date=${day}::date FOR UPDATE`;
     if (pending && c!.introductions_used >= p.introductions)
       throw new ApiError("CHAT_REQUEST_LIMIT", 429, null, 60);
     const paid = !pending && c!.free_used >= p.free_messages;
@@ -314,7 +314,7 @@ export class UsageBilling {
         p.id,
       );
     }
-    await tx.$executeRaw`UPDATE chat_daily_usage SET free_used=free_used+${!pending && !paid ? 1 : 0},introductions_used=introductions_used+${pending ? 1 : 0} WHERE realm='TEST' AND user_id=${user}::uuid AND ist_date=(clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::date`;
+    await tx.$executeRaw`UPDATE chat_daily_usage SET free_used=free_used+${!pending && !paid ? 1 : 0},introductions_used=introductions_used+${pending ? 1 : 0} WHERE realm='TEST' AND user_id=${user}::uuid AND ist_date=${day}::date`;
     await tx.$executeRaw`INSERT INTO chat_message_billing(message_id,pricing_version_id,reason,charged_subunits,host_earned_paise) VALUES(${message}::uuid,${p.id}::uuid,${pending ? "INTRODUCTION" : paid ? "PAID" : "FREE_ALLOWANCE"},${paid ? p.message_subunits : 0n},${paid ? p.message_host_paise : 0n})`;
   }
 }
