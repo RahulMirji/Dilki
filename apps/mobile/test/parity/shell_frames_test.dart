@@ -1,0 +1,97 @@
+@Tags(['parity'])
+library;
+
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/frame_harness.dart';
+
+// 00 App Shell (bottom bars) and 00.1 Side Drawer. Only the bar and the drawer belong to the
+// shell; the tab content behind them belongs to other screens (13, 24, 25, 26, 27, 30, 32, 40)
+// and is masked. The shell is drawn over the plain Cream background as a stand-in.
+
+const _behind = DilkiBackground(child: SizedBox.expand());
+
+/// Content of the tab root around the floating bar (another screen's), masked: above it, at
+/// its sides, below it and in the corners its rounded ends leave open. The bar is an island
+/// straight on the screen, with no band behind it.
+const _around = [
+  Rect.fromLTWH(0, 0, 390, 750),
+  Rect.fromLTWH(0, 750, 16, 94),
+  Rect.fromLTWH(374, 750, 16, 94),
+  Rect.fromLTWH(16, 818, 358, 26),
+  Rect.fromLTWH(16, 750, 34, 68),
+  Rect.fromLTWH(340, 750, 34, 68),
+];
+
+Widget _bar(ShellTab tab, {int unread = 3, ShellTab? pressed}) => Scaffold(
+  resizeToAvoidBottomInset: false,
+  body: AppShellView(tab: tab, unreadChats: unread, pressed: pressed, onTab: (_) {}, child: _behind),
+);
+
+Future<void> _expect(
+  WidgetTester t,
+  String frame,
+  Widget w,
+  List<Rect> masks, {
+  double keyboard = 0,
+  double maxDifferingPct = parityMaxDifferingPct,
+}) async {
+  await pumpFrame(t, w, keyboard: keyboard);
+  await expectParity(t, frame, masks: masks, maxDifferingPct: maxDifferingPct);
+}
+
+void main() {
+  group('00 App Shell', () {
+    for (final (tab, name) in [
+      (ShellTab.explore, 'User-Tab-Explore'),
+      (ShellTab.messages, 'User-Tab-Messages'),
+      (ShellTab.wallet, 'User-Tab-Wallet'),
+      (ShellTab.profile, 'User-Tab-Profile'),
+      (ShellTab.hostDashboard, 'Host-Tab-Dashboard'),
+      (ShellTab.hostMessages, 'Host-Tab-Messages'),
+      (ShellTab.hostLeaderboard, 'Host-Tab-Leaderboard'),
+      (ShellTab.hostEarnings, 'Host-Tab-Earnings'),
+      (ShellTab.hostProfile, 'Host-Tab-Profile'),
+    ]) {
+      testWidgets(name, (t) => _expect(t, '00_App-Shell_$name', _bar(tab), _around));
+    }
+    for (final (n, name) in [(0, 'Badge-0'), (7, 'Badge-1-Digit'), (24, 'Badge-2-Digits'), (140, 'Badge-99-Plus')]) {
+      // A badge of 2+ characters is sized by the generator's width table (`tw()`): see the
+      // 00 Badge exception in test/parity/README.md.
+      testWidgets(
+        name,
+        (t) => _expect(
+          t,
+          '00_App-Shell_$name',
+          _bar(ShellTab.explore, unread: n),
+          _around,
+          maxDifferingPct: n > 9 ? 1.25 : parityMaxDifferingPct,
+        ),
+      );
+    }
+    testWidgets(
+      'Tab-Pressed',
+      (t) => _expect(t, '00_App-Shell_Tab-Pressed', _bar(ShellTab.explore, pressed: ShellTab.messages), _around),
+    );
+    // The bar is hidden while the keyboard is open. The header and input above the keyboard
+    // are 27's content and the drawn keyboard is the OS's: both masked (the bar's absence is
+    // asserted here and in test/unit/shell_test.dart).
+    testWidgets('Keyboard-Bar-Hidden', (t) async {
+      await _expect(t, '00_App-Shell_Keyboard-Bar-Hidden', _bar(ShellTab.messages), [
+        const Rect.fromLTWH(0, 50, 390, 50), // 27's tab header
+        const Rect.fromLTWH(0, 120, 390, 25), // the frame's spec note (not app UI)
+        const Rect.fromLTWH(0, 440, 390, 80), // 27's message input
+        keyboardMask,
+      ], keyboard: 291);
+      expect(find.byType(AppShellView), findsOneWidget);
+      expect(find.textContaining('Explore'), findsNothing);
+    });
+  });
+
+  // The drawer's original SVGs are retired after the approved shared redesign.
+  // side_drawer_design_test covers current layout, localization and interactions.
+}

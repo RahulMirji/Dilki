@@ -1,0 +1,138 @@
+name: mobile
+
+# The Flutter app: the same steps as `make mobile-check` (tools/check-mobile.sh). It runs only when the app or this
+# workflow changes, excluding Markdown-only edits. It does not fetch the design submodule: the parity tests skip
+# themselves when there are no reference images (apps/mobile/test/parity/README.md).
+# On a pull request only the tests of the features with a real backend API and of the features the pull request
+# changes run (tools/mobile-ci-scope.txt, tools/mobile-test-scope.sh). Pushes to main and dev run the full suite.
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/contracts/clients/dart/**'
+      - 'tools/check-mobile.sh'
+      - 'tools/test-check-mobile.sh'
+      - 'tools/mobile-test-scope.sh'
+      - 'tools/mobile-ci-scope.txt'
+      - '.github/workflows/mobile.yml'
+      - '!apps/mobile/**/*.md'
+      - '!packages/contracts/clients/dart/**/*.md'
+  push:
+    branches: [main, dev]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/contracts/clients/dart/**'
+      - 'tools/check-mobile.sh'
+      - 'tools/test-check-mobile.sh'
+      - 'tools/mobile-test-scope.sh'
+      - 'tools/mobile-ci-scope.txt'
+      - '.github/workflows/mobile.yml'
+      - '!apps/mobile/**/*.md'
+      - '!packages/contracts/clients/dart/**/*.md'
+
+# Cancel an older run only for a pull request. Every push to main or dev keeps its own run (see checks.yml).
+concurrency:
+  group: mobile-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: mobile checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # On a pull request this fetches the merge commit and both parents, so the script can diff against HEAD^1.
+          fetch-depth: 2
+      - name: Check the test runner
+        run: tools/test-check-mobile.sh
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          # The one place the Flutter version is written (README: pinned in apps/mobile/.fvmrc).
+          flutter-version-file: apps/mobile/.fvmrc
+          cache: true
+      - name: Localization, privacy, analysis and content checks
+        run: tools/check-mobile.sh --checks-only
+
+  tests:
+    name: mobile tests (${{ matrix.shard }})
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version-file: apps/mobile/.fvmrc
+          cache: true
+      - name: Test shard
+        run: tools/check-mobile.sh --tests-only
+        env:
+          # A pull request runs the scoped tests (tools/mobile-test-scope.sh), a push runs the full suite.
+          # HEAD^1 is the base branch tip: the first parent of the merge commit a pull request checks out.
+          MOBILE_TEST_SCOPE: ${{ github.event_name == 'pull_request' && 'scoped' || 'all' }}
+          MOBILE_TEST_BASE: HEAD^1
+          MOBILE_TEST_SHARDS: "4"
+          MOBILE_TEST_SHARD_INDEX: ${{ matrix.shard }}
+
+  android:
+    name: Android checkout policy tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version-file: apps/mobile/.fvmrc
+          cache: true
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Resolve locked Flutter dependencies
+        working-directory: apps/mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --config-only --debug --flavor dev --target-platform android-arm64 --no-pub
+      - name: Compile Android checkout guard and run JVM tests
+        working-directory: apps/mobile/android
+        run: >-
+          ./gradlew :app:testDevDebugUnitTest --no-daemon --max-workers=2
+          -Ptarget-platform=android-arm64 -Pkotlin.compiler.execution.strategy=in-process
+          -Dorg.gradle.jvmargs="-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m"
+
+  # Keep the existing required check name. A skipped or cancelled shard never counts as a pass.
+  mobile:
+    name: mobile
+    if: ${{ always() }}
+    needs: [checks, tests, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every mobile check
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+        run: |
+          if [ "$CHECKS_RESULT" != success ] || [ "$TESTS_RESULT" != success ] || [ "$ANDROID_RESULT" != success ]; then
+            echo "Mobile checks or test shards did not pass."
+            exit 1
+          fi

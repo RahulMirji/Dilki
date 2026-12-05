@@ -1,0 +1,4 @@
+# ShellCheck settings for every script in the repository.
+# Resolve `source` paths relative to the script itself, so the result is the same from any directory.
+source-path=SCRIPTDIR
+external-sources=true

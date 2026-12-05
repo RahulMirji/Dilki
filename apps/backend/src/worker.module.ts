@@ -1,0 +1,22 @@
+import { Module } from "@nestjs/common";
+import { PlatformModule } from "./platform/platform.module.js";
+import { PurgeExpiredSessionsJob } from "./modules/auth/jobs/purge-expired-sessions.job.js";
+import { MediaWorkerModule } from "./modules/uploads/media-worker.module.js";
+import { VerificationWorkerModule } from "./modules/verification/verification-worker.module.js";
+import { CallsWorkerModule } from "./modules/calls/calls-worker.module.js";
+import { ChatWorkerModule } from "./modules/chat/chat-worker.module.js";
+import { WalletModule } from './modules/wallet/wallet.module.js';
+import { CommerceWorker } from './modules/wallet/jobs/commerce-worker.job.js';
+
+@Module({
+  imports: [
+    PlatformModule,
+    MediaWorkerModule,
+    VerificationWorkerModule,
+    CallsWorkerModule,
+    ChatWorkerModule,
+    WalletModule,
+  ],
+  providers: [PurgeExpiredSessionsJob,CommerceWorker],
+})
+export class WorkerModule {}

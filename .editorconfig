@@ -1,0 +1,21 @@
+# https://editorconfig.org. Editors apply this on new edits; it never rewrites existing files.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Two trailing spaces are a hard line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false
+
+# Match the default style of each toolchain.
+[*.{py,kt,kts,gradle,xml}]
+indent_size = 4
+
+[Makefile]
+indent_style = tab

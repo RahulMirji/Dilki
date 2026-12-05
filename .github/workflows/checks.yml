@@ -1,0 +1,77 @@
+name: checks
+
+# The repository rules, run on every pull request and on every push to main and dev. Each job calls the same
+# script a developer runs with `make`, so a failure here can be reproduced on a laptop. No path filters on
+# purpose: these jobs take seconds, and a job that always runs can be made a required check.
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+
+# A newer push to a pull request makes the older run pointless, so it is cancelled. A push to main or dev is never
+# cancelled or replaced: each gets its own group (the commit), so every merge commit ends with a result.
+concurrency:
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install lychee
+        run: tools/install-ci-tools.sh lychee
+      # -k keeps going after a failure, so a broken link and a retired word are both reported in one run.
+      - name: Documents and vocabulary
+        run: make -k check-docs check-terms
+
+  scripts:
+    name: scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install shellcheck
+        run: tools/install-ci-tools.sh shellcheck
+      - name: ShellCheck
+        run: make check-shell
+      - name: Compose stack parses
+        run: tools/check-compose.sh --require
+
+  workflows:
+    name: workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # actionlint runs shellcheck on the `run:` steps when it finds it.
+      - name: Install actionlint and shellcheck
+        run: tools/install-ci-tools.sh actionlint shellcheck
+      - name: Lint the workflow files
+        run: make check-workflows
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The scan reads every commit, so it needs the whole history.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks
+        run: tools/install-ci-tools.sh gitleaks
+      - name: Scan the history
+        run: make check-secrets

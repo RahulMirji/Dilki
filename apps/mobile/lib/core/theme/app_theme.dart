@@ -1,0 +1,35 @@
+import 'package:dilki_mobile/core/theme/app_colors.dart';
+
+import 'package:dilki_mobile/core/theme/app_fonts.dart';
+import 'package:flutter/material.dart';
+
+/// Material theme. Screens draw with the Dilki components; this only sets the defaults that
+/// Material widgets (text fields, sheets, selection) would otherwise color on their own.
+ThemeData buildAppTheme() {
+  const scheme = ColorScheme.light(
+    primary: AppColors.blue,
+    onPrimary: AppColors.white,
+    secondary: AppColors.coral,
+    onSecondary: AppColors.white,
+    surface: AppColors.white,
+    onSurface: AppColors.navy,
+    error: AppColors.error,
+    onError: AppColors.white,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: AppColors.cream,
+    fontFamily: AppFonts.jakarta,
+    fontFamilyFallback: AppFonts.indic,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
+    splashColor: Colors.transparent,
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: AppColors.blue,
+      selectionColor: AppColors.blueTint,
+      selectionHandleColor: AppColors.blue,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Colors.transparent, elevation: 0),
+  );
+}

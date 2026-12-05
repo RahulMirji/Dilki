@@ -1,0 +1,6 @@
+# Real env files hold passwords. Only the template is committed.
+env/*
+!env/*.example
+
+# Generated local RTC credentials. The example has no real secret.
+livekit/livekit.local.yaml

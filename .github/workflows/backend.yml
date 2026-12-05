@@ -1,0 +1,86 @@
+name: backend
+
+# Run the API/worker suite only for backend inputs and their shared contracts/media.
+# Admin frontend builds have their own workflow; Markdown alone does not run either build.
+on:
+  pull_request:
+    paths:
+      - 'apps/backend/**'
+      - 'packages/contracts/**'
+      - 'packages/media/**'
+      - 'apps/mobile/assets/avatars/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.node-version'
+      - '.npmrc'
+      - '.github/workflows/backend.yml'
+      - '!apps/backend/**/*.md'
+      - '!packages/contracts/**/*.md'
+      - '!packages/media/**/*.md'
+  push:
+    branches: [main, dev]
+    paths:
+      - 'apps/backend/**'
+      - 'packages/contracts/**'
+      - 'packages/media/**'
+      - 'apps/mobile/assets/avatars/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.node-version'
+      - '.npmrc'
+      - '.github/workflows/backend.yml'
+      - '!apps/backend/**/*.md'
+      - '!packages/contracts/**/*.md'
+      - '!packages/media/**/*.md'
+permissions:
+  contents: read
+concurrency:
+  group: backend-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-trixie
+        env:
+          POSTGRES_USER: dilki_owner
+          POSTGRES_PASSWORD: ci-owner
+          POSTGRES_DB: dilki
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U dilki_owner -d dilki"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      valkey:
+        image: valkey/valkey:8.1.12-trixie
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgresql://dilki_app:ci-app@127.0.0.1:5432/dilki
+      MIGRATE_DATABASE_URL: postgresql://dilki_owner:ci-owner@127.0.0.1:5432/dilki
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install bounded video probe runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm backend:build
+      - name: Initialize disposable credentials
+        run: node apps/backend/dist/scripts/ci-env.js
+      - run: pnpm backend:test
+      - name: Generated contract and Dart transport are current
+        run: git diff --exit-code -- packages/contracts/openapi.yaml packages/contracts/clients/dart/lib

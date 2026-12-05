@@ -1,0 +1,13 @@
+{
+  "title": "Host Terms — Local Test Content",
+  "blocks": [
+    { "type": "heading", "text": "Host guidelines" },
+    { "type": "paragraph", "text": "This is local test content. Keep conversations respectful and follow the community guidelines." },
+    { "type": "heading", "text": "Payout information" },
+    { "type": "paragraph", "text": "Review the earnings and payout rules provided by Dilki before hosting. This sample does not define payment rates." },
+    { "type": "heading", "text": "Code of conduct" },
+    { "type": "paragraph", "text": "Do not share contact details, harass anyone, or publish another person's private information." },
+    { "type": "heading", "text": "Call handling" },
+    { "type": "paragraph", "text": "Go online only when you are ready to receive calls. Use reporting and blocking tools when needed." }
+  ]
+}

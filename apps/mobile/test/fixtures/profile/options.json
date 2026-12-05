@@ -1,0 +1,218 @@
+{
+  "nickname": {
+    "max_length": 20
+  },
+  "date_of_birth": {
+    "min_age": 18,
+    "max_age": 100
+  },
+  "languages": {
+    "min": 1,
+    "max": 5,
+    "options": [
+      {
+        "code": "hi",
+        "name": "Hindi"
+      },
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "kn",
+        "name": "Kannada"
+      },
+      {
+        "code": "ta",
+        "name": "Tamil"
+      },
+      {
+        "code": "te",
+        "name": "Telugu"
+      },
+      {
+        "code": "mr",
+        "name": "Marathi"
+      },
+      {
+        "code": "bn",
+        "name": "Bengali"
+      },
+      {
+        "code": "ml",
+        "name": "Malayalam"
+      },
+      {
+        "code": "gu",
+        "name": "Gujarati"
+      },
+      {
+        "code": "pa",
+        "name": "Punjabi"
+      },
+      {
+        "code": "ur",
+        "name": "Urdu"
+      },
+      {
+        "code": "or",
+        "name": "Odia"
+      }
+    ]
+  },
+  "states": [
+    {
+      "code": "AN",
+      "name": "Andaman & Nicobar Islands"
+    },
+    {
+      "code": "AP",
+      "name": "Andhra Pradesh"
+    },
+    {
+      "code": "AR",
+      "name": "Arunachal Pradesh"
+    },
+    {
+      "code": "AS",
+      "name": "Assam"
+    },
+    {
+      "code": "BR",
+      "name": "Bihar"
+    },
+    {
+      "code": "CH",
+      "name": "Chandigarh"
+    },
+    {
+      "code": "CG",
+      "name": "Chhattisgarh"
+    },
+    {
+      "code": "DH",
+      "name": "Dadra & Nagar Haveli and Daman & Diu"
+    },
+    {
+      "code": "DL",
+      "name": "Delhi"
+    },
+    {
+      "code": "GA",
+      "name": "Goa"
+    },
+    {
+      "code": "GJ",
+      "name": "Gujarat"
+    },
+    {
+      "code": "HR",
+      "name": "Haryana"
+    },
+    {
+      "code": "HP",
+      "name": "Himachal Pradesh"
+    },
+    {
+      "code": "JK",
+      "name": "Jammu & Kashmir"
+    },
+    {
+      "code": "JH",
+      "name": "Jharkhand"
+    },
+    {
+      "code": "KA",
+      "name": "Karnataka"
+    },
+    {
+      "code": "KL",
+      "name": "Kerala"
+    },
+    {
+      "code": "LA",
+      "name": "Ladakh"
+    },
+    {
+      "code": "LD",
+      "name": "Lakshadweep"
+    },
+    {
+      "code": "MP",
+      "name": "Madhya Pradesh"
+    },
+    {
+      "code": "MH",
+      "name": "Maharashtra"
+    },
+    {
+      "code": "MN",
+      "name": "Manipur"
+    },
+    {
+      "code": "ML",
+      "name": "Meghalaya"
+    },
+    {
+      "code": "MZ",
+      "name": "Mizoram"
+    },
+    {
+      "code": "NL",
+      "name": "Nagaland"
+    },
+    {
+      "code": "OD",
+      "name": "Odisha"
+    },
+    {
+      "code": "PY",
+      "name": "Puducherry"
+    },
+    {
+      "code": "PB",
+      "name": "Punjab"
+    },
+    {
+      "code": "RJ",
+      "name": "Rajasthan"
+    },
+    {
+      "code": "SK",
+      "name": "Sikkim"
+    },
+    {
+      "code": "TN",
+      "name": "Tamil Nadu"
+    },
+    {
+      "code": "TG",
+      "name": "Telangana"
+    },
+    {
+      "code": "TR",
+      "name": "Tripura"
+    },
+    {
+      "code": "UP",
+      "name": "Uttar Pradesh"
+    },
+    {
+      "code": "UK",
+      "name": "Uttarakhand"
+    },
+    {
+      "code": "WB",
+      "name": "West Bengal"
+    }
+  ],
+  "referral": {
+    "min_length": 6,
+    "max_length": 10
+  },
+  "avatar": {
+    "gender": "MALE",
+    "max_dimension": 1080,
+    "max_bytes": 512000
+  }
+}

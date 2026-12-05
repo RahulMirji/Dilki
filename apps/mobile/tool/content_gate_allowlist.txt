@@ -1,0 +1,1 @@
+# Files the content gate skips, one path per line, each with its reason.

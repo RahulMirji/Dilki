@@ -1,0 +1,280 @@
+# Android download size budget
+
+## What the budget measures
+
+The direct-download ARM64 Android test APK must be at most **50,000,000 bytes (50 decimal MB)**. Aim for 40 MB as features grow. This is an APK file/download budget, not the app's installed storage, user data, cache or total device storage usage. MiB and MB are different units; the check uses decimal MB explicitly.
+
+Debug builds are development tools and are excluded from this distribution budget. The [Flutter size guide](https://docs.flutter.dev/perf/app-size) explains why hot reload/debugging overhead makes debug size unrepresentative of a production download.
+
+For Google Play, upload a properly signed release Android App Bundle and measure the actual device-specific download. The AAB's upload file size is not the end user's download size. Play can omit other CPU architectures and density/language splits. See [Android's size guidance](https://developer.android.com/topic/performance/reduce-apk-size). No production release or Play download measurement is claimed until signing and a real release build are configured.
+
+## Measurements on 30 November 2026
+
+| Artifact | Actual APK file size | Interpretation |
+|---|---:|---|
+| Previous normal-app debug APK | 210.75 MB | Contains hot-reload kernel, debug engine/validation code, additional native architectures and incremental packaging overhead |
+| Initial single-ABI profile APK | 74.13 MB | AOT code and ARM64 only, before manual-download native compression |
+| Profile APK with compressed native libraries | 50.48 MB | Just above the strict 50 MB gate, before asset conversion |
+| Initial clean ARM64 profile APK with lossless WebP | **47.48 MB** | 47,481,169 bytes; passes the 50 MB budget; 45.28 MiB |
+| Call UI redesign, clean ARM64 profile APK | **47.45 MB** | 47,451,389 bytes; passes the 50 MB budget; 45.25 MiB |
+| Live-video APK before the updated control trays | **47.49 MB** | 47,491,509 bytes; passes the 50 MB budget; 45.29 MiB |
+| Calling UI with clear video header and larger ended identity, clean ARM64 profile | **47.52 MB** | 47,523,409 bytes; passes the 50 MB budget; 45.32 MiB |
+| Reviewed foreground call-recovery fixes, clean ARM64 profile | **47.53 MB** | 47,528,433 bytes; passes the 50 MB budget; 45.33 MiB |
+| Development Android FCM integration, clean ARM64 profile | **48.29 MB** | 48,292,420 bytes; passes the 50 MB budget; Firebase Messaging included |
+| Development Android PiP and call service enabled, clean ARM64 profile | **48.30 MB** | 48,300,403 bytes; passes the 50 MB budget; no additional SDK or ABI |
+
+The initial debug APK included a 43.03 MB compressed Dart kernel, a 37.58 MB ARM64 debug Flutter engine, a 15.24 MB validation layer, and about 22.93 MB of other-architecture WebRTC/native libraries. The archive also contained a roughly 43 MB unused gap left by incremental packaging. A clean package prevents that stale container overhead from being distributed.
+
+The two positioning examples originally occupied 4,138,537 bytes as PNGs. Lossless WebP occupies 2,509,660 bytes, saving 1,628,877 bytes. Dimensions and decoded RGBA pixels were compared and were identical. No language fonts, call functionality or screens were removed.
+
+The final APK is about 77.5% smaller than the previous debug download. It was installed over the existing emulator app without clearing account data, and the normal authenticated Home screen opened. The extracted native-library directory contains Flutter, WebRTC and `liblivekit_ffi.so`. The 64 targeted positioning/layout tests and the content gate passed. Two-device speech has not been repeated on this exact optimized artifact; the host was offline during the post-install check. Retest real calling and camera verification on the physical phone before treating this artifact as accepted for distribution.
+
+## Text-chat candidate — 4 December 2026
+
+The clean development profile ARM64 APK containing durable text chat and the final inbox/request redesign is **48,453,609 bytes (48.453609 decimal MB)**. The required build helper verified its packaged Dart build ID against fresh AOT output and published `.local/voice/dilki-voice-dev.apk`. The independent 50,000,000-byte check passed. The normal application ID is `in.dilki.mobile.dev`, version code 2001; existing release signing guards are unchanged.
+
+The reviewed build removes the reception toggle, keeps requests enabled by default, enlarges request avatars and uses a red Decline pill. It also includes the final draft/send recovery and clock-safe native chat notification fixes, replacing the earlier 48,435,653-byte artifact that predated draft-save hardening. The emulator received an update install with its original data and account session retained. Its installed base APK and the fixed LAN download have the same SHA-256 as the delivered artifact. The APK contains only `arm64-v8a` native libraries, including LiveKit. Physical two-phone chat/FCM acceptance and an iPhone runtime check remain pending. This measurement does not claim a production release or repeat two-way calling acceptance. See the [text-chat handoff](text-chat.md).
+
+## Repeatable local build
+
+From the repository root:
+
+```sh
+# Prepare local API/RTC addresses once or after a LAN IP change.
+infra/scripts/voice-local.sh prepare
+
+# Build the normal app, enforce the size gate, and atomically replace the downloadable APK.
+infra/scripts/voice-local.sh build-apk
+
+# Serve the fixed artifact to the physical phone on the same Wi-Fi.
+infra/scripts/voice-local.sh apk
+```
+
+The build helper uses:
+
+```sh
+# apps/mobile
+flutter build apk --profile --flavor dev \
+  --dart-define-from-file=../../.local/voice/dev.json \
+  --split-per-abi --target-platform android-arm64 \
+  --split-debug-info=../../.local/voice/symbols/profile
+```
+
+Profile builds use ahead-of-time compilation and omit the debug hot-reload kernel. They are optimized local QA builds, not production release certification. Only ARM64 native libraries are delivered in this APK; other CPU architectures require their own build. Preserve the matching external symbol files for diagnosing a distributed build.
+
+The `profile` variant compresses native `.so` files for manual download. Android extracts these at installation, so installed storage is larger than the APK and includes an additional native-library copy. This is a deliberate QA transfer-size tradeoff; release/app-bundle packaging retains its defaults. See the [Android packaging API](https://developer.android.com/reference/tools/gradle-api/8.3/com/android/build/api/variant/JniLibsApkPackaging) and [installed-storage caveat](https://developer.android.com/guide/practices/page-sizes).
+
+Check any candidate APK separately:
+
+```sh
+python3 tools/check-apk-size.py .local/voice/dilki-voice-dev.apk --max-mb 50
+```
+
+The helper cleans Flutter/Gradle output before publishing builds, then also compares the packaged Dart library GNU build ID with the fresh Flutter AOT `app.so`. This catches stale merged native libraries that can otherwise produce a successful build containing old screens. The check rejected the previous installed APK and accepted the current clean artifact. The helper publishes only after both freshness and size checks pass. Oversized builds leave the previous downloadable artifact intact. If incremental packaging leaves unexpected dead space, run `flutter clean` from `apps/mobile` and rebuild. Do not manually rezip or modify a signed APK.
+
+Per-ABI Flutter APKs use ABI-specific version codes. This ARM64 QA APK has version code 2001, while an earlier universal debug build had code 1. Android will reject an ordinary downgrade back to that older version code. Keep using the QA helper for manual updates; developers switching back to debug must handle the version-code transition deliberately without clearing user data unnecessarily.
+
+## Production follow-up
+
+- Configure the upload key through the existing `android/key.properties` workflow. Keep the current release-key requirement; do not replace it with a debug-signing fallback.
+- Build a signed release AAB with Flutter/Android's existing release shrinking and tree shaking. Run `--analyze-size` on a dedicated measurement build, or use `--split-debug-info` for the distribution build; the pinned Flutter CLI does not permit both flags together.
+- Verify a representative ARM64 Play download stays below 50 MB. Add a corresponding CI budget when the signed release pipeline exists. The local APK check does not certify every Play device configuration.
+- Review actual packaged bytes after adding SDKs, languages, images or video. Prefer lossless compression first. Keep streamed tutorial/user media remote and cache it deliberately rather than bundling it into the base app.
+- Retest startup, authentication, camera/video verification and real audio calling after changing build optimization, native packaging or assets.
+
+## Reviewed foreground calling UI artifact
+
+The reviewed calling APK is 47,528,433 bytes (47.53 MB), profile ARM64, package `in.dilki.mobile.dev`, version code 2001. Its SHA-256 is `ff1702c665a73f78c2de88c89d33a3b89911a0138fafb26ea21bb211ebf547ca`. Fresh AOT build ID `fa292fd0299f9b1c22eabed62729785f` matches the packaged library after stripping. This candidate fixes camera-upgrade retries, dial/video attempt ownership and foreground cleanup recovery, without adding an SDK, native architecture, bundled imagery or dependency. It was built from the reviewed PR checkout; matching external symbols remain outside the APK. The foreground calling runbook records verification and remaining device acceptance. Native picture-in-picture and background call processing remain deferred; the minimize button currently displays an explicit coming-soon message.
+
+
+## Previous local Android FCM candidate
+
+The 1 December 2026 local candidate is **48,292,420 bytes (48.29 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `388a3411ca8b29c0ef67aab4d6e4632c5909dcdc07f46f03af25fc0f75bc5fda`. Fresh AOT build ID `fa292fd019fc68ee22eabed65348e856` matches the packaged Dart library. The required build helper passed the 50,000,000-byte gate before publishing, and the final installed emulator APK matches this hash. App data and the existing caller session were retained.
+
+This build adds Firebase Messaging and development incoming-call notifications. The existing active-call foreground service remains separately gated and disabled in the local defines. Native PiP and background host availability remain pending. See the [Android Firebase handoff](android-firebase-setup.md) for sender setup, verification and physical-host acceptance. No two-way background audio or actual host-device FCM receipt is claimed by this size measurement.
+
+
+## Previous local Android PiP candidate
+
+The enabled development PiP/background-call candidate is **48,300,403 bytes (48.30 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `17404bc30b707e52e5b03c4a2069a0a5fb3ca93bf0146bbea5e6bb621493c152`. Fresh AOT build ID `fa292fd0bb82bd2222eabed6b9a23b45` matches the packaged Dart library. The required build helper passed before publishing. PiP reuses the existing activity, room and tracks; no new media SDK or ABI was added.
+
+The ignored local defines now enable `DILKI_BACKGROUND_CALLS` for the pending phone acceptance, while the ordinary feature default and production admission guards remain unchanged. Ninety focused calling tests and eleven native tests passed. Actual two-phone background audio, PiP video, lock-screen behavior and audio routing still require the host phone. See the [floating-call handoff](android-floating-calls.md).
+
+## Previous incoming-call and screen-lock candidate
+
+The 1 December 2026 profile ARM64 APK is **48,310,823 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `2f67b048fb4c2d110ad77e9e2f78c253a605ba69452b86fc0ff9c79311ab35cb`. Fresh AOT build ID `fa292fd0730f6bbd22eabed6551db678` matches the packaged library. The required helper passed the size/freshness gates before publishing; the download and installed emulator APK match this hash. Update installation preserved app data and the caller session.
+
+This adds native Android call-style alerts and lightweight Flutter incoming-call motion without another SDK, bundled image or ABI. Notification denial no longer rejects the active-call foreground service. 159 affected Flutter tests and 15 native tests passed. The isolated PR checkout also passes the full mobile gate: 1,376 tests, with 440 missing-reference parity checks skipped. The 18 preserved profile-test analysis issues remain only in the original workspace; those unrelated edits are excluded from the PR. Physical screen-lock audio and two-phone media acceptance remain pending. See the [floating-call handoff](android-floating-calls.md) and [incoming presentation update](android-firebase-setup.md#incoming-presentation-update-1-december-2026).
+
+## Current PR #39 review-fix candidate
+
+The profile ARM64 APK is **48,314,487 bytes (48.31 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `66f1843297e0feab54083b5a2be160cc385d8174f340922735885f3f3a5b5134`. Fresh AOT build ID `fa292fd0a43d170822eabed648df43d6` matches the packaged library. The required size/freshness gates passed before publishing. No extra SDK, ABI or bundled image was added.
+
+The isolated full mobile gate passes 1,388 tests (440 missing-reference parity checks skipped); backend tests pass 181 and native JVM tests pass 18. The original 12 unrelated edits remain excluded. The [review decisions](android-calling-review.md) distinguish ten fixed defects from the deliberate foreground Decline behavior. Physical-device calling acceptance remains pending.
+
+## 1 December 2026 background availability and host history candidate
+
+The local QA APK is **48,327,423 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `f9fbc607aa9c21c173a00ca9c6fa3d16f72437a8e17ee342315634fdc30d389d`. Fresh AOT build ID `fa292fd05f4864a022eabed6ca8e5e60` matches the packaged Dart library. The required build helper passed the 50,000,000-byte gate. Download and installed emulator APK match this hash.
+
+This build adds a 30-minute, permission-gated Android background host availability session and persisted host call history/statistics. The live local API and worker use migration `202612010002_background_availability_history`. Backend tests pass 193; mobile tests pass 1,403, with 440 missing-reference parity checks skipped. The final history-layout adjustment passes 126 focused host-ops tests. Two-phone physical acceptance remains with the tester. See [background availability and host history](background-availability-history.md).
+
+## 1 December 2026 availability badge-removal candidate
+
+The local QA APK is **48,327,319 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `657ebb8e265eb989feb706fcbeeb29d77e7b5a91c8fce0e0b7c0c9b66969de84`. Fresh AOT build ID `fa292fd0005a4cdf22eabed66f4a891a` passed the required helper's freshness and 50,000,000-byte gates. The `/apk` download matches this file. It removes only the host-dashboard availability-expiry banner; the USB-connected phone was not updated.
+
+Physical logcat confirms FCM delivery followed by a fatal `IllegalArgumentException` while posting `Notification.CallStyle`: the notification has neither a foreground-service flag nor a full-screen intent. The same failure occurred on voice and video invitations. The call-push delivery rows report `ACCEPTED_BY_FCM`. See Android's [API 33 notification-service check](https://android.googlesource.com/platform/frameworks/base/%2B/android-13.0.0_r83/services/core/java/com/android/server/notification/NotificationManagerService.java) and the [call notification guidance](https://developer.android.com/develop/ui/compose/notifications/call-style). The fix follows below.
+
+## 1 December 2026 FCM call-alert fix candidate
+
+The local QA APK is **48,327,891 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `a6bfaee804e272a282d138caf55936a031e9fabd18772dc1792e57688d7958e7`. Fresh AOT build ID `fa292fd0005a4cdf22eabed66f4a891a` passed the required helper's freshness and 50,000,000-byte gates. The `/apk` download and USB-connected host installation match this hash.
+
+Incoming `CallStyle` alerts now include a full-screen intent when Android grants access. If access is unavailable or the platform rejects the style, the client posts a high-priority call notification with Answer/Decline actions instead. The existing onboarding already asks for notifications, microphone and camera before hosting. The host app updated without clearing its session and opened successfully. Two-device voice/video acceptance remains pending.
+
+## 1 December 2026 custom incoming heads-up candidate
+
+The local QA APK is **48,332,629 bytes (48.33 MB)**, profile ARM64, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `df21495e79b26cb2511661ae5e821ba40baace4f58fa8d7d8b454f34d1ebab07`. Fresh AOT build ID `fa292fd0005a4cdf22eabed66f4a891a` passed the required helper's freshness and 50,000,000-byte gates.
+
+API 24+ incoming call heads-up alerts use a native custom `RemoteViews` card. It retains the CallStyle metadata, full-screen intent and existing Answer/Decline pending intents. The card shows a generated initials avatar because the FCM payload does not contain a caller photo and uploaded avatars require authenticated access. APK build and size checks passed, and the served `/apk` download matches this hash; physical FCM presentation and action acceptance remain pending.
+
+## 1 December 2026 incoming-call screen refresh candidate
+
+The profile ARM64 APK is **48,330,369 bytes (48.33 MB)**, package `in.dilki.mobile.dev`, version code 2001. SHA-256: `9ce97bbd3db4ebdcbca7885b83421a9599cbb131ef66a4c209e6362c9b135006`. Fresh AOT build ID `fa292fd0c68a781022eabed61bde0073` matches the packaged Dart library. The required helper passed freshness and 50,000,000-byte size gates. The served `/apk` download and USB-installed base APK match this hash. The update retained the existing app install and data. Incoming-call visual acceptance remains with the device tester.
+
+
+## Quick Match and recovery build, 3 December 2026
+
+The clean profile ARM64 APK measures **48,382,585 bytes (48.38 MB)**, below the 50,000,000-byte limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `18584d659f1df97fe73fb905b4d2f18a8346d8b96bb085dc560340459cca2b15`. The required build helper verified fresh AOT build ID `fa292fd0b6cc710622eabed6674961b9` before publishing `.local/voice/dilki-voice-dev.apk`.
+
+An update install succeeded on the USB-connected itel S667LN (Android 13) and ARM64 Android 17 emulator. Both installed base APK hashes match the published artifact. Existing app-data inodes and first-install times remained unchanged. Both app processes launched without observed startup exceptions. The emulator retained its signed-in user Home session. The phone initially showed OTP verification and, at the final check, was signed in to a host account with availability online. No call was active before installation. Physical two-device Quick Match audio/video acceptance remains pending; installation is not proof of media acceptance.
+
+## Razorpay wallet development build, 4 December 2026
+
+The final clean profile ARM64 APK is **49,088,282 bytes (49.09 MB)**, below the 50,000,000-byte limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `6d3c11b11d47d0ea773341d713a98b7b82cdce52c03fe0f52c83d96713f94a9f`. Fresh AOT build ID `fa292fd0aa2ba03922eabed678ce3291` matches the packaged Dart library. The required `infra/scripts/voice-local.sh build-apk` helper passed freshness and size gates before publishing `.local/voice/dilki-voice-dev.apk`. The build includes `razorpay_flutter` 1.4.7 and retains the existing ARM64 Flutter, WebRTC and LiveKit libraries.
+
+Local configuration now points to the Mac's current LAN address, `192.168.0.103`. The download listener serves `http://192.168.0.103:8091/apk`; the API relay uses port 8080. The background-calling define remains enabled. The API, worker and local RTC service were restarted while no call was active after applying the additive wallet migration and privately backing up PostgreSQL 18. Existing accounts, sessions and app data remain intact.
+
+An update install on the ARM64 Android emulator retained its signed-in Home session. Home showed the `1/min` voice and `3/min` video diamond rates with offline controls disabled. Home `+` opened the catalog. A native Razorpay Test-mode ₹62 netbanking capture credited 6,200 subunits once, displayed as `≈20.67` diamonds; the balance survived process restart. See the [wallet verification record](razorpay-wallet-local.md#development-verification--4-december-2026) for API, ledger and recovery evidence. No real money or production release is involved.
+
+No USB phone was connected at this handoff. Physical paid two-way voice/video, video upgrades, reconnect/cutoff latency, Checkout with Android background/PiP, and iOS native acceptance remain pending. Signed webhook delivery is deferred until the owner supplies its secret and a public development endpoint. Existing automated tests and emulator payment success do not establish those physical media behaviors.
+
+Final verification passed: 302 backend tests, 108 generated-contract/call follow-up checks, the full mobile gate with 1,722 passing tests and 436 missing-reference visual skips, admin typecheck/build, and documentation/terminology gates. The final emulator-installed base APK and served `/apk` download both match the SHA-256 above. The session and `≈20.67`-diamond test balance survived the final update and restart.
+
+## Wallet presentation build, 4 December 2026
+
+The updated profile ARM64 APK is **49,104,182 bytes (49.10 MB)**, below the 50,000,000-byte limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `d3b6cb42232a7c76cc0fdbc93ef9b656651e66ddcdc855e45f6e33fd04820313`. Fresh AOT build ID `fa292fd0c39d282822eabed6110708d6` passed the required `infra/scripts/voice-local.sh build-apk` helper's freshness and size gates before publishing `.local/voice/dilki-voice-dev.apk`. The served `/apk` download and emulator-installed base APK match this hash. The first-install timestamp remains unchanged, with the user session and existing balance retained.
+
+This update adds shared green success motion, a wallet confirmation timeline and finite confetti using Flutter drawing/widgets, with no new image/GIF bundle, SDK or ABI. Android calls the existing Razorpay SDK's optional resource preload through a method channel. The black processing toast is removed; transaction filters share a row and consumer screens hide order IDs. See the [wallet presentation record](razorpay-wallet-local.md#wallet-presentation-update--4-december-2026).
+
+The full isolated mobile gate passed **1,734 tests**, with 436 missing-reference visual skips. The 51 focused wallet checks, source analysis and content gate passed. Native emulator inspection confirmed history/filter layout and the pending screen. Confirmed-credit celebration, reduced motion, small screens, enlarged text and all five locales passed widget checks and visual inspection. No additional provider payment or financial data write was used for the UI verification. Physical-device Checkout latency, calling/background/PiP and iOS acceptance remain pending as above.
+
+### Even filter spacing follow-up
+
+The transaction filter row now spreads its remaining width into equal gaps while preserving horizontal scrolling when labels cannot fit. The updated profile ARM64 APK measures **49,104,090 bytes (49.10 MB)**; SHA-256 `47ac2a96cb134cb48e692c3aaab1e5c2f6e496a5716a49e9b3812bc4ac93b713`. Fresh AOT build ID `fa292fd0cdec344322eabed6872cb01a` passed the required build helper. The 18 existing transaction/wallet redesign checks and targeted source analysis passed. No dependency or native code changed in this spacing adjustment; the pending physical acceptance above remains unchanged.
+
+### Profile balance and Q2 action follow-up
+
+The latest profile ARM64 APK measures **49,106,502 bytes (49.11 MB)**; package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`. SHA-256 `0673f7f1e19da8485167bf64a2c69dea0e36c3b9988828b0ff2c58ff403100e6`; fresh AOT build ID `fa292fd070e6162322eabed6c2ee1c9d`. The required build helper and exact published-artifact size check passed. The installed emulator base APK and served download match this hash. No dependency, bundled asset or ABI changed.
+
+Profile now renders the wallet-backed shell balance, including fractional diamonds, and refreshes after returning from Wallet/history. The additive summary contract retains the whole-diamond field for older clients. The emulator's Profile, Home and Wallet all showed `≈16.52` against a live 4,955-subunit ledger balance with no reservation; no financial state was changed for this check. Add Friend/Add to Favorites after a call and the host-profile heart are grey and disabled until Q2.
+
+Verification passed all 302 backend tests, contract regeneration, 151 focused mobile tests, the 25-test final shell follow-up, source analysis and the content gate. The focused mobile run includes fractional Profile rendering and balance refresh after returning from Wallet. The twelve unrelated preserved files remain unchanged. Physical-device calling/background/PiP and iOS acceptance remain pending as recorded above.
+
+### Exact wallet reference follow-up
+
+The final ARM64 profile APK is **49,323,792 bytes (49.32 MB)**, below the 50,000,000-byte cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `a4b0e569a328c7ff1dc3954be536f1ebda245175d71730ca989eee4901a2dac5`. Fresh AOT build ID `fa292fd0a883206922eabed65a008f09` passed the required clean build and packaged-library freshness checks. The installed emulator base APK matches this hash.
+
+The wallet preview uses the supplied 857×1835 reference as source art and a 390×835 logical frame. Bundle labels now round to whole diamonds while checkout and ledger retain exact subunits. The dev catalog publishes Premium at ₹7,999 for 800,000 subunits through pricing version 2; the prior version and five pending order snapshots remain intact. Migration status is up to date. A local database dump was made before migration.
+
+The 16 focused wallet/payment widget checks, targeted Flutter analysis, Prisma schema validation and documentation/terminology gates passed. The emulator launched the new APK but showed `No internet connection`; its backend route was unreachable during visual inspection, so the interactive live-catalog screen was checked through the widget preview. No checkout or wallet credit was created for this check.
+
+### Wallet details and rounding disclosure
+
+The revised ARM64 profile APK is **49,334,744 bytes (49.33 MB)**. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `f6c84463d0f94ea51a733479b5e4b59142945f829d0f8b891ad65600199fbc3d`. Fresh AOT build ID `fa292fd0be777f8722eabed69c6c919f` passed the required clean build and packaged-library freshness gate. The emulator-installed base APK and LAN `/apk` download match this hash. The first-install timestamp remains `2026-11-26 23:32:50`; update installation did not clear app data.
+
+The balance jewel/text, compact exchange pill, information link and header History action follow the revised reference. The Wallet balance joins bundle totals in rounding to the nearest whole diamond for display. Exact fractions continue to determine credits and usage. The localized guide explains the rule, and immutable development Terms `3.2-diamonds` contain the same disclosure in the currently published English and Hindi translations. Prior legal documents and six existing acceptance records remain intact; the new version has no automatic acceptance.
+
+Verification passed 24 focused Store/wallet/payment checks, targeted analysis, the 414-file content gate, backend build on Node 24.17.0 and documentation/terminology checks. A final footer-size adjustment passed the targeted wallet reference check before rebuilding. The legal publisher's repeated run is a no-op. Loopback and LAN APIs both serve the new Terms. The emulator opened the updated Terms, so native Terms content is verified while wallet appearance/navigation is covered by rendered widget checks. The new consent remains for the user to accept. No checkout or wallet credit was created; existing call/media physical-device acceptance remains pending.
+
+### Shared Wallet header and Terms metadata correction
+
+The final ARM64 profile APK measures **49,330,988 bytes (49.33 MB)**. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `980bb2fe1c0365f0435c973ebc97a8f2558e45e946f38794be4b34f62a7dd08d`. Fresh AOT build ID `fa292fd054f14d7a22eabed693e98f4f` passed the clean build's freshness and size gates. The installed emulator base APK and served `/apk` download match this hash. The original first-install timestamp remains unchanged.
+
+Wallet now uses the shared registered Back control, putting Back, Wallet and History in one safe-area row. The generic fallback header is suppressed, so the Wallet background spans the screen continuously. A regression rendered through `PageBackFrame` reproduced the two-Back failure before the fix and passed afterward. All 44 focused wallet, Store, navigation-form and legal checks passed, as did targeted analysis. Native inspection through Home `+` confirmed one header, the continuous background and visible footer on the installed app with the retained account balance. No purchase was initiated.
+
+The Terms of Service screen also hides the version/effective-date subtitle requested by the owner. Internal document versions and consent submission remain intact. Other legal document types retain their existing metadata. Physical-device acceptance of calling/media remains pending as documented above.
+
+### Detailed host earnings and new PNG artwork
+
+The ARM64 profile APK measures **49,396,684 bytes (49.40 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `64ba66f69325574001c62c770f6a32439705a23f21bc6b4fa37665bcd56db286`. Fresh AOT build ID `fa292fd0d3e2ab1c22eabed6738117b1` passed the required clean build and packaged-library freshness check. The installed emulator base APK and served `/apk` download match this hash. Update installation retained the original first-install timestamp and app data.
+
+Host earnings now show date-filtered credits, counterpart portraits/names, credit times, voice/video paid durations and message credits. The three summaries and glass activity cards follow the owner's reference. The newly generated 384 × 384 transparent wallet PNG adds **32,815 bytes**; its full-resolution 1254 × 1254 source stays outside the Flutter bundle. Reference portraits remain test-only. No SDK, ABI or financial schema was added for this report. See [art source and generation prompt](host-earnings-art.md) and [report semantics](razorpay-wallet-local.md#detailed-host-earnings--4-december-2026).
+
+Verification passed 61 focused mobile checks, the final 12-check typography/spacing follow-up, 13 earnings/wallet backend checks, contract generation, targeted analysis and the 420-file content gate. All five locales fit enlarged text on small screens. Live backend readiness is healthy; a read-only actual host report reconciled ₹4.98 with 83 paid video seconds and a participant-photo route. The connected emulator retains a normal user account, so native host-screen and physical-device acceptance remain pending. Payouts and refunds remain deferred.
+
+### Shared navigation blur and restored tab bars
+
+The final ARM64 profile APK is **49,421,120 bytes (49.42 MB)**, below the **50,000,000-byte** limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `e55675f15775466c7c3dd10a65c923ce7916425b1cdd32abe6e04d57eb5d9546`. Fresh AOT build ID `fa292fd081f880d322eabed63364fac7` passed the required clean build and packaged-library freshness gate. Installed emulator and served `/apk` hashes match the published artifact. Update installation preserved the signed-in account, its existing balance and first-install timestamp `2026-11-26 23:32:50`.
+
+Home's existing scroll-dependent top fade/blur and bottom edge treatment now live in the shared navigation viewport. Standard and custom headers stay sharp above scrolling content. The floating navigation capsule retains its original blur and animation. Wallet has its selected four-tab user bar from both direct tab and Home `+` entry. INR Earnings retains its selected five-tab host bar through loading and loaded states. See [shared behavior and scope](razorpay-wallet-local.md#shared-navigation-blur--4-december-2026).
+
+The 93-file unit run passed 1,706 checks, with one outdated tutorial scroll-widget finder corrected afterward. The final 18-check shared-navigation/tutorial follow-up passed, completing verification of all 1,707 unit cases. The two preserved unrelated profile/mock test files were excluded. Source analysis, the 421-file content gate and documentation checks passed. Native emulator inspection confirmed Home, Wallet's direct and `+` entry paths, reachable extra bundles, Profile scrolling and History navigation under one header. The bar remains fixed while Wallet/Profile content passes behind the original fade. No checkout, account change, financial mutation or call was initiated. Native host-device and physical calling/background/PiP/iOS acceptance remain pending; no calling or payment backend behavior changed in this presentation work.
+
+### Checkout admission recovery and stronger Wallet cards
+
+The current profile ARM64 APK measures **49,412,404 bytes (49.41 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `0e55c440254d2a18bf948c8171d17740946b47d4cd4357eedc7fe20a1797f2c1`. Fresh AOT build ID `fa292fd0d86faaf822eabed6392576f8` passed the required clean build and packaged-library freshness gate. Emulator-installed base APK and served `/apk` download match this hash. Update installation retained the signed-in account and first-install timestamp `2026-11-26 23:32:50`.
+
+The checkout admission fix separates the 30-minute checkout lease from payment recovery, releases an unused slot after provider-confirmed dismissal, serializes admission per account and preserves genuine bank-pending/late-capture recovery. Specific localized purchase errors replace the generic response for recognized failures. The additive database migration preserves existing orders, attempts and ledger balances. See [checkout lifecycle, backup and rollback](razorpay-wallet-local.md#abandoned-checkout-recovery-and-wallet-footer--4-december-2026).
+
+Regular bundle cards use 98%/92% white opacity. More bundles follows the first nine plans; the exchange pill and diamond guide follow all packages at the bottom. No SDK, native dependency, ABI or asset was added.
+
+Validation passed 42 focused mobile checks, the final 12 backend wallet checks, source analysis, the 421-file content gate and documentation checks. The wider backend run passed 310 of 311 cases; its stale API operation-count expectation was updated from 92 to the verified 94 routes, and the affected schema/error-response contract check passed on rerun. The final wallet checks also cover resuming an order from an earlier day and counting a newly captured old order in the current recharge budget.
+
+Native emulator verification selected ₹149 and observed Razorpay Checkout opening after a 200 order response. Dismissing Checkout sent the authenticated close request with status 200; the server retained the recoverable order, observed zero payment attempts and released its checkout slot. Exact balance remained **4,955 subunits**, reserved funds stayed zero and recharge credit count remained one. No payment was completed. Native scrolling confirmed stronger regular cards, all extra bundles before the exchange/guide footer and the fixed Wallet navigation. No active call was interrupted. Physical-device Checkout, late provider delivery, calling/background/PiP and iOS acceptance remain pending as previously documented.
+
+
+### Cancelled payment results and Back navigation
+
+The latest profile ARM64 APK measures **49,426,752 bytes (49.43 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `aae09f18600fe3c09c22bac19c3a8877ce5541e9f3ed0fa342b3e02a5c2c92b9`. Fresh AOT build ID `fa292fd0e6ed234822eabed6ba33b63d` passed the required clean build and packaged-library freshness gate. The installed base APK and LAN `/apk` download match this hash. Update installation preserved the signed-in user and first-install timestamp `2026-11-26 23:32:50`.
+
+Cancelled/expired unpaid checkout now displays failure in both the payment result and transaction history. Native error/dismissal waits for the close notification before result navigation, with an eight-second network bound. The server preserves genuine bank-pending attempts and accepts exactly one late captured credit. Android Back is enabled; direct-link Retry has a Wallet destination. Localized full/compact failure copy uses an optional compatible response flag. No SDK, ABI, native dependency, schema migration or asset was added for this follow-up.
+
+Validation passed 54 focused mobile checks, 18 payment-result/SDK checks after lint fixes, 13 backend wallet checks and the API schema/error-response contract check. Source analysis, the 421-file content gate and whitespace checks passed. The emulator opened ₹149 and ₹62 Test-mode checkouts, dismissed both without paying, displayed the failure message and returned to Wallet using Retry and Android Back. Exact balance remained 4,955 subunits, reserved funds stayed zero and the historical recharge credit count stayed one. Native History showed Failed for the cancelled and expired unpaid checkouts. No active call was interrupted. Physical-device provider delivery, calling/background/PiP and iOS acceptance remain pending as previously documented.
+
+
+### Reference payment-failure redesign
+
+The latest profile ARM64 APK measures **49,671,855 bytes (49.67 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `64b98b0ed435079b0db4548aa26f68f43248ff92360c24c8e0e1834578bc6ce7`. Fresh AOT build ID `fa292fd0fa172b2b22eabed6ef1492fe` passed the clean build and packaged-library freshness gate. Installed base APK and served LAN `/apk` download match this hash. Update installation preserved the signed-in user and first-install timestamp `2026-11-26 23:32:50`.
+
+The failed result follows the owner's new reference with transparent 3D artwork, larger two-line heading, recovery/safety rows and saturated blue actions. The existing Back/Retry paths, confirmed-payment recovery and shared navigation blur remain in use. The reference's automatic-refund timeline is not asserted because refunds remain deferred. [Artwork provenance and final prompt](assets/payment-failure-art.md) record the 246,166-byte runtime WebP and its source outside the APK. No SDK, ABI, native dependency or backend behavior changed.
+
+Validation passed 44 focused mobile checks, then all 30 payment-result/reference checks after the final illustration/arrow adjustment. Source analysis, the 424-file content gate and whitespace checks passed. Coverage includes both cancellation navigation paths, status-specific text, all five locales at enlarged type, reachable scroll actions, and preserved success/pending/history behavior. No active call was interrupted during installation. Physical-phone, iOS and the existing calling/background/PiP acceptance remain pending.
+
+
+Native acceptance opened the ₹149 Razorpay test checkout and dismissed it without paying. The installed app displayed the new 3D failure hero, two-line heading, status-specific cancellation text, both reassurance rows and the saturated blue actions. The shared root Back header remained singular. Balance stayed at 4,955 subunits, reserved funds at zero and the historical recharge-credit count at one. The order remained recoverable with an expired checkout lease and zero payment attempts.
+
+
+### Test-bank error recovery and successful-result auto-close
+
+The latest profile ARM64 APK measures **49,678,091 bytes (49.68 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `c2e718a66a42547764d9a3518c4761447268a57db91c31fc266db8ffd0b411df`. Fresh AOT build ID `fa292fd0fbcb47d322eabed63b084cfe` passed the required clean build and packaged-library freshness gate. Installed base APK and served LAN `/apk` download match this hash. Update installation preserved the signed-in user and first-install timestamp `2026-11-26 23:32:50`. Zero calls were active before installation.
+
+The Android guard handles the observed Razorpay test-bank raw JSON rate-limit document through the SDK failure callback. It leaves live checkout and other bank origins alone. The mobile adapter clears loading, reports Checkout busy, pauses repeated attempts for one minute and requests native dismissal at the ten-minute watchdog deadline. Recovery remains server-owned. This fixes the stranded interface; it does not remove Razorpay's provider-side throttle. No payment SDK version, native dependency, schema or backend payment logic changed.
+
+Successful result pages now return after 500 milliseconds. The congratulations dialog stays until dismissed; automatic return then uses the previous route or Wallet for a direct entry. Timing checks assert presence at 499 milliseconds and return at 500. Covering routes and disposed screens are protected. All 52 focused Flutter tests, three native policy tests, source analysis, the 424-file content gate and whitespace checks passed.
+
+Native acceptance first confirmed the original raw provider error in the installed app. The revised guard was then exercised by locally replacing a separate unpaid test Checkout document with the observed error at its exact Razorpay test-bank path, without submitting another payment. Checkout closed and enabled Wallet cards returned. A normal ₹149 provider test payment also completed during acceptance and credited exactly one new 14,900-subunit journal; that legitimate test credit was preserved. The exact balance is 19,855 subunits, reserved funds zero and historical recharge-credit count two. The final success auto-return was checked using that existing owned successful order, without a new purchase. Physical-phone and iOS error-page acceptance, plus the existing calling/background/PiP acceptance, remain pending.
+
+### Daily spin and app-open recharge promotions — 5 December 2026
+
+The latest profile ARM64 APK measures **49,689,891 bytes (49.69 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `73b60b1253268620f3cb0362d50ce3679042bc25c98468f3e31369bcf0400b9e`. Fresh AOT build ID `fa292fd09c1cdb5622eabed66470c11a` passed the mandatory clean build and packaged-library freshness gate. Installed base APK and served LAN `/apk` download match this hash. Update installation retained the existing user and first-install timestamp `2026-11-26 23:32:50`; last update is `2026-12-05 00:48:45`. Zero calls were active before installation.
+
+Existing spin/offer designs now use real daily eligibility, persisted rewards, owned recharge quotes, capped discounts and original-order recovery. No asset, SDK, native dependency or ABI was added. Enlarged popup content scrolls safely in all five languages. Home keeps the daily spin entry above the host feed while eligible and hides it after use, as the owner confirmed.
+
+Validation passed 119 focused Flutter tests, then eight offer checks after the final account-state change, source analysis and the 427-file content gate. The backend run passed 321 tests; its optional admin integration suite was exercised separately and passed all 22 tests. All 22 wallet tests passed again after the final additive migrations. OpenAPI/Dart generation, schema contracts, admin typecheck/build, preserved-file hashes and whitespace checks passed.
+
+Native emulator acceptance displayed ₹134.10 for the ₹149 package after a 10% reward. Cancellation and resume retained one provider order. A simulated Razorpay bank Success credited exactly 14,900 subunits once, redeemed one reward and recorded 1,490 paise subsidy. Balance is now **34,755 subunits**, reserved funds zero and historical successful recharge count three. The Home balance updated to approximately 115.85 diamonds; the used spin entry disappeared. No live payment or call was made. Physical-phone/iOS and signed webhook delivery acceptance remain pending; the [wallet runbook](razorpay-wallet-local.md#daily-spinner-and-app-open-recharge-promotions--5-december-2026) records configuration, client-editable defaults and rollback.
+
+### PR #44 review fixes — 5 December 2026
+
+The latest profile ARM64 APK measures **49,692,315 bytes (49.69 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `ec7420a78a3fb8126b685554e8309b9c0cc947a374ef7e23fcd91c053008abcf`. Fresh AOT build ID `fa292fd029c9d21422eabed677a48e08` passed the clean build and packaged-library freshness gate. Published, installed and LAN `/apk` hashes match. Update installation preserved the signed-in account and original first-install timestamp. No reference/source images were added to the APK; payment SDK, native dependencies, ABI and signing are unchanged.
+
+The [review audit](razorpay-wallet-local.md#pr-44-review-validation--5-december-2026) records confirmed fixes and intentional policies. Verification passed 339 backend tests, 22 configured admin tests, the production admin build, the full mobile gate with 1,795 passing tests and 436 missing-reference parity skips, and 24 Android JVM tests. Native Test Checkout opened, cancelled into the failure screen and retained the existing receipt. Exact balances and reserved funds stayed unchanged. Zero calls were active before updating. Physical paid-call media, iOS Checkout and signed webhook acceptance remain pending.

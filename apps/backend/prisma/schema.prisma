@@ -1,0 +1,796 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Admin {
+  finance_read Boolean @default(false)
+  pricing_write Boolean @default(false)
+  id            String   @id @db.Uuid
+  email         String   @unique
+  name          String
+  password_hash String
+  avatar_url    String?
+  active        Boolean  @default(true)
+  auth_version  Int      @default(1)
+  created_at    DateTime @default(now()) @db.Timestamptz(3)
+  sessions      AdminSession[]
+  events        AdminAuthEvent[]
+  @@map("admins")
+}
+
+model AdminSession {
+  id           String    @id @db.Uuid
+  admin_id     String    @db.Uuid
+  auth_version Int
+  token_hash   String    @unique @db.Char(64)
+  created_at   DateTime  @default(now()) @db.Timestamptz(3)
+  expires_at   DateTime  @db.Timestamptz(3)
+  revoked_at   DateTime? @db.Timestamptz(3)
+  admin        Admin @relation(fields: [admin_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([admin_id], map: "admin_sessions_owner")
+  @@index([expires_at], map: "admin_sessions_expiry")
+  @@map("admin_sessions")
+}
+
+model AdminAuthEvent {
+  id         String   @id @db.Uuid
+  admin_id   String?  @db.Uuid
+  email_hash String?  @db.Char(64)
+  ip_hash    String   @db.Char(64)
+  type       String
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  admin      Admin? @relation(fields: [admin_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([created_at], map: "admin_auth_events_created")
+  @@map("admin_auth_events")
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                        String            @id @db.Uuid
+  public_id                 String            @unique @default(dbgenerated("((10000000 + (((nextval('users_public_id_seq'::regclass) * 37192483) + 48219307) % (90000000)::bigint)))::text"))
+  phone_e164                String            @unique @db.VarChar(13)
+  phone_hash                String            @unique @db.Char(64)
+  status                    String            @default("ACTIVE")
+  role                      String            @default("USER")
+  gender                    String?
+  onboarding_step           String            @default("GENDER")
+  nickname                  String?
+  avatar_url                String?
+  date_of_birth             DateTime?         @db.Date
+  state                     String?
+  languages                 String[]          @default([])
+  intended_role             String?
+  avatar_asset_id           String?           @db.Uuid
+  avatar_preset_id          String?
+  profile_completed_at      DateTime?         @db.Timestamptz(3)
+  owned_media               MediaAsset[]      @relation("MediaOwner")
+  avatar_asset              MediaAsset?       @relation("UserAvatar", fields: [avatar_asset_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "users_avatar_asset_fk")
+  legal_acceptance_required Boolean           @default(true)
+  strike_pending            Boolean           @default(false)
+  restriction               Json?
+  deletion                  Json?
+  created_at                DateTime          @default(now()) @db.Timestamptz(3)
+  devices                   Device[]
+  sessions                  Session[]
+  legal_acceptances         LegalAcceptance[]
+
+  @@map("users")
+}
+
+model MediaAsset {
+  id                String    @id @db.Uuid
+  user_id           String    @db.Uuid
+  purpose           String
+  status            String    @default("PENDING_UPLOAD")
+  content_type      String
+  expected_bytes    Int
+  source_sha256     String    @db.Char(64)
+  quarantine_key    String    @unique
+  object_key        String?   @unique
+  url               String?
+  byte_size         Int?
+  width             Int?
+  height            Int?
+  sha256            String?   @db.Char(64)
+  reason_code       String?
+  attempts          Int       @default(0)
+  available_at      DateTime  @default(now()) @db.Timestamptz(3)
+  lease_until       DateTime? @db.Timestamptz(3)
+  lease_id          String?   @db.Uuid
+  raw_deleted_at    DateTime? @db.Timestamptz(3)
+  purged_at         DateTime? @db.Timestamptz(3)
+  upload_expires_at DateTime  @default(dbgenerated("(now() + '00:05:00'::interval)")) @db.Timestamptz(3)
+  created_at        DateTime  @default(now()) @db.Timestamptz(3)
+  updated_at        DateTime  @default(now()) @db.Timestamptz(3)
+  owner             User      @relation("MediaOwner", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  avatar_users      User[]    @relation("UserAvatar")
+
+  @@index([status, available_at, lease_until], map: "media_assets_pending")
+  @@index([user_id, created_at], map: "media_assets_owner")
+  @@map("media_assets")
+}
+
+model UnderageBlock {
+  block_hash String   @id @db.Char(64)
+  expires_at DateTime @default(dbgenerated("(now() + '1 year'::interval)")) @db.Timestamptz(3)
+
+  @@map("underage_blocks")
+}
+
+model Device {
+  id           String   @id @db.Uuid
+  user_id      String   @db.Uuid
+  device_id    String   @db.Uuid
+  platform     String
+  model        String?
+  os_version   String?
+  app_version  String
+  push_token   String?
+  voip_token   String?
+  locale                 String    @default("en")
+  camera_granted         Boolean   @default(false)
+  microphone_granted     Boolean   @default(false)
+  notifications_granted  Boolean   @default(false)
+  permissions_updated_at DateTime? @db.Timestamptz(3)
+  last_seen_at           DateTime  @default(now()) @db.Timestamptz(3)
+  user         User @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sessions     Session[]
+  @@unique([user_id, device_id])
+  @@map("devices")
+}
+
+model Session {
+  id             String   @id @db.Uuid
+  user_id        String   @db.Uuid
+  device_id      String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(3)
+  last_used_at   DateTime @default(now()) @db.Timestamptz(3)
+  expires_at     DateTime @db.Timestamptz(3)
+  revoked_at     DateTime? @db.Timestamptz(3)
+  revoked_reason String?
+  user           User @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  device         Device @relation(fields: [user_id, device_id], references: [user_id, device_id], onDelete: NoAction, onUpdate: NoAction)
+  tokens         RefreshToken[]
+  @@index([expires_at])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id            String   @id @db.Uuid
+  session_id    String   @db.Uuid
+  parent_id     String?  @db.Uuid
+  token_hash    String   @unique @db.Char(64)
+  created_at    DateTime @default(now()) @db.Timestamptz(3)
+  expires_at    DateTime @db.Timestamptz(3)
+  rotated_at    DateTime? @db.Timestamptz(3)
+  grace_used_at DateTime? @db.Timestamptz(3)
+  revoked_at    DateTime? @db.Timestamptz(3)
+  session       Session @relation(fields: [session_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent        RefreshToken? @relation("rotation", fields: [parent_id, session_id], references: [id, session_id], onDelete: NoAction, onUpdate: NoAction)
+  children      RefreshToken[] @relation("rotation")
+  @@unique([id, session_id])
+  @@index([session_id])
+  @@index([expires_at])
+  @@index([parent_id, session_id])
+  @@map("refresh_tokens")
+}
+
+model AuthEvent {
+  id                  String   @id @db.Uuid
+  type                String
+  phone_hash          String?  @db.Char(64)
+  user_id             String?  @db.Uuid
+  device_id           String?  @db.Uuid
+  ip_hash             String?  @db.Char(64)
+  result              String
+  provider_message_id String?
+  created_at          DateTime @default(now()) @db.Timestamptz(3)
+  @@index([created_at])
+  @@map("auth_events")
+}
+
+model SmsDelivery {
+  id                  String   @id @db.Uuid
+  provider            String
+  provider_message_id String?
+  phone_hash          String   @db.Char(64)
+  purpose             String   @default("LOGIN")
+  status              String
+  sent_at             DateTime @default(now()) @db.Timestamptz(3)
+  delivered_at        DateTime? @db.Timestamptz(3)
+  error               String?
+  @@index([sent_at])
+  @@map("sms_deliveries")
+}
+
+model LegalDocument {
+  id             String @id @db.Uuid
+  type           String
+  version        String @db.VarChar(64)
+  effective_date DateTime @db.Date
+  published_at   DateTime? @db.Timestamptz(3)
+  created_at     DateTime @default(now()) @db.Timestamptz(3)
+  translations   LegalDocumentTranslation[]
+  acceptances    LegalAcceptance[]
+  @@unique([type, version])
+  @@unique([type, published_at])
+  @@map("legal_documents")
+}
+
+model LegalDocumentTranslation {
+  document_id String @db.Uuid
+  locale      String
+  title       String @db.VarChar(200)
+  body        Json
+  document    LegalDocument @relation(fields: [document_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([document_id, locale])
+  @@map("legal_document_translations")
+}
+
+model LegalAcceptance {
+  user_id     String @db.Uuid
+  document_id String @db.Uuid
+  device_id   String @db.Uuid
+  ip_hash     String @db.Char(64)
+  accepted_at DateTime @default(now()) @db.Timestamptz(3)
+  user        User @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  document    LegalDocument @relation(fields: [document_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([user_id, document_id])
+  @@index([document_id])
+  @@map("legal_acceptances")
+}
+
+model HostVerificationChallenge {
+  id          String    @id @db.Uuid
+  user_id     String    @db.Uuid
+  language    String
+  sentences   String[]
+  expires_at  DateTime  @db.Timestamptz(3)
+  consumed_at DateTime? @db.Timestamptz(3)
+  created_at  DateTime  @default(now()) @db.Timestamptz(3)
+  @@unique([id, user_id])
+  @@index([user_id, created_at], map: "host_challenges_owner")
+  @@map("host_verification_challenges")
+}
+
+model HostVerification {
+  id              String    @id @db.Uuid
+  user_id         String    @db.Uuid
+  asset_id        String    @unique @db.Uuid
+  challenge_id    String    @unique @db.Uuid
+  method          String    @default("VIDEO")
+  status          String    @default("PENDING")
+  submitted_at    DateTime  @default(now()) @db.Timestamptz(3)
+  sla_due_at      DateTime  @default(dbgenerated("(now() + '02:00:00'::interval)")) @db.Timestamptz(3)
+  decided_at      DateTime? @db.Timestamptz(3)
+  reviewer_id     String?
+  reason_code     String?
+  permanent       Boolean   @default(false)
+  sla_warning_at  DateTime? @db.Timestamptz(3)
+  sla_breached_at DateTime? @db.Timestamptz(3)
+  @@index([user_id, submitted_at(sort: Desc)], map: "host_verifications_owner")
+  @@index([status, sla_due_at], map: "host_verifications_sla")
+  @@index([status, submitted_at, id], map: "host_verifications_queue")
+  @@index([status, decided_at], map: "host_verifications_decisions")
+  @@map("host_verifications")
+}
+
+model HostProfile {
+  user_id                String    @id @db.Uuid
+  languages              String[]  @default([])
+  languages_confirmed_at DateTime? @db.Timestamptz(3)
+  activated_at           DateTime? @db.Timestamptz(3)
+  voice_enabled          Boolean   @default(true)
+  video_enabled          Boolean   @default(true)
+  chat_enabled           Boolean   @default(true)
+  online_until           DateTime? @db.Timestamptz(3)
+  went_online_at         DateTime? @db.Timestamptz(3)
+  online_device_id        String?   @db.Uuid
+  background_until        DateTime? @db.Timestamptz(3)
+  background_unavailable_at DateTime? @db.Timestamptz(3)
+  availability_session_id String?   @db.Uuid
+  presence_version        String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  @@map("host_profiles")
+}
+
+model NotificationPreference {
+  user_id        String    @id @db.Uuid
+  categories     Json      @default("{}")
+  quiet_from     String?   @db.Char(5)
+  quiet_to       String?   @db.Char(5)
+  quiet_timezone String?
+  updated_at     DateTime  @default(now()) @db.Timestamptz(3)
+  @@map("notification_preferences")
+}
+
+
+model UserBlock {
+  blocker_id String   @db.Uuid
+  blocked_id String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@id([blocker_id, blocked_id])
+  @@index([blocker_id, created_at(sort: Desc), blocked_id(sort: Desc)], map: "user_blocks_owner_recent")
+  @@map("user_blocks")
+}
+
+model InteractionPairVersion {
+  low_user_id  String @db.Uuid
+  high_user_id String @db.Uuid
+  version     String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  @@id([low_user_id, high_user_id])
+  @@map("interaction_pair_versions")
+}
+
+model UserReport {
+  id              String   @id @db.Uuid
+  case_ref        String   @unique @db.VarChar(16)
+  reporter_id     String   @db.Uuid
+  target_id       String   @db.Uuid
+  reason          String
+  comment         String?
+  context_kind    String
+  context_id      String   @db.Uuid
+  idempotency_key String   @db.Uuid
+  request_hash    String   @db.Char(64)
+  status          String   @default("OPEN")
+  created_at      DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([reporter_id, idempotency_key])
+  @@index([target_id, created_at(sort: Desc)], map: "user_reports_target")
+  @@index([reporter_id, created_at(sort: Desc)], map: "user_reports_reporter")
+  @@map("user_reports")
+}
+
+model HostVerificationEvent {
+  id              String   @id @db.Uuid
+  verification_id String   @db.Uuid
+  reviewer_id     String
+  type            String
+  reason_code     String?
+  created_at      DateTime @default(now()) @db.Timestamptz(3)
+  @@map("host_verification_events")
+}
+
+// Foreground, non-billable local/test calls. Reservations span both participant roles.
+model CallSession {
+  billing_mode String @default("NON_BILLABLE")
+  id                    String    @id @db.Uuid
+  caller_id             String    @db.Uuid
+  host_id               String    @db.Uuid
+  caller_session_id     String    @db.Uuid
+  host_session_id       String    @db.Uuid
+  host_availability_version String? @db.Uuid
+  interaction_version   String? @db.Uuid
+  caller_device_id      String    @db.Uuid
+  host_device_id        String    @db.Uuid
+  idempotency_key       String    @db.Uuid
+  state                 String    @default("RINGING")
+  mode                  String    @default("voice")
+  initial_mode          String    @default("voice")
+  video_grants_ready    Boolean   @default(false)
+  version               Int       @default(1)
+  room_name             String    @unique
+  room_ready            Boolean   @default(false)
+  prepare_lease_id      String?   @db.Uuid
+  prepare_lease_until   DateTime? @db.Timestamptz(3)
+  created_at            DateTime  @default(now()) @db.Timestamptz(3)
+  ring_expires_at       DateTime  @db.Timestamptz(3)
+  connect_expires_at    DateTime? @db.Timestamptz(3)
+  connected_at          DateTime? @db.Timestamptz(3)
+  disconnected_at       DateTime? @db.Timestamptz(3)
+  ended_at              DateTime? @db.Timestamptz(3)
+  end_reason            String?
+  cleanup_until         DateTime? @db.Timestamptz(3)
+  cleanup_pending       Boolean   @default(false)
+  reconcile_at          DateTime  @default(now()) @db.Timestamptz(3)
+  lease_id              String?   @db.Uuid
+  lease_until           DateTime? @db.Timestamptz(3)
+
+  @@unique([caller_id, caller_device_id, idempotency_key])
+  @@index([state, reconcile_at])
+  @@map("call_sessions")
+}
+
+model CallPushDelivery {
+  id String @id @db.Uuid
+  call_id String @db.Uuid
+  event String
+  expires_at DateTime @db.Timestamptz(3)
+  next_attempt_at DateTime @default(now()) @db.Timestamptz(3)
+  attempts Int @default(0)
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz(3)
+  completed_at DateTime? @db.Timestamptz(3)
+  result String?
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([call_id, event])
+  @@map("call_push_deliveries")
+}
+
+model CallVideoRequest {
+  id String @id @db.Uuid
+  call_id String @db.Uuid
+  request_key String @db.Uuid
+  status String @default("PENDING")
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  expires_at DateTime @db.Timestamptz(3)
+  resolved_at DateTime? @db.Timestamptz(3)
+  @@unique([call_id, request_key])
+  @@index([call_id, created_at(sort: Desc)], map: "call_video_history")
+  @@map("call_video_requests")
+}
+
+model CallParticipant {
+  user_id String @id @db.Uuid
+  call_id String @db.Uuid
+  @@index([call_id])
+  @@map("call_participants")
+}
+
+// Free local/test durable text chat. SQL migrations own relational and state constraints.
+model ChatThread {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id String @db.Uuid
+  host_id String @db.Uuid
+  state String @default("NEW")
+  request_expires_at DateTime? @db.Timestamptz(3)
+  next_seq BigInt @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  updated_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([user_id,host_id])
+  @@map("chat_threads")
+}
+model ChatParticipant {
+  chat_id String @db.Uuid
+  user_id String @db.Uuid
+  read_seq BigInt @default(0)
+  delivered_seq BigInt @default(0)
+  cleared_seq BigInt @default(0)
+  hidden Boolean @default(false)
+  muted_always Boolean @default(false)
+  mute_until DateTime? @db.Timestamptz(3)
+  @@id([chat_id,user_id])
+  @@index([user_id,chat_id],map:"chat_participants_user")
+  @@map("chat_participants")
+}
+model ChatMessage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chat_id String @db.Uuid
+  sender_id String @db.Uuid
+  client_msg_id String @db.Uuid
+  seq BigInt
+  text String
+  masked Boolean @default(false)
+  request_hash String @db.Char(64)
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([chat_id,seq])
+  @@unique([sender_id,client_msg_id])
+  @@index([sender_id,created_at],map:"chat_messages_sender_time")
+  @@map("chat_messages")
+}
+model ChatEvent {
+  id BigInt @id @default(autoincrement())
+  recipient_id String @db.Uuid
+  chat_id String? @db.Uuid
+  type String
+  payload Json
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@index([recipient_id,id],map:"chat_events_recipient")
+  @@map("chat_events")
+}
+model ChatPushDelivery {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message_id String @db.Uuid
+  recipient_id String @db.Uuid
+  device_id String @db.Uuid
+  session_id String @db.Uuid
+  kind String
+  state String @default("PENDING")
+  attempts Int @default(0)
+  available_at DateTime @default(now()) @db.Timestamptz(3)
+  lease_until DateTime? @db.Timestamptz(3)
+  claim_id String? @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([message_id,device_id])
+  @@map("chat_push_deliveries")
+}
+
+
+// SQL migrations own foreign keys, partial indexes, financial sealing and balance constraints.
+model WalletPricingVersions {
+  id                          String                   @id @db.Uuid
+  version                     Int                      @unique
+  subunits_per_diamond        BigInt
+  voice_subunits_per_minute   BigInt
+  video_subunits_per_minute   BigInt
+  voice_host_paise_per_minute BigInt
+  video_host_paise_per_minute BigInt
+  message_subunits            BigInt
+  message_host_paise          BigInt
+  free_messages               Int
+  introductions               Int
+  active                      Boolean
+  created_at                  DateTime                 @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("wallet_pricing_versions")
+}
+
+model WalletBundles {
+  id                      String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pricing_version_id      String                   @db.Uuid
+  code                    String
+  name                    String
+  amount_paise            BigInt
+  credited_subunits       BigInt
+  currency                String                   @default("INR")
+  sort_order              Int
+  active                  Boolean                  @default(true)
+
+  @@unique([pricing_version_id, code])
+  @@map("wallet_bundles")
+}
+
+model LedgerAccounts {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id     String?        @db.Uuid
+  platform_key String?
+  realm        String
+  kind         String
+  unit         String
+  balance      BigInt         @default(0)
+  reserved     BigInt         @default(0)
+  frozen       Boolean        @default(false)
+  revision     BigInt         @default(0)
+  created_at   DateTime       @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("ledger_accounts")
+}
+
+model LedgerJournals {
+  id                      String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  operation_key           String                   @unique
+  realm                   String
+  unit                    String
+  source                  String
+  source_id               String
+  pricing_version_id      String?                  @db.Uuid
+  creation_xid            Unsupported("xid8")      @default(dbgenerated("pg_current_xact_id()"))
+  created_at              DateTime                 @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("ledger_journals")
+}
+
+model LedgerLines {
+  id              BigInt          @id @default(autoincrement())
+  journal_id      String          @db.Uuid
+  account_id      String          @db.Uuid
+  amount          BigInt
+  created_at      DateTime        @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@index([account_id, created_at(sort: Desc), id(sort: Desc)], map: "ledger_account_history")
+  @@map("ledger_lines")
+}
+
+model WalletPurchaseOrders {
+  reconcile_attempts Int @default(0)
+  review_reason String?
+  quote_id String? @unique @db.Uuid
+  promotion_grant_id String? @db.Uuid
+  list_amount_paise BigInt?
+  discount_amount_paise BigInt @default(0)
+  id                      String                    @id @db.Uuid
+  user_id                 String                    @db.Uuid
+  pricing_version_id      String                    @db.Uuid
+  bundle_id               String                    @db.Uuid
+  realm                   String                    @default("TEST")
+  idempotency_key         String                    @db.Uuid
+  request_hash            String
+  amount_paise            BigInt
+  credited_subunits       BigInt
+  currency                String
+  bundle_name             String
+  provider_order_id       String?                   @unique
+  provider_payment_id     String?                   @unique
+  state                   String                    @default("CREATING")
+  checkout_expires_at     DateTime                  @default(dbgenerated("clock_timestamp()+interval '30 minutes'")) @db.Timestamptz(6)
+  create_started_at       DateTime?                 @db.Timestamptz(6)
+  fulfilled_at            DateTime?                 @db.Timestamptz(6)
+  reconcile_at            DateTime                  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  lease_id                String?                   @db.Uuid
+  lease_until             DateTime?                 @db.Timestamptz(6)
+  created_at              DateTime                  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([user_id, realm, idempotency_key])
+  @@map("wallet_purchase_orders")
+}
+
+model WalletPaymentAttempts {
+  id                     String                 @id
+  order_id               String                 @db.Uuid
+  amount_paise           BigInt
+  currency               String
+  status                 String
+  method                 String?
+  created_at             DateTime               @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("wallet_payment_attempts")
+}
+
+model WebhookEvents {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider        String
+  realm           String    @default("TEST")
+  event_id        String
+  payload         Json
+  payload_hash    String
+  processed_at    DateTime? @db.Timestamptz(6)
+  attempts        Int       @default(0)
+  lease_id        String?   @db.Uuid
+  lease_until     DateTime? @db.Timestamptz(6)
+  next_attempt_at DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  created_at      DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([provider, realm, event_id])
+  @@map("webhook_events")
+}
+
+model OutboxEvents {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  operation_key   String    @unique
+  recipient_id    String?   @db.Uuid
+  type            String
+  payload         Json
+  attempts        Int       @default(0)
+  completed_at    DateTime? @db.Timestamptz(6)
+  next_attempt_at DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  created_at      DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("outbox_events")
+}
+
+model CommercialAuditEvents {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_id   String?  @db.Uuid
+  action     String
+  target_id  String
+  reason     String
+  payload    Json     @default("{}")
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("commercial_audit_events")
+}
+
+model CallBillingStates {
+  call_id                 String                  @id @db.Uuid
+  pricing_version_id      String                  @db.Uuid
+  realm                   String                  @default("TEST")
+  reserved_subunits       BigInt                  @default(0)
+  charged_subunits        BigInt                  @default(0)
+  host_earned_paise       BigInt                  @default(0)
+  billable_ms             BigInt                  @default(0)
+  charged_seconds         BigInt                  @default(0)
+  sequence                Int                     @default(0)
+  mode                    String
+  last_observed_at        DateTime?               @db.Timestamptz(6)
+  caller_seen_at          DateTime?               @db.Timestamptz(6)
+  host_seen_at            DateTime?               @db.Timestamptz(6)
+  caller_ready            Boolean                 @default(false)
+  host_ready              Boolean                 @default(false)
+  caller_video            Boolean                 @default(false)
+  host_video              Boolean                 @default(false)
+  funded_until            DateTime?               @db.Timestamptz(6)
+  control_until           DateTime?               @db.Timestamptz(6)
+  settled_at              DateTime?               @db.Timestamptz(6)
+  @@map("call_billing_states")
+}
+
+model CallMediaIntervals {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  call_id       String       @db.Uuid
+  mode          String
+  started_at    DateTime    @db.Timestamptz(6)
+  ended_at      DateTime?   @db.Timestamptz(6)
+  @@map("call_media_intervals")
+}
+
+model CallUsageCharges {
+  call_id           String           @db.Uuid
+  sequence          Int
+  mode              String
+  seconds           Int
+  charged_subunits  BigInt
+  host_earned_paise BigInt
+  journal_id        String?          @db.Uuid
+  created_at        DateTime         @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@id([call_id, sequence])
+  @@map("call_usage_charges")
+}
+
+model ChatDailyUsage {
+  realm              String
+  user_id            String   @db.Uuid
+  ist_date           DateTime @db.Date
+  free_used          Int      @default(0)
+  introductions_used Int      @default(0)
+
+  @@id([realm, user_id, ist_date])
+  @@map("chat_daily_usage")
+}
+
+model ChatMessageBilling {
+  message_id              String                  @id @db.Uuid
+  pricing_version_id      String                  @db.Uuid
+  realm                   String                  @default("TEST")
+  reason                  String
+  charged_subunits        BigInt                  @default(0)
+  host_earned_paise       BigInt                  @default(0)
+  created_at              DateTime                @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("chat_message_billing")
+}
+
+
+model WalletPromotionCampaigns {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ campaign_key String
+ version Int
+ realm String @default("TEST")
+ kind String
+ percent Int
+ segments Json @default("[]")
+ min_paise BigInt
+ max_discount_paise BigInt
+ daily_budget_paise BigInt
+ ttl_hours Int
+ bundle_codes String[]
+ starts_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+ ends_at DateTime? @db.Timestamptz(6)
+ active Boolean @default(true)
+ paused Boolean @default(false)
+ created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+ @@unique([campaign_key,version])
+ @@map("wallet_promotion_campaigns")
+}
+model WalletPromotionGrants {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ user_id String @db.Uuid
+ realm String @default("TEST")
+ campaign_id String @db.Uuid
+ source_key String
+ percent Int
+ reserved_paise BigInt
+ issued_on DateTime @default(dbgenerated("((clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::date)")) @db.Date
+ expires_at DateTime @db.Timestamptz(6)
+ bound_order_id String? @unique @db.Uuid
+ redeemed_at DateTime? @db.Timestamptz(6)
+ used_discount_paise BigInt?
+ created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+ @@unique([user_id,realm,source_key])
+ @@map("wallet_promotion_grants")
+}
+model WalletSpinAttempts {
+ id String @id @db.Uuid
+ user_id String @db.Uuid
+ realm String @default("TEST")
+ campaign_id String @db.Uuid
+ india_date DateTime @db.Date
+ idempotency_key String @db.Uuid
+ segment_id String
+ grant_id String @unique @db.Uuid
+ created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+ @@unique([user_id,realm,india_date])
+ @@unique([user_id,realm,idempotency_key])
+ @@map("wallet_spin_attempts")
+}
+model WalletRechargeQuotes {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ user_id String @db.Uuid
+ realm String @default("TEST")
+ bundle_id String @db.Uuid
+ pricing_version_id String @db.Uuid
+ campaign_id String? @db.Uuid
+ grant_id String? @db.Uuid
+ list_paise BigInt
+ discount_paise BigInt
+ payable_paise BigInt
+ credited_subunits BigInt
+ expires_at DateTime @default(dbgenerated("(clock_timestamp()+interval '5 minutes')")) @db.Timestamptz(6)
+ created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+ @@map("wallet_recharge_quotes")
+}
