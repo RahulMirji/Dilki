@@ -99,7 +99,9 @@ echo 'mobile runner: ok'
 # A README next to a feature change must not widen its selected tests to the whole suite.
 scope_repo="$temporary/scope"
 mkdir -p "$scope_repo/tools" "$scope_repo/apps/mobile/test/unit"
-cp "$tools_dir/mobile-test-scope.sh" "$tools_dir/mobile-ci-scope.txt" "$scope_repo/tools/"
+cp "$tools_dir/mobile-test-scope.sh" "$scope_repo/tools/"
+# Keep the documentation-scope fixture independent of the growing production API list.
+printf 'auth\n' > "$scope_repo/tools/mobile-ci-scope.txt"
 printf "import 'package:dilki_mobile/features/auth/auth.dart';\n" > "$scope_repo/apps/mobile/test/unit/auth_test.dart"
 printf "import 'package:dilki_mobile/features/chat/chat.dart';\n" > "$scope_repo/apps/mobile/test/unit/chat_test.dart"
 printf "import 'package:dilki_mobile/features/payouts/payouts.dart';\n" > "$scope_repo/apps/mobile/test/unit/payouts_test.dart"
