@@ -2,11 +2,7 @@
 
 The owner requires the supplied Wallet reference, rather than a stylistic interpretation. The final app uses artwork extracted from [that exact image](../../apps/mobile/test/fixtures/wallet/reference.png). No generated redraws are bundled. The original reference remains a test fixture, never an app background or screenshot-based replacement for interactive UI.
 
-The deterministic extraction script is [extract_wallet_reference.mjs](../../apps/mobile/tool/design/extract_wallet_reference.mjs). It crops the nine separate illustrations, removes their surrounding backgrounds, preserves the internal source facets, and saves lossless WebP assets. The balance illustration preserves the reference's right-hand artwork and blends its empty left edge into the native glass surface. All monetary text remains native, localized and supplied by the backend. Run from `apps/mobile`:
-
-```sh
-node tool/design/extract_wallet_reference.mjs
-```
+The nine package illustrations and balance artwork ship as separate lossless WebP assets. The reference screenshot stays in the test fixtures; the app never uses it as a background or screenshot-based substitute for interactive UI. The balance illustration preserves the reference's right-hand artwork and blends its empty left edge into the native glass surface. All monetary text remains native, localized and supplied by the backend.
 
 | App asset | Source crop size | Bytes |
 |---|---|---:|
