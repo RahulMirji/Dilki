@@ -19,6 +19,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -77,54 +78,41 @@ class HistoryView extends StatelessWidget {
     final body = state.body;
     final cached = body is HistoryLoaded && body.cached;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: contentTop,
-            bottom: contentBottomInset,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (cached) ...[
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: PersistentBanner(message: l.callHistoryOfflineCached, variant: BannerVariant.offline),
-                  ),
-                  const SizedBox(height: 8),
-                ] else
-                  const SizedBox(height: 8),
-                _Filters(selected: state.filters.status, onSelect: onStatus),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: ClipRect(
-                    child: switch (body) {
-                      HistoryLoading() => const _LoadingList(),
-                      HistoryFailed(:final failure) => _ErrorBlock(failure: failure, onRetry: onRetry),
-                      final HistoryLoaded b when b.items.isEmpty => _EmptyBlock(
-                        filtered: state.filtered,
-                        onReset: onResetFilters,
-                        onDashboard: onDashboard,
-                      ),
-                      final HistoryLoaded b => _CallList(view: this, body: b),
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 47,
-            child: DilkiTopBar(
+      child: NavigationScrollFrame(
+        header: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DilkiTopBar(
               largeTitle: l.callHistoryTitle,
               trailing: TopBarButton(glyph: LucideGlyph.calendar, semanticLabel: l.callHistoryDates, onTap: onDates),
             ),
-          ),
-        ],
+            if (cached) ...[
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: PersistentBanner(message: l.callHistoryOfflineCached, variant: BannerVariant.offline),
+              ),
+              const SizedBox(height: 8),
+            ] else
+              const SizedBox(height: 8),
+            _Filters(selected: state.filters.status, onSelect: onStatus),
+            const SizedBox(height: 8),
+          ],
+        ),
+        body: ClipRect(
+          child: switch (body) {
+            HistoryLoading() => const _LoadingList(),
+            HistoryFailed(:final failure) => _ErrorBlock(failure: failure, onRetry: onRetry),
+            final HistoryLoaded b when b.items.isEmpty => _EmptyBlock(
+              filtered: state.filtered,
+              onReset: onResetFilters,
+              onDashboard: onDashboard,
+            ),
+            final HistoryLoaded b => _CallList(view: this, body: b),
+          },
+        ),
+        controller: scrollController,
       ),
     );
   }
@@ -235,7 +223,7 @@ class _CallList extends StatelessWidget {
     return _PullToRefresh(
       onRefresh: view.onRefresh,
       onNearEnd: view.onNearEnd,
-      child: SingleChildScrollView(
+      child: NavigationScrollView(
         controller: view.scrollController,
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
@@ -300,7 +288,11 @@ class _CallRow extends StatelessWidget {
     final duration = call.durationSeconds;
     final sub = duration == null ? time : l.callHistoryTimeDuration(time, hostDuration(l, duration));
     final result = call.status == HostCallStatus.answered && earnings != null
-        ? l.callHistoryEarned(number.format(earnings.earned))
+        ? l.callHistoryEarned(
+            earnings.currency == 'INR'
+                ? NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(earnings.earned / 100)
+                : number.format(earnings.earned),
+          )
         : hostCallStatusLabel(l, call.status);
     final name = call.callerName;
     return Tap(
@@ -340,14 +332,19 @@ class _CallRow extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(right: 4, bottom: 0),
-                        child: LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue),
-                      ),
+                      if (earnings.currency != 'INR')
+                        const Padding(
+                          padding: EdgeInsets.only(right: 4, bottom: 0),
+                          child: LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue),
+                        ),
                       SizedBox(
                         height: 80,
                         child: LineText(
-                          l.callHistoryEarned(number.format(earnings.earned)),
+                          l.callHistoryEarned(
+                            earnings.currency == 'INR'
+                                ? NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(earnings.earned / 100)
+                                : number.format(earnings.earned),
+                          ),
                           style: AppText.label,
                           baseline: 45,
                         ),
@@ -419,7 +416,7 @@ class _LoadingList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return NavigationScrollView(
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
       child: Column(
@@ -482,7 +479,7 @@ class _EmptyBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return SingleChildScrollView(
+    return NavigationScrollView(
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(

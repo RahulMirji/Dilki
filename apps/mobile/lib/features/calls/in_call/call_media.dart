@@ -155,6 +155,14 @@ final callMediaProvider = Provider<CallMedia>((ref) {
     BackgroundCallMedia? lifetime;
     final media = LivekitCallMedia(
       permissions: ref.watch(devicePermissionsProvider),
+      reportState: (id, ready, video) async {
+        final response = await ref
+            .read(dioProvider)
+            .post<Object?>('/calls/$id/media-state', data: {'ready': ready, 'video_ready': video});
+        final body = response.data;
+        if (body is Map && body['call'] is Map) return Map<String, Object?>.from(body['call'] as Map);
+        return null;
+      },
       canPublishCamera: (id) =>
           ref.read(callCameraConsentProvider)[id] != false &&
           (!background || (lifetime?.cameraVisible ?? BackgroundCallMedia.visible)),

@@ -56,6 +56,7 @@ class SettingsProfileView extends StatelessWidget {
     this.tabRoot,
     this.optionsFailed = false,
     this.optionsFailure,
+    this.diamondBalance,
   });
   final SettingsProfileState state;
   final bool host;
@@ -76,6 +77,7 @@ class SettingsProfileView extends StatelessWidget {
   final bool? tabRoot;
   final bool optionsFailed;
   final AppFailure? optionsFailure;
+  final String? diamondBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +141,7 @@ class SettingsProfileView extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  const ProfileValue(null, style: ProfileText.name),
+                  ProfileValue(diamondBalance, style: ProfileText.name),
                   const SizedBox(height: 14),
                   ProfileActionRow(
                     label: l.navWallet,

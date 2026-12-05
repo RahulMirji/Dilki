@@ -27,6 +27,8 @@ export class HostCallHistoryItem {
   @ApiProperty() end_reason!: string;
   @ApiProperty({ type: 'integer' }) duration_seconds!: number;
   @ApiProperty() earnings_available!: boolean;
+  @ApiPropertyOptional({type:String,nullable:true}) earnings_currency?:string|null;
+  @ApiPropertyOptional({type:Number,nullable:true}) earnings_paise?:number|null;
   @ApiProperty({ type: 'integer', nullable: true }) earned!: number | null;
   @ApiProperty({ type: 'integer', nullable: true }) gross!: number | null;
   @ApiProperty({ type: 'integer', nullable: true }) commission_percent!: number | null;

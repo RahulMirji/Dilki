@@ -42,13 +42,13 @@ class _RingingScreenState extends ConsumerState<RingingScreen> {
       final call = next.call;
       switch (next.phase) {
         case RingingPhase.connected when call != null:
-        case RingingPhase.connecting when call != null && call.nonBillable:
+        case RingingPhase.connecting when call != null && (call.nonBillable || call.paid):
           context.goScreen(
             call.kind == CallKind.video ? '19' : '20',
             params: {'call': call.id, 'mode': call.kind.wire},
           );
         case RingingPhase.insufficientBalance:
-          context.goScreen('30');
+          context.goScreen('30', params: {'from': '17', 'host': ?_hostId, 'mode': _args.kind.wire});
         case RingingPhase.cancelled:
           _leave();
         default:

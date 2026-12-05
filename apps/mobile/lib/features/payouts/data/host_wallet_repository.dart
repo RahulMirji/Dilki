@@ -17,9 +17,27 @@ class HostWallet {
     required this.fiatEstimate,
     required this.kycStatus,
     required this.payoutMethod,
+    this.earningsCurrency,
   });
 
   factory HostWallet.fromJson(Json j) {
+    if (j.strOrNull('earnings_currency') == 'INR') {
+      final available = j.integer('available_paise'), lifetime = j.integer('lifetime_earned_paise');
+      if (available < 0 || lifetime < 0 || j.raw['withdrawals_enabled'] != false) {
+        throw const ContractFailure('invalid read-only earnings wallet');
+      }
+      return HostWallet(
+        available: available,
+        lifetimeEarned: lifetime,
+        pending: 0,
+        commissionPercent: 0,
+        minWithdrawal: 1,
+        fiatEstimate: Money(amountMinor: available, currency: 'INR'),
+        kycStatus: WalletKycStatus.pending,
+        payoutMethod: null,
+        earningsCurrency: 'INR',
+      );
+    }
     int nonNegative(String key) {
       final v = j.integer(key);
       if (v < 0) throw ContractFailure('"$key" must not be negative');
@@ -43,11 +61,13 @@ class HostWallet {
       fiatEstimate: fiat == null ? null : Money.fromJson(fiat),
       kycStatus: WalletKycStatus.parse(j.str('kyc_status')),
       payoutMethod: method == null ? null : PayoutMethodSummary.fromJson(method),
+      earningsCurrency: j.strOrNull('earnings_currency'),
     );
   }
 
   /// Diamonds the host can cash out now.
   final int available;
+  final String? earningsCurrency;
   final int lifetimeEarned;
 
   /// Diamonds in withdrawals that have not been paid yet.

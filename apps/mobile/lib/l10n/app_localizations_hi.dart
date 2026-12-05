@@ -9,6 +9,11 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
+  String chatPaidMessagePrice(String price) {
+    return 'मुफ़्त सीमा के बाद प्रति संदेश $price';
+  }
+
+  @override
   String get incomingIsCalling => 'आपको कॉल कर रहे हैं';
 
   @override
@@ -2129,7 +2134,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get paymentPendingTitle => 'भुगतान प्रोसेस हो रहा है…';
 
   @override
-  String get paymentPendingBody => 'बैंक की पुष्टि होते ही आपके डायमंड आ जाएँगे, आमतौर पर 5 मिनट से कम में।';
+  String get paymentPendingBody => 'हम आपके बैंक से पुष्टि का इंतज़ार कर रहे हैं।';
 
   @override
   String get paymentCheckStatus => 'स्थिति देखें';
@@ -2176,7 +2181,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get paymentCompactPendingBody => 'डायमंड 5 मिनट से कम में आ जाएँगे।';
+  String get paymentCompactPendingBody => 'हम आपके बैंक से पुष्टि का इंतज़ार कर रहे हैं।';
 
   @override
   String get paymentCompactContinueCall => 'कॉल जारी रखें';
@@ -2309,7 +2314,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get storeVip => 'VIP';
 
   @override
-  String get storeSecurityNotice => 'भुगतान App Store या Google Play द्वारा सुरक्षित रूप से किए जाते हैं।';
+  String get storeSecurityNotice => 'भुगतान Razorpay के ज़रिए सुरक्षित रूप से किए जाते हैं।';
 
   @override
   String get storeNegativeBalance => 'रिफ़ंड की वजह से आपका बैलेंस शून्य से कम है। जारी रखने के लिए डायमंड जोड़ें।';
@@ -5438,4 +5443,244 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get chatPushRequest => 'आपके लिए नया संदेश अनुरोध है';
+
+  @override
+  String get paymentCongratulations => 'बधाई हो!';
+
+  @override
+  String get paymentCelebrationBody => 'आपके डायमंड इस्तेमाल के लिए तैयार हैं।';
+
+  @override
+  String get paymentCelebrationAction => 'चलें';
+
+  @override
+  String get paymentInitiatedTitle => 'भुगतान शुरू हुआ';
+
+  @override
+  String get paymentInitiatedBody => 'आपका भुगतान अनुरोध मिल गया है।';
+
+  @override
+  String get paymentBankTitle => 'बैंक की पुष्टि';
+
+  @override
+  String get paymentBankBody => 'बैंक की पुष्टि का इंतज़ार है।';
+
+  @override
+  String get paymentCreditTitle => 'डायमंड जुड़ेंगे';
+
+  @override
+  String get paymentCreditBody => 'आपके डायमंड वॉलेट में दिखाई देंगे।';
+
+  @override
+  String get storeAddDiamonds => 'डायमंड जोड़ें';
+
+  @override
+  String get storeDiamonds => 'डायमंड';
+
+  @override
+  String get storeRecommended => 'सुझाया गया';
+
+  @override
+  String storeDiamondValue(String price) {
+    return '1 डायमंड = $price';
+  }
+
+  @override
+  String get storePopular => 'लोकप्रिय';
+
+  @override
+  String get storeMoreBundles => 'और बंडल';
+
+  @override
+  String get storeLearnMoreDiamonds => 'हीरों के बारे में और जानें';
+
+  @override
+  String get storeDiamondInfoTitle => 'हीरों के बारे में';
+
+  @override
+  String get storeDiamondInfoBody =>
+      'वॉइस कॉल, वीडियो कॉल और भुगतान वाले संदेशों के लिए हीरों का उपयोग करें। सफल भुगतान के बाद वॉलेट बैलेंस अपडेट होता है।';
+
+  @override
+  String get storeInfoClose => 'बंद करें';
+
+  @override
+  String get storeDiamondRounding =>
+      'वॉलेट बैलेंस और बंडल के कुल डायमंड दिखाने के लिए निकटतम पूर्ण डायमंड तक राउंड किए जाते हैं। 0.5 या अधिक का अंश ऊपर राउंड होता है; जैसे 20.67 डायमंड 21 दिखते हैं। आपका सटीक आंशिक बैलेंस सुरक्षित रहता है और क्रेडिट तथा उपयोग शुल्क के लिए इस्तेमाल होता है। दिखाने के लिए राउंड करने से डायमंड जुड़ते या घटते नहीं हैं।';
+
+  @override
+  String get hostEarningsLast7 => 'पिछले 7 दिन';
+
+  @override
+  String get hostEarningsLast30 => 'पिछले 30 दिन';
+
+  @override
+  String get hostEarningsLast90 => 'पिछले 90 दिन';
+
+  @override
+  String get hostEarningsLastYear => 'पिछला एक साल';
+
+  @override
+  String get hostEarningsFilterTitle => 'कमाई फ़िल्टर करें';
+
+  @override
+  String get hostEarningsPeriodTotal => 'इस अवधि में जमा';
+
+  @override
+  String get hostEarningsVoice => 'वॉइस कॉल';
+
+  @override
+  String get hostEarningsVideo => 'वीडियो कॉल';
+
+  @override
+  String get hostEarningsMessages => 'संदेश';
+
+  @override
+  String hostEarningsMessageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count सशुल्क संदेश',
+      one: '1 सशुल्क संदेश',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostEarningsActivity => 'कमाई का विवरण';
+
+  @override
+  String get hostEarningsTimeNote =>
+      'तारीखें भारत के समय के अनुसार हैं। कॉल अवधि में इस अवधि के लिए भुगतान किया गया समय शामिल है।';
+
+  @override
+  String get hostEarningsEmptyTitle => 'इस अवधि में कोई कमाई नहीं';
+
+  @override
+  String get hostEarningsEmptyBody => 'कॉल और संदेशों से मिली कमाई यहाँ दिखेगी। आप दूसरी अवधि भी चुन सकते हैं।';
+
+  @override
+  String get hostEarningsRefreshFailed => 'कमाई रीफ़्रेश नहीं हुई। पिछली लोड की गई जानकारी दिखाई जा रही है।';
+
+  @override
+  String get hostEarningsLoadMore => 'और कमाई दिखाएँ';
+
+  @override
+  String get hostEarningVoiceCall => 'वॉइस कॉल';
+
+  @override
+  String get hostEarningVideoCall => 'वीडियो कॉल';
+
+  @override
+  String get hostEarningMixedCall => 'वॉइस + वीडियो कॉल';
+
+  @override
+  String get hostEarningMessage => 'भुगतान वाला संदेश';
+
+  @override
+  String get hostEarningsAdjustment => 'वॉलेट समायोजन';
+
+  @override
+  String hostEarningsFrom(String name) {
+    return '$name से';
+  }
+
+  @override
+  String get hostEarningsUnknownMember => 'एक सदस्य';
+
+  @override
+  String hostEarningsCreditedAt(String date) {
+    return '$date IST पर जमा';
+  }
+
+  @override
+  String hostEarningsDuration(String duration) {
+    return 'भुगतान वाली कॉल अवधि: $duration';
+  }
+
+  @override
+  String hostEarningsModeSplit(String voice, String video) {
+    return 'वॉइस $voice · वीडियो $video';
+  }
+
+  @override
+  String get hostEarningsDurationLabel => 'सशुल्क कॉल अवधि';
+
+  @override
+  String get hostEarningsLifetimeInfo =>
+      'आपके जुड़ने के बाद से कॉल और संदेशों के लिए मिली कुल कमाई, जिसमें चुनी गई अवधि के बाहर के क्रेडिट भी शामिल हैं। यह आपकी उपलब्ध शेष राशि नहीं है।';
+
+  @override
+  String get storeCheckoutBusy => 'आपके कई भुगतान पहले से चल रहे हैं। फिर कोशिश करने से पहले लेन-देन का इतिहास देखें।';
+
+  @override
+  String get storeRechargeLimit => 'अभी रिचार्ज की सीमा पूरी हो गई है। बाद में फिर कोशिश करें।';
+
+  @override
+  String get storePlanChanged => 'यह प्लान बदल गया है। कीमतें रीफ़्रेश कर दी गई हैं; कृपया फिर चुनें।';
+
+  @override
+  String get storePaymentUnavailable => 'भुगतान अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।';
+
+  @override
+  String get storePurchaseOffline => 'भुगतान से कनेक्ट नहीं हो सका। अपना इंटरनेट जाँचें और फिर कोशिश करें।';
+
+  @override
+  String get paymentCheckoutIncompleteBody =>
+      'भुगतान पूरा होने से पहले चेकआउट बंद हो गया या समय समाप्त हो गया। आप फिर कोशिश कर सकते हैं। पैसे कटे हों तो पुष्टि मिलने पर वॉलेट में जोड़ दिए जाएँगे।';
+
+  @override
+  String get paymentCompactCheckoutIncompleteBody => 'भुगतान पूरा नहीं हुआ। फिर से कोशिश करें।';
+
+  @override
+  String get paymentNotCompletedTitle => 'भुगतान पूरा\nनहीं हुआ';
+
+  @override
+  String get paymentRecoveryTitle => 'भुगतान की पुष्टि';
+
+  @override
+  String get paymentRecoveryBody => 'पुष्टि किया गया भुगतान अपने आप आपके वॉलेट में जुड़ जाएगा।';
+
+  @override
+  String get paymentWalletSafeTitle => 'आपका वॉलेट सुरक्षित है';
+
+  @override
+  String get paymentWalletSafeBody => 'पुष्टि के बाद ही डायमंड जोड़े जाते हैं।';
+
+  @override
+  String get storeCheckoutRateLimited =>
+      'चेकआउट अभी व्यस्त है। एक मिनट बाद फिर कोशिश करें। अगर पैसे कटे हैं, तो पहले खरीदारी का इतिहास देखें।';
+
+  @override
+  String get promoReminderEyebrow => 'आपका वॉलेट';
+
+  @override
+  String get promoReminderHeadline => 'बातचीत जारी रखें';
+
+  @override
+  String get promoReminderTitle => 'डायमंड जोड़ें';
+
+  @override
+  String promoTerms(String maximum, String minimum) {
+    return '$maximum तक छूट · न्यूनतम रिचार्ज $minimum';
+  }
+
+  @override
+  String get promoSpinOdds => 'हर दिन एक मुफ़्त स्पिन। हर हिस्से की संभावना समान है।';
+
+  @override
+  String get promoQuoteTitle => 'रिचार्ज की जानकारी देखें';
+
+  @override
+  String promoQuoteSavings(String amount) {
+    return 'आपकी बचत $amount';
+  }
+
+  @override
+  String promoPay(String amount) {
+    return '$amount चुकाएँ';
+  }
+
+  @override
+  String get promoResume => 'छूट वाला रिचार्ज जारी रखें';
 }

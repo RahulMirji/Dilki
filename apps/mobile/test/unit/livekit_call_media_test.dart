@@ -8,18 +8,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart' as rtc;
 
-CallSession _video({bool ended = false, bool credentials = true, CallKind kind = CallKind.video, int version = 1}) =>
-    CallSession(
-      id: 'camera-test',
-      kind: kind,
-      version: version,
-      status: ended ? CallStatus.ended : CallStatus.connecting,
-      peer: const CallPeer(id: 'peer', name: 'Peer'),
-      ringTimeout: const Duration(seconds: 30),
-      rtc: credentials
-          ? const CallRtcCredentials(url: 'ws://localhost:7880', token: 'unit-token', identity: 'me', room: 'room')
-          : null,
-    );
+CallSession _video({
+  bool ended = false,
+  bool credentials = true,
+  CallKind kind = CallKind.video,
+  int version = 1,
+  bool paid = false,
+}) => CallSession(
+  id: 'camera-test',
+  paid: paid,
+  kind: kind,
+  version: version,
+  status: ended ? CallStatus.ended : CallStatus.connecting,
+  peer: const CallPeer(id: 'peer', name: 'Peer'),
+  ringTimeout: const Duration(seconds: 30),
+  rtc: credentials
+      ? const CallRtcCredentials(url: 'ws://localhost:7880', token: 'unit-token', identity: 'me', room: 'room')
+      : null,
+);
 
 class _Permissions extends Fake implements DevicePermissions {
   PermissionAnswer camera = PermissionAnswer.blocked;
@@ -123,6 +129,35 @@ void main() {
       const MethodChannel('FlutterWebRTC.Method'),
       null,
     );
+  });
+
+  test('a hung billing report cannot extend the last server control deadline', () async {
+    final pending = Completer<Map<String, Object?>?>(), room = _Room();
+    var reports = 0;
+    final media = LivekitCallMedia(
+      permissions: _Permissions(),
+      canConnect: () => true,
+      roomFactory: () => room,
+      reportState: (_, _, _) async {
+        reports++;
+        if (reports > 1) return pending.future;
+        final now = DateTime.now().toUtc();
+        return {
+          'status': 'ACTIVE',
+          'server_time': now.toIso8601String(),
+          'billing': {'control_until': now.add(const Duration(milliseconds: 2200)).toIso8601String()},
+        };
+      },
+    );
+    try {
+      await media.connect(_video(kind: CallKind.voice, paid: true));
+      await Future<void>.delayed(const Duration(seconds: 5));
+      expect(reports, 2);
+      expect(room.disconnects, 1);
+    } finally {
+      pending.complete(null);
+      await media.close();
+    }
   });
 
   for (final hardwareFailure in [false, true]) {

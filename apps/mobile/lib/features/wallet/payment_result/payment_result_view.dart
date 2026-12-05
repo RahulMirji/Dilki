@@ -1,14 +1,20 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/widgets/payment_failure_view.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/widgets/payment_progress.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/art/icon_hero.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/success_mark.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -43,164 +49,149 @@ class PaymentResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final numberFormat = NumberFormat.decimalPattern(locale);
-
-    final (LucideGlyph glyph, Color color, Color bg) = switch (order.status) {
-      PaymentOrderStatus.succeeded => (LucideGlyph.checkCircle, AppColors.success, AppColors.blueTint),
-      PaymentOrderStatus.pending => (LucideGlyph.clock, AppColors.blue, AppColors.blueTint),
-      PaymentOrderStatus.failed => (LucideGlyph.xCircle, AppColors.error, AppColors.coralTint),
-    };
-
-    final String title;
-    final String? body;
-    final String? amountText;
-    final String? subText;
-    final FStyle titleStyle;
-
-    switch (order.status) {
-      case PaymentOrderStatus.succeeded:
-        amountText = l.paymentAmountAdded(numberFormat.format(order.diamonds));
-        subText = order.bonusDiamonds != null
-            ? l.paymentBonusDiamonds(numberFormat.format(order.bonusDiamonds!))
-            : null;
-        title = l.paymentSuccessTitle;
-        titleStyle = AppText.h4;
-        body = null;
-      case PaymentOrderStatus.pending:
-        amountText = null;
-        subText = null;
-        title = l.paymentPendingTitle;
-        titleStyle = AppText.h2;
-        body = l.paymentPendingBody;
-      case PaymentOrderStatus.failed:
-        amountText = null;
-        subText = null;
-        title = l.paymentFailedTitle;
-        titleStyle = AppText.h2;
-        body = switch (order.failureReason) {
-          PaymentFailureReason.declined => l.paymentReasonDeclined,
-          PaymentFailureReason.insufficientFunds => l.paymentReasonFunds,
-          PaymentFailureReason.storeError => l.paymentReasonStore,
-          PaymentFailureReason.timeout => l.paymentReasonTimeout,
-          null => null,
-        };
+    if (order.status == PaymentOrderStatus.failed) {
+      return PaymentFailureView(
+        order: order,
+        onBack: onContinue,
+        onTryAgain: onTryAgain,
+        onChooseAnotherBundle: onChooseAnotherBundle,
+        onContactSupport: onContactSupport,
+      );
     }
-
-    const amountStyle = FStyle(size: 30, weight: FontWeight.w700, lineHeight: 30);
-    const subStyle = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 19, color: AppColors.slate);
-    final content = <Widget>[
-      if (amountText != null) ...[
-        // One 44 px line: the 30 px gem and the amount share the baseline 30 px below its top.
-        SizedBox(
-          height: 44,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 5),
-                child: LucideIcon(LucideGlyph.gem, size: 30, color: AppColors.blue),
-              ),
-              const SizedBox(width: 4),
-              BaselineBox(
-                baseline: 30,
-                style: amountStyle,
-                child: FText(amountText, style: amountStyle, align: TextAlign.center),
-              ),
-            ],
-          ),
-        ),
-        if (subText != null)
-          SizedBox(
-            height: 22,
-            child: BaselineBox(
-              baseline: 14,
-              style: subStyle,
-              child: FText(subText, style: subStyle, align: TextAlign.center),
-            ),
-          ),
-        const SizedBox(height: 8),
-      ],
-      _TextColumn(
-        child: Semantics(
-          header: true,
-          child: FText(title, style: titleStyle, align: TextAlign.center),
-        ),
-      ),
-      if (body != null) ...[
-        const SizedBox(height: 8),
-        _TextColumn(
-          child: Semantics(
-            liveRegion: true,
-            child: FText(body, style: AppText.body, align: TextAlign.center),
-          ),
-        ),
-      ],
-      if (order.status != PaymentOrderStatus.failed) ...[
-        const SizedBox(height: 24),
-        _ExactKvCard(
-          rows: [
-            if (order.status == PaymentOrderStatus.succeeded && order.newBalance != null)
-              _KvCardRowData(
-                label: l.paymentNewBalanceLabel,
-                value: numberFormat.format(order.newBalance!),
-                isGem: true,
-              ),
-            _KvCardRowData(label: l.paymentOrderIdLabel, value: order.id, isGem: false),
-          ],
-        ),
-      ],
-    ];
-
-    final actionItems = <Widget>[
-      if (order.status == PaymentOrderStatus.failed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 0),
-          child: FText(l.paymentFailureNote, style: AppText.notice, align: TextAlign.center),
-        ),
-      if (order.status == PaymentOrderStatus.succeeded) ...[
+    final l = AppLocalizations.of(context);
+    final success = order.status == PaymentOrderStatus.succeeded;
+    final pending = order.status == PaymentOrderStatus.pending;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final body = order.checkoutIncomplete
+        ? l.paymentCheckoutIncompleteBody
+        : pending
+        ? l.paymentPendingBody
+        : switch (order.failureReason) {
+            PaymentFailureReason.declined => l.paymentReasonDeclined,
+            PaymentFailureReason.insufficientFunds => l.paymentReasonFunds,
+            PaymentFailureReason.storeError => l.paymentReasonStore,
+            PaymentFailureReason.timeout => l.paymentReasonTimeout,
+            null => null,
+          };
+    final actions = <Widget>[
+      if (success) ...[
         DilkiButton(label: l.paymentContinue, onPressed: onContinue),
         LinkRow(label: l.paymentViewReceipt, onTap: onViewReceipt),
-      ] else if (order.status == PaymentOrderStatus.pending) ...[
-        DilkiButton(label: l.paymentCheckStatus, loading: isChecking, onPressed: onCheckStatus),
+      ] else if (pending) ...[
+        DilkiButton(
+          label: l.paymentCheckStatus,
+          loading: isChecking,
+          onPressed: onCheckStatus,
+          iconLeft: LucideGlyph.refreshCw,
+        ),
         LinkRow(label: l.paymentBackToApp, onTap: onBackToApp),
-      ] else if (order.status == PaymentOrderStatus.failed) ...[
+      ] else ...[
         DilkiButton(label: l.paymentTryAgain, onPressed: onTryAgain),
         LinkRow(label: l.paymentChooseAnotherBundle, onTap: onChooseAnotherBundle),
         if (onContactSupport != null) LinkRow(label: l.paymentContactSupport, onTap: onContactSupport),
       ],
     ];
-
-    // Hero centre 230 and content top 318 on the 844 frame: 183 / 271 below the 47 px status bar.
     return DilkiBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(height: MediaQuery.paddingOf(context).top),
-          // The content runs on behind the actions to the bottom edge, ending 24 px above them.
-          Expanded(
-            child: UnderActionArea(
-              gap: 0,
-              actions: ActionArea(children: actionItems),
-              builder: (context, endPadding) => SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(24, 127, 24, 24 + endPadding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: IconHero(glyph: glyph, color: color, background: bg),
-                    ),
-                    const SizedBox(height: 32),
-                    ...content,
-                  ],
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          leading: TopBarButton(
+            glyph: LucideGlyph.arrowLeft,
+            onTap: pending ? onBackToApp : onContinue,
+            semanticLabel: l.back,
+          ),
+        ),
+        body: UnderActionArea(
+          gap: 16,
+          actions: ActionArea(children: actions),
+          builder: (context, endPadding) => NavigationScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(24, 16, 24, 24 + endPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: success
+                      ? const Padding(padding: EdgeInsets.symmetric(vertical: 28), child: SuccessMark(size: 132))
+                      : pending
+                      ? const PaymentProgressHero()
+                      : const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 28),
+                          child: IconHero(
+                            glyph: LucideGlyph.xCircle,
+                            color: AppColors.error,
+                            background: AppColors.coralTint,
+                          ),
+                        ),
                 ),
-              ),
+                const SizedBox(height: 20),
+                _TextColumn(
+                  child: Semantics(
+                    header: true,
+                    child: FText(
+                      success
+                          ? l.paymentSuccessTitle
+                          : pending
+                          ? l.paymentPendingTitle
+                          : l.paymentFailedTitle,
+                      style: AppText.h2,
+                      align: TextAlign.center,
+                    ),
+                  ),
+                ),
+                if (success) ...[
+                  const SizedBox(height: 16),
+                  // One 44 px line: the 30 px gem and the amount share the baseline 30 px below its top.
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const LucideIcon(LucideGlyph.gem, size: 26, color: AppColors.blue),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FText(
+                          l.paymentAmountAdded(
+                            diamondAmount(order.diamonds, denomination: order.subunitsPerDiamond, locale: locale),
+                          ),
+                          style: AppText.h3,
+                          align: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (order.bonusDiamonds != null) ...[
+                    const SizedBox(height: 6),
+                    FText(
+                      l.paymentBonusDiamonds(NumberFormat.decimalPattern(locale).format(order.bonusDiamonds!)),
+                      style: AppText.notice,
+                      align: TextAlign.center,
+                    ),
+                  ],
+                ] else if (body != null) ...[
+                  const SizedBox(height: 12),
+                  _TextColumn(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: FText(body, style: AppText.body, align: TextAlign.center),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
+                if (pending) const PaymentProgressSteps(),
+                if (success && order.newBalance != null)
+                  _ExactKvCard(
+                    rows: [
+                      _KvCardRowData(
+                        label: l.paymentNewBalanceLabel,
+                        value: diamondAmount(order.newBalance!, denomination: order.subunitsPerDiamond, locale: locale),
+                        isGem: true,
+                      ),
+                    ],
+                  ),
+                if (!success && !pending && !order.checkoutIncomplete)
+                  FText(l.paymentFailureNote, style: AppText.notice, align: TextAlign.center),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

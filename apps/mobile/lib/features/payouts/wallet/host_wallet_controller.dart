@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/data/host_wallet_repository.dart';
 import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,25 +52,48 @@ WalletAction walletActionOf(HostWallet w) {
 class HostWalletController extends Notifier<HostWalletState> {
   /// The running load; a second call while it runs waits for it instead of reading twice.
   Future<void>? _loading;
+  int _accountEpoch = 0;
 
   @override
   HostWalletState build() {
+    ref.watch(chatAccountProvider);
+    _accountEpoch++;
+    _loading = null;
+    Timer? refresh;
+    final sub = ref.watch(chatEventsProvider).events.listen((event) {
+      if (event is WalletUpdated) {
+        refresh ??= Timer(const Duration(seconds: 1), () {
+          refresh = null;
+          if (ref.mounted) unawaited(load());
+        });
+      }
+    });
+    ref.onDispose(() {
+      _accountEpoch++;
+      refresh?.cancel();
+      unawaited(sub.cancel());
+    });
     unawaited(Future.microtask(load));
     return const HostWalletLoading();
   }
 
-  Future<void> load() => _loading ??= _load().whenComplete(() => _loading = null);
+  Future<void> load() {
+    final epoch = _accountEpoch;
+    return _loading ??= _load(epoch).whenComplete(() {
+      if (epoch == _accountEpoch) _loading = null;
+    });
+  }
 
   /// Reads the wallet again without showing the skeleton (back from 33, 34 or 51).
   Future<void> refresh() => load();
 
-  Future<void> _load() async {
+  Future<void> _load(int epoch) async {
     if (state is! HostWalletLoaded) state = const HostWalletLoading();
     try {
       final wallet = await ref.read(hostWalletRepositoryProvider).wallet();
-      if (ref.mounted) state = HostWalletLoaded(wallet);
+      if (ref.mounted && epoch == _accountEpoch) state = HostWalletLoaded(wallet);
     } on Object catch (e) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || epoch != _accountEpoch) return;
       // A failed refresh keeps the figures already on screen.
       if (state is! HostWalletLoaded) state = HostWalletFailed(AppFailure.from(e));
     }

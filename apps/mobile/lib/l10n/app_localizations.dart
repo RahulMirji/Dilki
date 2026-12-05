@@ -101,6 +101,12 @@ abstract class AppLocalizations {
     Locale('te'),
   ];
 
+  /// No description provided for @chatPaidMessagePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per message after your free allowance'**
+  String chatPaidMessagePrice(String price);
+
   /// No description provided for @incomingIsCalling.
   ///
   /// In en, this message translates to:
@@ -3884,7 +3890,7 @@ abstract class AppLocalizations {
   /// Body copy for pending payment
   ///
   /// In en, this message translates to:
-  /// **'Your diamonds will arrive as soon as the bank confirms, usually in under 5 minutes.'**
+  /// **'We’re waiting for confirmation from your bank.'**
   String get paymentPendingBody;
 
   /// Button to manually poll payment status
@@ -3974,7 +3980,7 @@ abstract class AppLocalizations {
   /// Body for compact pending sheet
   ///
   /// In en, this message translates to:
-  /// **'Diamonds arrive in under 5 minutes.'**
+  /// **'We’re waiting for confirmation from your bank.'**
   String get paymentCompactPendingBody;
 
   /// Button to continue call from compact success sheet
@@ -4190,7 +4196,7 @@ abstract class AppLocalizations {
   /// 30: label on the balance card
   ///
   /// In en, this message translates to:
-  /// **'Your balance'**
+  /// **'Your Balance'**
   String get storeBalanceLabel;
 
   /// 30: chip on the balance card that opens 31
@@ -4226,7 +4232,7 @@ abstract class AppLocalizations {
   /// 30: notice under the bundles
   ///
   /// In en, this message translates to:
-  /// **'Payments are handled securely by the App Store or Google Play.'**
+  /// **'Payments are processed securely by Razorpay.'**
   String get storeSecurityNotice;
 
   /// 30: warning banner when the balance is negative
@@ -9856,6 +9862,426 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You have a new message request'**
   String get chatPushRequest;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Congratulations!'**
+  String get paymentCongratulations;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Your diamonds are ready to use.'**
+  String get paymentCelebrationBody;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s go'**
+  String get paymentCelebrationAction;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment initiated'**
+  String get paymentInitiatedTitle;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment request was received.'**
+  String get paymentInitiatedBody;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank confirmation'**
+  String get paymentBankTitle;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for bank confirmation.'**
+  String get paymentBankBody;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamonds credited'**
+  String get paymentCreditTitle;
+
+  /// Wallet payment confirmation and verified-credit celebration.
+  ///
+  /// In en, this message translates to:
+  /// **'Your diamonds will appear in your wallet.'**
+  String get paymentCreditBody;
+
+  /// Recharge wallet presentation label
+  ///
+  /// In en, this message translates to:
+  /// **'Add Diamonds'**
+  String get storeAddDiamonds;
+
+  /// Recharge wallet presentation label
+  ///
+  /// In en, this message translates to:
+  /// **'Diamonds'**
+  String get storeDiamonds;
+
+  /// Recharge wallet presentation label
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get storeRecommended;
+
+  /// Exchange value derived from consistent catalog packages; hidden when package rates differ
+  ///
+  /// In en, this message translates to:
+  /// **'1 Diamond = {price}'**
+  String storeDiamondValue(String price);
+
+  /// Curated highlighted wallet bundle badge from the approved design
+  ///
+  /// In en, this message translates to:
+  /// **'Popular'**
+  String get storePopular;
+
+  /// Additional active packages below the reference nine-card wallet section
+  ///
+  /// In en, this message translates to:
+  /// **'More bundles'**
+  String get storeMoreBundles;
+
+  /// No description provided for @storeLearnMoreDiamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn more about Diamonds'**
+  String get storeLearnMoreDiamonds;
+
+  /// No description provided for @storeDiamondInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About Diamonds'**
+  String get storeDiamondInfoTitle;
+
+  /// No description provided for @storeDiamondInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use diamonds for voice calls, video calls and paid messages. Your wallet balance updates after a successful payment.'**
+  String get storeDiamondInfoBody;
+
+  /// No description provided for @storeInfoClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get storeInfoClose;
+
+  /// Display-only rounding disclosure shared by the diamond guide and development Terms publication
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet balances and bundle totals are rounded to the nearest whole diamond for display. Fractions of 0.5 or more round up; for example, 20.67 diamonds appear as 21. Your exact fractional balance is retained and used for credits and usage charges. Display rounding does not add or remove diamonds.'**
+  String get storeDiamondRounding;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get hostEarningsLast7;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get hostEarningsLast30;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Last 90 days'**
+  String get hostEarningsLast90;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get hostEarningsLastYear;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Filter earnings'**
+  String get hostEarningsFilterTitle;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Credited in this period'**
+  String get hostEarningsPeriodTotal;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Voice calls'**
+  String get hostEarningsVoice;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Video calls'**
+  String get hostEarningsVideo;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get hostEarningsMessages;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 paid message} other{{count} paid messages}}'**
+  String hostEarningsMessageCount(int count);
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Earning activity'**
+  String get hostEarningsActivity;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Dates use India time. Call durations cover paid time credited in this period.'**
+  String get hostEarningsTimeNote;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings in this period'**
+  String get hostEarningsEmptyTitle;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Your call and message credits will appear here. You can also choose another date range.'**
+  String get hostEarningsEmptyBody;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh earnings. Showing the last loaded records.'**
+  String get hostEarningsRefreshFailed;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Load more earnings'**
+  String get hostEarningsLoadMore;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get hostEarningVoiceCall;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get hostEarningVideoCall;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Voice + video call'**
+  String get hostEarningMixedCall;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Paid message'**
+  String get hostEarningMessage;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet adjustment'**
+  String get hostEarningsAdjustment;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String hostEarningsFrom(String name);
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'a member'**
+  String get hostEarningsUnknownMember;
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Credited {date} IST'**
+  String hostEarningsCreditedAt(String date);
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Paid call duration: {duration}'**
+  String hostEarningsDuration(String duration);
+
+  /// Host earnings statement and date filtering
+  ///
+  /// In en, this message translates to:
+  /// **'Voice {voice} · Video {video}'**
+  String hostEarningsModeSplit(String voice, String video);
+
+  /// Label below the duration of a paid host call.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid call duration'**
+  String get hostEarningsDurationLabel;
+
+  /// Explains lifetime credits in the host earnings details sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Total call and message credits earned since you joined, including credits outside the selected period. This is not your available balance.'**
+  String get hostEarningsLifetimeInfo;
+
+  /// Wallet checkout error explaining the specific failure and recovery action.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have several payments in progress. Check transaction history before trying again.'**
+  String get storeCheckoutBusy;
+
+  /// Wallet checkout error explaining the specific failure and recovery action.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve reached the recharge limit for now. Try again later.'**
+  String get storeRechargeLimit;
+
+  /// Wallet checkout error explaining the specific failure and recovery action.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan changed. We’ve refreshed the prices; please select it again.'**
+  String get storePlanChanged;
+
+  /// Wallet checkout error explaining the specific failure and recovery action.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments are temporarily unavailable. Please try again later.'**
+  String get storePaymentUnavailable;
+
+  /// Wallet checkout error explaining the specific failure and recovery action.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t connect to payments. Check your connection and try again.'**
+  String get storePurchaseOffline;
+
+  /// Failed result for a closed or expired unpaid checkout, preserving possible late confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout was closed or expired before payment completed. You can try again. If money was deducted, we’ll check for confirmation and credit your wallet.'**
+  String get paymentCheckoutIncompleteBody;
+
+  /// Short failure message after an unpaid checkout closes or expires.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment wasn’t completed. You can try again.'**
+  String get paymentCompactCheckoutIncompleteBody;
+
+  /// Payment failure reference layout: paymentNotCompletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not\ncompleted'**
+  String get paymentNotCompletedTitle;
+
+  /// Payment failure reference layout: paymentRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment recovery'**
+  String get paymentRecoveryTitle;
+
+  /// Payment failure reference layout: paymentRecoveryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed payments are credited to your wallet automatically.'**
+  String get paymentRecoveryBody;
+
+  /// Payment failure reference layout: paymentWalletSafeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet is safe'**
+  String get paymentWalletSafeTitle;
+
+  /// Payment failure reference layout: paymentWalletSafeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only confirmed payments add diamonds.'**
+  String get paymentWalletSafeBody;
+
+  /// Provider Checkout rate limit; one-minute client retry cooldown and existing purchase recovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout is busy. Please wait a minute and try again. If money was deducted, check your purchase history first.'**
+  String get storeCheckoutRateLimited;
+
+  /// Wallet promotion: promoReminderEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet'**
+  String get promoReminderEyebrow;
+
+  /// Wallet promotion: promoReminderHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the conversation going'**
+  String get promoReminderHeadline;
+
+  /// Wallet promotion: promoReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Diamonds'**
+  String get promoReminderTitle;
+
+  /// Wallet promotion: promoTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {maximum} off · Minimum recharge {minimum}'**
+  String promoTerms(String maximum, String minimum);
+
+  /// Wallet promotion: promoSpinOdds.
+  ///
+  /// In en, this message translates to:
+  /// **'One free spin daily. Each segment is equally likely.'**
+  String get promoSpinOdds;
+
+  /// Wallet promotion: promoQuoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your recharge'**
+  String get promoQuoteTitle;
+
+  /// Wallet promotion: promoQuoteSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'You save {amount}'**
+  String promoQuoteSavings(String amount);
+
+  /// Wallet promotion: promoPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount}'**
+  String promoPay(String amount);
+
+  /// Wallet promotion: promoResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume discounted recharge'**
+  String get promoResume;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

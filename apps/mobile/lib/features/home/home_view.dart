@@ -25,6 +25,7 @@ import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/scheduler.dart';
@@ -126,12 +127,19 @@ class HomeView extends StatelessWidget {
   // Use the entire header, including the space above its controls, for the 40% fade start.
   static const _feedViewportTop = contentTop * 0.4;
   static const _topFadeHeight = contentTop - _feedViewportTop;
+  static double _headerExtra(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return math.max(0, scaler.scale(26) + scaler.scale(20) + 2 - 48);
+  }
+
   static double quickMatchBottom(double inset) => DilkiBottomNav.occupiedHeight(inset) + 12;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final feed = this.feed;
+    final balance = this.balance?.replaceFirst('≈', '');
+    final headerExtra = _headerExtra(context);
     final showNewHosts = showNewHostsPill && newOnlineHosts.isNotEmpty;
     return _QuickMatchLayer(
       controller: scrollController,
@@ -146,15 +154,17 @@ class HomeView extends StatelessWidget {
               right: 0,
               top: _feedViewportTop,
               bottom: contentBottomInset,
-              child: _FeedEdgeFade(
+              child: NavigationContent(
                 controller: scrollController,
+                topHeight: _topFadeHeight + headerExtra,
+                bottomNavigation: true,
                 child: feed != null
                     ? _FeedBody(view: this, feed: feed, controller: scrollController)
                     : notice == HomeNotice.error
                     ? _FailedBody(view: this)
-                    : const Padding(
-                        padding: EdgeInsets.only(top: _topFadeHeight),
-                        child: _LoadingBody(),
+                    : Padding(
+                        padding: EdgeInsets.only(top: _topFadeHeight + headerExtra),
+                        child: const _LoadingBody(),
                       ),
               ),
             ),
@@ -172,29 +182,45 @@ class HomeView extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: onAvatar,
-                      child: DilkiAvatar(size: _headerControlSize, image: avatar, initial: initial),
+                      child: DilkiAvatar(size: 44, image: avatar, initial: initial),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: name == null && notice != HomeNotice.error
                         ? const Skeleton(width: 120, height: 24)
-                        : FText(
-                            name == null ? l.navExplore : l.dashGreeting(name!),
-                            style: HostDashboardText.greeting,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FText(
+                                name == null ? l.navExplore : l.dashGreeting(name!),
+                                style: HostDashboardText.greeting,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              FText(
+                                l.dashWelcomeBack,
+                                style: HostDashboardText.welcome,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                   ),
-                  if (feed != null || balance != null) const SizedBox(width: 12),
+                  if (feed != null || balance != null) const SizedBox(width: 8),
                   if (feed != null) _FilterButton(filterCount: filterCount, onTap: onFilters),
-                  if (feed != null && balance != null) const SizedBox(width: 12),
+                  if (feed != null && balance != null) const SizedBox(width: 8),
                   if (balance != null)
-                    DiamondPill(
-                      value: balance!,
-                      semanticLabel: l.diamondPillSemantics(balance!),
-                      onTap: onBalance,
-                      compact: true,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.32),
+                      child: DiamondPill(
+                        value: balance,
+                        semanticLabel: l.diamondPillSemantics(balance),
+                        onTap: onBalance,
+                        compact: true,
+                      ),
                     ),
                 ],
               ),
@@ -202,7 +228,7 @@ class HomeView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: contentTop + 8,
+              top: contentTop + headerExtra + 8,
               child: IgnorePointer(
                 ignoring: !showNewHosts,
                 child: ExcludeSemantics(
@@ -363,185 +389,6 @@ class _QuickMatchLayerState extends State<_QuickMatchLayer> {
   }
 }
 
-class _FeedEdgeFade extends StatefulWidget {
-  const _FeedEdgeFade({required this.controller, required this.child});
-
-  final ScrollController? controller;
-  final Widget child;
-
-  @override
-  State<_FeedEdgeFade> createState() => _FeedEdgeFadeState();
-}
-
-class _FeedEdgeFadeState extends State<_FeedEdgeFade> {
-  static const _topHeight = HomeView._topFadeHeight;
-  late double _topStrength;
-  bool _updateScheduled = false;
-
-  static double _strength(double offset) => (offset / 12).clamp(0.0, 1.0);
-
-  @override
-  void initState() {
-    super.initState();
-    _topStrength = _controllerStrength();
-  }
-
-  double _controllerStrength() {
-    final controller = widget.controller;
-    return _strength(
-      controller == null
-          ? 0
-          : controller.hasClients
-          ? controller.offset - controller.position.minScrollExtent
-          : controller.initialScrollOffset,
-    );
-  }
-
-  @override
-  void didUpdateWidget(_FeedEdgeFade oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      _topStrength = _controllerStrength();
-      // Scrollable may attach its existing position to the new controller later this frame.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _update(_controllerStrength());
-      });
-    }
-  }
-
-  void _update(double strength) {
-    if (strength == _topStrength) return;
-    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      _topStrength = strength;
-      if (!_updateScheduled) {
-        _updateScheduled = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _updateScheduled = false;
-          if (mounted) setState(() {});
-        });
-      }
-      return;
-    }
-    setState(() => _topStrength = strength);
-  }
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
-      _update(_strength(notification.metrics.pixels - notification.metrics.minScrollExtent));
-    }
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomHeight = MediaQuery.viewInsetsOf(context).bottom > 0
-        ? 0.0
-        : DilkiBottomNav.bottomGap(MediaQuery.paddingOf(context).bottom) + DilkiBottomNav.barHeight / 2;
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (notification) {
-        if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
-          _update(_strength(notification.metrics.pixels - notification.metrics.minScrollExtent));
-        }
-        return false;
-      },
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: ClipRect(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.white.withValues(alpha: 1 - _topStrength),
-                    AppColors.white.withValues(alpha: 1 - _topStrength * 0.8),
-                    AppColors.white,
-                    AppColors.white,
-                    AppColors.white.withValues(alpha: bottomHeight > 0 ? 0 : 1),
-                  ],
-                  stops: [
-                    0,
-                    math.min(_topHeight * 0.5 / bounds.height, 0.25),
-                    math.min(_topHeight / bounds.height, 0.5),
-                    1 - math.min(bottomHeight / bounds.height, 0.5),
-                    1,
-                  ],
-                ).createShader(bounds),
-                child: widget.child,
-              ),
-              if (_topStrength > 0)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: _topHeight,
-                  child: _BlurredEdge(top: true, strength: _topStrength * 0.45),
-                ),
-              if (bottomHeight > 0)
-                Positioned(left: 0, right: 0, bottom: 0, height: bottomHeight, child: const _BlurredEdge(top: false)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BlurredEdge extends StatelessWidget {
-  const _BlurredEdge({required this.top, this.strength = 1});
-
-  final bool top;
-  final double strength;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: top ? 6 : 20, sigmaY: top ? 6 : 20),
-        child: CustomPaint(
-          painter: _EdgeBlurMaskPainter(top: top, strength: strength),
-          child: const SizedBox.expand(),
-        ),
-      ),
-    ),
-  );
-}
-
-class _EdgeBlurMaskPainter extends CustomPainter {
-  const _EdgeBlurMaskPainter({required this.top, required this.strength});
-
-  final bool top;
-  final double strength;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    // Mask inside the backdrop layer; an outer ShaderMask isolates its input and loses the blur.
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..blendMode = BlendMode.dstIn
-        ..shader = LinearGradient(
-          begin: top ? Alignment.topCenter : Alignment.bottomCenter,
-          end: top ? Alignment.bottomCenter : Alignment.topCenter,
-          colors: [
-            AppColors.white.withValues(alpha: 0),
-            AppColors.white.withValues(alpha: strength),
-            if (!top) AppColors.white.withValues(alpha: strength),
-            AppColors.white.withValues(alpha: 0),
-          ],
-          stops: top ? const [0, 0.35, 1] : const [0, 0.15, 0.65, 1],
-        ).createShader(bounds),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_EdgeBlurMaskPainter oldDelegate) => top != oldDelegate.top || strength != oldDelegate.strength;
-}
-
 class _FeedBody extends StatelessWidget {
   const _FeedBody({required this.view, required this.feed, required this.controller});
 
@@ -582,7 +429,7 @@ class _FeedBody extends StatelessWidget {
     builder: (context, constraints) {
       // Reserve the header overlap, a small card gap and the visible floating controls.
       // Short displays keep a usable minimum card height and continue scrolling.
-      const firstCardOffset = HomeView._topFadeHeight + 12;
+      final firstCardOffset = HomeView._topFadeHeight + HomeView._headerExtra(context) + 12;
       const cardGap = 8.0;
       final bottomControls =
           HomeView.quickMatchBottom(MediaQuery.paddingOf(context).bottom) + HomeQuickMatchButton.height + 12;
@@ -598,7 +445,7 @@ class _FeedBody extends StatelessWidget {
       final empty = feed.hosts.isEmpty;
       final notice = view.notice;
       final children = <Widget>[
-        const SizedBox(height: firstCardOffset),
+        SizedBox(height: firstCardOffset),
         if (view.failure != null) ...[
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: HomeView._sidePadding),
@@ -653,9 +500,9 @@ class _FeedBody extends StatelessWidget {
             slides: [
               for (final b in feed.banners)
                 BannerSlide(
-                  title: b.title,
-                  body: b.body,
-                  cta: b.cta,
+                  title: b.kind == BannerKind.spin ? l.spinEyebrow : b.title,
+                  body: b.kind == BannerKind.spin ? l.spinTitle : b.body,
+                  cta: b.kind == BannerKind.spin ? l.spinButton : b.cta,
                   image: view.image(b.imageUrl),
                   art: switch (b.kind) {
                     BannerKind.offer => BannerArt.offer,
@@ -733,7 +580,9 @@ class _TopHostsScrollGateState extends State<_TopHostsScrollGate> {
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
     builder: (context, constraints) {
-      final passed = widget.enabled && constraints.scrollOffset + HomeView._topFadeHeight >= widget.thirdHostEnd;
+      final passed =
+          widget.enabled &&
+          constraints.scrollOffset + HomeView._topFadeHeight + HomeView._headerExtra(context) >= widget.thirdHostEnd;
       if (passed != _passed) {
         _passed = passed;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -908,7 +757,7 @@ class _FailedBody extends StatelessWidget {
       onRefresh: view.onRefresh,
       child: Padding(
         padding: EdgeInsets.only(
-          top: HomeView._topFadeHeight,
+          top: HomeView._topFadeHeight + HomeView._headerExtra(context),
           bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom),
         ),
         child: FailureStateRegion(

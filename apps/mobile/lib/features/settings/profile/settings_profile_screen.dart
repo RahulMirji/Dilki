@@ -15,6 +15,7 @@ import 'package:dilki_mobile/features/settings/profile/settings_profile_view.dar
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart' hide appVersionProvider;
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/welcome/language_sheet.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
@@ -36,6 +37,15 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
   bool _loggingOut = false;
 
   bool get _host => isApprovedHostOrNull(ref.read(sessionProvider));
+
+  @override
+  void initState() {
+    super.initState();
+    // A retained shell summary may predate a recharge or paid interaction on another tab.
+    if (ref.read(shellControllerProvider) is ShellLoaded) {
+      unawaited(ref.read(shellControllerProvider.notifier).refresh());
+    }
+  }
 
   void _retry() {
     unawaited(ref.read(settingsProfileControllerProvider.notifier).load());
@@ -68,8 +78,10 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
         await _theme();
       case SettingsDestination.purchaseHistory:
         await context.pushScreen<void>('31');
+        if (mounted) unawaited(ref.read(shellControllerProvider.notifier).refresh());
       case SettingsDestination.wallet:
         await context.pushScreen<void>('30');
+        if (mounted) unawaited(ref.read(shellControllerProvider.notifier).refresh());
       case SettingsDestination.blocked:
         await context.pushScreen<void>('41');
       case SettingsDestination.help:
@@ -131,6 +143,13 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
       version: ref.watch(appVersionProvider),
       avatarImage: accountAvatarImage(ref, avatarUrl),
       fallbackName: summary?.nickname,
+      diamondBalance: summary == null
+          ? null
+          : diamondAmount(
+              summary.balanceSubunits ?? summary.diamondBalance,
+              denomination: summary.subunitsPerDiamond,
+              locale: Localizations.localeOf(context).toLanguageTag(),
+            ),
       stateName: options?.stateByCode(profile?.stateCode)?.name,
       languageNames: {for (final choice in options?.languages ?? const <ProfileChoice>[]) choice.code: choice.name},
       optionsFailed: optionState.hasError,

@@ -12,9 +12,14 @@ enum OfferKind {
   firstRecharge,
 
   /// A promotion that is running now.
-  promo;
+  promo,
+  reminder;
 
-  static OfferKind parse(Object? value) => value == 'FIRST_RECHARGE' ? OfferKind.firstRecharge : OfferKind.promo;
+  static OfferKind parse(Object? value) => switch (value) {
+    'FIRST_RECHARGE' => OfferKind.firstRecharge,
+    'RECHARGE_REMINDER' => OfferKind.reminder,
+    _ => OfferKind.promo,
+  };
 }
 
 /// The diamond offer of the Explore popup (`GET /v1/wallet/offer`). The server decides who gets
@@ -29,6 +34,15 @@ class WalletOffer {
     this.bonusDiamonds = 0,
     this.originalPrice,
     this.expiresAt,
+    this.serverOffset = Duration.zero,
+    this.subunitsPerDiamond = 1,
+    this.maxDiscountPaise = 0,
+    this.minRechargePaise = 0,
+    this.nominalPercent,
+    this.rewardId,
+    this.campaignVersion,
+    this.pricingVersion,
+    this.resumeQuoteId,
   });
 
   factory WalletOffer.fromJson(Json j) {
@@ -40,6 +54,15 @@ class WalletOffer {
     final was = original == null ? null : Money.fromJson(original);
     return WalletOffer(
       id: j.str('id'),
+      serverOffset: j.dateTimeOrNull('server_time')?.difference(DateTime.now().toUtc()) ?? Duration.zero,
+      subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
+      maxDiscountPaise: j.raw['max_discount_paise'] is int ? j.integer('max_discount_paise') : 0,
+      minRechargePaise: j.raw['min_recharge_paise'] is int ? j.integer('min_recharge_paise') : 0,
+      nominalPercent: j.raw['discount_percent'] is int ? j.integer('discount_percent') : null,
+      rewardId: j.strOrNull('reward_id'),
+      campaignVersion: j.strOrNull('campaign_version'),
+      pricingVersion: j.strOrNull('pricing_version'),
+      resumeQuoteId: j.strOrNull('resume_quote_id'),
       kind: OfferKind.parse(j.raw['kind']),
       bundleId: j.str('bundle_id'),
       diamonds: diamonds,
@@ -51,6 +74,10 @@ class WalletOffer {
     );
   }
 
+  final Duration serverOffset;
+  final int subunitsPerDiamond, maxDiscountPaise, minRechargePaise;
+  final int? nominalPercent;
+  final String? rewardId, campaignVersion, pricingVersion, resumeQuoteId;
   final String id;
   final OfferKind kind;
 
@@ -70,12 +97,13 @@ class WalletOffer {
 
   /// The discount in whole percent, or null without [originalPrice].
   int? get discountPercent {
+    if (nominalPercent != null && nominalPercent! > 0) return nominalPercent;
     final was = originalPrice;
     if (was == null) return null;
     return ((was.amountMinor - price.amountMinor) * 100 / was.amountMinor).round();
   }
 
-  bool expired(DateTime now) => expiresAt != null && !expiresAt!.isAfter(now);
+  bool expired(DateTime now) => expiresAt != null && !expiresAt!.isAfter(now.add(serverOffset));
 }
 
 abstract interface class OfferRepository {
@@ -91,7 +119,7 @@ class OfferRemote implements OfferRepository {
   @override
   Future<WalletOffer?> current() async {
     try {
-      final res = await _dio.get<Object?>('/wallet/offer');
+      final res = await _dio.get<Object?>('/wallet/offer', queryParameters: {'version': '2'});
       final offer = Json.of(res.data).objOrNull('offer');
       return offer == null ? null : WalletOffer.fromJson(offer);
     } on Object catch (e) {

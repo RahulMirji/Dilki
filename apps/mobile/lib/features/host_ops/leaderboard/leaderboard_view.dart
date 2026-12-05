@@ -14,6 +14,7 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -48,79 +49,75 @@ class LeaderboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final top = MediaQuery.paddingOf(context).top;
     final barTop = DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom);
     final s = state;
     final me = s is LeaderboardLoaded ? s.board.me : null;
     final endRoom = barTop + 12 + (me == null ? 0 : youHeight + 12);
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: top + DilkiTopBar.height,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: FText(l.leaderboardSubtitle, style: AppText.body),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: ClipRect(
-                    child: switch (s) {
-                      LeaderboardLoading() => Semantics(
-                        label: l.leaderboardLoading,
-                        child: _LoadingBoard(endRoom: endRoom),
-                      ),
-                      LeaderboardFailed(:final failure) => PullToRefreshListener(
-                        onRefresh: onRefresh,
-                        child: Padding(
-                          padding: EdgeInsets.only(bottom: endRoom),
-                          child: FailureStateRegion(
-                            child: FailureStateCard(
-                              title: l.leaderboardErrorTitle,
-                              failure: failure,
-                              onRetry: onRetry,
-                              retryLabel: l.leaderboardRetry,
-                            ),
-                          ),
-                        ),
-                      ),
-                      LeaderboardLoaded(:final board) when board.entries.isEmpty => _Scroll(
-                        onRefresh: onRefresh,
-                        endRoom: endRoom,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 96),
-                          child: EmptyState(
-                            glyph: LucideGlyph.crown,
-                            title: l.leaderboardEmptyTitle,
-                            body: l.leaderboardEmptyBody,
-                          ),
-                        ),
-                      ),
-                      LeaderboardLoaded(:final board) => _Scroll(
-                        onRefresh: onRefresh,
-                        endRoom: endRoom,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Podium(entries: board.podium, image: image),
-                            const SizedBox(height: 16),
-                            for (final e in board.rest)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _RankRow(entry: e, image: image(e.photoUrl)),
-                              ),
-                          ],
-                        ),
-                      ),
-                    },
+      child: NavigationScrollFrame(
+        header: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DilkiTopBar(largeTitle: l.leaderboardTitle),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: FText(l.leaderboardSubtitle, style: AppText.body),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+        body: ClipRect(
+          child: switch (s) {
+            LeaderboardLoading() => Semantics(
+              label: l.leaderboardLoading,
+              child: _LoadingBoard(endRoom: endRoom),
+            ),
+            LeaderboardFailed(:final failure) => PullToRefreshListener(
+              onRefresh: onRefresh,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: endRoom),
+                child: FailureStateRegion(
+                  child: FailureStateCard(
+                    title: l.leaderboardErrorTitle,
+                    failure: failure,
+                    onRetry: onRetry,
+                    retryLabel: l.leaderboardRetry,
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+            LeaderboardLoaded(:final board) when board.entries.isEmpty => _Scroll(
+              onRefresh: onRefresh,
+              endRoom: endRoom,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 96),
+                child: EmptyState(
+                  glyph: LucideGlyph.crown,
+                  title: l.leaderboardEmptyTitle,
+                  body: l.leaderboardEmptyBody,
+                ),
+              ),
+            ),
+            LeaderboardLoaded(:final board) => _Scroll(
+              onRefresh: onRefresh,
+              endRoom: endRoom,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Podium(entries: board.podium, image: image),
+                  const SizedBox(height: 16),
+                  for (final e in board.rest)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _RankRow(entry: e, image: image(e.photoUrl)),
+                    ),
+                ],
+              ),
+            ),
+          },
+        ),
+        overlays: [
           if (me != null)
             Positioned(
               left: 24,
@@ -128,12 +125,6 @@ class LeaderboardView extends StatelessWidget {
               bottom: barTop + 12,
               child: YouRow(me: me),
             ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: top,
-            child: DilkiTopBar(largeTitle: l.leaderboardTitle),
-          ),
         ],
       ),
     );
@@ -151,7 +142,7 @@ class _Scroll extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PullToRefreshListener(
     onRefresh: onRefresh,
-    child: SingleChildScrollView(
+    child: NavigationScrollView(
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       padding: EdgeInsets.fromLTRB(24, 8, 24, endRoom),
       child: child,
@@ -496,7 +487,7 @@ class _LoadingBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return NavigationScrollView(
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(24, 8, 24, endRoom),
       child: Column(

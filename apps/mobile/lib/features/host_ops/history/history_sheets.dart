@@ -175,7 +175,13 @@ class CallDetailSheet extends StatelessWidget {
       _Fact(l.callHistoryDetailType, type),
       if (earnings == null && call.status == HostCallStatus.answered)
         _Fact(l.callHistoryNet, l.dashMetricUnavailable, diamond: true),
-      if (earnings != null) ...[
+      if (earnings?.currency == 'INR')
+        _Fact(
+          l.callHistoryNet,
+          NumberFormat.currency(locale: locale, symbol: '₹', decimalDigits: 2).format(earnings!.net / 100),
+          strong: true,
+        )
+      else if (earnings != null) ...[
         _Fact(l.callHistoryGross, number.format(earnings.gross), diamond: true),
         _Fact(
           l.callHistoryCommission(earnings.commissionPercent),

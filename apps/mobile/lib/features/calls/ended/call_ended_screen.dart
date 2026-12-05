@@ -20,7 +20,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final _callAgainProvider = FutureProvider.autoDispose.family<bool, ({String id, CallKind kind})>((ref, key) async {
   final host = await ref.watch(hostsRepositoryProvider).profile(key.id);
   return host.status == HostStatus.online &&
-      (key.kind == CallKind.video ? host.nonBillableVideo : host.nonBillableVoice);
+      (key.kind == CallKind.video
+          ? (host.nonBillableVideo || host.videoRate != null)
+          : (host.nonBillableVoice || host.voiceRate != null));
 });
 
 /// 23 Call Ended. Route param `call` (required; missing -> Home 13). Users leave to 13, hosts to 24;
@@ -73,9 +75,7 @@ class _CallEndedScreenState extends ConsumerState<CallEndedScreen> {
       if (next is CallEndedLoaded && next.done && !(prev is CallEndedLoaded && prev.done)) _leave(next.summary.role);
     });
     final role = state is CallEndedLoaded ? state.summary.role : null;
-    final peerId = state is CallEndedLoaded && state.summary.nonBillable && role == CallRole.user
-        ? state.summary.counterpart.id
-        : null;
+    final peerId = state is CallEndedLoaded && role == CallRole.user ? state.summary.counterpart.id : null;
     final kind = state is CallEndedLoaded ? state.summary.kind : CallKind.voice;
     final canCallAgain =
         peerId != null && (ref.watch(_callAgainProvider((id: peerId, kind: kind))).asData?.value ?? false);

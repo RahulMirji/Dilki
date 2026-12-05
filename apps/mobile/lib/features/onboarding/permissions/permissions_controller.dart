@@ -76,7 +76,9 @@ class PermissionsController extends Notifier<PermissionsState> {
     } on AppFailure catch (failure) {
       if (ref.mounted) {
         state = PermissionsState(
-          failure: failure is NetworkFailure && !failure.timedOut ? PermissionsFailure.offline : PermissionsFailure.error,
+          failure: failure is NetworkFailure && !failure.timedOut
+              ? PermissionsFailure.offline
+              : PermissionsFailure.error,
           cause: failure,
         );
       }

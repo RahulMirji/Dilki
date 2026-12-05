@@ -16,8 +16,11 @@
 // Run from apps/mobile:  dart run tool/content_gate.dart
 import 'dart:io';
 
+import 'package:dilki_mobile/shared/art/diamond_art.dart';
 import 'package:dilki_mobile/shared/art/gender_art.dart';
 import 'package:dilki_mobile/shared/art/host_dashboard_art.dart';
+import 'package:dilki_mobile/shared/art/host_earnings_art.dart';
+import 'package:dilki_mobile/shared/art/payment_result_art.dart';
 
 final _visibleText = RegExp(
   r'''(?:\b(?:Text|FText|SelectableText)\(\s*|\bTextSpan\(\s*text:\s*|\b(?:label|hintText|labelText|semanticLabel|semanticsLabel|message|tooltip|title|helperText|errorText):\s*)(['"])((?:\\.|(?!\1).)*)\1''',
@@ -129,6 +132,10 @@ List<String> _assetProblems() {
   known.add(HostDashboardArt.headphones.substring('assets/art/'.length));
   // Approved character portraits are shared by the gender hero and option cards.
   known.addAll([GenderArt.male, GenderArt.female].map((asset) => asset.substring('assets/art/'.length)));
+  // Approved shared currency jewel, crystal cluster and bundle chest.
+  known.addAll(DiamondArt.assets.map((asset) => asset.substring('assets/art/'.length)));
+  known.addAll(HostEarningsArt.assets.map((asset) => asset.substring('assets/art/'.length)));
+  known.addAll(PaymentResultArt.assets.map((asset) => asset.substring('assets/art/'.length)));
   final art = Directory('assets/art');
   if (art.existsSync()) {
     for (final f in art.listSync(recursive: true).whereType<File>()) {

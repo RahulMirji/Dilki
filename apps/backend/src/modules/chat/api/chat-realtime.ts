@@ -63,7 +63,7 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
     head: Buffer,
   ) => {
     if (request.url !== "/ws") return;
-    if (!this.chats.config.enabled || this.sockets.size >= 100) {
+    if ((!this.chats.config.enabled && !this.chats.billing.wallet.enabled) || this.sockets.size >= 100) {
       socket.destroy();
       return;
     }
@@ -232,14 +232,16 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
       const rows = await this.chats.db.$queryRaw<
         {
           id: bigint;
-          chat_id: string;
+          chat_id: string | null;
           type: string;
           payload: Record<string, unknown>;
         }[]
       >`
         SELECT id,chat_id,type,payload FROM chat_events WHERE recipient_id=${c.user.id}::uuid AND id>${c.cursor} ORDER BY id LIMIT 100`;
       for (const row of rows) {
-        if (
+        if (row.type==='wallet.updated' && row.chat_id===null) {
+          this.send(c,row.type,{},row.id);
+        } else if (row.chat_id &&
           await this.chats.canDeliver(
             c.user.id,
             row.chat_id,

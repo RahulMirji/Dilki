@@ -479,6 +479,24 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> callsMediaState(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/calls/${Uri.encodeComponent(id)}/media-state',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> callsGetPaidSummary(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/calls/${Uri.encodeComponent(id)}/summary',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
   Future<Object?> callsGet(String id, {Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/calls/${Uri.encodeComponent(id)}',
@@ -560,10 +578,148 @@ class DilkiAuthClient {
     return response.data;
   }
 
-  Future<Object?> walletGetOffer({Map<String, String> headers = const {}}) async {
+  Future<Object?> walletGetSpin({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/spin',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletSpin(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/spin',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetRewards({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/rewards',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletCreateRechargeQuote(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/recharge-quotes',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetPricing({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/pricing',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetStore({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/store',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetBalance({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletListOrders({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/orders',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletCreateOrder(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/orders',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletCloseCheckout(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/orders/${Uri.encodeComponent(id)}/checkout/close',
+
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletVerifyOrder(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/orders/${Uri.encodeComponent(id)}/verify',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetOrder(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/orders/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletListTransactions({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/transactions',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetTransaction(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/transactions/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetOffer({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
     final response = await _dio.request<Object?>(
       '/wallet/offer',
 
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostListEarnings({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/earnings',
+
+      queryParameters: query,
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
@@ -600,6 +756,15 @@ class DilkiAuthClient {
   Future<Object?> hostVerificationStatus({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/host/verification/status',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetEarningWallet({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/wallet',
 
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );

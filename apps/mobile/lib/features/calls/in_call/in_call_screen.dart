@@ -81,7 +81,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
   InCallController get _ctrl => ref.read(inCallControllerProvider(_callId!).notifier);
 
   void _toEnded() {
-    if (_leaving || !mounted) return;
+    if (_leaving || !mounted || _walletOpen || ModalRoute.of(context)?.isCurrent == false) return;
     // Keep terminal UI out of a pinned/background activity, even when room teardown
     // is slow. Resume opens the summary after the native window has gone away.
     final window = _floating?.window.value;
@@ -110,6 +110,21 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
     }
   }
 
+  bool _walletOpen = false;
+  Future<void> _openWallet(String screen, Map<String, String> params) async {
+    if (_walletOpen) return;
+    _walletOpen = true;
+    try {
+      await context.pushScreen(screen, params: params);
+    } finally {
+      _walletOpen = false;
+      if (mounted) {
+        final call = ref.read(inCallControllerProvider(_callId!));
+        if (call is InCallLive && call.ended) _toEnded();
+      }
+    }
+  }
+
   Future<void> _openTopUp() async {
     if (_sheetOpen) return;
     _sheetOpen = true;
@@ -131,11 +146,13 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
                 final added = await ref.read(lowBalanceControllerProvider.notifier).buy(b);
                 if (added == null || !sheetContext.mounted) return;
                 Navigator.of(sheetContext).pop();
-                if (mounted) _toast(l.lowBalanceAdded('${added.diamonds}'));
+                if (mounted) {
+                  unawaited(_openWallet('48', {'order': added.orderId, 'celebrate': '1'}));
+                }
               },
               onSeeAll: () {
                 Navigator.of(sheetContext).pop();
-                unawaited(context.pushScreen('30', params: const {'from': '22'}));
+                unawaited(_openWallet('30', const {'from': '22'}));
               },
             ),
             LowBalanceUnavailable() => DilkiSheet(
@@ -153,7 +170,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
                       label: l.lowBalanceSeeAll,
                       onTap: () {
                         Navigator.of(sheetContext).pop();
-                        unawaited(context.pushScreen('30', params: const {'from': '22'}));
+                        unawaited(_openWallet('30', const {'from': '22'}));
                       },
                     ),
                   ],
@@ -171,6 +188,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
       ),
     );
     _sheetOpen = false;
+    if (mounted && !_walletOpen) {
+      final call = ref.read(inCallControllerProvider(_callId!));
+      if (call is InCallLive && call.ended) _toEnded();
+    }
   }
 
   void _toast(String message, {LucideGlyph glyph = LucideGlyph.checkCircle}) {

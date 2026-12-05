@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/spin/data/spin_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -100,60 +101,76 @@ class _SpinCongratsState extends State<SpinCongrats> with SingleTickerProviderSt
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: ScaleTransition(
-                  scale: Tween(begin: 0.6, end: 1.0).animate(pop),
-                  child: Semantics(
-                    scopesRoute: true,
-                    namesRoute: true,
-                    explicitChildNodes: true,
-                    liveRegion: true,
-                    label: l.spinCongratsTitle,
-                    child: CustomPaint(
-                      painter: const _CardPainter(),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Center(child: _PopperBadge()),
-                            const SizedBox(height: 12),
-                            Semantics(
-                              header: true,
-                              child: FText(
-                                l.spinCongratsTitle,
-                                style: AppText.h2,
+                constraints: BoxConstraints(
+                  maxWidth: 340,
+                  maxHeight: MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).vertical - 64,
+                ),
+                child: SingleChildScrollView(
+                  child: ScaleTransition(
+                    scale: Tween(begin: 0.6, end: 1.0).animate(pop),
+                    child: Semantics(
+                      scopesRoute: true,
+                      namesRoute: true,
+                      explicitChildNodes: true,
+                      liveRegion: true,
+                      label: l.spinCongratsTitle,
+                      child: CustomPaint(
+                        painter: const _CardPainter(),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Center(child: _PopperBadge()),
+                              const SizedBox(height: 12),
+                              Semantics(
+                                header: true,
+                                child: FText(
+                                  l.spinCongratsTitle,
+                                  style: AppText.h2,
+                                  align: TextAlign.center,
+                                  maxLines: 1,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              FText(l.spinCongratsBody, style: AppText.body, align: TextAlign.center, maxLines: 2),
+                              const SizedBox(height: 12),
+                              FText(
+                                l.spinSegment(prize.discountPercent),
+                                style: _percent,
+                                color: AppColors.coral,
                                 align: TextAlign.center,
                                 maxLines: 1,
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            FText(l.spinCongratsBody, style: AppText.body, align: TextAlign.center, maxLines: 2),
-                            const SizedBox(height: 12),
-                            FText(
-                              l.spinSegment(prize.discountPercent),
-                              style: _percent,
-                              color: AppColors.coral,
-                              align: TextAlign.center,
-                              maxLines: 1,
-                            ),
-                            FText(
-                              until == null ? l.spinCongratsNext : l.spinCongratsUntil(until),
-                              style: AppText.notice,
-                              align: TextAlign.center,
-                              maxLines: 2,
-                            ),
-                            const SizedBox(height: 20),
-                            DilkiButton(label: l.spinCongratsRecharge, onPressed: widget.onRecharge),
-                            const SizedBox(height: 4),
-                            DilkiButton(
-                              label: l.spinCongratsLater,
-                              kind: DilkiButtonKind.ghost,
-                              height: 44,
-                              onPressed: widget.onClose,
-                            ),
-                          ],
+                              FText(
+                                until == null ? l.spinCongratsNext : l.spinCongratsUntil(until),
+                                style: AppText.notice,
+                                align: TextAlign.center,
+                                maxLines: 2,
+                              ),
+                              const SizedBox(height: 20),
+                              if (prize.maxDiscountPaise > 0) ...[
+                                FText(
+                                  l.promoTerms(
+                                    rupeeAmount(prize.maxDiscountPaise),
+                                    rupeeAmount(prize.minRechargePaise),
+                                  ),
+                                  style: AppText.caption,
+                                  align: TextAlign.center,
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                              DilkiButton(label: l.spinCongratsRecharge, onPressed: widget.onRecharge),
+                              const SizedBox(height: 4),
+                              DilkiButton(
+                                label: l.spinCongratsLater,
+                                kind: DilkiButtonKind.ghost,
+                                height: 44,
+                                onPressed: widget.onClose,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/payment_result_controller.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/payment_result_view.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/widgets/payment_celebration.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -18,13 +21,61 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class PaymentResultScreen extends ConsumerWidget {
+final _celebratedPaymentsProvider = Provider<Set<String>>((ref) {
+  ref.watch(chatAccountProvider);
+  return <String>{};
+});
+
+class PaymentResultScreen extends ConsumerStatefulWidget {
   const PaymentResultScreen({super.key, required this.params});
 
   final Map<String, String> params;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PaymentResultScreen> createState() => _PaymentResultScreenState();
+}
+
+class _PaymentResultScreenState extends ConsumerState<PaymentResultScreen> {
+  bool _celebrationScheduled = false;
+  bool _celebrationOpen = false;
+  Timer? _successClose;
+  Map<String, String> get params => widget.params;
+
+  @override
+  void dispose() {
+    _successClose?.cancel();
+    super.dispose();
+  }
+
+  void _leave({String fallback = '13'}) {
+    _successClose?.cancel();
+    _successClose = null;
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      if (router.canPop()) {
+        router.pop();
+      } else {
+        context.goScreen(fallback);
+      }
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _closeSuccessfulResult() {
+    if (widget.params['receipt'] == '1' || !mounted || _celebrationOpen || ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    _successClose ??= Timer(const Duration(milliseconds: 500), () {
+      _successClose = null;
+      if (mounted && !_celebrationOpen && ModalRoute.of(context)?.isCurrent != false) {
+        _leave(fallback: '30');
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final orderId = params['order'];
     if (orderId == null || orderId.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -35,14 +86,35 @@ class PaymentResultScreen extends ConsumerWidget {
 
     final state = ref.watch(paymentResultControllerProvider(orderId));
     final support = ref.watch(remoteConfigProvider).value?.links['support'];
-
-    void onContinue() {
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.goScreen('13');
+    if (params['celebrate'] == '1' &&
+        !_celebrationScheduled &&
+        state is PaymentResultLoaded &&
+        state.order.status == PaymentOrderStatus.succeeded) {
+      final seen = ref.read(_celebratedPaymentsProvider);
+      if (seen.add(orderId)) {
+        _celebrationScheduled = true;
+        _celebrationOpen = true;
+        final order = state.order;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          try {
+            if (mounted && ModalRoute.of(context)?.isCurrent != false) await showPaymentCelebration(context, order);
+          } finally {
+            _celebrationOpen = false;
+            _closeSuccessfulResult();
+          }
+        });
       }
     }
+    if (state is PaymentResultLoaded && state.order.status == PaymentOrderStatus.succeeded) {
+      _closeSuccessfulResult();
+    } else {
+      _successClose?.cancel();
+      _successClose = null;
+    }
+
+    void onContinue() => _leave(
+      fallback: state is PaymentResultLoaded && state.order.status == PaymentOrderStatus.succeeded ? '30' : '13',
+    );
 
     final Widget body = switch (state) {
       PaymentResultInitial() => DilkiBackground(
@@ -76,14 +148,23 @@ class PaymentResultScreen extends ConsumerWidget {
         onViewReceipt: () => context.pushScreen('31', params: {'tab': 'purchases'}),
         onCheckStatus: () => ref.read(paymentResultControllerProvider(orderId).notifier).checkStatus(),
         onBackToApp: onContinue,
-        onTryAgain: () => context.pop('retry'),
+        onTryAgain: () {
+          if (context.canPop()) {
+            context.pop('retry');
+          } else {
+            context.goScreen('30');
+          }
+        },
         onChooseAnotherBundle: () => context.goScreen('30'),
         onContactSupport: support == null ? null : () => unawaited(openExternalLink(support)),
       ),
     };
 
     return PopScope(
-      canPop: false,
+      canPop: Navigator.of(context).canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onContinue();
+      },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark,
         child: Scaffold(resizeToAvoidBottomInset: false, body: body),

@@ -80,8 +80,10 @@ export async function createApp(
     adapter,
     {
       logger: logging ? ['error', 'warn', 'log'] : false,
+      rawBody: true,
     },
   );
+  adapter.getInstance().addContentTypeParser('application/webhook+json',{parseAs:'buffer',bodyLimit:100*1024},(_req,body,done)=>done(null,body));
   if (localMedia) {
     adapter
       .getInstance()
@@ -116,6 +118,7 @@ export async function createApp(
       'Accept-Language',
       'X-App-Check',
       'If-None-Match',
+      'Idempotency-Key',
     ],
     exposedHeaders: ['ETag'],
   });

@@ -13,6 +13,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -45,8 +46,6 @@ class HostWalletView extends StatelessWidget {
   final VoidCallback onCashOut;
   final VoidCallback onRetry;
 
-  static const _contentTop = 103.0;
-
   /// The bottom action sits 16 px above the floating bar.
   static const _actionGap = 16.0;
 
@@ -61,72 +60,90 @@ class HostWalletView extends StatelessWidget {
     final inset = MediaQuery.paddingOf(context).bottom;
     final barTop = DilkiBottomNav.occupiedHeight(inset);
     final wallet = s is HostWalletLoaded ? s.wallet : null;
+    if (wallet?.earningsCurrency != null) {
+      final amount = NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(wallet!.available / 100);
+      return DilkiBackground(
+        child: NavigationScrollFrame(
+          header: DilkiTopBar(largeTitle: l.hostWalletTitle),
+          body: NavigationScrollView(
+            padding: EdgeInsets.fromLTRB(24, 24, 24, barTop + 24),
+            child: KvCard(
+              rows: [
+                KvRow(l.endedNetCredited, amount, emphasis: true),
+                KvRow(
+                  l.hostWalletLifetime,
+                  NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(wallet.lifetimeEarned / 100),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     // Room at the content's end: up to 4 px above the action area, or 4 px above the bar.
     final endRoom = wallet == null ? barTop + 4 : barTop + _actionGap + 56 + _coverAbove + 4;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            child: ClipRect(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(24, 12, 24, 16 + endRoom),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!deviceOnline) ...[
-                      PersistentBanner(message: l.hostWalletOffline, variant: BannerVariant.offline),
-                      const SizedBox(height: 12),
-                    ],
-                    switch (s) {
-                      HostWalletLoading() => Semantics(
-                        label: l.hostWalletLoading,
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Skeleton(height: 176, radius: 20),
-                            SizedBox(height: 24),
-                            Skeleton(height: 96, radius: 16),
-                            SizedBox(height: 24),
-                            Skeleton(height: 120, radius: 16),
-                          ],
-                        ),
-                      ),
-                      HostWalletFailed() => Padding(
-                        padding: const EdgeInsets.only(top: 120),
-                        child: EmptyState(
-                          glyph: LucideGlyph.cloudOff,
-                          title: l.hostWalletFailedTitle,
-                          body: l.hostWalletFailedBody,
-                          actionGap: 14,
-                          actions: [
-                            Center(
-                              child: SizedBox(
-                                width: 196,
-                                child: DilkiButton(
-                                  label: l.hostWalletRetry,
-                                  kind: DilkiButtonKind.secondary,
-                                  onPressed: onRetry,
-                                ),
-                              ),
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(largeTitle: l.hostWalletTitle),
+        body: ClipRect(
+          child: NavigationScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(24, 12, 24, 16 + endRoom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!deviceOnline) ...[
+                  PersistentBanner(message: l.hostWalletOffline, variant: BannerVariant.offline),
+                  const SizedBox(height: 12),
+                ],
+                switch (s) {
+                  HostWalletLoading() => Semantics(
+                    label: l.hostWalletLoading,
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Skeleton(height: 176, radius: 20),
+                        SizedBox(height: 24),
+                        Skeleton(height: 96, radius: 16),
+                        SizedBox(height: 24),
+                        Skeleton(height: 120, radius: 16),
+                      ],
+                    ),
+                  ),
+                  HostWalletFailed() => Padding(
+                    padding: const EdgeInsets.only(top: 120),
+                    child: EmptyState(
+                      glyph: LucideGlyph.cloudOff,
+                      title: l.hostWalletFailedTitle,
+                      body: l.hostWalletFailedBody,
+                      actionGap: 14,
+                      actions: [
+                        Center(
+                          child: SizedBox(
+                            width: 196,
+                            child: DilkiButton(
+                              label: l.hostWalletRetry,
+                              kind: DilkiButtonKind.secondary,
+                              onPressed: onRetry,
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                      HostWalletLoaded(:final wallet) => _Loaded(
-                        wallet: wallet,
-                        onCommission: onCommission,
-                        onHistory: onHistory,
-                        onMethod: onMethod,
-                        onKyc: onKyc,
-                      ),
-                    },
-                  ],
-                ),
-              ),
+                      ],
+                    ),
+                  ),
+                  HostWalletLoaded(:final wallet) => _Loaded(
+                    wallet: wallet,
+                    onCommission: onCommission,
+                    onHistory: onHistory,
+                    onMethod: onMethod,
+                    onKyc: onKyc,
+                  ),
+                },
+              ],
             ),
           ),
+        ),
+        overlays: [
           if (wallet != null)
             Positioned(
               left: 0,
@@ -134,12 +151,6 @@ class HostWalletView extends StatelessWidget {
               bottom: barTop + 4,
               child: _Action(wallet: wallet, enabled: deviceOnline, onCashOut: onCashOut, onAddMethod: onMethod),
             ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top,
-            child: DilkiTopBar(largeTitle: l.hostWalletTitle),
-          ),
         ],
       ),
     );

@@ -8,12 +8,19 @@ import 'package:livekit_client/livekit_client.dart' as rtc;
 
 /// One foreground call room, owned by the application provider rather than a route.
 class LivekitCallMedia implements ManagedCallMedia {
-  LivekitCallMedia({required this.permissions, required this.canConnect, this.canPublishCamera, this.roomFactory});
+  LivekitCallMedia({
+    required this.permissions,
+    required this.canConnect,
+    this.canPublishCamera,
+    this.roomFactory,
+    this.reportState,
+  });
 
   final DevicePermissions permissions;
   final bool Function() canConnect;
   final bool Function(String callId)? canPublishCamera;
   final rtc.Room Function()? roomFactory;
+  final Future<Map<String, Object?>?> Function(String, bool, bool)? reportState;
   bool _cameraAllowed(_AudioSession session) => canPublishCamera?.call(session.callId) ?? true;
   final _changes = StreamController<({String callId, CallMediaState state})>.broadcast();
   static Future<void>? _initialization;
@@ -67,6 +74,7 @@ class LivekitCallMedia implements ManagedCallMedia {
       return Future.error(StateError('Another audio call is already connected.'));
     }
     final session = _AudioSession(call.id);
+    session.paid = call.paid;
     _session = session;
     _emit(call.id, _idle);
     return session.joining = _join(session, call);
@@ -97,6 +105,7 @@ class LivekitCallMedia implements ManagedCallMedia {
       session.events = room.createListener()..listen((_) => _refresh(session));
       await room.connect(credentials.url, credentials.token);
       _checkCurrent(session);
+      session.controlDeadline = DateTime.now().add(const Duration(seconds: 10));
       if (room.localParticipant?.identity != credentials.identity || room.name != credentials.room) {
         throw StateError('The audio room does not match the authorized call.');
       }
@@ -113,6 +122,9 @@ class LivekitCallMedia implements ManagedCallMedia {
       await rtc.AudioManager.instance.setSpeakerOutputPreferred(false);
       _checkCurrent(session);
       _refresh(session);
+      if (session.paid) {
+        session.heartbeat = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_heartbeat(session)));
+      }
     } on Object {
       failed = true;
       rethrow;
@@ -205,6 +217,47 @@ class LivekitCallMedia implements ManagedCallMedia {
             : CallLinkQuality.good,
       ),
     );
+  }
+
+  Future<void> _heartbeat(_AudioSession session) async {
+    if (!_current(session)) return;
+    if (session.controlDeadline != null && DateTime.now().isAfter(session.controlDeadline!)) {
+      await disconnect(session.callId);
+      return;
+    }
+    if (session.reporting) return;
+    session.reporting = true;
+    try {
+      final room = session.room;
+      final peers = room?.remoteParticipants.values.toList() ?? [];
+      final ready =
+          room?.connectionState == rtc.ConnectionState.connected &&
+          peers.isNotEmpty &&
+          peers.every((p) => p.audioTrackPublications.any((t) => t.subscribed && t.track != null));
+      final video =
+          ready &&
+          (room?.localParticipant?.isCameraEnabled() ?? false) &&
+          peers.every((p) => p.videoTrackPublications.any((t) => t.subscribed && t.track != null));
+      final requestedAt = DateTime.now();
+      final response = await reportState?.call(session.callId, ready, video);
+      if (!_current(session) || response == null) return;
+      if (response['status'] == 'ENDED') {
+        await disconnect(session.callId);
+        return;
+      }
+      final billing = response['billing'];
+      final serverTime = DateTime.tryParse('${response['server_time']}');
+      if (billing is Map && serverTime != null) {
+        final control = DateTime.tryParse('${billing['control_until']}');
+        final funded = DateTime.tryParse('${billing['funded_until']}');
+        final deadline = ready && funded != null && control != null && funded.isBefore(control) ? funded : control;
+        if (deadline != null) session.controlDeadline = requestedAt.add(deadline.difference(serverTime));
+      }
+    } on Object {
+      // A missing control acknowledgment never grants more funded media time.
+    } finally {
+      session.reporting = false;
+    }
   }
 
   _AudioSession _require(String callId) {
@@ -315,6 +368,7 @@ class LivekitCallMedia implements ManagedCallMedia {
   Future<void> _closeRoom(_AudioSession session) => session.closing ??= _closeRoomOnce(session);
 
   Future<void> _closeRoomOnce(_AudioSession session) async {
+    session.heartbeat?.cancel();
     session.cancelled = true;
     final room = session.room;
     if (room != null && !session.settled.isCompleted) {
@@ -368,4 +422,7 @@ class _AudioSession {
   CallKind mode = CallKind.voice;
   CallKind appliedCameraMode = CallKind.voice;
   int version = -1;
+  bool paid = false, reporting = false;
+  Timer? heartbeat;
+  DateTime? controlDeadline;
 }

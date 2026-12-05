@@ -23,13 +23,14 @@ export class RateLimitGuard implements CanActivate {
     // Public/auth/admin routes retain the stricter public budget regardless of headers.
     const path = request.routeOptions.url ?? '';
     const protectedRoute = path.startsWith('/v1/') && !publicRoutes.has(`${request.method} ${path}`);
+    const webhook=['/v1/webhooks/razorpay','/v1/webhooks/livekit'].includes(path);
     const identity = user ? `user:${user.id}` : `ip:${this.policy.hashIp(request.ip)}`;
     const photo = Boolean(user) && request.method === 'GET' &&
       ['/v1/hosts/:id/photo', '/v1/chats/:id/peer-photo', '/v1/calls/:id/peer-photo'].includes(path);
     const callPoll =
       request.method === 'GET' &&
       ['/v1/calls/active', '/v1/calls/:id'].includes(request.routeOptions.url ?? '');
-    const limit = callPoll
+    const limit = webhook ? 600 : callPoll
       ? user
         ? 90
         : 600
@@ -46,7 +47,7 @@ export class RateLimitGuard implements CanActivate {
       result = (await this.client.redis.eval(
         `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return {n,redis.call('TTL',KEYS[1])}`,
         1,
-        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:${callPoll ? 'call-poll' : photo ? 'host-photos' : !user && protectedRoute ? 'protected' : 'requests'}:${identity}`,
+        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:${webhook ? 'razorpay' : callPoll ? 'call-poll' : photo ? 'host-photos' : !user && protectedRoute ? 'protected' : 'requests'}:${identity}`,
       )) as number[];
     } catch {
       throw new ApiError('SERVICE_UNAVAILABLE', 503, null, 5);

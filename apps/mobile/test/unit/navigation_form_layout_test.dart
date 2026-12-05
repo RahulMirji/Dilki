@@ -149,7 +149,7 @@ void main() {
       size: const Size(360, 640),
     );
     final button = find.byType(DilkiButton);
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -700));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
     await tester.pumpAndSettle();
     expect(tester.getRect(button).bottom, lessThanOrEqualTo(360));
     await tester.tap(button);

@@ -1187,6 +1187,8 @@ test('permissions completion advances user to DONE and serves shell, home and ho
         assert.equal(body.nickname, 'Aarav_22');
         assert.match(String(body.public_id), /^\d+$/);
         assert.equal(body.diamond_balance, 0);
+        assert.equal(body.diamond_balance_subunits, 0);
+        assert.equal(body.subunits_per_diamond, 1); // No paid-wallet admission: reads do not open a TEST account.
         assert.equal(body.available_earnings, null);
         assert.equal(body.is_approved_host, false);
         assert.equal(body.unread_chats, 0);

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:flutter/widgets.dart';
 
 /// Distributes spare viewport height between content sections. Sections retain
@@ -24,7 +25,7 @@ class AdaptiveScrollBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final resolved = padding.resolve(Directionality.of(context));
+      final resolved = NavigationScrollInsets.padding(context, padding);
       return SingleChildScrollView(
         controller: controller,
         physics: const ClampingScrollPhysics(),

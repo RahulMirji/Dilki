@@ -220,12 +220,18 @@ class _DeletionRepo implements DeletionRepository, StepUpApi {
 }
 
 class _ShellRepo implements ShellRepository {
+  _ShellRepo({this.balanceSubunits});
+
+  int? balanceSubunits;
+
   @override
-  Future<ShellSummary> summary() async => const ShellSummary(
+  Future<ShellSummary> summary() async => ShellSummary(
     nickname: 'Aarav',
     publicId: '4821930',
     avatarUrl: null,
-    diamondBalance: 1250,
+    diamondBalance: balanceSubunits == null ? 1250 : balanceSubunits! ~/ 300,
+    balanceSubunits: balanceSubunits,
+    subunitsPerDiamond: balanceSubunits == null ? 1 : 300,
     availableEarnings: 0,
     isApprovedHost: false,
     unreadChats: 0,
@@ -409,10 +415,11 @@ void main() {
       bool online = true,
       Future<void> Function()? signOut,
       _OptionsApi? api,
+      _ShellRepo? shell,
     }) => [
       myProfileRepositoryProvider.overrideWithValue(repo),
       profileApiProvider.overrideWithValue(api ?? _OptionsApi()),
-      shellRepositoryProvider.overrideWithValue(_ShellRepo()),
+      shellRepositoryProvider.overrideWithValue(shell ?? _ShellRepo()),
       sessionProvider.overrideWith(() => _FixedSession(role)),
       remoteConfigProvider.overrideWith((ref) async => _config(theme: theme)),
       appVersionProvider.overrideWithValue('1.0.0'),
@@ -432,6 +439,7 @@ void main() {
       expect(find.text('Theme'), findsOneWidget, reason: 'unsupported components stay visible');
 
       await t.ensureVisible(find.text('Blocked users'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Blocked users'));
       await t.pumpAndSettle();
       expect(find.textContaining('screen 41'), findsOneWidget);
@@ -447,15 +455,31 @@ void main() {
       final history = find.descendant(of: wallet, matching: find.text('Purchase history'));
       expect(t.getRect(openWallet).bottom, lessThan(t.getRect(history).top));
       await t.ensureVisible(openWallet);
+      await t.pumpAndSettle();
       await t.tap(openWallet);
       await t.pumpAndSettle();
       expect(find.textContaining('screen 30'), findsOneWidget);
       router.pop();
       await t.pumpAndSettle();
       await t.ensureVisible(history);
+      await t.pumpAndSettle();
       await t.tap(history);
       await t.pumpAndSettle();
       expect(find.textContaining('screen 31'), findsOneWidget);
+    });
+
+    testWidgets('profile shows fractional wallet balance and refreshes after returning from Wallet', (t) async {
+      final shell = _ShellRepo(balanceSubunits: 6200);
+      final router = await pump(t, overrides(_ProfileRepo(_me()), shell: shell));
+      final wallet = find.byKey(const ValueKey('profile-wallet'));
+      expect(find.descendant(of: wallet, matching: find.text('≈20.67')), findsOneWidget);
+      await t.tap(find.descendant(of: wallet, matching: find.text('Wallet')));
+      await t.pumpAndSettle();
+      shell.balanceSubunits = 6500;
+      router.pop();
+      await t.pumpAndSettle();
+      expect(find.descendant(of: wallet, matching: find.text('≈21.67')), findsOneWidget);
+      expect(find.text('≈20.67'), findsNothing);
     });
 
     testWidgets('Edit opens 40.1 and the card reloads on the way back', (t) async {
@@ -473,6 +497,7 @@ void main() {
     testWidgets('Terms and Privacy open 68 with their type', (t) async {
       await pump(t, overrides(_ProfileRepo(_me())));
       await t.scrollUntilVisible(find.text('Privacy Policy'), 200);
+      await t.pumpAndSettle();
       await t.tap(find.text('Privacy Policy'));
       await t.pumpAndSettle();
       expect(find.textContaining('screen 68 {type: privacy}'), findsOneWidget);
@@ -483,6 +508,7 @@ void main() {
       expect(find.text('Theme'), findsOneWidget);
       expect(find.text('System'), findsOneWidget);
       await t.ensureVisible(find.text('Theme'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Theme'));
       await t.pumpAndSettle();
       await t.tap(find.text('Light'));
@@ -504,6 +530,7 @@ void main() {
         ),
       );
       await t.scrollUntilVisible(find.text('Log Out'), 200);
+      await t.pumpAndSettle();
       await t.tap(find.text('Log Out'));
       await t.pumpAndSettle();
       expect(find.text('Log out of Dilki?'), findsOneWidget);
@@ -1024,6 +1051,7 @@ void main() {
       for (final (label, value) in [('Date of birth', '12 / 03 / 1998'), ('Gender', 'Male')]) {
         final field = find.ancestor(of: find.text(value), matching: find.byType(Glass));
         await t.ensureVisible(field);
+        await t.pumpAndSettle();
         await t.pump();
         expect(t.getRect(find.text(label)).bottom, lessThanOrEqualTo(t.getRect(field).top));
         expect(t.takeException(), isNull);
@@ -1061,6 +1089,7 @@ void main() {
         expect(saveEnabled(t), isTrue);
         expect(AvatarPalette.presets.singleWhere((preset) => preset.id == selected).gender, gender);
         await t.ensureVisible(save());
+        await t.pumpAndSettle();
         await t.tap(save());
         await t.pumpAndSettle(const Duration(seconds: 2));
         expect(repo.changes, [
@@ -1088,6 +1117,7 @@ void main() {
       expect(saveEnabled(t), isTrue);
       expect(t.widget<ProfileAvatarPicker>(find.byType(ProfileAvatarPicker)).selectedPresetId, isNull);
       await t.ensureVisible(save());
+      await t.pumpAndSettle();
       await t.tap(save());
       await t.pumpAndSettle(const Duration(seconds: 2));
       expect(repo.changes, [
@@ -1133,6 +1163,7 @@ void main() {
       );
       await pump(t, overrides(repo));
       await t.ensureVisible(find.text('Hindi'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Hindi'));
       await t.pump();
       final container = ProviderScope.containerOf(t.element(find.byType(EditProfileScreen)));

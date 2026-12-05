@@ -38,6 +38,9 @@ export class LivekitProvider extends CallRtc {
         audio: p.tracks.some(
           (t) => t.type === 0 && t.source === TrackSource.MICROPHONE,
         ),
+        video: p.tracks.some(
+          (t) => t.type === 1 && t.source === TrackSource.CAMERA,
+        ),
       }));
     } catch (error) {
       if ((error as { code?: string }).code === "not_found") return [];

@@ -305,7 +305,7 @@ void main() {
     }
   });
 
-  testWidgets('legal viewer shows H2 title and version in the top header without the updated-terms banner', (
+  testWidgets('terms viewer shows the title without the version and effective-date line', (
     tester,
   ) async {
     final doc = LegalDocument.fromJson(jsonDecode(File('test/fixtures/legal/terms_en.json').readAsStringSync()));
@@ -336,9 +336,8 @@ void main() {
     final title = find.text('Terms of Service');
     final version = find.textContaining('Version 3.2');
     expect(title, findsOneWidget);
-    expect(version, findsOneWidget);
+    expect(version, findsNothing);
     expect(tester.getCenter(title).dx, closeTo(195, 1));
-    expect(tester.getCenter(version).dx, closeTo(195, 1));
     expect(find.text('5. Hosts'), findsOneWidget);
   });
 }

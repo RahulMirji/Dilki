@@ -28,6 +28,10 @@ export async function grantAdminDatabase(owner: Pool, roleName: string) {
       GRANT UPDATE(revoked_at) ON admin_sessions TO ${role};
       GRANT UPDATE(status,reason_code,permanent,reviewer_id,decided_at) ON host_verifications TO ${role};
       GRANT EXECUTE ON FUNCTION lock_host_for_review(uuid) TO ${role};
+      GRANT SELECT ON wallet_promotion_campaigns,wallet_promotion_grants,wallet_spin_attempts,wallet_recharge_quotes,wallet_pricing_versions,wallet_bundles,wallet_purchase_orders,wallet_payment_attempts,ledger_accounts,ledger_journals,ledger_lines,commercial_audit_events TO ${role};
+      GRANT INSERT ON wallet_promotion_campaigns,wallet_pricing_versions,wallet_bundles,commercial_audit_events TO ${role};
+      GRANT UPDATE(active) ON wallet_pricing_versions TO ${role};
+      GRANT UPDATE(active,paused) ON wallet_promotion_campaigns TO ${role};
       DROP POLICY IF EXISTS ${role} ON media_assets;
       CREATE POLICY ${role} ON media_assets FOR SELECT TO ${role} USING(purpose='HOST_VERIFICATION_VIDEO');`);
     await client.query("COMMIT");
@@ -113,6 +117,9 @@ if (process.argv[1]?.endsWith("/manage-admin.js")) {
       const url = new URL(process.env.ADMIN_DATABASE_URL);
       await grantAdminDatabase(owner, decodeURIComponent(url.username));
       console.log("Restricted admin database grants installed.");
+    } else if(command==='finance'&&email&&['read','write','off'].includes(name)){
+      await owner.query('UPDATE admins SET finance_read=$2,pricing_write=$3 WHERE email=$1',[email.toLowerCase(),name!=='off',name==='write']);
+      console.log('Commercial permissions updated.');
     } else if (command === "save" && email && name) {
       let password: string;
       if (process.stdin.isTTY) {
@@ -150,7 +157,7 @@ if (process.argv[1]?.endsWith("/manage-admin.js")) {
       );
     } else
       throw new Error(
-        "Usage: admin:manage grant | save <email> <name> [https-avatar-url]",
+        "Usage: admin:manage grant | finance <email> read|write|off | save <email> <name> [https-avatar-url]",
       );
   } catch (error) {
     // Database and provider errors can contain credentials; do not print native errors.

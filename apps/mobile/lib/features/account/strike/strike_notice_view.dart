@@ -17,6 +17,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -100,7 +101,7 @@ class StrikeNoticeView extends StatelessWidget {
                         ),
                       ),
                     )
-                  : SingleChildScrollView(
+                  : NavigationScrollView(
                       physics: const ClampingScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(24, 77, 24, 24 + endPadding),
                       child: s is StrikeShown

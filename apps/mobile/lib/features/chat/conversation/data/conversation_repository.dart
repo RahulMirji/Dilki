@@ -39,6 +39,16 @@ abstract class ConversationRepository {
   String newClientMsgId();
 }
 
+/// Explicitly accepted prices travel with each durable send attempt.
+abstract interface class PricedConversationRepository {
+  Future<SentMessage> sendQuoted(
+    String chatId, {
+    required String clientMsgId,
+    required String text,
+    required String? pricingVersion,
+  });
+}
+
 /// Realtime events of the chats; the WebSocket implementation lands with the gateway.
 abstract interface class ChatEvents {
   Stream<ChatEvent> get events;
@@ -75,7 +85,7 @@ class ChatEventBus implements ChatEvents {
   Future<void> close() => _controller.close();
 }
 
-class ConversationRemote implements ConversationRepository, ChatLifecycleRepository {
+class ConversationRemote implements ConversationRepository, ChatLifecycleRepository, PricedConversationRepository {
   ConversationRemote(this._dio, {String Function()? clientMsgId, this.accountId})
     : _id = clientMsgId ?? (() => const Uuid().v4());
 
@@ -130,10 +140,19 @@ class ConversationRemote implements ConversationRepository, ChatLifecycleReposit
   });
 
   @override
-  Future<SentMessage> send(String chatId, {required String clientMsgId, required String text}) => _call(() async {
+  Future<SentMessage> send(String chatId, {required String clientMsgId, required String text}) =>
+      sendQuoted(chatId, clientMsgId: clientMsgId, text: text, pricingVersion: null);
+
+  @override
+  Future<SentMessage> sendQuoted(
+    String chatId, {
+    required String clientMsgId,
+    required String text,
+    required String? pricingVersion,
+  }) => _call(() async {
     final res = await _dio.post<Object?>(
       '${_chat(chatId)}/messages',
-      data: {'client_msg_id': clientMsgId, 'text': text},
+      data: {'client_msg_id': clientMsgId, 'text': text, 'pricing_version': ?pricingVersion},
       options: _options,
     );
     final j = Json.of(res.data);

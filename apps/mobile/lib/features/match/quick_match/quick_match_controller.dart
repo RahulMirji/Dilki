@@ -12,12 +12,15 @@ class QuickMatchState {
     this.languages = const [],
     this.loading = true,
     this.failure,
+    this.voiceRate,
+    this.videoRate,
   });
   final MatchMode selected;
   final bool matchLanguages;
   final List<String> languages;
   final bool loading;
   final AppFailure? failure;
+  final int? voiceRate, videoRate;
   bool get canStart => !loading && failure == null;
 }
 
@@ -45,6 +48,8 @@ class QuickMatchController extends Notifier<QuickMatchState> {
         matchLanguages: state.matchLanguages,
         languages: List.unmodifiable(filters.isEmpty ? defaults.languages : filters),
         loading: false,
+        voiceRate: defaults.voiceRate,
+        videoRate: defaults.videoRate,
       );
     } on AppFailure catch (error) {
       if (ref.mounted) {
@@ -60,6 +65,8 @@ class QuickMatchController extends Notifier<QuickMatchState> {
   }
 
   void select(MatchMode mode) => state = QuickMatchState(
+    voiceRate: state.voiceRate,
+    videoRate: state.videoRate,
     selected: mode,
     matchLanguages: state.matchLanguages,
     languages: state.languages,
@@ -67,6 +74,8 @@ class QuickMatchController extends Notifier<QuickMatchState> {
     failure: state.failure,
   );
   void setMatchLanguages(bool on) => state = QuickMatchState(
+    voiceRate: state.voiceRate,
+    videoRate: state.videoRate,
     selected: state.selected,
     matchLanguages: on,
     languages: state.languages,

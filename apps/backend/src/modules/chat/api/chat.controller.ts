@@ -112,6 +112,7 @@ export class ChatController {
       id.toLowerCase(),
       b.client_msg_id.toLowerCase(),
       b.text,
+      b.pricing_version,
     );
   }
   @Patch(":id")

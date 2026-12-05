@@ -1,4 +1,5 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { WalletService } from "../../wallet/application/wallet.service.js";
 import { isUUID } from "class-validator";
 import { readFileSync } from "node:fs";
 import { Environment } from "../../../platform/config/environment.js";
@@ -14,7 +15,8 @@ export class CallConfig {
     apiKey: string;
     apiSecret: string;
   };
-  constructor(@Inject(Environment) env: Environment) {
+  constructor(@Inject(Environment) env: Environment,
+    @Optional() @Inject(WalletService) private readonly wallet?: WalletService) {
     this.pushEnabled = env.values.CALL_PUSH_ENABLED === "true";
     this.enabled = env.values.LOCAL_VOICE_CALLS_ENABLED === "true";
     this.accounts = new Set(
@@ -48,7 +50,11 @@ export class CallConfig {
         throw new Error("Invalid local voice RTC configuration");
     }
   }
+  samePool(a: string, b: string) {
+    return this.allows(a) && this.allows(b) && (this.wallet?.admits(a) === true) === (this.wallet?.admits(b) === true);
+  }
   allows(userId: string) {
-    return this.enabled && this.accounts.has(userId.toLowerCase());
+    return (this.enabled && this.accounts.has(userId.toLowerCase())) ||
+      (Boolean(this.rtc) && this.wallet?.admits(userId) === true);
   }
 }

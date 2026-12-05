@@ -34,6 +34,8 @@ import {
   DeclineVoiceCallRequest,
   EndVoiceCallRequest,
   GetVoiceCallResponse,
+  CallMediaStateRequest,
+  PaidCallSummaryResponse,
 } from "./dto/voice-call.dto.js";
 
 @ApiTags("calls")
@@ -70,7 +72,7 @@ export class CallsController {
     if (typeof key !== "string" || !isUUID(key))
       throw new ApiError("VALIDATION_FAILED", 422);
     return this.calls.create(
-      this.actor(req),
+      {...this.actor(req),pricingVersion:body.pricing_version},
       body.host_id.toLowerCase(),
       key.toLowerCase(),
       body.mode,
@@ -84,7 +86,7 @@ export class CallsController {
   quickMatch(@Req() req: AuthenticatedRequest, @Body() body: QuickMatchRequest,
     @Headers("idempotency-key") key: string) {
     if (typeof key !== "string" || !isUUID(key)) throw new ApiError("VALIDATION_FAILED", 422);
-    return this.matching.start(this.actor(req), key.toLowerCase(), body.mode, body.languages ?? []);
+    return this.matching.start({...this.actor(req),pricingVersion:body.pricing_version}, key.toLowerCase(), body.mode, body.languages ?? []);
   }
   @Post("quick-match/:attempt/cancel")
   @HttpCode(200)
@@ -103,6 +105,12 @@ export class CallsController {
   active(@Req() req: AuthenticatedRequest) {
     return this.calls.active(this.actor(req));
   }
+  @Post(':id/media-state') @HttpCode(200) @ApiOperation({operationId:'callsMediaState'}) @ApiOkResponse({type:GetVoiceCallResponse})
+  mediaState(@Req() req:AuthenticatedRequest,@Param('id',new ParseUUIDPipe()) id:string,@Body() body:CallMediaStateRequest){
+    return this.calls.mediaState(this.actor(req),id,body.ready,body.video_ready);
+  }
+  @Get(':id/summary') @ApiOperation({operationId:'callsGetPaidSummary'}) @ApiOkResponse({type:PaidCallSummaryResponse})
+  summary(@Req() req:AuthenticatedRequest,@Param('id',new ParseUUIDPipe()) id:string){return this.calls.summary(this.actor(req),id);}
   @Get(":id")
   @ApiOperation({ operationId: "callsGet" })
   @ApiOkResponse({ type: GetVoiceCallResponse })

@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/spin/data/spin_repository.dart';
 import 'package:dilki_mobile/features/wallet/spin/spin_congrats.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -131,6 +132,9 @@ class _SpinWheelPopupState extends ConsumerState<SpinWheelPopup> with SingleTick
       if (!mounted) return;
       setState(() {
         _asking = false;
+        if (e is ApiFailure && {'SPIN_CAMPAIGN_CHANGED', 'PROMOTION_BUDGET_EXHAUSTED'}.contains(e.code)) {
+          unawaited(_fetch());
+        }
         if (e is ApiFailure && e.code == 'SPIN_USED') {
           _spinsLeft = 0;
         } else {
@@ -142,12 +146,17 @@ class _SpinWheelPopupState extends ConsumerState<SpinWheelPopup> with SingleTick
     if (!mounted) return;
     final segments = load.wheel.segments;
     final n = segments.length;
-    // A prize the wheel does not show lands on the closest segment.
-    var index = segments.indexOf(prize.discountPercent);
+    // A persisted award must match the displayed wheel exactly.
+    final index = prize.segmentId == null
+        ? segments.indexOf(prize.discountPercent)
+        : segments.map((p) => p.toString()).toList().indexOf(prize.segmentId!);
     if (index < 0) {
-      index = List.generate(n, (i) => i).reduce(
-        (a, b) => (segments[a] - prize.discountPercent).abs() <= (segments[b] - prize.discountPercent).abs() ? a : b,
-      );
+      setState(() {
+        _asking = false;
+        _failed = true;
+      });
+      await _fetch();
+      return;
     }
     // Segment i is on top when the wheel has turned -i/n (mod 1); stop a little off its center.
     final jitter = (_random.nextDouble() - 0.5) * 0.6 / n;
@@ -209,98 +218,118 @@ class _SpinWheelPopupState extends ConsumerState<SpinWheelPopup> with SingleTick
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: Semantics(
-                    scopesRoute: true,
-                    namesRoute: true,
-                    explicitChildNodes: true,
-                    label: l.spinTitle,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        FText(
-                          l.spinEyebrow,
-                          style: _eyebrow,
-                          color: AppColors.cream,
-                          align: TextAlign.center,
-                          maxLines: 1,
-                        ),
-                        Semantics(
-                          header: true,
-                          child: FText(
-                            l.spinTitle,
-                            style: _headline,
-                            color: AppColors.white,
+                  constraints: BoxConstraints(maxWidth: 360, maxHeight: mq.size.height - mq.padding.vertical - 100),
+                  child: SingleChildScrollView(
+                    child: Semantics(
+                      scopesRoute: true,
+                      namesRoute: true,
+                      explicitChildNodes: true,
+                      label: l.spinTitle,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FText(
+                            l.spinEyebrow,
+                            style: _eyebrow,
+                            color: AppColors.cream,
                             align: TextAlign.center,
                             maxLines: 1,
                           ),
-                        ),
-                        const SizedBox(height: 20),
-                        AspectRatio(
-                          aspectRatio: 1,
-                          child: switch (load) {
-                            _Loading() => const Center(child: DilkiSpinner(color: AppColors.white, radius: 14)),
-                            _Failed() => Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  FText(
-                                    l.spinLoadError,
-                                    style: AppText.bodyMedium,
-                                    color: AppColors.white,
-                                    align: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    width: 180,
-                                    child: DilkiButton(
-                                      label: l.spinRetry,
-                                      kind: DilkiButtonKind.secondary,
-                                      onPressed: _fetch,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            _Ready(:final wheel) => _Wheel(
-                              labels: [for (final p in wheel.segments) l.spinSegment(p)],
-                              turns: _turn,
-                              value: () => _turns,
-                              onTap: _spinsLeft > 0 && !_spinning ? _spin : null,
-                            ),
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        if (load is _Ready) ...[
-                          Center(
-                            child: SizedBox(
-                              width: 220,
-                              child: DilkiButton(
-                                label: _spinning ? l.spinSpinning : l.spinButton,
-                                kind: DilkiButtonKind.coral,
-                                loading: _asking,
-                                onPressed: _spinsLeft > 0 && !_spinning ? _spin : null,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
                           Semantics(
-                            liveRegion: true,
+                            header: true,
                             child: FText(
-                              _failed
-                                  ? l.spinFailed
-                                  : _spinsLeft > 0
-                                  ? l.spinLeft(_spinsLeft)
-                                  : l.spinNoneLeft,
-                              style: AppText.label,
-                              color: _failed ? AppColors.cream : AppColors.white.withValues(alpha: 0.8),
+                              l.spinTitle,
+                              style: _headline,
+                              color: AppColors.white,
                               align: TextAlign.center,
-                              maxLines: 2,
+                              maxLines: 1,
                             ),
                           ),
+                          const SizedBox(height: 20),
+                          AspectRatio(
+                            aspectRatio: 1,
+                            child: switch (load) {
+                              _Loading() => const Center(child: DilkiSpinner(color: AppColors.white, radius: 14)),
+                              _Failed() => Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    FText(
+                                      l.spinLoadError,
+                                      style: AppText.bodyMedium,
+                                      color: AppColors.white,
+                                      align: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    SizedBox(
+                                      width: 180,
+                                      child: DilkiButton(
+                                        label: l.spinRetry,
+                                        kind: DilkiButtonKind.secondary,
+                                        onPressed: _fetch,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _Ready(:final wheel) => _Wheel(
+                                labels: [for (final p in wheel.segments) l.spinSegment(p)],
+                                turns: _turn,
+                                value: () => _turns,
+                                onTap: _spinsLeft > 0 && !_spinning ? _spin : null,
+                              ),
+                            },
+                          ),
+                          if (load is _Ready && load.wheel.maxDiscountPaise > 0) ...[
+                            const SizedBox(height: 8),
+                            FText(
+                              l.promoTerms(
+                                rupeeAmount(load.wheel.maxDiscountPaise),
+                                rupeeAmount(load.wheel.minRechargePaise),
+                              ),
+                              style: AppText.caption,
+                              color: AppColors.white,
+                              align: TextAlign.center,
+                            ),
+                            FText(
+                              l.promoSpinOdds,
+                              style: AppText.caption,
+                              color: AppColors.white,
+                              align: TextAlign.center,
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          if (load is _Ready) ...[
+                            Center(
+                              child: SizedBox(
+                                width: 220,
+                                child: DilkiButton(
+                                  label: _spinning ? l.spinSpinning : l.spinButton,
+                                  kind: DilkiButtonKind.coral,
+                                  loading: _asking,
+                                  onPressed: _spinsLeft > 0 && !_spinning ? _spin : null,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Semantics(
+                              liveRegion: true,
+                              child: FText(
+                                _failed
+                                    ? l.spinFailed
+                                    : _spinsLeft > 0
+                                    ? l.spinLeft(_spinsLeft)
+                                    : l.spinNoneLeft,
+                                style: AppText.label,
+                                color: _failed ? AppColors.cream : AppColors.white.withValues(alpha: 0.8),
+                                align: TextAlign.center,
+                                maxLines: 2,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),

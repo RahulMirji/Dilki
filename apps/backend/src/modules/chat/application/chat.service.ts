@@ -21,6 +21,7 @@ import {
   avatarPresets,
 } from "../../uploads/domain/avatar-policy.js";
 import { StorageProvider } from "../../uploads/infrastructure/storage.provider.js";
+import {UsageBilling} from '../../wallet/application/usage-billing.service.js';
 
 type Tx = Prisma.TransactionClient;
 type Reader = Tx | Database;
@@ -65,6 +66,7 @@ export class ChatService {
     @Inject(ChatConfig) readonly config: ChatConfig,
     @Inject(InteractionGuard) private readonly interactions: InteractionGuard,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
+    @Inject(UsageBilling) readonly billing:UsageBilling,
   ) {}
 
   admit(user: UserRecord) {
@@ -93,7 +95,7 @@ export class ChatService {
         Thread[]
       >`SELECT * FROM chat_threads WHERE id=${id}::uuid AND ${user.id}::uuid IN(user_id,host_id)`;
     let [t] = await find();
-    if (!t || !this.config.allows(this.peer(t, user.id)))
+    if (!t || !this.config.samePool(user.id, this.peer(t, user.id)))
       throw new ApiError("CHAT_NOT_FOUND", 404);
     if (write) {
       await this.interactions.assertCanInteract(tx as Tx, t.user_id, t.host_id);
@@ -242,6 +244,8 @@ export class ChatService {
       muted:
         p.muted_always || (p.mute_until != null && p.mute_until > new Date()),
       billing_mode: "FREE_TEST",
+      ...(viewer===t.user_id?await this.billing.chatMeta(tx,viewer):null),
+      can_send_intro:viewer===t.user_id&&t.state==='NEW',
       can_unblock: ownBlock?.blocked ?? false,
     };
   }
@@ -293,7 +297,7 @@ export class ChatService {
 
   async open(user: UserRecord, host: string) {
     this.admit(user);
-    if (user.role !== "USER" || user.id === host || !this.config.allows(host))
+    if (user.role !== "USER" || user.id === host || !this.config.samePool(user.id, host))
       throw new ApiError("CHAT_NOT_FOUND", 404);
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended('dilki:legal-publication',0))`;
@@ -369,7 +373,7 @@ export class ChatService {
     if (n > 9223372036854775807n) throw new ApiError("VALIDATION_FAILED", 422);
     return n;
   }
-  async send(user: UserRecord, id: string, key: string, text: string) {
+  async send(user: UserRecord, id: string, key: string, text: string,pricingVersion?:string) {
     this.admit(user);
     const body = text.trim();
     if (!body || [...body].length > 2000)
@@ -397,6 +401,8 @@ export class ChatService {
         throw new ApiError("CHAT_HOST_NOT_ACCEPTING", 403);
       if (user.id === t.host_id && t.state !== "ACCEPTED")
         throw new ApiError("CHAT_REQUEST_PENDING", 409);
+      if(this.billing.wallet.admits(t.user_id)&&user.id===t.user_id&&t.state==='PENDING')
+        throw new ApiError('CHAT_REQUEST_PENDING',409);
       const [rate] = await tx.$queryRaw<
         { count: number }[]
       >`SELECT count(*)::int AS count FROM chat_messages
@@ -416,6 +422,7 @@ export class ChatService {
         Message[]
       >`INSERT INTO chat_messages(chat_id,sender_id,client_msg_id,seq,text,masked,request_hash)
         VALUES(${id}::uuid,${user.id}::uuid,${key}::uuid,${updated!.next_seq},${masked.text},${masked.masked},${hash}) RETURNING *`;
+      if(user.id===t.user_id)await this.billing.chargeMessage(tx,t.user_id,t.host_id,m!.id,t.state!=='ACCEPTED',pricingVersion);
       await tx.$executeRaw`UPDATE chat_participants SET hidden=false WHERE chat_id=${id}::uuid`;
       for (const viewer of [t.user_id, t.host_id])
         await this.event(tx, viewer, id, "message.new", {
@@ -474,7 +481,7 @@ export class ChatService {
       JOIN users u ON u.id=CASE WHEN t.user_id=${user.id}::uuid THEN t.host_id ELSE t.user_id END
       LEFT JOIN LATERAL(SELECT text,created_at FROM chat_messages WHERE chat_id=t.id AND seq>p.cleared_seq ORDER BY seq DESC LIMIT 1) last ON true
       WHERE NOT p.hidden AND t.next_seq>0 AND (t.updated_at,t.id)<(${stamp},${boundary}::uuid)
-        AND u.id=ANY(${[...this.config.accounts]}::uuid[])
+        AND u.id=ANY(${this.config.peers(user.id)}::uuid[])
         AND (t.user_id=${user.id}::uuid OR t.state='ACCEPTED')
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=t.user_id AND b.blocked_id=t.host_id) OR (b.blocker_id=t.host_id AND b.blocked_id=t.user_id))
         AND (${q}='' OR strpos(lower(u.nickname),lower(${q}))>0 OR EXISTS(SELECT 1 FROM chat_messages m WHERE m.chat_id=t.id AND m.seq>p.cleared_seq AND strpos(lower(m.text),lower(${q}))>0))
@@ -524,7 +531,7 @@ export class ChatService {
     return {
       items: await Promise.all(
         rows
-          .filter((t) => this.config.allows(t.user_id))
+          .filter((t) => this.config.samePool(user.id, t.user_id))
           .map(async (t) => ({
             id: t.id,
             user: {
@@ -631,7 +638,7 @@ export class ChatService {
     >`SELECT count(*)::int AS count FROM chat_participants p
       JOIN chat_threads t ON t.id=p.chat_id WHERE p.user_id=${user.id}::uuid AND NOT p.hidden
       AND (t.user_id=${user.id}::uuid OR t.state='ACCEPTED' OR (t.state='PENDING' AND t.request_expires_at>now()))
-      AND (CASE WHEN t.user_id=${user.id}::uuid THEN t.host_id ELSE t.user_id END)=ANY(${[...this.config.accounts]}::uuid[])
+      AND (CASE WHEN t.user_id=${user.id}::uuid THEN t.host_id ELSE t.user_id END)=ANY(${this.config.peers(user.id)}::uuid[])
       AND EXISTS(SELECT 1 FROM chat_messages m WHERE m.chat_id=t.id AND m.sender_id<>${user.id}::uuid AND m.seq>GREATEST(p.read_seq,p.cleared_seq))
       AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=t.user_id AND b.blocked_id=t.host_id) OR (b.blocker_id=t.host_id AND b.blocked_id=t.user_id))`;
     return row?.count ?? 0;
@@ -656,7 +663,7 @@ export class ChatService {
     const [t] = await this.db.$queryRaw<
       Thread[]
     >`SELECT * FROM chat_threads WHERE id=${id}::uuid AND ${viewer}::uuid IN(user_id,host_id)`;
-    if (!t || !this.config.allows(this.peer(t, viewer))) return false;
+    if (!t || !this.config.samePool(viewer, this.peer(t, viewer))) return false;
     if (type === "chat.changed") return true;
     if (await isBlockedPair(this.db, t.user_id, t.host_id)) return false;
     const [accounts] = await this.db.$queryRaw<

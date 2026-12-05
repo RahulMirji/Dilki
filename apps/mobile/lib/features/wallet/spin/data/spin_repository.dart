@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -8,7 +9,13 @@ import 'package:uuid/uuid.dart';
 /// The prize wheel of the Explore "Spin & win" banner (`GET /v1/wallet/spin`): the discounts on
 /// the wheel, in order clockwise from the top, and how many spins the user has left today.
 class SpinWheel {
-  const SpinWheel({required this.segments, required this.spinsLeft});
+  const SpinWheel({
+    required this.segments,
+    required this.spinsLeft,
+    this.version,
+    this.maxDiscountPaise = 0,
+    this.minRechargePaise = 0,
+  });
 
   factory SpinWheel.fromJson(Json j) {
     final raw = j.raw['segments'];
@@ -19,10 +26,18 @@ class SpinWheel {
     ];
     final left = j.integer('spins_left');
     if (left < 0) throw const ContractFailure('"spins_left" must not be negative');
-    return SpinWheel(segments: segments, spinsLeft: left);
+    return SpinWheel(
+      segments: segments,
+      spinsLeft: left,
+      version: j.strOrNull('version'),
+      maxDiscountPaise: j.raw['max_discount_paise'] is int ? j.integer('max_discount_paise') : 0,
+      minRechargePaise: j.raw['min_recharge_paise'] is int ? j.integer('min_recharge_paise') : 0,
+    );
   }
 
   /// Percent off per segment, clockwise from the top ("10% OFF", ...).
+  final String? version;
+  final int maxDiscountPaise, minRechargePaise;
   final List<int> segments;
   final int spinsLeft;
 }
@@ -30,19 +45,32 @@ class SpinWheel {
 /// What a spin won (`POST /v1/wallet/spin`): the discount the server picked and until when it can
 /// be used on a recharge.
 class SpinPrize {
-  const SpinPrize({required this.id, required this.discountPercent, required this.expiresAt, required this.spinsLeft});
+  const SpinPrize({
+    required this.id,
+    required this.discountPercent,
+    required this.expiresAt,
+    required this.spinsLeft,
+    this.segmentId,
+    this.maxDiscountPaise = 0,
+    this.minRechargePaise = 0,
+  });
 
   factory SpinPrize.fromJson(Json j) {
     final percent = j.integer('discount_percent');
     if (percent <= 0 || percent > 100) throw const ContractFailure('"discount_percent" must be a percentage');
     return SpinPrize(
       id: j.str('id'),
+      segmentId: j.strOrNull('segment_id'),
+      maxDiscountPaise: j.raw['max_discount_paise'] is int ? j.integer('max_discount_paise') : 0,
+      minRechargePaise: j.raw['min_recharge_paise'] is int ? j.integer('min_recharge_paise') : 0,
       discountPercent: percent,
       expiresAt: j.dateTimeOrNull('expires_at'),
       spinsLeft: j.integer('spins_left'),
     );
   }
 
+  final String? segmentId;
+  final int maxDiscountPaise, minRechargePaise;
   final String id;
   final int discountPercent;
 
@@ -63,12 +91,15 @@ class SpinRemote implements SpinRepository {
 
   final Dio _dio;
   final String Function() _key;
+  String? _version, _pendingKey;
 
   @override
   Future<SpinWheel> wheel() async {
     try {
       final res = await _dio.get<Object?>('/wallet/spin');
-      return SpinWheel.fromJson(Json.of(res.data).obj('wheel'));
+      final result = SpinWheel.fromJson(Json.of(res.data).obj('wheel'));
+      _version = result.version;
+      return result;
     } on Object catch (e) {
       throw AppFailure.from(e);
     }
@@ -80,13 +111,21 @@ class SpinRemote implements SpinRepository {
       final res = await _dio.post<Object?>(
         '/wallet/spin',
         // A retried POST must not spend a second spin.
-        options: Options(headers: {'Idempotency-Key': _key()}),
+        data: {if (_version != null) 'version': _version},
+        options: Options(headers: {'Idempotency-Key': _pendingKey ??= _key()}),
       );
-      return SpinPrize.fromJson(Json.of(res.data).obj('prize'));
+      final result = SpinPrize.fromJson(Json.of(res.data).obj('prize'));
+      _pendingKey = null;
+      return result;
     } on Object catch (e) {
-      throw AppFailure.from(e);
+      final failure = AppFailure.from(e);
+      if (failure is ApiFailure && failure.status != null && failure.status! < 500) _pendingKey = null;
+      throw failure;
     }
   }
 }
 
-final spinRepositoryProvider = Provider<SpinRepository>((ref) => SpinRemote(ref.watch(dioProvider)));
+final spinRepositoryProvider = Provider<SpinRepository>((ref) {
+  ref.watch(chatAccountProvider);
+  return SpinRemote(ref.watch(dioProvider));
+});

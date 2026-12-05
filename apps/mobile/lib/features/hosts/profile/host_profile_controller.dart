@@ -253,6 +253,7 @@ class HostProfileController extends Notifier<HostProfileState> {
     }
     final rate = mode == CallMode.voice ? p.voiceRate : p.videoRate;
     if (rate == null || p.status != HostStatus.online) return null;
+    if (p.paidCalls) return '17'; // The server admits exact subunits, including partial minutes.
     if (p.balance >= rate) return '17';
     _toast(ProfileToast.lowBalance);
     return '30';

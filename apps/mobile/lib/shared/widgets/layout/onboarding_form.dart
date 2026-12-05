@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/layout/app_viewport.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:flutter/widgets.dart';
 
@@ -34,34 +35,29 @@ class OnboardingForm extends StatelessWidget {
         ? 0.0
         : math.min(56.0, math.max(0.0, mq.size.height - AppViewport.referenceSize.height) / 3);
     return DilkiBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(height: mq.padding.top),
-          topBar,
-          Expanded(
-            child: SingleChildScrollView(
-              controller: scrollController,
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                24,
-                extraTop,
-                24,
-                (mq.viewInsets.bottom > 0 ? mq.viewInsets.bottom : mq.padding.bottom) + 24,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ...children,
-                  const SizedBox(height: actionGap),
-                  action,
-                  for (final child in afterAction) ...[const SizedBox(height: 12), child],
-                  if (legal != null) ...[const SizedBox(height: 12), legal!],
-                ],
-              ),
-            ),
+      child: NavigationScrollFrame(
+        header: topBar,
+        controller: scrollController,
+        body: NavigationScrollView(
+          controller: scrollController,
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            extraTop,
+            24,
+            (mq.viewInsets.bottom > 0 ? mq.viewInsets.bottom : mq.padding.bottom) + 24,
           ),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...children,
+              const SizedBox(height: actionGap),
+              action,
+              for (final child in afterAction) ...[const SizedBox(height: 12), child],
+              if (legal != null) ...[const SizedBox(height: 12), legal!],
+            ],
+          ),
+        ),
       ),
     );
   }

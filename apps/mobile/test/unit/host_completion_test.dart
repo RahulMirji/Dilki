@@ -471,7 +471,7 @@ void main() {
     await t.tap(find.text(en.resultContinueSetup));
     await t.pumpAndSettle();
     expect(find.byType(HostTutorialScreen), findsOneWidget);
-    await t.drag(find.byType(SingleChildScrollView), const Offset(0, -2000));
+    await t.drag(find.byType(Scrollable).first, const Offset(0, -2000));
     await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel(RegExp('I accept the')));
     await t.pumpAndSettle();

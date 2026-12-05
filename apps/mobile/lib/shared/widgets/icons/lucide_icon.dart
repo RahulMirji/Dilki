@@ -1,3 +1,4 @@
+import 'package:dilki_mobile/shared/widgets/icons/diamond_icon.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_drawing/path_drawing.dart';
 
@@ -65,6 +66,7 @@ class LucideRect extends LucideElement {
 /// A Lucide outline icon exactly as the frames draw it: `size` box, rounded caps and joins,
 /// and a stroke of [strokeWidth] screen px whatever the size (the generator scales the
 /// stroke against the icon scale).
+/// The currency gem uses the shared full-colour jewel instead of an outline.
 class LucideIcon extends StatelessWidget {
   const LucideIcon(
     this.glyph, {
@@ -93,6 +95,7 @@ class LucideIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (glyph == LucideGlyph.gem) return DiamondIcon(size: size, semanticLabel: semanticLabel);
     final icon = SizedBox.square(
       dimension: size,
       child: CustomPaint(painter: _LucidePainter(glyph, color, strokeWidth)),

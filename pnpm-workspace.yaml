@@ -9,7 +9,7 @@ allowBuilds:
   protobufjs: false
 overrides:
   effect: 3.22.1
-  # GHSA-ghv9-86vm-4v8m: keep vulnerable cross-spawn 7.x consumers on the patch.
-  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
-  # GHSA-7487-9gcw-9w8w, GHSA-v674-7268-hvqh and GHSA-j7r2-xppq-m353: patched frame buffering.
-  websocket-driver: 0.8.2
+  # GHSA-w3gc-668g-rf8f: keep cross-spawn 7.x consumers on the patched release.
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+  # GHSA-mxfr-rg9v-vp3c and GHSA-pgmr-8h6h-x8vv: patched frame parsing and buffering.
+  websocket-driver: 0.8.3

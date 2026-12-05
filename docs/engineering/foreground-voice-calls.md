@@ -268,3 +268,40 @@ The Flutter incoming screen now places the caller name and call type above the p
 ## Quick Match device installation, 3 December 2026
 
 The [Quick Match implementation](quick-match.md), recovery screens and filter-overlay fix are included in the latest clean profile ARM64 build: **48,382,585 bytes (48.38 MB)**, package `in.dilki.mobile.dev`, code `2001`, SHA-256 `18584d659f1df97fe73fb905b4d2f18a8346d8b96bb085dc560340459cca2b15`, AOT ID `fa292fd0b6cc710622eabed6674961b9`. The size/freshness gates passed, and update installation on both the itel S667LN and emulator preserved existing app data. Both installed APK hashes match the artifact. The emulator retains its signed-in user session. The phone initially showed OTP verification and, at the final check, was signed in to a host account and online. Local API readiness is healthy. No call was placed during this installation; physical two-device media acceptance remains pending.
+
+## Local paid-wallet development — 4 December 2026
+
+The `codex/razorpay-wallet` working branch adds explicit paid-test admission while retaining the existing non-billable path for other admitted accounts. See the [wallet local-testing runbook](razorpay-wallet-local.md) for temporary rates, exact subunits, host INR accrual, holds, daily chat quota, pauses and payment recovery. The six existing local call accounts are opted into this development mode. No historical free call is rebilled.
+
+The current Mac LAN address is `192.168.0.103`; the previous `.106` configuration was unreachable. API/RTC/mobile defines and relay/download listeners were updated, preserving background-call settings. No call was active during restarts. Native Test-mode recharge and exact single credit were verified on the emulator. Only the emulator was connected during this handoff; physical paid-call/media/cutoff and background/PiP acceptance remain pending. Do not interpret provider track publication or mocked cutoff tests as proof of two-way audible media.
+
+Add Friend and Add to Favorites on the call-ended screen, plus the host-profile heart, remain visible but grey and untappable until Q2. The former call-ended controls only changed local draft flags; the current backend does not persist friend/favourite relationships. Keep these actions disabled until their full server-backed feature is delivered. Call summary, rating and redial behavior retain their existing boundaries.
+
+### Shared navigation presentation — 4 December 2026
+
+The current local profile ARM64 package includes shared Home-style navigation fade/blur and restored Wallet/Earnings tab bars. Its exact **49,421,120-byte** measurement, SHA-256 and installed/download verification are recorded in the [size budget](mobile-size-budget.md#shared-navigation-blur-and-restored-tab-bars). Zero calls were active before update installation. The emulator retained its existing normal-user session. No call, host presence change, payment or financial write was used for this UI acceptance. Calling, safety, billing, background/PiP behavior and the pending physical-device acceptance remain unchanged.
+
+
+### Cancelled wallet checkout follow-up — 4 December 2026
+
+The latest local profile ARM64 APK is **49,426,752 bytes**, with its hash and fresh AOT identity recorded in the [size budget](mobile-size-budget.md#cancelled-payment-results-and-back-navigation). Update installation preserved the normal-user session and matched the served artifact. Zero calls were active before installation. Native test Checkout cancellation now reaches failure and Retry returns to Wallet. No payment was completed or wallet credit added. This follow-up does not change calling, host presence, safety or the outstanding physical-device media acceptance.
+
+
+### Reference payment-failure presentation — 4 December 2026
+
+The new failed-payment screen is included in the **49,671,855-byte** profile ARM64 package. Its hash, AOT identity and installed/download verification are recorded in the [size budget](mobile-size-budget.md#reference-payment-failure-redesign). Update installation retained the normal-user session after a zero-active-call check. This presentation change adds no calling, host-presence, safety, background/PiP or payment-state changes; existing physical-device media acceptance remains pending.
+
+
+### Checkout recovery and automatic return — 4 December 2026
+
+The latest local profile ARM64 APK measures **49,678,091 bytes**. Its hash, AOT identity and installed/download verification are recorded in the [size budget](mobile-size-budget.md#test-bank-error-recovery-and-successful-result-auto-close). The update preserves the user session after a zero-active-call check. Android test-bank rate-limit recovery and the 500-millisecond successful-result return are included. Payment confirmation remains server-owned; native acceptance preserved the legitimate test recharge credit. Calling, host presence, safety and the outstanding physical-device media acceptance are unchanged.
+
+### Daily spin and recharge promotions — 5 December 2026
+
+The latest local profile ARM64 APK measures **49,689,891 bytes**. Its hash, fresh AOT identity and installed/download verification are recorded in the [size budget](mobile-size-budget.md#daily-spin-and-app-open-recharge-promotions--5-december-2026). Update installation preserved the normal-user account after a zero-active-call check. The existing wheel and app-open popup now use server-owned rewards and discounted Test-mode checkout. A resumed ₹134.10 simulated payment credited the full ₹149 package once; exact test balance is 34,755 subunits, reserved funds zero. No calling, host-presence, safety, background/PiP or media behavior changed, and no call was used for this acceptance. Existing physical-device media acceptance remains pending.
+
+### PR #44 billing and checkout review — 5 December 2026
+
+The latest local profile ARM64 APK measures **49,692,315 bytes**; the [size budget](mobile-size-budget.md#pr-44-review-fixes--5-december-2026) records its matching published/installed/download hashes and fresh AOT identity. The update retained the existing signed-in account after confirming zero active calls. The [review audit](razorpay-wallet-local.md#pr-44-review-validation--5-december-2026) documents server-authoritative paid media readiness, symmetric free/paid admission, reserved-balance video checks, mobile billing snapshots and in-call recharge navigation fixes. Existing non-billable calling behavior, host presence, Safety and background/PiP requirements remain in place.
+
+Automated backend, mobile and Android checks passed. Native acceptance covered Test Checkout cancellation and an existing receipt, without payment or a call. Published microphone/camera tracks prove server readiness, not physically audible two-way media. Physical two-device paid audio/video and the existing background/PiP/iOS acceptance remain required.

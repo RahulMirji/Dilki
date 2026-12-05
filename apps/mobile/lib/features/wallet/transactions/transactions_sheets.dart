@@ -1,5 +1,6 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -54,7 +55,7 @@ class TransactionSheet extends StatelessWidget {
         KvRow(l.txType, tx.videoCall! ? l.txVideoCall : l.txVoiceCall),
         KvRow(l.txDuration, _duration(tx.durationSeconds!)),
         KvRow(l.txRate, l.txRateValue(number.format(detail.ratePerMinute!)), gem: true),
-        KvRow(l.txCharged, number.format(tx.diamonds.abs()), gem: true),
+        KvRow(l.txCharged, diamondAmount(tx.diamonds.abs(), denomination: tx.subunitsPerDiamond), gem: true),
       ];
       actions = [
         SizedBox(
@@ -71,7 +72,12 @@ class TransactionSheet extends StatelessWidget {
         if (bundle != null)
           KvRow(
             l.txBundle,
-            bonus == null ? number.format(bundle) : l.txBundleBonus(number.format(bundle), number.format(bonus)),
+            bonus == null
+                ? diamondAmount(bundle, denomination: tx.subunitsPerDiamond)
+                : l.txBundleBonus(
+                    diamondAmount(bundle, denomination: tx.subunitsPerDiamond),
+                    diamondAmount(bonus, denomination: tx.subunitsPerDiamond),
+                  ),
             gem: true,
           ),
         if (paid != null)
@@ -97,7 +103,6 @@ class TransactionSheet extends StatelessWidget {
             _ => AppColors.error,
           },
         ),
-        if (detail.orderId != null) KvRow(l.txOrderId, detail.orderId!),
         if (detail.invoiceId != null) KvRow(l.txInvoice, detail.invoiceId!),
       ];
       final download = onDownload;

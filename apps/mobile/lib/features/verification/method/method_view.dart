@@ -11,6 +11,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/option_card.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -51,25 +52,19 @@ class MethodView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     if (loadFailed) {
       return DilkiBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              DilkiTopBar(
-                leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-                center: StepProgress(step: 6, total: 7, semanticLabel: l.stepOf(6, 7)),
-              ),
-              Expanded(
-                child: FailureStateRegion(
-                  child: FailureStateCard(
-                    title: l.verifyMethodTitle,
-                    failure: failure,
-                    online: online,
-                    onRetry: onRetry,
-                    onBack: onBack,
-                  ),
-                ),
-              ),
-            ],
+        child: NavigationScrollFrame(
+          header: DilkiTopBar(
+            leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+            center: StepProgress(step: 6, total: 7, semanticLabel: l.stepOf(6, 7)),
+          ),
+          body: FailureStateRegion(
+            child: FailureStateCard(
+              title: l.verifyMethodTitle,
+              failure: failure,
+              online: online,
+              onRetry: onRetry,
+              onBack: onBack,
+            ),
           ),
         ),
       );

@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty,ApiPropertyOptional } from "@nestjs/swagger";
 
 export class HostFilterOptionResponse {
   @ApiProperty() code!: string;
@@ -16,6 +16,7 @@ export class HostCountryResponse {
   @ApiProperty() name!: string;
 }
 export class HostProfileResponse {
+  @ApiPropertyOptional() paid_calls?:boolean;
   @ApiProperty() id!: string;
   @ApiProperty() public_id!: string;
   @ApiProperty() name!: string;

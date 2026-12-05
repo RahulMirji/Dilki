@@ -2,10 +2,17 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
+import 'package:dilki_mobile/features/chat/data/chat_peer_photo.dart';
+import 'package:dilki_mobile/features/payouts/data/host_earnings_repository.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_earnings_controller.dart';
+import 'package:dilki_mobile/features/payouts/wallet/host_earnings_view.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_wallet_controller.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_wallet_view.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
+import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -51,26 +58,50 @@ class _HostWalletScreenState extends ConsumerState<HostWalletScreen> {
   @override
   Widget build(BuildContext context) {
     final online = isOnline(ref);
+    final walletState = ref.watch(hostWalletControllerProvider);
+    final modern = walletState is HostWalletLoaded && walletState.wallet.earningsCurrency == 'INR';
     // Back online after a failed first load: try again by itself.
     ref.listen<bool>(onlineProvider.select((v) => v.value ?? true), (was, now) {
       if (was == false && now && ref.read(hostWalletControllerProvider) is HostWalletFailed) {
         unawaited(_ctrl.load());
       }
     });
+    final shell = ref.watch(shellControllerProvider);
+    final identity = shell is ShellLoaded ? shell.summary : null;
+    final earnings = modern
+        ? HostEarningsView(
+            state: ref.watch(hostEarningsControllerProvider),
+            lifetimePaise: walletState.wallet.lifetimeEarned,
+            avatar: accountAvatarImage(ref, identity?.avatarUrl),
+            name: identity?.nickname,
+            imageForEntry: (entry) => entry.kind == EarningKind.message
+                ? chatPeerPhotoImage(ref, entry.photoUrl)
+                : callPeerPhotoImage(ref, entry.photoUrl),
+            deviceOnline: online,
+            onBack: () => context.backOrScreen('24'),
+            onPeriod: (period) => unawaited(ref.read(hostEarningsControllerProvider.notifier).load(period)),
+            onRefresh: () async {
+              await Future.wait([_ctrl.refresh(), ref.read(hostEarningsControllerProvider.notifier).load()]);
+            },
+            onMore: () => unawaited(ref.read(hostEarningsControllerProvider.notifier).loadMore()),
+          )
+        : null;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: AppShell(
         tab: ShellTab.hostEarnings,
-        child: HostWalletView(
-          state: ref.watch(hostWalletControllerProvider),
-          deviceOnline: online,
-          onCommission: _commission,
-          onHistory: () => unawaited(_open('35')),
-          onMethod: () => unawaited(_openMethod()),
-          onKyc: () => unawaited(_open('51')),
-          onCashOut: () => unawaited(_open('34')),
-          onRetry: () => unawaited(_ctrl.load()),
-        ),
+        child: modern
+            ? earnings!
+            : HostWalletView(
+                state: walletState,
+                deviceOnline: online,
+                onCommission: _commission,
+                onHistory: () => unawaited(_open('35')),
+                onMethod: () => unawaited(_openMethod()),
+                onKyc: () => unawaited(_open('51')),
+                onCashOut: () => unawaited(_open('34')),
+                onRetry: () => unawaited(_ctrl.load()),
+              ),
       ),
     );
   }

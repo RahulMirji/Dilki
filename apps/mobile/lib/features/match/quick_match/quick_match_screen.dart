@@ -25,6 +25,8 @@ class _QuickMatchSheet extends ConsumerWidget {
     return QuickMatchSheetView(
       selected: s.selected,
       loading: s.loading,
+      voiceRate: s.voiceRate,
+      videoRate: s.videoRate,
       failure: s.failure,
       offline: !isOnline(ref),
       matchLanguages: s.matchLanguages,

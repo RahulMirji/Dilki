@@ -15,6 +15,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -92,53 +93,55 @@ class LegalView extends StatelessWidget {
       _ => null,
     };
     final headerTitle = document?.title ?? title;
-    final headerMeta = document == null ? null : l.legalVersionLine(document.version, document.effectiveDate);
+    final headerMeta = document == null || document.type == LegalTypes.terms
+        ? null
+        : l.legalVersionLine(document.version, document.effectiveDate);
     return DilkiBackground(
       // The viewer sets the document's size itself (the A buttons, which start from the
       // system text size), so the screen is drawn at the frames' size (68 Large-Text).
       child: MediaQuery.withNoTextScaling(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: MediaQuery.paddingOf(context).top),
-            _LegalTopHeader(
-              leading: leading,
-              title: headerTitle,
-              meta: headerMeta,
-              reserveMeta: content is LegalLoading,
-            ),
-            _ProgressLine(progress: progress),
-            Expanded(
-              child: content is LegalFailed
-                  ? FailureStateRegion(
-                      controller: scrollController,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [..._document(l), const SizedBox(height: 16), _bottom(l)],
+        child: NavigationScrollFrame(
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _LegalTopHeader(
+                leading: leading,
+                title: headerTitle,
+                meta: headerMeta,
+                reserveMeta: content is LegalLoading,
+              ),
+              _ProgressLine(progress: progress),
+            ],
+          ),
+          body: content is LegalFailed
+              ? FailureStateRegion(
+                  controller: scrollController,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [..._document(l), const SizedBox(height: 16), _bottom(l)],
+                  ),
+                )
+              : NavigationScrollView(
+                  controller: scrollController,
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _document(l)),
                       ),
-                    )
-                  : SingleChildScrollView(
-                      controller: scrollController,
-                      physics: const ClampingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _document(l)),
-                          ),
-                          const SizedBox(height: 16),
-                          _bottom(l),
-                          if (toast != null)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                              child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
-                            ),
-                        ],
-                      ),
-                    ),
-            ),
-          ],
+                      const SizedBox(height: 16),
+                      _bottom(l),
+                      if (toast != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                          child: DilkiToast(message: toast, glyph: LucideGlyph.alertCircle),
+                        ),
+                    ],
+                  ),
+                ),
+          controller: scrollController,
         ),
       ),
     );

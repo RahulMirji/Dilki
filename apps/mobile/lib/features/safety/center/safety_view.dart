@@ -13,6 +13,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -60,7 +61,7 @@ class SafetyView extends StatelessWidget {
     ];
     // The content runs on behind the action area to the bottom edge; scrolled to its end it
     // stops 24 px (its end padding) + 16 px above the button.
-    Widget content(double endPadding) => SingleChildScrollView(
+    Widget content(double endPadding) => NavigationScrollView(
       controller: scrollController,
       padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + endPadding),
       child: Column(
@@ -99,31 +100,21 @@ class SafetyView extends StatelessWidget {
       ),
     );
     return DilkiBackground(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(height: MediaQuery.paddingOf(context).top),
-          DilkiTopBar(
-            title: l.safetyTitle,
-            leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-          ),
-          Expanded(
-            child: ClipRect(
-              child: UnderActionArea(
-                actions: ActionArea(
-                  children: [
-                    DilkiButton(
-                      label: l.safetyReportEmergency,
-                      kind: DilkiButtonKind.destructive,
-                      onPressed: onEmergency,
-                    ),
-                  ],
-                ),
-                builder: (context, endPadding) => content(endPadding),
-              ),
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.safetyTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: ClipRect(
+          child: UnderActionArea(
+            actions: ActionArea(
+              children: [
+                DilkiButton(label: l.safetyReportEmergency, kind: DilkiButtonKind.destructive, onPressed: onEmergency),
+              ],
             ),
+            builder: (context, endPadding) => content(endPadding),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -241,6 +241,9 @@ describe(
           env: process.env,
           stdio: "pipe",
         });
+      // Deployment migrations must grant existing finance logins before the optional maintenance command.
+      const deployed=(await owner.query("SELECT has_table_privilege($1,'wallet_purchase_orders','SELECT') AS orders,has_column_privilege($1,'wallet_pricing_versions','active','UPDATE') AS publish",[decodeURIComponent(adminUrl.username)])).rows[0];
+      assert.equal(deployed.orders,true);assert.equal(deployed.publish,true);
       await grantAdminDatabase(owner, decodeURIComponent(adminUrl.username));
       runtime = new Pool({ connectionString: mobile.toString() });
       adminId = await saveAdmin(owner, email, "Test Reviewer", password);
@@ -870,13 +873,76 @@ describe(
         410,
       );
     });
+    test("commerce capabilities default denied and publication preserves prior prices with an audit",async()=>{
+      const token=await session();
+      assert.equal((await get('/commerce',token)).statusCode,403);
+      await owner.query('UPDATE admins SET finance_read=true WHERE id=$1',[adminId]);
+      const initial=await get('/commerce',token);assert.equal(initial.statusCode,200,initial.body);
+      const current=initial.json().pricing;
+      const body={previous_version:current.id,reason:'Client meeting test revision',voice_subunits_per_minute:600,video_subunits_per_minute:1200,
+        voice_host_paise_per_minute:120,video_host_paise_per_minute:360,message_subunits:5,message_host_paise:2,free_messages:10,
+        bundles:initial.json().bundles.map((b:{code:string;name:string;amount_paise:string;credited_subunits:string})=>({code:b.code,name:b.name,amount_paise:Number(b.amount_paise),credited_subunits:Number(b.credited_subunits)}))};
+      assert.equal((await post('/commerce/publish',body,token)).statusCode,403);
+      await owner.query('UPDATE admins SET pricing_write=true WHERE id=$1',[adminId]);
+      const published=await post('/commerce/publish',body,token);assert.equal(published.statusCode,200,published.body);
+      assert.notEqual(published.json().pricing_version,current.id);
+      assert.equal((await post('/commerce/publish',body,token)).statusCode,409);
+      const prior=(await owner.query('SELECT * FROM wallet_pricing_versions WHERE id=$1',[current.id])).rows[0];
+      assert.equal(prior.active,false);assert.equal(prior.voice_subunits_per_minute,'300');
+      assert.equal((await owner.query("SELECT count(*)::int n FROM commercial_audit_events WHERE action='PRICING_PUBLISHED' AND actor_id=$1",[adminId])).rows[0].n,1);
+      await assert.rejects(app.get(AdminDatabase).pool.query('UPDATE ledger_accounts SET balance=100 WHERE false'),{code:'42501'});
+      await owner.query('UPDATE admins SET finance_read=false,pricing_write=false WHERE id=$1',[adminId]);
+    });
+    test("promotion publication and pause require capabilities, keep immutable versions and audit atomically", async () => {
+      await owner.query('UPDATE admins SET finance_read=false,pricing_write=false WHERE id=$1', [adminId]);
+      const token = await session();
+      assert.equal((await get('/commerce/promotions', token)).statusCode, 403);
+      await owner.query('UPDATE admins SET finance_read=true WHERE id=$1', [adminId]);
+      const initial = await get('/commerce/promotions', token);
+      assert.equal(initial.statusCode, 200, initial.body);
+      const current = initial.json().campaigns.find((c: {kind: string}) => c.kind === 'SPIN');
+      const body = {
+        previous_version: current.id, reason: 'Development reward terms revision',
+        percent: 5, segments: [2, 3, 4, 5, 7, 10], min_paise: 6200,
+        max_discount_paise: 2000, daily_budget_paise: 100000, ttl_hours: 24,
+        bundle_codes: current.bundle_codes, ends_at: null,
+      };
+      const denied = await post('/commerce/promotions/publish', body, token);
+      assert.equal(denied.statusCode, 403, denied.body);
+      await owner.query('UPDATE admins SET pricing_write=true WHERE id=$1', [adminId]);
+      const published = await post('/commerce/promotions/publish', body, token);
+      assert.equal(published.statusCode, 200, published.body);
+      const id = published.json().campaign_version;
+      assert.notEqual(id, current.id);
+      assert.equal((await post('/commerce/promotions/publish', body, token)).statusCode, 409);
+      const prior = (await owner.query('SELECT active,segments FROM wallet_promotion_campaigns WHERE id=$1', [current.id])).rows[0];
+      assert.equal(prior.active, false);
+      assert.deepEqual(prior.segments, current.segments);
+      const pause = await post(`/commerce/promotions/${id}/pause`, {paused: true, reason: 'Budget review'}, token);
+      assert.equal(pause.statusCode, 200, pause.body);
+      assert.equal((await owner.query('SELECT count(*)::int n FROM wallet_promotion_campaigns WHERE campaign_key=$1 AND NOT paused', [current.campaign_key])).rows[0].n, 0);
+      assert.equal((await owner.query("SELECT count(*)::int n FROM commercial_audit_events WHERE action IN('PROMOTION_PUBLISHED','PROMOTION_PAUSED')")).rows[0].n, 2);
+      await assert.rejects(app.get(AdminDatabase).pool.query('UPDATE wallet_promotion_campaigns SET percent=99 WHERE false'), {code: '42501'});
+      await owner.query(`CREATE FUNCTION fail_promotion_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Test promotion audit failure'; END $$;
+        CREATE TRIGGER fail_promotion_audit BEFORE INSERT ON commercial_audit_events FOR EACH ROW EXECUTE FUNCTION fail_promotion_audit()`);
+      try {
+        assert.equal((await post(`/commerce/promotions/${id}/pause`, {paused: false, reason: 'Must roll back'}, token)).statusCode, 500);
+        assert.equal((await owner.query('SELECT paused FROM wallet_promotion_campaigns WHERE id=$1', [id])).rows[0].paused, true);
+      } finally {
+        await owner.query('DROP TRIGGER fail_promotion_audit ON commercial_audit_events; DROP FUNCTION fail_promotion_audit()');
+        await owner.query('UPDATE admins SET finance_read=false,pricing_write=false WHERE id=$1', [adminId]);
+      }
+    });
     test("admin contract omits mobile-only headers and the Dart client omits admin operations", () => {
       const spec = openapi(app);
       assert(spec.paths["/admin/v1/auth/login"]);
       assert(spec.paths["/admin/v1/verifications/{id}/decision"]);
       const parameters = spec.paths["/admin/v1/me"]!.get!.parameters ?? [];
       assert(!parameters.some((p) => "name" in p && p.name === "X-Device-Id"));
-      assert(!dartClient(spec).includes("adminLogin("));
+      const mobile=dartClient(spec);
+      assert(!mobile.includes("adminLogin("));
+      assert(!mobile.includes("callsLivekitWebhook("));
+      assert(!mobile.includes("walletRazorpayWebhook("));
     });
   },
 );

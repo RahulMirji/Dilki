@@ -12,6 +12,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -82,7 +83,7 @@ class HostTutorialView extends StatelessWidget {
             _checkEnd(n.metrics, endRoom);
             return false;
           },
-          child: SingleChildScrollView(
+          child: NavigationScrollView(
             controller: scrollController,
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.fromLTRB(24, 8, 24, endRoom),
@@ -109,17 +110,11 @@ class HostTutorialView extends StatelessWidget {
     final mq = MediaQuery.of(context);
     final top = contentTop(context);
     return DilkiBackground(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: mq.padding.top),
-              DilkiTopBar(title: l.tutorialTitle),
-              Expanded(child: body),
-            ],
-          ),
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(title: l.tutorialTitle),
+        body: body,
+        controller: scrollController,
+        overlays: [
           // The error / offline banner covers the top of the guidelines without moving them
           // (`s11a_body`: the clip starts 4 px under the banner, the content stays in place).
           if (notice != null)

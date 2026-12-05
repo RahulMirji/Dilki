@@ -329,7 +329,7 @@ void main() {
     });
 
     Future<void> scrollToEnd(WidgetTester t) async {
-      await t.drag(find.byType(SingleChildScrollView), const Offset(0, -2000));
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -2000));
       await t.pumpAndSettle();
     }
 

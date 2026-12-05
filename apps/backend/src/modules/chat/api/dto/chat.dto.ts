@@ -13,6 +13,7 @@ export class OpenChatRequest {
   @ApiProperty({ format: "uuid" }) @IsUUID() host_id!: string;
 }
 export class SendTextRequest {
+  @ApiPropertyOptional({format:'uuid'}) @IsOptional() @IsUUID() pricing_version?:string;
   @ApiProperty({ format: "uuid" }) @IsUUID() client_msg_id!: string;
   @ApiProperty({ maxLength: 2000 })
   @IsString()
@@ -59,7 +60,12 @@ export class ChatMetaResponse {
   state!: string;
   @ApiProperty({ type: ChatPeerResponse }) peer!: ChatPeerResponse;
   @ApiProperty() muted!: boolean;
-  @ApiProperty({ enum: ["FREE_TEST"] }) billing_mode!: string;
+  @ApiProperty({ enum: ["FREE_TEST","PAID_TEST"] }) billing_mode!: string;
+  @ApiPropertyOptional({format:'uuid'}) pricing_version?:string;
+  @ApiPropertyOptional({type:Object}) quota?:object;
+  @ApiPropertyOptional({type:'integer'}) balance?:number;
+  @ApiPropertyOptional({type:'integer'}) subunits_per_diamond?:number;
+  @ApiPropertyOptional() can_send_intro?:boolean;
   @ApiProperty() can_unblock!: boolean;
 }
 export class ChatMessageResponse {

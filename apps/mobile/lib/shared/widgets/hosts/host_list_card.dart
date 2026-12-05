@@ -4,9 +4,11 @@ import 'dart:ui' as ui;
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/theme/home_colors.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/host_card.dart' show FilledStarPainter;
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
+import 'package:dilki_mobile/shared/widgets/icons/diamond_icon.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -72,8 +74,12 @@ class HostListCard extends StatelessWidget {
   static double heightFor(double width) => 2 * _inset + photoHeight(width);
 
   static const _name = FStyle(size: 23, weight: FontWeight.w700, lineHeight: 30);
-  static const _chip = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 18);
-  static const _button = FStyle(size: 14, weight: FontWeight.w500, lineHeight: 20);
+  static const _chip = FStyle(size: 13, weight: FontWeight.w600, lineHeight: 18);
+  static const _button = FStyle(size: 17, weight: FontWeight.w700, lineHeight: 23);
+  static const _price = FStyle(size: 13, weight: FontWeight.w400, lineHeight: 17);
+  static const _actionHeight = 48.0;
+  static const _actionRadius = 14.0;
+  static const _messageWidth = 52.0;
   static const _rating = FStyle(size: 12, weight: FontWeight.w600, lineHeight: 18);
 
   @override
@@ -83,6 +89,9 @@ class HostListCard extends StatelessWidget {
     final langs = languages.join(' · ');
     final state = this.state;
     final score = rating ?? followers;
+    final scaler = MediaQuery.textScalerOf(context);
+    final actionHeight = math.max(_actionHeight, scaler.scale(23) + scaler.scale(17) + 8);
+    final chipHeight = math.max(26.0, scaler.scale(18) + 8);
     final label = state == null
         ? l.homeCardSemantics(name, status, langs, score ?? status)
         : l.homeCardSemanticsWithState(name, status, state, langs, score ?? status);
@@ -111,7 +120,11 @@ class HostListCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Positioned(left: 16, top: 16, child: StatusBadge(presence: presence)),
+              Positioned(
+                left: frameInset + 10,
+                top: frameInset + 10,
+                child: StatusBadge(presence: presence),
+              ),
               Positioned(
                 right: 16,
                 top: 16,
@@ -122,9 +135,9 @@ class HostListCard extends StatelessWidget {
                     : const SizedBox.shrink(),
               ),
               Positioned(
-                left: 22,
-                right: 22,
-                bottom: 14,
+                left: 18,
+                right: 18,
+                bottom: 17,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
@@ -133,53 +146,59 @@ class HostListCard extends StatelessWidget {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: onTap,
-                        child: FText(
-                          age != null ? '$name, $age' : name,
-                          style: _name,
-                          color: AppColors.white,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FText(
+                            age != null ? '$name, $age' : name,
+                            style: _name,
+                            color: AppColors.white,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    SizedBox(
-                      height: 26,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          if (state != null) _Chip(text: state, glyph: LucideGlyph.mapPin),
-                          for (final lang in languages) _Chip(text: lang),
-                        ],
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: SizedBox(
+                        height: chipHeight,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            if (state != null) _Chip(text: state, glyph: LucideGlyph.mapPin),
+                            for (final lang in languages) _Chip(text: lang, glyph: LucideGlyph.languages),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 10),
                     SizedBox(
-                      height: 44,
+                      height: actionHeight,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
                             child: _CallButton(
                               glyph: LucideGlyph.phone,
-                              text: voiceRate == null ? l.homeCardVoice : l.homeCardRate(voiceRate!),
-                              gem: voiceRate != null,
+                              text: l.homeCardVoice,
+                              rate: voiceRate == null ? null : l.homeCardRate(voiceRate!),
                               label: l.homeCardVoiceCall(name),
                               onTap: onVoice,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: _CallButton(
                               glyph: LucideGlyph.video,
-                              text: videoRate == null ? l.homeCardVideo : l.homeCardRate(videoRate!),
-                              gem: videoRate != null,
+                              text: l.homeCardVideo,
+                              rate: videoRate == null ? null : l.homeCardRate(videoRate!),
                               label: l.homeCardVideoCall(name),
                               onTap: onVideo,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          _MessageButton(label: l.homeCardMessage(name), onTap: onMessage),
+                          const SizedBox(width: 8),
+                          _MessageButton(label: l.homeCardMessage(name), onTap: onMessage, size: actionHeight),
                         ],
                       ),
                     ),
@@ -434,10 +453,11 @@ class _Chip extends StatelessWidget {
 
 /// A compact blue message button with its own tap target at the end of the call row.
 class _MessageButton extends StatelessWidget {
-  const _MessageButton({required this.label, required this.onTap});
+  const _MessageButton({required this.label, required this.onTap, required this.size});
 
   final String label;
   final VoidCallback? onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -451,15 +471,16 @@ class _MessageButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox.square(
-          dimension: 44,
+        child: SizedBox(
+          width: HostListCard._messageWidth,
+          height: size,
           child: CustomPaint(
             painter: _CallFill(on: on),
             child: Center(
               child: LucideIcon(
                 LucideGlyph.messageCircle,
-                size: 20,
-                color: on ? AppColors.white : AppColors.disabledText,
+                size: 26,
+                color: AppColors.white.withValues(alpha: on ? 1 : 0.60),
               ),
             ),
           ),
@@ -470,12 +491,12 @@ class _MessageButton extends StatelessWidget {
 }
 
 /// A call button over the portrait: blue when available, frosted navy when disabled.
-/// The gem + rate stays on the left and the mode glyph on the right.
+/// The mode glyph precedes the bold label and its separate gem + rate line.
 class _CallButton extends StatelessWidget {
   const _CallButton({
     required this.glyph,
     required this.text,
-    required this.gem,
+    required this.rate,
     required this.label,
     required this.onTap,
   });
@@ -483,8 +504,8 @@ class _CallButton extends StatelessWidget {
   final LucideGlyph glyph;
   final String text;
 
-  /// Draw the gem before [text] (the text is a rate).
-  final bool gem;
+  /// The API-backed price, shown with a gem below [text] when available.
+  final String? rate;
   final String label;
   final VoidCallback? onTap;
 
@@ -503,33 +524,45 @@ class _CallButton extends StatelessWidget {
         onTap: onTap,
         child: CustomPaint(
           painter: _CallFill(on: on),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(width: 14),
-              if (gem)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14, right: 6),
-                  child: LucideIcon(LucideGlyph.gem, size: 16, color: accent),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 112;
+              return Padding(
+                padding: EdgeInsets.only(left: compact ? 8 : 16, right: compact ? 8 : 10),
+                child: Row(
+                  children: [
+                    LucideIcon(glyph, size: compact ? 22 : 24, color: accent),
+                    SizedBox(width: compact ? 6 : 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: FText(text, style: HostListCard._button, color: accent, maxLines: 1),
+                          ),
+                          if (rate != null)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Opacity(opacity: on ? 1 : 0.60, child: const DiamondIcon(size: 15)),
+                                  const SizedBox(width: 4),
+                                  FText(rate!, style: HostListCard._price, color: accent, maxLines: 1),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              Expanded(
-                child: BaselineBox(
-                  baseline: 27,
-                  style: HostListCard._button,
-                  child: FText(
-                    text,
-                    style: HostListCard._button,
-                    color: accent,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 13, left: 6, right: 14),
-                child: LucideIcon(glyph, size: 18, color: accent),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -545,12 +578,39 @@ class _CallFill extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rr = svgRRect(rect, 14);
+    final rr = svgRRect(rect, HostListCard._actionRadius);
     if (!on) {
       canvas.drawRRect(rr, Paint()..color = AppColors.white.withValues(alpha: 0.17));
       return;
     }
-    canvas.drawRRect(rr, Paint()..shader = AppGradients.blue.shader(rect));
+    paintSvgShadow(canvas, rr, const SvgShadow(dy: 4, sigma: 3, color: HomeColors.actionShadow, opacity: 0.35));
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            HomeColors.actionTop,
+            HomeColors.actionUpper,
+            HomeColors.actionMiddle,
+            HomeColors.actionBlue,
+            HomeColors.actionBlue,
+          ],
+          stops: [0, 0.2, 0.4, 0.6, 1],
+        ).createShader(rect),
+    );
+    canvas.drawRRect(
+      rr.deflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [HomeColors.actionRimTop, HomeColors.actionRimBottom],
+        ).createShader(rect),
+    );
   }
 
   @override

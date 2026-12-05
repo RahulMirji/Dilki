@@ -1,5 +1,6 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
@@ -124,7 +125,7 @@ class _MicroBundle extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final diamonds = NumberFormat.decimalPattern(locale).format(bundle.diamonds);
+    final diamonds = diamondAmount(bundle.diamonds, denomination: bundle.subunitsPerDiamond, locale: locale);
     final p = bundle.price;
     final price = NumberFormat.simpleCurrency(
       locale: locale,

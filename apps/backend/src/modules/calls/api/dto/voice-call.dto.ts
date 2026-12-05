@@ -1,11 +1,16 @@
 import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from "@nestjs/swagger";
-import { IsIn, IsOptional, IsUUID } from "class-validator";
+import { IsBoolean, IsIn, IsOptional, IsUUID } from "class-validator";
 
 export class CreateVoiceCallRequest {
+  @ApiPropertyOptional({format:'uuid'}) @IsOptional() @IsUUID() pricing_version?:string;
   @ApiProperty({ format: "uuid" }) @IsUUID() host_id!: string;
   @ApiProperty({ enum: ["voice", "video"] }) @IsIn(["voice", "video"]) mode!:
     | "voice"
     | "video";
+}
+export class CallMediaStateRequest {
+ @ApiProperty() @IsBoolean() ready!:boolean;
+ @ApiProperty() @IsBoolean() video_ready!:boolean;
 }
 export class EndVoiceCallRequest {
   @ApiPropertyOptional({
@@ -80,7 +85,8 @@ export class VoiceCallResponse {
   status!: string;
   @ApiProperty({ type: "integer" }) version!: number;
   @ApiProperty({ enum: ["USER", "HOST"] }) role!: string;
-  @ApiProperty({ enum: ["NON_BILLABLE"] }) billing_mode!: string;
+  @ApiProperty({ enum: ["NON_BILLABLE","PAID_TEST"] }) billing_mode!: string;
+  @ApiPropertyOptional({type:Object,nullable:true}) billing?:object|null;
   @ApiProperty({ type: CallPeerResponse }) peer!: CallPeerResponse;
   @ApiProperty({ type: "integer", nullable: true }) rate_per_minute!:
     | number
@@ -109,4 +115,26 @@ export class ActiveVoiceCallResponse {
   @ApiProperty() enabled!: boolean;
   @ApiProperty({ type: VoiceCallResponse, nullable: true })
   call!: VoiceCallResponse | null;
+}
+
+class CallSummaryPeerResponse {
+ @ApiProperty({format:'uuid'}) id!:string;
+ @ApiProperty() name!:string;
+ @ApiProperty({type:String,nullable:true}) photo_url!:string|null;
+}
+class PaidCallSummary {
+ @ApiProperty({format:'uuid'}) call_id!:string;
+ @ApiProperty({enum:['USER','HOST']}) role!:string;
+ @ApiProperty({type:CallSummaryPeerResponse}) counterpart!:CallSummaryPeerResponse;
+ @ApiProperty({type:'integer'}) duration_seconds!:number;
+ @ApiProperty({type:'integer',description:'Exact charged subunits; divide by subunits_per_diamond for display.'}) diamonds_spent!:number;
+ @ApiProperty() rateable!:boolean;
+ @ApiProperty({enum:['NON_BILLABLE','PAID_TEST']}) billing_mode!:string;
+ @ApiProperty({enum:['voice','video']}) kind!:string;
+ @ApiProperty({type:String,nullable:true}) end_reason!:string|null;
+ @ApiProperty({type:'integer'}) subunits_per_diamond!:number;
+ @ApiProperty({type:'integer',description:'Exact host accrual in INR paise.'}) earnings_paise!:number;
+}
+export class PaidCallSummaryResponse {
+ @ApiProperty({type:PaidCallSummary}) summary!:PaidCallSummary;
 }

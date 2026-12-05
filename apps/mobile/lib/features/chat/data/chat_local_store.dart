@@ -11,6 +11,7 @@ class ChatQueuedMessage {
     required this.text,
     required this.createdAt,
     this.stopped = false,
+    this.pricingVersion,
   });
 
   final String chatId;
@@ -18,6 +19,7 @@ class ChatQueuedMessage {
   final String text;
   final DateTime createdAt;
   final bool stopped;
+  final String? pricingVersion;
 
   Map<String, Object> toJson() => {
     'chat_id': chatId,
@@ -25,6 +27,7 @@ class ChatQueuedMessage {
     'text': text,
     'created_at': createdAt.toUtc().toIso8601String(),
     if (stopped) 'stopped': true,
+    'pricing_version': ?pricingVersion,
   };
 }
 
@@ -122,6 +125,7 @@ class ChatLocalStore {
           text: item['text'] as String,
           createdAt: DateTime.parse(item['created_at'] as String),
           stopped: item['stopped'] == true,
+          pricingVersion: item['pricing_version'] as String?,
         );
         _validateMessage(message);
         if (data.pending.any((entry) => _sameAttempt(entry, message.chatId, message.clientMsgId))) {
@@ -232,7 +236,9 @@ class ChatLocalStore {
           data.pending.add(message);
         } else {
           final previous = data.pending[index];
-          if (previous.text != message.text || previous.createdAt != message.createdAt) {
+          if (previous.text != message.text ||
+              previous.createdAt != message.createdAt ||
+              previous.pricingVersion != message.pricingVersion) {
             throw const StorageFailure('chat retry identity changed');
           }
         }
@@ -260,6 +266,7 @@ class ChatLocalStore {
       clientMsgId: message.clientMsgId,
       text: message.text,
       createdAt: message.createdAt,
+      pricingVersion: message.pricingVersion,
     );
     await _write(account, data);
   });
@@ -275,6 +282,7 @@ class ChatLocalStore {
       clientMsgId: message.clientMsgId,
       text: message.text,
       createdAt: message.createdAt,
+      pricingVersion: message.pricingVersion,
       stopped: true,
     );
     while (data.pending.where((entry) => entry.stopped).length > maxPending) {

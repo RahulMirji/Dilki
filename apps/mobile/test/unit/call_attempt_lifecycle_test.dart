@@ -40,6 +40,7 @@ class _ScriptedAdapter implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) {
     requests.add(options);
+    if (options.path == '/wallet/pricing') return Future.value(_json({'enabled': false, 'pricing_version': null}));
     return answer(options);
   }
 
