@@ -108,12 +108,15 @@ jobs:
           java-version: '21'
       - name: Resolve locked Flutter dependencies
         working-directory: apps/mobile
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --config-only --debug --flavor dev --target-platform android-arm64 --no-pub
       - name: Compile Android checkout guard and run JVM tests
         working-directory: apps/mobile/android
-        run: |
-          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > local.properties
-          ./gradlew :app:testDevDebugUnitTest --no-daemon -Ptarget-platform=android-arm64
+        run: >-
+          ./gradlew :app:testDevDebugUnitTest --no-daemon --max-workers=2
+          -Ptarget-platform=android-arm64 -Pkotlin.compiler.execution.strategy=in-process
+          -Dorg.gradle.jvmargs="-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m"
 
   # Keep the existing required check name. A skipped or cancelled shard never counts as a pass.
   mobile:
