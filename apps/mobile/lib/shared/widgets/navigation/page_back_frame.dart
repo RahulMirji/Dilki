@@ -2,6 +2,7 @@ import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:flutter/material.dart';
 
@@ -54,30 +55,22 @@ class _PageBackFrameState extends State<PageBackFrame> {
       );
       if (!addHeader) return page;
       return DilkiBackground(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SafeArea(
-              bottom: false,
-              child: DilkiTopBar(
-                leading: TopBarButton(
-                  glyph: LucideGlyph.arrowLeft,
-                  onTap: back,
-                  semanticLabel: AppLocalizations.of(context).back,
-                ),
-              ),
+        child: NavigationScrollFrame(
+          header: DilkiTopBar(
+            leading: TopBarButton(
+              glyph: LucideGlyph.arrowLeft,
+              onTap: back,
+              semanticLabel: AppLocalizations.of(context).back,
             ),
-            Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: Theme(
-                  data: Theme.of(context).copyWith(scaffoldBackgroundColor: Colors.transparent),
-                  child: page,
-                ),
-              ),
+          ),
+          body: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: Theme(
+              data: Theme.of(context).copyWith(scaffoldBackgroundColor: Colors.transparent),
+              child: page,
             ),
-          ],
+          ),
         ),
       );
     },

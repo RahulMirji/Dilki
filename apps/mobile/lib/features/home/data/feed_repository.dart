@@ -201,6 +201,8 @@ class FeedBanner {
 /// `GET /home`: the header and the parts of 13 above the hosts.
 class HomeSummary {
   const HomeSummary({
+    this.balanceSubunits,
+    this.subunitsPerDiamond = 1,
     required this.balance,
     required this.nickname,
     required this.avatarUrl,
@@ -215,6 +217,8 @@ class HomeSummary {
     if (banners is! List) throw const ContractFailure('"banners" must be a list');
     return HomeSummary(
       balance: j.integer('balance'),
+      balanceSubunits: j.raw['balance_subunits'] is int ? j.integer('balance_subunits') : null,
+      subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
       nickname: me.str('nickname'),
       avatarUrl: me.strOrNull('avatar_url'),
       banners: [for (final b in banners) FeedBanner.fromJson(Json.of(b, 'banner'))],
@@ -224,6 +228,8 @@ class HomeSummary {
   }
 
   final int balance;
+  final int? balanceSubunits;
+  final int subunitsPerDiamond;
   final String nickname;
   final String? avatarUrl;
   final List<FeedBanner> banners;

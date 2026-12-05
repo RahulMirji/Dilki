@@ -13,6 +13,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
@@ -77,72 +78,60 @@ class KycView extends StatelessWidget {
       endRoom += (a is LinkRow ? 44 : 56) + (i == 0 ? ActionArea.bottomGap : ActionArea.gap);
     }
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: pad.top + DilkiTopBar.height,
-            child: ClipRect(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + endRoom),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!deviceOnline) ...[
-                      PersistentBanner(message: l.kycOffline, variant: BannerVariant.offline),
-                      const SizedBox(height: 16),
-                    ],
-                    switch (s) {
-                      KycLoading() => Semantics(
-                        label: l.kycLoading,
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Skeleton(height: 60, radius: 14),
-                            SizedBox(height: 20),
-                            Skeleton(height: 128, radius: 20),
-                            SizedBox(height: 52),
-                            Skeleton(height: 128, radius: 20),
-                          ],
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+          title: l.kycTitle,
+        ),
+        body: ClipRect(
+          child: NavigationScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + endRoom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!deviceOnline) ...[
+                  PersistentBanner(message: l.kycOffline, variant: BannerVariant.offline),
+                  const SizedBox(height: 16),
+                ],
+                switch (s) {
+                  KycLoading() => Semantics(
+                    label: l.kycLoading,
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Skeleton(height: 60, radius: 14),
+                        SizedBox(height: 20),
+                        Skeleton(height: 128, radius: 20),
+                        SizedBox(height: 52),
+                        Skeleton(height: 128, radius: 20),
+                      ],
+                    ),
+                  ),
+                  KycFailed() => Padding(
+                    padding: const EdgeInsets.only(top: 100),
+                    child: EmptyState(
+                      glyph: LucideGlyph.cloudOff,
+                      title: l.kycFailedTitle,
+                      body: l.kycFailedBody,
+                      actionGap: 14,
+                      actions: [
+                        Center(
+                          child: SizedBox(
+                            width: 196,
+                            child: DilkiButton(label: l.kycRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
+                          ),
                         ),
-                      ),
-                      KycFailed() => Padding(
-                        padding: const EdgeInsets.only(top: 100),
-                        child: EmptyState(
-                          glyph: LucideGlyph.cloudOff,
-                          title: l.kycFailedTitle,
-                          body: l.kycFailedBody,
-                          actionGap: 14,
-                          actions: [
-                            Center(
-                              child: SizedBox(
-                                width: 196,
-                                child: DilkiButton(
-                                  label: l.kycRetry,
-                                  kind: DilkiButtonKind.secondary,
-                                  onPressed: onRetry,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      KycLoaded(:final info) => _Loaded(info: info),
-                    },
-                  ],
-                ),
-              ),
+                      ],
+                    ),
+                  ),
+                  KycLoaded(:final info) => _Loaded(info: info),
+                },
+              ],
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: pad.top,
-            child: DilkiTopBar(
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-              title: l.kycTitle,
-            ),
-          ),
+        ),
+        overlays: [
           if (actions.isNotEmpty) Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: actions)),
         ],
       ),

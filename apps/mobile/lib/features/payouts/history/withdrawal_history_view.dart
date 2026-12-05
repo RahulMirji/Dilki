@@ -15,6 +15,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:flutter/widgets.dart';
@@ -59,55 +60,45 @@ class WithdrawalHistoryView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final s = state;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            child: ClipRect(
-              child: switch (s) {
-                WdHistoryLoaded(:final items) when items.isNotEmpty => _List(
-                  state: s,
-                  deviceOnline: deviceOnline,
-                  onRow: onRow,
-                  onRefresh: onRefresh,
-                  onNearEnd: onNearEnd,
-                ),
-                WdHistoryLoading() => Semantics(label: l.wdHistoryLoading, child: const _LoadingRows()),
-                WdHistoryLoaded() => _state(
-                  context,
-                  EmptyState(glyph: LucideGlyph.receipt, title: l.wdHistoryEmptyTitle, body: l.wdHistoryEmptyBody),
-                ),
-                WdHistoryFailed() when !deviceOnline => _state(
-                  context,
-                  EmptyState(
-                    glyph: LucideGlyph.wifiOff,
-                    title: l.wdHistoryOfflineTitle,
-                    body: l.wdHistoryOfflineBody,
-                    actions: [_retry(l)],
-                  ),
-                ),
-                WdHistoryFailed() => _state(
-                  context,
-                  EmptyState(
-                    glyph: LucideGlyph.cloudOff,
-                    title: l.wdHistoryErrorTitle,
-                    body: l.wdHistoryErrorBody,
-                    actions: [_retry(l)],
-                  ),
-                ),
-              },
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.wdHistoryTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: ClipRect(
+          child: switch (s) {
+            WdHistoryLoaded(:final items) when items.isNotEmpty => _List(
+              state: s,
+              deviceOnline: deviceOnline,
+              onRow: onRow,
+              onRefresh: onRefresh,
+              onNearEnd: onNearEnd,
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top,
-            child: DilkiTopBar(
-              title: l.wdHistoryTitle,
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+            WdHistoryLoading() => Semantics(label: l.wdHistoryLoading, child: const _LoadingRows()),
+            WdHistoryLoaded() => _state(
+              context,
+              EmptyState(glyph: LucideGlyph.receipt, title: l.wdHistoryEmptyTitle, body: l.wdHistoryEmptyBody),
             ),
-          ),
-        ],
+            WdHistoryFailed() when !deviceOnline => _state(
+              context,
+              EmptyState(
+                glyph: LucideGlyph.wifiOff,
+                title: l.wdHistoryOfflineTitle,
+                body: l.wdHistoryOfflineBody,
+                actions: [_retry(l)],
+              ),
+            ),
+            WdHistoryFailed() => _state(
+              context,
+              EmptyState(
+                glyph: LucideGlyph.cloudOff,
+                title: l.wdHistoryErrorTitle,
+                body: l.wdHistoryErrorBody,
+                actions: [_retry(l)],
+              ),
+            ),
+          },
+        ),
       ),
     );
   }
@@ -121,7 +112,7 @@ class WithdrawalHistoryView extends StatelessWidget {
 
   /// The full-screen states sit mid-screen: a taller or shorter screen than the 844 frame moves
   /// them by half the difference.
-  Widget _state(BuildContext context, Widget child) => SingleChildScrollView(
+  Widget _state(BuildContext context, Widget child) => NavigationScrollView(
     padding: EdgeInsets.fromLTRB(24, _stateTop + (MediaQuery.sizeOf(context).height - 844) / 2, 24, 24),
     child: child,
   );
@@ -152,7 +143,7 @@ class _List extends StatelessWidget {
     return PullToRefreshListener(
       onRefresh: onRefresh,
       onNearEnd: onNearEnd,
-      child: SingleChildScrollView(
+      child: NavigationScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.fromLTRB(12, 16, 12, 24 + bottomInset),
         child: Column(
@@ -273,7 +264,7 @@ class _LoadingRows extends StatelessWidget {
   const _LoadingRows();
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) => NavigationScrollView(
     physics: const NeverScrollableScrollPhysics(),
     padding: const EdgeInsets.only(top: 16),
     child: Column(

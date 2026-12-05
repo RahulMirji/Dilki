@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/time.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/offer/data/offer_repository.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -125,11 +126,13 @@ class _OfferPopupState extends ConsumerState<OfferPopup> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final mq = MediaQuery.of(context);
     final offer = widget.offer;
     final expires = offer.expiresAt;
-    final left = expires?.difference(ref.watch(clockProvider)());
+    final left = expires?.difference(ref.watch(clockProvider)().add(offer.serverOffset));
     final balance = widget.balance;
+    final reminder = offer.kind == OfferKind.reminder;
     final promo = offer.kind == OfferKind.promo;
 
     return Material(
@@ -166,68 +169,94 @@ class _OfferPopupState extends ConsumerState<OfferPopup> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: Semantics(
-                  scopesRoute: true,
-                  namesRoute: true,
-                  explicitChildNodes: true,
-                  label: promo ? l.offerTitlePromo : l.offerTitleFirst,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FText(
-                        promo ? l.offerEyebrowPromo : l.offerEyebrowFirst,
-                        style: _headlineTop,
-                        color: AppColors.cream,
-                        align: TextAlign.center,
-                        maxLines: 1,
-                      ),
-                      Semantics(
-                        header: true,
-                        child: FText(
-                          promo ? l.offerHeadlinePromo : l.offerHeadlineFirst,
-                          style: _headline,
-                          color: AppColors.white,
+                constraints: BoxConstraints(maxWidth: 340, maxHeight: mq.size.height - mq.padding.vertical - 100),
+                child: SingleChildScrollView(
+                  child: Semantics(
+                    scopesRoute: true,
+                    namesRoute: true,
+                    explicitChildNodes: true,
+                    label: reminder
+                        ? l.promoReminderTitle
+                        : promo
+                        ? l.offerTitlePromo
+                        : l.offerTitleFirst,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FText(
+                          reminder
+                              ? l.promoReminderEyebrow
+                              : promo
+                              ? l.offerEyebrowPromo
+                              : l.offerEyebrowFirst,
+                          style: _headlineTop,
+                          color: AppColors.cream,
                           align: TextAlign.center,
-                          maxLines: 2,
+                          maxLines: 1,
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      _OfferCard(offer: offer, left: left),
-                      const SizedBox(height: 24),
-                      Center(
-                        child: SizedBox(
-                          width: 220,
-                          child: DilkiButton(
-                            label: l.offerBuyNow,
-                            kind: DilkiButtonKind.coral,
-                            loading: _buying,
-                            onPressed: _buy,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (_failed)
                         Semantics(
-                          liveRegion: true,
+                          header: true,
                           child: FText(
-                            l.storePurchaseFailed,
-                            style: AppText.label,
-                            color: AppColors.cream,
+                            reminder
+                                ? l.promoReminderHeadline
+                                : promo
+                                ? l.offerHeadlinePromo
+                                : l.offerHeadlineFirst,
+                            style: _headline,
+                            color: AppColors.white,
                             align: TextAlign.center,
                             maxLines: 2,
                           ),
-                        )
-                      else
-                        FText(
-                          l.offerFootnote,
-                          style: AppText.caption,
-                          color: AppColors.white.withValues(alpha: 0.72),
-                          align: TextAlign.center,
-                          maxLines: 2,
                         ),
-                    ],
+                        const SizedBox(height: 20),
+                        _OfferCard(offer: offer, left: left),
+                        if (offer.maxDiscountPaise > 0) ...[
+                          const SizedBox(height: 12),
+                          FText(
+                            l.promoTerms(
+                              rupeeAmount(offer.maxDiscountPaise, locale: locale),
+                              rupeeAmount(offer.minRechargePaise, locale: locale),
+                            ),
+                            style: AppText.caption,
+                            color: AppColors.white,
+                            align: TextAlign.center,
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        Center(
+                          child: SizedBox(
+                            width: 220,
+                            child: DilkiButton(
+                              label: offer.resumeQuoteId != null ? l.promoResume : l.offerBuyNow,
+                              kind: DilkiButtonKind.coral,
+                              loading: _buying,
+                              onPressed: _buy,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (_failed)
+                          Semantics(
+                            liveRegion: true,
+                            child: FText(
+                              l.storePurchaseFailed,
+                              style: AppText.label,
+                              color: AppColors.cream,
+                              align: TextAlign.center,
+                              maxLines: 2,
+                            ),
+                          )
+                        else
+                          FText(
+                            l.storeSecurityNotice,
+                            style: AppText.caption,
+                            color: AppColors.white.withValues(alpha: 0.72),
+                            align: TextAlign.center,
+                            maxLines: 2,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -266,9 +295,12 @@ class _OfferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final diamonds = NumberFormat.decimalPattern(locale).format(offer.diamonds);
-    String money(Money m) =>
-        NumberFormat.simpleCurrency(locale: locale, name: m.currency, decimalDigits: 0).format(m.amountMinor / 100);
+    final diamonds = diamondAmount(offer.diamonds, denomination: offer.subunitsPerDiamond, locale: locale);
+    String money(Money m) => NumberFormat.simpleCurrency(
+      locale: locale,
+      name: m.currency,
+      decimalDigits: m.amountMinor % 100 == 0 ? 0 : 2,
+    ).format(m.amountMinor / 100);
     final price = money(offer.price);
     final was = offer.originalPrice == null ? null : money(offer.originalPrice!);
     final discount = offer.discountPercent;
@@ -299,14 +331,21 @@ class _OfferCard extends StatelessWidget {
                           children: [
                             const LucideIcon(LucideGlyph.gem, size: 34, color: AppColors.cream, strokeWidth: 2.2),
                             const SizedBox(width: 10),
-                            FText(diamonds, style: _amount, color: AppColors.white, maxLines: 1),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: FText(diamonds, style: _amount, color: AppColors.white, maxLines: 1),
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       if (offer.bonusDiamonds > 0) ...[
                         const SizedBox(height: 2),
                         FText(
-                          l.offerBonus(NumberFormat.decimalPattern(locale).format(offer.bonusDiamonds)),
+                          l.offerBonus(
+                            diamondAmount(offer.bonusDiamonds, denomination: offer.subunitsPerDiamond, locale: locale),
+                          ),
                           style: AppText.label,
                           color: AppColors.cream,
                           align: TextAlign.center,
@@ -348,10 +387,12 @@ class _OfferCard extends StatelessWidget {
                       Semantics(
                         label: was == null ? l.offerPriceSemantics(price) : l.offerDiscountSemantics(price, was),
                         excludeSemantics: true,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 4,
+
                           children: [
                             if (was != null) ...[
                               FText.rich(

@@ -14,6 +14,7 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -78,68 +79,63 @@ class HelpView extends StatelessWidget {
     final contact = onContact;
     final buttonTop = insets.bottom + ActionArea.bottomGap + 56;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            // The content runs on behind Contact Support to the bottom edge; scrolled to its end
-            // it stops 24 px + 16 px above the button.
-            child: ClipRect(
-              child: body is HelpFailed
-                  ? Column(
-                      children: [
-                        Padding(padding: const EdgeInsets.fromLTRB(24, 12, 24, 0), child: searchInput),
-                        Expanded(
-                          child: FailureStateRegion(
-                            padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + insets.bottom),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ..._content(l, body),
-                                if (contact != null) ...[
-                                  const SizedBox(height: 12),
-                                  DilkiButton(
-                                    label: l.helpContact,
-                                    kind: DilkiButtonKind.secondary,
-                                    onPressed: contact,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : SingleChildScrollView(
-                      // The frames start the content at 115 (12 under the top bar).
-                      padding: EdgeInsets.fromLTRB(
-                        24,
-                        115 - _contentTop,
-                        24,
-                        24 + insets.bottom + MediaQuery.viewInsetsOf(context).bottom,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (body is HelpLoaded && body.cached) ...[
-                            PersistentBanner(message: l.helpOfflineCached, variant: BannerVariant.offline),
-                            const SizedBox(height: 12),
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.helpTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: ClipRect(
+          child: body is HelpFailed
+              ? Column(
+                  children: [
+                    Padding(padding: const EdgeInsets.fromLTRB(24, 12, 24, 0), child: searchInput),
+                    Expanded(
+                      child: FailureStateRegion(
+                        padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + insets.bottom),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ..._content(l, body),
+                            if (contact != null) ...[
+                              const SizedBox(height: 12),
+                              DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact),
+                            ],
                           ],
-                          searchInput,
-                          const SizedBox(height: 24),
-                          ..._content(l, body),
-                          if (contact != null)
-                            ActionArea(
-                              inline: true,
-                              children: [
-                                DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact),
-                              ],
-                            ),
-                        ],
+                        ),
                       ),
                     ),
-            ),
-          ),
+                  ],
+                )
+              : NavigationScrollView(
+                  // The frames start the content at 115 (12 under the top bar).
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    115 - _contentTop,
+                    24,
+                    24 + insets.bottom + MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (body is HelpLoaded && body.cached) ...[
+                        PersistentBanner(message: l.helpOfflineCached, variant: BannerVariant.offline),
+                        const SizedBox(height: 12),
+                      ],
+                      searchInput,
+                      const SizedBox(height: 24),
+                      ..._content(l, body),
+                      if (contact != null)
+                        ActionArea(
+                          inline: true,
+                          children: [
+                            DilkiButton(label: l.helpContact, kind: DilkiButtonKind.secondary, onPressed: contact),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+        overlays: [
           if (toast != null)
             Positioned(
               left: 24,
@@ -148,15 +144,6 @@ class HelpView extends StatelessWidget {
               bottom: buttonTop + 24,
               child: DilkiToast(message: toast),
             ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: insets.top,
-            child: DilkiTopBar(
-              title: l.helpTitle,
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-            ),
-          ),
         ],
       ),
     );

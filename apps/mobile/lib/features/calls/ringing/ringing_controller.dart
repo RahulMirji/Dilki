@@ -154,7 +154,7 @@ class RingingController extends Notifier<RingingState> {
         throw const ContractFailure('17 needs a call or a host route param');
       }
       if (!ref.mounted) {
-        if (call.nonBillable) {
+        if (call.nonBillable || call.paid) {
           dismissals[call.id] = CallEndReason.cancelled;
           unawaited(
             repository.end(call.id, reason: CallEndReason.cancelled).then<void>((_) {}, onError: (Object _) {}),
@@ -164,7 +164,7 @@ class RingingController extends Notifier<RingingState> {
       }
       if (_cancelRequested) {
         // Cancel Call was tapped while the call was being placed.
-        await _endCancelled(call.id, nonBillable: call.nonBillable);
+        await _endCancelled(call.id, nonBillable: call.nonBillable || call.paid);
         return;
       }
       _apply(call);

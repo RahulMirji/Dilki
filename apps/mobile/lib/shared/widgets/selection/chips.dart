@@ -15,7 +15,14 @@ enum DilkiChipState { unselected, selected, disabled }
 /// The chip sits in a 48 px tall touch target (4 px above and below, the frames' 8 px row gap),
 /// so lay chips out with [DilkiChipWrap].
 class DilkiChip extends StatelessWidget {
-  const DilkiChip({super.key, required this.label, required this.state, required this.onTap, this.chipHeight = height});
+  const DilkiChip({
+    super.key,
+    required this.label,
+    required this.state,
+    required this.onTap,
+    this.chipHeight = height,
+    this.horizontalPadding = 16,
+  });
 
   final String label;
   final DilkiChipState state;
@@ -24,6 +31,7 @@ class DilkiChip extends StatelessWidget {
   /// [height], or 36 for the compact filter chips (`chips_wrap(..., h=36)`); the touch target
   /// grows to keep 48 px.
   final double chipHeight;
+  final double horizontalPadding;
 
   static const double height = 40;
 
@@ -56,7 +64,7 @@ class DilkiChip extends StatelessWidget {
             child: SizedBox(
               height: chipHeight,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                 child: BaselineBox(
                   // The label is on the baseline h / 2 + 5.
                   baseline: chipHeight / 2 + 5,

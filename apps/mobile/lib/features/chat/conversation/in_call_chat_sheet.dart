@@ -291,6 +291,17 @@ class _InCallChatSheetState extends ConsumerState<InCallChatSheet> with WidgetsB
           ),
         ),
         Expanded(child: _body(l, state, ready, online)),
+        if (ready?.meta.balanceTooLow == true)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+            child: DilkiButton(
+              label: l.lowBalanceAdd,
+              onPressed: () async {
+                await context.pushScreen<void>('30', params: const {'from': 'in_call_chat'});
+                if (mounted && _controller != null) unawaited(_controller!.refresh());
+              },
+            ),
+          ),
         if (_actionFailed)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),

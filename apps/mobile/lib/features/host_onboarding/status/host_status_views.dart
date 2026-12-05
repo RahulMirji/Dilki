@@ -12,6 +12,7 @@ import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -37,7 +38,7 @@ Widget _statusLayout({required Widget content, Widget? banner}) => DilkiBackgrou
         if (banner != null) Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 0), child: banner),
         Expanded(
           child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
+            builder: (context, constraints) => NavigationScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
@@ -93,10 +94,7 @@ class UnavailableStatusView extends StatelessWidget {
             const SizedBox(height: 12),
             LinkRow(label: l.resultContactSupport, onTap: onContactSupport),
           ],
-          if (onSignOut != null) ...[
-            const SizedBox(height: 12),
-            LinkRow(label: l.settingsLogOut, onTap: onSignOut),
-          ],
+          if (onSignOut != null) ...[const SizedBox(height: 12), LinkRow(label: l.settingsLogOut, onTap: onSignOut)],
         ],
       ),
     );

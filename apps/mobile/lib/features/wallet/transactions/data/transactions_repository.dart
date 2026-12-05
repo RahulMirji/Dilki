@@ -45,6 +45,7 @@ class Transaction {
     this.videoCall,
     this.durationSeconds,
     this.messageCount,
+    this.subunitsPerDiamond = 1,
   });
 
   factory Transaction.fromJson(Json j) {
@@ -57,7 +58,8 @@ class Transaction {
       createdAt: created,
       diamonds: j.integer('diamonds'),
       status: kind == TxKind.recharge ? TxStatus.parse(j.str('status')) : null,
-      receiptId: kind == TxKind.recharge ? j.str('receipt_id') : null,
+      receiptId: kind == TxKind.recharge ? j.strOrNull('receipt_id') : null,
+      subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
       counterpartName: kind == TxKind.recharge ? null : j.str('counterpart_name'),
       videoCall: kind == TxKind.call
           ? switch (j.str('call_mode')) {
@@ -77,6 +79,7 @@ class Transaction {
 
   /// Signed: credits are positive, debits negative.
   final int diamonds;
+  final int subunitsPerDiamond;
   final TxStatus? status;
   final String? receiptId;
   final String? counterpartName;

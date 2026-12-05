@@ -119,19 +119,33 @@ class ChatPeer {
 /// The free daily messages of a user with this host (`chat_daily_counters`) and the price of a
 /// message once they are used up.
 class ChatQuota {
-  const ChatQuota({required this.freeLimit, required this.freeUsed, required this.pricePerMessage});
+  const ChatQuota({
+    required this.freeLimit,
+    required this.freeUsed,
+    required this.pricePerMessage,
+    this.pricePaise,
+    this.resetAt,
+  });
 
   factory ChatQuota.fromJson(Json j) {
     final limit = j.integer('free_limit');
     final used = j.integer('free_used');
     final price = j.integer('price_per_message');
     if (limit < 0 || used < 0 || price < 0) throw const ContractFailure('"quota" values must not be negative');
-    return ChatQuota(freeLimit: limit, freeUsed: used, pricePerMessage: price);
+    return ChatQuota(
+      freeLimit: limit,
+      freeUsed: used,
+      pricePerMessage: price,
+      pricePaise: j.raw['price_paise'] is int ? j.integer('price_paise') : null,
+      resetAt: j.dateTimeOrNull('reset_at'),
+    );
   }
 
   final int freeLimit;
   final int freeUsed;
   final int pricePerMessage;
+  final int? pricePaise;
+  final DateTime? resetAt;
 
   int get freeLeft => freeUsed >= freeLimit ? 0 : freeLimit - freeUsed;
 }
@@ -149,6 +163,8 @@ class ChatMeta {
     this.balance,
     this.freeTest = false,
     this.canUnblock = true,
+    this.canSendIntro = false,
+    this.pricingVersion,
   });
 
   factory ChatMeta.fromJson(Json j) {
@@ -166,6 +182,8 @@ class ChatMeta {
       muted: j.boolean('muted'),
       freeTest: j.strOrNull('billing_mode') == 'FREE_TEST',
       canUnblock: j.raw['can_unblock'] == null ? true : j.boolean('can_unblock'),
+      canSendIntro: j.raw['can_send_intro'] == true,
+      pricingVersion: j.strOrNull('pricing_version'),
       // Users pay per message after the free ones; hosts never do.
       quota: host || j.strOrNull('billing_mode') == 'FREE_TEST' ? null : ChatQuota.fromJson(j.obj('quota')),
       balance: host || j.strOrNull('billing_mode') == 'FREE_TEST' ? null : j.integer('balance'),
@@ -181,6 +199,8 @@ class ChatMeta {
   final int? balance;
   final bool freeTest;
   final bool canUnblock;
+  final bool canSendIntro;
+  final String? pricingVersion;
 
   ChatMeta copyWith({ChatThreadState? state, bool? muted}) => ChatMeta(
     id: id,
@@ -192,6 +212,8 @@ class ChatMeta {
     balance: balance,
     freeTest: freeTest,
     canUnblock: canUnblock,
+    canSendIntro: canSendIntro,
+    pricingVersion: pricingVersion,
   );
 
   /// The free messages are used up and the balance does not cover one more.
@@ -242,6 +264,10 @@ sealed class ChatEvent {
 /// The socket is in sync again: it (re)authenticated, or the server answered `resync` because
 /// the gap was too long to replay. Events sent meanwhile may be missing, and REST is the source
 /// of truth (`architecture.md` §7.4), so every open thread reloads.
+class WalletUpdated extends ChatEvent {
+  const WalletUpdated();
+}
+
 class ChatResync extends ChatEvent {
   const ChatResync();
 }

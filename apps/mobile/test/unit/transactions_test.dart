@@ -11,6 +11,7 @@ import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_controller.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_screen.dart';
+import 'package:dilki_mobile/features/wallet/transactions/transactions_sheets.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -274,20 +275,15 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.queries.single.$1.tab, TxTab.purchases);
 
-    await t.tap(find.bySemanticsLabel('Email my receipts'));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-    expect(repo.exports, 1);
-    expect(find.text('Receipts sent to your email'), findsOneWidget);
-    ScaffoldMessenger.of(t.element(find.byType(TransactionsScreen))).removeCurrentSnackBar();
-    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel('Email my receipts'), findsNothing);
+    expect(repo.exports, 0);
 
     await t.tap(find.text('Recharge'));
     await t.pumpAndSettle();
-    expect(find.text('Payment pending'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TransactionSheet), matching: find.text('Payment pending')), findsOneWidget);
     expect(find.text('Download PDF'), findsNothing);
     await t.tap(find.text('Check status'));
     await t.pumpAndSettle();
-    expect(find.text('screen 48 {order: ORD-88102}'), findsOneWidget);
+    expect(find.text('screen 48 {order: ORD-88102, celebrate: 1}'), findsOneWidget);
   });
 }

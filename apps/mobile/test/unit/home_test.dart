@@ -611,7 +611,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(en.homeCardMessage('Host HST-2')));
       expect(taps, ['message HST-2']);
-      expect(find.text(en.homeCardVideo), findsOneWidget, reason: 'no video rate: the word, no rate');
+      expect(
+        find.descendant(
+          of: find.bySemanticsLabel(en.homeCardVideoCall('Host HST-1')),
+          matching: find.text(en.homeCardVideo),
+        ),
+        findsOneWidget,
+        reason: 'no video rate: the word, no rate',
+      );
     });
   });
 

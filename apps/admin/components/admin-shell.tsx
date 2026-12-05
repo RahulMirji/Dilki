@@ -74,6 +74,7 @@ export function AdminShell({
 }) {
   const pathname = usePathname().replace(basePath, "") || "/";
   const isKyc = pathname.startsWith("/kyc");
+  const isCommerce=pathname.startsWith('/commerce');
   const isReview = isKyc && pathname !== "/kyc";
   const [summary, setSummary] = useState(initialSummary);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -128,8 +129,8 @@ export function AdminShell({
             href="/"
             title="Overview"
             aria-label="Overview"
-            className={`nav-item ${!isKyc ? "active" : ""}`}
-            aria-current={!isKyc ? "page" : undefined}
+            className={`nav-item ${!isKyc&&!isCommerce ? "active" : ""}`}
+            aria-current={!isKyc&&!isCommerce ? "page" : undefined}
           >
             <Icon name="overview" />
             <span>Overview</span>
@@ -148,6 +149,7 @@ export function AdminShell({
             )}
           </Link>
         </nav>
+        <Link href="/commerce" className={`nav-item ${isCommerce?'active':''}`} aria-current={isCommerce?'page':undefined}><Icon name="overview"/><span>Wallet payments</span></Link>
       </aside>
       <div className="workspace-main">
         <header className="topbar">
@@ -155,7 +157,7 @@ export function AdminShell({
             <span className="topbar-title">KYC verifications</span>
           ) : (
             <h1 className="topbar-title">
-              {isKyc ? "KYC verifications" : "Overview"}
+              {isKyc ? "KYC verifications" : isCommerce?'Wallet payments':"Overview"}
             </h1>
           )}
           <div className="topbar-actions">

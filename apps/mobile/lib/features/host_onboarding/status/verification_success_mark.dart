@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/success_mark.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/widgets.dart';
 
@@ -85,18 +86,11 @@ class _VerificationSuccessMarkState extends State<VerificationSuccessMark> with 
                   child: Center(
                     child: Transform.scale(
                       scale: 0.96 + 0.04 * entry,
-                      child: SizedBox.square(
-                        dimension: 176,
-                        child: DecoratedBox(
-                          key: const ValueKey('verification-overlay'),
-                          decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.success),
-                          child: Opacity(
-                            opacity: entry,
-                            child: const Center(
-                              child: LucideIcon(LucideGlyph.check, color: AppColors.white, size: 120, strokeWidth: 10),
-                            ),
-                          ),
-                        ),
+                      child: SuccessMark(
+                        size: 176,
+                        animate: false,
+                        badgeKey: const ValueKey('verification-overlay'),
+                        opacity: entry,
                       ),
                     ),
                   ),

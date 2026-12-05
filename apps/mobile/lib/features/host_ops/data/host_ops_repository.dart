@@ -170,6 +170,7 @@ class HostAvailability {
 class HostStats {
   const HostStats({
     required this.diamonds,
+    this.earningsPaise,
     required this.callsCompleted,
     required this.talkSeconds,
     required this.missedCalls,
@@ -186,6 +187,7 @@ class HostStats {
       activityAvailable: j.raw['activity_available'] == null ? null : j.boolean('activity_available'),
       earningsAvailable: j.raw['earnings_available'] == null ? null : j.boolean('earnings_available'),
       diamonds: t.integer('diamonds'),
+      earningsPaise: t.raw['earnings_paise'] is int ? t.integer('earnings_paise') : null,
       callsCompleted: t.integer('calls_completed'),
       talkSeconds: t.integer('talk_seconds'),
       missedCalls: t.integer('missed_calls'),
@@ -204,6 +206,7 @@ class HostStats {
   bool get earningsAvailable => _earningsAvailable;
 
   final int diamonds;
+  final int? earningsPaise;
   final int callsCompleted;
   final int talkSeconds;
   final int missedCalls;
@@ -242,6 +245,7 @@ enum HostCallStatus {
 class HostCallEarnings {
   const HostCallEarnings({
     required this.earned,
+    this.currency,
     required this.gross,
     required this.commissionPercent,
     required this.commission,
@@ -250,6 +254,7 @@ class HostCallEarnings {
 
   /// The amount the list row shows.
   final int earned;
+  final String? currency;
   final int gross;
 
   /// The commission rate of this call, from the API (never assumed).
@@ -307,10 +312,11 @@ class HostCall {
           ? null
           : HostCallEarnings(
               earned: earned,
-              gross: j.integer('gross'),
-              commissionPercent: j.integer('commission_percent'),
-              commission: j.integer('commission'),
-              net: j.integer('net'),
+              currency: j.strOrNull('earnings_currency'),
+              gross: j.strOrNull('earnings_currency') == 'INR' ? 0 : j.integer('gross'),
+              commissionPercent: j.strOrNull('earnings_currency') == 'INR' ? 0 : j.integer('commission_percent'),
+              commission: j.strOrNull('earnings_currency') == 'INR' ? 0 : j.integer('commission'),
+              net: j.strOrNull('earnings_currency') == 'INR' ? earned : j.integer('net'),
             ),
     );
   }

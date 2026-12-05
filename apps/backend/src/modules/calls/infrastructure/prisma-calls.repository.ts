@@ -16,6 +16,7 @@ import type {
 } from "../domain/call-session.js";
 
 type Tx = Prisma.TransactionClient;
+import {UsageBilling} from '../../wallet/application/usage-billing.service.js';
 type Pair = {
   now: Date;
   interaction: { blocked: boolean; version: string | null };
@@ -40,6 +41,7 @@ export class PrismaCallsRepository {
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(InteractionGuard) private readonly interactions: InteractionGuard,
+    @Inject(UsageBilling) readonly billing:UsageBilling,
   ) {}
 
   async clock(tx: Tx | Database = this.db) {
@@ -240,6 +242,7 @@ export class PrismaCallsRepository {
       VALUES(${id}::uuid,${actor.userId}::uuid,${hostId}::uuid,${actor.sessionId}::uuid,${hostSession.id}::uuid,${pair.host.presence_version}::uuid,${pair.interaction.version}::uuid,
         ${actor.deviceId}::uuid,${hostSession.device_id}::uuid,${key}::uuid,${"call_" + id},${mode},${mode},${mode === "video"},LEAST(clock_timestamp()+interval '30 seconds',${pair.host.effective_until})) RETURNING *`;
     await tx.$executeRaw`INSERT INTO call_participants(user_id,call_id) VALUES(${actor.userId}::uuid,${id}::uuid),(${hostId}::uuid,${id}::uuid)`;
+    await this.billing.admitCall(tx,call!,actor.pricingVersion);
     await this.enqueuePush(tx, call!, "incoming");
     return call;
   }
@@ -292,6 +295,7 @@ export class PrismaCallsRepository {
 
   private async finish(tx: Tx, call: CallRecord, reason: string) {
     if (call.state === "ENDED") return call;
+    await this.billing.settleCall(tx,call,false,await this.clock(tx),true);
     const [ended] = await tx.$queryRaw<
       CallRecord[]
     >`UPDATE call_sessions SET state='ENDED',end_reason=${reason},
@@ -458,6 +462,7 @@ export class PrismaCallsRepository {
       await this.expireVideo(tx, call.id);
       // Never apply an observation obtained before a concurrent state transition.
       if (call.version !== original.version) return call;
+      if(!await this.billing.settleCall(tx,call,ready,pair.now))return this.finish(tx,call,'BALANCE_EXHAUSTED');
       if (call.state === "CONNECTING") {
         if (call.connect_expires_at!.getTime() <= pair.now.getTime())
           return this.finish(tx, call, "DROPPED");
@@ -495,6 +500,9 @@ export class PrismaCallsRepository {
         VideoRequestRecord[]
       >`SELECT * FROM call_video_requests WHERE call_id=${id}::uuid ORDER BY created_at DESC,id DESC LIMIT 1`
     )[0];
+  }
+  async mediaState(actor:CallActor,id:string,ready:boolean,video:boolean){
+    return this.locked(id,async(tx,call)=>{this.authorize(call,actor);await this.billing.acknowledge(tx,call,actor.userId,ready,video);return call;});
   }
   async videoAllowed(call: CallRecord) {
     const [row] = await this.db.$queryRaw<
@@ -577,6 +585,12 @@ export class PrismaCallsRepository {
           : action === "decline"
             ? "DECLINED"
             : "CANCELLED";
+      if(action==='accept'&&call.billing_mode==='PAID_TEST'){
+        const [billing]=await tx.$queryRaw<{pricing_version_id:string}[]>`SELECT pricing_version_id FROM call_billing_states WHERE call_id=${id}::uuid`;
+        const [pricing]=await tx.$queryRaw<{video_subunits_per_minute:bigint}[]>`SELECT video_subunits_per_minute FROM wallet_pricing_versions WHERE id=${billing!.pricing_version_id}::uuid`;
+        const balance=await this.billing.wallet.account(tx,call.caller_id,'SPENDING','DIAMOND_SUBUNIT',true);
+        if(balance.frozen||balance.balance<pricing!.video_subunits_per_minute/60n)throw new ApiError('CALL_INSUFFICIENT_BALANCE',409);
+      }
       if (request.status === target) return (await this.find(id, tx))!;
       if (
         request.status !== "PENDING" ||
@@ -622,7 +636,7 @@ export class PrismaCallsRepository {
     >`UPDATE call_sessions SET lease_id=${lease}::uuid,
       lease_until=clock_timestamp()+interval '15 seconds' WHERE id IN (
         SELECT id FROM call_sessions WHERE reconcile_at<=clock_timestamp() AND (lease_until IS NULL OR lease_until<clock_timestamp())
-        AND (state<>'ENDED' OR cleanup_pending OR cleanup_until>clock_timestamp()) ORDER BY reconcile_at FOR UPDATE SKIP LOCKED LIMIT 10) RETURNING *`;
+        AND (state<>'ENDED' OR cleanup_pending OR cleanup_until>clock_timestamp()) ORDER BY CASE WHEN billing_mode='PAID_TEST' AND state<>'ENDED' THEN 0 ELSE 1 END,reconcile_at FOR UPDATE SKIP LOCKED LIMIT 10) RETURNING *`;
   }
   async release(id: string, lease: string) {
     await this.db

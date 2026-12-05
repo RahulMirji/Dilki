@@ -1,5 +1,6 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/shared/widgets/art/decor.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/success_mark.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/widgets.dart';
 
@@ -27,6 +28,9 @@ class IconHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (glyph == LucideGlyph.checkCircle && color == AppColors.success) {
+      return SuccessMark(size: diameter);
+    }
     final r = diameter / 2;
     final rx = diameter * 0.75;
     final ry = diameter * 0.57;

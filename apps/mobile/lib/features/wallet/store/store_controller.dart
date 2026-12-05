@@ -39,12 +39,15 @@ class PurchaseCompleted extends PurchaseOutcome {
 }
 
 class PurchaseFailed extends PurchaseOutcome {
-  const PurchaseFailed();
+  const PurchaseFailed([this.failure]);
+  final AppFailure? failure;
 }
 
 class StoreController extends Notifier<StoreState> {
   @override
   StoreState build() {
+    final purchases = ref.read(storePurchasesProvider);
+    if (purchases is PreparedStorePurchases) unawaited((purchases as PreparedStorePurchases).prepare());
     unawaited(Future.microtask(load));
     return const StoreLoading();
   }
@@ -61,15 +64,20 @@ class StoreController extends Notifier<StoreState> {
 
   /// Runs the store purchase of [bundleId]. Null while another purchase runs or before the
   /// catalog loaded.
-  Future<PurchaseOutcome?> buy(String bundleId) async {
+  Future<PurchaseOutcome?> buy(String bundleId) => _buy(bundleId, null);
+  Future<PurchaseOutcome?> buyQuote(String bundleId, String quoteId) => _buy(bundleId, quoteId);
+  Future<PurchaseOutcome?> _buy(String bundleId, String? quoteId) async {
     final s = state;
     if (s is! StoreLoaded || s.purchasing != null) return null;
     state = StoreLoaded(catalog: s.catalog, purchasing: bundleId);
     try {
-      final orderId = await ref.read(storePurchasesProvider).purchase(bundleId);
+      final purchases = ref.read(storePurchasesProvider);
+      final orderId = quoteId != null && purchases is QuotedStorePurchases
+          ? await (purchases as QuotedStorePurchases).purchaseQuote(quoteId)
+          : await purchases.purchase(bundleId);
       return PurchaseCompleted(orderId);
-    } on Object catch (_) {
-      return const PurchaseFailed();
+    } on Object catch (error) {
+      return PurchaseFailed(AppFailure.from(error));
     } finally {
       if (ref.mounted) state = StoreLoaded(catalog: s.catalog);
     }

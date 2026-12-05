@@ -108,6 +108,7 @@ class HomeLoaded extends HomeState {
   }
 
   HomeLoaded copyWith({
+    HomeSummary? summary,
     List<FeedHost>? featured,
     List<FeedHost>? hosts,
     String? Function()? nextCursor,
@@ -118,7 +119,7 @@ class HomeLoaded extends HomeState {
     AppFailure? Function()? failure,
     AppFailure? Function()? presenceFailure,
   }) => HomeLoaded(
-    summary: summary,
+    summary: summary ?? this.summary,
     featured: featured ?? this.featured,
     hosts: hosts ?? this.hosts,
     nextCursor: nextCursor == null ? this.nextCursor : nextCursor(),
@@ -336,6 +337,19 @@ class HomeController extends Notifier<HomeState> {
       _arrivalFloor = recent.last;
     }
     state = current.copyWith(newlyOnline: recent);
+  }
+
+  Future<void> refreshBalance() async {
+    final generation = _generation;
+    try {
+      final summary = await _repo.home();
+      final current = state;
+      if (ref.mounted && generation == _generation && current is HomeLoaded) {
+        state = current.copyWith(summary: summary);
+      }
+    } on AppFailure {
+      /* Keep the last canonical balance until the next refresh. */
+    }
   }
 
   Future<void> pollPresence() async {

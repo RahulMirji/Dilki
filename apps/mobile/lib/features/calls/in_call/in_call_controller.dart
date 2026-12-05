@@ -263,7 +263,9 @@ class InCallController extends Notifier<InCallState> {
       final call = await _repo.get(callId);
       if (!ref.mounted || generation != _loadGeneration) return;
       if (call.ended) {
-        if (call.nonBillable) ref.read(callDismissalsProvider)[callId] = call.endReason ?? CallEndReason.other;
+        if (call.nonBillable || call.paid) {
+          ref.read(callDismissalsProvider)[callId] = call.endReason ?? CallEndReason.other;
+        }
         await _disconnectMedia();
         state = InCallLive(call: call, elapsed: Duration.zero, ended: true);
         return;
@@ -327,7 +329,7 @@ class InCallController extends Notifier<InCallState> {
 
   Future<void> _connectMedia(CallSession call) async {
     final media = _mediaSession;
-    if (media is ManagedCallMedia && call.nonBillable && call.rtc != null && !call.ended) {
+    if (media is ManagedCallMedia && (call.nonBillable || call.paid) && call.rtc != null && !call.ended) {
       if (ref.read(callDismissalsProvider).containsKey(call.id)) {
         throw const ApiFailure(status: 409, code: 'CALL_ALREADY_ENDED');
       }
@@ -384,7 +386,7 @@ class InCallController extends Notifier<InCallState> {
           state = s.copyWith(moderation: () => level);
         }
       case CallEnded(:final reason):
-        if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = reason;
+        if (s.call.nonBillable || s.call.paid) ref.read(callDismissalsProvider)[callId] = reason;
         unawaited(_disconnectMedia());
         _stop();
         state = s.copyWith(ended: true);
@@ -402,7 +404,7 @@ class InCallController extends Notifier<InCallState> {
   Future<void> _pollCall() async {
     final s = state;
     if (_polling || !ref.mounted || s is! InCallLive || s.ended) return;
-    if (!s.call.nonBillable && !s.hostSide && !(s.videoAsk?.upgrade?.pending ?? false)) return;
+    if (!s.call.nonBillable && !s.call.paid && !s.hostSide && !(s.videoAsk?.upgrade?.pending ?? false)) return;
     _polling = true;
     try {
       final call = await _repo.get(callId);
@@ -462,7 +464,9 @@ class InCallController extends Notifier<InCallState> {
     final s = state;
     if (s is! InCallLive || s.ended || s.ending || call.version < s.call.version) return;
     if (call.ended) {
-      if (call.nonBillable) ref.read(callDismissalsProvider)[callId] = call.endReason ?? CallEndReason.other;
+      if (call.nonBillable || call.paid) {
+        ref.read(callDismissalsProvider)[callId] = call.endReason ?? CallEndReason.other;
+      }
       unawaited(_disconnectMedia());
       _stop();
       state = s.copyWith(
@@ -478,8 +482,19 @@ class InCallController extends Notifier<InCallState> {
     }
     final upgrade = call.upgrade;
     if (upgrade != null) _applyUpgrade(upgrade);
-    if (call.nonBillable && state is InCallLive) {
-      state = (state as InCallLive).copyWith(call: call, elapsed: _elapsed(call));
+    if ((call.nonBillable || call.paid) && state is InCallLive) {
+      final billing = call.billing;
+      state = (state as InCallLive).copyWith(
+        call: call,
+        elapsed: _elapsed(call),
+        billing: billing == null || call.role == CallRole.host
+            ? null
+            : CallBilling(
+                call.id,
+                balance: billing.integer('spendable_subunits'),
+                minutesLeft: billing.integer('seconds_left') ~/ 60,
+              ),
+      );
     }
   }
 
@@ -521,7 +536,7 @@ class InCallController extends Notifier<InCallState> {
           videoRequestsLeft: left,
         );
       case VideoUpgradeStatus.accepted:
-        if (s.call.nonBillable) {
+        if (s.call.nonBillable || s.call.paid) {
           unawaited(_pollCall());
         } else {
           _toVideo(s.call.asVideo());
@@ -583,7 +598,7 @@ class InCallController extends Notifier<InCallState> {
   Future<void> requestVideo() async {
     final s = state;
     if (s is! InCallLive || !s.canRequestVideoAt(_now())) return;
-    if (s.call.nonBillable) {
+    if (s.call.nonBillable || s.call.paid) {
       final camera = ref.read(cameraPermissionProvider);
       try {
         var access = await camera.status();
@@ -602,7 +617,7 @@ class InCallController extends Notifier<InCallState> {
     }
     final rate = s.call.videoRatePerMinute;
     final balance = s.billing?.balance;
-    if (!s.call.nonBillable && rate != null && balance != null && balance < rate) {
+    if (!s.call.nonBillable && !s.call.paid && rate != null && balance != null && balance < rate) {
       state = s.copyWith(notice: InCallNotice(InCallNoticeKind.videoNeedsDiamonds));
       return;
     }
@@ -818,7 +833,7 @@ class InCallController extends Notifier<InCallState> {
     if (s is! InCallLive || s.ending || s.ended) return;
     _loadGeneration++;
     state = s.copyWith(ending: true);
-    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = reason;
+    if (s.call.nonBillable || s.call.paid) ref.read(callDismissalsProvider)[callId] = reason;
     await _disconnectMedia();
     try {
       await repository.end(callId, reason: reason);

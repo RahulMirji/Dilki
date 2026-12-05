@@ -131,7 +131,9 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
                 final added = await ref.read(lowBalanceControllerProvider.notifier).buy(b);
                 if (added == null || !sheetContext.mounted) return;
                 Navigator.of(sheetContext).pop();
-                if (mounted) _toast(l.lowBalanceAdded('${added.diamonds}'));
+                if (mounted) {
+                  unawaited(context.pushScreen('48', params: {'order': added.orderId}));
+                }
               },
               onSeeAll: () {
                 Navigator.of(sheetContext).pop();

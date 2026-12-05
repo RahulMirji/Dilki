@@ -22,7 +22,16 @@ final chatSyncProvider = Provider<void>((ref) {
         final key = item.clientMsgId;
         if (stopped.contains(key) || (nextTry[key]?.isAfter(DateTime.now()) ?? false)) continue;
         try {
-          await repo.send(item.chatId, clientMsgId: key, text: item.text);
+          if (repo is PricedConversationRepository) {
+            await (repo as PricedConversationRepository).sendQuoted(
+              item.chatId,
+              clientMsgId: key,
+              text: item.text,
+              pricingVersion: item.pricingVersion,
+            );
+          } else {
+            await repo.send(item.chatId, clientMsgId: key, text: item.text);
+          }
           if (!alive) break;
           await store.removePending(account, item.chatId, key);
           attempts.remove(key);

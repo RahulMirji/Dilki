@@ -46,7 +46,13 @@ final class LanguagesLoaded extends LanguagesState {
   bool get atLimit => selected.length >= max;
   bool get canSave => selected.isNotEmpty && !saving;
 
-  LanguagesLoaded copyWith({List<String>? selected, String? query, bool? saving, bool? saveFailed, AppFailure? failure}) {
+  LanguagesLoaded copyWith({
+    List<String>? selected,
+    String? query,
+    bool? saving,
+    bool? saveFailed,
+    AppFailure? failure,
+  }) {
     final q = query ?? this.query;
     return LanguagesLoaded(
       options: options,

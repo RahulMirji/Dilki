@@ -9,6 +9,11 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
+  String chatPaidMessagePrice(String price) {
+    return 'இலவச வரம்புக்குப் பிறகு ஒரு செய்திக்கு $price';
+  }
+
+  @override
   String get incomingIsCalling => 'உங்களை அழைக்கிறார்';
 
   @override
@@ -2162,7 +2167,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get paymentPendingTitle => 'பணம் செலுத்தல் செயலாக்கத்தில்…';
 
   @override
-  String get paymentPendingBody => 'வங்கி உறுதிசெய்தவுடன் உங்கள் டைமண்ட்கள் வந்துவிடும், வழக்கமாக 5 நிமிடங்களுக்குள்.';
+  String get paymentPendingBody => 'உங்கள் வங்கியின் உறுதிப்படுத்தலுக்காகக் காத்திருக்கிறோம்.';
 
   @override
   String get paymentCheckStatus => 'நிலையைச் சரிபார்';
@@ -2210,7 +2215,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get paymentCompactPendingBody => 'டைமண்ட்கள் 5 நிமிடங்களுக்குள் வரும்.';
+  String get paymentCompactPendingBody => 'உங்கள் வங்கியின் உறுதிப்படுத்தலுக்காகக் காத்திருக்கிறோம்.';
 
   @override
   String get paymentCompactContinueCall => 'அழைப்பைத் தொடர்';
@@ -2348,7 +2353,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get storeVip => 'VIP';
 
   @override
-  String get storeSecurityNotice => 'பணம் செலுத்தல்களை App Store அல்லது Google Play பாதுகாப்பாகக் கையாளுகிறது.';
+  String get storeSecurityNotice => 'கட்டணங்கள் Razorpay மூலம் பாதுகாப்பாகச் செயலாக்கப்படுகின்றன.';
 
   @override
   String get storeNegativeBalance =>
@@ -5510,4 +5515,247 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get chatPushRequest => 'உங்களுக்கு புதிய செய்திக் கோரிக்கை வந்துள்ளது';
+
+  @override
+  String get paymentCongratulations => 'வாழ்த்துகள்!';
+
+  @override
+  String get paymentCelebrationBody => 'உங்கள் வைரங்கள் பயன்படுத்தத் தயாராக உள்ளன.';
+
+  @override
+  String get paymentCelebrationAction => 'தொடரலாம்';
+
+  @override
+  String get paymentInitiatedTitle => 'பணம் செலுத்துதல் தொடங்கியது';
+
+  @override
+  String get paymentInitiatedBody => 'உங்கள் கட்டணக் கோரிக்கை பெறப்பட்டது.';
+
+  @override
+  String get paymentBankTitle => 'வங்கியின் உறுதிப்படுத்தல்';
+
+  @override
+  String get paymentBankBody => 'வங்கியின் உறுதிப்படுத்தலுக்காகக் காத்திருக்கிறோம்.';
+
+  @override
+  String get paymentCreditTitle => 'வைரங்கள் சேர்க்கப்படும்';
+
+  @override
+  String get paymentCreditBody => 'உங்கள் வைரங்கள் வாலெட்டில் தோன்றும்.';
+
+  @override
+  String get storeAddDiamonds => 'வைரங்களைச் சேர்க்கவும்';
+
+  @override
+  String get storeDiamonds => 'வைரங்கள்';
+
+  @override
+  String get storeRecommended => 'பரிந்துரை';
+
+  @override
+  String storeDiamondValue(String price) {
+    return '1 வைரம் = $price';
+  }
+
+  @override
+  String get storePopular => 'பிரபலமானது';
+
+  @override
+  String get storeMoreBundles => 'மேலும் தொகுப்புகள்';
+
+  @override
+  String get storeLearnMoreDiamonds => 'வைரங்களைப் பற்றி மேலும் அறிக';
+
+  @override
+  String get storeDiamondInfoTitle => 'வைரங்களைப் பற்றி';
+
+  @override
+  String get storeDiamondInfoBody =>
+      'குரல் அழைப்புகள், வீடியோ அழைப்புகள் மற்றும் கட்டணச் செய்திகளுக்கு வைரங்களைப் பயன்படுத்துங்கள். கட்டணம் வெற்றியடைந்த பிறகு பணப்பை இருப்பு புதுப்பிக்கப்படும்.';
+
+  @override
+  String get storeInfoClose => 'மூடு';
+
+  @override
+  String get storeDiamondRounding =>
+      'வாலெட் இருப்பும் தொகுப்பின் மொத்த வைரங்களும் காட்சிக்காக அருகிலுள்ள முழு வைரமாக மாற்றிக் காட்டப்படும். 0.5 அல்லது அதற்கு மேற்பட்ட பின்னம் மேல்நோக்கி மாற்றப்படும்; எடுத்துக்காட்டாக, 20.67 வைரங்கள் 21 எனத் தோன்றும். உங்கள் துல்லியமான பின்ன இருப்பு பாதுகாக்கப்பட்டு, வரவுகளுக்கும் பயன்பாட்டுக் கட்டணங்களுக்கும் பயன்படுத்தப்படும். காட்சிக்காக மாற்றுவதால் வைரங்கள் சேர்க்கப்படவோ குறைக்கப்படவோ மாட்டாது.';
+
+  @override
+  String get hostEarningsLast7 => 'கடந்த 7 நாட்கள்';
+
+  @override
+  String get hostEarningsLast30 => 'கடந்த 30 நாட்கள்';
+
+  @override
+  String get hostEarningsLast90 => 'கடந்த 90 நாட்கள்';
+
+  @override
+  String get hostEarningsLastYear => 'கடந்த ஓராண்டு';
+
+  @override
+  String get hostEarningsFilterTitle => 'வருவாயை வடிகட்டு';
+
+  @override
+  String get hostEarningsPeriodTotal => 'இந்தக் காலத்தில் வரவு';
+
+  @override
+  String get hostEarningsVoice => 'குரல் அழைப்புகள்';
+
+  @override
+  String get hostEarningsVideo => 'வீடியோ அழைப்புகள்';
+
+  @override
+  String get hostEarningsMessages => 'செய்திகள்';
+
+  @override
+  String hostEarningsMessageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count கட்டணச் செய்திகள்',
+      one: '1 கட்டணச் செய்தி',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostEarningsActivity => 'வருவாய் விவரம்';
+
+  @override
+  String get hostEarningsTimeNote =>
+      'தேதிகள் இந்திய நேரப்படி உள்ளன. அழைப்பு நேரம் இந்தக் காலத்தில் வரவு வைக்கப்பட்ட கட்டண நேரத்தைக் குறிக்கிறது.';
+
+  @override
+  String get hostEarningsEmptyTitle => 'இந்தக் காலத்தில் வருவாய் இல்லை';
+
+  @override
+  String get hostEarningsEmptyBody =>
+      'அழைப்பு மற்றும் செய்தி வரவுகள் இங்கே தோன்றும். வேறு காலத்தையும் தேர்ந்தெடுக்கலாம்.';
+
+  @override
+  String get hostEarningsRefreshFailed => 'வருவாயைப் புதுப்பிக்க முடியவில்லை. முன்பு ஏற்றப்பட்ட தகவல் காட்டப்படுகிறது.';
+
+  @override
+  String get hostEarningsLoadMore => 'மேலும் வருவாயைக் காட்டு';
+
+  @override
+  String get hostEarningVoiceCall => 'குரல் அழைப்பு';
+
+  @override
+  String get hostEarningVideoCall => 'வீடியோ அழைப்பு';
+
+  @override
+  String get hostEarningMixedCall => 'குரல் + வீடியோ அழைப்பு';
+
+  @override
+  String get hostEarningMessage => 'கட்டணச் செய்தி';
+
+  @override
+  String get hostEarningsAdjustment => 'வாலெட் சரிசெய்தல்';
+
+  @override
+  String hostEarningsFrom(String name) {
+    return '$name இடமிருந்து';
+  }
+
+  @override
+  String get hostEarningsUnknownMember => 'ஒரு உறுப்பினர்';
+
+  @override
+  String hostEarningsCreditedAt(String date) {
+    return '$date IST அன்று வரவு';
+  }
+
+  @override
+  String hostEarningsDuration(String duration) {
+    return 'கட்டண அழைப்பு நேரம்: $duration';
+  }
+
+  @override
+  String hostEarningsModeSplit(String voice, String video) {
+    return 'குரல் $voice · வீடியோ $video';
+  }
+
+  @override
+  String get hostEarningsDurationLabel => 'கட்டண அழைப்பு நேரம்';
+
+  @override
+  String get hostEarningsLifetimeInfo =>
+      'நீங்கள் சேர்ந்ததிலிருந்து அழைப்புகள் மற்றும் செய்திகளுக்காகப் பெற்ற மொத்த வரவு. தேர்ந்தெடுத்த காலத்திற்கு வெளியே உள்ள வரவுகளும் அடங்கும். இது கிடைக்கும் இருப்பு அல்ல.';
+
+  @override
+  String get storeCheckoutBusy =>
+      'உங்கள் பல கட்டணங்கள் ஏற்கனவே செயல்பாட்டில் உள்ளன. மீண்டும் முயல்வதற்கு முன் பரிவர்த்தனை வரலாற்றைப் பார்க்கவும்.';
+
+  @override
+  String get storeRechargeLimit => 'தற்போதைய ரீசார்ஜ் வரம்பை அடைந்துவிட்டீர்கள். பின்னர் மீண்டும் முயலவும்.';
+
+  @override
+  String get storePlanChanged => 'இந்தத் திட்டம் மாறிவிட்டது. விலைகளைப் புதுப்பித்துள்ளோம்; மீண்டும் தேர்வு செய்யவும்.';
+
+  @override
+  String get storePaymentUnavailable => 'தற்போது கட்டண வசதி கிடைக்கவில்லை. பின்னர் மீண்டும் முயலவும்.';
+
+  @override
+  String get storePurchaseOffline =>
+      'கட்டண சேவையுடன் இணைக்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.';
+
+  @override
+  String get paymentCheckoutIncompleteBody =>
+      'கட்டணம் முடிவதற்கு முன் செக்அவுட் மூடப்பட்டது அல்லது நேரம் முடிந்தது. மீண்டும் முயலலாம். பணம் பிடித்திருந்தால், உறுதிப்படுத்தலைச் சரிபார்த்து வாலெட்டில் வரவு வைப்போம்.';
+
+  @override
+  String get paymentCompactCheckoutIncompleteBody => 'பணம் செலுத்தப்படவில்லை. மீண்டும் முயற்சிக்கலாம்.';
+
+  @override
+  String get paymentNotCompletedTitle => 'பணம் செலுத்துவது\nமுடிவடையவில்லை';
+
+  @override
+  String get paymentRecoveryTitle => 'பணம் உறுதிப்படுத்தல்';
+
+  @override
+  String get paymentRecoveryBody => 'உறுதிசெய்யப்பட்ட தொகை உங்கள் வாலட்டில் தானாகச் சேரும்.';
+
+  @override
+  String get paymentWalletSafeTitle => 'உங்கள் வாலட் பாதுகாப்பானது';
+
+  @override
+  String get paymentWalletSafeBody => 'பணம் உறுதியான பிறகே டைமண்டுகள் சேரும்.';
+
+  @override
+  String get storeCheckoutRateLimited =>
+      'பணம் செலுத்தும் சேவை பிஸியாக உள்ளது. ஒரு நிமிடம் கழித்து முயலவும். பணம் பிடிக்கப்பட்டிருந்தால் முதலில் வாங்கிய வரலாற்றைப் பார்க்கவும்.';
+
+  @override
+  String get promoReminderEyebrow => 'உங்கள் வாலட்';
+
+  @override
+  String get promoReminderHeadline => 'உரையாடலைத் தொடருங்கள்';
+
+  @override
+  String get promoReminderTitle => 'டைமண்டுகளைச் சேர்க்கவும்';
+
+  @override
+  String promoTerms(String maximum, String minimum) {
+    return '$maximum வரை தள்ளுபடி · குறைந்தபட்ச ரீசார்ஜ் $minimum';
+  }
+
+  @override
+  String get promoSpinOdds => 'தினமும் ஒரு இலவச சுழற்சி. ஒவ்வொரு பிரிவுக்கும் சம வாய்ப்பு.';
+
+  @override
+  String get promoQuoteTitle => 'ரீசார்ஜைச் சரிபார்க்கவும்';
+
+  @override
+  String promoQuoteSavings(String amount) {
+    return 'உங்கள் சேமிப்பு $amount';
+  }
+
+  @override
+  String promoPay(String amount) {
+    return '$amount செலுத்தவும்';
+  }
+
+  @override
+  String get promoResume => 'தள்ளுபடி ரீசார்ஜைத் தொடரவும்';
 }

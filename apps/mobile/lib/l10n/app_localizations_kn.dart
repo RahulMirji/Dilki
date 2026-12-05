@@ -9,6 +9,11 @@ class AppLocalizationsKn extends AppLocalizations {
   AppLocalizationsKn([String locale = 'kn']) : super(locale);
 
   @override
+  String chatPaidMessagePrice(String price) {
+    return 'ಉಚಿತ ಮಿತಿಯ ನಂತರ ಪ್ರತಿ ಸಂದೇಶಕ್ಕೆ $price';
+  }
+
+  @override
   String get incomingIsCalling => 'ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಿದ್ದಾರೆ';
 
   @override
@@ -2139,7 +2144,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get paymentPendingTitle => 'ಪಾವತಿ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿದೆ…';
 
   @override
-  String get paymentPendingBody => 'ಬ್ಯಾಂಕ್ ದೃಢೀಕರಿಸಿದ ತಕ್ಷಣ ನಿಮ್ಮ ಡೈಮಂಡ್‌ಗಳು ಬರುತ್ತವೆ, ಸಾಮಾನ್ಯವಾಗಿ 5 ನಿಮಿಷದೊಳಗೆ.';
+  String get paymentPendingBody => 'ನಿಮ್ಮ ಬ್ಯಾಂಕ್‌ನ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದ್ದೇವೆ.';
 
   @override
   String get paymentCheckStatus => 'ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ';
@@ -2186,7 +2191,7 @@ class AppLocalizationsKn extends AppLocalizations {
   }
 
   @override
-  String get paymentCompactPendingBody => 'ಡೈಮಂಡ್‌ಗಳು 5 ನಿಮಿಷದೊಳಗೆ ಬರುತ್ತವೆ.';
+  String get paymentCompactPendingBody => 'ನಿಮ್ಮ ಬ್ಯಾಂಕ್‌ನ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದ್ದೇವೆ.';
 
   @override
   String get paymentCompactContinueCall => 'ಕರೆ ಮುಂದುವರಿಸಿ';
@@ -2319,7 +2324,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get storeVip => 'VIP';
 
   @override
-  String get storeSecurityNotice => 'ಪಾವತಿಗಳನ್ನು App Store ಅಥವಾ Google Play ಸುರಕ್ಷಿತವಾಗಿ ನಿರ್ವಹಿಸುತ್ತದೆ.';
+  String get storeSecurityNotice => 'ಪಾವತಿಗಳನ್ನು Razorpay ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲಾಗುತ್ತದೆ.';
 
   @override
   String get storeNegativeBalance =>
@@ -5455,4 +5460,246 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get chatPushRequest => 'ನಿಮಗೆ ಹೊಸ ಸಂದೇಶ ವಿನಂತಿ ಬಂದಿದೆ';
+
+  @override
+  String get paymentCongratulations => 'ಅಭಿನಂದನೆಗಳು!';
+
+  @override
+  String get paymentCelebrationBody => 'ನಿಮ್ಮ ಡೈಮಂಡ್‌ಗಳು ಬಳಕೆಗೆ ಸಿದ್ಧವಾಗಿವೆ.';
+
+  @override
+  String get paymentCelebrationAction => 'ಮುಂದುವರಿಯೋಣ';
+
+  @override
+  String get paymentInitiatedTitle => 'ಪಾವತಿ ಪ್ರಾರಂಭವಾಗಿದೆ';
+
+  @override
+  String get paymentInitiatedBody => 'ನಿಮ್ಮ ಪಾವತಿ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ.';
+
+  @override
+  String get paymentBankTitle => 'ಬ್ಯಾಂಕ್ ದೃಢೀಕರಣ';
+
+  @override
+  String get paymentBankBody => 'ಬ್ಯಾಂಕ್ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯುತ್ತಿದ್ದೇವೆ.';
+
+  @override
+  String get paymentCreditTitle => 'ಡೈಮಂಡ್‌ಗಳು ಜಮೆಯಾಗುತ್ತವೆ';
+
+  @override
+  String get paymentCreditBody => 'ನಿಮ್ಮ ಡೈಮಂಡ್‌ಗಳು ವಾಲೆಟ್‌ನಲ್ಲಿ ಕಾಣಿಸಿಕೊಳ್ಳುತ್ತವೆ.';
+
+  @override
+  String get storeAddDiamonds => 'ಡೈಮಂಡ್‌ಗಳನ್ನು ಸೇರಿಸಿ';
+
+  @override
+  String get storeDiamonds => 'ಡೈಮಂಡ್‌ಗಳು';
+
+  @override
+  String get storeRecommended => 'ಶಿಫಾರಸು';
+
+  @override
+  String storeDiamondValue(String price) {
+    return '1 ಡೈಮಂಡ್ = $price';
+  }
+
+  @override
+  String get storePopular => 'ಜನಪ್ರಿಯ';
+
+  @override
+  String get storeMoreBundles => 'ಇನ್ನಷ್ಟು ಬಂಡಲ್‌ಗಳು';
+
+  @override
+  String get storeLearnMoreDiamonds => 'ವಜ್ರಗಳ ಬಗ್ಗೆ ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ';
+
+  @override
+  String get storeDiamondInfoTitle => 'ವಜ್ರಗಳ ಬಗ್ಗೆ';
+
+  @override
+  String get storeDiamondInfoBody =>
+      'ವಾಯ್ಸ್ ಕರೆಗಳು, ವೀಡಿಯೊ ಕರೆಗಳು ಮತ್ತು ಪಾವತಿಸಿದ ಸಂದೇಶಗಳಿಗೆ ವಜ್ರಗಳನ್ನು ಬಳಸಿ. ಪಾವತಿ ಯಶಸ್ವಿಯಾದ ನಂತರ ವಾಲೆಟ್ ಬ್ಯಾಲೆನ್ಸ್ ನವೀಕರಿಸುತ್ತದೆ.';
+
+  @override
+  String get storeInfoClose => 'ಮುಚ್ಚಿ';
+
+  @override
+  String get storeDiamondRounding =>
+      'ವಾಲೆಟ್ ಬ್ಯಾಲೆನ್ಸ್ ಮತ್ತು ಬಂಡಲ್‌ನ ಒಟ್ಟು ವಜ್ರಗಳನ್ನು ಪ್ರದರ್ಶನಕ್ಕಾಗಿ ಹತ್ತಿರದ ಪೂರ್ಣ ವಜ್ರಕ್ಕೆ ಪೂರ್ಣಾಂಕಗೊಳಿಸಲಾಗುತ್ತದೆ. 0.5 ಅಥವಾ ಹೆಚ್ಚಿನ ಭಾಗವನ್ನು ಮೇಲಕ್ಕೆ ಪೂರ್ಣಾಂಕಗೊಳಿಸಲಾಗುತ್ತದೆ; ಉದಾಹರಣೆಗೆ, 20.67 ವಜ್ರಗಳು 21 ಎಂದು ಕಾಣಿಸುತ್ತವೆ. ನಿಮ್ಮ ನಿಖರವಾದ ಭಾಗಶಃ ಬ್ಯಾಲೆನ್ಸ್ ಉಳಿಯುತ್ತದೆ ಮತ್ತು ಜಮೆ ಹಾಗೂ ಬಳಕೆಯ ಶುಲ್ಕಗಳಿಗೆ ಅದನ್ನೇ ಬಳಸಲಾಗುತ್ತದೆ. ಪ್ರದರ್ಶನಕ್ಕಾಗಿ ಪೂರ್ಣಾಂಕಗೊಳಿಸುವುದರಿಂದ ವಜ್ರಗಳು ಸೇರುವುದಿಲ್ಲ ಅಥವಾ ಕಡಿಮೆಯಾಗುವುದಿಲ್ಲ.';
+
+  @override
+  String get hostEarningsLast7 => 'ಕಳೆದ 7 ದಿನಗಳು';
+
+  @override
+  String get hostEarningsLast30 => 'ಕಳೆದ 30 ದಿನಗಳು';
+
+  @override
+  String get hostEarningsLast90 => 'ಕಳೆದ 90 ದಿನಗಳು';
+
+  @override
+  String get hostEarningsLastYear => 'ಕಳೆದ ಒಂದು ವರ್ಷ';
+
+  @override
+  String get hostEarningsFilterTitle => 'ಗಳಿಕೆಯನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ';
+
+  @override
+  String get hostEarningsPeriodTotal => 'ಈ ಅವಧಿಯಲ್ಲಿ ಜಮೆ';
+
+  @override
+  String get hostEarningsVoice => 'ವಾಯ್ಸ್ ಕರೆಗಳು';
+
+  @override
+  String get hostEarningsVideo => 'ವೀಡಿಯೊ ಕರೆಗಳು';
+
+  @override
+  String get hostEarningsMessages => 'ಸಂದೇಶಗಳು';
+
+  @override
+  String hostEarningsMessageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ಪಾವತಿಸಿದ ಸಂದೇಶಗಳು',
+      one: '1 ಪಾವತಿಸಿದ ಸಂದೇಶ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostEarningsActivity => 'ಗಳಿಕೆಯ ವಿವರ';
+
+  @override
+  String get hostEarningsTimeNote =>
+      'ದಿನಾಂಕಗಳು ಭಾರತದ ಸಮಯದಲ್ಲಿವೆ. ಕರೆ ಅವಧಿಯು ಈ ಅವಧಿಗೆ ಜಮೆಯಾದ ಪಾವತಿಸಿದ ಸಮಯವನ್ನು ಒಳಗೊಂಡಿದೆ.';
+
+  @override
+  String get hostEarningsEmptyTitle => 'ಈ ಅವಧಿಯಲ್ಲಿ ಗಳಿಕೆ ಇಲ್ಲ';
+
+  @override
+  String get hostEarningsEmptyBody =>
+      'ಕರೆ ಮತ್ತು ಸಂದೇಶಗಳ ಗಳಿಕೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ. ಬೇರೆ ದಿನಾಂಕದ ಅವಧಿಯನ್ನೂ ಆಯ್ಕೆ ಮಾಡಬಹುದು.';
+
+  @override
+  String get hostEarningsRefreshFailed => 'ಗಳಿಕೆಯನ್ನು ನವೀಕರಿಸಲಾಗಲಿಲ್ಲ. ಹಿಂದೆ ಲೋಡ್ ಆದ ಮಾಹಿತಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.';
+
+  @override
+  String get hostEarningsLoadMore => 'ಇನ್ನಷ್ಟು ಗಳಿಕೆ ತೋರಿಸಿ';
+
+  @override
+  String get hostEarningVoiceCall => 'ವಾಯ್ಸ್ ಕರೆ';
+
+  @override
+  String get hostEarningVideoCall => 'ವೀಡಿಯೊ ಕರೆ';
+
+  @override
+  String get hostEarningMixedCall => 'ವಾಯ್ಸ್ + ವೀಡಿಯೊ ಕರೆ';
+
+  @override
+  String get hostEarningMessage => 'ಪಾವತಿಸಿದ ಸಂದೇಶ';
+
+  @override
+  String get hostEarningsAdjustment => 'ವಾಲೆಟ್ ಹೊಂದಾಣಿಕೆ';
+
+  @override
+  String hostEarningsFrom(String name) {
+    return '$name ಅವರಿಂದ';
+  }
+
+  @override
+  String get hostEarningsUnknownMember => 'ಒಬ್ಬ ಸದಸ್ಯ';
+
+  @override
+  String hostEarningsCreditedAt(String date) {
+    return '$date IST ರಂದು ಜಮೆ';
+  }
+
+  @override
+  String hostEarningsDuration(String duration) {
+    return 'ಪಾವತಿಸಿದ ಕರೆ ಅವಧಿ: $duration';
+  }
+
+  @override
+  String hostEarningsModeSplit(String voice, String video) {
+    return 'ವಾಯ್ಸ್ $voice · ವೀಡಿಯೊ $video';
+  }
+
+  @override
+  String get hostEarningsDurationLabel => 'ಪಾವತಿಸಿದ ಕರೆ ಅವಧಿ';
+
+  @override
+  String get hostEarningsLifetimeInfo =>
+      'ನೀವು ಸೇರಿದಾಗಿನಿಂದ ಕರೆಗಳು ಮತ್ತು ಸಂದೇಶಗಳಿಂದ ಗಳಿಸಿದ ಒಟ್ಟು ಕ್ರೆಡಿಟ್‌ಗಳು. ಆಯ್ಕೆ ಮಾಡಿದ ಅವಧಿಯ ಹೊರಗಿನ ಕ್ರೆಡಿಟ್‌ಗಳೂ ಸೇರಿವೆ. ಇದು ಲಭ್ಯವಿರುವಶಿಲ್ಕುವಲ್ಲ.';
+
+  @override
+  String get storeCheckoutBusy =>
+      'ನಿಮ್ಮ ಹಲವು ಪಾವತಿಗಳು ಈಗಾಗಲೇ ಪ್ರಗತಿಯಲ್ಲಿವೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ವಹಿವಾಟಿನ ಇತಿಹಾಸ ನೋಡಿ.';
+
+  @override
+  String get storeRechargeLimit => 'ಸದ್ಯಕ್ಕೆ ರೀಚಾರ್ಜ್ ಮಿತಿ ತಲುಪಿದ್ದೀರಿ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get storePlanChanged => 'ಈ ಯೋಜನೆ ಬದಲಾಗಿದೆ. ಬೆಲೆಗಳನ್ನು ನವೀಕರಿಸಿದ್ದೇವೆ; ದಯವಿಟ್ಟು ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.';
+
+  @override
+  String get storePaymentUnavailable => 'ಸದ್ಯ ಪಾವತಿಗಳು ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get storePurchaseOffline => 'ಪಾವತಿಗಳಿಗೆ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get paymentCheckoutIncompleteBody =>
+      'ಪಾವತಿ ಪೂರ್ಣಗೊಳ್ಳುವ ಮೊದಲು ಚೆಕ್‌ಔಟ್ ಮುಚ್ಚಲಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು. ಹಣ ಕಡಿತವಾಗಿದ್ದರೆ, ದೃಢೀಕರಣ ಪರಿಶೀಲಿಸಿ ವಾಲೆಟ್‌ಗೆ ಜಮಾ ಮಾಡುತ್ತೇವೆ.';
+
+  @override
+  String get paymentCompactCheckoutIncompleteBody => 'ಪಾವತಿ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get paymentNotCompletedTitle => 'ಪಾವತಿ\nಪೂರ್ಣಗೊಂಡಿಲ್ಲ';
+
+  @override
+  String get paymentRecoveryTitle => 'ಪಾವತಿ ದೃಢೀಕರಣ';
+
+  @override
+  String get paymentRecoveryBody => 'ದೃಢೀಕೃತ ಪಾವತಿ ನಿಮ್ಮ ವ್ಯಾಲೆಟ್‌ಗೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇರುತ್ತದೆ.';
+
+  @override
+  String get paymentWalletSafeTitle => 'ನಿಮ್ಮ ವ್ಯಾಲೆಟ್ ಸುರಕ್ಷಿತವಾಗಿದೆ';
+
+  @override
+  String get paymentWalletSafeBody => 'ದೃಢೀಕೃತ ಪಾವತಿಗಳಿಗೆ ಮಾತ್ರ ಡೈಮಂಡ್‌ಗಳು ಸೇರುತ್ತವೆ.';
+
+  @override
+  String get storeCheckoutRateLimited =>
+      'ಚೆಕ್‌ಔಟ್ ಕಾರ್ಯನಿರತವಾಗಿದೆ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಹಣ ಕಡಿತವಾಗಿದ್ದರೆ ಮೊದಲು ಖರೀದಿ ಇತಿಹಾಸ ನೋಡಿ.';
+
+  @override
+  String get promoReminderEyebrow => 'ನಿಮ್ಮ ವ್ಯಾಲೆಟ್';
+
+  @override
+  String get promoReminderHeadline => 'ಮಾತುಕತೆ ಮುಂದುವರಿಸಿ';
+
+  @override
+  String get promoReminderTitle => 'ಡೈಮಂಡ್ ಸೇರಿಸಿ';
+
+  @override
+  String promoTerms(String maximum, String minimum) {
+    return '$maximum ವರೆಗೆ ರಿಯಾಯಿತಿ · ಕನಿಷ್ಠ ರೀಚಾರ್ಜ್ $minimum';
+  }
+
+  @override
+  String get promoSpinOdds => 'ದಿನಕ್ಕೆ ಒಂದು ಉಚಿತ ಸ್ಪಿನ್. ಪ್ರತಿ ವಿಭಾಗಕ್ಕೂ ಸಮಾನ ಅವಕಾಶ.';
+
+  @override
+  String get promoQuoteTitle => 'ನಿಮ್ಮ ರೀಚಾರ್ಜ್ ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String promoQuoteSavings(String amount) {
+    return 'ನಿಮ್ಮ ಉಳಿತಾಯ $amount';
+  }
+
+  @override
+  String promoPay(String amount) {
+    return '$amount ಪಾವತಿಸಿ';
+  }
+
+  @override
+  String get promoResume => 'ರಿಯಾಯಿತಿ ರೀಚಾರ್ಜ್ ಮುಂದುವರಿಸಿ';
 }

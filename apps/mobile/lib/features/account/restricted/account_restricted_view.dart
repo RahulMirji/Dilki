@@ -11,6 +11,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -89,7 +90,7 @@ class AccountRestrictedView extends StatelessWidget {
                         ),
                       ),
                     )
-                  : SingleChildScrollView(
+                  : NavigationScrollView(
                       physics: const ClampingScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(24, 93, 24, 24 + endPadding),
                       child: switch (s) {

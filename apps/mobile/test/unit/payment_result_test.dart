@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:dilki_mobile/core/config/config_repository.dart';
 import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/payment_result_controller.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/payment_result_screen.dart';
@@ -14,6 +16,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class FakePaymentRepo extends Mock implements PaymentOrderRepository {}
@@ -66,6 +69,30 @@ void main() {
       expect(order.bonusDiamonds, 50);
       expect(order.newBalance, 1800);
       expect(order.failureReason, isNull);
+    });
+
+    test('closed checkout maps to failure and older responses stay compatible', () async {
+      final server = _Server(200, {
+        'order': {
+          'id': 'closed',
+          'status': 'FAILED',
+          'diamonds': 6200,
+          'failure_reason': 'TIMEOUT',
+          'checkout_incomplete': true,
+        },
+      });
+      final order = await PaymentOrderRemote(_dio(server)).getOrder('closed');
+      expect(order.status, PaymentOrderStatus.failed);
+      expect(order.checkoutIncomplete, isTrue);
+      expect(order.failureReason, PaymentFailureReason.timeout);
+      final legacy = await PaymentOrderRemote(
+        _dio(
+          _Server(200, {
+            'order': {'id': 'old', 'status': 'FAILED', 'diamonds': 6200, 'failure_reason': 'TIMEOUT'},
+          }),
+        ),
+      ).getOrder('old');
+      expect(legacy.checkoutIncomplete, isFalse);
     });
 
     test('missing required field -> ContractFailure', () async {
@@ -220,6 +247,194 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Payment successful'), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
     });
+    for (final directLink in [false, true]) {
+      testWidgets(
+        'cancelled payment shows failure; ${directLink ? 'direct-link retry opens wallet' : 'Android back returns to wallet'}',
+        (t) async {
+          when(() => repo.getOrder('closed')).thenAnswer(
+            (_) async => const PaymentOrder(
+              id: 'closed',
+              status: PaymentOrderStatus.failed,
+              diamonds: 6200,
+              failureReason: PaymentFailureReason.timeout,
+              checkoutIncomplete: true,
+            ),
+          );
+          final container = ProviderContainer(
+            overrides: [
+              paymentOrderRepositoryProvider.overrideWithValue(repo),
+              configRepositoryProvider.overrideWithValue(configRepo),
+            ],
+          );
+          addTearDown(container.dispose);
+          final router = GoRouter(
+            initialLocation: directLink ? '/result' : '/screen/30',
+            routes: [
+              GoRoute(
+                path: '/screen/30',
+                builder: (_, _) => const Scaffold(body: Text('Wallet destination')),
+              ),
+              GoRoute(
+                path: '/result',
+                builder: (_, _) => const PaymentResultScreen(params: {'order': 'closed'}),
+              ),
+            ],
+          );
+          addTearDown(router.dispose);
+          await t.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: MaterialApp.router(
+                locale: const Locale('en'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: appLocalizationsDelegates,
+                routerConfig: router,
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          if (!directLink) {
+            unawaited(router.push<void>('/result'));
+            await t.pumpAndSettle();
+          }
+          expect(find.text('Payment not\ncompleted'), findsOneWidget);
+          expect(find.text('Payment processing...'), findsNothing);
+          expect(find.text('Payment recovery'), findsOneWidget);
+          expect(find.text('Check status'), findsNothing);
+          if (directLink) {
+            await t.ensureVisible(find.text('Try again'));
+            await t.pumpAndSettle();
+            await t.tap(find.text('Try again'));
+          } else {
+            await t.binding.handlePopRoute();
+          }
+          await t.pumpAndSettle();
+          expect(find.text('Wallet destination'), findsOneWidget);
+          expect(t.takeException(), isNull);
+        },
+      );
+    }
+
+    testWidgets('celebrates a newly confirmed credit once, never a pending order', (t) async {
+      var paid = false;
+      when(() => repo.getOrder('ORD-CREDIT')).thenAnswer(
+        (_) async => PaymentOrder(
+          id: 'ORD-CREDIT',
+          status: paid ? PaymentOrderStatus.succeeded : PaymentOrderStatus.pending,
+          diamonds: 14900,
+          newBalance: 21100,
+          subunitsPerDiamond: 300,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          paymentOrderRepositoryProvider.overrideWithValue(repo),
+          configRepositoryProvider.overrideWithValue(configRepo),
+          chatAccountProvider.overrideWithValue(null),
+        ],
+      );
+      addTearDown(container.dispose);
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            builder: (context, child) =>
+                MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
+            home: const PaymentResultScreen(params: {'order': 'ORD-CREDIT', 'celebrate': '1'}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Congratulations!'), findsNothing);
+      expect(find.text('ORD-CREDIT'), findsNothing);
+      paid = true;
+      await container.read(paymentResultControllerProvider('ORD-CREDIT').notifier).checkStatus();
+      await t.pumpAndSettle();
+      expect(find.text('Congratulations!'), findsOneWidget);
+      await t.tap(find.text('Let’s go'));
+      await t.pumpAndSettle();
+      await container.read(paymentResultControllerProvider('ORD-CREDIT').notifier).checkStatus();
+      await t.pumpAndSettle();
+      expect(find.text('Congratulations!'), findsNothing);
+      expect(find.text('ORD-CREDIT'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    for (final celebrate in [false, true]) {
+      testWidgets('success closes after 500 ms${celebrate ? ' after the celebration is dismissed' : ''}', (t) async {
+        when(() => repo.getOrder('paid')).thenAnswer(
+          (_) async => const PaymentOrder(
+            id: 'paid',
+            status: PaymentOrderStatus.succeeded,
+            diamonds: 14900,
+            newBalance: 19855,
+            subunitsPerDiamond: 300,
+          ),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            paymentOrderRepositoryProvider.overrideWithValue(repo),
+            configRepositoryProvider.overrideWithValue(configRepo),
+            chatAccountProvider.overrideWithValue(null),
+          ],
+        );
+        addTearDown(container.dispose);
+        final router = GoRouter(
+          initialLocation: '/screen/30',
+          routes: [
+            GoRoute(
+              path: '/screen/30',
+              builder: (_, _) => const Scaffold(body: Text('Wallet destination')),
+            ),
+            GoRoute(
+              path: '/result',
+              pageBuilder: (_, _) => NoTransitionPage(
+                child: PaymentResultScreen(params: {'order': 'paid', if (celebrate) 'celebrate': '1'}),
+              ),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await t.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              locale: const Locale('en'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: appLocalizationsDelegates,
+              routerConfig: router,
+              builder: (context, child) =>
+                  MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child!),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        unawaited(router.push<void>('/result'));
+        await t.pump();
+        await t.pump();
+        await t.pump();
+        if (celebrate) {
+          expect(find.text('Congratulations!'), findsOneWidget);
+          await t.pump(const Duration(seconds: 1));
+          expect(find.text('Congratulations!'), findsOneWidget);
+          await t.tap(find.text('Let’s go'));
+          await t.pump();
+          await t.pump();
+        }
+        expect(find.text('Payment successful'), findsOneWidget);
+        await t.pump(const Duration(milliseconds: 499));
+        expect(find.text('Payment successful'), findsOneWidget);
+        await t.pump(const Duration(milliseconds: 1));
+        await t.pumpAndSettle();
+        expect(find.text('Wallet destination'), findsOneWidget);
+        expect(find.text('Payment successful'), findsNothing);
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 }

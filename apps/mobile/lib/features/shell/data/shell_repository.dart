@@ -16,6 +16,8 @@ class ShellSummary {
     required this.isApprovedHost,
     required this.unreadChats,
     this.hostId,
+    this.balanceSubunits,
+    this.subunitsPerDiamond = 1,
   });
 
   /// Every key is required; `avatar_url` and `available_earnings` are present but may be null
@@ -28,12 +30,20 @@ class ShellSummary {
     if (earnings != null && earnings is! int) throw const ContractFailure('"available_earnings" is not an int');
     final unread = j.integer('unread_chats');
     if (unread < 0) throw const ContractFailure('"unread_chats" is negative');
+    final subunits = j.raw.containsKey('diamond_balance_subunits') ? j.integer('diamond_balance_subunits') : null;
+    final denomination = j.raw.containsKey('subunits_per_diamond') ? j.integer('subunits_per_diamond') : 1;
+    if (denomination <= 0 ||
+        j.raw.containsKey('diamond_balance_subunits') != j.raw.containsKey('subunits_per_diamond')) {
+      throw const ContractFailure('Invalid diamond denomination');
+    }
     return ShellSummary(
       nickname: j.str('nickname'),
       publicId: j.str('public_id'),
       hostId: j.strOrNull('host_id'),
       avatarUrl: j.strOrNull('avatar_url'),
       diamondBalance: j.integer('diamond_balance'),
+      balanceSubunits: subunits,
+      subunitsPerDiamond: denomination,
       availableEarnings: earnings as int?,
       isApprovedHost: j.boolean('is_approved_host'),
       unreadChats: unread,
@@ -45,6 +55,8 @@ class ShellSummary {
   final String? hostId;
   final String? avatarUrl;
   final int diamondBalance;
+  final int? balanceSubunits;
+  final int subunitsPerDiamond;
 
   /// The host's withdrawable earnings in diamonds; null for a user account.
   final int? availableEarnings;

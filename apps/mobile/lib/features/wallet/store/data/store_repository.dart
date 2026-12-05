@@ -1,6 +1,8 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
+import 'package:dilki_mobile/features/wallet/store/data/razorpay_purchases.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,6 +32,8 @@ class StoreBundle {
     required this.bonusPercent,
     required this.price,
     required this.vip,
+    this.subunitsPerDiamond = 1,
+    this.name,
   });
 
   factory StoreBundle.fromJson(Json j) => StoreBundle(
@@ -38,6 +42,8 @@ class StoreBundle {
     bonusPercent: j.integer('bonus_percent'),
     price: Money.fromJson(j.obj('price')),
     vip: j.boolean('vip'),
+    subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
+    name: j.strOrNull('name'),
   );
 
   final String id;
@@ -47,22 +53,26 @@ class StoreBundle {
   final int bonusPercent;
   final Money price;
   final bool vip;
+  final int subunitsPerDiamond;
+  final String? name;
 }
 
 /// `GET /v1/wallet/store`: the balance (negative after a refund reversal) and the bundles.
 class StoreCatalog {
-  const StoreCatalog({required this.balance, required this.bundles});
+  const StoreCatalog({required this.balance, required this.bundles, this.subunitsPerDiamond = 1});
 
   factory StoreCatalog.fromJson(Json j) {
     final raw = j.raw['bundles'];
     if (raw is! List) throw const ContractFailure('"bundles" must be a list');
     return StoreCatalog(
       balance: j.integer('balance'),
+      subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
       bundles: [for (final (i, b) in raw.indexed) StoreBundle.fromJson(Json.of(b, '"bundles[$i]"'))],
     );
   }
 
   final int balance;
+  final int subunitsPerDiamond;
   final List<StoreBundle> bundles;
 }
 
@@ -98,6 +108,16 @@ abstract interface class StorePurchases {
   Future<String> purchase(String bundleId);
 }
 
+/// Quote-aware Checkout retains the same captured-payment recovery contract.
+abstract interface class QuotedStorePurchases {
+  Future<String> purchaseQuote(String quoteId);
+}
+
+/// Optional warm-up. It never creates a payment order or opens Checkout.
+abstract interface class PreparedStorePurchases {
+  Future<void> prepare();
+}
+
 /// Used until the store plugin is wired in: every purchase fails, so the UI shows its error.
 class StorePurchasesUnavailable implements StorePurchases {
   const StorePurchasesUnavailable();
@@ -106,4 +126,9 @@ class StorePurchasesUnavailable implements StorePurchases {
   Future<String> purchase(String bundleId) => Future.error(const UnexpectedFailure('Store purchases are not set up'));
 }
 
-final storePurchasesProvider = Provider<StorePurchases>((ref) => const StorePurchasesUnavailable());
+final storePurchasesProvider = Provider<StorePurchases>((ref) {
+  final account = ref.watch(chatAccountProvider);
+  final purchases = RazorpayPurchases(ref.watch(dioProvider), expectedAccountId: account);
+  ref.onDispose(purchases.dispose);
+  return purchases;
+});

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_controller.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -14,6 +15,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -36,9 +38,11 @@ class TransactionsView extends StatelessWidget {
     required this.onRefresh,
     required this.onNearEnd,
     this.scrollController,
+    this.exportEnabled = true,
   });
 
   final TxState state;
+  final bool exportEnabled;
   final VoidCallback onBack;
   final VoidCallback onExport;
   final ValueChanged<TxTab> onTab;
@@ -49,8 +53,6 @@ class TransactionsView extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onNearEnd;
   final ScrollController? scrollController;
-
-  static const _contentTop = 103.0;
 
   @override
   Widget build(BuildContext context) {
@@ -70,100 +72,111 @@ class TransactionsView extends StatelessWidget {
       const SizedBox(height: 12 - 6),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: DilkiChipWrap(
-          chipHeight: 36,
-          children: q.tab == TxTab.all
-              ? [
-                  _chip(l.txFilterAllTypes, q.type == null, () => onType(null)),
-                  _chip(l.txFilterRecharges, q.type == TxKind.recharge, () => onType(TxKind.recharge)),
-                  _chip(l.txFilterCalls, q.type == TxKind.call, () => onType(TxKind.call)),
-                  _chip(l.txFilterChat, q.type == TxKind.chat, () => onType(TxKind.chat)),
-                ]
-              : [
-                  _chip(l.txFilterAll, q.status == null, () => onStatus(null)),
-                  _chip(l.txStatusSuccess, q.status == TxStatus.succeeded, () => onStatus(TxStatus.succeeded)),
-                  _chip(l.txStatusPending, q.status == TxStatus.pending, () => onStatus(TxStatus.pending)),
-                  _chip(l.txStatusFailed, q.status == TxStatus.failed, () => onStatus(TxStatus.failed)),
-                ],
+        child: SizedBox(
+          height: 48,
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: _spaced(
+                    q.tab == TxTab.all
+                        ? [
+                            _chip(l.txFilterAllTypes, q.type == null, () => onType(null)),
+                            _chip(l.txFilterRecharges, q.type == TxKind.recharge, () => onType(TxKind.recharge)),
+                            _chip(l.txFilterCalls, q.type == TxKind.call, () => onType(TxKind.call)),
+                            _chip(l.txFilterChat, q.type == TxKind.chat, () => onType(TxKind.chat)),
+                          ]
+                        : [
+                            _chip(l.txFilterAll, q.status == null, () => onStatus(null)),
+                            _chip(
+                              l.txStatusSuccess,
+                              q.status == TxStatus.succeeded,
+                              () => onStatus(TxStatus.succeeded),
+                            ),
+                            _chip(l.txStatusPending, q.status == TxStatus.pending, () => onStatus(TxStatus.pending)),
+                            _chip(l.txStatusFailed, q.status == TxStatus.failed, () => onStatus(TxStatus.failed)),
+                          ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
       const SizedBox(height: 8 - 6),
     ];
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            child: ClipRect(
-              child: switch (body) {
-                TxLoaded(:final items) when items.isNotEmpty => _List(
-                  header: header,
-                  body: body,
-                  onRow: onRow,
-                  onRefresh: onRefresh,
-                  onNearEnd: onNearEnd,
-                  controller: scrollController,
-                ),
-                _ => SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ...header,
-                      switch (body) {
-                        TxLoading() => Semantics(label: l.txLoading, child: const _LoadingRows()),
-                        TxFailed() => Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 150 - 40, 24, 0),
-                          child: EmptyState(
-                            glyph: LucideGlyph.cloudOff,
-                            title: l.txErrorTitle,
-                            body: l.txErrorBody,
-                            actionGap: 14,
-                            actions: [
-                              Center(
-                                child: SizedBox(
-                                  width: 196,
-                                  child: DilkiButton(
-                                    label: l.txRetry,
-                                    kind: DilkiButtonKind.secondary,
-                                    onPressed: onRetry,
-                                  ),
-                                ),
-                              ),
-                            ],
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.txTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+          trailing: exportEnabled
+              ? TopBarButton(glyph: LucideGlyph.mail, onTap: onExport, semanticLabel: l.txExport)
+              : null,
+        ),
+        body: ClipRect(
+          child: switch (body) {
+            TxLoaded(:final items) when items.isNotEmpty => _List(
+              header: header,
+              body: body,
+              onRow: onRow,
+              onRefresh: onRefresh,
+              onNearEnd: onNearEnd,
+              controller: scrollController,
+            ),
+            _ => NavigationScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...header,
+                  switch (body) {
+                    TxLoading() => Semantics(label: l.txLoading, child: const _LoadingRows()),
+                    TxFailed() => Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 150 - 40, 24, 0),
+                      child: EmptyState(
+                        glyph: LucideGlyph.cloudOff,
+                        title: l.txErrorTitle,
+                        body: l.txErrorBody,
+                        actionGap: 14,
+                        actions: [
+                          Center(
+                            child: SizedBox(
+                              width: 196,
+                              child: DilkiButton(label: l.txRetry, kind: DilkiButtonKind.secondary, onPressed: onRetry),
+                            ),
                           ),
-                        ),
-                        _ => Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 160 - 40, 24, 0),
-                          child: EmptyState(glyph: LucideGlyph.receipt, title: l.txEmptyTitle, body: l.txEmptyBody),
-                        ),
-                      },
-                    ],
-                  ),
-                ),
-              },
+                        ],
+                      ),
+                    ),
+                    _ => Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 160 - 40, 24, 0),
+                      child: EmptyState(glyph: LucideGlyph.receipt, title: l.txEmptyTitle, body: l.txEmptyBody),
+                    ),
+                  },
+                ],
+              ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top,
-            child: DilkiTopBar(
-              title: l.txTitle,
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-              trailing: TopBarButton(glyph: LucideGlyph.mail, onTap: onExport, semanticLabel: l.txExport),
-            ),
-          ),
-        ],
+          },
+        ),
+        controller: scrollController,
       ),
     );
   }
+
+  static List<Widget> _spaced(List<Widget> chips) => [
+    for (final (i, chip) in chips.indexed) ...[if (i > 0) const SizedBox(width: 6), chip],
+  ];
 
   static DilkiChip _chip(String label, bool on, VoidCallback onTap) => DilkiChip(
     label: label,
     state: on ? DilkiChipState.selected : DilkiChipState.unselected,
     onTap: onTap,
     chipHeight: 36,
+    horizontalPadding: 10,
   );
 }
 
@@ -219,7 +232,7 @@ class _List extends StatelessWidget {
     return PullToRefreshListener(
       onRefresh: onRefresh,
       onNearEnd: onNearEnd,
-      child: SingleChildScrollView(
+      child: NavigationScrollView(
         controller: controller,
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
@@ -269,7 +282,11 @@ class _TxRow extends StatelessWidget {
       TxKind.chat => l.txChatWith(tx.counterpartName!),
     };
     final detail = switch (tx.kind) {
-      TxKind.recharge => tx.receiptId!,
+      TxKind.recharge => switch (tx.status) {
+        TxStatus.succeeded => l.paymentSuccessTitle,
+        TxStatus.pending => l.txPaymentPending,
+        _ => l.paymentFailedTitle,
+      },
       TxKind.call => l.txMinutes(_minutes(tx.durationSeconds!)),
       TxKind.chat => l.txMessages(tx.messageCount!),
     };
@@ -278,7 +295,7 @@ class _TxRow extends StatelessWidget {
       TxKind.call => tx.videoCall! ? LucideGlyph.video : LucideGlyph.phone,
       TxKind.chat => LucideGlyph.messageCircle,
     };
-    final abs = number.format(tx.diamonds.abs());
+    final abs = diamondAmount(tx.diamonds.abs(), denomination: tx.subunitsPerDiamond);
     final amount = credit ? '+$abs' : '\u2212$abs';
     final status = tx.status;
     final amountColor = !credit

@@ -11,6 +11,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -65,7 +66,6 @@ class ConversationView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final top = MediaQuery.paddingOf(context).top;
     final s = state;
     final ready = s is ConvReady ? s : null;
     final meta = ready?.meta;
@@ -94,27 +94,11 @@ class ConversationView extends StatelessWidget {
     };
     final composerHeight = ready == null ? 0.0 : Composer.heightOf(context, _mode(ready));
     return DilkiBackground(
-      child: Stack(
-        children: [
-          // The thread runs on behind the composer to the bottom edge (it is clipped only under
-          // the header); its end padding scrolls the newest message clear of the composer.
-          Positioned.fill(
-            top: top + ChatHeader.height,
-            child: ClipRect(child: body),
-          ),
-          if (ready != null && ready.meta.state == ChatThreadState.open && ready.meta.balanceTooLow)
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: composerHeight + 16,
-              child: LowBalanceCard(onRecharge: onRecharge),
-            ),
-          if (ready != null) Positioned(left: 0, right: 0, bottom: 0, child: _composer(l, ready)),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: top,
-            child: ChatHeader(
+      child: NavigationScrollFrame(
+        header: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ChatHeader(
               onBack: onBack,
               peer: meta?.peer,
               photo: photo,
@@ -124,7 +108,21 @@ class ConversationView extends StatelessWidget {
               onVideoCall: onVideoCall,
               onMore: onMore,
             ),
-          ),
+            if (ready != null) _ThreadBanners(state: ready, online: online),
+          ],
+        ),
+        body: ClipRect(child: body),
+        controller: scrollController,
+        initialHeaderHeight: ChatHeader.height,
+        overlays: [
+          if (ready != null && ready.meta.state == ChatThreadState.open && ready.meta.balanceTooLow)
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: composerHeight + 16,
+              child: LowBalanceCard(onRecharge: onRecharge),
+            ),
+          if (ready != null) Positioned(left: 0, right: 0, bottom: 0, child: _composer(l, ready)),
         ],
       ),
     );
@@ -183,76 +181,24 @@ class _Thread extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final meta = state.meta;
-    final quota = meta.quota;
-    final banners = <Widget>[];
-    var lastIsQuota = false;
-    if (meta.freeTest) {
-      banners.add(PersistentBanner(message: l.chatFreeTest, glyph: LucideGlyph.messageCircle));
-      if (!meta.peer.online) banners.add(PersistentBanner(message: l.chatOfflineDelivery, glyph: LucideGlyph.clock));
-    }
-    if (quota != null && meta.state != ChatThreadState.hostNotAccepting) {
-      if (quota.freeLeft > 0) {
-        banners.add(QuotaBar(quota: quota));
-        lastIsQuota = true;
-      } else {
-        banners.add(
-          PersistentBanner(
-            message: l.chatConvQuotaUsed(quota.pricePerMessage),
-            variant: BannerVariant.warning,
-            glyph: LucideGlyph.gem,
-          ),
-        );
-      }
-    }
-    if (meta.state == ChatThreadState.hostNotAccepting || (meta.state == ChatThreadState.blocked && !meta.canUnblock)) {
-      banners.add(PersistentBanner(message: l.chatConvHostNotAccepting, glyph: LucideGlyph.messageCircle));
-      lastIsQuota = false;
-    }
-    if (!online) {
-      banners.add(PersistentBanner(message: l.chatConvOffline, variant: BannerVariant.offline));
-      lastIsQuota = false;
-    }
-
     final items = _items(context, l);
-    final listTop = banners.isEmpty ? 11.0 : (lastIsQuota ? 16.0 : 12.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (banners.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 11, 24, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < banners.length; i++) ...[
-                  if (i > 0) SizedBox(height: banners[i - 1] is QuotaBar ? 16 : 12),
-                  banners[i],
-                ],
-              ],
-            ),
-          ),
-        Expanded(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (n) {
-              if (n.depth == 0 && n.metrics.maxScrollExtent - n.metrics.pixels < 400) onNearTop();
-              return false;
-            },
-            child: Align(
-              alignment: Alignment.topCenter,
-              // Reversed so a long thread opens on its newest message and stays there as the
-              // keyboard opens; shrink-wrapped so a short one starts at the top.
-              child: ListView(
-                controller: controller,
-                reverse: true,
-                shrinkWrap: true,
-                padding: EdgeInsets.only(top: listTop, bottom: 8 + endPadding),
-                children: items.reversed.toList(),
-              ),
-            ),
-          ),
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n.depth == 0 && n.metrics.maxScrollExtent - n.metrics.pixels < 400) onNearTop();
+        return false;
+      },
+      child: Align(
+        alignment: Alignment.topCenter,
+        // Reversed so a long thread opens on its newest message and stays there as the
+        // keyboard opens; shrink-wrapped so a short one starts at the top.
+        child: ListView(
+          controller: controller,
+          reverse: true,
+          shrinkWrap: true,
+          padding: EdgeInsets.only(top: NavigationScrollInsets.topOf(context), bottom: 8 + endPadding),
+          children: items.reversed.toList(),
         ),
-      ],
+      ),
     );
   }
 
@@ -358,4 +304,67 @@ class _LoadingThread extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _ThreadBanners extends StatelessWidget {
+  const _ThreadBanners({required this.state, required this.online});
+  final ConvReady state;
+  final bool online;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final meta = state.meta;
+    final quota = meta.quota;
+    final banners = <Widget>[];
+    var lastIsQuota = false;
+    if (meta.freeTest) {
+      banners.add(PersistentBanner(message: l.chatFreeTest, glyph: LucideGlyph.messageCircle));
+      if (!meta.peer.online) banners.add(PersistentBanner(message: l.chatOfflineDelivery, glyph: LucideGlyph.clock));
+    }
+    if (quota != null && meta.state != ChatThreadState.hostNotAccepting) {
+      if (quota.freeLeft > 0) {
+        banners.add(QuotaBar(quota: quota));
+        lastIsQuota = true;
+      } else {
+        banners.add(
+          PersistentBanner(
+            message: quota.pricePaise == null
+                ? l.chatConvQuotaUsed(quota.pricePerMessage)
+                : l.chatPaidMessagePrice('₹${(quota.pricePaise! / 100).toStringAsFixed(2)}'),
+            variant: BannerVariant.warning,
+            glyph: quota.pricePaise == null ? LucideGlyph.gem : LucideGlyph.messageCircle,
+          ),
+        );
+      }
+    }
+    if (meta.state == ChatThreadState.hostNotAccepting || (meta.state == ChatThreadState.blocked && !meta.canUnblock)) {
+      banners.add(PersistentBanner(message: l.chatConvHostNotAccepting, glyph: LucideGlyph.messageCircle));
+      lastIsQuota = false;
+    }
+    if (!online) {
+      banners.add(PersistentBanner(message: l.chatConvOffline, variant: BannerVariant.offline));
+      lastIsQuota = false;
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (banners.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 11, 24, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < banners.length; i++) ...[
+                  if (i > 0) SizedBox(height: banners[i - 1] is QuotaBar ? 16 : 12),
+                  banners[i],
+                ],
+              ],
+            ),
+          ),
+        SizedBox(height: banners.isEmpty ? 11 : (lastIsQuota ? 16 : 12)),
+      ],
+    );
+  }
 }

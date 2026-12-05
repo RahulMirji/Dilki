@@ -41,6 +41,7 @@ import { Database } from "../src/platform/database/prisma.service.js";
 import { SendCallPushJob } from "../src/modules/calls/jobs/send-call-push.job.js";
 import { FcmCallSender, PushSendError } from "../src/modules/calls/infrastructure/fcm-call-sender.js";
 import { BlockEvents } from "../src/modules/blocks/index.js";
+import {WalletService} from '../src/modules/wallet/application/wallet.service.js';
 
 config({ path: resolve(backendRoot, ".env"), quiet: true });
 const databaseName = `dilki_calls_test_${process.pid}`;
@@ -2474,4 +2475,77 @@ test('direct calls do not acquire Quick Match metadata', async () => {
   assert.equal(recovered.json().call.quick_match_attempt_id, null);
   assert.equal(recovered.json().call.match_result, null);
   validateCallSnapshot(recovered.json().call);
+});
+
+test('paid test call holds funds, charges verified seconds once and never backbills reconnect gaps',async()=>{
+ const caller=await fixture(),host=await fixture('HOST'),wallet=app.get(WalletService);
+ const previous=wallet.env.values.WALLET_ENABLED;
+ wallet.env.values.WALLET_ENABLED='true';wallet.accounts.add(caller.id);wallet.accounts.add(host.id);
+ let id:string|undefined;
+ try{
+  const pricing=await wallet.pricing();
+  await app.get(Database).$transaction(tx=>wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',100,`fixture:${caller.id}`,'RECHARGE',caller.id,pricing.id));
+  expectError(await create(caller,host),409,'WALLET_PRICING_CONFIRMATION_REQUIRED');
+  const started=await post(caller,'/calls',{host_id:host.id,mode:'voice',pricing_version:pricing.id},{'idempotency-key':randomUUID()});
+  assert.equal(started.statusCode,200,started.body);id=started.json().call.id;
+  assert.equal(started.json().call.billing_mode,'PAID_TEST');assert.equal(started.json().call.rate_per_minute,1);
+  assert.equal((await wallet.balance(caller.id)).reserved_subunits,25);
+  assert.equal((await post(host,`/calls/${id}/accept`)).statusCode,200);
+  const row=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[id])).rows[0];
+  media.set(row.room_name,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);
+  await get(caller,`/calls/${id}`);
+  assert.equal((await wallet.balance(caller.id)).balance_subunits,100);
+  assert.equal((await post(caller,`/calls/${id}/media-state`,{ready:true,video_ready:false})).statusCode,200);
+  assert.equal((await post(host,`/calls/${id}/media-state`,{ready:true,video_ready:false})).statusCode,200);
+  await owner.query("UPDATE call_billing_states SET last_observed_at=clock_timestamp()-interval '1100 milliseconds' WHERE call_id=$1",[id]);
+  const reads=await Promise.all([get(caller,`/calls/${id}`),get(caller,`/calls/${id}`)]);
+  for(const r of reads)assert.equal(r.statusCode,200,r.body);
+  assert.equal((await wallet.balance(caller.id)).balance_subunits,95);
+  assert.equal((await wallet.account(app.get(Database),host.id,'EARNINGS','INR_PAISE')).balance,2n);
+  media.set(row.room_name,[]);await get(caller,`/calls/${id}`);
+  await owner.query("UPDATE call_billing_states SET last_observed_at=clock_timestamp()-interval '8 seconds' WHERE call_id=$1",[id]);
+  media.set(row.room_name,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);await get(caller,`/calls/${id}`);
+  assert.equal((await wallet.balance(caller.id)).balance_subunits,95);
+  const ended=await post(caller,`/calls/${id}/end`,{reason:'HUNG_UP'});
+  assert.equal(ended.statusCode,200,ended.body);
+  assert.equal((await wallet.balance(caller.id)).reserved_subunits,0);
+  const summary=await get(caller,`/calls/${id}/summary`);assert.equal(summary.statusCode,200,summary.body);
+  assert.equal(summary.json().summary.diamonds_spent,5);assert.equal(summary.json().summary.earnings_paise,2);
+ }finally{
+  if(id)await post(caller,`/calls/${id}/end`,{reason:'HUNG_UP'});
+  if(previous===undefined)delete wallet.env.values.WALLET_ENABLED;else wallet.env.values.WALLET_ENABLED=previous;
+  wallet.accounts.delete(caller.id);wallet.accounts.delete(host.id);
+ }
+});
+
+test('paid voice and video stop at funded seconds and hide caller balances from hosts',async()=>{
+ for(const mode of ['voice','video'] as const){
+  const caller=await fixture(),host=await fixture('HOST'),wallet=app.get(WalletService);
+  const previous=wallet.env.values.WALLET_ENABLED;
+  wallet.env.values.WALLET_ENABLED='true';wallet.accounts.add(caller.id);wallet.accounts.add(host.id);
+  let id:string|undefined;
+  try{
+   const pricing=await wallet.pricing(),rate=mode==='voice'?5:15,hostRate=mode==='voice'?2n:6n;
+   await app.get(Database).$transaction(tx=>wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',rate,`cutoff:${caller.id}`,'RECHARGE',caller.id,pricing.id));
+   const created=await post(caller,'/calls',{host_id:host.id,mode,pricing_version:pricing.id},{'idempotency-key':randomUUID()});
+   assert.equal(created.statusCode,200,created.body);id=created.json().call.id;
+   await post(host,`/calls/${id}/accept`);
+   const row=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[id])).rows[0];
+   media.set(row.room_name,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);
+   await post(caller,`/calls/${id}/media-state`,{ready:true,video_ready:mode==='video'});
+   const hostState=await post(host,`/calls/${id}/media-state`,{ready:true,video_ready:mode==='video'});
+   assert.equal(hostState.statusCode,200,hostState.body);
+   for(const key of ['balance_subunits','reserved_subunits','spendable_subunits','seconds_left'])assert.equal(hostState.json().call.billing[key],undefined);
+   await owner.query("UPDATE call_billing_states SET last_observed_at=clock_timestamp()-interval '1100 milliseconds' WHERE call_id=$1",[id]);
+   const ended=await get(caller,`/calls/${id}`);assert.equal(ended.statusCode,200,ended.body);
+   assert.equal(ended.json().call.status,'ENDED');assert.equal(ended.json().call.end_reason,'BALANCE_EXHAUSTED');
+   const balance=await wallet.balance(caller.id);assert.equal(balance.balance_subunits,0);assert.equal(balance.reserved_subunits,0);
+   assert.equal((await wallet.account(app.get(Database),host.id,'EARNINGS','INR_PAISE')).balance,hostRate);
+   await get(caller,`/calls/${id}`);assert.equal((await wallet.balance(caller.id)).balance_subunits,0);
+  }finally{
+   if(id)await post(caller,`/calls/${id}/end`,{reason:'HUNG_UP'});
+   if(previous===undefined)delete wallet.env.values.WALLET_ENABLED;else wallet.env.values.WALLET_ENABLED=previous;
+   wallet.accounts.delete(caller.id);wallet.accounts.delete(host.id);
+  }
+ }
 });

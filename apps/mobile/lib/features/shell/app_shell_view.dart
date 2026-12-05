@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:flutter/widgets.dart';
 
 /// 00 App Shell: the tab root [child] with the floating bottom bar over its bottom edge. The
@@ -54,35 +55,37 @@ class AppShellView extends StatelessWidget {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final tabs = tab.bar;
     final badge = badgeText(l, unreadChats);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        child,
-        if (!keyboardOpen)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: DilkiBottomNav(
-              dashboardStyle: dashboardStyle || tab.isHost,
-              items: [
-                for (final t in tabs)
-                  BottomNavItem(
-                    label: _label(l, t),
-                    glyph: t.glyph,
-                    badge: t.isMessages ? badge : null,
-                    semanticsLabel: t.isMessages && badge != null
-                        ? l.navUnreadSemantics(_label(l, t), unreadChats!)
-                        : null,
-                  ),
-              ],
-              active: tabs.indexOf(tab),
-              pressed: pressed == null ? null : tabs.indexOf(pressed!),
-              onTap: (i) => onTab(tabs[i]),
+    return NavigationBarScope(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          child,
+          if (!keyboardOpen)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: DilkiBottomNav(
+                dashboardStyle: dashboardStyle || tab.isHost,
+                items: [
+                  for (final t in tabs)
+                    BottomNavItem(
+                      label: _label(l, t),
+                      glyph: t.glyph,
+                      badge: t.isMessages ? badge : null,
+                      semanticsLabel: t.isMessages && badge != null
+                          ? l.navUnreadSemantics(_label(l, t), unreadChats!)
+                          : null,
+                    ),
+                ],
+                active: tabs.indexOf(tab),
+                pressed: pressed == null ? null : tabs.indexOf(pressed!),
+                onTap: (i) => onTab(tabs[i]),
+              ),
             ),
-          ),
-        ?overlay,
-      ],
+          ?overlay,
+        ],
+      ),
     );
   }
 }

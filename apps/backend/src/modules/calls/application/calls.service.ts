@@ -10,6 +10,7 @@ import type {
 import { CallRtc } from "./ports.js";
 import { StorageProvider } from "../../uploads/infrastructure/storage.provider.js";
 import { BlockEvents } from "../../blocks/index.js";
+import { UsageBilling } from '../../wallet/application/usage-billing.service.js';
 
 @Injectable()
 export class CallsService implements OnModuleInit, OnModuleDestroy {
@@ -22,6 +23,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     @Inject(CallConfig) private readonly config: CallConfig,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
     @Inject(BlockEvents) private readonly blocks: BlockEvents,
+    @Inject(UsageBilling) readonly billing:UsageBilling,
   ) {}
   onModuleInit() {
     this.stopBlocks = this.blocks.onBlockCommitted(async ({ blockerId, blockedId }) => {
@@ -33,7 +35,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
   }
   onModuleDestroy() { this.stopBlocks?.(); }
   enabled(userId: string) {
-    return this.config.allows(userId);
+    return this.config.allows(userId)||(this.billing.wallet.admits(userId)&&Boolean(this.config.rtc));
   }
   private gate(actor: CallActor) {
     if (!this.enabled(actor.userId))
@@ -213,6 +215,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
       credentials = null;
       if (call.cleanup_pending) await this.cleanup(call);
     }
+    const billing=await this.billing.summary(call);
     return {
       call: {
         id: call.id,
@@ -230,13 +233,14 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
         status: call.state,
         version: call.version,
         role: host ? "HOST" : "USER",
-        billing_mode: "NON_BILLABLE",
+        billing_mode: call.billing_mode,
+        billing:billing&&host?{...billing,balance_subunits:undefined,reserved_subunits:undefined,spendable_subunits:undefined,revision:undefined,frozen:undefined,seconds_left:undefined}:billing,
         peer: await this.calls.peer(
           host ? call.caller_id : call.host_id,
           call.id,
         ),
-        rate_per_minute: null,
-        video_rate_per_minute: null,
+        rate_per_minute: billing?.rate_per_minute??null,
+        video_rate_per_minute: billing?.video_rate_per_minute??null,
         ring_timeout_s: 30,
         ring_expires_at: call.ring_expires_at.toISOString(),
         connect_expires_at: call.connect_expires_at?.toISOString() ?? null,
@@ -290,6 +294,17 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     const call = await this.calls.reconcile(prepared, ready);
     if (call.state === "ENDED") await this.cleanup(call);
     return call;
+  }
+  async mediaState(actor:CallActor,id:string,ready:boolean,video:boolean){
+    await this.calls.mediaState(actor,id,ready,video);return this.get(actor,id);
+  }
+  async summary(actor:CallActor,id:string){
+    const snap=await this.get(actor,id);const call=snap.call;
+    if(call.status!=='ENDED')throw new ApiError('CALL_NOT_ENDED',409);
+    return {summary:{call_id:id,role:call.role,counterpart:{id:call.peer.id,name:call.peer.name,photo_url:call.peer.photo_url},
+      duration_seconds:call.billing?.billable_seconds??call.duration_seconds,diamonds_spent:call.billing?.charged_subunits??0,
+      rateable:false,billing_mode:call.billing_mode,kind:call.mode,end_reason:call.end_reason,
+      subunits_per_diamond:call.billing?.subunits_per_diamond??1,earnings_paise:call.billing?.host_earned_paise??0}};
   }
   private async cleanup(call: CallRecord) {
     try {

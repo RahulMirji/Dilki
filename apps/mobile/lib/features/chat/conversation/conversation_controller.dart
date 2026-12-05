@@ -59,8 +59,10 @@ class ConvReady extends ConvState {
   /// The viewer may type and send (the composer is enabled).
   bool get canSend =>
       (meta.state == ChatThreadState.open ||
-          (meta.freeTest && !meta.viewerIsHost && meta.state == ChatThreadState.requestPending)) &&
-      !meta.balanceTooLow;
+          ((meta.freeTest || meta.canSendIntro) &&
+              !meta.viewerIsHost &&
+              meta.state == ChatThreadState.requestPending)) &&
+      (meta.canSendIntro || !meta.balanceTooLow);
 }
 
 /// 28 Chat Conversation for one chat id (`GET /chats/{id}/messages`). Sends are optimistic:
@@ -95,6 +97,15 @@ class ConversationController extends Notifier<ConvState> {
 
   Future<void>? _refreshRun;
   bool _refreshAgain = false;
+  final _acceptedPrices = <String, String?>{};
+  Timer? _quotaReset;
+  void _scheduleQuota(ChatMeta meta) {
+    _quotaReset?.cancel();
+    final reset = meta.quota?.resetAt;
+    if (reset == null) return;
+    final remaining = reset.difference(DateTime.now());
+    _quotaReset = Timer(remaining.isNegative ? const Duration(seconds: 1) : remaining, () => unawaited(refresh()));
+  }
 
   /// How long a typing indicator stays without a new `chat.typing`.
   static const typingTimeout = Duration(seconds: 6);
@@ -137,6 +148,7 @@ class ConversationController extends Notifier<ConvState> {
     ref.onDispose(() {
       unawaited(sub?.cancel());
       _typingTimer?.cancel();
+      _quotaReset?.cancel();
       _visible = false;
     });
     unawaited(Future.microtask(_load));
@@ -169,6 +181,7 @@ class ConversationController extends Notifier<ConvState> {
       if (!ref.mounted || generation != _generation) return;
       final restored = <ChatMessage>[];
       for (final attempt in pending) {
+        _acceptedPrices[attempt.clientMsgId] = attempt.pricingVersion;
         if (page.items.any((m) => m.clientMsgId == attempt.clientMsgId)) {
           await store!.removePending(account!, attempt.chatId, attempt.clientMsgId);
           if (!ref.mounted || generation != _generation) return;
@@ -191,6 +204,7 @@ class ConversationController extends Notifier<ConvState> {
     }
     if (!ref.mounted || generation != _generation) return;
     state = next;
+    if (next is ConvReady) _scheduleQuota(next.meta);
     if (next is ConvReady) unawaited(_acknowledge());
     if (next is ConvReady && _reloadAfterLoad) unawaited(refresh());
   }
@@ -242,10 +256,17 @@ class ConversationController extends Notifier<ConvState> {
       createdAt: ref.read(clockProvider)(),
       status: MessageStatus.sending,
     );
+    _acceptedPrices[message.clientMsgId!] = s.meta.pricingVersion;
     if (account != null) {
       await store!.upsertPending(
         account,
-        ChatQueuedMessage(chatId: id, clientMsgId: message.clientMsgId!, text: body, createdAt: message.createdAt),
+        ChatQueuedMessage(
+          chatId: id,
+          clientMsgId: message.clientMsgId!,
+          text: body,
+          createdAt: message.createdAt,
+          pricingVersion: s.meta.pricingVersion,
+        ),
         clearDraftText: text,
       );
     }
@@ -300,7 +321,15 @@ class ConversationController extends Notifier<ConvState> {
     final key = message.clientMsgId;
     if (key == null || !_inFlight.add(key)) return;
     try {
-      final sent = await _repo.send(_id, clientMsgId: key, text: message.text);
+      final repo = _repo;
+      final sent = repo is PricedConversationRepository
+          ? await (repo as PricedConversationRepository).sendQuoted(
+              _id,
+              clientMsgId: key,
+              text: message.text,
+              pricingVersion: _acceptedPrices[key],
+            )
+          : await repo.send(_id, clientMsgId: key, text: message.text);
       if (account != null) await store!.removePending(account, id, key);
       if (!ref.mounted || generation != _generation) return;
       _threadId = sent.meta.id;
@@ -323,7 +352,14 @@ class ConversationController extends Notifier<ConvState> {
       if (e is NetworkFailure && !_online) return;
       _replace(message.withStatus(MessageStatus.failed));
       if (e is ApiFailure &&
-          ['INTERACTION_BLOCKED', 'CHAT_HOST_NOT_ACCEPTING', 'CHAT_REQUEST_EXPIRED'].contains(e.code)) {
+          [
+            'INTERACTION_BLOCKED',
+            'CHAT_HOST_NOT_ACCEPTING',
+            'CHAT_REQUEST_EXPIRED',
+            'WALLET_PRICING_CONFIRMATION_REQUIRED',
+            'WALLET_INSUFFICIENT_BALANCE',
+            'WALLET_FROZEN',
+          ].contains(e.code)) {
         unawaited(refresh());
       }
     } finally {
@@ -355,6 +391,7 @@ class ConversationController extends Notifier<ConvState> {
     if (!ref.mounted) return;
     final s = _ready;
     switch (event) {
+      case WalletUpdated():
       case ChatResync():
         if (s == null) {
           _reloadAfterLoad = true;
@@ -554,6 +591,7 @@ class ConversationController extends Notifier<ConvState> {
         loadingOlder: now.loadingOlder,
         peerTyping: now.peerTyping,
       );
+      _scheduleQuota(page.meta);
       unawaited(_acknowledge());
     } on AppFailure {
       // Keep what is on screen; the next send reports any problem.

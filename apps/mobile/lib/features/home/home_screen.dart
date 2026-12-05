@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:dilki_mobile/features/home/data/feed_repository.dart';
 import 'package:dilki_mobile/features/home/home_controller.dart';
 import 'package:dilki_mobile/features/home/home_view.dart';
@@ -10,17 +11,18 @@ import 'package:dilki_mobile/features/safety/data/blocks_repository.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/offer/data/offer_repository.dart';
 import 'package:dilki_mobile/features/wallet/offer/offer_controller.dart';
 import 'package:dilki_mobile/features/wallet/offer/offer_popup.dart';
 import 'package:dilki_mobile/features/wallet/spin/spin_wheel_popup.dart';
+import 'package:dilki_mobile/features/wallet/store/data/recharge_quotes.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 /// 13 Home Feed, the Explore tab root of the user shell.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -34,6 +36,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   final _scroll = ScrollController();
   bool _showNewHosts = false;
   bool _wasAtTop = true;
+  Timer? _walletRefresh;
+  StreamSubscription<ChatEvent>? _walletEvents;
 
   HomeController get _ctrl => ref.read(homeControllerProvider.notifier);
 
@@ -43,6 +47,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _startPresence();
     _scroll.addListener(_onScroll);
+    _connectWallet(ref.read(chatEventsProvider));
+  }
+
+  void _connectWallet(ChatEvents events) {
+    unawaited(_walletEvents?.cancel());
+    _walletEvents = events.events.listen((event) {
+      if (event is WalletUpdated) {
+        _walletRefresh ??= Timer(const Duration(seconds: 1), () {
+          _walletRefresh = null;
+          if (mounted) unawaited(_ctrl.refreshBalance());
+        });
+      }
+    });
   }
 
   void _startPresence() =>
@@ -97,6 +114,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scroll.removeListener(_onScroll);
+    _walletRefresh?.cancel();
+    unawaited(_walletEvents?.cancel());
     _scroll.dispose();
     super.dispose();
   }
@@ -104,6 +123,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   /// Once per app launch, right after the feed first loads live: the offer popup, when the
   /// server has an offer for this user (no recharge yet, or a running promotion).
   Future<void> _maybeShowOffer(HomeLoaded s) async {
+    if (ModalRoute.of(context)?.isCurrent == false) return;
     final offer = await ref.read(offerPopupProvider.notifier).take();
     if (offer == null || !mounted) return;
     // Not over another screen the user opened in the meantime.
@@ -112,7 +132,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     await showOfferPopup(
       context,
       offer: offer,
-      balance: NumberFormat.decimalPattern(locale).format(s.summary.balance),
+      balance: diamondAmount(
+        s.summary.balanceSubunits ?? s.summary.balance,
+        denomination: s.summary.subunitsPerDiamond,
+        locale: locale,
+      ),
       onBuy: () => _buyOffer(offer),
     );
   }
@@ -122,13 +146,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Future<bool> _buyOffer(WalletOffer offer) async {
     final String orderId;
     try {
-      orderId = await ref.read(storePurchasesProvider).purchase(offer.bundleId);
+      final purchases = ref.read(storePurchasesProvider);
+      if (purchases is QuotedStorePurchases) {
+        final quoteId =
+            offer.resumeQuoteId ??
+            (await ref
+                    .read(rechargeQuotesProvider)
+                    .create(
+                      offer.bundleId,
+                      rewardId: offer.rewardId,
+                      campaignVersion: offer.campaignVersion,
+                      pricingVersion: offer.pricingVersion,
+                    ))
+                .id;
+        orderId = await (purchases as QuotedStorePurchases).purchaseQuote(quoteId);
+      } else {
+        orderId = await purchases.purchase(offer.bundleId);
+      }
     } on Object catch (_) {
       return false;
     }
     if (!mounted) return true;
     Navigator.of(context, rootNavigator: true).pop();
-    await context.pushScreen<String>('48', params: {'order': orderId});
+    await context.pushScreen<String>('48', params: {'order': orderId, 'celebrate': '1'});
     if (mounted) {
       unawaited(_ctrl.refresh());
       unawaited(ref.read(shellControllerProvider.notifier).refresh());
@@ -140,6 +180,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<ChatEvents>(chatEventsProvider, (_, next) => _connectWallet(next));
     ref.listen(homeControllerProvider, (_, next) {
       if (next is HomeLoaded && !next.offline && !ref.read(offerPopupProvider)) unawaited(_maybeShowOffer(next));
     });
@@ -183,7 +224,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           name: nickname == null || nickname.isEmpty ? null : nickname,
           initial: nickname == null || nickname.isEmpty ? null : nickname.characters.first.toUpperCase(),
           avatar: accountAvatarImage(ref, summary?.avatarUrl),
-          balance: summary == null ? null : NumberFormat.decimalPattern(locale).format(summary.balance),
+          balance: summary == null
+              ? null
+              : diamondAmount(
+                  summary.balanceSubunits ?? summary.balance,
+                  denomination: summary.subunitsPerDiamond,
+                  locale: locale,
+                ),
           feed: feed,
           notice: notice,
           failure: switch (s) {
@@ -205,7 +252,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           onFilters: () => context.pushScreen<void>('14'),
           onBanner: (b) => b.kind == BannerKind.spin
               ? unawaited(
-                  showSpinWheel(context, onRecharge: () => context.pushScreen<void>('30', params: {'from': '13'})),
+                  showSpinWheel(context, onRecharge: () => context.pushScreen<void>('30', params: {'from': '13'})).then(
+                    (_) {
+                      if (mounted) unawaited(_ctrl.refresh());
+                    },
+                  ),
                 )
               : context.pushScreen<void>(b.target, params: {if (b.hostId != null) 'id': b.hostId!}),
           onHost: (h) => context.pushScreen<void>('16', params: {'id': h.id}),

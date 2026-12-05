@@ -1,4 +1,12 @@
 {
+  "chatPaidMessagePrice": "{price} per message after your free allowance",
+  "@chatPaidMessagePrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "incomingIsCalling": "is calling you",
   "incomingTapToAnswer": "Tap to answer",
   "incomingOneTap": "One tap to connect",
@@ -2977,7 +2985,7 @@
   "@paymentPendingTitle": {
     "description": "Title shown when payment is still pending"
   },
-  "paymentPendingBody": "Your diamonds will arrive as soon as the bank confirms, usually in under 5 minutes.",
+  "paymentPendingBody": "We’re waiting for confirmation from your bank.",
   "@paymentPendingBody": {
     "description": "Body copy for pending payment"
   },
@@ -3042,7 +3050,7 @@
       }
     }
   },
-  "paymentCompactPendingBody": "Diamonds arrive in under 5 minutes.",
+  "paymentCompactPendingBody": "We’re waiting for confirmation from your bank.",
   "@paymentCompactPendingBody": {
     "description": "Body for compact pending sheet"
   },
@@ -3196,7 +3204,7 @@
   "@storePushedTitle": {
     "description": "30: title when pushed from another screen"
   },
-  "storeBalanceLabel": "Your balance",
+  "storeBalanceLabel": "Your Balance",
   "@storeBalanceLabel": {
     "description": "30: label on the balance card"
   },
@@ -3225,7 +3233,7 @@
   "@storeVip": {
     "description": "30: ribbon on the VIP bundle"
   },
-  "storeSecurityNotice": "Payments are handled securely by the App Store or Google Play.",
+  "storeSecurityNotice": "Payments are processed securely by Razorpay.",
   "@storeSecurityNotice": {
     "description": "30: notice under the bundles"
   },
@@ -7651,5 +7659,324 @@
   "chatAcceptRequestsBody": "Existing conversations stay open when requests are off.",
   "chatOfflineDelivery": "Messages are saved. This host can read them when they return.",
   "chatPushMessage": "You have a new message",
-  "chatPushRequest": "You have a new message request"
+  "chatPushRequest": "You have a new message request",
+  "paymentCongratulations": "Congratulations!",
+  "@paymentCongratulations": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentCelebrationBody": "Your diamonds are ready to use.",
+  "@paymentCelebrationBody": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentCelebrationAction": "Let’s go",
+  "@paymentCelebrationAction": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentInitiatedTitle": "Payment initiated",
+  "@paymentInitiatedTitle": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentInitiatedBody": "Your payment request was received.",
+  "@paymentInitiatedBody": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentBankTitle": "Bank confirmation",
+  "@paymentBankTitle": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentBankBody": "Waiting for bank confirmation.",
+  "@paymentBankBody": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentCreditTitle": "Diamonds credited",
+  "@paymentCreditTitle": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "paymentCreditBody": "Your diamonds will appear in your wallet.",
+  "@paymentCreditBody": {
+    "description": "Wallet payment confirmation and verified-credit celebration."
+  },
+  "storeAddDiamonds": "Add Diamonds",
+  "storeDiamonds": "Diamonds",
+  "storeRecommended": "Recommended",
+  "storeDiamondValue": "1 Diamond = {price}",
+  "@storeAddDiamonds": {
+    "description": "Recharge wallet presentation label"
+  },
+  "@storeDiamonds": {
+    "description": "Recharge wallet presentation label"
+  },
+  "@storeRecommended": {
+    "description": "Recharge wallet presentation label"
+  },
+  "@storeDiamondValue": {
+    "description": "Exchange value derived from consistent catalog packages; hidden when package rates differ",
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "storePopular": "Popular",
+  "storeMoreBundles": "More bundles",
+  "@storePopular": {
+    "description": "Curated highlighted wallet bundle badge from the approved design"
+  },
+  "@storeMoreBundles": {
+    "description": "Additional active packages below the reference nine-card wallet section"
+  },
+  "storeLearnMoreDiamonds": "Learn more about Diamonds",
+  "storeDiamondInfoTitle": "About Diamonds",
+  "storeDiamondInfoBody": "Use diamonds for voice calls, video calls and paid messages. Your wallet balance updates after a successful payment.",
+  "storeInfoClose": "Close",
+  "storeDiamondRounding": "Wallet balances and bundle totals are rounded to the nearest whole diamond for display. Fractions of 0.5 or more round up; for example, 20.67 diamonds appear as 21. Your exact fractional balance is retained and used for credits and usage charges. Display rounding does not add or remove diamonds.",
+  "@storeDiamondRounding": {
+    "description": "Display-only rounding disclosure shared by the diamond guide and development Terms publication"
+  },
+  "hostEarningsLast7": "Last 7 days",
+  "hostEarningsLast30": "Last 30 days",
+  "hostEarningsLast90": "Last 90 days",
+  "hostEarningsLastYear": "Last year",
+  "hostEarningsFilterTitle": "Filter earnings",
+  "hostEarningsPeriodTotal": "Credited in this period",
+  "hostEarningsVoice": "Voice calls",
+  "hostEarningsVideo": "Video calls",
+  "hostEarningsMessages": "Messages",
+  "hostEarningsMessageCount": "{count, plural, one{1 paid message} other{{count} paid messages}}",
+  "hostEarningsActivity": "Earning activity",
+  "hostEarningsTimeNote": "Dates use India time. Call durations cover paid time credited in this period.",
+  "hostEarningsEmptyTitle": "No earnings in this period",
+  "hostEarningsEmptyBody": "Your call and message credits will appear here. You can also choose another date range.",
+  "hostEarningsRefreshFailed": "Couldn't refresh earnings. Showing the last loaded records.",
+  "hostEarningsLoadMore": "Load more earnings",
+  "hostEarningVoiceCall": "Voice call",
+  "hostEarningVideoCall": "Video call",
+  "hostEarningMixedCall": "Voice + video call",
+  "hostEarningMessage": "Paid message",
+  "hostEarningsAdjustment": "Wallet adjustment",
+  "hostEarningsFrom": "From {name}",
+  "hostEarningsUnknownMember": "a member",
+  "hostEarningsCreditedAt": "Credited {date} IST",
+  "hostEarningsDuration": "Paid call duration: {duration}",
+  "hostEarningsModeSplit": "Voice {voice} · Video {video}",
+  "@hostEarningsLast7": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsLast30": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsLast90": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsLastYear": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsFilterTitle": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsPeriodTotal": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsVoice": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsVideo": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsMessages": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsMessageCount": {
+    "description": "Host earnings statement and date filtering",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hostEarningsActivity": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsTimeNote": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsEmptyTitle": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsEmptyBody": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsRefreshFailed": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsLoadMore": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningVoiceCall": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningVideoCall": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningMixedCall": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningMessage": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsAdjustment": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsFrom": {
+    "description": "Host earnings statement and date filtering",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@hostEarningsUnknownMember": {
+    "description": "Host earnings statement and date filtering"
+  },
+  "@hostEarningsCreditedAt": {
+    "description": "Host earnings statement and date filtering",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@hostEarningsDuration": {
+    "description": "Host earnings statement and date filtering",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@hostEarningsModeSplit": {
+    "description": "Host earnings statement and date filtering",
+    "placeholders": {
+      "voice": {
+        "type": "String"
+      },
+      "video": {
+        "type": "String"
+      }
+    }
+  },
+  "hostEarningsDurationLabel": "Paid call duration",
+  "hostEarningsLifetimeInfo": "Total call and message credits earned since you joined, including credits outside the selected period. This is not your available balance.",
+  "@hostEarningsDurationLabel": {
+    "description": "Label below the duration of a paid host call."
+  },
+  "@hostEarningsLifetimeInfo": {
+    "description": "Explains lifetime credits in the host earnings details sheet."
+  },
+  "storeCheckoutBusy": "You already have several payments in progress. Check transaction history before trying again.",
+  "storeRechargeLimit": "You’ve reached the recharge limit for now. Try again later.",
+  "storePlanChanged": "This plan changed. We’ve refreshed the prices; please select it again.",
+  "storePaymentUnavailable": "Payments are temporarily unavailable. Please try again later.",
+  "storePurchaseOffline": "Couldn’t connect to payments. Check your connection and try again.",
+  "@storeCheckoutBusy": {
+    "description": "Wallet checkout error explaining the specific failure and recovery action."
+  },
+  "@storeRechargeLimit": {
+    "description": "Wallet checkout error explaining the specific failure and recovery action."
+  },
+  "@storePlanChanged": {
+    "description": "Wallet checkout error explaining the specific failure and recovery action."
+  },
+  "@storePaymentUnavailable": {
+    "description": "Wallet checkout error explaining the specific failure and recovery action."
+  },
+  "@storePurchaseOffline": {
+    "description": "Wallet checkout error explaining the specific failure and recovery action."
+  },
+  "paymentCheckoutIncompleteBody": "Checkout was closed or expired before payment completed. You can try again. If money was deducted, we’ll check for confirmation and credit your wallet.",
+  "@paymentCheckoutIncompleteBody": {
+    "description": "Failed result for a closed or expired unpaid checkout, preserving possible late confirmation."
+  },
+  "paymentCompactCheckoutIncompleteBody": "Payment wasn’t completed. You can try again.",
+  "@paymentCompactCheckoutIncompleteBody": {
+    "description": "Short failure message after an unpaid checkout closes or expires."
+  },
+  "paymentNotCompletedTitle": "Payment not\ncompleted",
+  "paymentRecoveryTitle": "Payment recovery",
+  "paymentRecoveryBody": "Confirmed payments are credited to your wallet automatically.",
+  "paymentWalletSafeTitle": "Your wallet is safe",
+  "paymentWalletSafeBody": "Only confirmed payments add diamonds.",
+  "@paymentNotCompletedTitle": {
+    "description": "Payment failure reference layout: paymentNotCompletedTitle."
+  },
+  "@paymentRecoveryTitle": {
+    "description": "Payment failure reference layout: paymentRecoveryTitle."
+  },
+  "@paymentRecoveryBody": {
+    "description": "Payment failure reference layout: paymentRecoveryBody."
+  },
+  "@paymentWalletSafeTitle": {
+    "description": "Payment failure reference layout: paymentWalletSafeTitle."
+  },
+  "@paymentWalletSafeBody": {
+    "description": "Payment failure reference layout: paymentWalletSafeBody."
+  },
+  "storeCheckoutRateLimited": "Checkout is busy. Please wait a minute and try again. If money was deducted, check your purchase history first.",
+  "@storeCheckoutRateLimited": {
+    "description": "Provider Checkout rate limit; one-minute client retry cooldown and existing purchase recovery."
+  },
+  "promoReminderEyebrow": "Your wallet",
+  "promoReminderHeadline": "Keep the conversation going",
+  "promoReminderTitle": "Add Diamonds",
+  "promoTerms": "Up to {maximum} off · Minimum recharge {minimum}",
+  "promoSpinOdds": "One free spin daily. Each segment is equally likely.",
+  "promoQuoteTitle": "Review your recharge",
+  "promoQuoteSavings": "You save {amount}",
+  "promoPay": "Pay {amount}",
+  "promoResume": "Resume discounted recharge",
+  "@promoReminderEyebrow": {
+    "description": "Wallet promotion: promoReminderEyebrow."
+  },
+  "@promoReminderHeadline": {
+    "description": "Wallet promotion: promoReminderHeadline."
+  },
+  "@promoReminderTitle": {
+    "description": "Wallet promotion: promoReminderTitle."
+  },
+  "@promoTerms": {
+    "description": "Wallet promotion: promoTerms.",
+    "placeholders": {
+      "maximum": {
+        "type": "String"
+      },
+      "minimum": {
+        "type": "String"
+      }
+    }
+  },
+  "@promoSpinOdds": {
+    "description": "Wallet promotion: promoSpinOdds."
+  },
+  "@promoQuoteTitle": {
+    "description": "Wallet promotion: promoQuoteTitle."
+  },
+  "@promoQuoteSavings": {
+    "description": "Wallet promotion: promoQuoteSavings.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@promoPay": {
+    "description": "Wallet promotion: promoPay.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@promoResume": {
+    "description": "Wallet promotion: promoResume."
+  }
 }

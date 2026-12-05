@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/wallet/paid_pricing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,10 +60,17 @@ class MatchQuote {
 
 /// Account defaults from existing real APIs. No quote or invented prices are required.
 class MatchPreferences {
-  const MatchPreferences({required this.enabled, required this.languages, this.inCall = false});
+  const MatchPreferences({
+    required this.enabled,
+    required this.languages,
+    this.inCall = false,
+    this.voiceRate,
+    this.videoRate,
+  });
   final bool enabled;
   final List<String> languages;
   final bool inCall;
+  final int? voiceRate, videoRate;
 }
 
 class QuickMatchResult {
@@ -93,18 +101,26 @@ class MatchRemote implements MatchRepository {
     final responses = await Future.wait([_dio.get<Object?>('/calls/active'), _dio.get<Object?>('/users/me')]);
     final admission = Json.of(responses[0].data);
     final profile = Json.of(responses[1].data);
+    final prices = await paidPricing(_dio);
     return MatchPreferences(
       enabled: admission.boolean('enabled'),
       languages: profile.strings('languages'),
       inCall: admission.objOrNull('call') != null,
+      voiceRate: prices?.integer('voice_rate'),
+      videoRate: prices?.integer('video_rate'),
     );
   });
   @override
   Future<QuickMatchResult> start(MatchMode mode, {required String attemptId, required List<String> languages}) => _call(
     () async {
+      final prices = await paidPricing(_dio);
       final response = await _dio.post<Object?>(
         '/calls/quick-match',
-        data: {'mode': mode.name, 'languages': languages},
+        data: {
+          'mode': mode.name,
+          'languages': languages,
+          if (prices != null) 'pricing_version': prices.str('pricing_version'),
+        },
         options: Options(headers: {'Idempotency-Key': attemptId}),
       );
       final data = Json.of(response.data);

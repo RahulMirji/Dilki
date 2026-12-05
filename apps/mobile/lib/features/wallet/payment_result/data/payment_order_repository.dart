@@ -37,6 +37,8 @@ class PaymentOrder {
     this.bonusDiamonds,
     this.newBalance,
     this.failureReason,
+    this.subunitsPerDiamond = 1,
+    this.checkoutIncomplete = false,
   });
 
   factory PaymentOrder.fromJson(Json j) {
@@ -61,15 +63,19 @@ class PaymentOrder {
 
     return PaymentOrder(
       id: j.str('id'),
+      checkoutIncomplete: j.raw.containsKey('checkout_incomplete') ? j.boolean('checkout_incomplete') : false,
       status: status,
       diamonds: diamonds,
       bonusDiamonds: bonus != null && bonus > 0 ? bonus : null,
       newBalance: newBalance,
       failureReason: failureReason,
+      subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
     );
   }
 
   final String id;
+  final bool checkoutIncomplete;
+  final int subunitsPerDiamond;
   final PaymentOrderStatus status;
   final int diamonds;
   final int? bonusDiamonds;

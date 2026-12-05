@@ -21,6 +21,7 @@ import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -101,62 +102,48 @@ class ChatListView extends StatelessWidget {
     final pending = state.host && requests is RequestsLoaded ? requests.requests.items.length : 0;
     final number = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: contentTop,
-            bottom: contentBottomInset,
-            child: ClipRect(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 12),
-                  if (!deviceOnline) ...[
-                    _pad(PersistentBanner(message: l.chatListOffline, variant: BannerVariant.offline)),
-                    const SizedBox(height: 12),
-                  ],
-                  _pad(
-                    DilkiTextInput(
-                      controller: searchController,
-                      focusNode: searchFocus,
-                      hint: l.chatListSearchHint,
-                      semanticLabel: l.chatListSearchHint,
-                      leadingGlyph: LucideGlyph.search,
-                      textInputAction: TextInputAction.search,
-                      onChanged: onQuery,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _pad(
-                    _Tabs(
-                      items: [
-                        (ChatListTab.chats, l.chatListTabChats),
-                        (ChatListTab.requests, l.chatListTabRequests),
-                        if (showNotices) (ChatListTab.notices, l.chatListTabNotices),
-                      ],
-                      selected: state.tab,
-                      onSelect: onTab,
-                      badges: {
-                        if (pending > 0)
-                          ChatListTab.requests: pending > 99 ? l.navBadgeOverflow : number.format(pending),
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(child: _body(context)),
-                ],
+      child: NavigationScrollFrame(
+        header: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DilkiTopBar(largeTitle: l.chatListTitle),
+            const SizedBox(height: 12),
+            if (!deviceOnline) ...[
+              _pad(PersistentBanner(message: l.chatListOffline, variant: BannerVariant.offline)),
+              const SizedBox(height: 12),
+            ],
+            _pad(
+              DilkiTextInput(
+                controller: searchController,
+                focusNode: searchFocus,
+                hint: l.chatListSearchHint,
+                semanticLabel: l.chatListSearchHint,
+                leadingGlyph: LucideGlyph.search,
+                textInputAction: TextInputAction.search,
+                onChanged: onQuery,
               ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top,
-            child: DilkiTopBar(largeTitle: l.chatListTitle),
-          ),
-        ],
+            const SizedBox(height: 16),
+            _pad(
+              _Tabs(
+                items: [
+                  (ChatListTab.chats, l.chatListTabChats),
+                  (ChatListTab.requests, l.chatListTabRequests),
+                  if (showNotices) (ChatListTab.notices, l.chatListTabNotices),
+                ],
+                selected: state.tab,
+                onSelect: onTab,
+                badges: {
+                  if (pending > 0) ChatListTab.requests: pending > 99 ? l.navBadgeOverflow : number.format(pending),
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+        body: _body(context),
+        controller: scrollController,
       ),
     );
   }
@@ -327,7 +314,7 @@ class _Still extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) => NavigationScrollView(
     physics: const ClampingScrollPhysics(),
     padding: EdgeInsets.fromLTRB(24, math.max(0, top + (MediaQuery.sizeOf(context).height - 844) / 2), 24, 16),
     child: child,
@@ -379,7 +366,7 @@ class _Scroll extends StatelessWidget {
       child: ListView(
         controller: view.scrollController,
         // Room to scroll the last row clear of the floating bar.
-        padding: const EdgeInsets.only(bottom: 98),
+        padding: NavigationScrollInsets.padding(context, const EdgeInsets.only(bottom: 98)),
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         children: [
           ...children,
@@ -1075,7 +1062,7 @@ class _SkeletonRows extends StatelessWidget {
   const _SkeletonRows();
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) => NavigationScrollView(
     physics: const NeverScrollableScrollPhysics(),
     child: Column(
       children: [

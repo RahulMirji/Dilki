@@ -16,6 +16,7 @@ import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/selection_toolbar.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -64,8 +65,6 @@ class WithdrawView extends StatelessWidget {
   final VoidCallback onGoToKyc;
   final VoidCallback onViewWithdrawal;
 
-  static const _contentTop = 103.0;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -113,74 +112,64 @@ class WithdrawView extends StatelessWidget {
     final ready = s is WithdrawReady ? s : null;
     final canConfirm = ready != null && ready.canConfirm && deviceOnline;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            child: ClipRect(
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  12,
-                  24,
-                  24 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!deviceOnline) ...[
-                      PersistentBanner(message: l.withdrawOffline, variant: BannerVariant.offline),
-                      const SizedBox(height: 12),
-                    ],
-                    if (ready == null)
-                      Semantics(
-                        label: l.withdrawLoading,
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(height: 28),
-                            Skeleton(height: 56, radius: 28),
-                            SizedBox(height: 24),
-                            Skeleton(height: 160, radius: 20),
-                          ],
-                        ),
-                      )
-                    else
-                      _ReadyContent(
-                        state: ready,
-                        locale: locale,
-                        amountController: amountController,
-                        amountFocus: amountFocus,
-                        onAmountChanged: onAmountChanged,
-                        onMax: onMax,
-                        onRetryQuote: onRetryQuote,
-                      ),
-                    ActionArea(
-                      inline: true,
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.withdrawTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: ClipRect(
+          child: NavigationScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              24,
+              12,
+              24,
+              24 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!deviceOnline) ...[
+                  PersistentBanner(message: l.withdrawOffline, variant: BannerVariant.offline),
+                  const SizedBox(height: 12),
+                ],
+                if (ready == null)
+                  Semantics(
+                    label: l.withdrawLoading,
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        DilkiButton(
-                          label: l.withdrawConfirm,
-                          loading: ready?.submitting ?? false,
-                          onPressed: canConfirm ? onConfirm : null,
-                        ),
+                        SizedBox(height: 28),
+                        Skeleton(height: 56, radius: 28),
+                        SizedBox(height: 24),
+                        Skeleton(height: 160, radius: 20),
                       ],
+                    ),
+                  )
+                else
+                  _ReadyContent(
+                    state: ready,
+                    locale: locale,
+                    amountController: amountController,
+                    amountFocus: amountFocus,
+                    onAmountChanged: onAmountChanged,
+                    onMax: onMax,
+                    onRetryQuote: onRetryQuote,
+                  ),
+                ActionArea(
+                  inline: true,
+                  children: [
+                    DilkiButton(
+                      label: l.withdrawConfirm,
+                      loading: ready?.submitting ?? false,
+                      onPressed: canConfirm ? onConfirm : null,
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top,
-            child: DilkiTopBar(
-              title: l.withdrawTitle,
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

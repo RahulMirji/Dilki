@@ -13,6 +13,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -50,66 +51,54 @@ class NotificationPrefsView extends StatelessWidget {
   final VoidCallback onQuietHours;
   final VoidCallback onRetry;
 
-  static const _contentTop = 103.0;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final insets = MediaQuery.paddingOf(context);
     final toast = this.toast;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            child: ClipRect(
-              child: state is NotifPrefsFailed
-                  ? Padding(
-                      padding: EdgeInsets.only(bottom: insets.bottom),
-                      child: FailureStateRegion(
-                        child: _Failed(failure: (state as NotifPrefsFailed).failure, onRetry: onRetry),
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + insets.bottom),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (osNotificationsOff) ...[
-                            PersistentBanner(
-                              message: l.notifPrefsOsOff,
-                              variant: BannerVariant.warning,
-                              glyph: LucideGlyph.bellOff,
-                              actionLabel: l.notifPrefsOpenSettings,
-                              onAction: onOpenSettings,
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                          if (!online && state is NotifPrefsLoaded) ...[
-                            PersistentBanner(message: l.notifPrefsOffline, variant: BannerVariant.offline),
-                            const SizedBox(height: 16),
-                          ],
-                          ...switch (state) {
-                            NotifPrefsLoading() => [
-                              Semantics(label: l.notifPrefsLoading, child: const _LoadingCards()),
-                            ],
-                            NotifPrefsFailed(:final failure) => [_Failed(failure: failure, onRetry: onRetry)],
-                            final NotifPrefsLoaded s => _content(context, l, s),
-                          },
-                        ],
-                      ),
-                    ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: insets.top,
-            child: DilkiTopBar(
-              title: l.notifPrefsTitle,
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-            ),
-          ),
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.notifPrefsTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: ClipRect(
+          child: state is NotifPrefsFailed
+              ? Padding(
+                  padding: EdgeInsets.only(bottom: insets.bottom),
+                  child: FailureStateRegion(
+                    child: _Failed(failure: (state as NotifPrefsFailed).failure, onRetry: onRetry),
+                  ),
+                )
+              : NavigationScrollView(
+                  padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + insets.bottom),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (osNotificationsOff) ...[
+                        PersistentBanner(
+                          message: l.notifPrefsOsOff,
+                          variant: BannerVariant.warning,
+                          glyph: LucideGlyph.bellOff,
+                          actionLabel: l.notifPrefsOpenSettings,
+                          onAction: onOpenSettings,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (!online && state is NotifPrefsLoaded) ...[
+                        PersistentBanner(message: l.notifPrefsOffline, variant: BannerVariant.offline),
+                        const SizedBox(height: 16),
+                      ],
+                      ...switch (state) {
+                        NotifPrefsLoading() => [Semantics(label: l.notifPrefsLoading, child: const _LoadingCards())],
+                        NotifPrefsFailed(:final failure) => [_Failed(failure: failure, onRetry: onRetry)],
+                        final NotifPrefsLoaded s => _content(context, l, s),
+                      },
+                    ],
+                  ),
+                ),
+        ),
+        overlays: [
           if (toast != null)
             Positioned(
               left: 24,

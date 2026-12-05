@@ -275,6 +275,8 @@ class CallSession {
     this.durationSeconds = 0,
     this.quickMatchAttemptId,
     this.matchResult,
+    this.paid = false,
+    this.billing,
   });
 
   final String id;
@@ -292,6 +294,8 @@ class CallSession {
   final int durationSeconds;
   final String? quickMatchAttemptId;
   final String? matchResult;
+  final bool paid;
+  final Json? billing;
 
   /// Diamonds per minute, charged from pickup ("80/min, charged from pickup."); null for the
   /// host's side, which earns rather than pays.
@@ -339,6 +343,8 @@ class CallSession {
     durationSeconds: durationSeconds,
     quickMatchAttemptId: quickMatchAttemptId,
     matchResult: matchResult,
+    paid: paid,
+    billing: billing,
   );
 
   factory CallSession.fromJson(Json j) {
@@ -380,6 +386,8 @@ class CallSession {
       durationSeconds: j.raw['duration_seconds'] is int ? j.integer('duration_seconds') : 0,
       quickMatchAttemptId: j.raw['quick_match_attempt_id'] is String ? j.str('quick_match_attempt_id') : null,
       matchResult: j.raw['match_result'] is String ? j.str('match_result') : null,
+      paid: j.raw['billing_mode'] == 'PAID_TEST',
+      billing: j.objOrNull('billing'),
     );
   }
 }
@@ -547,6 +555,8 @@ class CallSummary {
     this.nonBillable = false,
     this.kind = CallKind.voice,
     this.endReason,
+    this.subunitsPerDiamond = 1,
+    this.earningsPaise,
   });
 
   /// User summaries need `diamonds_spent`; host summaries need the four earnings fields.
@@ -559,7 +569,12 @@ class CallSummary {
       durationSeconds: j.integer('duration_seconds'),
       rateable: j.boolean('rateable'),
       diamondsSpent: role == CallRole.user ? j.integer('diamonds_spent') : null,
-      hostEarnings: role == CallRole.host
+      subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
+      earningsPaise: j.raw['earnings_paise'] is int ? j.integer('earnings_paise') : null,
+      nonBillable: j.raw['billing_mode'] == 'NON_BILLABLE',
+      kind: CallKind.tryParse(j.strOrNull('kind')) ?? CallKind.voice,
+      endReason: CallEndReason.parse(j.raw['end_reason']),
+      hostEarnings: role == CallRole.host && j.raw['earnings_paise'] == null
           ? HostEarnings(
               grossDiamonds: j.integer('gross_diamonds'),
               commissionPercent: j.integer('commission_percent'),
@@ -582,6 +597,8 @@ class CallSummary {
   final bool nonBillable;
   final CallKind kind;
   final CallEndReason? endReason;
+  final int subunitsPerDiamond;
+  final int? earningsPaise;
 }
 
 /// Body of `POST /v1/calls/:id/rating`.

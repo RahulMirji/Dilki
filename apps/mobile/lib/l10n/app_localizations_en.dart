@@ -9,6 +9,11 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String chatPaidMessagePrice(String price) {
+    return '$price per message after your free allowance';
+  }
+
+  @override
   String get incomingIsCalling => 'is calling you';
 
   @override
@@ -2132,8 +2137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paymentPendingTitle => 'Payment processing…';
 
   @override
-  String get paymentPendingBody =>
-      'Your diamonds will arrive as soon as the bank confirms, usually in under 5 minutes.';
+  String get paymentPendingBody => 'We’re waiting for confirmation from your bank.';
 
   @override
   String get paymentCheckStatus => 'Check status';
@@ -2180,7 +2184,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get paymentCompactPendingBody => 'Diamonds arrive in under 5 minutes.';
+  String get paymentCompactPendingBody => 'We’re waiting for confirmation from your bank.';
 
   @override
   String get paymentCompactContinueCall => 'Continue call';
@@ -2293,7 +2297,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storePushedTitle => 'Recharge';
 
   @override
-  String get storeBalanceLabel => 'Your balance';
+  String get storeBalanceLabel => 'Your Balance';
 
   @override
   String get storeHistory => 'History';
@@ -2313,7 +2317,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storeVip => 'VIP';
 
   @override
-  String get storeSecurityNotice => 'Payments are handled securely by the App Store or Google Play.';
+  String get storeSecurityNotice => 'Payments are processed securely by Razorpay.';
 
   @override
   String get storeNegativeBalance => 'Your balance is below zero because of a refund. Add diamonds to continue.';
@@ -5440,4 +5444,245 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPushRequest => 'You have a new message request';
+
+  @override
+  String get paymentCongratulations => 'Congratulations!';
+
+  @override
+  String get paymentCelebrationBody => 'Your diamonds are ready to use.';
+
+  @override
+  String get paymentCelebrationAction => 'Let’s go';
+
+  @override
+  String get paymentInitiatedTitle => 'Payment initiated';
+
+  @override
+  String get paymentInitiatedBody => 'Your payment request was received.';
+
+  @override
+  String get paymentBankTitle => 'Bank confirmation';
+
+  @override
+  String get paymentBankBody => 'Waiting for bank confirmation.';
+
+  @override
+  String get paymentCreditTitle => 'Diamonds credited';
+
+  @override
+  String get paymentCreditBody => 'Your diamonds will appear in your wallet.';
+
+  @override
+  String get storeAddDiamonds => 'Add Diamonds';
+
+  @override
+  String get storeDiamonds => 'Diamonds';
+
+  @override
+  String get storeRecommended => 'Recommended';
+
+  @override
+  String storeDiamondValue(String price) {
+    return '1 Diamond = $price';
+  }
+
+  @override
+  String get storePopular => 'Popular';
+
+  @override
+  String get storeMoreBundles => 'More bundles';
+
+  @override
+  String get storeLearnMoreDiamonds => 'Learn more about Diamonds';
+
+  @override
+  String get storeDiamondInfoTitle => 'About Diamonds';
+
+  @override
+  String get storeDiamondInfoBody =>
+      'Use diamonds for voice calls, video calls and paid messages. Your wallet balance updates after a successful payment.';
+
+  @override
+  String get storeInfoClose => 'Close';
+
+  @override
+  String get storeDiamondRounding =>
+      'Wallet balances and bundle totals are rounded to the nearest whole diamond for display. Fractions of 0.5 or more round up; for example, 20.67 diamonds appear as 21. Your exact fractional balance is retained and used for credits and usage charges. Display rounding does not add or remove diamonds.';
+
+  @override
+  String get hostEarningsLast7 => 'Last 7 days';
+
+  @override
+  String get hostEarningsLast30 => 'Last 30 days';
+
+  @override
+  String get hostEarningsLast90 => 'Last 90 days';
+
+  @override
+  String get hostEarningsLastYear => 'Last year';
+
+  @override
+  String get hostEarningsFilterTitle => 'Filter earnings';
+
+  @override
+  String get hostEarningsPeriodTotal => 'Credited in this period';
+
+  @override
+  String get hostEarningsVoice => 'Voice calls';
+
+  @override
+  String get hostEarningsVideo => 'Video calls';
+
+  @override
+  String get hostEarningsMessages => 'Messages';
+
+  @override
+  String hostEarningsMessageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paid messages',
+      one: '1 paid message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostEarningsActivity => 'Earning activity';
+
+  @override
+  String get hostEarningsTimeNote => 'Dates use India time. Call durations cover paid time credited in this period.';
+
+  @override
+  String get hostEarningsEmptyTitle => 'No earnings in this period';
+
+  @override
+  String get hostEarningsEmptyBody =>
+      'Your call and message credits will appear here. You can also choose another date range.';
+
+  @override
+  String get hostEarningsRefreshFailed => 'Couldn\'t refresh earnings. Showing the last loaded records.';
+
+  @override
+  String get hostEarningsLoadMore => 'Load more earnings';
+
+  @override
+  String get hostEarningVoiceCall => 'Voice call';
+
+  @override
+  String get hostEarningVideoCall => 'Video call';
+
+  @override
+  String get hostEarningMixedCall => 'Voice + video call';
+
+  @override
+  String get hostEarningMessage => 'Paid message';
+
+  @override
+  String get hostEarningsAdjustment => 'Wallet adjustment';
+
+  @override
+  String hostEarningsFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get hostEarningsUnknownMember => 'a member';
+
+  @override
+  String hostEarningsCreditedAt(String date) {
+    return 'Credited $date IST';
+  }
+
+  @override
+  String hostEarningsDuration(String duration) {
+    return 'Paid call duration: $duration';
+  }
+
+  @override
+  String hostEarningsModeSplit(String voice, String video) {
+    return 'Voice $voice · Video $video';
+  }
+
+  @override
+  String get hostEarningsDurationLabel => 'Paid call duration';
+
+  @override
+  String get hostEarningsLifetimeInfo =>
+      'Total call and message credits earned since you joined, including credits outside the selected period. This is not your available balance.';
+
+  @override
+  String get storeCheckoutBusy =>
+      'You already have several payments in progress. Check transaction history before trying again.';
+
+  @override
+  String get storeRechargeLimit => 'You’ve reached the recharge limit for now. Try again later.';
+
+  @override
+  String get storePlanChanged => 'This plan changed. We’ve refreshed the prices; please select it again.';
+
+  @override
+  String get storePaymentUnavailable => 'Payments are temporarily unavailable. Please try again later.';
+
+  @override
+  String get storePurchaseOffline => 'Couldn’t connect to payments. Check your connection and try again.';
+
+  @override
+  String get paymentCheckoutIncompleteBody =>
+      'Checkout was closed or expired before payment completed. You can try again. If money was deducted, we’ll check for confirmation and credit your wallet.';
+
+  @override
+  String get paymentCompactCheckoutIncompleteBody => 'Payment wasn’t completed. You can try again.';
+
+  @override
+  String get paymentNotCompletedTitle => 'Payment not\ncompleted';
+
+  @override
+  String get paymentRecoveryTitle => 'Payment recovery';
+
+  @override
+  String get paymentRecoveryBody => 'Confirmed payments are credited to your wallet automatically.';
+
+  @override
+  String get paymentWalletSafeTitle => 'Your wallet is safe';
+
+  @override
+  String get paymentWalletSafeBody => 'Only confirmed payments add diamonds.';
+
+  @override
+  String get storeCheckoutRateLimited =>
+      'Checkout is busy. Please wait a minute and try again. If money was deducted, check your purchase history first.';
+
+  @override
+  String get promoReminderEyebrow => 'Your wallet';
+
+  @override
+  String get promoReminderHeadline => 'Keep the conversation going';
+
+  @override
+  String get promoReminderTitle => 'Add Diamonds';
+
+  @override
+  String promoTerms(String maximum, String minimum) {
+    return 'Up to $maximum off · Minimum recharge $minimum';
+  }
+
+  @override
+  String get promoSpinOdds => 'One free spin daily. Each segment is equally likely.';
+
+  @override
+  String get promoQuoteTitle => 'Review your recharge';
+
+  @override
+  String promoQuoteSavings(String amount) {
+    return 'You save $amount';
+  }
+
+  @override
+  String promoPay(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get promoResume => 'Resume discounted recharge';
 }

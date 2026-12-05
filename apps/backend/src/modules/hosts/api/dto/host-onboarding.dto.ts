@@ -100,6 +100,7 @@ export class HostAvailabilityResponse {
   @ApiProperty({ type: 'object', nullable: true, additionalProperties: true }) auto_offline!: null;
 }
 export class HostTodayStatsResponse {
+  @ApiPropertyOptional({type:Number,nullable:true}) earnings_paise?:number|null;
   @ApiProperty({ type: 'integer' }) diamonds!: number;
   @ApiProperty({ type: 'integer' }) calls_completed!: number;
   @ApiProperty({ type: 'integer' }) talk_seconds!: number;

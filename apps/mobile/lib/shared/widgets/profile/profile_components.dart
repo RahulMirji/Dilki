@@ -7,6 +7,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
@@ -43,41 +44,36 @@ class ProfilePage extends StatelessWidget {
     return DilkiBackground.dashboard(
       child: Material(
         type: MaterialType.transparency,
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              DilkiTopBar(
-                largeTitle: title,
-                leading: onBack == null
-                    ? null
-                    : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: controller,
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  physics: const ClampingScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    12,
-                    20,
-                    media.viewInsets.bottom > 0
-                        ? media.viewInsets.bottom + 24
-                        : (tabRoot ? DilkiBottomNav.occupiedHeight(media.padding.bottom) : media.padding.bottom) + 24,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < children.length; i++) ...[
-                        children[i],
-                        if (i != children.length - 1) const SizedBox(height: 22),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
+        child: NavigationScrollFrame(
+          controller: controller,
+          bottomNavigation: tabRoot,
+          header: DilkiTopBar(
+            largeTitle: title,
+            leading: onBack == null
+                ? null
+                : TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+          ),
+          body: NavigationScrollView(
+            controller: controller,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const ClampingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              media.viewInsets.bottom > 0
+                  ? media.viewInsets.bottom + 24
+                  : (tabRoot ? DilkiBottomNav.occupiedHeight(media.padding.bottom) : media.padding.bottom) + 24,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  children[i],
+                  if (i != children.length - 1) const SizedBox(height: 22),
+                ],
+              ],
+            ),
           ),
         ),
       ),

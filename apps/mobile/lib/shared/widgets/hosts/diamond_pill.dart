@@ -1,5 +1,6 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/widgets/icons/diamond_icon.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -23,20 +24,20 @@ class DiamondPill extends StatelessWidget {
   final VoidCallback? onTap;
   final bool plus;
 
-  /// Keeps the 40 px height while reducing the standard pill's width by 30%.
+  /// Keeps the 40 px height with tighter padding around a bold balance and larger jewel.
   final bool compact;
 
   Widget _compactContent(BuildContext context) {
     final measurement = TextPainter(
       text: TextSpan(
         text: value,
-        style: AppText.label.textStyle(text: value),
+        style: AppText.button.textStyle(text: value, color: AppColors.navy),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final width = (measurement.width + (plus ? 86 : 56)) * 0.7;
+    final width = measurement.width + (plus ? 66 : 38);
     measurement.dispose();
     return SizedBox(
       width: width,
@@ -45,21 +46,21 @@ class DiamondPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(
           children: [
-            const LucideIcon(LucideGlyph.gem, size: 16, color: AppColors.blue),
+            const DiamondIcon(size: 22),
             const SizedBox(width: 4),
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: FText(value, style: AppText.label, color: AppColors.navy, maxLines: 1),
+                child: FText(value, style: AppText.button, color: AppColors.navy, maxLines: 1),
               ),
             ),
             if (plus) ...[
               const SizedBox(width: 4),
               const SizedBox.square(
-                dimension: 20,
+                dimension: 24,
                 child: DecoratedBox(
                   decoration: BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
-                  child: Center(child: LucideIcon(LucideGlyph.plus, size: 14, color: AppColors.blue)),
+                  child: Center(child: LucideIcon(LucideGlyph.plus, size: 16, color: AppColors.blue)),
                 ),
               ),
             ],

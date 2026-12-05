@@ -27,6 +27,8 @@ class QuickMatchSheetView extends StatelessWidget {
     required this.onSelect,
     required this.onMatchLanguages,
     required this.onStart,
+    this.voiceRate,
+    this.videoRate,
   });
 
   final MatchMode? selected;
@@ -40,6 +42,7 @@ class QuickMatchSheetView extends StatelessWidget {
   final ValueChanged<MatchMode> onSelect;
   final ValueChanged<bool> onMatchLanguages;
   final VoidCallback onStart;
+  final int? voiceRate, videoRate;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +79,20 @@ class QuickMatchSheetView extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            FText(l.callNonBillable, style: AppText.notice, color: AppColors.slate),
+            if (voiceRate != null && videoRate != null)
+              Row(
+                children: [
+                  const LucideIcon(LucideGlyph.gem, size: 16, color: AppColors.blue),
+                  const SizedBox(width: 6),
+                  FText(
+                    l.hostsRatePerMin((sel == MatchMode.video ? videoRate : voiceRate)!),
+                    style: AppText.notice,
+                    color: AppColors.slate,
+                  ),
+                ],
+              )
+            else
+              FText(l.callNonBillable, style: AppText.notice, color: AppColors.slate),
             const SizedBox(height: 16),
             Row(
               children: [

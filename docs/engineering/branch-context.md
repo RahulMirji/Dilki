@@ -1,5 +1,21 @@
 # Git branch context and working-copy guide
 
+## Wallet implementation update — 4 December 2026
+
+Work continues on `codex/razorpay-wallet`. The owner authorized the local/test Razorpay feature and deferred refunds as well as payouts. The working tree now includes the additive financial migration, exact ledger/holds, test checkout and recovery, paid calls/chat, host INR accrual and versioned admin pricing. See the [local wallet runbook](razorpay-wallet-local.md) for temporary rates, configuration, limits and pending physical acceptance. The twelve unfinished files below remain excluded and preserved. Earlier planning-only statements below describe their dated audit, not the current implementation. No live payment activation is included.
+
+## Active workspace update — Razorpay planning, 4 December 2026
+
+At Rahul's request, the original workspace now uses `codex/razorpay-wallet`, created from freshly pulled `dev` at `20dfec4`, matching `origin/dev`. The fetched remote confirms chat PR #43 merged; the previous `codex/chat-feature` tip `262c7c6` is an ancestor of `origin/dev` and has the same file tree. Retain that branch as history.
+
+This branch starts the [Razorpay user-wallet plan](../planning/razorpay-wallet-integration-plan.md) and [client commercial questionnaire](../planning/wallet-commercial-questionnaire.md). Current work is documentation only. Host payouts are excluded. No SDK, schema, runtime, app configuration or payment credentials have changed. All 12 unfinished local files listed below remain byte-for-byte unchanged, verified by SHA-256 before and after switching branches. Ignored runtime files and app sessions remain intact.
+
+The owner subsequently asked the development team to select provisional voice/video rates, ten free daily messages, paid-message pricing and host earnings. [Development wallet economics](../planning/development-wallet-economics.md) records those decisions and the Razorpay/tax/cost model. The owner then selected one displayed diamond per voice minute and three per video minute, preserving ₹3/₹9 charges and existing host/margin calculations. One displayed diamond represents ₹3, with 300 integer subunits underneath. Paid billing and earning accrual remain unimplemented; host payouts remain excluded.
+
+The owner then requested a complete code-based plan for all UI payment gates. The [paid wallet feature plan](../planning/paid-wallet-feature-plan.md) covers Home/profile/Quick Match rates, unchanged chat-header call controls, recharge return paths, proposed database tables, server billing, daily chat allowance, host earnings and phased validation. A fresh fetch still found `origin/dev` at `20dfec4`; this remains planning-only work.
+
+This update supersedes the older active-workspace instructions below. Future payment implementation belongs on `codex/razorpay-wallet`; verify the remote again before relying on this snapshot.
+
 ## Active workspace update — 4 December 2026
 
 The original workspace remains on `codex/chat-feature`, based on `origin/dev` at `0a2df79`. The working changes implement [durable local/test text chat](text-chat.md): offline host delivery, explicit request acceptance, account-scoped encrypted retry recovery, authenticated realtime events, Android notifications and the shared in-call conversation. These changes do not implement paid messaging or iOS native push. Both participants require explicit local/test admission; chat does not depend on or modify calling presence.

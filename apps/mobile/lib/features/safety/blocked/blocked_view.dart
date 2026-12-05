@@ -15,6 +15,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -55,60 +56,52 @@ class BlockedView extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final toast = this.toast;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            child: ClipRect(
-              child: switch (state) {
-                BlockedLoaded(:final items, :final busy, :final loadingMore, :final failure)
-                    when items.isNotEmpty || failure != null =>
-                  _List(
-                    items: items,
-                    recovery: failure == null
-                        ? null
-                        : FailureStateCard(
-                            title: l.blockedErrorTitle,
-                            failure: failure,
-                            online: deviceOnline,
-                            onRetry: onRetry,
-                            retryLabel: l.blockedRetry,
-                            compact: true,
-                          ),
-                    busy: busy,
-                    loadingMore: loadingMore,
-                    onUnblock: onUnblock,
-                    onNearEnd: onNearEnd,
-                  ),
-                BlockedLoaded() => _centered(
-                  // `empty_state(360)`: the disc's top at 320.
-                  top: 320 - _contentTop,
-                  child: EmptyState(glyph: LucideGlyph.userX, title: l.blockedEmptyTitle, body: l.blockedEmptyBody),
-                ),
-                BlockedLoading() => Semantics(label: l.blockedLoading, child: const _LoadingRows()),
-                BlockedFailed(:final offline, :final failure) => FailureStateRegion(
-                  child: FailureStateCard(
-                    title: l.blockedErrorTitle,
-                    fallbackBody: l.blockedErrorBody,
-                    failure: failure ?? (offline ? const NetworkFailure() : null),
-                    online: deviceOnline,
-                    onRetry: onRetry,
-                    retryLabel: l.blockedRetry,
-                    onBack: onBack,
-                  ),
-                ),
-              },
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.blockedTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: ClipRect(
+          child: switch (state) {
+            BlockedLoaded(:final items, :final busy, :final loadingMore, :final failure)
+                when items.isNotEmpty || failure != null =>
+              _List(
+                items: items,
+                recovery: failure == null
+                    ? null
+                    : FailureStateCard(
+                        title: l.blockedErrorTitle,
+                        failure: failure,
+                        online: deviceOnline,
+                        onRetry: onRetry,
+                        retryLabel: l.blockedRetry,
+                        compact: true,
+                      ),
+                busy: busy,
+                loadingMore: loadingMore,
+                onUnblock: onUnblock,
+                onNearEnd: onNearEnd,
+              ),
+            BlockedLoaded() => _centered(
+              // `empty_state(360)`: the disc's top at 320.
+              top: 320 - _contentTop,
+              child: EmptyState(glyph: LucideGlyph.userX, title: l.blockedEmptyTitle, body: l.blockedEmptyBody),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top,
-            child: DilkiTopBar(
-              title: l.blockedTitle,
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+            BlockedLoading() => Semantics(label: l.blockedLoading, child: const _LoadingRows()),
+            BlockedFailed(:final offline, :final failure) => FailureStateRegion(
+              child: FailureStateCard(
+                title: l.blockedErrorTitle,
+                fallbackBody: l.blockedErrorBody,
+                failure: failure ?? (offline ? const NetworkFailure() : null),
+                online: deviceOnline,
+                onRetry: onRetry,
+                retryLabel: l.blockedRetry,
+                onBack: onBack,
+              ),
             ),
-          ),
+          },
+        ),
+        overlays: [
           if (toast != null)
             Positioned(
               left: 24,
@@ -122,7 +115,7 @@ class BlockedView extends StatelessWidget {
   }
 
   static Widget _centered({required double top, required Widget child}) =>
-      SingleChildScrollView(padding: EdgeInsets.fromLTRB(24, top, 24, 24), child: child);
+      NavigationScrollView(padding: EdgeInsets.fromLTRB(24, top, 24, 24), child: child);
 }
 
 class _List extends StatelessWidget {
@@ -147,7 +140,7 @@ class _List extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final date = DateFormat('d MMM y', Localizations.localeOf(context).toLanguageTag());
     final nearEnd = onNearEnd;
-    final list = SingleChildScrollView(
+    final list = NavigationScrollView(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

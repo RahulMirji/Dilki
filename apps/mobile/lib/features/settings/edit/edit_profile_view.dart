@@ -13,6 +13,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/profile/profile_avatar_picker.dart';
 import 'package:dilki_mobile/shared/widgets/profile/profile_components.dart';
@@ -171,7 +172,7 @@ class EditProfileView extends StatelessWidget {
           backLabel: l.editProfileGoBack,
         ),
       ),
-      EditProfileBody.form => SingleChildScrollView(
+      EditProfileBody.form => NavigationScrollView(
         controller: scrollController,
         physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.fromLTRB(0, 16, 0, mq.viewInsets.bottom + mq.padding.bottom + 24),
@@ -185,16 +186,10 @@ class EditProfileView extends StatelessWidget {
     };
     final toast = this.toast;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: mq.padding.top),
-              topBar,
-              Expanded(child: content),
-            ],
-          ),
+      child: NavigationScrollFrame(
+        header: topBar,
+        body: content,
+        overlays: [
           if (toast != null)
             Positioned(
               left: 24,

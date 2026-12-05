@@ -7,10 +7,13 @@ import android.app.PictureInPictureUiState
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import com.razorpay.Checkout
 
 class MainActivity : FlutterActivity() {
     private var videoEncoder: VerificationVideoEncoder? = null
     private var videoChannel: MethodChannel? = null
+    private var checkoutChannel: MethodChannel? = null
+    private var checkoutPreloaded = false
 
     override fun provideFlutterEngine(context: Context): FlutterEngine? = ActiveCallRuntime.retainedEngine
 
@@ -64,6 +67,26 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        CheckoutErrorGuard.install(application)
+        checkoutChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "in.dilki.mobile/checkout").also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                if (call.method == "dismiss") {
+                    result.success(CheckoutErrorGuard.dismiss())
+                } else if (call.method != "preload") {
+                    result.notImplemented()
+                } else {
+                    try {
+                        if (!checkoutPreloaded) {
+                            Checkout.preload(applicationContext)
+                            checkoutPreloaded = true
+                        }
+                        result.success(null)
+                    } catch (_: Exception) {
+                        result.error("CHECKOUT_PRELOAD_UNAVAILABLE", "Checkout warm-up is unavailable.", null)
+                    }
+                }
+            }
+        }
         ActiveCallRuntime.attach(this, flutterEngine)
         CallPushRuntime.attach(applicationContext, flutterEngine)
         videoEncoder?.close()
@@ -77,6 +100,8 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         releaseVideoEncoder()
+        checkoutChannel?.setMethodCallHandler(null)
+        checkoutChannel = null
         ActiveCallRuntime.detach(this)
         super.cleanUpFlutterEngine(flutterEngine)
     }

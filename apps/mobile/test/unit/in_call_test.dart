@@ -1,6 +1,6 @@
 import 'dart:async';
-
 import 'package:dilki_mobile/core/app_providers.dart';
+
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
@@ -16,6 +16,7 @@ import 'package:dilki_mobile/features/chat/conversation/data/conversation_reposi
 import 'package:dilki_mobile/features/chat/conversation/in_call_chat_sheet.dart';
 import 'package:dilki_mobile/features/chat/data/chat_local_store.dart';
 import 'package:dilki_mobile/features/chat/data/chat_session.dart';
+import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/camera/camera_permission.dart';
@@ -167,6 +168,13 @@ class _Purchases implements StorePurchases {
 
   @override
   Future<String> purchase(String bundleId) => completer.future;
+}
+
+class _VerifiedOrders implements PaymentOrderRepository {
+  const _VerifiedOrders([this.status = PaymentOrderStatus.succeeded]);
+  final PaymentOrderStatus status;
+  @override
+  Future<PaymentOrder> getOrder(String id) async => PaymentOrder(id: id, status: status, diamonds: 50, newBalance: 60);
 }
 
 class _ChatStorage implements ChatLocalStorage {
@@ -681,6 +689,7 @@ void main() {
         overrides: [
           storeRepositoryProvider.overrideWithValue(_Store()),
           storePurchasesProvider.overrideWithValue(purchases),
+          paymentOrderRepositoryProvider.overrideWithValue(_VerifiedOrders()),
         ],
       );
       addTearDown(c.dispose);
@@ -694,6 +703,24 @@ void main() {
       expect(await ctrl.buy(ready.bundles.single), isNull);
       purchases.completer.complete('ORD-1');
       expect(await first, (orderId: 'ORD-1', diamonds: 50));
+    });
+
+    test('a pending order never reports diamonds added', () async {
+      final purchases = _Purchases();
+      final c = ProviderContainer(
+        overrides: [
+          storeRepositoryProvider.overrideWithValue(_Store()),
+          storePurchasesProvider.overrideWithValue(purchases),
+          paymentOrderRepositoryProvider.overrideWithValue(const _VerifiedOrders(PaymentOrderStatus.pending)),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(lowBalanceControllerProvider, (_, _) {});
+      await pumpEventQueue();
+      final bundle = (c.read(lowBalanceControllerProvider) as LowBalanceReady).bundles.single;
+      final result = c.read(lowBalanceControllerProvider.notifier).buy(bundle);
+      purchases.completer.complete('ORD-PENDING');
+      expect(await result, (orderId: 'ORD-PENDING', diamonds: 0));
     });
 
     test('a failed purchase shows the failed state', () async {

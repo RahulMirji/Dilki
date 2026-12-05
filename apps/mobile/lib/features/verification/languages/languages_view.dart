@@ -12,6 +12,7 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/dilki_input.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/chips.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
@@ -109,16 +110,12 @@ class LanguagesView extends StatelessWidget {
         );
       }
       return DilkiBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              DilkiTopBar(
-                leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-                center: StepProgress(step: 7, total: 7, semanticLabel: l.stepOf(7, 7)),
-              ),
-              Expanded(child: recovery),
-            ],
+        child: NavigationScrollFrame(
+          header: DilkiTopBar(
+            leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+            center: StepProgress(step: 7, total: 7, semanticLabel: l.stepOf(7, 7)),
           ),
+          body: recovery,
         ),
       );
     }

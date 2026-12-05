@@ -225,6 +225,8 @@ class SocketChatEvents implements ChatEvents, ChatTypingEvents {
         _authed = true;
         _attempt = 0;
         _emit(const ChatResync());
+      case 'wallet.updated':
+        _emit(const WalletUpdated());
       case 'resync':
         _emit(const ChatResync());
       default:

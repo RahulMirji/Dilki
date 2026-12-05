@@ -1,4 +1,5 @@
 export interface CallRecord {
+  billing_mode: 'NON_BILLABLE'|'PAID_TEST';
   id: string;
   caller_id: string;
   host_id: string;
@@ -38,6 +39,7 @@ export interface VideoRequestRecord {
   resolved_at: Date | null;
 }
 export interface CallActor {
+  pricingVersion?:string;
   userId: string;
   sessionId: string;
   deviceId: string;

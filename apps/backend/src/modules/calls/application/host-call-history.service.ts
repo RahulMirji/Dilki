@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { isUUID } from 'class-validator';
+import {WalletService,exact} from '../../wallet/application/wallet.service.js';
 import { Database } from '../../../platform/database/prisma.service.js';
 import { ApiError } from '../../../platform/http/api-exception.filter.js';
 import type { UserRecord } from '../../auth/application/ports.js';
@@ -18,12 +19,12 @@ const outcome = Prisma.sql`CASE
   ELSE 'FAILED' END`;
 type HistoryRow = {
   id: string; nickname: string | null; created_at: Date; connected_at: Date | null;
-  ended_at: Date; end_reason: string; mode: string; status: string; duration_seconds: number;
+  ended_at: Date; end_reason: string; mode: string; status: string; duration_seconds: number; earnings_paise:bigint|null;
 };
 
 @Injectable()
 export class HostCallHistoryService {
-  constructor(@Inject(Database) private readonly db: Database) {}
+  constructor(@Inject(Database) private readonly db: Database,@Inject(WalletService) private readonly wallet:WalletService) {}
   private authorize(user: UserRecord) {
     if (user.role !== 'HOST' || user.status !== 'ACTIVE' || user.onboarding_step !== 'DONE')
       throw new ApiError('CALL_FORBIDDEN', 403);
@@ -51,6 +52,7 @@ export class HostCallHistoryService {
     }
     const rows = await this.db.$queryRaw<HistoryRow[]>(Prisma.sql`
       SELECT c.id,u.nickname,c.created_at,c.connected_at,c.ended_at,c.end_reason,c.mode,
+        (SELECT b.host_earned_paise FROM call_billing_states b WHERE b.call_id=c.id) AS earnings_paise,
         ${outcome} AS status,
         CASE WHEN c.connected_at IS NULL THEN 0 ELSE
           GREATEST(0,floor(extract(epoch FROM c.ended_at-c.connected_at)))::int END AS duration_seconds
@@ -68,7 +70,9 @@ export class HostCallHistoryService {
         started_at: row.created_at.toISOString(), connected_at: row.connected_at?.toISOString() ?? null,
         ended_at: row.ended_at.toISOString(), kind: row.mode.toUpperCase(), status: row.status,
         end_reason: row.end_reason, duration_seconds: row.duration_seconds,
-        earnings_available: false, earned: null, gross: null, commission_percent: null, commission: null, net: null,
+        earnings_available: row.earnings_paise!==null, earned: row.earnings_paise===null?null:exact(row.earnings_paise),
+        earnings_currency:row.earnings_paise===null?null:'INR',earnings_paise:row.earnings_paise===null?null:exact(row.earnings_paise),
+        gross: null, commission_percent: null, commission: null, net: null,
       })),
       next_cursor: rows.length > 20 && last ? Buffer.from(JSON.stringify({
         scope, at: last.ended_at.toISOString(), id: last.id,
@@ -90,7 +94,12 @@ export class HostCallHistoryService {
           extract(epoch FROM LEAST(c.ended_at,b.finish)-GREATEST(c.connected_at,b.start))) END)),0)::int AS talk_seconds
       FROM bounds b LEFT JOIN call_sessions c ON c.host_id=${user.id}::uuid AND c.state='ENDED'
         AND c.ended_at>=b.start AND COALESCE(c.connected_at,c.ended_at)<b.finish`;
-    return { available: false, activity_available: true, earnings_available: false,
-      reporting_timezone: 'Asia/Kolkata', today: { diamonds: 0, ...today! } };
+    let earnings:number|null=null;
+    if(this.wallet.admits(user.id)){
+      const [row]=await this.db.$queryRaw<{amount:bigint}[]>`SELECT COALESCE(sum(l.amount),0)::bigint AS amount FROM ledger_lines l JOIN ledger_journals j ON j.id=l.journal_id JOIN ledger_accounts a ON a.id=l.account_id WHERE a.owner_id=${user.id}::uuid AND a.realm='TEST' AND a.kind='EARNINGS' AND a.unit='INR_PAISE' AND j.created_at>=date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'`;
+      earnings=exact(row!.amount);
+    }
+    return { available: false, activity_available: true, earnings_available: earnings!==null,
+      reporting_timezone: 'Asia/Kolkata', today: { diamonds: 0,...(earnings===null?{}:{earnings_paise:earnings}), ...today! } };
   }
 }

@@ -1,5 +1,4 @@
 import 'package:dilki_mobile/core/theme/app_text.dart';
-
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/art_assets.g.dart';
 import 'package:dilki_mobile/shared/art/art_image.dart';
@@ -7,6 +6,7 @@ import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
@@ -58,7 +58,7 @@ class UnderageBlockedView extends StatelessWidget {
                   DilkiButton(label: l.underageLogOut, kind: DilkiButtonKind.ghost, onPressed: onLogOut),
                 ],
               ),
-              builder: (context, endPadding) => SingleChildScrollView(
+              builder: (context, endPadding) => NavigationScrollView(
                 physics: const ClampingScrollPhysics(),
                 padding: EdgeInsets.fromLTRB(24, 0, 24, endPadding),
                 child: Column(

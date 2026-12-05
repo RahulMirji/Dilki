@@ -25,7 +25,7 @@ export class DiscoveryController {
   @Get('home')
   @ApiOperation({ operationId: 'discoveryGetHome' })
   @ApiOkResponse({ type: GetHomeResponse })
-  home(@Req() request: AuthenticatedRequest): GetHomeResponse {
+  home(@Req() request: AuthenticatedRequest): Promise<GetHomeResponse> {
     return this.discovery.home(request.principal.user);
   }
 

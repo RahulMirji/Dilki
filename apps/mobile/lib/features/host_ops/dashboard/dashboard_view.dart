@@ -19,6 +19,7 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/icons/power_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/adaptive_scroll_body.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
@@ -72,48 +73,46 @@ class DashboardView extends StatelessWidget {
     final loaded = state is DashboardLoaded ? state as DashboardLoaded : null;
     if (state case DashboardFailed(:final failure)) {
       return DilkiBackground.dashboard(
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-                child: _Header(name: name, avatar: avatar, initial: initial, onAvatar: onAvatar),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom)),
-                  child: FailureStateRegion(
-                    child: FailureStateCard(
-                      title: l.dashErrorTitle,
-                      failure: failure,
-                      online: deviceOnline,
-                      onRetry: onRetry,
-                      retryLabel: l.dashRetry,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+        child: NavigationScrollFrame(
+          initialHeaderHeight: 52,
+          header: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+            child: _Header(name: name, avatar: avatar, initial: initial, onAvatar: onAvatar),
           ),
+          body: Padding(
+            padding: EdgeInsets.only(bottom: DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom)),
+            child: FailureStateRegion(
+              child: FailureStateCard(
+                title: l.dashErrorTitle,
+                failure: failure,
+                online: deviceOnline,
+                onRetry: onRetry,
+                retryLabel: l.dashRetry,
+              ),
+            ),
+          ),
+          controller: scrollController,
         ),
       );
     }
 
     return DilkiBackground.dashboard(
-      child: SafeArea(
-        bottom: false,
-        child: AdaptiveScrollBody(
+      child: NavigationScrollFrame(
+        initialHeaderHeight: 52,
+        header: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+          child: _Header(name: name, avatar: avatar, initial: initial, onAvatar: onAvatar),
+        ),
+        body: AdaptiveScrollBody(
           controller: scrollController,
           mainAxisAlignment: loaded == null ? MainAxisAlignment.start : MainAxisAlignment.spaceBetween,
           padding: EdgeInsets.fromLTRB(
             16,
-            2,
+            16,
             16,
             DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom) + 16,
           ),
           children: [
-            _Header(name: name, avatar: avatar, initial: initial, onAvatar: onAvatar),
             if (loaded != null) ...[
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,6 +163,7 @@ class DashboardView extends StatelessWidget {
             ],
           ],
         ),
+        controller: scrollController,
       ),
     );
   }
@@ -906,9 +906,17 @@ class _Metrics extends StatelessWidget {
     final number = NumberFormat.decimalPattern(l.localeName);
     final values = <(LucideGlyph, String, String, bool)>[
       (
-        LucideGlyph.gem,
-        earningsAvailable ? number.format(stats.diamonds) : l.dashMetricUnavailable,
-        l.dashDiamondsEarned,
+        stats?.earningsPaise == null ? LucideGlyph.gem : LucideGlyph.wallet,
+        earningsAvailable
+            ? (stats.earningsPaise == null
+                  ? number.format(stats.diamonds)
+                  : NumberFormat.currency(
+                      locale: l.localeName,
+                      symbol: '₹',
+                      decimalDigits: 2,
+                    ).format(stats.earningsPaise! / 100))
+            : l.dashMetricUnavailable,
+        stats?.earningsPaise == null ? l.dashDiamondsEarned : l.hostWalletTitle,
         true,
       ),
       (

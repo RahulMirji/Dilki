@@ -15,6 +15,7 @@ import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/center_state.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/selection/checkbox.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
@@ -111,7 +112,7 @@ class DeletionView extends StatelessWidget {
           backLabel: l.deletionGoBack,
         ),
       ),
-      DeletionBody.form => SingleChildScrollView(
+      DeletionBody.form => NavigationScrollView(
         controller: scrollController,
         physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.fromLTRB(24, 16, 24, mq.viewInsets.bottom + mq.padding.bottom + 24),
@@ -126,19 +127,13 @@ class DeletionView extends StatelessWidget {
     };
     final toast = this.toast;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: mq.padding.top),
-              DilkiTopBar(
-                title: l.deletionTitle,
-                leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-              ),
-              Expanded(child: content),
-            ],
-          ),
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.deletionTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: content,
+        overlays: [
           if (toast != null)
             Positioned(
               left: 24,

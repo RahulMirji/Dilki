@@ -18,6 +18,7 @@ import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart' show CountryFlagBox;
 import 'package:dilki_mobile/shared/widgets/navigation/back_scope.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/pill.dart';
@@ -120,23 +121,28 @@ class HostProfileView extends StatelessWidget {
             top: 0,
             // Both run to the bottom edge, behind the transparent call bar (`hp_body`).
             bottom: 0,
-            child: profile == null
-                ? const _LoadingContent()
-                : SingleChildScrollView(
-                    controller: scrollController,
-                    // The frames scroll the profile 360 px though it ends at the rate cards
-                    // (`clip_group` over a Cream sheet that runs to y 2000); the trailing room
-                    // keeps that scroll position reachable and the rate cards clear of the bar
-                    // (360 below the bar's top, plus the 122 of the bar it scrolls behind).
-                    padding: const EdgeInsets.only(bottom: 360 + 844 - barTop),
-                    child: _Content(
-                      profile: profile,
-                      bioExpanded: state.bioExpanded,
-                      photoOf: photoOf,
-                      onPlayIntro: onPlayIntro,
-                      onReadMore: onReadMore,
+            child: NavigationContent(
+              topHeight: 103,
+              bottomNavigation: false,
+              controller: scrollController,
+              child: profile == null
+                  ? const _LoadingContent()
+                  : SingleChildScrollView(
+                      controller: scrollController,
+                      // The frames scroll the profile 360 px though it ends at the rate cards
+                      // (`clip_group` over a Cream sheet that runs to y 2000); the trailing room
+                      // keeps that scroll position reachable and the rate cards clear of the bar
+                      // (360 below the bar's top, plus the 122 of the bar it scrolls behind).
+                      padding: const EdgeInsets.only(bottom: 360 + 844 - barTop),
+                      child: _Content(
+                        profile: profile,
+                        bioExpanded: state.bioExpanded,
+                        photoOf: photoOf,
+                        onPlayIntro: onPlayIntro,
+                        onReadMore: onReadMore,
+                      ),
                     ),
-                  ),
+            ),
           ),
           if (!preview && profile != null)
             Positioned(
@@ -164,8 +170,9 @@ class HostProfileView extends StatelessWidget {
               child: _MediaButton(
                 glyph: LucideGlyph.heart,
                 label: l.hostsFavorite,
-                selected: profile?.favorite ?? false,
-                onTap: profile?.favoriteEnabled == true ? onFavorite : null,
+                // Q2: favourites stay unavailable even if an older service advertises support.
+                selected: false,
+                onTap: null,
               ),
             ),
           if (!preview)
@@ -285,11 +292,14 @@ class _MediaButton extends StatelessWidget {
     child: Container(
       width: 48,
       height: 48,
-      decoration: BoxDecoration(color: AppColors.navy.withValues(alpha: 0.4), shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: onTap == null ? AppColors.disabledButton.withValues(alpha: 0.8) : AppColors.navy.withValues(alpha: 0.4),
+        shape: BoxShape.circle,
+      ),
       alignment: Alignment.center,
       child: selected
           ? const SizedBox.square(dimension: 24, child: CustomPaint(painter: _FilledHeartPainter()))
-          : LucideIcon(glyph, color: AppColors.white),
+          : LucideIcon(glyph, color: onTap == null ? AppColors.tertiary : AppColors.white),
     ),
   );
 }

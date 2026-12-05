@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -13,7 +13,7 @@ import sharp from "sharp";
 import { WebSocket } from "ws";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { createApp } from "../src/bootstrap.js";
-import { backendRoot } from "../src/platform/config/environment.js";
+import { Environment, backendRoot } from "../src/platform/config/environment.js";
 import { ValkeyClient } from "../src/platform/cache/valkey.client.js";
 import { OtpProvider } from "../src/modules/auth/application/ports.js";
 import { FakeOtpProvider } from "../src/modules/auth/infrastructure/fake-otp.provider.js";
@@ -21,6 +21,7 @@ import { OtpPolicy } from "../src/modules/auth/domain/otp-policy.js";
 import { PurgeExpiredSessionsJob } from "../src/modules/auth/jobs/purge-expired-sessions.job.js";
 import { ChatConfig } from "../src/modules/chat/domain/chat-config.js";
 import { ChatMaintenanceJob } from "../src/modules/chat/jobs/chat-maintenance.job.js";
+import {WalletService} from '../src/modules/wallet/application/wallet.service.js';
 import { Database } from "../src/platform/database/prisma.service.js";
 import { StorageProvider } from "../src/modules/uploads/infrastructure/storage.provider.js";
 import { NotificationPreferencesService } from "../src/modules/notifications/application/notification-preferences.service.js";
@@ -2103,4 +2104,60 @@ test("publication racing chat open, send or accept cannot commit under supersede
       await pending;
     }
   }
+});
+
+test('paid chat commits global quota, charges and host earnings exactly once across devices',async()=>{
+ const {viewer,target,chat}=await pair(true),wallet=app.get(WalletService);
+ const otherHost=await host(),otherDevice=await loginDevice(viewer);
+ const opened=await post('/chats',viewer,{host_id:otherHost.id}),otherChat=opened.json().chat_id;
+ assert.equal((await message(otherChat,viewer)).statusCode,200);
+ assert.equal((await post(`/host/chat-requests/${otherChat}/accept`,otherHost)).statusCode,200);
+ const previous=wallet.env.values.WALLET_ENABLED;
+ wallet.env.values.WALLET_ENABLED='true';wallet.accounts.add(viewer.id);wallet.accounts.add(target.id);wallet.accounts.add(otherHost.id);
+ try{
+  const pricing=await wallet.pricing(),db=app.get(Database);
+  await db.$transaction(tx=>wallet.post(tx,viewer.id,'SPENDING','DIAMOND_SUBUNIT',10,`paidchat:${viewer.id}`,'RECHARGE',viewer.id,pricing.id));
+  const send=(key=randomUUID(),version:string|undefined=pricing.id,account=viewer,thread=chat)=>post(`/chats/${thread}/messages`,account,{client_msg_id:key,text:'Paid test hello',...(version?{pricing_version:version}:{})});
+  assert.equal((await send(randomUUID(),randomUUID())).statusCode,409);
+  const before=await owner.query('SELECT count(*)::int n FROM chat_messages WHERE chat_id IN($1,$2)',[chat,otherChat]);
+  for(let i=0;i<9;i++)assert.equal((await send()).statusCode,200);
+  const crossed=await Promise.all([send(),send(randomUUID(),pricing.id,otherDevice,otherChat)]);
+  for(const r of crossed)assert.equal(r.statusCode,200,r.body);
+  assert.equal((await wallet.balance(viewer.id)).balance_subunits,5);
+  const key=randomUUID(),results=await Promise.all([send(key),send(key)]);
+  for(const r of results)assert.equal(r.statusCode,200,r.body);
+  assert.equal(results[0]!.json().message.id,results[1]!.json().message.id);
+  assert.equal((await wallet.balance(viewer.id)).balance_subunits,0);
+  const earned=(await wallet.account(db,target.id,'EARNINGS','INR_PAISE')).balance+(await wallet.account(db,otherHost.id,'EARNINGS','INR_PAISE')).balance;
+  assert.equal(earned,4n);
+  const rejected=await send();assert.equal(rejected.statusCode,409,rejected.body);
+  assert.equal(rejected.json().error.code,'WALLET_INSUFFICIENT_BALANCE');
+  const after=await owner.query('SELECT count(*)::int n FROM chat_messages WHERE chat_id IN($1,$2)',[chat,otherChat]);
+  assert.equal(after.rows[0].n,before.rows[0].n+12);
+  const reply=await message(chat,target,'Host replies stay free');assert.equal(reply.statusCode,200,reply.body);
+  const meta=(await get(`/chats/${chat}/messages`,viewer)).json().chat;
+  assert.equal(meta.quota.free_used,10);assert.equal(meta.quota.price_paise,5);assert.ok(meta.quota.reset_at);
+  await wallet.deliverUpdates();await wallet.deliverUpdates();
+  const events=await owner.query("SELECT count(*)::int n FROM chat_events WHERE recipient_id=$1 AND type='wallet.updated'",[viewer.id]);
+  assert.equal(events.rows[0].n,3);
+ }finally{
+  if(previous===undefined)delete wallet.env.values.WALLET_ENABLED;else wallet.env.values.WALLET_ENABLED=previous;
+  wallet.accounts.delete(viewer.id);wallet.accounts.delete(target.id);wallet.accounts.delete(otherHost.id);
+ }
+});
+
+test('Razorpay ingress validates raw JSON without mobile auth and rejects replay conflicts',async()=>{
+ const env=app.get(Environment).values,keys=['RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET','RAZORPAY_WEBHOOK_SECRET'];
+ const prior=keys.map(key=>env[key]);
+ Object.assign(env,{RAZORPAY_KEY_ID:'rzp_test_fixture',RAZORPAY_KEY_SECRET:'fixture-key-secret',RAZORPAY_WEBHOOK_SECRET:'fixture-webhook-secret'});
+ try{
+  const body='{ "event": "payment.captured", "payload": {} }';
+  const signature=createHmac('sha256','fixture-webhook-secret').update(body).digest('hex');
+  const inject=(payload:string,sign=signature)=>app.inject({method:'POST',url:'/v1/webhooks/razorpay',headers:{'content-type':'application/json','x-razorpay-signature':sign,'x-razorpay-event-id':'evt_raw_ingress'},payload});
+  const first=await inject(body);assert.equal(first.statusCode,200,first.body);
+  assert.equal((await inject(body)).statusCode,200);
+  assert.equal((await inject('{}')).statusCode,422);
+  const changed='{}',changedSign=createHmac('sha256','fixture-webhook-secret').update(changed).digest('hex');
+  assert.equal((await inject(changed,changedSign)).statusCode,409);
+ }finally{for(const [i,key]of keys.entries()){if(prior[i]===undefined)delete env[key];else env[key]=prior[i];}}
 });

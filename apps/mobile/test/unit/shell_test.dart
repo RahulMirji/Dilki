@@ -57,6 +57,13 @@ void main() {
       expect(s.unreadChats, 3);
       expect(s.availableEarnings, isNull);
     });
+    test('keeps fractional diamond subunits and rejects an invalid denomination', () {
+      final json = {..._json, 'diamond_balance': 20, 'diamond_balance_subunits': 6200, 'subunits_per_diamond': 300};
+      final s = ShellSummary.fromJson(Json(json));
+      expect(s.balanceSubunits, 6200);
+      expect(s.subunitsPerDiamond, 300);
+      expect(() => ShellSummary.fromJson(Json({...json, 'subunits_per_diamond': 0})), throwsA(isA<ContractFailure>()));
+    });
     for (final key in [
       'nickname',
       'public_id',

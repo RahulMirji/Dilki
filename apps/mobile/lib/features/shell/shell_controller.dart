@@ -84,6 +84,8 @@ class ShellController extends Notifier<ShellState> {
         hostId: summary.hostId,
         avatarUrl: avatarUrl,
         diamondBalance: summary.diamondBalance,
+        balanceSubunits: summary.balanceSubunits,
+        subunitsPerDiamond: summary.subunitsPerDiamond,
         availableEarnings: summary.availableEarnings,
         isApprovedHost: summary.isApprovedHost,
         unreadChats: summary.unreadChats,

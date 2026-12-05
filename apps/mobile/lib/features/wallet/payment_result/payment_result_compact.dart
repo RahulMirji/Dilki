@@ -1,14 +1,15 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/success_mark.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
 
 class PaymentResultCompact extends StatelessWidget {
   const PaymentResultCompact({
@@ -27,8 +28,6 @@ class PaymentResultCompact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final numberFormat = NumberFormat.decimalPattern(locale);
 
     final (LucideGlyph glyph, Color color, Color bg) = switch (order.status) {
       PaymentOrderStatus.succeeded => (LucideGlyph.checkCircle, AppColors.success, AppColors.blueTint),
@@ -37,16 +36,19 @@ class PaymentResultCompact extends StatelessWidget {
     };
 
     final String title = switch (order.status) {
-      PaymentOrderStatus.succeeded => l.paymentAmountAdded(numberFormat.format(order.diamonds)),
+      PaymentOrderStatus.succeeded => l.paymentAmountAdded(
+        diamondAmount(order.diamonds, denomination: order.subunitsPerDiamond),
+      ),
       PaymentOrderStatus.pending => l.paymentPendingTitle,
       PaymentOrderStatus.failed => l.paymentCompactFailedTitle,
     };
 
     final String body = switch (order.status) {
       PaymentOrderStatus.succeeded => l.paymentCompactSuccessBody(
-        numberFormat.format(order.newBalance ?? order.diamonds),
+        diamondAmount(order.newBalance ?? order.diamonds, denomination: order.subunitsPerDiamond),
       ),
       PaymentOrderStatus.pending => l.paymentCompactPendingBody,
+      PaymentOrderStatus.failed when order.checkoutIncomplete => l.paymentCompactCheckoutIncompleteBody,
       PaymentOrderStatus.failed => switch (order.failureReason) {
         PaymentFailureReason.declined => l.paymentCompactDeclinedBody,
         PaymentFailureReason.insufficientFunds => l.paymentReasonFunds,
@@ -79,28 +81,39 @@ class PaymentResultCompact extends StatelessWidget {
               top: 24,
               width: 56,
               height: 56,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Center(child: LucideIcon(glyph, size: 24, color: color)),
-              ),
+              child: order.status == PaymentOrderStatus.succeeded
+                  ? const SuccessMark(size: 56)
+                  : DecoratedBox(
+                      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                      child: Center(child: LucideIcon(glyph, size: 24, color: color)),
+                    ),
             ),
             Positioned(
               left: 96,
+              right: 24,
               top: 47 - 18 * 0.85,
               child: BaselineBox(
                 baseline: 18 * 0.85,
                 style: const FStyle(size: 18, weight: FontWeight.w700, lineHeight: 18),
-                child: FText(title, style: const FStyle(size: 18, weight: FontWeight.w700, lineHeight: 18)),
+                child: FText(
+                  title,
+                  style: const FStyle(size: 18, weight: FontWeight.w700, lineHeight: 18),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             Positioned(
               left: 96,
+              right: 24,
               top: 70 - 14 * 0.85,
               child: BaselineBox(
                 baseline: 14 * 0.85,
                 style: const FStyle(size: 14, weight: FontWeight.w400, lineHeight: 14, color: AppColors.slate),
                 child: FText(
                   body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const FStyle(size: 14, weight: FontWeight.w400, lineHeight: 14, color: AppColors.slate),
                 ),
               ),

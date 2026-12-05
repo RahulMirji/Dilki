@@ -1,10 +1,11 @@
 import 'dart:async';
-
 import 'package:dilki_mobile/core/app_providers.dart';
+
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/wallet/paid_pricing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -171,10 +172,15 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
     final attempt = '$hostId:${kind.wire}';
     final pending = _pendingStarts.putIfAbsent(attempt, _StartAttempt.new);
     final key = pending.key ??= _key();
+    final pricing = localVoice ? await paidPricing(_dio) : null;
     try {
       final res = await _dio.post<Object?>(
         '/calls',
-        data: {'host_id': hostId, 'mode': kind.wire},
+        data: {
+          'host_id': hostId,
+          'mode': kind.wire,
+          if (pricing != null) 'pricing_version': pricing.str('pricing_version'),
+        },
         // A retried POST within this outbound attempt must not ring twice.
         options: Options(headers: {'Idempotency-Key': key}),
       );
@@ -219,6 +225,10 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
   Future<CallSummary> getSummary(String id) => _call(() async {
     if (localVoice) {
       final call = await get(id);
+      if (call.paid) {
+        final response = await _dio.get<Object?>(_path(id, 'summary'));
+        return CallSummary.fromJson(Json.of(response.data).obj('summary'));
+      }
       if (!call.nonBillable || !call.ended || call.role == null) {
         throw const ContractFailure('Expected an authoritative ended non-billable call');
       }

@@ -20,6 +20,7 @@
     "contract": "pnpm build && node dist/scripts/openapi.js",
     "retention": "node dist/scripts/retention.js",
     "legal:seed:local": "node dist/scripts/seed-legal-samples.js",
+    "legal:wallet-rounding:local": "node dist/scripts/publish-wallet-rounding-terms.js",
     "media:publish-presets": "node dist/scripts/publish-avatar-presets.js",
     "underage:unblock": "node dist/scripts/unblock-underage.js",
     "host:review": "node dist/scripts/review-host-verification.js",

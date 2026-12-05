@@ -109,12 +109,14 @@ void main() {
               final section = find.byKey(ValueKey(key));
               expect(section, findsOneWidget);
               await t.ensureVisible(section);
+              await t.pumpAndSettle();
               await t.pump();
               expect(t.takeException(), isNull, reason: key);
             }
             final l = lookupAppLocalizations(locale);
             final logout = find.byWidgetPredicate((w) => w is DilkiButton && w.label == l.settingsLogOut);
             await t.ensureVisible(logout);
+            await t.pumpAndSettle();
             await t.pump();
             expect(t.getRect(logout).bottom, lessThanOrEqualTo(t.getRect(find.byType(DilkiBottomNav)).top));
             expect(find.text(l.dashMetricUnavailable), findsWidgets);
@@ -193,6 +195,7 @@ void main() {
       actions.clear();
       final theme = find.text('Theme');
       await t.ensureVisible(theme);
+      await t.pumpAndSettle();
       await t.tap(theme);
       expect(actions, isEmpty);
       expect(find.text('Activity'), findsNothing);
@@ -215,6 +218,7 @@ void main() {
       );
       expect(blocked, findsOneWidget);
       await t.ensureVisible(blocked);
+      await t.pumpAndSettle();
       await t.tap(blocked);
       expect(actions, [SettingsDestination.blocked]);
       final language = find.descendant(
@@ -222,6 +226,7 @@ void main() {
         matching: find.byWidgetPredicate((w) => w is ProfileActionRow && w.label == 'Language'),
       );
       await t.ensureVisible(language);
+      await t.pumpAndSettle();
       final arrow = find.descendant(
         of: language,
         matching: find.byWidgetPredicate((w) => w is LucideIcon && w.glyph == LucideGlyph.chevronRight),

@@ -10,6 +10,7 @@ import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/features/wallet/store/store_controller.dart';
 import 'package:dilki_mobile/features/wallet/store/store_screen.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -205,6 +206,46 @@ void main() {
     });
   });
 
+  for (final (failure, message) in <(AppFailure, String)>[
+    (
+      const ApiFailure(status: 429, code: 'PAYMENT_PROVIDER_RATE_LIMITED'),
+      'Checkout is busy. Please wait a minute and try again. If money was deducted, check your purchase history first.',
+    ),
+    (
+      const ApiFailure(status: 429, code: 'WALLET_CHECKOUT_LIMIT'),
+      'You already have several payments in progress. Check transaction history before trying again.',
+    ),
+    (
+      const ApiFailure(status: 429, code: 'WALLET_RECHARGE_LIMIT'),
+      'You’ve reached the recharge limit for now. Try again later.',
+    ),
+    (
+      const ApiFailure(status: 503, code: 'PAYMENT_TEST_CONFIGURATION_REQUIRED'),
+      'Payments are temporarily unavailable. Please try again later.',
+    ),
+    (const NetworkFailure(), 'Couldn’t connect to payments. Check your connection and try again.'),
+  ]) {
+    testWidgets('checkout explains ${failure.runtimeType} ${failure is ApiFailure ? failure.code : ''}', (t) async {
+      final purchases = _FakePurchases();
+      await pumpFrame(
+        t,
+        const StoreScreen(params: {}),
+        overrides: [
+          storeRepositoryProvider.overrideWithValue(_FakeStore()),
+          storePurchasesProvider.overrideWithValue(purchases),
+          shellRepositoryProvider.overrideWithValue(_ShellRepo()),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel(RegExp('100 diamonds')));
+      purchases.completer.completeError(failure);
+      await t.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
+
   testWidgets('pushed store: back pops; a completed purchase opens 48 with the order', (t) async {
     await loadAppFonts();
     final purchases = _FakePurchases();
@@ -240,14 +281,16 @@ void main() {
     );
     unawaited(router.push('/screen/30?from=22'));
     await t.pumpAndSettle();
-    expect(find.text('Recharge'), findsOneWidget);
+    expect(find.text('Wallet'), findsOneWidget);
+    expect(find.byType(DilkiBottomNav), findsOneWidget);
+    expect(t.widget<DilkiBottomNav>(find.byType(DilkiBottomNav)).active, 2);
     expect(find.text('1,250'), findsOneWidget);
 
     await t.tap(find.bySemanticsLabel(RegExp('100 diamonds')));
     await t.pump();
     purchases.completer.complete('ORD-9');
     await t.pumpAndSettle();
-    expect(find.text('screen 48 {order: ORD-9}'), findsOneWidget);
+    expect(find.text('screen 48 {order: ORD-9, celebrate: 1}'), findsOneWidget);
 
     // Back from 48 after the purchase: the prices and the shell's balance are read again, so the
     // header and the side drawer show the new balance and not the old one.
@@ -256,5 +299,9 @@ void main() {
     router.pop();
     await t.pumpAndSettle();
     expect(shell.reads, greaterThan(readsBefore), reason: 'the shell summary must be refreshed after a purchase');
+    router.go('/screen/30');
+    await t.pumpAndSettle();
+    expect(find.byType(DilkiBottomNav), findsOneWidget);
+    expect(t.widget<DilkiBottomNav>(find.byType(DilkiBottomNav)).active, 2);
   });
 }

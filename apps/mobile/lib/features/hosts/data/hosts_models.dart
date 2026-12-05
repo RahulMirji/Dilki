@@ -97,6 +97,7 @@ class HostProfile {
     this.favoriteEnabled = true,
     this.nonBillableVoice = false,
     this.nonBillableVideo = false,
+    this.paidCalls = false,
     this.state,
   });
 
@@ -141,6 +142,7 @@ class HostProfile {
       state: j.strOrNull('state'),
       nonBillableVoice: j.raw['non_billable_voice'] == true,
       nonBillableVideo: j.raw['non_billable_video'] == true,
+      paidCalls: j.raw['paid_calls'] == true,
     );
   }
 
@@ -169,6 +171,7 @@ class HostProfile {
   final bool favoriteEnabled;
   final bool nonBillableVoice;
   final bool nonBillableVideo;
+  final bool paidCalls;
 
   /// The viewer's diamond balance (decides 17 or 30).
   final int balance;
@@ -207,5 +210,6 @@ class HostProfile {
     state: state,
     nonBillableVoice: nonBillableVoice,
     nonBillableVideo: nonBillableVideo,
+    paidCalls: paidCalls,
   );
 }

@@ -3,6 +3,7 @@ import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/calls/ended/call_ended_controller.dart';
 import 'package:dilki_mobile/features/calls/widgets/call_design.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
@@ -17,7 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
 /// 23 Call Ended, drawn from one loaded summary (see `CallEndedScreen` for the wiring).
-/// Users rate the call (calls of 30 s or more) and can add the host as a friend or favourite;
+/// Users rate the call (calls of 30 s or more); friend/favourite actions are deferred to Q2;
 /// hosts see their earnings. Content scrolls safely with one consistent dismissal action.
 class CallEndedView extends StatelessWidget {
   const CallEndedView({
@@ -217,7 +218,6 @@ class CallEndedView extends StatelessWidget {
 
   Widget _userContent(BuildContext context, bool rateable) {
     final l = AppLocalizations.of(context);
-    final format = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
     final banner = this.banner;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -243,7 +243,11 @@ class CallEndedView extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _Metric(label: l.endedSpent, value: format.format(summary.diamondsSpent!), gem: true),
+              child: _Metric(
+                label: l.endedSpent,
+                value: diamondAmount(summary.diamondsSpent!, denomination: summary.subunitsPerDiamond),
+                gem: true,
+              ),
             ),
           ],
         ),
@@ -288,24 +292,15 @@ class CallEndedView extends StatelessWidget {
           _CommentField(controller: commentController, focusNode: commentFocus, hint: l.endedCommentPlaceholder),
           const SizedBox(height: 16),
         ],
+        // Q2: relationship actions remain visible without implying a saved connection.
         Row(
           children: [
             Expanded(
-              child: _Toggle(
-                label: addFriend ? l.endedAddedFriend : l.endedAddFriend,
-                glyph: addFriend ? LucideGlyph.check : LucideGlyph.userPlus,
-                on: addFriend,
-                onTap: onFriendToggled,
-              ),
+              child: _Toggle(label: l.endedAddFriend, glyph: LucideGlyph.userPlus, on: false, onTap: null),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _Toggle(
-                label: addFavorite ? l.endedInFavorites : l.endedAddToFavorites,
-                glyph: addFavorite ? LucideGlyph.check : LucideGlyph.heart,
-                on: addFavorite,
-                onTap: onFavoriteToggled,
-              ),
+              child: _Toggle(label: l.endedAddToFavorites, glyph: LucideGlyph.heart, on: false, onTap: null),
             ),
           ],
         ),
@@ -611,11 +606,12 @@ class _Toggle extends StatelessWidget {
   final String label;
   final LucideGlyph glyph;
   final bool on;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    enabled: onTap != null,
     toggled: on,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -624,7 +620,11 @@ class _Toggle extends StatelessWidget {
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: on ? AppColors.blueTint : AppColors.white,
+          color: onTap == null
+              ? AppColors.disabledButton.withValues(alpha: 0.45)
+              : on
+              ? AppColors.blueTint
+              : AppColors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: on ? AppColors.blue : AppColors.border),
         ),
@@ -633,7 +633,7 @@ class _Toggle extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 18),
-              child: LucideIcon(glyph, size: 20, color: AppColors.blue),
+              child: LucideIcon(glyph, size: 20, color: onTap == null ? AppColors.tertiary : AppColors.blue),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -643,7 +643,7 @@ class _Toggle extends StatelessWidget {
                 child: FText(
                   label,
                   style: AppText.label,
-                  color: AppColors.blue,
+                  color: onTap == null ? AppColors.tertiary : AppColors.blue,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -667,7 +667,8 @@ class _HostSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final format = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
-    final earnings = summary.hostEarnings!;
+    final earnings = summary.hostEarnings;
+    final paise = summary.earningsPaise;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -678,18 +679,27 @@ class _HostSummary extends StatelessWidget {
         KvCard(
           rows: [
             KvRow(l.endedDuration, formatCallDuration(summary.durationSeconds)),
-            KvRow(l.endedGrossEarned, format.format(earnings.grossDiamonds), gem: true),
-            KvRow(
-              l.endedCommission(earnings.commissionPercent),
-              '\u2212${format.format(earnings.commissionDiamonds)}',
-              gem: true,
-            ),
-            KvRow(
-              l.endedNetCredited,
-              format.format(earnings.netDiamonds),
-              emphasis: true,
-              valueColor: AppColors.success,
-            ),
+            if (paise != null)
+              KvRow(
+                l.endedNetCredited,
+                NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(paise / 100),
+                emphasis: true,
+                valueColor: AppColors.success,
+              ),
+            if (earnings != null) ...[
+              KvRow(l.endedGrossEarned, format.format(earnings.grossDiamonds), gem: true),
+              KvRow(
+                l.endedCommission(earnings.commissionPercent),
+                '\u2212${format.format(earnings.commissionDiamonds)}',
+                gem: true,
+              ),
+              KvRow(
+                l.endedNetCredited,
+                format.format(earnings.netDiamonds),
+                emphasis: true,
+                valueColor: AppColors.success,
+              ),
+            ],
           ],
         ),
       ],

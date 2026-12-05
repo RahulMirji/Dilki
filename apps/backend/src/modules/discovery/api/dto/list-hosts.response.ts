@@ -17,6 +17,8 @@ export class HomeBannerResponse {
 }
 
 export class GetHomeResponse {
+  @ApiPropertyOptional({type:"integer"}) balance_subunits?:number;
+  @ApiPropertyOptional({type:"integer"}) subunits_per_diamond?:number;
   @ApiProperty({ type: "integer", minimum: 0 }) balance!: number;
   @ApiProperty({ type: HomeMeResponse }) me!: HomeMeResponse;
   @ApiProperty({ type: [HomeBannerResponse] }) banners!: HomeBannerResponse[];

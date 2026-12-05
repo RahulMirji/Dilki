@@ -15,6 +15,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/under_action_area.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
@@ -121,7 +122,7 @@ class AccountRestoreView extends StatelessWidget {
                               ),
                             ),
                     )
-                  : SingleChildScrollView(
+                  : NavigationScrollView(
                       controller: scrollController,
                       physics: const ClampingScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(24, 24, 24, endSpace + endPadding),

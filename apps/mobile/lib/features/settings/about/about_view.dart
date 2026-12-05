@@ -13,6 +13,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
@@ -59,61 +60,50 @@ class AboutView extends StatelessWidget {
   final VoidCallback onRetry;
   final ScrollController? scrollController;
 
-  static const _contentTop = 103.0;
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final insets = MediaQuery.paddingOf(context);
     final toast = this.toast;
     return DilkiBackground(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: _contentTop,
-            // The content runs to the bottom edge (`page(bottom=844)`); only the top bar clips it.
-            child: ClipRect(
-              child: state is AboutFailed
-                  ? Column(
-                      children: [
-                        _Header(version: version, buildNumber: buildNumber, update: _update(l)),
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(bottom: insets.bottom),
-                            child: FailureStateRegion(
-                              child: _Failed(failure: (state as AboutFailed).failure, onRetry: onRetry),
-                            ),
-                          ),
+      child: NavigationScrollFrame(
+        header: DilkiTopBar(
+          title: l.aboutTitle,
+          leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+        ),
+        body: ClipRect(
+          child: state is AboutFailed
+              ? Column(
+                  children: [
+                    _Header(version: version, buildNumber: buildNumber, update: _update(l)),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: insets.bottom),
+                        child: FailureStateRegion(
+                          child: _Failed(failure: (state as AboutFailed).failure, onRetry: onRetry),
                         ),
-                      ],
-                    )
-                  : SingleChildScrollView(
-                      controller: scrollController,
-                      // Room under the Company card so the list scrolls past its end, as the frames do (Scrolled at 330).
-                      padding: EdgeInsets.only(bottom: 200 + insets.bottom),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _Header(version: version, buildNumber: buildNumber, update: _update(l)),
-                          ...switch (state) {
-                            AboutLoading() => [Semantics(label: l.aboutLoading, child: const _LoadingCards())],
-                            AboutFailed(:final failure) => [_Failed(failure: failure, onRetry: onRetry)],
-                            final AboutLoaded s => _content(l, s.info),
-                          },
-                        ],
                       ),
                     ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: insets.top,
-            child: DilkiTopBar(
-              title: l.aboutTitle,
-              leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-            ),
-          ),
+                  ],
+                )
+              : NavigationScrollView(
+                  controller: scrollController,
+                  // Room under the Company card so the list scrolls past its end, as the frames do (Scrolled at 330).
+                  padding: EdgeInsets.only(bottom: 200 + insets.bottom),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(version: version, buildNumber: buildNumber, update: _update(l)),
+                      ...switch (state) {
+                        AboutLoading() => [Semantics(label: l.aboutLoading, child: const _LoadingCards())],
+                        AboutFailed(:final failure) => [_Failed(failure: failure, onRetry: onRetry)],
+                        final AboutLoaded s => _content(l, s.info),
+                      },
+                    ],
+                  ),
+                ),
+        ),
+        overlays: [
           if (toast != null)
             Positioned(
               left: 24,

@@ -25,6 +25,8 @@ interface AdminRow {
   auth_version: number;
 }
 export interface AdminPrincipal {
+  finance_read:boolean;
+  pricing_write:boolean;
   id: string;
   email: string;
   name: string;
@@ -192,7 +194,7 @@ export class AdminAuthService {
     const {
       rows: [principal],
     } = await this.db.pool.query<AdminPrincipal>(
-      `SELECT a.id,a.email,a.name,a.avatar_url,
+      `SELECT a.id,a.email,a.name,a.avatar_url,a.finance_read,a.pricing_write,
       s.id AS session_id,s.token_hash FROM admin_sessions s JOIN admins a ON a.id=s.admin_id
       WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()
       AND a.active AND s.auth_version=a.auth_version`,

@@ -1,11 +1,15 @@
 import 'dart:async';
-
 import 'package:dilki_mobile/core/app_providers.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/wallet/offer/data/offer_repository.dart';
+import 'package:dilki_mobile/features/wallet/store/data/recharge_quotes.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/features/wallet/store/recharge_quote_sheet.dart';
 import 'package:dilki_mobile/features/wallet/store/store_controller.dart';
 import 'package:dilki_mobile/features/wallet/store/store_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -15,9 +19,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// 30 Recharge Store. The Wallet tab root inside the app shell; with param `from` (any value,
-/// set by the screens that push it: 16, 22, 13.1, the diamond pill) it is a pushed page with a
-/// back button. A completed purchase opens 48 Payment Result for its order.
+final walletResumeOfferProvider = FutureProvider.autoDispose<WalletOffer?>((ref) async {
+  ref.watch(chatAccountProvider);
+  final offer = await ref.watch(offerRepositoryProvider).current();
+  return offer?.resumeQuoteId == null ? null : offer;
+});
+
+/// 30 Wallet keeps the user tab bar and a Back action from every recharge entry point.
+/// A completed purchase opens 48 Payment Result for its order.
 class StoreScreen extends ConsumerStatefulWidget {
   const StoreScreen({super.key, required this.params});
 
@@ -28,24 +37,76 @@ class StoreScreen extends ConsumerStatefulWidget {
 }
 
 class _StoreScreenState extends ConsumerState<StoreScreen> {
-  late final bool _pushed = widget.params.containsKey('from');
-
   StoreController get _ctrl => ref.read(storeControllerProvider.notifier);
 
+  bool _quoting = false;
   Future<void> _buy(StoreBundle bundle) async {
-    final outcome = await _ctrl.buy(bundle.id);
+    if (_quoting) return;
+    PurchaseOutcome? outcome;
+    final purchases = ref.read(storePurchasesProvider);
+    if (purchases is QuotedStorePurchases) {
+      _quoting = true;
+      try {
+        final quote = await ref.read(rechargeQuotesProvider).create(bundle.id);
+        if (!mounted) return;
+        if (quote.discountPaise > 0 && await showRechargeQuote(context, quote) != true) return;
+        if (!mounted) return;
+        outcome = await _ctrl.buyQuote(bundle.id, quote.id);
+      } on Object catch (e) {
+        final failure = AppFailure.from(e);
+        if (failure is ApiFailure && (failure.code == 'PROMOTIONS_UNAVAILABLE' || failure.status == 404)) {
+          outcome = await _ctrl.buy(bundle.id);
+        } else {
+          outcome = PurchaseFailed(failure);
+        }
+      } finally {
+        _quoting = false;
+      }
+    } else {
+      outcome = await _ctrl.buy(bundle.id);
+    }
+    await _handlePurchase(outcome);
+  }
+
+  Future<void> _resume(WalletOffer offer) async {
+    await _handlePurchase(await _ctrl.buyQuote(offer.bundleId, offer.resumeQuoteId!));
+  }
+
+  Future<void> _handlePurchase(PurchaseOutcome? outcome) async {
     if (!mounted) return;
+    ref.invalidate(walletResumeOfferProvider);
     switch (outcome) {
       case PurchaseCompleted(:final orderId):
-        await context.pushScreen<String>('48', params: {'order': orderId});
+        await context.pushScreen<String>('48', params: {'order': orderId, 'celebrate': '1'});
         // Back from 48 (done or "Try again"): reload the prices and the balance, here and in the
         // shell (the side drawer and the bar read it), so neither shows the old one.
         if (mounted) {
           unawaited(_ctrl.load());
           unawaited(ref.read(shellControllerProvider.notifier).refresh());
         }
-      case PurchaseFailed():
-        _toast(AppLocalizations.of(context).storePurchaseFailed);
+      case PurchaseFailed(:final failure):
+        final l = AppLocalizations.of(context);
+        final message = switch (failure) {
+          NetworkFailure() => l.storePurchaseOffline,
+          ApiFailure(code: 'WALLET_CHECKOUT_LIMIT') => l.storeCheckoutBusy,
+          ApiFailure(code: 'WALLET_RECHARGE_LIMIT') => l.storeRechargeLimit,
+          ApiFailure(
+            code: 'WALLET_BUNDLE_CHANGED' ||
+                'QUOTE_EXPIRED' ||
+                'PROMOTION_CHANGED' ||
+                'PROMOTION_UNAVAILABLE' ||
+                'PROMOTION_EXPIRED' ||
+                'PROMOTION_BOUND',
+          ) =>
+            l.storePlanChanged,
+          ApiFailure(code: 'PAYMENT_TEST_CONFIGURATION_REQUIRED' || 'WALLET_PURCHASES_PAUSED') =>
+            l.storePaymentUnavailable,
+          ApiFailure(code: 'RATE_LIMITED') => l.storeCheckoutBusy,
+          ApiFailure(code: 'PAYMENT_PROVIDER_RATE_LIMITED') => l.storeCheckoutRateLimited,
+          _ => l.storePurchaseFailed,
+        };
+        if (failure is ApiFailure && failure.code == 'WALLET_BUNDLE_CHANGED') unawaited(_ctrl.load());
+        _toast(message);
       case null:
         break;
     }
@@ -67,22 +128,39 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final resume = ref.watch(storePurchasesProvider) is QuotedStorePurchases
+        ? ref.watch(walletResumeOfferProvider).value
+        : null;
     final view = StoreView(
+      onResume: resume == null ? null : () => unawaited(_resume(resume)),
       state: ref.watch(storeControllerProvider),
-      pushed: _pushed,
+      pushed: true,
       deviceOnline: isOnline(ref),
       knownBalance: switch (ref.watch(shellControllerProvider)) {
-        ShellLoaded(:final summary) => summary.diamondBalance,
+        ShellLoaded(:final summary) => summary.balanceSubunits ?? summary.diamondBalance,
         _ => null,
       },
-      onBack: () => context.backOrScreen('13'),
+      knownDenomination: switch (ref.watch(shellControllerProvider)) {
+        ShellLoaded(:final summary) => summary.subunitsPerDiamond,
+        _ => 1,
+      },
+      onBack: () {
+        final host = widget.params['host'];
+        if (host != null) {
+          context.goScreen('16', params: {'id': host});
+        } else {
+          context.backOrScreen('13');
+        }
+      },
       onHistory: () => context.pushScreen('31'),
       onBundle: (b) => unawaited(_buy(b)),
       onRetry: () => unawaited(_ctrl.load()),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
-      child: _pushed ? Scaffold(body: view) : AppShell(tab: ShellTab.wallet, child: view),
+      child: Scaffold(
+        body: AppShell(tab: ShellTab.wallet, child: view),
+      ),
     );
   }
 }

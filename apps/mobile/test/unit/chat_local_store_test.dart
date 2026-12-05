@@ -53,6 +53,26 @@ class _MemoryStorage implements ChatLocalStorage {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('quoted sends keep the original pricing across process restart, stop and resume', () async {
+    final storage = _MemoryStorage(), store = ChatLocalStore(storage: _MemoryStorage());
+    final quoted = ChatQueuedMessage(
+      chatId: 'chat-a',
+      clientMsgId: 'priced-attempt',
+      text: 'Accepted price',
+      createdAt: DateTime.utc(2026, 12, 4),
+      pricingVersion: _accountB,
+    );
+    final durable = ChatLocalStore(storage: storage);
+    await durable.upsertPending(_accountA, quoted);
+    await durable.stopPending(_accountA, 'chat-a', 'priced-attempt');
+    final reopened = ChatLocalStore(storage: storage);
+    await reopened.resumePending(_accountA, 'chat-a', 'priced-attempt');
+    expect((await reopened.pending(_accountA)).single.pricingVersion, _accountB);
+    final old = _message('legacy-free');
+    await store.upsertPending(_accountA, old);
+    expect((await store.pending(_accountA)).single.pricingVersion, isNull);
+  });
+
   test('default secure storage survives a new store and isolates both accounts', () async {
     FlutterSecureStorage.setMockInitialValues({});
     final store = ChatLocalStore();

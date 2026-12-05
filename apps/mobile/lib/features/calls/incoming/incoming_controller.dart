@@ -142,7 +142,7 @@ class IncomingController extends Notifier<IncomingState> {
     if (s is! IncomingRinging || s.accepting) return;
     _stop();
     state = IncomingMissed(s.call);
-    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.noAnswer;
+    if (s.call.nonBillable || s.call.paid) ref.read(callDismissalsProvider)[callId] = CallEndReason.noAnswer;
     try {
       await _repo.decline(callId, reason: CallEndReason.noAnswer);
     } on AppFailure {
@@ -240,7 +240,7 @@ class IncomingController extends Notifier<IncomingState> {
     if (s is! IncomingRinging || s.accepting) return;
     _stop();
     state = const IncomingDeclined();
-    if (s.call.nonBillable) ref.read(callDismissalsProvider)[callId] = CallEndReason.declined;
+    if (s.call.nonBillable || s.call.paid) ref.read(callDismissalsProvider)[callId] = CallEndReason.declined;
     try {
       await _repo.decline(callId);
     } on AppFailure {
