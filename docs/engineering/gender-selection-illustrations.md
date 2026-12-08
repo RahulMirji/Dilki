@@ -4,8 +4,8 @@ On 29 November 2026, the gender-selection screen received two new adult characte
 
 ## Assets and references
 
-- [Male portrait](../../apps/mobile/assets/art/gender_male_v1.png): warm skin, dark waved hair, light stubble and a periwinkle-blue shirt.
-- [Female portrait](../../apps/mobile/assets/art/gender_female_v1.png): warm skin, long dark wavy hair and a coral shirt.
+- [Male portrait](../../apps/mobile/assets/art/gender_male_v1.webp): warm skin, dark waved hair, light stubble and a periwinkle-blue shirt.
+- [Female portrait](../../apps/mobile/assets/art/gender_female_v1.webp): warm skin, long dark wavy hair and a coral shirt.
 - Style reference 1: [verification illustration](../../apps/mobile/assets/art/3.0x/hero_verify.png).
 - Style reference 2: [role-selection illustration](../../apps/mobile/assets/art/4.0x/hero_girl_clean.png).
 - [Installed Android screen](images/gender-selection-native.png).
@@ -31,3 +31,5 @@ Use case: illustration-story. Asset type: transparent character portrait for the
 The APK is installed on the Android emulator. The updated hero and both option portraits were inspected on the actual unselected gender screen. No gender choice was confirmed during visual review.
 
 The original screen 04 SVGs retain the old illustrations and earlier layout. They are historical references for this change. A diagnostic render of the pre-change `GenderView` already differed by 11.44% in the Nothing-Selected frame. The updated portrait renders support visual review and layout checks; they do not claim strict pixel parity with those obsolete SVGs. Existing thresholds and masks remain unchanged.
+
+Runtime artwork was losslessly repacked as WebP on 6 December 2026 for the 50,000,000-byte Android budget. Decoded RGBA pixels and dimensions are identical. Original PNGs remain in the ignored `.local/voice/leaderboard-art-history/` folder.

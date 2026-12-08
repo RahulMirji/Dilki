@@ -4,6 +4,7 @@ import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controlle
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_view.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/shared/data/host_photo_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,7 +20,8 @@ class LeaderboardScreen extends ConsumerStatefulWidget {
 class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   LeaderboardController get _ctrl => ref.read(leaderboardControllerProvider.notifier);
 
-  static ImageProvider? _image(String? url) => url == null ? null : NetworkImage(url);
+  int _visibleRows = 20;
+  ImageProvider? _image(String? url) => hostPhotoImage(ref, url);
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +34,14 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
           image: _image,
           onRetry: () => unawaited(_ctrl.load()),
           onRefresh: _ctrl.refresh,
+          period: _ctrl.period,
+          onPeriod: (period) {
+            setState(() => _visibleRows = 20);
+            unawaited(_ctrl.select(period));
+          },
+          onVisibility: (visible) => unawaited(_ctrl.setVisibility(visible)),
+          visibleCount: _visibleRows,
+          onMore: () => setState(() => _visibleRows += 20),
         ),
       ),
     );

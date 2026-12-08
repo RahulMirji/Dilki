@@ -152,7 +152,7 @@ void main() {
       );
     }
 
-    testWidgets('shows the amount, the countdown, both prices; Buy now buys; a failure says so', (t) async {
+    testWidgets('shows backend prices and actual savings; Pay buys and a failure says so', (t) async {
       var buys = 0;
       var ok = false;
       var closed = 0;
@@ -168,19 +168,24 @@ void main() {
           onClose: () => closed++,
         ),
       );
-      expect(find.text('1,200'), findsOneWidget);
-      expect(find.text('23:59:46'), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-offer-art')), findsOneWidget);
+      expect(find.text('1,200 DIAMONDS'), findsNothing);
+      expect(find.text('23:59:46'), findsNothing);
       expect(find.text('₹299'), findsOneWidget);
-      expect(find.text('-40%'), findsOneWidget);
-      expect(find.text('1,250'), findsOneWidget);
+      expect(find.text('₹499'), findsOneWidget);
+      expect(find.text('Save ₹200 · 40.1% off'), findsOneWidget);
+      expect(find.text('1,250'), findsNothing);
+      expect(find.text('A Little More.'), findsNothing);
+      expect(find.text('A Lot More Fun.'), findsNothing);
+      expect(find.byIcon(Icons.card_giftcard_rounded), findsNothing);
 
-      await t.tap(find.text('Buy now'));
+      await t.tap(find.text('Pay ₹299'));
       await t.pump();
       expect(buys, 1);
       expect(find.text("That purchase didn't go through. Try again."), findsOneWidget);
 
       ok = true;
-      await t.tap(find.text('Buy now'));
+      await t.tap(find.text('Pay ₹299'));
       await t.pump();
       expect(buys, 2);
       expect(find.text("That purchase didn't go through. Try again."), findsNothing);
@@ -189,15 +194,50 @@ void main() {
       expect(closed, 1);
     });
 
+    testWidgets('a capped discount displays actual savings instead of its nominal percentage', (t) async {
+      await pump(
+        t,
+        OfferPopup(
+          offer: const WalletOffer(
+            id: 'capped',
+            kind: OfferKind.promo,
+            bundleId: 'bundle',
+            diamonds: 500,
+            price: Money(amountMinor: 12900, currency: 'INR'),
+            originalPrice: Money(amountMinor: 14900, currency: 'INR'),
+            nominalPercent: 20,
+          ),
+          balance: null,
+          onBuy: () async => false,
+          onClose: () {},
+        ),
+      );
+      expect(find.text('Pay ₹129'), findsOneWidget);
+      expect(find.text('Save ₹20 · 13.4% off'), findsOneWidget);
+      expect(find.textContaining('20%'), findsNothing);
+    });
+
     testWidgets('an offer expiring during purchase keeps its route until the purchase finishes', (t) async {
       var now = _now, closed = 0;
       final purchase = Completer<bool>();
-      await pump(t, OfferPopup(offer: _offer(left: const Duration(seconds: 1)), balance: null,
-        onBuy: () => purchase.future, onClose: () => closed++), clock: () => now);
-      await t.tap(find.text('Buy now')); await t.pump();
-      now = now.add(const Duration(seconds: 2)); await t.pump(const Duration(seconds: 2));
+      await pump(
+        t,
+        OfferPopup(
+          offer: _offer(left: const Duration(seconds: 1)),
+          balance: null,
+          onBuy: () => purchase.future,
+          onClose: () => closed++,
+        ),
+        clock: () => now,
+      );
+      await t.tap(find.text('Pay ₹299'));
+      await t.pump();
+      now = now.add(const Duration(seconds: 2));
+      await t.pump(const Duration(seconds: 2));
       expect(closed, 0);
-      purchase.complete(true); await t.pump(); expect(closed, 1);
+      purchase.complete(true);
+      await t.pump();
+      expect(closed, 1);
     });
 
     testWidgets('closes itself when the countdown reaches zero', (t) async {
@@ -213,10 +253,10 @@ void main() {
         ),
         clock: () => now,
       );
-      expect(find.text('00:00:02'), findsOneWidget);
+      expect(find.text('00:00:02'), findsNothing);
       now = now.add(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('00:00:01'), findsOneWidget);
+      expect(find.text('00:00:01'), findsNothing);
       now = now.add(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 1));
       expect(closed, 1);
@@ -247,10 +287,10 @@ void main() {
       );
       await t.tap(find.text('open'));
       await t.pumpAndSettle();
-      expect(find.text('Buy now'), findsOneWidget);
+      expect(find.text('Pay ₹299'), findsOneWidget);
       await t.tapAt(const Offset(5, 400));
       await t.pumpAndSettle();
-      expect(find.text('Buy now'), findsNothing);
+      expect(find.text('Pay ₹299'), findsNothing);
     });
   });
 }

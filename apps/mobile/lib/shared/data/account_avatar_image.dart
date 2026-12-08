@@ -1,5 +1,6 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/shared/data/preset_avatar_image.dart';
 import 'package:dilki_mobile/shared/data/uploads_api.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,9 +14,11 @@ final _privateAvatarImageProvider = FutureProvider.autoDispose.family<ImageProvi
   return MemoryImage(bytes);
 });
 
-/// Public presets use their shared CDN URL. Personal images use refreshing API authentication.
+/// Known public presets use the bundled catalogue. Personal images use refreshing API authentication.
 ImageProvider? accountAvatarImage(WidgetRef ref, String? url) {
   if (url == null) return null;
+  final preset = presetAvatarImage(url);
+  if (preset != null) return preset;
   final uri = Uri.tryParse(url);
   if (uri == null || !uri.path.endsWith('/image') || !uri.path.contains('/uploads/')) return NetworkImage(url);
   // The server may advertise its loopback/LAN origin. Rebuild only the known avatar

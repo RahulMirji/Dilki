@@ -305,6 +305,20 @@ export class StorageProvider {
         new DeleteObjectCommand({ Bucket: this.bucket(key), Key: key }),
       );
   }
+  /** Account erasure accepts only private, owned media; shared presets are never removed. */
+  async removeAccountMedia(key: string) {
+    this.safeKey(key);
+    if (key.startsWith("presets/")) throw new Error("Shared presets cannot be erased");
+    if (this.config.local) {
+      try { await unlink(this.path(key)); }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+    } else {
+      await this.s3!.send(new DeleteObjectCommand({ Bucket: this.bucket(key), Key: key }),
+        { abortSignal: AbortSignal.timeout(20_000) });
+    }
+  }
   async removeVerification(key: string) {
     this.safeKey(key);
     if (!this.isVerification(key))

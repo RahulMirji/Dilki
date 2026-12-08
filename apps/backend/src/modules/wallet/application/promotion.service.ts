@@ -40,6 +40,10 @@ interface Bundle {
   amount_paise: bigint;
   credited_subunits: bigint;
   subunits_per_diamond: bigint;
+  voice_subunits_per_minute: bigint;
+  video_subunits_per_minute: bigint;
+  message_subunits: bigint;
+  messages_per_block: number;
 }
 export interface RechargeQuote {
   id: string;
@@ -217,10 +221,10 @@ export class PromotionService {
     const rows = id
       ? await tx.$queryRaw<
           Bundle[]
-        >`SELECT b.*,p.subunits_per_diamond FROM wallet_bundles b JOIN wallet_pricing_versions p ON p.id=b.pricing_version_id WHERE b.id=${id}::uuid AND b.active AND p.active`
+        >`SELECT b.*,p.subunits_per_diamond,p.voice_subunits_per_minute,p.video_subunits_per_minute,p.message_subunits,p.messages_per_block FROM wallet_bundles b JOIN wallet_pricing_versions p ON p.id=b.pricing_version_id WHERE b.id=${id}::uuid AND b.active AND p.active`
       : await tx.$queryRaw<
           Bundle[]
-        >`SELECT b.*,p.subunits_per_diamond FROM wallet_bundles b JOIN wallet_pricing_versions p ON p.id=b.pricing_version_id WHERE b.active AND p.active ORDER BY CASE WHEN b.code='mini' THEN 0 ELSE 1 END,b.sort_order LIMIT 1`;
+        >`SELECT b.*,p.subunits_per_diamond,p.voice_subunits_per_minute,p.video_subunits_per_minute,p.message_subunits,p.messages_per_block FROM wallet_bundles b JOIN wallet_pricing_versions p ON p.id=b.pricing_version_id WHERE b.active AND p.active ORDER BY CASE WHEN b.code='mini' THEN 0 ELSE 1 END,b.sort_order LIMIT 1`;
     if (!rows[0]) throw new ApiError("WALLET_BUNDLE_CHANGED", 409);
     return rows[0];
   }
@@ -376,7 +380,14 @@ export class PromotionService {
         quote: {
           id: q!.id,
           bundle_id: b.id,
+          bundle_name: b.name,
           pricing_version: b.pricing_version_id,
+          usage_rates: {
+            voice_subunits_per_minute: number(b.voice_subunits_per_minute),
+            video_subunits_per_minute: number(b.video_subunits_per_minute),
+            chat_subunits_per_block: number(b.message_subunits),
+            chat_messages_per_block: number(b.messages_per_block),
+          },
           price: { currency: "INR", amount_minor: number(q!.payable_paise) },
           original_price: {
             currency: "INR",

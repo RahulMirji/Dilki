@@ -469,6 +469,16 @@ void main() {
     expect(_live(s.c).notice?.kind, InCallNoticeKind.videoNeedsDiamonds);
     expect(s.calls.upgradeCalls, isEmpty);
   });
+  test('paid video uses the quoted connected-interval minimum rather than a whole minute', () async {
+    final s = _setup(call: _call(mode: 'voice', paid: true, billing: {
+      'spendable_subunits': 300, 'reserved_subunits': 0, 'seconds_left': 6, 'subunits_per_diamond': 300,
+      'video_minimum_subunits': 300,
+    }));
+    await pumpEventQueue();
+    await s.c.read(inCallControllerProvider('CALL-1').notifier).requestVideo();
+    expect(_live(s.c).notice?.kind, isNot(InCallNoticeKind.videoNeedsDiamonds));
+    expect(s.calls.upgradeCalls, isNotEmpty);
+  });
 
   group('switching a voice call to video (20.1, the caller)', () {
     InCallController ctrl(ProviderContainer c) => c.read(inCallControllerProvider('CALL-1').notifier);

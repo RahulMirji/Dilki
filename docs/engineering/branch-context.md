@@ -1,5 +1,13 @@
 # Git branch context and working-copy guide
 
+## Leaderboard photos and responsive Home update — 6 December 2026
+
+The workspace remains on `bug-fixes`; a fresh remote check found `origin/dev` at `edeb8fb`. The owner requested host photos, a physical-phone image investigation, adaptive Home identity and an APK. Local/test leaderboard preference migration was applied after a private backup. The [leaderboard record](host-leaderboard.md) and [size budget](mobile-size-budget.md#leaderboard-photos-and-responsive-home-header--6-december-2026) document checks and the 49,869,969-byte profile ARM64 APK. The emulator update preserved its session; the owner chose to retest the physical phone separately. Existing unfinished files and financial history remain preserved.
+
+## MVP wallet update — 5 December 2026
+
+The actual workspace is on `bug-fixes` at `edeb8fb`, matching the remote `dev` tip verified before this change. No branch switch or new branch was made. The owner authorized the [MVP wallet update](../planning/diamond-wallet-mvp-update-plan.md) and selected [whole-diamond call rounding, delivery-settled chat blocks and legacy-fund preservation](../adr/0005-mvp-diamond-billing.md). Local pricing version 3 is published after private backup and additive migrations. Existing balances, orders, financial history and sessions remain intact. The [local runbook](razorpay-wallet-local.md#mvp-verification-and-local-publication) records checks and the 49,695,511-byte profile APK installed on the emulator. Physical media and iOS acceptance remain pending. All twelve unfinished files below remain unchanged. Older working-branch instructions are dated history.
+
 ## Wallet implementation update — 4 December 2026
 
 Work continues on `codex/razorpay-wallet`. The owner authorized the local/test Razorpay feature and deferred refunds as well as payouts. The working tree now includes the additive financial migration, exact ledger/holds, test checkout and recovery, paid calls/chat, host INR accrual and versioned admin pricing. See the [local wallet runbook](razorpay-wallet-local.md) for temporary rates, configuration, limits and pending physical acceptance. The twelve unfinished files below remain excluded and preserved. Earlier planning-only statements below describe their dated audit, not the current implementation. No live payment activation is included.

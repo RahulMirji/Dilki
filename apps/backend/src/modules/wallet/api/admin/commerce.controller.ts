@@ -14,6 +14,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsInt,
+  IsOptional,
   IsString,
   IsUUID,
   Max,
@@ -30,13 +31,15 @@ import {
 } from "../../../admin-access/api/admin-session.guard.js";
 import { AdminDatabase } from "../../../admin-access/infrastructure/admin-database.js";
 import { ApiError } from "../../../../platform/http/api-exception.filter.js";
+import { MAX_PACKAGE_SUBUNITS, hasValidPackageValue } from "../../domain/mvp-pricing.js";
 class PackagePrice {
   @ApiProperty() @IsString() @MaxLength(40) code!: string;
   @ApiProperty() @IsString() @MaxLength(80) name!: string;
   @ApiProperty() @IsInt() @Min(100) @Max(5000000) amount_paise!: number;
-  @ApiProperty() @IsInt() @Min(1) @Max(5000000) credited_subunits!: number;
+  @ApiProperty() @IsInt() @Min(1) @Max(MAX_PACKAGE_SUBUNITS) credited_subunits!: number;
 }
 export class PublishPricing {
+  @ApiProperty({required:false}) @IsOptional() @IsInt() @Min(1) @Max(100) messages_per_block?: number;
   @ApiProperty({ format: "uuid" }) @IsUUID() previous_version!: string;
   @ApiProperty() @IsString() @MaxLength(300) reason!: string;
   @ApiProperty()
@@ -105,6 +108,7 @@ export class CommerceController {
       bundles,
       orders,
       can_publish: req.admin.pricing_write,
+      max_package_subunits: MAX_PACKAGE_SUBUNITS,
     };
   }
   @Post("publish")
@@ -133,12 +137,15 @@ export class CommerceController {
       if (p.id !== body.previous_version)
         throw new ApiError("WALLET_PRICING_CHANGED", 409);
       const denomination = Number(p.subunits_per_diamond);
+      if(p.billing_policy==="LEGACY_SECONDS"&&(body.messages_per_block??1)!==1)
+        throw new ApiError("WALLET_LEGACY_MESSAGES_REQUIRE_SINGLE_UNIT",422);
+      if(p.billing_policy==="WHOLE_DIAMOND_SECONDS"&&
+        (!hasValidPackageValue(body.bundles,denomination)||body.message_subunits%denomination!==0))
+        throw new ApiError("WALLET_INVALID_PACKAGE_VALUE",422);
       if (
         [
           body.voice_subunits_per_minute,
           body.video_subunits_per_minute,
-          body.voice_host_paise_per_minute,
-          body.video_host_paise_per_minute,
         ].some((x) => x % 60 !== 0) ||
         body.voice_subunits_per_minute % denomination !== 0 ||
         body.video_subunits_per_minute % denomination !== 0
@@ -148,16 +155,17 @@ export class CommerceController {
           422,
         );
       const id = randomUUID();
+      const nextVersion=Number((await client.query("SELECT COALESCE(max(version),0)+1 AS version FROM wallet_pricing_versions")).rows[0].version);
       await client.query(
         "UPDATE wallet_pricing_versions SET active=false WHERE id=$1",
         [p.id],
       );
       await client.query(
-        `INSERT INTO wallet_pricing_versions(id,version,subunits_per_diamond,voice_subunits_per_minute,video_subunits_per_minute,voice_host_paise_per_minute,video_host_paise_per_minute,message_subunits,message_host_paise,free_messages,introductions,active)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,true)`,
+        `INSERT INTO wallet_pricing_versions(id,version,subunits_per_diamond,voice_subunits_per_minute,video_subunits_per_minute,voice_host_paise_per_minute,video_host_paise_per_minute,message_subunits,message_host_paise,free_messages,introductions,active,billing_policy,messages_per_block)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,true,$12,$13)`,
         [
           id,
-          p.version + 1,
+          nextVersion,
           denomination,
           body.voice_subunits_per_minute,
           body.video_subunits_per_minute,
@@ -167,6 +175,8 @@ export class CommerceController {
           body.message_host_paise,
           body.free_messages,
           p.introductions,
+          p.billing_policy,
+          body.messages_per_block??p.messages_per_block,
         ],
       );
       for (const [i, b] of body.bundles.entries())

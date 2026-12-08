@@ -21,7 +21,7 @@ class AppShellView extends StatelessWidget {
   final ShellTab tab;
   final Widget child;
 
-  /// Requests the host navigation inset; all host tabs share that inset.
+  /// Retained for existing callers; all tabs now share the approved capsule styling.
   final bool dashboardStyle;
 
   /// Drawn over the bar (a tab root's toast or dialog, which the frames paint above the bar).
@@ -67,6 +67,7 @@ class AppShellView extends StatelessWidget {
               bottom: 0,
               child: DilkiBottomNav(
                 dashboardStyle: dashboardStyle || tab.isHost,
+                leaderboardStyle: tab == ShellTab.hostLeaderboard,
                 items: [
                   for (final t in tabs)
                     BottomNavItem(

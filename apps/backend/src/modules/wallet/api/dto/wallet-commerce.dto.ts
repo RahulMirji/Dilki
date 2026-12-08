@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {RechargeUsageRates} from "./promotions.dto.js";
 import {
   IsString,
   IsUUID,
@@ -28,6 +29,8 @@ export class VerifyWalletOrderRequest {
   razorpay_signature!: string;
 }
 export class WalletBalanceResponse {
+  @ApiPropertyOptional({type:"integer",description:"Legacy funds retain their original service rates."}) legacy_balance_subunits?:number;
+  @ApiPropertyOptional({type:"integer",description:"Funds purchased under whole-diamond pricing."}) new_balance_subunits?:number;
   @ApiProperty({ type: "integer" }) balance_subunits!: number;
   @ApiProperty({ type: "integer" }) reserved_subunits!: number;
   @ApiProperty({ type: "integer" }) spendable_subunits!: number;
@@ -55,6 +58,8 @@ class WalletBundle {
   @ApiProperty({ type: WalletMoney }) price!: WalletMoney;
 }
 export class WalletCatalogResponse extends WalletBalanceResponse {
+  @ApiPropertyOptional({type:RechargeUsageRates}) usage_rates?:RechargeUsageRates;
+  @ApiPropertyOptional({enum:["LEGACY_SECONDS","WHOLE_DIAMOND_SECONDS"]}) billing_policy?:string;
   @ApiProperty({
     type: "integer",
     description: "Legacy alias of balance_subunits.",

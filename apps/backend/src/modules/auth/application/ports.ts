@@ -18,7 +18,7 @@ export interface UserRecord {
   status: string;
   role: string;
   intended_role?: string | null;
-  gender?: 'MALE' | 'FEMALE' | null;
+  gender?: "MALE" | "FEMALE" | null;
   onboarding_step: string;
   profile_completed_at?: Date | null;
   nickname: string | null;
@@ -27,7 +27,7 @@ export interface UserRecord {
   strike_pending: boolean;
   restriction: unknown;
   deletion: unknown;
-  host_onboarding?: import('../../verification/application/host-onboarding-state.js').HostOnboardingState;
+  host_onboarding?: import("../../verification/application/host-onboarding-state.js").HostOnboardingState;
 }
 export interface SessionRecord {
   id: string;
@@ -46,7 +46,7 @@ export abstract class OtpProvider {
   abstract send(phone: string, code: string): Promise<string | null>;
 }
 export class ProviderFailure extends Error {
-  constructor(readonly category: 'REJECTED' | 'UNKNOWN') {
+  constructor(readonly category: "REJECTED" | "UNKNOWN") {
     super(category);
   }
 }
@@ -57,17 +57,21 @@ export abstract class OtpStore {
     ctx: ClientContext,
     ipHash: string,
     subnetHash?: string,
+    scope?: string,
   ): Promise<{ resendAfter: number; sentAt: number; challengeId: string }>;
   abstract reject(
     phoneHash: string,
     challengeId: string,
     ctx: ClientContext,
+    scope?: string,
   ): Promise<void>;
   abstract verify(
     phoneHash: string,
     hmac: string,
     ctx: ClientContext,
     ipHash: string,
+    scope?: string,
+    challengeId?: string,
   ): Promise<void>;
 }
 

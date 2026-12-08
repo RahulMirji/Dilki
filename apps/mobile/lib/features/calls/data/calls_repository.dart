@@ -172,7 +172,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
     final attempt = '$hostId:${kind.wire}';
     final pending = _pendingStarts.putIfAbsent(attempt, _StartAttempt.new);
     final key = pending.key ??= _key();
-    final pricing = localVoice ? await paidPricing(_dio) : null;
+    final pricing = localVoice ? await paidPricing(_dio, mode: kind.wire) : null;
     try {
       final res = await _dio.post<Object?>(
         '/calls',

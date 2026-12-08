@@ -327,15 +327,22 @@ class _ThreadBanners extends StatelessWidget {
         banners.add(QuotaBar(quota: quota));
         lastIsQuota = true;
       } else {
+        final blockPrice = quota.pricePerBlockDiamonds > 0
+            ? l.chatPaidBlockPrice(quota.pricePerBlockDiamonds, quota.messagesPerBlock)
+            : null;
         banners.add(
           PersistentBanner(
-            message: quota.pricePaise == null
-                ? l.chatConvQuotaUsed(quota.pricePerMessage)
-                : l.chatPaidMessagePrice(
-                    rupeeAmount(quota.pricePaise!, locale: Localizations.localeOf(context).toLanguageTag()),
-                  ),
+            message: blockPrice != null
+                ? quota.blockSent > 0
+                      ? '$blockPrice · ${l.chatPaidBlockProgress(quota.blockDelivered, quota.messagesPerBlock)}'
+                      : blockPrice
+                : quota.pricePaise == null
+                    ? l.chatConvQuotaUsed(quota.pricePerMessage)
+                    : l.chatPaidMessagePrice(
+                        rupeeAmount(quota.pricePaise!, locale: Localizations.localeOf(context).toLanguageTag()),
+                      ),
             variant: BannerVariant.warning,
-            glyph: quota.pricePaise == null ? LucideGlyph.gem : LucideGlyph.messageCircle,
+            glyph: blockPrice != null || quota.pricePaise == null ? LucideGlyph.gem : LucideGlyph.messageCircle,
           ),
         );
       }

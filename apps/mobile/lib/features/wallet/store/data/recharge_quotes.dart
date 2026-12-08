@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/chat/data/chat_session.dart';
+import 'package:dilki_mobile/features/wallet/store/data/recharge_usage.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,8 @@ class RechargeQuote {
     required this.discountPaise,
     required this.diamonds,
     required this.denomination,
+    this.bundleName,
+    this.usageRates,
   });
   factory RechargeQuote.fromJson(Json j) => RechargeQuote(
     id: j.str('id'),
@@ -22,10 +25,17 @@ class RechargeQuote {
     discountPaise: j.integer('discount_paise'),
     diamonds: j.integer('diamonds'),
     denomination: j.integer('subunits_per_diamond'),
+    bundleName: j.strOrNull('bundle_name'),
+    usageRates: switch (j.objOrNull('usage_rates')) {
+      final rates? => RechargeUsageRates.fromJson(rates),
+      null => null,
+    },
   );
   final String id;
   final Money price, originalPrice;
   final int discountPaise, diamonds, denomination;
+  final String? bundleName;
+  final RechargeUsageRates? usageRates;
 }
 
 abstract interface class RechargeQuotes {

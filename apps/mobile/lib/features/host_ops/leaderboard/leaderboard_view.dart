@@ -1,13 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
-import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/theme/leaderboard_colors.dart';
 import 'package:dilki_mobile/features/host_ops/leaderboard/data/leaderboard_repository.dart';
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controller.dart';
+import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_reference_style.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
-import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -15,20 +16,15 @@ import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
-import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
-import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' show NumberFormat;
+import 'package:flutter/material.dart';
 
 /// Resolves an API image URL (null when there is none).
 typedef LeaderboardImage = ImageProvider? Function(String? url);
 
-String? _initial(String name) => name.isEmpty ? null : name.characters.first.toUpperCase();
-
-/// 69 Host Leaderboard: the T2 title and a subtitle, the podium of the top 3, ranks 4 to 10, and
-/// the signed-in host's row pinned above the host bar. The bar belongs to the app shell (00),
-/// which draws it over this view.
+/// Host earnings board with period filters, top-three podium, top-100 list, and signed-in host row.
+/// The app shell draws the bottom navigation over this view.
 class LeaderboardView extends StatelessWidget {
   const LeaderboardView({
     super.key,
@@ -36,96 +32,134 @@ class LeaderboardView extends StatelessWidget {
     required this.image,
     required this.onRetry,
     required this.onRefresh,
+    this.period = LeaderboardPeriod.daily,
+    this.onPeriod,
+    this.onVisibility,
+    this.visibleCount = 20,
+    this.onMore,
   });
 
   final LeaderboardState state;
   final LeaderboardImage image;
   final VoidCallback onRetry;
   final Future<void> Function() onRefresh;
+  final LeaderboardPeriod period;
+  final ValueChanged<LeaderboardPeriod>? onPeriod;
+  final ValueChanged<bool>? onVisibility;
+  final int visibleCount;
+  final VoidCallback? onMore;
 
   /// Height of the pinned You row.
-  static const youHeight = 72.0;
+  static const youHeight = 64.0;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final barTop = DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom);
     final s = state;
-    final me = s is LeaderboardLoaded ? s.board.me : null;
-    final endRoom = barTop + 12 + (me == null ? 0 : youHeight + 12);
-    return DilkiBackground(
-      child: NavigationScrollFrame(
-        header: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DilkiTopBar(largeTitle: l.leaderboardTitle),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: FText(l.leaderboardSubtitle, style: AppText.body),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-        body: ClipRect(
-          child: switch (s) {
-            LeaderboardLoading() => Semantics(
-              label: l.leaderboardLoading,
-              child: _LoadingBoard(endRoom: endRoom),
-            ),
-            LeaderboardFailed(:final failure) => PullToRefreshListener(
-              onRefresh: onRefresh,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: endRoom),
-                child: FailureStateRegion(
-                  child: FailureStateCard(
-                    title: l.leaderboardErrorTitle,
-                    failure: failure,
-                    onRetry: onRetry,
-                    retryLabel: l.leaderboardRetry,
+    final loaded = s is LeaderboardLoaded ? s : null;
+    final me = loaded?.board.me;
+    final endRoom = barTop + 72 + youHeight + 16;
+    return Material(
+      type: MaterialType.transparency,
+      child: CustomPaint(
+        painter: const LeaderboardReferenceBackdrop(),
+        child: NavigationScrollFrame(
+          headerTop: math.max(38, MediaQuery.paddingOf(context).top - 9),
+          header: LeaderboardReferenceHeader(
+            period: period,
+            updatedAt: loaded?.board.asOf ?? DateTime.now(),
+            onPeriod: onPeriod,
+            disabled: loaded?.changingVisibility == true,
+          ),
+          body: Padding(
+            padding: EdgeInsets.only(bottom: me == null ? 0 : barTop + 72 + youHeight),
+            child: ClipRect(
+              child: switch (s) {
+                LeaderboardLoading() => Semantics(
+                  label: l.leaderboardLoading,
+                  child: _LoadingBoard(endRoom: endRoom),
+                ),
+                LeaderboardFailed(:final failure) => PullToRefreshListener(
+                  onRefresh: onRefresh,
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: endRoom),
+                    child: FailureStateRegion(
+                      child: FailureStateCard(
+                        title: l.leaderboardErrorTitle,
+                        failure: failure,
+                        onRetry: onRetry,
+                        retryLabel: l.leaderboardRetry,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                LeaderboardLoaded(:final board) when board.entries.isEmpty => _Scroll(
+                  onRefresh: onRefresh,
+                  endRoom: endRoom,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 62, 22, 0),
+                    child: EmptyState(
+                      glyph: LucideGlyph.crown,
+                      title: l.leaderboardEmptyTitle,
+                      body: l.leaderboardEmptyBody,
+                    ),
+                  ),
+                ),
+                LeaderboardLoaded(:final board, :final failure) => _Scroll(
+                  onRefresh: onRefresh,
+                  endRoom: endRoom,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (failure != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: FText(l.leaderboardActionFailed, style: AppText.caption, color: AppColors.coral),
+                          ),
+                        ),
+                      Podium(entries: board.podium, image: image),
+                      const SizedBox(height: 28),
+                      for (final e in board.rest.take((visibleCount - 3).clamp(0, 97)))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(15, 0, 15, 12),
+                          child: _RankRow(entry: e, image: image(e.photoUrl)),
+                        ),
+                      if (board.entries.length > visibleCount)
+                        TextButton(
+                          onPressed: onMore,
+                          child: FText(
+                            l.leaderboardShowMore,
+                            style: const FStyle(
+                              size: 14,
+                              weight: FontWeight.w700,
+                              lineHeight: 20,
+                              color: LeaderboardColors.blue,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              },
             ),
-            LeaderboardLoaded(:final board) when board.entries.isEmpty => _Scroll(
-              onRefresh: onRefresh,
-              endRoom: endRoom,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 96),
-                child: EmptyState(
-                  glyph: LucideGlyph.crown,
-                  title: l.leaderboardEmptyTitle,
-                  body: l.leaderboardEmptyBody,
+          ),
+          overlays: [
+            if (me != null)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: barTop + 72,
+                child: YouRow(
+                  me: me,
+                  onVisibility: onVisibility,
+                  changingVisibility: loaded?.changingVisibility == true,
                 ),
               ),
-            ),
-            LeaderboardLoaded(:final board) => _Scroll(
-              onRefresh: onRefresh,
-              endRoom: endRoom,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Podium(entries: board.podium, image: image),
-                  const SizedBox(height: 16),
-                  for (final e in board.rest)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _RankRow(entry: e, image: image(e.photoUrl)),
-                    ),
-                ],
-              ),
-            ),
-          },
+          ],
         ),
-        overlays: [
-          if (me != null)
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: barTop + 12,
-              child: YouRow(me: me),
-            ),
-        ],
       ),
     );
   }
@@ -144,21 +178,10 @@ class _Scroll extends StatelessWidget {
     onRefresh: onRefresh,
     child: NavigationScrollView(
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-      padding: EdgeInsets.fromLTRB(24, 8, 24, endRoom),
+      padding: EdgeInsets.only(bottom: endRoom),
       child: child,
     ),
   );
-}
-
-/// One place of the podium: its bar height and fill.
-class _Place {
-  const _Place(this.height, this.fill, this.numberColor);
-
-  final double height;
-
-  /// Null: the Cream bar.
-  final SvgGradient? fill;
-  final Color numberColor;
 }
 
 /// The top 3 as a bar chart: 2nd on the left, 1st in the center with the tallest bar and a crown,
@@ -171,7 +194,8 @@ class Podium extends StatefulWidget {
   final List<LeaderboardEntry> entries;
   final LeaderboardImage image;
 
-  static const barHeights = [148.0, 112.0, 84.0];
+  static const barHeights = [130.0, 95.0, 85.0];
+  static const sceneHeight = 308.0;
 
   static Key barKey(int rank) => ValueKey('podium-bar-$rank');
   static const crownKey = ValueKey('podium-crown');
@@ -201,35 +225,54 @@ class _PodiumState extends State<Podium> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  static final _places = [
-    _Place(Podium.barHeights[0], AppGradients.blue, AppColors.white),
-    _Place(Podium.barHeights[1], AppGradients.coral, AppColors.white),
-    _Place(Podium.barHeights[2], null, AppColors.navy),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final byRank = {for (final e in widget.entries) e.rank: e};
+    final byRank = {for (final (i, e) in widget.entries.indexed) i + 1: e};
     // Left to right: 2nd, 1st, 3rd.
     final order = [2, 1, 3];
     return SizedBox(
-      height: 320,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      height: Podium.sceneHeight + (MediaQuery.textScalerOf(context).scale(36) - 36).clamp(0, 70),
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          for (final (i, rank) in order.indexed) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(
-              child: byRank[rank] == null
-                  ? const SizedBox.shrink()
-                  : _PodiumColumn(
-                      entry: byRank[rank]!,
-                      place: _places[rank - 1],
-                      image: widget.image(byRank[rank]!.photoUrl),
-                      grow: _curve,
+          const Positioned.fill(child: CustomPaint(painter: LeaderboardPodiumOrbitPainter())),
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final rank in order) ...[
+                    Expanded(
+                      flex: rank == 1 ? 104 : 100,
+                      child: byRank[rank] == null
+                          ? const SizedBox.shrink()
+                          : _PodiumColumn(
+                              entry: byRank[rank]!,
+                              slot: rank,
+                              image: widget.image(byRank[rank]!.photoUrl),
+                              grow: _curve,
+                            ),
                     ),
+                  ],
+                ],
+              ),
             ),
-          ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 1.2,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: LeaderboardColors.white.withValues(alpha: 0.9),
+                boxShadow: [
+                  BoxShadow(color: LeaderboardColors.white.withValues(alpha: 0.9), blurRadius: 11, spreadRadius: 1),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -237,79 +280,126 @@ class _PodiumState extends State<Podium> with SingleTickerProviderStateMixin {
 }
 
 class _PodiumColumn extends StatelessWidget {
-  const _PodiumColumn({required this.entry, required this.place, required this.image, required this.grow});
+  const _PodiumColumn({required this.entry, required this.image, required this.grow, required this.slot});
 
   final LeaderboardEntry entry;
-  final _Place place;
   final ImageProvider? image;
   final Animation<double> grow;
+  final int slot;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final number = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
-    final first = entry.rank == 1;
-    final diamonds = number.format(entry.diamonds);
+    final first = slot == 1;
+    final avatarSize = first ? 62.0 : 50.0;
+    final crownIndex = slot == 1
+        ? 1
+        : slot == 2
+        ? 0
+        : 2;
+    final barHeight = Podium.barHeights[(entry.rank - 1).clamp(0, 2)];
+    final wreathColor = slot == 2
+        ? LeaderboardColors.white
+        : slot == 1
+        ? LeaderboardColors.gold
+        : LeaderboardColors.bronze;
+    final numberColor = slot == 1
+        ? LeaderboardColors.gold
+        : slot == 3
+        ? LeaderboardColors.bronzeInk
+        : LeaderboardColors.white;
+    final earnings = rupeeAmount(entry.earningsPaise, locale: Localizations.localeOf(context).toLanguageTag());
     return Semantics(
-      label: l.leaderboardPodiumSemantics(
+      label: l.leaderboardPodiumEarnings(
         switch (entry.rank) {
           1 => l.leaderboardPlace1,
           2 => l.leaderboardPlace2,
           _ => l.leaderboardPlace3,
         },
         entry.name,
-        diamonds,
+        earnings,
       ),
       excludeSemantics: true,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          if (first)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 4),
-              child: LucideIcon(LucideGlyph.crown, key: Podium.crownKey, size: 28, color: AppColors.warning),
-            ),
-          DilkiAvatar(size: first ? 72 : 56, image: image, initial: _initial(entry.name)),
-          const SizedBox(height: 8),
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              LeaderboardRankAvatar(size: avatarSize, image: image),
+              Positioned(
+                top: first
+                    ? -36
+                    : slot == 2
+                    ? -28
+                    : -25,
+                child: LeaderboardCrownSprite(
+                  key: first ? Podium.crownKey : null,
+                  index: crownIndex,
+                  size: first
+                      ? 50
+                      : slot == 2
+                      ? 44
+                      : 31,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
           FText(
             entry.name,
-            style: AppText.label,
+            style: const FStyle(size: 14.5, weight: FontWeight.w700, lineHeight: 22, color: LeaderboardColors.ink),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             align: TextAlign.center,
           ),
+          const SizedBox(height: 1),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const LucideIcon(LucideGlyph.gem, size: 14, color: AppColors.blue),
-              const SizedBox(width: 4),
+              const LucideIcon(LucideGlyph.wallet, size: 15, color: LeaderboardColors.blue, strokeWidth: 1.9),
+              const SizedBox(width: 5),
               Flexible(
-                child: FText(diamonds, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: FText(
+                  earnings,
+                  style: const FStyle(
+                    size: 13,
+                    weight: FontWeight.w600,
+                    lineHeight: 20,
+                    color: LeaderboardColors.slate,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(
+            height: slot == 1
+                ? 8
+                : slot == 2
+                ? 6
+                : 2,
+          ),
           AnimatedBuilder(
             animation: grow,
             builder: (context, _) => SizedBox(
-              key: Podium.barKey(entry.rank),
-              height: place.height * grow.value,
+              key: Podium.barKey(slot),
+              height: barHeight * grow.value,
               width: double.infinity,
-              child: CustomPaint(
-                painter: _BarPainter(place),
-                child: ClipRect(
-                  child: OverflowBox(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  LeaderboardStageArtwork(slot: slot),
+                  Align(
                     alignment: Alignment.topCenter,
-                    maxHeight: place.height,
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: FText('${entry.rank}', style: AppText.h2, color: place.numberColor),
-                      ),
+                      padding: const EdgeInsets.only(top: 24),
+                      child: LeaderboardLaurelNumber(number: entry.rank, color: wreathColor, textColor: numberColor),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -319,46 +409,7 @@ class _PodiumColumn extends StatelessWidget {
   }
 }
 
-/// A podium bar: rounded top corners, its fill (Blue or Coral gradient, or Cream) with the card
-/// shadow and a 10% White highlight over the top.
-class _BarPainter extends CustomPainter {
-  const _BarPainter(this.place);
-
-  final _Place place;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.height <= 0) return;
-    final rect = Offset.zero & size;
-    final r = 16.0.clamp(0.0, size.height / 2);
-    final rrect = RRect.fromRectAndCorners(rect, topLeft: Radius.circular(r), topRight: Radius.circular(r));
-    final fill = place.fill;
-    paintSvgShadow(canvas, rrect, AppShadows.card, alphaFrom: fill);
-    if (fill != null) {
-      canvas.drawRRect(rrect, Paint()..shader = fill.shader(rect));
-    } else {
-      canvas.drawRRect(rrect, Paint()..color = AppColors.cream);
-      canvas.drawRRect(
-        rrect.deflate(0.6),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = AppColors.warning.withValues(alpha: 0.35),
-      );
-    }
-    final hl = RRect.fromRectAndCorners(
-      Rect.fromLTWH(1, 1, size.width - 2, size.height / 2),
-      topLeft: Radius.circular(r - 1 < 0 ? 0 : r - 1),
-      topRight: Radius.circular(r - 1 < 0 ? 0 : r - 1),
-    );
-    canvas.drawRRect(hl, Paint()..color = AppColors.white.withValues(alpha: 0.10));
-  }
-
-  @override
-  bool shouldRepaint(_BarPainter old) => old.place != place;
-}
-
-/// A row of ranks 4 to 10: rank, photo, name and diamonds.
+/// Ranked host rows show settled INR earnings and authenticated profile photos.
 class _RankRow extends StatelessWidget {
   const _RankRow({required this.entry, required this.image});
 
@@ -368,32 +419,59 @@ class _RankRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final number = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
-    final diamonds = number.format(entry.diamonds);
+    final earnings = rupeeAmount(entry.earningsPaise, locale: Localizations.localeOf(context).toLanguageTag());
     return Semantics(
-      label: l.leaderboardRowSemantics(entry.rank, entry.name, diamonds),
+      label: l.leaderboardRowEarnings(entry.rank, entry.name, earnings),
       excludeSemantics: true,
-      child: Glass(
-        radius: 20,
+      child: LeaderboardGlassSurface(
+        radius: 21,
         child: SizedBox(
-          height: 64,
+          height: 54,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: [
-                SizedBox(
-                  width: 28,
-                  child: FText('${entry.rank}', style: AppText.label, color: AppColors.slate),
+                Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: LeaderboardColors.lavender.withValues(alpha: 0.88),
+                    shape: BoxShape.circle,
+                  ),
+                  child: FText(
+                    '${entry.rank}',
+                    style: const FStyle(
+                      size: 15,
+                      weight: FontWeight.w700,
+                      lineHeight: 20,
+                      color: LeaderboardColors.ink,
+                    ),
+                  ),
                 ),
-                DilkiAvatar(size: 40, image: image, initial: _initial(entry.name)),
+                const SizedBox(width: 7),
+                LeaderboardRankAvatar(size: 36, image: image),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FText(entry.name, style: AppText.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: FText(
+                    entry.name,
+                    style: const FStyle(
+                      size: 15,
+                      weight: FontWeight.w600,
+                      lineHeight: 22,
+                      color: LeaderboardColors.ink,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const SizedBox(width: 8),
-                const LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue),
-                const SizedBox(width: 4),
-                FText(diamonds, style: AppText.label),
+                const SizedBox(width: 6),
+                const LucideIcon(LucideGlyph.wallet, size: 18, color: LeaderboardColors.blue),
+                const SizedBox(width: 5),
+                FText(
+                  earnings,
+                  style: const FStyle(size: 15, weight: FontWeight.w700, lineHeight: 22, color: LeaderboardColors.ink),
+                ),
               ],
             ),
           ),
@@ -404,74 +482,117 @@ class _RankRow extends StatelessWidget {
 }
 
 /// The signed-in host's place today, pinned above the bar. Outside the top 10 it says how many
-/// diamonds reach #10.
+/// settled earnings are needed to pass the next higher total.
 class YouRow extends StatelessWidget {
-  const YouRow({super.key, required this.me});
+  const YouRow({super.key, required this.me, this.onVisibility, this.changingVisibility = false});
 
   final LeaderboardMe me;
+  final ValueChanged<bool>? onVisibility;
+  final bool changingVisibility;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final number = NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag());
     final rank = me.rank;
     final toNext = me.toNext;
-    final diamonds = number.format(me.diamonds);
+    final earnings = rupeeAmount(me.earningsPaise, locale: Localizations.localeOf(context).toLanguageTag());
     final String? note;
-    if (rank == null) {
+    if (!me.visible) {
+      note = l.leaderboardHidden;
+    } else if (rank == null) {
       note = l.leaderboardUnranked;
-    } else if (rank > Leaderboard.size && toNext != null && toNext > 0) {
-      note = l.leaderboardNudge(number.format(toNext), Leaderboard.size);
+    } else if (toNext != null && toNext > 0) {
+      note = l.leaderboardNext(rupeeAmount(toNext, locale: Localizations.localeOf(context).toLanguageTag()));
     } else {
       note = null;
     }
-    final label = rank == null
-        ? l.leaderboardYouUnrankedSemantics(diamonds)
-        : l.leaderboardYouSemantics(rank, diamonds);
+    final label = rank == null ? l.leaderboardOwnUnranked(earnings) : l.leaderboardOwnEarnings(rank, earnings);
     return Semantics(
       label: note == null ? label : '$label, $note',
+      button: onVisibility != null && !changingVisibility,
+      hint: onVisibility == null ? null : l.leaderboardVisibility,
+      onTap: onVisibility == null || changingVisibility ? null : () => onVisibility!(!me.visible),
       excludeSemantics: true,
       child: SizedBox(
         height: LeaderboardView.youHeight,
-        // Solid, so the list scrolling under it does not show through; the Blue rim marks it as yours.
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.creamSurface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.blue, width: 1.5),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                SizedBox.square(
-                  dimension: 40,
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(color: AppColors.blueTint, shape: BoxShape.circle),
-                    child: Center(
+        child: Tooltip(
+          message: l.leaderboardVisibility,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onVisibility == null || changingVisibility ? null : () => onVisibility!(!me.visible),
+            child: LeaderboardGlassSurface(
+              radius: 20,
+              outlined: true,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: LeaderboardColors.rank.withValues(alpha: .90),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
                       child: rank == null
-                          ? const LucideIcon(LucideGlyph.user, size: 20, color: AppColors.blue)
-                          : FText(l.leaderboardRank(rank), style: AppText.label, color: AppColors.blue, maxLines: 1),
+                          ? const LucideIcon(LucideGlyph.user, size: 20, color: LeaderboardColors.blue)
+                          : FText(
+                              l.leaderboardRank(rank),
+                              style: const FStyle(
+                                size: 16,
+                                weight: FontWeight.w700,
+                                lineHeight: 22,
+                                color: LeaderboardColors.blue,
+                              ),
+                              maxLines: 1,
+                            ),
                     ),
-                  ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FText(
+                            l.leaderboardYou,
+                            style: const FStyle(
+                              size: 15,
+                              weight: FontWeight.w700,
+                              lineHeight: 22,
+                              color: LeaderboardColors.ink,
+                            ),
+                            maxLines: 1,
+                          ),
+                          if (note != null)
+                            FText(
+                              note,
+                              style: const FStyle(
+                                size: 11.1,
+                                weight: FontWeight.w500,
+                                lineHeight: 18,
+                                color: LeaderboardColors.slate,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const LucideIcon(LucideGlyph.wallet, size: 18, color: LeaderboardColors.blue),
+                    const SizedBox(width: 5),
+                    FText(
+                      earnings,
+                      style: const FStyle(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        lineHeight: 22,
+                        color: LeaderboardColors.ink,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FText(l.leaderboardYou, style: AppText.bodyMedium, maxLines: 1),
-                      if (note != null)
-                        FText(note, style: AppText.caption, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const LucideIcon(LucideGlyph.gem, size: 18, color: AppColors.blue),
-                const SizedBox(width: 4),
-                FText(diamonds, style: AppText.label),
-              ],
+              ),
             ),
           ),
         ),

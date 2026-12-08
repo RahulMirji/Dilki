@@ -1,21 +1,32 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/host_ops/leaderboard/data/leaderboard_repository.dart';
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controller.dart';
+import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_reference_style.dart';
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_screen.dart';
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_view.dart';
+import 'package:dilki_mobile/features/shell/app_shell_view.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/l10n/app_localizations_en.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/frame_harness.dart' show pumpFrame, settleAssets;
 
 class _Server implements HttpClientAdapter {
   _Server(this.status, this.body);
@@ -43,15 +54,24 @@ class _Server implements HttpClientAdapter {
 Dio _dio(_Server s) => Dio(BaseOptions(baseUrl: 'http://mock.test'))..httpClientAdapter = s;
 
 const _names = ['Priya', 'Ananya', 'Kavya', 'Meera', 'Sneha', 'Divya', 'Riya', 'Pooja', 'Isha', 'Neha'];
-const _diamonds = [2340, 1980, 1725, 1410, 1205, 980, 860, 720, 610, 500];
+const _earningsPaise = [2340, 1980, 1725, 1410, 1205, 980, 860, 720, 610, 500];
 
 Map<String, Object?> _json({int count = 10, Map<String, Object?>? me}) => {
-  'period': 'TODAY',
+  'period': 'DAILY',
+  'currency': 'INR',
+  'reporting_timezone': 'Asia/Kolkata',
+  'from': '2026-12-05T18:30:00Z',
+  'to': '2026-12-06T18:30:00Z',
+  'as_of': '2026-12-06T12:00:00Z',
   'entries': [
     for (var i = 0; i < count; i++)
-      {'rank': i + 1, 'host_id': 'HST-$i', 'name': _names[i], 'photo_url': null, 'diamonds': _diamonds[i]},
+      {'rank': i + 1, 'host_id': 'HST-$i', 'name': _names[i], 'photo_url': null, 'earnings_paise': _earningsPaise[i]},
   ],
-  'me': me ?? {'rank': 14, 'diamonds': 380, 'to_next': 120},
+  'me': {
+    'host_id': 'me',
+    'visible': true,
+    ...(me ?? {'rank': 14, 'earnings_paise': 380, 'to_next_paise': 120}),
+  },
 };
 
 Leaderboard _board({int count = 10, Map<String, Object?>? me}) =>
@@ -82,14 +102,39 @@ class _Repo implements LeaderboardRepository {
 
   final List<Object> answers;
   int calls = 0;
+  @override
+  Future<void> setVisibility(bool visible) async {}
 
   @override
-  Future<Leaderboard> today() async {
+  Future<Leaderboard> load(LeaderboardPeriod period) async {
     final a = answers[calls < answers.length ? calls : answers.length - 1];
     calls++;
     if (a is AppFailure) throw a;
     return a as Leaderboard;
   }
+}
+
+class _PendingRepo implements LeaderboardRepository {
+  final requests = <(LeaderboardPeriod, Completer<Leaderboard>)>[];
+  final visibility = Completer<void>();
+  @override
+  Future<Leaderboard> load(LeaderboardPeriod period) {
+    final c = Completer<Leaderboard>();
+    requests.add((period, c));
+    return c.future;
+  }
+
+  @override
+  Future<void> setVisibility(bool visible) => visibility.future;
+}
+
+Leaderboard _periodBoard(LeaderboardPeriod period) {
+  final data = _json()..['period'] = period.value;
+  return Leaderboard.fromJson(Json(data));
+}
+
+Future<void> _tick() async {
+  await Future<void>.delayed(Duration.zero);
 }
 
 class _ShellRepo implements ShellRepository {
@@ -109,28 +154,30 @@ void main() {
   group('LeaderboardRemote', () {
     test('parses GET /host/leaderboard', () async {
       final server = _Server(200, _json());
-      final b = await LeaderboardRemote(_dio(server)).today();
+      final b = await LeaderboardRemote(_dio(server)).load(LeaderboardPeriod.daily);
       expect(server.last!.path, '/host/leaderboard');
       expect(server.last!.method, 'GET');
       expect(b.entries.map((e) => e.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(b.entries.first.name, 'Priya');
-      expect(b.entries.first.diamonds, 2340);
+      expect(b.entries.first.earningsPaise, 2340);
       expect(b.entries.first.hostId, 'HST-0');
       expect(b.podium.map((e) => e.rank), [1, 2, 3]);
       expect(b.rest.map((e) => e.rank), [4, 5, 6, 7, 8, 9, 10]);
-      expect([b.me.rank, b.me.diamonds, b.me.toNext], [14, 380, 120]);
+      expect([b.me.rank, b.me.earningsPaise, b.me.toNext], [14, 380, 120]);
     });
 
     test('an empty board with no rank parses', () async {
       final b = await LeaderboardRemote(
-        _dio(_Server(200, _json(count: 0, me: {'rank': null, 'diamonds': 0, 'to_next': null}))),
-      ).today();
+        _dio(_Server(200, _json(count: 0, me: {'rank': null, 'earnings_paise': 0, 'to_next_paise': null}))),
+      ).load(LeaderboardPeriod.daily);
       expect(b.entries, isEmpty);
       expect(b.me.rank, isNull);
     });
 
-    Future<void> expectContract(Map<String, Object?> body) =>
-        expectLater(LeaderboardRemote(_dio(_Server(200, body))).today(), throwsA(isA<ContractFailure>()));
+    Future<void> expectContract(Map<String, Object?> body) => expectLater(
+      LeaderboardRemote(_dio(_Server(200, body))).load(LeaderboardPeriod.daily),
+      throwsA(isA<ContractFailure>()),
+    );
 
     test('a missing rank is a ContractFailure', () async {
       final body = _json();
@@ -140,9 +187,9 @@ void main() {
 
     test('negative diamonds are a ContractFailure', () async {
       final body = _json();
-      ((body['entries']! as List)[1] as Map)['diamonds'] = -5;
+      ((body['entries']! as List)[1] as Map)['earnings_paise'] = -5;
       await expectContract(body);
-      await expectContract(_json(me: {'rank': 14, 'diamonds': -1, 'to_next': 120}));
+      await expectContract(_json(me: {'rank': 14, 'earnings_paise': -1, 'to_next_paise': 120}));
     });
 
     test('entries out of order and a missing me are ContractFailures', () async {
@@ -154,7 +201,7 @@ void main() {
 
     test('a 500 is an ApiFailure', () async {
       await expectLater(
-        LeaderboardRemote(_dio(_Server(500, {'code': 'SERVER_ERROR', 'message': 'x'}))).today(),
+        LeaderboardRemote(_dio(_Server(500, {'code': 'SERVER_ERROR', 'message': 'x'}))).load(LeaderboardPeriod.daily),
         throwsA(isA<ApiFailure>()),
       );
     });
@@ -174,9 +221,9 @@ void main() {
       // All three stand on one baseline.
       expect(bars[1]!.bottom, bars[2]!.bottom);
       expect(bars[1]!.bottom, bars[3]!.bottom);
-      expect(find.bySemanticsLabel('1st place, Priya, 2,340 diamonds'), findsOneWidget);
-      expect(find.bySemanticsLabel('2nd place, Ananya, 1,980 diamonds'), findsOneWidget);
-      expect(find.bySemanticsLabel('3rd place, Kavya, 1,725 diamonds'), findsOneWidget);
+      expect(find.bySemanticsLabel('1st place, Priya, ₹23.40 earned'), findsOneWidget);
+      expect(find.bySemanticsLabel('2nd place, Ananya, ₹19.80 earned'), findsOneWidget);
+      expect(find.bySemanticsLabel('3rd place, Kavya, ₹17.25 earned'), findsOneWidget);
     });
 
     testWidgets('the crown is drawn above 1st only', (t) async {
@@ -212,7 +259,7 @@ void main() {
       for (var r = 4; r <= 10; r++) {
         await t.scrollUntilVisible(find.text(_names[r - 1]), 100, scrollable: find.byType(Scrollable).first);
         expect(
-          find.bySemanticsLabel(en.leaderboardRowSemantics(r, _names[r - 1], _fmt(_diamonds[r - 1]))),
+          find.bySemanticsLabel(en.leaderboardRowEarnings(r, _names[r - 1], _fmt(_earningsPaise[r - 1]))),
           findsOneWidget,
         );
       }
@@ -225,19 +272,22 @@ void main() {
       await _pumpView(t, LeaderboardLoaded(_board()));
       expect(find.byType(YouRow), findsOneWidget);
       expect(find.text('#14'), findsOneWidget);
-      expect(find.text('380'), findsOneWidget);
-      expect(find.text('Earn 120 more to reach #10'), findsOneWidget);
-      expect(find.bySemanticsLabel('You, rank 14, 380 diamonds today, Earn 120 more to reach #10'), findsOneWidget);
+      expect(find.text('₹3.80'), findsOneWidget);
+      expect(find.text('₹1.20 to move ahead'), findsOneWidget);
+      expect(find.bySemanticsLabel('You, rank 14, ₹3.80 earned, ₹1.20 to move ahead'), findsOneWidget);
     });
 
     testWidgets('the You row inside the top 10 has no nudge', (t) async {
-      await _pumpView(t, LeaderboardLoaded(_board(me: {'rank': 2, 'diamonds': 1980, 'to_next': 360})));
+      await _pumpView(t, LeaderboardLoaded(_board(me: {'rank': 2, 'earnings_paise': 1980, 'to_next_paise': 360})));
       expect(find.text('#2'), findsOneWidget);
-      expect(find.textContaining('more to reach'), findsNothing);
+      expect(find.text('₹3.60 to move ahead'), findsOneWidget);
     });
 
     testWidgets('empty: nobody has earned today', (t) async {
-      await _pumpView(t, LeaderboardLoaded(_board(count: 0, me: {'rank': null, 'diamonds': 0, 'to_next': null})));
+      await _pumpView(
+        t,
+        LeaderboardLoaded(_board(count: 0, me: {'rank': null, 'earnings_paise': 0, 'to_next_paise': null})),
+      );
       expect(find.text(en.leaderboardEmptyTitle), findsOneWidget);
       expect(find.byType(Podium), findsNothing);
       expect(find.text(en.leaderboardUnranked), findsOneWidget);
@@ -291,8 +341,189 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.calls, 2);
     expect(find.byType(Podium), findsOneWidget);
-    expect(find.text(en.navLeaderboard), findsWidgets);
+    expect(find.bySemanticsLabel(en.navLeaderboard), findsWidgets);
+  });
+  test('period selection and account changes ignore stale responses', () async {
+    final repo = _PendingRepo();
+    final c = ProviderContainer(
+      overrides: [
+        leaderboardRepositoryProvider.overrideWithValue(repo),
+        chatAccountProvider.overrideWithValue('account-a'),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(leaderboardControllerProvider, (_, _) {});
+    await _tick();
+    final ctrl = c.read(leaderboardControllerProvider.notifier);
+    unawaited(ctrl.select(LeaderboardPeriod.weekly));
+    unawaited(ctrl.select(LeaderboardPeriod.monthly));
+    repo.requests[2].$2.complete(_periodBoard(LeaderboardPeriod.monthly));
+    await _tick();
+    repo.requests[0].$2.complete(_board());
+    repo.requests[1].$2.complete(_periodBoard(LeaderboardPeriod.weekly));
+    await _tick();
+    expect((c.read(leaderboardControllerProvider) as LeaderboardLoaded).board.period, LeaderboardPeriod.monthly);
+    unawaited(ctrl.select(LeaderboardPeriod.weekly));
+    c.updateOverrides([
+      leaderboardRepositoryProvider.overrideWithValue(repo),
+      chatAccountProvider.overrideWithValue('account-b'),
+    ]);
+    c.read(leaderboardControllerProvider);
+    await _tick();
+    repo.requests[4].$2.complete(_board());
+    await _tick();
+    repo.requests[3].$2.complete(_periodBoard(LeaderboardPeriod.weekly));
+    await _tick();
+    expect((c.read(leaderboardControllerProvider) as LeaderboardLoaded).board.period, LeaderboardPeriod.daily);
+  });
+  test('confirmed hidden preference survives a failed refresh and blocks overlapping period changes', () async {
+    final repo = _PendingRepo();
+    final c = ProviderContainer(overrides: [leaderboardRepositoryProvider.overrideWithValue(repo)]);
+    addTearDown(c.dispose);
+    c.listen(leaderboardControllerProvider, (_, _) {});
+    await _tick();
+    final raw = _json(me: {'host_id': 'HST-0', 'rank': 1, 'earnings_paise': 2340, 'to_next_paise': null});
+    repo.requests[0].$2.complete(Leaderboard.fromJson(Json(raw)));
+    await _tick();
+    final ctrl = c.read(leaderboardControllerProvider.notifier), save = ctrl.setVisibility(false);
+    await ctrl.select(LeaderboardPeriod.monthly);
+    expect(repo.requests.length, 1);
+    repo.visibility.complete();
+    await _tick();
+    repo.requests[1].$2.completeError(const NetworkFailure());
+    await save;
+    final state = c.read(leaderboardControllerProvider) as LeaderboardLoaded;
+    expect(state.board.me.visible, isFalse);
+    expect(state.board.me.rank, isNull);
+    expect(state.board.entries.any((e) => e.hostId == 'HST-0'), isFalse);
+    expect(state.failure, isA<NetworkFailure>());
+  });
+  testWidgets('tied ranks keep every podium host and equal bar heights', (t) async {
+    final raw = _json();
+    final entries = raw['entries']! as List;
+    (entries[1] as Map)['earnings_paise'] = 2340;
+    (entries[1] as Map)['rank'] = 1;
+    await _pumpView(t, LeaderboardLoaded(Leaderboard.fromJson(Json(raw))));
+    expect(find.text('Priya'), findsOneWidget);
+    expect(find.text('Ananya'), findsOneWidget);
+    expect(t.getSize(find.byKey(Podium.barKey(1))).height, t.getSize(find.byKey(Podium.barKey(2))).height);
+    expect(t.takeException(), isNull);
+  });
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('settled earnings leaderboard fits small ${locale.languageCode} screens with large text', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpFrame(
+        t,
+        LeaderboardView(state: LeaderboardLoaded(_board()), image: (_) => null, onRetry: () {}, onRefresh: () async {}),
+        size: const Size(320, 568),
+        locale: locale,
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await t.scrollUntilVisible(find.text('Neha'), 160, scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  }
+  testWidgets('unavailable leaderboard photos show the profile fallback without an image error', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Center(child: LeaderboardRankAvatar(size: 62, image: MemoryImage(Uint8List.fromList([0, 1, 2])))),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+  testWidgets('Flutter preview of the settled rupee leaderboard', (t) async {
+    const key = ValueKey('leaderboard-preview');
+    final previous = debugDisableShadows;
+    debugDisableShadows = false;
+    try {
+      final raw = _json()
+        ..['entries'] = [
+          {
+            'rank': 1,
+            'host_id': 'h1',
+            'name': 'Priya',
+            'photo_url': 'https://cdn.test/priya.jpg',
+            'earnings_paise': 284500,
+          },
+          {
+            'rank': 2,
+            'host_id': 'h2',
+            'name': 'Ananya',
+            'photo_url': 'https://cdn.test/ananya.jpg',
+            'earnings_paise': 231800,
+          },
+          {
+            'rank': 3,
+            'host_id': 'h3',
+            'name': 'Kavya',
+            'photo_url': 'https://cdn.test/priya_alt.jpg',
+            'earnings_paise': 197250,
+          },
+          {
+            'rank': 4,
+            'host_id': 'h4',
+            'name': 'Meera',
+            'photo_url': 'https://cdn.test/ananya_alt.jpg',
+            'earnings_paise': 185600,
+          },
+          {
+            'rank': 5,
+            'host_id': 'h5',
+            'name': 'Sneha',
+            'photo_url': 'https://cdn.test/priya_full.jpg',
+            'earnings_paise': 142000,
+          },
+        ]
+        ..['me'] = {'host_id': 'me', 'rank': 14, 'earnings_paise': 88400, 'to_next_paise': 12001, 'visible': true};
+      await pumpFrame(
+        t,
+        RepaintBoundary(
+          key: key,
+          child: AppShellView(
+            tab: ShellTab.hostLeaderboard,
+            unreadChats: 0,
+            onTab: (_) {},
+            child: LeaderboardView(
+              state: LeaderboardLoaded(Leaderboard.fromJson(Json(raw))),
+              image: (url) => url == null
+                  ? null
+                  : MemoryImage(File('test/fixtures/home/${Uri.parse(url).pathSegments.last}').readAsBytesSync()),
+              onRetry: () {},
+              onRefresh: () async {},
+              onVisibility: (_) {},
+              onPeriod: (_) {},
+            ),
+          ),
+        ),
+      );
+      await settleAssets(t);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      for (final avatar in t.widgetList<LeaderboardRankAvatar>(find.byType(LeaderboardRankAvatar))) {
+        expect(avatar.image, isNotNull);
+      }
+      expect(find.text('P'), findsNothing);
+      expect(find.text('A'), findsNothing);
+      if (Platform.environment['LEADERBOARD_PREVIEW_DIR'] case final directory?) {
+        await t.runAsync(() async {
+          final boundary = t.renderObject<RenderRepaintBoundary>(find.byKey(key));
+          final scale = double.tryParse(Platform.environment['LEADERBOARD_PREVIEW_SCALE'] ?? '') ?? 3;
+          final image = await boundary.toImage(pixelRatio: scale),
+              data = await image.toByteData(format: ui.ImageByteFormat.png);
+          final file = File('$directory/leaderboard.png');
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(data!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+    } finally {
+      debugDisableShadows = previous;
+    }
   });
 }
 
-String _fmt(int n) => n >= 1000 ? '${n ~/ 1000},${(n % 1000).toString().padLeft(3, '0')}' : '$n';
+String _fmt(int n) => rupeeAmount(n, locale: 'en');

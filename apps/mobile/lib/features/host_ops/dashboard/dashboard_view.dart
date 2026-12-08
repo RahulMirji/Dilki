@@ -913,7 +913,7 @@ class _Metrics extends StatelessWidget {
                   : NumberFormat.currency(
                       locale: l.localeName,
                       symbol: '₹',
-                      decimalDigits: 2,
+                      decimalDigits: 0,
                     ).format(stats.earningsPaise! / 100))
             : l.dashMetricUnavailable,
         stats?.earningsPaise == null ? l.dashDiamondsEarned : l.hostWalletTitle,
@@ -927,7 +927,11 @@ class _Metrics extends StatelessWidget {
       ),
       (
         LucideGlyph.clock,
-        available ? hostDuration(l, stats.talkSeconds) : l.dashMetricUnavailable,
+        available
+            ? (stats.talkSeconds < 3600
+                  ? '${number.format(stats.talkSeconds ~/ 60)}m'
+                  : hostDuration(l, stats.talkSeconds))
+            : l.dashMetricUnavailable,
         l.dashTalkTime,
         false,
       ),
@@ -1008,27 +1012,33 @@ class _MetricCard extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => _Surface(
-    accent: accent,
-    child: CustomPaint(
-      painter: accent ? const _MetricRays() : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                LucideIcon(glyph, size: 22, color: color, strokeWidth: 1.8),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: loading ? const Skeleton(width: 46, height: 25) : FText(value, style: HostDashboardText.value),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            FText(label, style: HostDashboardText.metric),
-          ],
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 88),
+    child: _Surface(
+      accent: accent,
+      child: CustomPaint(
+        painter: accent ? const _MetricRays() : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  LucideIcon(glyph, size: 22, color: color, strokeWidth: 1.8),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: loading
+                        ? const Skeleton(width: 46, height: 25)
+                        : FText(value, style: HostDashboardText.value, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              FText(label, style: HostDashboardText.metric, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
+          ),
         ),
       ),
     ),

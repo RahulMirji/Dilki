@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/shared/data/preset_avatar_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,9 +95,12 @@ final hostPhotoCacheProvider = Provider<HostPhotoCache>((ref) {
 });
 
 /// API photos use the refreshing authenticated client. Tokens never reach external URLs.
-final hostPhotoProvider = FutureProvider.autoDispose.family<ImageProvider, String>(
-  (ref, path) => ref.watch(hostPhotoCacheProvider).load(path),
-);
+final hostPhotoProvider = FutureProvider.autoDispose.family<ImageProvider, String>((ref, path) {
+  ref.listen(onlineProvider, (previous, next) {
+    if (previous?.value == false && next.value == true) ref.invalidateSelf();
+  });
+  return ref.watch(hostPhotoCacheProvider).load(path);
+});
 
 final _hostPhotoPath = RegExp(
   r'(?:^|/)hosts/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/photo$',
@@ -105,6 +109,8 @@ final _hostPhotoPath = RegExp(
 
 ImageProvider? hostPhotoImage(WidgetRef ref, String? url) {
   if (url == null) return null;
+  final preset = presetAvatarImage(url);
+  if (preset != null) return preset;
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
   final match = _hostPhotoPath.firstMatch(uri.path);

@@ -1,6 +1,43 @@
 # Razorpay wallet local testing
 
-## Scope and temporary prices
+## MVP pricing update — 5 December 2026
+
+The owner-selected [MVP update](../planning/diamond-wallet-mvp-update-plan.md) and [ADR-0005](../adr/0005-mvp-diamond-billing.md) supersede the temporary prices below for new-policy funds. Existing funds and old pending purchases retain their original service rates and exact fractions.
+
+New packages range from 200 diamonds for ₹49 to 35,000 for ₹5,949. Ultimate contains 25,000 diamonds for ₹4,275. Customer voice/video rates are 10/60 diamonds per minute, based on cumulative verified connected seconds rounded up to whole diamonds. Host earnings accrue independently at 148/700 paise per minute with exact cumulative arithmetic.
+
+After ten free outgoing customer messages per IST day, paid blocks belong to one customer/host conversation. Reserve one diamond, then settle it with ten host paise after four authenticated deliveries. Incomplete blocks survive daily resets; free messages and undelivered messages earn nothing. Legacy paid messages retain their earlier customer charge but now accrue host earnings only after recipient delivery.
+
+The account stores separate legacy balance/reservation columns alongside the unchanged aggregate ledger balance. Every financial write locks that account and checks the selected partition. The call and chat block store their original pricing version. `/wallet/pricing?mode=voice` and `mode=video` select the eligible tariff; Home, profiles and Quick Match use the same selection. Wallet displays one combined balance; the funding partitions remain internal. New purchase credit is not calculated from INR price.
+
+Apply additive migrations through `202612050007_mvp_spending_policies` before running the new API/worker. The owner-only local/test publication command is:
+
+```sh
+pnpm --filter @dilki/backend build
+node apps/backend/dist/scripts/publish-mvp-pricing.js
+```
+
+Publication is idempotent and records a commercial audit event. It refuses active paid calls and a changed denomination. Existing orders, quotes, journals and balances are retained. Dedicated admin Commerce controls subsequent package/rate versions and block size, with whole-unit and package-value validation. A legacy policy requires one-message units; whole-diamond policies support configurable delivered block sizes.
+
+An ongoing legacy call cannot consume new-policy recharge money at its old rate. It ends at legacy-fund exhaustion; a deliberately started next call obtains the current eligible quote. Do not interpret the old rate still shown for an existing balance as a stale APK.
+
+Provider refunds, withdrawals and bank disbursements remain deferred. The host wallet shows pending call earnings and approved consumed-service earnings, while keeping withdrawals unavailable. No new payment provider or promotion is added.
+
+### MVP verification and local publication
+
+A private PostgreSQL backup was checked with the matching server's `pg_restore --list` before migration. Both additive migrations were applied locally. Pricing version **3**, policy `WHOLE_DIAMOND_SECONDS`, was published; retrying publication made no change. The live catalog contains all twelve selected packages. Ultimate is 427,500 paise and 7,500,000 subunits, exactly 25,000 diamonds. The aggregate balance/reservation checksum stayed unchanged through migration and publication. Six users, fifteen sessions, twenty-eight orders and 293 journals remained present. Existing funds were wholly classified as legacy without conversion.
+
+The full backend suite passed **351 tests**. The configured admin suite passed **22 tests**, with admin typecheck and production build also passing. The clean full mobile gate passed **1,795 tests**, with **436 visual comparisons skipped** for missing references. Final focused checks passed 127 financial tests, 43 wallet tests after adding captured-Ultimate/late-legacy-capture cases, two call funding/privacy checks after the final host-response filtering change, 49 chat/Store UI tests and 40 in-call tests. Analysis, localization, content, generated contracts, documentation and whitespace checks passed. All twelve preserved unfinished files match the earlier SHA-256 records.
+
+Call coverage includes cumulative rounding, prepaid seconds at zero remaining wallet balance, exact host accrual, mode changes, legacy/new separation, cutoff and caller-balance privacy. Chat coverage includes ten free messages, totals at 14/18/22, zero earnings before delivery, duplicate settlement races, incomplete blocks across daily resets, acknowledgement ranges over 100 messages, and ₹1/₹2.50 for 40/100 paid messages. Reports count four messages per settled block and use the database reporting clock.
+
+The exact shared ARM64 profile APK measures **49,695,511 bytes (49.695511 decimal MB)**, below 50,000,000 bytes. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `af6b08f6b02dbf42cddc5311a679f72f81018a3636f23b6201672f15fb7de308`. Fresh AOT build ID `fa292fd0da53a14c22eabed677784e4e` passed the helper's freshness check. Published, LAN-downloaded and installed emulator APK hashes match. Update installation preserved the signed-in session and first-install timestamp of 26 November 2026; no storage was cleared.
+
+The emulator displayed 200/500/800 diamonds for ₹49/₹119/₹183 and the final 9,000/25,000/35,000 tiers for ₹1,539/₹4,275/₹5,949. Its existing balance remains approximately 49.67 legacy diamonds and zero new diamonds. An issued old-package discounted resume quote retained its original terms. No purchase or call was initiated during this emulator check. API, worker, LAN relay and download server are running; app reads loaded the new catalog and LAN readiness confirms PostgreSQL and Valkey.
+
+Download from `http://192.168.0.103:8091/apk` on the Mac's LAN, or use `.local/voice/dilki-voice-dev.apk`. Physical two-phone paid media/reconnect/cutoff, iOS native Checkout and signed webhook acceptance remain pending. Live payments and payouts are not activated.
+
+## Historical development baseline — 4 December 2026
 
 The development feature adds Razorpay test recharges, exact wallet journals and reservations, paid voice/video, daily chat allowance, paid messages, read-only INR host earnings, and versioned commercial pricing. It runs only in `APP_ENV=local` or `test`, for explicit account UUIDs. Live payments, subscriptions, promotional bonuses, refunds, chargebacks and host payouts are excluded from this implementation. The owner deferred refunds explicitly.
 
@@ -305,3 +342,10 @@ The final backend suite passed all **339 tests**. The separately configured admi
 The mandatory clean profile ARM64 build produced **49,692,315 bytes (49.69 MB)**, below the 50,000,000-byte limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `ec7420a78a3fb8126b685554e8309b9c0cc947a374ef7e23fcd91c053008abcf`; fresh AOT build ID `fa292fd029c9d21422eabed677a48e08`. The published, emulator-installed and LAN `/apk` hashes match. Update installation retained the signed-in Shree Ram account and first-install timestamp `2026-11-26 23:32:50`; last update is `2026-12-05 18:12:49` India time.
 
 Zero calls were active before the final backend rebuild and update installation. Local readiness returned HTTP 200 afterward. Native acceptance opened the existing 7% offer in Razorpay Test Checkout at **₹138.57**, dismissed it without paying, reached the failure page and returned to Home. Wallet retained discounted-order recovery; History marked cancellation as Failed and displayed the existing successful receipt without closing it. No payment was submitted. Exact existing balances stayed **14,900 subunits** for Shree Ram and **139,220 subunits** for Poorvi M, with zero reserved funds. No call was used for acceptance. Physical two-device paid media, iOS Checkout and signed Razorpay webhook delivery remain pending; the webhook secret is still deferred.
+
+
+## Wallet presentation cleanup — 5 December 2026
+
+At the owner's request, Wallet displays the combined decimal balance without an approximation symbol and omits the legacy/new funding rows and the inline discounted-recharge resume shortcut. The verified emulator screen shows **49.67 Diamonds** followed by Add Diamonds. Funding partitions, stored balances, pending orders, history and existing payment recovery remain unchanged. No backend or rate configuration changed.
+
+The focused Wallet and purchase-recovery suite passed **43 tests**. Source analysis and the 427-file content gate passed. The required clean ARM64 profile build passed size and fresh-AOT checks: **49,691,491 bytes (49.691491 decimal MB)**, SHA-256 `c589a006866c43fa5fd9789f087bb49d65ac5ac3ad9d1e614272ec702f6fd0b3`, AOT build ID `fa292fd0f5239b0422eabed68fca6921`. Package/version remain `in.dilki.mobile.dev`, `1.0.0`, code `2001`. Installed emulator, shared file and LAN `/apk` hashes match. The signed-in account and original first-install timestamp remain intact; all twelve preserved unfinished files remain unchanged. No purchase or call was initiated. Physical-phone visual acceptance remains separate.

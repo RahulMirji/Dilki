@@ -10,6 +10,7 @@ export async function publishPricing(form:FormData):Promise<void>{
   voice_subunits_per_minute:numeric('voice_subunits_per_minute'),video_subunits_per_minute:numeric('video_subunits_per_minute'),
   voice_host_paise_per_minute:numeric('voice_host_paise_per_minute'),video_host_paise_per_minute:numeric('video_host_paise_per_minute'),
   message_subunits:numeric('message_subunits'),message_host_paise:numeric('message_host_paise'),free_messages:numeric('free_messages'),
+  ...(form.has('messages_per_block')?{messages_per_block:numeric('messages_per_block')}:{}),
   bundles:codes.map(code=>({code,name:String(form.get(`${code}_name`)),amount_paise:numeric(`${code}_amount`),credited_subunits:numeric(`${code}_credit`)}))};
  try{await adminApi('/commerce/publish',payload);}catch(error){unstable_rethrow(error);redirect('/commerce?error=1');}
  revalidatePath('/commerce');redirect('/commerce?published=1');

@@ -1,5 +1,19 @@
 # Android download size budget
 
+## Treasure Home offer — 8 December 2026
+
+The clean ARM64 profile APK measures **49,988,334 bytes (49.988334 decimal MB)**, under the **50,000,000-byte** ceiling. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `5635974f5e52fd37246a4f38f6d0e7a8dcff95cbd813f3ee74b96709550f5c6f`. Fresh AOT ID `fa292fd0d6f459f422eabed61ea3f1e3` matches the packaged library. The required build helper and separate size gate passed. Published, LAN-download and emulator-installed base APK hashes match.
+
+The approved transparent ribbon/chest replaces the previous floating gem. The original 1448 × 1086 PNG is retained locally; the app uses a mobile-sized 864 × 648 lossless WebP of 398,324 bytes. Decoded RGBA matches the resized source exactly, including transparency. No native library, permission, language or signing requirement was removed. The [offer record](diamond-purchase-sheet.md#treasure-home-offer--8-december-2026) documents live prices, actual savings, coded payment controls and 36 passing focused checks.
+
+Update installation retained the existing signed-in user and original `2026-11-26 23:32:50` first-install timestamp after confirming zero active calls. Native Home automatically opened the new offer with actual backend values ₹149, ₹138.57, ₹10.43 and 7%. Pay was not tapped. Physical-device payment and two-device media acceptance remain pending.
+
+## Compact purchase sheet and package artwork — 8 December 2026
+
+The clean ARM64 profile APK measures **49,728,821 bytes (49.728821 decimal MB)**, under the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `d938533169818e70188bccf98828cc94a0a7a63ebab502afc4b33b12dabfd8d1`. Fresh AOT build ID `fa292fd09873676d22eabed6b5634b2a` matches the packaged library. The required build helper and separate size gate passed. The emulator-installed base APK matches the published artifact.
+
+The owner requested loading the compact purchase sheet, previewed 1.5× package artwork, then reduced it by 0.5× to return to the compact 1× version. The emulator update retained the signed-in user and original `2026-11-26 23:32:50` first-install time. Zero calls were active before installation. The Diamond confirmation was inspected with 5,000 diamonds, ₹899, the matching chest illustration and the “Equivalent usage” label without tapping Pay. The restored layout already passed the 13 focused purchase checks and source analysis. No native library, asset resolution, language, permission or signing guard was changed. Physical-device purchase acceptance remains pending.
+
 ## What the budget measures
 
 The direct-download ARM64 Android test APK must be at most **50,000,000 bytes (50 decimal MB)**. Aim for 40 MB as features grow. This is an APK file/download budget, not the app's installed storage, user data, cache or total device storage usage. MiB and MB are different units; the check uses decimal MB explicitly.
@@ -278,3 +292,53 @@ Native emulator acceptance displayed ₹134.10 for the ₹149 package after a 10
 The latest profile ARM64 APK measures **49,692,315 bytes (49.69 MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `ec7420a78a3fb8126b685554e8309b9c0cc947a374ef7e23fcd91c053008abcf`. Fresh AOT build ID `fa292fd029c9d21422eabed677a48e08` passed the clean build and packaged-library freshness gate. Published, installed and LAN `/apk` hashes match. Update installation preserved the signed-in account and original first-install timestamp. No reference/source images were added to the APK; payment SDK, native dependencies, ABI and signing are unchanged.
 
 The [review audit](razorpay-wallet-local.md#pr-44-review-validation--5-december-2026) records confirmed fixes and intentional policies. Verification passed 339 backend tests, 22 configured admin tests, the production admin build, the full mobile gate with 1,795 passing tests and 436 missing-reference parity skips, and 24 Android JVM tests. Native Test Checkout opened, cancelled into the failure screen and retained the existing receipt. Exact balances and reserved funds stayed unchanged. Zero calls were active before updating. Physical paid-call media, iOS Checkout and signed webhook acceptance remain pending.
+
+
+### MVP pricing and billing update — 5 December 2026
+
+The shared ARM64 profile APK measures **49,695,511 bytes (49.695511 decimal MB)**, below the **50,000,000-byte** limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `af6b08f6b02dbf42cddc5311a679f72f81018a3636f23b6201672f15fb7de308`. Fresh AOT build ID `fa292fd0da53a14c22eabed677784e4e` matches the packaged library. The required clean build helper and separate published-artifact size check both passed. Installed emulator and LAN `/apk` hashes match. First-install time and signed-in session remain unchanged. Native dependencies, ARM64 scope and signing requirements remain intact.
+
+The [MVP runbook](razorpay-wallet-local.md#mvp-verification-and-local-publication) records the updated catalog, separate legacy/new funds, exact call arithmetic, delivered chat blocks, automated checks and remaining physical acceptance. The full mobile gate passed 1,795 tests with 436 missing-reference skips. No physical phone, two-device media, iOS Checkout or live-payment acceptance is claimed.
+
+
+### Wallet presentation cleanup — 5 December 2026
+
+The latest shared ARM64 profile APK measures **49,691,491 bytes (49.691491 decimal MB)**, below **50,000,000 bytes**. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `c589a006866c43fa5fd9789f087bb49d65ac5ac3ad9d1e614272ec702f6fd0b3`. Fresh AOT build ID `fa292fd0f5239b0422eabed68fca6921` matches the packaged library. The required helper, separate size check, LAN download and installed emulator hash checks passed. Update installation preserved the session and first-install timestamp.
+
+This removes the Wallet approximation marker, funding breakdown rows and inline discounted-recharge resume shortcut. Financial state and recovery are unchanged. The [Wallet verification record](razorpay-wallet-local.md#wallet-presentation-cleanup--5-december-2026) records 43 passing focused tests, analysis, content checks and visual emulator acceptance.
+
+### Package purchase sheet — 6 December 2026
+
+The shared ARM64 profile APK measures **49,853,271 bytes (49.853271 decimal MB)**, below the **50,000,000-byte** limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `e0268070cf9ca72aea779994fde703da05675c0d3430c03795186a12bfdc4f9f`. Fresh AOT build ID `fa292fd0eeed95d222eabed6401614a1` matches the packaged library. The required clean helper and separate size gate passed. Installed emulator and LAN `/apk` hashes match. The update preserved the original `2026-11-26 23:32:50` first-install timestamp and signed-in session; no call was active before installation.
+
+The [purchase-sheet record](diamond-purchase-sheet.md) documents the isolated visual changes, confirmation boundary, package-specific benefit metadata, transparent lossless hero asset and 108 passing focused tests. Native dependencies, ARM64 scope and signing requirements remain unchanged. Physical-device payment acceptance remains pending.
+
+### Home offer redesign and flush purchase sheet — 6 December 2026
+
+The latest shared ARM64 profile APK measures **49,988,183 bytes (49.988183 decimal MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `4b3f0fe829b8e05acb0482f6d20f502aa626b36cbc4bf9420a4f6b0f85d4ef04`. Fresh AOT build ID `fa292fd0a71a67c822eabed6dbdaab76` matches the packaged library. The clean helper and separate published-artifact size check passed. Installed emulator, published file and LAN `/apk` SHA-256 match.
+
+The first candidate measured 50,002,591 bytes and was rejected without replacing the prior published artifact. The same generated hero was rendered at 480 × 360 from the original PNG and losslessly encoded, reducing that asset from 140,114 to 125,708 bytes. No native library, language, permission or screen was removed. The previous image variants remain in the ignored local artwork history.
+
+Update installation preserved the signed-in account and original first-install timestamp after verifying zero active calls. Native inspection confirmed the new Home popup with real offer values. The [installation record](diamond-purchase-sheet.md#emulator-installation--6-december-2026) describes checks and remaining payment acceptance. The last focused Flutter run passed 45 tests; content checks passed again after asset sizing. Physical-device payment and two-device calling acceptance are not claimed.
+
+### Leaderboard photos and responsive Home header — 6 December 2026
+
+The requested clean ARM64 profile APK measures **49,869,969 bytes (49.869969 decimal MB)**, below the **50,000,000-byte** ceiling. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `68b15a4f33b525f9cdd7ba0662315252e4e4294e4620ac1b20f87bfac24758df`. Packaged Dart AOT build ID `fa292fd0b44f276122eabed690f01de5` matches the fresh output. The published file, LAN `/apk` download and installed emulator APK hashes match. APK: `.local/voice/dilki-voice-dev.apk`; local download: `http://192.168.0.103:8091/apk`.
+
+The first candidate was **52,215,688 bytes** and failed the size gate without replacing the old download. Full-resolution crown/podium artwork, the two gender portraits and dashboard headphones were then encoded as lossless WebP. All five retain identical dimensions and decoded RGBA bytes; no resampling, native library, permission, feature or language removal was used. PNG originals and the comparison report remain in ignored `.local/voice/leaderboard-art-history/` and `.local/voice/leaderboard-art-lossless.json`.
+
+The focused Flutter suite passed **118 tests**, including header reflow at four widths and large text in all five locales, photo transport/reconnect and leaderboard rendering. The isolated backend leaderboard suite passed **8 tests**. Changed source analysis, content checks and the post-conversion portrait preview passed. The update preserved the existing account and first-install timestamp after a zero-active-call check. Native Home displayed the full Shree Ram greeting, own preset portrait and host portrait. No payment or call was initiated. The owner chose to retest the physical phone separately.
+
+### Shared navigation and leaderboard demo earnings — 6 December 2026
+
+The latest clean ARM64 profile APK measures **49,868,337 bytes (49.868337 decimal MB)**, under the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `faba43543822c4bace6a6722ea79e66413c7052319ecd037f0b5d4255923cfbc`. Fresh AOT build ID `fa292fd0aec8646522eabed6fdda8acd` matches the packaged library. The build helper and separate size gate passed. The LAN `/apk` download and emulator-installed base APK match this hash.
+
+Every user and host tab now gets the same blue filled active icon. Inactive tabs retain the translucent frosted circles from the reference. The leaderboard route uses its lavender canvas through the status area without a generic back header. The backend displays clearly labelled local `TEST` demo credits; no production or customer-spending ledger was changed. The [leaderboard runbook](host-leaderboard.md#local-leaderboard-preview-earnings--6-december-2026) records values and eligibility limits.
+
+The focused Flutter suite passed **74 tests**, and the isolated leaderboard backend suite passed **9 tests**. The emulator update preserved its signed-in session and original `2026-11-26 23:32:50` first-install time. The LAN API health check passed; the emulator screenshot confirmed the blue active circle and frosted inactive circles. No call or payment was started. The physical phone was not connected for this retest.
+
+### Fixed host dashboard metric tiles — 6 December 2026
+
+The clean ARM64 profile APK measures **49,868,573 bytes (49.868573 decimal MB)**, below the **50,000,000-byte** cap. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `6981142963a608c51a454c0fb1c64adbdf1ab68b82b234bb1b6cbe8bfdf86e7e`. Fresh AOT build ID `fa292fd0589e451122eabed64334b25d` matches the packaged library. The required build helper and separate size gate passed.
+
+Host dashboard Today metrics now use equal fixed 88dp tiles. Earnings display whole rupees, and talk time omits seconds; typography and icon dimensions stay unchanged. Focused Dart analysis passed. No APK was installed on the emulator because its active account cannot open the host dashboard. Physical host-device acceptance remains pending.

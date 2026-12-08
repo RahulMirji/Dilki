@@ -6,10 +6,12 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
+import 'package:dilki_mobile/features/wallet/store/data/recharge_quotes.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/features/wallet/store/store_controller.dart';
 import 'package:dilki_mobile/features/wallet/store/store_screen.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/art/diamond_art.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -66,16 +68,17 @@ const _catalog = StoreCatalog(
 );
 
 class _FakeStore implements StoreRepository {
-  _FakeStore({this.failure});
+  _FakeStore({this.failure, this.data = _catalog});
 
   AppFailure? failure;
+  final StoreCatalog data;
   var calls = 0;
 
   @override
   Future<StoreCatalog> catalog({bool inCall = false}) async {
     calls++;
     if (failure != null) throw failure!;
-    return _catalog;
+    return data;
   }
 }
 
@@ -88,6 +91,43 @@ class _FakePurchases implements StorePurchases {
     bought.add(bundleId);
     return completer.future;
   }
+}
+
+class _QuotedPurchases extends _FakePurchases implements QuotedStorePurchases {
+  final quotes = <String>[];
+
+  @override
+  Future<String> purchaseQuote(String quoteId) {
+    quotes.add(quoteId);
+    return completer.future;
+  }
+}
+
+class _Quotes implements RechargeQuotes {
+  _Quotes({this.unavailable = false});
+  final bool unavailable;
+
+  @override
+  Future<RechargeQuote> create(
+    String bundleId, {
+    String? rewardId,
+    String? campaignVersion,
+    String? pricingVersion,
+  }) async {
+    if (unavailable) throw const ApiFailure(status: 503, code: 'PROMOTIONS_UNAVAILABLE', message: 'Unavailable');
+    return const RechargeQuote(
+      id: 'Q100',
+      bundleName: 'Basic',
+      price: Money(amountMinor: 29900, currency: 'INR'),
+      originalPrice: Money(amountMinor: 29900, currency: 'INR'),
+      discountPaise: 0,
+      diamonds: 100,
+      denomination: 1,
+    );
+  }
+
+  @override
+  Future<List<({String id, int percent, String? resumeQuoteId})>> rewards() async => [];
 }
 
 class _ShellRepo implements ShellRepository {
@@ -239,9 +279,48 @@ void main() {
       );
       await t.pumpAndSettle();
       await t.tap(find.bySemanticsLabel(RegExp('100 diamonds')));
+      await t.pumpAndSettle();
+      expect(purchases.bought, isEmpty);
+      await t.tap(find.byKey(const ValueKey('package-pay')));
       purchases.completer.completeError(failure);
       await t.pumpAndSettle();
       expect(find.text(message), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  for (final unavailable in [false, true]) {
+    testWidgets('undiscounted checkout requires confirmation, promotions unavailable: $unavailable', (t) async {
+      final purchases = _QuotedPurchases();
+      await pumpFrame(
+        t,
+        const StoreScreen(params: {}),
+        overrides: [
+          storeRepositoryProvider.overrideWithValue(_FakeStore()),
+          storePurchasesProvider.overrideWithValue(purchases),
+          rechargeQuotesProvider.overrideWithValue(_Quotes(unavailable: unavailable)),
+          shellRepositoryProvider.overrideWithValue(_ShellRepo()),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel(RegExp('100 diamonds')));
+      await t.pumpAndSettle();
+      expect(find.text('Pay ₹299'), findsOneWidget);
+      expect(purchases.bought, isEmpty);
+      expect(purchases.quotes, isEmpty);
+      await t.tap(find.byKey(const ValueKey('package-close')));
+      await t.pumpAndSettle();
+      expect(purchases.bought, isEmpty);
+      expect(purchases.quotes, isEmpty);
+      await t.tap(find.bySemanticsLabel(RegExp('100 diamonds')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('package-pay')));
+      await t.pump();
+      expect(purchases.quotes, unavailable ? isEmpty : ['Q100']);
+      expect(purchases.bought, unavailable ? ['B100'] : isEmpty);
+      purchases.completer.completeError(const NetworkFailure());
+      await t.pumpAndSettle();
       expect(t.takeException(), isNull);
     });
   }
@@ -286,6 +365,9 @@ void main() {
     expect(find.text('1,250'), findsOneWidget);
 
     await t.tap(find.bySemanticsLabel(RegExp('100 diamonds')));
+    await t.pumpAndSettle();
+    expect(purchases.bought, isEmpty);
+    await t.tap(find.byKey(const ValueKey('package-pay')));
     await t.pump();
     purchases.completer.complete('ORD-9');
     await t.pumpAndSettle();
@@ -302,5 +384,58 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(DilkiBottomNav), findsOneWidget);
     expect(t.widget<DilkiBottomNav>(find.byType(DilkiBottomNav)).active, 2);
+  });
+
+  testWidgets('store passes each tapped card icon and popular badge dynamically to the modal', (t) async {
+    final multiCatalog = StoreCatalog(
+      balance: 1250,
+      subunitsPerDiamond: 300,
+      bundles: [
+        for (final (id, name, diamonds, paise) in const [
+          ('uuid-0', 'Basic', 60000, 4900),
+          ('uuid-1', 'Starter', 150000, 11900),
+          ('uuid-2', 'Mini', 240000, 18300),
+          ('uuid-3', 'Bronze', 360000, 26300),
+          ('uuid-4', 'Silver', 450000, 31500),
+        ])
+          StoreBundle(
+            id: id,
+            name: name,
+            diamonds: diamonds,
+            subunitsPerDiamond: 300,
+            price: Money(amountMinor: paise, currency: 'INR'),
+            bonusPercent: 0,
+            vip: false,
+          ),
+      ],
+    );
+    await pumpFrame(
+      t,
+      const StoreScreen(params: {}),
+      overrides: [
+        storeRepositoryProvider.overrideWithValue(_FakeStore(data: multiCatalog)),
+        storePurchasesProvider.overrideWithValue(_FakePurchases()),
+        shellRepositoryProvider.overrideWithValue(_ShellRepo()),
+        onlineProvider.overrideWith((ref) => Stream.value(true)),
+      ],
+    );
+    await t.pumpAndSettle();
+
+    await t.tap(find.byKey(const ValueKey('wallet-bundle-uuid-0')));
+    await t.pumpAndSettle();
+    expect((t.widget<Image>(find.byKey(const ValueKey('package-icon'))).image as AssetImage).assetName, DiamondArt.gem);
+    expect(find.byKey(const ValueKey('package-popular-badge')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('package-close')));
+    await t.pumpAndSettle();
+
+    await t.tap(find.byKey(const ValueKey('wallet-bundle-uuid-4')));
+    await t.pumpAndSettle();
+    expect(
+      (t.widget<Image>(find.byKey(const ValueKey('package-icon'))).image as AssetImage).assetName,
+      DiamondArt.popularCrystals,
+    );
+    expect(find.byKey(const ValueKey('package-popular-badge')), findsOneWidget);
+    expect(find.text('POPULAR'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }

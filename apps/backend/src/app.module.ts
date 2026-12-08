@@ -4,6 +4,7 @@ import { HealthController } from "./platform/health/api/health.controller.js";
 import { GetLivenessUseCase } from "./platform/health/application/get-liveness.use-case.js";
 import { GetReadinessUseCase } from "./platform/health/application/get-readiness.use-case.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
+import { AccountModule } from "./modules/account/account.module.js";
 import { AdminAccessModule } from "./modules/admin-access/index.js";
 import { LegalModule } from "./modules/legal/legal.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
@@ -15,6 +16,7 @@ import { DiscoveryModule } from "./modules/discovery/discovery.module.js";
 import { WalletModule } from "./modules/wallet/wallet.module.js";
 import { VerificationModule } from "./modules/verification/verification.module.js";
 import { HostsModule } from "./modules/hosts/hosts.module.js";
+import { LeaderboardModule } from "./modules/leaderboard/leaderboard.module.js";
 import { CallsModule } from "./modules/calls/index.js";
 import { ChatModule } from "./modules/chat/chat.module.js";
 import { BlocksModule } from "./modules/blocks/blocks.module.js";
@@ -29,6 +31,7 @@ import { UpsertDeviceUseCase } from "./modules/devices/application/upsert-device
   imports: [
     PlatformModule,
     AuthModule,
+    AccountModule,
     AdminAccessModule,
     LegalModule,
     UsersModule,
@@ -37,6 +40,7 @@ import { UpsertDeviceUseCase } from "./modules/devices/application/upsert-device
     WalletModule,
     VerificationModule,
     HostsModule,
+    LeaderboardModule,
     CallsModule,
     ChatModule,
     BlocksModule,

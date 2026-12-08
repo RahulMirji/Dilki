@@ -166,15 +166,19 @@ Map<String, Object?> _deletionJson({bool pending = false}) => {
 };
 
 class _AccountApi implements AccountApi {
-  _AccountApi({this.pending = false});
+  _AccountApi({this.pending = false, this.unpaid = false});
 
   bool pending;
+  bool unpaid;
   AppFailure? failure;
 
   @override
   Future<AccountDeletion> getDeletion() async {
     if (failure != null) throw failure!;
-    return AccountDeletion.fromJson(_deletionJson(pending: pending));
+    return AccountDeletion.fromJson({
+      ..._deletionJson(pending: pending),
+      'unpaid_host_earnings': unpaid ? {'display': '₹1.48'} : null,
+    });
   }
 
   @override
@@ -1394,6 +1398,33 @@ void main() {
       expect(ready(c).canDelete, isFalse);
       expect(await ctrl(c).requestCode(), isNull);
       expect(repo.sends, 0);
+    });
+
+    test('unpaid host earnings block deletion without claiming a withdrawal is pending', () async {
+      final repo = _DeletionRepo();
+      final c = container(_AccountApi(unpaid: true), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      expect(ready(c).details.unpaidHostEarnings, '₹1.48');
+      expect(ready(c).payoutPending, isFalse);
+      expect(ready(c).earningsPending, isTrue);
+      expect(ready(c).canDelete, isFalse);
+      await ctrl(c).requestCode();
+      expect(repo.sends, 0);
+    });
+
+    test('unpaid earnings arriving after OTP close the sheet onto the earnings warning', () async {
+      final repo = _DeletionRepo()
+        ..deleteFailure = const ApiFailure(status: 409, code: DeletionRepository.earningsUnpaid);
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      await ctrl(c).requestCode();
+      expect(await ctrl(c).confirm('482913'), isFalse);
+      expect(ready(c).otp, isNull);
+      expect(ready(c).earningsPending, isTrue);
+      expect(ready(c).payoutPending, isFalse);
+      expect(ready(c).canDelete, isFalse);
     });
 
     test('the code opens the sheet; a right code schedules the deletion', () async {

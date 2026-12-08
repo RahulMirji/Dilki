@@ -122,7 +122,7 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
           checked: r.checked,
           canDelete: r.canDelete,
           sendingCode: r.sendingCode,
-          payoutBanner: !r.payoutPending
+          payoutBanner: r.earningsPending ? l.deletionEarningsUnpaid : !r.payoutPending
               ? null
               : switch (r.details.pendingWithdrawals) {
                   final amount? => l.deletionPayoutPending(amount),

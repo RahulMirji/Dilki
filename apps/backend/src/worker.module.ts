@@ -7,6 +7,8 @@ import { CallsWorkerModule } from "./modules/calls/calls-worker.module.js";
 import { ChatWorkerModule } from "./modules/chat/chat-worker.module.js";
 import { WalletModule } from './modules/wallet/wallet.module.js';
 import { CommerceWorker } from './modules/wallet/jobs/commerce-worker.job.js';
+import { AccountErasureJob } from './modules/account/account-erasure.job.js';
+import { UploadsModule } from './modules/uploads/uploads.module.js';
 
 @Module({
   imports: [
@@ -16,7 +18,8 @@ import { CommerceWorker } from './modules/wallet/jobs/commerce-worker.job.js';
     CallsWorkerModule,
     ChatWorkerModule,
     WalletModule,
+    UploadsModule,
   ],
-  providers: [PurgeExpiredSessionsJob,CommerceWorker],
+  providers: [PurgeExpiredSessionsJob,CommerceWorker,AccountErasureJob],
 })
 export class WorkerModule {}

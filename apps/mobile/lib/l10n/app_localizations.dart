@@ -101,6 +101,324 @@ abstract class AppLocalizations {
     Locale('te'),
   ];
 
+  /// Top earners leaderboard screen heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Earners'**
+  String get leaderboardHeroTitle;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get leaderboardDaily;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get leaderboardWeekly;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get leaderboardMonthly;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me on the leaderboard'**
+  String get leaderboardVisibility;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time} IST · Refreshes every 5 min'**
+  String leaderboardUpdated(String time);
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update. Please try again.'**
+  String get leaderboardActionFailed;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more hosts'**
+  String get leaderboardShowMore;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from the leaderboard'**
+  String get leaderboardHidden;
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to move ahead'**
+  String leaderboardNext(String amount);
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'{place}, {name}, {amount} earned'**
+  String leaderboardPodiumEarnings(String place, String name, String amount);
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank {rank}, {name}, {amount} earned'**
+  String leaderboardRowEarnings(int rank, String name, String amount);
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'You, rank {rank}, {amount} earned'**
+  String leaderboardOwnEarnings(int rank, String amount);
+
+  /// Host leaderboard based on settled INR earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'You, unranked, {amount} earned'**
+  String leaderboardOwnUnranked(String amount);
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'A Little More.'**
+  String get offerPlayfulLineOne;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'A Lot More Fun.'**
+  String get offerPlayfulLineTwo;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'Your exclusive diamond deal is here!'**
+  String get offerPlayfulSubtitle;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next conversation starts here!'**
+  String get offerPlayfulReminderSubtitle;
+
+  /// Actual savings calculated from the backend original and payable offer prices.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {amount} · {percent}% off'**
+  String offerTreasureSavings(String amount, String percent);
+
+  /// No description provided for @offerTreasureSecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure payment by Razorpay'**
+  String get offerTreasureSecure;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim This Offer'**
+  String get offerClaim;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'LIMITED-TIME OFFER'**
+  String get offerLimitedRibbon;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'DIAMOND OFFER'**
+  String get offerStandardRibbon;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'SPECIAL\nDEAL'**
+  String get offerSpecialRibbon;
+
+  /// Copy for the crystal promotional Home offer popup.
+  ///
+  /// In en, this message translates to:
+  /// **'DIAMOND\nPACK'**
+  String get offerPackageRibbon;
+
+  /// Home offer headline; wallet is highlighted using the brand blue.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Up Your {wallet}'**
+  String offerTopUpTitle(String wallet);
+
+  /// No description provided for @purchaseBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'DIAMOND PACKAGE'**
+  String get purchaseBadge;
+
+  /// No description provided for @purchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} Package'**
+  String purchaseTitle(String name);
+
+  /// No description provided for @purchaseDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond Package'**
+  String get purchaseDefaultTitle;
+
+  /// No description provided for @purchaseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get more diamonds, enjoy more!'**
+  String get purchaseSubtitle;
+
+  /// No description provided for @purchaseOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchase'**
+  String get purchaseOneTime;
+
+  /// No description provided for @purchaseBenefitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you get'**
+  String get purchaseBenefitsTitle;
+
+  /// No description provided for @purchaseBenefitsEquivalentUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Equivalent usage'**
+  String get purchaseBenefitsEquivalentUsage;
+
+  /// No description provided for @purchaseVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Calls'**
+  String get purchaseVoice;
+
+  /// No description provided for @purchaseVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Calls'**
+  String get purchaseVideo;
+
+  /// No description provided for @purchaseChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat Messages'**
+  String get purchaseChat;
+
+  /// No description provided for @purchaseMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String purchaseMinutes(int minutes);
+
+  /// No description provided for @purchaseMinutesSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min {seconds} sec'**
+  String purchaseMinutesSeconds(int minutes, int seconds);
+
+  /// No description provided for @purchaseSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} sec'**
+  String purchaseSeconds(int seconds);
+
+  /// No description provided for @purchaseMinuteRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{diamonds} diamonds/min'**
+  String purchaseMinuteRate(String diamonds);
+
+  /// No description provided for @purchaseChatRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{diamonds} diamond / {messages} messages'**
+  String purchaseChatRate(String diamonds, int messages);
+
+  /// No description provided for @purchaseUsageDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage shown is an estimate. Your diamonds can be used across all three services.'**
+  String get purchaseUsageDisclaimer;
+
+  /// No description provided for @purchaseContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {price}'**
+  String purchaseContinue(String price);
+
+  /// No description provided for @purchaseSecurePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure payment powered by'**
+  String get purchaseSecurePrefix;
+
+  /// No description provided for @purchasePaymentBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Razorpay'**
+  String get purchasePaymentBrand;
+
+  /// No description provided for @purchaseUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage estimates are unavailable right now.'**
+  String get purchaseUnavailable;
+
+  /// No description provided for @storeLegacyBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy balance: {amount} diamonds'**
+  String storeLegacyBalance(String amount);
+
+  /// No description provided for @storeNewBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'New balance: {amount} diamonds'**
+  String storeNewBalance(String amount);
+
+  /// No description provided for @storeWholeDiamondPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'New packages and charges use whole diamonds. Legacy funds keep their original service rates and exact fractions.'**
+  String get storeWholeDiamondPolicy;
+
+  /// No description provided for @chatPaidBlockPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'After your free allowance: {diamonds} diamond(s) per {messages} delivered messages'**
+  String chatPaidBlockPrice(int diamonds, int messages);
+
+  /// No description provided for @chatPaidBlockProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered: {delivered}/{messages} in this paid block'**
+  String chatPaidBlockProgress(int delivered, int messages);
+
+  /// No description provided for @hostEarningsApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved earnings'**
+  String get hostEarningsApproved;
+
+  /// No description provided for @hostEarningsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending earnings'**
+  String get hostEarningsPending;
+
   /// No description provided for @chatPaidMessagePrice.
   ///
   /// In en, this message translates to:
@@ -7685,6 +8003,12 @@ abstract class AppLocalizations {
   /// **'Your account is hidden right away. You have 14 days to change your mind by logging in again.'**
   String get deletionIntro;
 
+  /// No description provided for @deletionEarningsUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unpaid host earnings. Contact support to settle them before deleting your account.'**
+  String get deletionEarningsUnpaid;
+
   /// 42 warning banner; amount is the pending withdrawal as the server formats it
   ///
   /// In en, this message translates to:
@@ -8588,7 +8912,7 @@ abstract class AppLocalizations {
   /// 13 offer popup: button that buys the offer
   ///
   /// In en, this message translates to:
-  /// **'Buy now'**
+  /// **'Buy Now'**
   String get offerBuyNow;
 
   /// 13 offer popup: note under Buy now
@@ -8726,7 +9050,7 @@ abstract class AppLocalizations {
   /// 69 Host Leaderboard: line under the title.
   ///
   /// In en, this message translates to:
-  /// **'Top earners today. Stay online to climb.'**
+  /// **'Ranked by settled service earnings.'**
   String get leaderboardSubtitle;
 
   /// 69 Host Leaderboard: the first place of the podium, in the screen reader label.
@@ -8804,13 +9128,13 @@ abstract class AppLocalizations {
   /// 69 Host Leaderboard: empty state title (nobody has earned today).
   ///
   /// In en, this message translates to:
-  /// **'No earnings yet today'**
+  /// **'No settled earnings yet'**
   String get leaderboardEmptyTitle;
 
   /// 69 Host Leaderboard: empty state body.
   ///
   /// In en, this message translates to:
-  /// **'Go online and be the first on the board.'**
+  /// **'Settled service earnings will appear here.'**
   String get leaderboardEmptyBody;
 
   /// 69 Host Leaderboard: load error title.

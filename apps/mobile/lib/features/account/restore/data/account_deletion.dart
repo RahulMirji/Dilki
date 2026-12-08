@@ -11,6 +11,7 @@ class AccountDeletion {
     required this.approvedHost,
     required this.pendingWithdrawals,
     required this.canRestore,
+    this.unpaidHostEarnings,
   });
 
   factory AccountDeletion.fromJson(Object? body) {
@@ -27,6 +28,7 @@ class AccountDeletion {
       diamondBalance: j.integer('diamond_balance'),
       approvedHost: j.boolean('approved_host'),
       pendingWithdrawals: j.objOrNull('pending_withdrawals')?.str('display'),
+      unpaidHostEarnings: j.objOrNull('unpaid_host_earnings')?.str('display'),
       canRestore: j.boolean('can_restore'),
     );
   }
@@ -42,6 +44,7 @@ class AccountDeletion {
   /// The pending amount as the server formats it (`display`, with its currency), or null
   /// when nothing is pending.
   final String? pendingWithdrawals;
+  final String? unpaidHostEarnings;
 
   /// False once the account has used up its restores (3 in 12 months, PRD §8).
   final bool canRestore;

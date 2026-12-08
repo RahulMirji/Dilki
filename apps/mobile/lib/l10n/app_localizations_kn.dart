@@ -9,6 +9,204 @@ class AppLocalizationsKn extends AppLocalizations {
   AppLocalizationsKn([String locale = 'kn']) : super(locale);
 
   @override
+  String get leaderboardHeroTitle => 'ಅಗ್ರ ಆದಾಯ ಗಳಿಸುವವರು';
+
+  @override
+  String get leaderboardDaily => 'ದೈನಿಕ';
+
+  @override
+  String get leaderboardWeekly => 'ವಾರದ';
+
+  @override
+  String get leaderboardMonthly => 'ಮಾಸಿಕ';
+
+  @override
+  String get leaderboardVisibility => 'ಲೀಡರ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ನನ್ನನ್ನು ತೋರಿಸಿ';
+
+  @override
+  String leaderboardUpdated(String time) {
+    return 'ನವೀಕರಣ $time IST · ಪ್ರತಿ 5 ನಿಮಿಷಕ್ಕೆ';
+  }
+
+  @override
+  String get leaderboardActionFailed => 'ನವೀಕರಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
+  @override
+  String get leaderboardShowMore => 'ಇನ್ನಷ್ಟು ಹೋಸ್ಟ್‌ಗಳು';
+
+  @override
+  String get leaderboardHidden => 'ಲೀಡರ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಮರೆಮಾಡಲಾಗಿದೆ';
+
+  @override
+  String leaderboardNext(String amount) {
+    return 'ಮುಂದೆ ಹೋಗಲು $amount';
+  }
+
+  @override
+  String leaderboardPodiumEarnings(String place, String name, String amount) {
+    return '$place, $name, ಗಳಿಕೆ $amount';
+  }
+
+  @override
+  String leaderboardRowEarnings(int rank, String name, String amount) {
+    return 'ರ್ಯಾಂಕ್ $rank, $name, ಗಳಿಕೆ $amount';
+  }
+
+  @override
+  String leaderboardOwnEarnings(int rank, String amount) {
+    return 'ನೀವು, ರ್ಯಾಂಕ್ $rank, ಗಳಿಕೆ $amount';
+  }
+
+  @override
+  String leaderboardOwnUnranked(String amount) {
+    return 'ನೀವು, ಇನ್ನೂ ರ್ಯಾಂಕ್ ಇಲ್ಲ, ಗಳಿಕೆ $amount';
+  }
+
+  @override
+  String get offerPlayfulLineOne => 'ಇನ್ನೂ ಸ್ವಲ್ಪ.';
+
+  @override
+  String get offerPlayfulLineTwo => 'ಇನ್ನಷ್ಟು ಮೋಜು.';
+
+  @override
+  String get offerPlayfulSubtitle => 'ನಿಮಗಾಗಿ ವಿಶೇಷ ಡೈಮಂಡ್ ಆಫರ್ ಇಲ್ಲಿದೆ!';
+
+  @override
+  String get offerPlayfulReminderSubtitle => 'ನಿಮ್ಮ ಮುಂದಿನ ಮಾತುಕತೆ ಇಲ್ಲಿಂದ ಆರಂಭ!';
+
+  @override
+  String offerTreasureSavings(String amount, String percent) {
+    return '$amount ಉಳಿಸಿ · $percent% ರಿಯಾಯಿತಿ';
+  }
+
+  @override
+  String get offerTreasureSecure => 'Razorpay ಮೂಲಕ ಸುರಕ್ಷಿತ ಪಾವತಿ';
+
+  @override
+  String get offerClaim => 'ಈ ಆಫರ್ ಪಡೆಯಿರಿ';
+
+  @override
+  String get offerLimitedRibbon => 'ಸೀಮಿತ ಸಮಯದ ಆಫರ್';
+
+  @override
+  String get offerStandardRibbon => 'ಡೈಮಂಡ್ ಆಫರ್';
+
+  @override
+  String get offerSpecialRibbon => 'ವಿಶೇಷ\nಆಫರ್';
+
+  @override
+  String get offerPackageRibbon => 'ಡೈಮಂಡ್\nಪ್ಯಾಕ್';
+
+  @override
+  String offerTopUpTitle(String wallet) {
+    return 'ನಿಮ್ಮ $wallet ಟಾಪ್ ಅಪ್ ಮಾಡಿ';
+  }
+
+  @override
+  String get purchaseBadge => 'ಡೈಮಂಡ್ ಪ್ಯಾಕೇಜ್';
+
+  @override
+  String purchaseTitle(String name) {
+    return '$name ಪ್ಯಾಕೇಜ್';
+  }
+
+  @override
+  String get purchaseDefaultTitle => 'ಡೈಮಂಡ್ ಪ್ಯಾಕೇಜ್';
+
+  @override
+  String get purchaseSubtitle => 'ಹೆಚ್ಚು ಡೈಮಂಡ್‌ಗಳು, ಹೆಚ್ಚು ಆನಂದ!';
+
+  @override
+  String get purchaseOneTime => 'ಒಮ್ಮೆ ಮಾತ್ರ ಖರೀದಿ';
+
+  @override
+  String get purchaseBenefitsTitle => 'ನಿಮಗೆ ಏನು ಸಿಗುತ್ತದೆ';
+
+  @override
+  String get purchaseBenefitsEquivalentUsage => 'ಸಮಾನ ಬಳಕೆಯ ಆಯ್ಕೆಗಳು';
+
+  @override
+  String get purchaseVoice => 'ವಾಯ್ಸ್ ಕರೆಗಳು';
+
+  @override
+  String get purchaseVideo => 'ವೀಡಿಯೊ ಕರೆಗಳು';
+
+  @override
+  String get purchaseChat => 'ಚಾಟ್ ಸಂದೇಶಗಳು';
+
+  @override
+  String purchaseMinutes(int minutes) {
+    return '$minutes ನಿಮಿಷ';
+  }
+
+  @override
+  String purchaseMinutesSeconds(int minutes, int seconds) {
+    return '$minutes ನಿಮಿಷ $seconds ಸೆಕೆಂಡ್';
+  }
+
+  @override
+  String purchaseSeconds(int seconds) {
+    return '$seconds ಸೆಕೆಂಡ್';
+  }
+
+  @override
+  String purchaseMinuteRate(String diamonds) {
+    return '$diamonds ಡೈಮಂಡ್/ನಿಮಿಷ';
+  }
+
+  @override
+  String purchaseChatRate(String diamonds, int messages) {
+    return '$diamonds ಡೈಮಂಡ್ / $messages ಸಂದೇಶಗಳು';
+  }
+
+  @override
+  String get purchaseUsageDisclaimer => 'ತೋರಿಸಿದ ಬಳಕೆ ಅಂದಾಜು ಮಾತ್ರ. ನಿಮ್ಮ ಡೈಮಂಡ್‌ಗಳನ್ನು ಮೂರೂ ಸೇವೆಗಳಲ್ಲಿ ಬಳಸಬಹುದು.';
+
+  @override
+  String purchaseContinue(String price) {
+    return '$price ಪಾವತಿಸಿ';
+  }
+
+  @override
+  String get purchaseSecurePrefix => 'ಸುರಕ್ಷಿತ ಪಾವತಿ ಸೇವೆ';
+
+  @override
+  String get purchasePaymentBrand => 'Razorpay';
+
+  @override
+  String get purchaseUnavailable => 'ಬಳಕೆಯ ಅಂದಾಜುಗಳು ಈಗ ಲಭ್ಯವಿಲ್ಲ.';
+
+  @override
+  String storeLegacyBalance(String amount) {
+    return 'ಹಳೆಯ ಬಾಕಿ: $amount ಡೈಮಂಡ್';
+  }
+
+  @override
+  String storeNewBalance(String amount) {
+    return 'ಹೊಸ ಬಾಕಿ: $amount ಡೈಮಂಡ್';
+  }
+
+  @override
+  String get storeWholeDiamondPolicy =>
+      'ಹೊಸ ಪ್ಯಾಕೇಜುಗಳು ಮತ್ತು ಶುಲ್ಕಗಳು ಪೂರ್ಣ ಡೈಮಂಡ್‌ಗಳನ್ನು ಬಳಸುತ್ತವೆ. ಹಳೆಯ ಬಾಕಿಗೆ ಅದರ ಮೂಲ ಸೇವಾ ದರಗಳು ಮತ್ತು ನಿಖರ ಭಿನ್ನರಾಶಿಗಳು ಉಳಿಯುತ್ತವೆ.';
+
+  @override
+  String chatPaidBlockPrice(int diamonds, int messages) {
+    return 'ಉಚಿತ ಮಿತಿಯ ನಂತರ: ತಲುಪಿದ ಪ್ರತಿ $messages ಸಂದೇಶಗಳಿಗೆ $diamonds ಡೈಮಂಡ್';
+  }
+
+  @override
+  String chatPaidBlockProgress(int delivered, int messages) {
+    return 'ಈ ಪಾವತಿಸಿದ ಗುಂಪಿನಲ್ಲಿ ತಲುಪಿದವು: $delivered/$messages';
+  }
+
+  @override
+  String get hostEarningsApproved => 'ಅನುಮೋದಿತ ಗಳಿಕೆ';
+
+  @override
+  String get hostEarningsPending => 'ಬಾಕಿ ಇರುವ ಗಳಿಕೆ';
+
+  @override
   String chatPaidMessagePrice(String price) {
     return 'ಉಚಿತ ಮಿತಿಯ ನಂತರ ಪ್ರತಿ ಸಂದೇಶಕ್ಕೆ $price';
   }
@@ -4234,6 +4432,10 @@ class AppLocalizationsKn extends AppLocalizations {
       'ನಿಮ್ಮ ಖಾತೆಯನ್ನು ತಕ್ಷಣ ಮರೆಮಾಡಲಾಗುತ್ತದೆ. ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡುವ ಮೂಲಕ ಮನಸ್ಸು ಬದಲಿಸಲು ನಿಮಗೆ 14 ದಿನಗಳಿವೆ.';
 
   @override
+  String get deletionEarningsUnpaid =>
+      'ನಿಮ್ಮ ಹೋಸ್ಟ್ ಗಳಿಕೆಯ ಪಾವತಿ ಬಾಕಿ ಇದೆ. ಖಾತೆಯನ್ನು ಅಳಿಸುವ ಮೊದಲು ಪಾವತಿಗಾಗಿ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.';
+
+  @override
   String deletionPayoutPending(String amount) {
     return 'ನಿಮ್ಮ $amount ಹಿಂಪಡೆಯುವಿಕೆ ಬಾಕಿ ಇದೆ. ಅಳಿಸುವ ಮೊದಲು ಅದು ಪೂರ್ಣಗೊಳ್ಳುವವರೆಗೆ ಕಾಯಿರಿ.';
   }
@@ -4863,7 +5065,7 @@ class AppLocalizationsKn extends AppLocalizations {
   String get leaderboardTitle => 'ಲೀಡರ್‌ಬೋರ್ಡ್';
 
   @override
-  String get leaderboardSubtitle => 'ಇಂದು ಹೆಚ್ಚು ಗಳಿಸಿದವರು. ಮೇಲೇರಲು ಆನ್‌ಲೈನ್‌ನಲ್ಲಿರಿ.';
+  String get leaderboardSubtitle => 'ಇತ್ಯರ್ಥವಾದ ಸೇವಾ ಗಳಿಕೆಯ ಆಧಾರಿತ ರ್ಯಾಂಕ್.';
 
   @override
   String get leaderboardPlace1 => '1ನೇ ಸ್ಥಾನ';
@@ -4914,10 +5116,10 @@ class AppLocalizationsKn extends AppLocalizations {
   String get leaderboardLoading => 'ಲೀಡರ್‌ಬೋರ್ಡ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ';
 
   @override
-  String get leaderboardEmptyTitle => 'ಇಂದು ಇನ್ನೂ ಯಾವುದೇ ಗಳಿಕೆ ಇಲ್ಲ';
+  String get leaderboardEmptyTitle => 'ಇನ್ನೂ ಇತ್ಯರ್ಥವಾದ ಗಳಿಕೆ ಇಲ್ಲ';
 
   @override
-  String get leaderboardEmptyBody => 'ಆನ್‌ಲೈನ್‌ಗೆ ಬನ್ನಿ, ಬೋರ್ಡ್‌ನಲ್ಲಿ ಮೊದಲಿಗರಾಗಿ.';
+  String get leaderboardEmptyBody => 'ಇತ್ಯರ್ಥವಾದ ಸೇವಾ ಗಳಿಕೆ ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ.';
 
   @override
   String get leaderboardErrorTitle => 'ಲೀಡರ್‌ಬೋರ್ಡ್ ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ';

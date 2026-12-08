@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { loginAction, verifyAction } from "@/app/actions";
 import type { FormState } from "@/lib/types";
 import { Icon } from "./icons";
@@ -91,25 +91,15 @@ export function VerifyForm({
   const expired =
     state.expired || Date.parse(state.expiresAt ?? expiresAt) <= now;
   return (
-    <form action={action} className="auth-form">
+    <form action={action} className="auth-form verification-form">
       <label htmlFor="code">6-digit verification code</label>
-      <input
-        className="otp-input"
-        id="code"
-        name="code"
-        type="text"
-        inputMode="numeric"
-        pattern="[0-9]{6}"
-        maxLength={6}
-        minLength={6}
-        autoComplete="one-time-code"
-        placeholder="000000"
-        required
-        autoFocus
+      <VerificationCodeInput
+        key={state.resendAt ?? resendAt}
         disabled={expired}
+        invalid={Boolean(state.error)}
       />
       {state.error && (
-        <p className="form-error" role="alert">
+        <p className="form-error" id="code-error" role="alert">
           {state.error}
         </p>
       )}
@@ -153,5 +143,101 @@ export function VerifyForm({
         Back to sign in
       </Link>
     </form>
+  );
+}
+
+/** One native input preserves autofill, paste, keyboard editing and form validation. */
+function VerificationCodeInput({
+  disabled,
+  invalid,
+}: {
+  disabled: boolean;
+  invalid: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState("");
+  const [active, setActive] = useState(0);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!disabled) input.current?.focus();
+    setFocused(!disabled && document.activeElement === input.current);
+  }, [disabled]);
+
+  return (
+    <div
+      className="otp-field"
+      data-disabled={disabled || undefined}
+      data-invalid={invalid || undefined}
+    >
+      <input
+        ref={input}
+        className="otp-input"
+        id="code"
+        name="code"
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]{6}"
+        maxLength={6}
+        minLength={6}
+        autoComplete="one-time-code"
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? "code-error" : undefined}
+        required
+        autoFocus
+        disabled={disabled}
+        value={code}
+        onChange={(event) =>
+          setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))
+        }
+        onPaste={(event) => {
+          const digits = event.clipboardData
+            .getData("text")
+            .replace(/[^0-9]/g, "")
+            .slice(0, 6);
+          if (!digits) return;
+          event.preventDefault();
+          setCode(digits);
+          requestAnimationFrame(() =>
+            input.current?.setSelectionRange(digits.length, digits.length),
+          );
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onSelect={(event) =>
+          setActive(
+            Math.min(event.currentTarget.selectionStart ?? code.length, 5),
+          )
+        }
+        onPointerDown={(event) => {
+          if (disabled) return;
+          event.preventDefault();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const position = Math.min(
+            code.length,
+            Math.max(
+              0,
+              Math.floor((event.clientX - bounds.left) / (bounds.width / 6)),
+            ),
+          );
+          input.current?.focus();
+          input.current?.setSelectionRange(
+            position,
+            Math.min(position + 1, code.length),
+          );
+          setActive(Math.min(position, 5));
+        }}
+      />
+      <div className="otp-slots" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, index) => (
+          <span
+            className={`otp-slot${focused && active === index ? " active" : ""}`}
+            key={index}
+          >
+            {code[index] ?? ""}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

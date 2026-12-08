@@ -9,6 +9,205 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
+  String get leaderboardHeroTitle => 'அதிக வருமானம் பெறுவோர்';
+
+  @override
+  String get leaderboardDaily => 'தினசரி';
+
+  @override
+  String get leaderboardWeekly => 'வாராந்திர';
+
+  @override
+  String get leaderboardMonthly => 'மாதாந்திர';
+
+  @override
+  String get leaderboardVisibility => 'தரவரிசையில் என்னைக் காட்டு';
+
+  @override
+  String leaderboardUpdated(String time) {
+    return 'புதுப்பிப்பு $time IST · ஒவ்வொரு 5 நிமிடமும்';
+  }
+
+  @override
+  String get leaderboardActionFailed => 'புதுப்பிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+
+  @override
+  String get leaderboardShowMore => 'மேலும் ஹோஸ்ட்கள்';
+
+  @override
+  String get leaderboardHidden => 'தரவரிசையில் மறைக்கப்பட்டது';
+
+  @override
+  String leaderboardNext(String amount) {
+    return 'முன்னேற $amount';
+  }
+
+  @override
+  String leaderboardPodiumEarnings(String place, String name, String amount) {
+    return '$place, $name, வருமானம் $amount';
+  }
+
+  @override
+  String leaderboardRowEarnings(int rank, String name, String amount) {
+    return 'தரவரிசை $rank, $name, வருமானம் $amount';
+  }
+
+  @override
+  String leaderboardOwnEarnings(int rank, String amount) {
+    return 'நீங்கள், தரவரிசை $rank, வருமானம் $amount';
+  }
+
+  @override
+  String leaderboardOwnUnranked(String amount) {
+    return 'நீங்கள், தரவரிசை இல்லை, வருமானம் $amount';
+  }
+
+  @override
+  String get offerPlayfulLineOne => 'இன்னும் கொஞ்சம்.';
+
+  @override
+  String get offerPlayfulLineTwo => 'இன்னும் அதிக மகிழ்ச்சி.';
+
+  @override
+  String get offerPlayfulSubtitle => 'உங்களுக்கான சிறப்பு டைமண்ட் சலுகை!';
+
+  @override
+  String get offerPlayfulReminderSubtitle => 'உங்கள் அடுத்த உரையாடல் இங்கே தொடங்குகிறது!';
+
+  @override
+  String offerTreasureSavings(String amount, String percent) {
+    return '$amount சேமியுங்கள் · $percent% தள்ளுபடி';
+  }
+
+  @override
+  String get offerTreasureSecure => 'Razorpay மூலம் பாதுகாப்பான கட்டணம்';
+
+  @override
+  String get offerClaim => 'இந்தச் சலுகையைப் பெறுங்கள்';
+
+  @override
+  String get offerLimitedRibbon => 'குறுகிய காலச் சலுகை';
+
+  @override
+  String get offerStandardRibbon => 'டைமண்ட் சலுகை';
+
+  @override
+  String get offerSpecialRibbon => 'சிறப்பு\nசலுகை';
+
+  @override
+  String get offerPackageRibbon => 'டைமண்ட்\nபேக்';
+
+  @override
+  String offerTopUpTitle(String wallet) {
+    return 'உங்கள் $walletஐ டாப் அப் செய்யுங்கள்';
+  }
+
+  @override
+  String get purchaseBadge => 'டைமண்ட் தொகுப்பு';
+
+  @override
+  String purchaseTitle(String name) {
+    return '$name தொகுப்பு';
+  }
+
+  @override
+  String get purchaseDefaultTitle => 'டைமண்ட் தொகுப்பு';
+
+  @override
+  String get purchaseSubtitle => 'அதிக டைமண்ட்கள், அதிக மகிழ்ச்சி!';
+
+  @override
+  String get purchaseOneTime => 'ஒருமுறை வாங்குதல்';
+
+  @override
+  String get purchaseBenefitsTitle => 'உங்களுக்கு என்ன கிடைக்கும்';
+
+  @override
+  String get purchaseBenefitsEquivalentUsage => 'சமமான பயன்பாட்டு தேர்வுகள்';
+
+  @override
+  String get purchaseVoice => 'குரல் அழைப்புகள்';
+
+  @override
+  String get purchaseVideo => 'வீடியோ அழைப்புகள்';
+
+  @override
+  String get purchaseChat => 'அரட்டைச் செய்திகள்';
+
+  @override
+  String purchaseMinutes(int minutes) {
+    return '$minutes நிமிடம்';
+  }
+
+  @override
+  String purchaseMinutesSeconds(int minutes, int seconds) {
+    return '$minutes நிமிடம் $seconds வினாடி';
+  }
+
+  @override
+  String purchaseSeconds(int seconds) {
+    return '$seconds வினாடி';
+  }
+
+  @override
+  String purchaseMinuteRate(String diamonds) {
+    return '$diamonds டைமண்ட்/நிமிடம்';
+  }
+
+  @override
+  String purchaseChatRate(String diamonds, int messages) {
+    return '$diamonds டைமண்ட் / $messages செய்திகள்';
+  }
+
+  @override
+  String get purchaseUsageDisclaimer =>
+      'காட்டப்பட்ட பயன்பாடு ஒரு மதிப்பீடு. உங்கள் டைமண்ட்களை மூன்று சேவைகளிலும் பயன்படுத்தலாம்.';
+
+  @override
+  String purchaseContinue(String price) {
+    return '$price செலுத்துக';
+  }
+
+  @override
+  String get purchaseSecurePrefix => 'பாதுகாப்பான கட்டணச் சேவை';
+
+  @override
+  String get purchasePaymentBrand => 'Razorpay';
+
+  @override
+  String get purchaseUnavailable => 'பயன்பாட்டு மதிப்பீடுகள் தற்போது கிடைக்கவில்லை.';
+
+  @override
+  String storeLegacyBalance(String amount) {
+    return 'பழைய இருப்பு: $amount டைமண்ட்';
+  }
+
+  @override
+  String storeNewBalance(String amount) {
+    return 'புதிய இருப்பு: $amount டைமண்ட்';
+  }
+
+  @override
+  String get storeWholeDiamondPolicy =>
+      'புதிய தொகுப்புகளும் கட்டணங்களும் முழு டைமண்ட்களைப் பயன்படுத்துகின்றன. பழைய இருப்பின் அசல் சேவைக் கட்டணங்களும் துல்லியமான பின்னங்களும் தக்கவைக்கப்படும்.';
+
+  @override
+  String chatPaidBlockPrice(int diamonds, int messages) {
+    return 'இலவச வரம்பிற்குப் பிறகு: வழங்கப்பட்ட $messages செய்திகளுக்கு $diamonds டைமண்ட்';
+  }
+
+  @override
+  String chatPaidBlockProgress(int delivered, int messages) {
+    return 'இந்தக் கட்டணத் தொகுதியில் வழங்கப்பட்டவை: $delivered/$messages';
+  }
+
+  @override
+  String get hostEarningsApproved => 'அங்கீகரிக்கப்பட்ட வருமானம்';
+
+  @override
+  String get hostEarningsPending => 'நிலுவையிலுள்ள வருமானம்';
+
+  @override
   String chatPaidMessagePrice(String price) {
     return 'இலவச வரம்புக்குப் பிறகு ஒரு செய்திக்கு $price';
   }
@@ -4270,6 +4469,10 @@ class AppLocalizationsTa extends AppLocalizations {
       'உங்கள் கணக்கு உடனே மறைக்கப்படும். மீண்டும் உள்நுழைந்து உங்கள் முடிவை மாற்ற 14 நாட்கள் உள்ளன.';
 
   @override
+  String get deletionEarningsUnpaid =>
+      'உங்கள் ஹோஸ்ட் வருமானம் இன்னும் வழங்கப்படவில்லை. கணக்கை நீக்குவதற்கு முன், அதைத் தீர்க்க உதவிக் குழுவைத் தொடர்புகொள்ளவும்.';
+
+  @override
   String deletionPayoutPending(String amount) {
     return 'உங்களுக்கு $amount திரும்பப் பெறுதல் நிலுவையில் உள்ளது. நீக்கும் முன் அது முடியும் வரை காத்திருக்கவும்.';
   }
@@ -4910,7 +5113,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get leaderboardTitle => 'லீடர்போர்டு';
 
   @override
-  String get leaderboardSubtitle => 'இன்றைய அதிக வருமானம் ஈட்டியவர்கள். முன்னேற ஆன்லைனில் இருங்கள்.';
+  String get leaderboardSubtitle => 'தீர்வான சேவை வருமானத்தின் அடிப்படையில் தரவரிசை.';
 
   @override
   String get leaderboardPlace1 => '1வது இடம்';
@@ -4961,10 +5164,10 @@ class AppLocalizationsTa extends AppLocalizations {
   String get leaderboardLoading => 'லீடர்போர்டு ஏற்றப்படுகிறது';
 
   @override
-  String get leaderboardEmptyTitle => 'இன்று இன்னும் வருமானம் இல்லை';
+  String get leaderboardEmptyTitle => 'இன்னும் தீர்வான வருமானம் இல்லை';
 
   @override
-  String get leaderboardEmptyBody => 'ஆன்லைனுக்கு வந்து பட்டியலில் முதலிடம் பிடியுங்கள்.';
+  String get leaderboardEmptyBody => 'தீர்வான சேவை வருமானம் இங்கே தோன்றும்.';
 
   @override
   String get leaderboardErrorTitle => 'லீடர்போர்டை ஏற்ற முடியவில்லை';

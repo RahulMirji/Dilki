@@ -1,5 +1,7 @@
 # Paid wallet calls and chat implementation plan
 
+> **Working MVP update, 5 December 2026:** Use the [MVP pricing and billing update plan](diamond-wallet-mvp-update-plan.md) for the newly supplied packages, whole-diamond rules, 10/60 call rates, four-message paid blocks and independent host earnings. This document retains the earlier implementation baseline. The new plan does not publish prices or alter financial history.
+
 | Field | Detail |
 |---|---|
 | Status | Implementation in progress, 4 December 2026. Local/test collection and paid usage are implemented; see the runbook for validation and remaining device acceptance. |
