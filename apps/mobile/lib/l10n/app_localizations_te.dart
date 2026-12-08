@@ -5948,4 +5948,62 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get promoResume => 'తగ్గింపు రీఛార్జ్ కొనసాగించండి';
+
+  @override
+  String get receiptExportTitle => 'కొనుగోలు రసీదులను ఇమెయిల్ చేయండి';
+
+  @override
+  String get receiptEmailLabel => 'ఇమెయిల్ చిరునామా';
+
+  @override
+  String get receiptCodeLabel => 'ధృవీకరణ కోడ్';
+
+  @override
+  String get receiptSendCode => 'కోడ్ పంపండి';
+
+  @override
+  String get receiptVerifyAndQueue => 'ధృవీకరించి ఎగుమతిని క్యూలో చేర్చండి';
+
+  @override
+  String get receiptCheckStatus => 'స్థితిని తనిఖీ చేయండి';
+
+  @override
+  String get receiptQueued => 'రసీదు ఎగుమతి క్యూలో ఉంది. దాని స్థితిని ఇక్కడ చూడండి.';
+
+  @override
+  String get receiptAccepted => 'ఇమెయిల్ సేవ మీ ఎగుమతిని అంగీకరించింది. ఇన్‌బాక్స్‌కు చేరడానికి సమయం పట్టవచ్చు.';
+
+  @override
+  String get receiptCaptured => 'ఈ స్థానిక పరీక్షలో ఎగుమతి నమోదైంది. ఇమెయిల్ ఏదీ పంపబడలేదు.';
+
+  @override
+  String get receiptEmpty => 'ఈ కాలంలో విజయవంతమైన కొనుగోళ్లు ఏవీ కనుగొనబడలేదు.';
+
+  @override
+  String get receiptFailed => 'ఈ ఎగుమతి పంపబడలేదు. మళ్లీ ప్రయత్నించే ముందు దాని స్థితిని చూడండి.';
+
+  @override
+  String get receiptReview => 'చేరవేతను నిర్ధారించలేకపోయాము. మరో ఎగుమతికి ముందు సహాయ బృందాన్ని సంప్రదించండి.';
+
+  @override
+  String get receiptCodeSent => 'ధృవీకరణ కోడ్ పంపబడింది. ఇది 10 నిమిషాల్లో గడువు ముగుస్తుంది.';
+
+  @override
+  String get receiptRetry => 'మళ్లీ ప్రయత్నించండి';
+
+  @override
+  String get receiptClose => 'మూసివేయండి';
+
+  @override
+  String get safetyIndiaRegion => 'భారతదేశం';
+
+  @override
+  String get safetyBundledEmergency => 'పోలీసు, అగ్నిమాపక మరియు వైద్య అత్యవసర సేవలు';
+
+  @override
+  String get safetyBundledNote =>
+      'భారతదేశం కోసం సమీక్షించిన అత్యవసర వనరు. అత్యవసర సేవలను సంప్రదించడానికి డయలర్‌ను ఉపయోగించండి.';
+
+  @override
+  String get receiptNewExport => 'కొత్త ఎగుమతి';
 }

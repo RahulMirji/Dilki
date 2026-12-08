@@ -4,6 +4,7 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/system/external_links.dart';
 import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
+import 'package:dilki_mobile/features/wallet/transactions/receipt_export_dialog.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_controller.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_sheets.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_view.dart';
@@ -52,8 +53,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     _exporting = true;
     final l = AppLocalizations.of(context);
     try {
-      await ref.read(transactionsRepositoryProvider).exportReceipts();
-      if (mounted) _toast(l.txExported, LucideGlyph.mail);
+      await showReceiptExportDialog(context);
     } on Object catch (_) {
       if (mounted) _toast(l.txExportFailed, LucideGlyph.alertCircle);
     } finally {
@@ -103,7 +103,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           state: ref.watch(transactionsControllerProvider(_initialTab)),
           onBack: () => context.backOrScreen('30'),
           onExport: () => unawaited(_export()),
-          exportEnabled: false,
+          exportEnabled: true,
           onTab: (t) => unawaited(_ctrl.setTab(t)),
           onType: (k) => unawaited(_ctrl.setType(k)),
           onStatus: (s) => unawaited(_ctrl.setStatus(s)),

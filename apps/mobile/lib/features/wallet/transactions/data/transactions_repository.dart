@@ -195,7 +195,7 @@ class TransactionsRemote implements TransactionsRepository {
   });
 
   @override
-  Future<void> exportReceipts() => _call(() => _dio.post<Object?>('/wallet/receipts/export'));
+  Future<void> exportReceipts() => Future.error(const ApiFailure(status: 422, code: 'RECEIPT_EMAIL_GRANT_REQUIRED'));
 }
 
 final transactionsRepositoryProvider = Provider<TransactionsRepository>(

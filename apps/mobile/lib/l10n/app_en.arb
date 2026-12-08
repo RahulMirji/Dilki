@@ -8155,5 +8155,81 @@
   },
   "@promoResume": {
     "description": "Wallet promotion: promoResume."
+  },
+  "receiptExportTitle": "Email purchase receipts",
+  "@receiptExportTitle": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptEmailLabel": "Email address",
+  "@receiptEmailLabel": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptCodeLabel": "Verification code",
+  "@receiptCodeLabel": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptSendCode": "Send code",
+  "@receiptSendCode": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptVerifyAndQueue": "Verify and queue export",
+  "@receiptVerifyAndQueue": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptCheckStatus": "Check status",
+  "@receiptCheckStatus": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptQueued": "Receipt export queued. Check its status here.",
+  "@receiptQueued": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptAccepted": "The email provider accepted your export. Inbox delivery may take time.",
+  "@receiptAccepted": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptCaptured": "Export captured in this local test. No email was sent.",
+  "@receiptCaptured": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptEmpty": "No successful purchases were found in this period.",
+  "@receiptEmpty": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptFailed": "This export was not sent. Check its status before trying again.",
+  "@receiptFailed": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptReview": "Delivery could not be confirmed. Contact support before another export.",
+  "@receiptReview": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptCodeSent": "A verification code was sent. It expires in 10 minutes.",
+  "@receiptCodeSent": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptRetry": "Try again",
+  "@receiptRetry": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptClose": "Close",
+  "@receiptClose": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "safetyIndiaRegion": "India",
+  "@safetyIndiaRegion": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "safetyBundledEmergency": "Police, fire and medical emergency",
+  "@safetyBundledEmergency": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "safetyBundledNote": "Reviewed emergency resource for India. Use the dialer to contact emergency services.",
+  "@safetyBundledNote": {
+    "description": "Receipt export or reviewed offline safety content."
+  },
+  "receiptNewExport": "New export",
+  "@receiptNewExport": {
+    "description": "Start a separate receipt export after a completed request."
   }
 }

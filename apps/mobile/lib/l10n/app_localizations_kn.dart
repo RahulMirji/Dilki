@@ -5931,4 +5931,61 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get promoResume => 'ರಿಯಾಯಿತಿ ರೀಚಾರ್ಜ್ ಮುಂದುವರಿಸಿ';
+
+  @override
+  String get receiptExportTitle => 'ಖರೀದಿ ರಸೀದಿಗಳನ್ನು ಇಮೇಲ್ ಮಾಡಿ';
+
+  @override
+  String get receiptEmailLabel => 'ಇಮೇಲ್ ವಿಳಾಸ';
+
+  @override
+  String get receiptCodeLabel => 'ಪರಿಶೀಲನಾ ಕೋಡ್';
+
+  @override
+  String get receiptSendCode => 'ಕೋಡ್ ಕಳುಹಿಸಿ';
+
+  @override
+  String get receiptVerifyAndQueue => 'ಪರಿಶೀಲಿಸಿ ರಫ್ತನ್ನು ಸರದಿಗೆ ಸೇರಿಸಿ';
+
+  @override
+  String get receiptCheckStatus => 'ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ';
+
+  @override
+  String get receiptQueued => 'ರಸೀದಿ ರಫ್ತು ಸರದಿಯಲ್ಲಿದೆ. ಅದರ ಸ್ಥಿತಿಯನ್ನು ಇಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get receiptAccepted => 'ಇಮೇಲ್ ಸೇವೆಯು ನಿಮ್ಮ ರಫ್ತನ್ನು ಸ್ವೀಕರಿಸಿದೆ. ಇನ್‌ಬಾಕ್ಸ್‌ಗೆ ತಲುಪಲು ಸಮಯ ಬೇಕಾಗಬಹುದು.';
+
+  @override
+  String get receiptCaptured => 'ಈ ಸ್ಥಳೀಯ ಪರೀಕ್ಷೆಯಲ್ಲಿ ರಫ್ತು ದಾಖಲಾಗಿದೆ. ಯಾವುದೇ ಇಮೇಲ್ ಕಳುಹಿಸಿಲ್ಲ.';
+
+  @override
+  String get receiptEmpty => 'ಈ ಅವಧಿಯಲ್ಲಿ ಯಾವುದೇ ಯಶಸ್ವಿ ಖರೀದಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ.';
+
+  @override
+  String get receiptFailed => 'ಈ ರಫ್ತನ್ನು ಕಳುಹಿಸಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಅದರ ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ.';
+
+  @override
+  String get receiptReview => 'ವಿತರಣೆ ದೃಢಪಡಿಸಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ. ಮತ್ತೊಂದು ರಫ್ತಿಗೆ ಮೊದಲು ಸಹಾಯ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.';
+
+  @override
+  String get receiptCodeSent => 'ಪರಿಶೀಲನಾ ಕೋಡ್ ಕಳುಹಿಸಲಾಗಿದೆ. ಅದು 10 ನಿಮಿಷಗಳಲ್ಲಿ ಮುಕ್ತಾಯವಾಗುತ್ತದೆ.';
+
+  @override
+  String get receiptRetry => 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ';
+
+  @override
+  String get receiptClose => 'ಮುಚ್ಚಿ';
+
+  @override
+  String get safetyIndiaRegion => 'ಭಾರತ';
+
+  @override
+  String get safetyBundledEmergency => 'ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ ಮತ್ತು ವೈದ್ಯಕೀಯ ತುರ್ತು ಸೇವೆ';
+
+  @override
+  String get safetyBundledNote => 'ಭಾರತಕ್ಕಾಗಿ ಪರಿಶೀಲಿಸಲಾದ ತುರ್ತು ಸಂಪನ್ಮೂಲ. ತುರ್ತು ಸೇವೆಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಡಯಲರ್ ಬಳಸಿ.';
+
+  @override
+  String get receiptNewExport => 'ಹೊಸ ರಫ್ತು';
 }

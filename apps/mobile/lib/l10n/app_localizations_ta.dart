@@ -5989,4 +5989,63 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get promoResume => 'தள்ளுபடி ரீசார்ஜைத் தொடரவும்';
+
+  @override
+  String get receiptExportTitle => 'வாங்கிய ரசீதுகளை மின்னஞ்சலில் அனுப்புங்கள்';
+
+  @override
+  String get receiptEmailLabel => 'மின்னஞ்சல் முகவரி';
+
+  @override
+  String get receiptCodeLabel => 'சரிபார்ப்புக் குறியீடு';
+
+  @override
+  String get receiptSendCode => 'குறியீட்டை அனுப்பு';
+
+  @override
+  String get receiptVerifyAndQueue => 'சரிபார்த்து ஏற்றுமதியை வரிசையில் சேர்';
+
+  @override
+  String get receiptCheckStatus => 'நிலையைச் சரிபார்';
+
+  @override
+  String get receiptQueued => 'ரசீது ஏற்றுமதி வரிசையில் உள்ளது. அதன் நிலையை இங்கே பாருங்கள்.';
+
+  @override
+  String get receiptAccepted => 'மின்னஞ்சல் சேவை உங்கள் ஏற்றுமதியை ஏற்றுக்கொண்டது. இன்பாக்ஸில் கிடைக்க நேரம் ஆகலாம்.';
+
+  @override
+  String get receiptCaptured => 'இந்த உள்ளூர் சோதனையில் ஏற்றுமதி பதிவானது. மின்னஞ்சல் எதுவும் அனுப்பப்படவில்லை.';
+
+  @override
+  String get receiptEmpty => 'இந்தக் காலத்தில் வெற்றிகரமான கொள்முதல்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get receiptFailed => 'இந்த ஏற்றுமதி அனுப்பப்படவில்லை. மீண்டும் முயலும்முன் அதன் நிலையைப் பாருங்கள்.';
+
+  @override
+  String get receiptReview =>
+      'சென்றடைந்ததை உறுதிசெய்ய முடியவில்லை. மற்றொரு ஏற்றுமதிக்கு முன் உதவிக் குழுவைத் தொடர்புகொள்ளுங்கள்.';
+
+  @override
+  String get receiptCodeSent => 'சரிபார்ப்புக் குறியீடு அனுப்பப்பட்டது. அது 10 நிமிடங்களில் காலாவதியாகும்.';
+
+  @override
+  String get receiptRetry => 'மீண்டும் முயலுங்கள்';
+
+  @override
+  String get receiptClose => 'மூடு';
+
+  @override
+  String get safetyIndiaRegion => 'இந்தியா';
+
+  @override
+  String get safetyBundledEmergency => 'காவல், தீயணைப்பு மற்றும் மருத்துவ அவசர சேவை';
+
+  @override
+  String get safetyBundledNote =>
+      'இந்தியாவிற்காக ஆய்வுசெய்யப்பட்ட அவசர உதவி விவரம். அவசர சேவைகளைத் தொடர்புகொள்ள அழைப்பானைப் பயன்படுத்துங்கள்.';
+
+  @override
+  String get receiptNewExport => 'புதிய ஏற்றுமதி';
 }
