@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'package:dilki_mobile/core/app_providers.dart';
 
+import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/wallet/paid_pricing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -106,12 +107,18 @@ class CallEventBus implements CallEvents {
 }
 
 class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttemptLifecycle {
-  CallsRemote(this._dio, {String Function()? idempotencyKey, this.localVoice = false, this.onSnapshot})
-    : _key = idempotencyKey ?? (() => const Uuid().v4());
+  CallsRemote(
+    this._dio, {
+    String Function()? idempotencyKey,
+    this.localVoice = false,
+    this.expectedAccountId,
+    this.onSnapshot,
+  }) : _key = idempotencyKey ?? (() => const Uuid().v4());
 
   final Dio _dio;
   final String Function() _key;
   final bool localVoice;
+  final String? expectedAccountId;
   final void Function(CallSession)? onSnapshot;
   final _pendingVideo = <String, String>{};
   final _pendingStarts = <String, _StartAttempt>{};
@@ -249,7 +256,11 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
 
   @override
   Future<void> rate(String id, CallRating rating) => _call(() async {
-    await _dio.post<Object?>(_path(id, 'rating'), data: rating.toJson());
+    await _dio.post<Object?>(
+      _path(id, 'rating'),
+      data: rating.toJson(),
+      options: Options(extra: {if (expectedAccountId != null) 'expectedAccountId': expectedAccountId}),
+    );
   });
 
   @override
@@ -307,6 +318,7 @@ final callsRepositoryProvider = Provider<CallsRepository>((ref) {
   return CallsRemote(
     ref.watch(dioProvider),
     localVoice: ref.watch(appEnvironmentProvider).voiceCalls,
+    expectedAccountId: ref.watch(chatAccountProvider),
     onSnapshot: (call) {
       if (alive && ref.mounted) tracker.record(call);
     },

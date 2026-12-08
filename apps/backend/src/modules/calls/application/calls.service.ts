@@ -1,3 +1,4 @@
+import { CallRatingsService } from './call-ratings.service.js';
 import { Inject, Injectable, Logger, type OnModuleInit, type OnModuleDestroy } from "@nestjs/common";
 import { ApiError } from "../../../platform/http/api-exception.filter.js";
 import { CallConfig } from "../infrastructure/call-config.js";
@@ -24,6 +25,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     @Inject(StorageProvider) private readonly storage: StorageProvider,
     @Inject(BlockEvents) private readonly blocks: BlockEvents,
     @Inject(UsageBilling) readonly billing:UsageBilling,
+    @Inject(CallRatingsService) private readonly ratings:CallRatingsService,
   ) {}
   onModuleInit() {
     this.stopBlocks = this.blocks.onBlockCommitted(async ({ blockerId, blockedId }) => {
@@ -308,7 +310,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
     if(call.status!=='ENDED')throw new ApiError('CALL_NOT_ENDED',409);
     return {summary:{call_id:id,role:call.role,counterpart:{id:call.peer.id,name:call.peer.name,photo_url:call.peer.photo_url},
       duration_seconds:call.billing?.billable_seconds??call.duration_seconds,diamonds_spent:call.billing?.charged_subunits??0,
-      rateable:false,billing_mode:call.billing_mode,kind:call.mode,end_reason:call.end_reason,
+      rateable:await this.ratings.eligible(actor.userId,id),billing_mode:call.billing_mode,kind:call.mode,end_reason:call.end_reason,
       subunits_per_diamond:call.billing?.subunits_per_diamond??1,earnings_paise:call.billing?.host_earned_paise??0}};
   }
   private async cleanup(call: CallRecord) {

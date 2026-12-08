@@ -1,4 +1,5 @@
 import { HelpModule } from './modules/help/index.js';
+import { RelationshipsModule } from './modules/relationships/index.js';
 import { type DynamicModule, Module } from "@nestjs/common";
 import { PlatformModule } from "./platform/platform.module.js";
 import { HealthController } from "./platform/health/api/health.controller.js";
@@ -48,6 +49,7 @@ import { UpsertDeviceUseCase } from "./modules/devices/application/upsert-device
     SafetyModule,
     NotificationsModule,
     HelpModule,
+    RelationshipsModule,
   ],
   controllers: [HealthController, ConfigController, DevicesController],
   providers: [

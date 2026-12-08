@@ -29,6 +29,9 @@ import type {
 
 interface DiscoveryHost {
   id: string;
+  rating: number|null;
+  review_count: bigint;
+  favorite: boolean;
   public_id: string;
   nickname: string;
   age: number | null;
@@ -91,7 +94,11 @@ export class ListHostsUseCase {
         p.went_online_at,COALESCE(p.went_online_at,p.activated_at) AS sort_time,
         h.online,h.voice_enabled,h.video_enabled,
         EXISTS(SELECT 1 FROM call_participants p WHERE p.user_id=h.id) AS busy,
-        h.avatar_preset_id,a.id AS photo_asset_id FROM host_profiles p
+        h.avatar_preset_id,a.id AS photo_asset_id,
+        (SELECT avg(r.stars)::float8 FROM call_ratings r WHERE r.host_id=h.id) AS rating,
+        (SELECT count(*) FROM call_ratings r WHERE r.host_id=h.id) AS review_count,
+        EXISTS(SELECT 1 FROM host_favorites f WHERE f.account_id=${viewer}::uuid AND f.host_id=h.id) AS favorite
+        FROM host_profiles p
       -- Keep the ordered profile scan outside the volatile eligibility/presence view.
       JOIN LATERAL (SELECT * FROM discovery_hosts h WHERE h.id=p.user_id OFFSET 0) h ON true
       LEFT JOIN media_assets a ON a.id=h.avatar_asset_id AND a.user_id=h.id
@@ -269,7 +276,7 @@ export class ListHostsUseCase {
           ] ?? host.state,
         age: host.age,
         languages: this.names(host.languages, locale),
-        rating: null,
+        rating: host.rating,
         follower_count: null,
         followers: null,
         voice_rate: prices&&this.wallet.admits(host.id)&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
@@ -396,8 +403,8 @@ export class ListHostsUseCase {
       photos: photo ? [photo] : [],
       intro_url: null,
       bio: "",
-      rating: null,
-      review_count: null,
+      rating: host.rating,
+      review_count: Number(host.review_count),
       talk_hours: null,
       followers: null,
       voice_rate: prices&&this.wallet.admits(host.id)&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
@@ -406,8 +413,8 @@ export class ListHostsUseCase {
       chat_enabled:
         user.role === "USER" &&
         this.chat.samePool(user.id, host.id),
-      favorite: false,
-      favorite_enabled: false,
+      favorite: host.favorite,
+      favorite_enabled: user.id !== host.id,
       viewer_balance: Math.floor(balance.balance_subunits/balance.subunits_per_diamond),
       non_billable_video:
         !paid &&

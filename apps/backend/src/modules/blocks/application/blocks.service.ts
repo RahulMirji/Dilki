@@ -39,6 +39,8 @@ export class BlocksService {
     if (!target) throw new ApiError('BLOCK_TARGET_NOT_FOUND', 404);
     const [created] = await tx.$queryRaw<{ created_at: Date }[]>`INSERT INTO user_blocks(blocker_id,blocked_id)
       VALUES (${blockerId}::uuid,${targetId}::uuid) ON CONFLICT DO NOTHING RETURNING created_at`;
+    await tx.$executeRaw`DELETE FROM host_favorites WHERE (account_id=${blockerId}::uuid AND host_id=${targetId}::uuid)
+      OR (account_id=${targetId}::uuid AND host_id=${blockerId}::uuid)`;
     if (created) {
       await this.interactions.recordBlock(tx, blockerId, targetId);
       return { blockedAt: created.created_at, created: true };

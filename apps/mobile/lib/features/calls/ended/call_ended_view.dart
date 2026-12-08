@@ -300,7 +300,12 @@ class CallEndedView extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _Toggle(label: l.endedAddToFavorites, glyph: LucideGlyph.heart, on: false, onTap: null),
+              child: _Toggle(
+                label: l.endedAddToFavorites,
+                glyph: LucideGlyph.heart,
+                on: rateable && addFavorite,
+                onTap: rateable && !submitting ? onFavoriteToggled : null,
+              ),
             ),
           ],
         ),
