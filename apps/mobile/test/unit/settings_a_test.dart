@@ -959,7 +959,7 @@ void main() {
       final repo = _ProfileRepo(_me());
       await pump(t, overrides(repo));
       final container = ProviderScope.containerOf(t.element(find.byType(EditProfileScreen)));
-      expect(container.exists(settingsProfileControllerProvider), isFalse);
+      expect(container.read(settingsProfileControllerProvider.exists), isFalse);
       await t.enterText(find.byType(EditableText), 'Aarav_K');
       await t.pump();
       await t.tap(save());
@@ -970,7 +970,7 @@ void main() {
       final statePicker = t.widget<DilkiPickerField>(find.byType(DilkiPickerField));
       expect(statePicker.look, DilkiInputLook.disabled);
       expect(statePicker.onTap, isNull);
-      expect(container.exists(settingsProfileControllerProvider), isFalse);
+      expect(container.read(settingsProfileControllerProvider.exists), isFalse);
       expect(repo.loads, 1);
       await t.binding.handlePopRoute();
       await t.pump();
