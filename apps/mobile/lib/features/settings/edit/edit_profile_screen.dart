@@ -229,13 +229,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       case SaveOutcome.saved:
         final saved = ref.read(editProfileControllerProvider);
         if (saved is EditProfileReady) {
-          if (ref.exists(settingsProfileControllerProvider)) {
+          if (ref.read(settingsProfileControllerProvider.exists)) {
             ref.read(settingsProfileControllerProvider.notifier).acceptSaved(saved.profile);
           }
           final shell = ref.read(shellControllerProvider.notifier);
           shell.acceptProfileIdentity(nickname: saved.profile.nickname, avatarUrl: saved.profile.avatarUrl);
           unawaited(shell.refresh(force: true));
-          if (languagesChanged && ref.exists(dashboardControllerProvider)) {
+          if (languagesChanged && ref.read(dashboardControllerProvider.exists)) {
             unawaited(ref.read(dashboardControllerProvider.notifier).refresh());
           }
         }
