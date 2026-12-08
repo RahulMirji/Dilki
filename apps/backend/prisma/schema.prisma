@@ -859,3 +859,123 @@ model AccountStepUp {
   @@index([user_id,session_id,created_at], map: "account_step_up_owner")
   @@map("account_step_ups")
 }
+
+
+model HostFavorite {
+  account_id String @db.Uuid
+  host_id String @db.Uuid
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  @@id([account_id,host_id])
+  @@map("host_favorites")
+}
+model CallRating {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  call_id String @db.Uuid
+  rater_id String @db.Uuid
+  host_id String @db.Uuid
+  stars Int
+  tags String[] @default([])
+  comment String?
+  request_hash String @db.Char(64)
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  @@unique([call_id,rater_id])
+  @@map("call_ratings")
+}
+model HelpFeedback {
+  account_id String @db.Uuid
+  article_id String
+  helpful Boolean
+  updated_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  @@id([account_id,article_id])
+  @@map("help_feedback")
+}
+model SystemNotice {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  account_id String @db.Uuid
+  event_key String
+  kind String
+  template String
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  @@unique([account_id,event_key])
+  @@map("system_notices")
+}
+model AccountStrike {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  account_id String @db.Uuid
+  call_id String @db.Uuid
+  operation_id String @unique @db.Uuid
+  violation String
+  level String @default("WARNING")
+  consequence String @default("NONE")
+  issued_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  expires_at DateTime @db.Timestamptz(3)
+  acknowledged_at DateTime? @db.Timestamptz(3)
+  reversed_at DateTime? @db.Timestamptz(3)
+  issuer String
+  @@map("account_strikes")
+}
+model SafetyActionEvent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strike_id String @db.Uuid
+  actor String
+  action String
+  reason String
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  @@map("safety_action_events")
+}
+model ReceiptEmailChallenge {
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  session_id String @db.Uuid
+  device_id String @db.Uuid
+  email String
+  email_hash String @db.Char(64)
+  code_hash String @db.Char(64)
+  attempts Int @default(0)
+  expires_at DateTime @db.Timestamptz
+  sent_at DateTime? @db.Timestamptz
+  verified_at DateTime? @db.Timestamptz
+  grant_hash String? @unique @db.Char(64)
+  grant_expires_at DateTime? @db.Timestamptz
+  consumed_at DateTime? @db.Timestamptz
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  @@map("receipt_email_challenges")
+}
+model ReceiptExport {
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  idempotency_key String @db.Uuid
+  request_hash String @db.Char(64)
+  email String?
+  range_start DateTime @db.Timestamptz
+  range_end DateTime @db.Timestamptz
+  receipt_snapshot Json
+  state String @default("QUEUED")
+  attempts Int @default(0)
+  next_attempt_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz
+  provider_id String?
+  failure_code String?
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  completed_at DateTime? @db.Timestamptz
+  @@unique([account_id,idempotency_key])
+  @@map("receipt_exports")
+}
+model DeletionReminderDelivery {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_id String @db.Uuid
+  reminder_day Int
+  channel String @default("SMS")
+  state String @default("PENDING")
+  attempts Int @default(0)
+  next_attempt_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz
+  provider_id String?
+  failure_code String?
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  completed_at DateTime? @db.Timestamptz
+  @@unique([request_id,reminder_day,channel])
+  @@map("deletion_reminder_deliveries")
+}
