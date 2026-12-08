@@ -1,3 +1,5 @@
+import { Ajv2020 } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
 import { PrismaCallsRepository } from "../src/modules/calls/infrastructure/prisma-calls.repository.js";
 import { ChatService } from "../src/modules/chat/application/chat.service.js";
 import "reflect-metadata";
@@ -947,4 +949,30 @@ test("a warning gates realtime admission without ending an already active unrela
     (await repository.reconcile((await repository.find(active))!, true)).state,
     "ACTIVE",
   );
+});
+
+test("generated warning schema accepts the empty state and validates an actual warning", async () => {
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  (addFormats as unknown as (a: Ajv2020) => void)(ajv);
+  ajv.addSchema(openapi(app), "warning-contract");
+  const validate = ajv.getSchema(
+    "warning-contract#/components/schemas/PendingResponse",
+  )!;
+  assert(validate({ strike: null }), JSON.stringify(validate.errors));
+  const caller = await account(),
+    target = await host(),
+    callId = await endedCall(caller, target);
+  await issueWarning(owner, {
+    accountId: caller.id,
+    callId,
+    violation: "FRAUD",
+    actor: "integration-reviewer",
+    operationId: randomUUID(),
+    expiresAt: new Date(Date.now() + 86400000),
+    reason: "Contract fixture",
+  });
+  const result = await get("/strikes/pending", caller);
+  assert.equal(result.statusCode, 200, result.body);
+  assert(validate(result.json()), JSON.stringify(validate.errors));
+  assert.equal(validate({ strike: { id: "malformed" } }), false);
 });

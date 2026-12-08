@@ -30089,13 +30089,12 @@
         "type": "object",
         "properties": {
           "strike": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "allOf": [
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/PendingStrikeResponse"
+              },
+              {
+                "type": "null"
               }
             ]
           }

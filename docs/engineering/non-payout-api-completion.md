@@ -101,7 +101,7 @@ No live payment activation, payout workflow, production deployment, APK build or
 
 | Check | Observed result |
 |---|---|
-| `pnpm backend:test` on Node 24 | 407 passed, including the registered worker module, competing sends, warning/realtime gates and active-call preservation. |
+| `pnpm backend:test` on Node 24 | 408 passed, including the registered worker module, competing sends, warning/realtime gates and active-call preservation. |
 | `make mobile-check` in the clean candidate clone | Localization freshness, privacy contracts, analysis, content gate and 1,880 tests passed. 436 image-reference checks skipped because reference PNGs are absent. The receipt flow also passes at 320px with enlarged text in every supported language. |
 | `make check` | Documentation, vocabulary, shell, Compose, workflow lint and secret scanning passed. |
 | `pnpm audit --prod --audit-level high` | No known vulnerabilities reported. |

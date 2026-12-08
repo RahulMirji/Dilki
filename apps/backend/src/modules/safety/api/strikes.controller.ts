@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiExtraModels,
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
@@ -35,13 +36,19 @@ class PendingStrikeResponse {
   @ApiProperty({ type: String, nullable: true }) thumbnail_url!: string | null;
 }
 class PendingResponse {
-  @ApiProperty({ type: PendingStrikeResponse, nullable: true })
+  @ApiProperty({
+    oneOf: [
+      { $ref: "#/components/schemas/PendingStrikeResponse" },
+      { type: "null" },
+    ],
+  })
   strike!: PendingStrikeResponse | null;
 }
 class AckResponse {
   @ApiProperty({ type: SessionStateResponse }) session!: SessionStateResponse;
 }
 @ApiTags("safety")
+@ApiExtraModels(PendingStrikeResponse)
 @ApiBearerAuth()
 @RestrictedAllowed()
 @Controller("strikes")
