@@ -78,6 +78,17 @@ export class ChatService {
   private peer(t: Thread, id: string) {
     return t.user_id === id ? t.host_id : t.user_id;
   }
+  /** Realtime has no HTTP guard. Check current warning expiry on every admission. */
+  async admitCurrent(user:UserRecord,tx:Reader=this.db) {
+    await this.warningClear(tx,user.id);
+    this.admit(user);
+  }
+  private async warningClear(tx:Reader,account:string,peer?:string) {
+    const [warning]=await tx.$queryRaw<{account_id:string}[]>`SELECT account_id FROM account_strikes
+      WHERE account_id IN(${account}::uuid,${peer??account}::uuid) AND acknowledged_at IS NULL AND reversed_at IS NULL AND expires_at>clock_timestamp()
+      ORDER BY CASE WHEN account_id=${account}::uuid THEN 0 ELSE 1 END LIMIT 1`;
+    if(warning)throw new ApiError(warning.account_id===account?'STRIKE_ACK_REQUIRED':'CHAT_HOST_NOT_ACCEPTING',403);
+  }
   private async thread(
     tx: Reader,
     user: UserRecord,
@@ -99,6 +110,7 @@ export class ChatService {
       throw new ApiError("CHAT_NOT_FOUND", 404);
     if (write) {
       await this.interactions.assertCanInteract(tx as Tx, t.user_id, t.host_id);
+      await this.warningClear(tx,user.id,this.peer(t,user.id));
       [t] = await tx.$queryRaw<
         Thread[]
       >`SELECT * FROM chat_threads WHERE id=${id}::uuid FOR UPDATE`;
@@ -302,6 +314,7 @@ export class ChatService {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended('dilki:legal-publication',0))`;
       await this.interactions.assertCanInteract(tx, user.id, host);
+      await this.warningClear(tx,user.id,host);
       const [viewer] = await tx.$queryRaw<
         UserRecord[]
       >`SELECT * FROM users WHERE id=${user.id}::uuid`;

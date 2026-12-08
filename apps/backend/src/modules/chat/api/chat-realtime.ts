@@ -219,7 +219,7 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
     const principal = await this.sessions.active(claims.sid, claims.sub);
     if (claims.device_id !== principal.session.device_id)
       throw new Error("device");
-    this.chats.admit(principal.user);
+    await this.chats.admitCurrent(principal.user);
     c.user = principal.user;
     c.sessionId = principal.session.id;
   }

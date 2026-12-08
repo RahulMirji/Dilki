@@ -182,6 +182,12 @@ export class PrismaCallsRepository {
     );
   }
 
+  private async pendingWarning(tx:Tx,a:string,b:string) {
+    const [row]=await tx.$queryRaw<{pending:boolean}[]>`SELECT EXISTS(SELECT 1 FROM account_strikes WHERE account_id IN(${a}::uuid,${b}::uuid)
+      AND acknowledged_at IS NULL AND reversed_at IS NULL AND expires_at>clock_timestamp()) pending`;
+    return row.pending;
+  }
+
   async create(actor: CallActor, hostId: string, key: string, mode: "voice" | "video" = "voice") {
     return this.db.$transaction((tx) => this.createInTransaction(tx, actor, hostId, key, mode));
   }
@@ -208,6 +214,7 @@ export class PrismaCallsRepository {
         throw new ApiError("IDEMPOTENCY_CONFLICT", 409);
       return retry;
     }
+    if(await this.pendingWarning(tx,actor.userId,hostId))throw new ApiError('CALL_HOST_UNAVAILABLE',409);
     const hostSession = pair.sessions.find((s) => s.user_id === hostId);
     if (
       !hostSession ||
@@ -346,6 +353,7 @@ export class PrismaCallsRepository {
         return this.finish(tx, call, "DECLINED");
       }
       if (call.state !== "RINGING") return call;
+      if(await this.pendingWarning(tx,call.caller_id,call.host_id))return this.finish(tx,call,'UNAVAILABLE');
       if (
         !(call.mode === "video"
           ? pair.host?.video_eligible
