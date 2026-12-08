@@ -482,7 +482,7 @@ test('generated schemas validate every implemented operation and error responses
             .filter((method) => method in route!).length,
         0,
       ),
-    105,
+    119,
   );
 });
 

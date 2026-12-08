@@ -7,7 +7,9 @@ import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
+import 'package:dilki_mobile/features/wallet/transactions/data/receipt_exports_repository.dart';
 import 'package:dilki_mobile/features/wallet/transactions/data/transactions_repository.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_controller.dart';
 import 'package:dilki_mobile/features/wallet/transactions/transactions_screen.dart';
@@ -87,6 +89,22 @@ class _FakeRepo implements TransactionsRepository {
 
   @override
   Future<void> exportReceipts() async => exports++;
+}
+
+class _NoReceiptRequests implements ReceiptExportsRepository {
+  @override
+  String? get lastExportId => null;
+  @override
+  bool get hasPendingRequest => false;
+  @override
+  Future<ReceiptEmailChallenge> sendCode(String email) => throw StateError('No receipt request expected');
+  @override
+  Future<ReceiptExport> verifyAndQueue(String challengeId, String code) =>
+      throw StateError('No receipt request expected');
+  @override
+  Future<ReceiptExport> queuePending() => throw StateError('No receipt request expected');
+  @override
+  Future<ReceiptExport> status(String exportId) => throw StateError('No receipt request expected');
 }
 
 ProviderContainer _container(_FakeRepo repo) {
@@ -253,6 +271,8 @@ void main() {
       ProviderScope(
         overrides: [
           transactionsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('11111111-1111-4111-8111-111111111111'),
+          receiptExportsRepositoryProvider.overrideWithValue(_NoReceiptRequests()),
           remoteConfigProvider.overrideWith(
             (ref) async => const RemoteConfig(
               minSupportedVersion: '1.0.0',
@@ -275,8 +295,14 @@ void main() {
     await t.pumpAndSettle();
     expect(repo.queries.single.$1.tab, TxTab.purchases);
 
-    expect(find.bySemanticsLabel('Email my receipts'), findsNothing);
+    expect(find.bySemanticsLabel('Email my receipts'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Email my receipts'));
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
     expect(repo.exports, 0);
+    await t.tap(find.text('Close'));
+    await t.pumpAndSettle();
 
     await t.tap(find.text('Recharge'));
     await t.pumpAndSettle();

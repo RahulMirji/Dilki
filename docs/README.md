@@ -11,6 +11,7 @@ Prose and images only. Code lives in `apps/`, `packages/`, `infra/` and `tools/`
 | Building the backend | [`backend-and-portability.md`](./architecture/backend-and-portability.md) | [API guidelines](./engineering/api-guidelines.md) and [endpoint file index](./engineering/api-endpoint-files.md) |
 | Running the local VM and database | [`01-local-vm.md`](./infra/01-local-vm.md) | [`02-base-stack.md`](./infra/02-base-stack.md) |
 | Planning or reviewing scope | [`launch_phase.md`](./planning/launch_phase.md) | [`tasks.md`](./planning/tasks.md) |
+| Completing non-payout mobile API flows | [`non-payout-api-completion-plan.md`](./planning/non-payout-api-completion-plan.md) | [`account-deletion.md`](./engineering/account-deletion.md) |
 | Tracking first-release implementation | [`launch-pending-features.md`](./planning/launch-pending-features.md) | [`handoff.md`](./engineering/handoffs/handoff.md) |
 | Planning user wallet payments | [`razorpay-wallet-integration-plan.md`](./planning/razorpay-wallet-integration-plan.md) | [`wallet-commercial-questionnaire.md`](./planning/wallet-commercial-questionnaire.md) |
 | Building paid wallet calls and chat | [`paid-wallet-feature-plan.md`](./planning/paid-wallet-feature-plan.md) | [`development-wallet-economics.md`](./planning/development-wallet-economics.md) |

@@ -197,6 +197,26 @@ void main() {
       expect(keys, {'dilki.locale', 'dilki.theme'});
     });
 
+    test('the guard also clears copies on direct account replacement', () async {
+      var clears = 0;
+      final c = ProviderContainer(overrides: [accountCachesCleanerProvider.overrideWithValue(() async => clears++)]);
+      addTearDown(c.dispose);
+      c.listen(accountCachesGuardProvider, (_, _) {});
+      SessionInfo session(String id) => SessionInfo(
+        status: AccountStatus.active,
+        role: UserRole.user,
+        onboardingStep: OnboardingStep.done,
+        legalAcceptanceRequired: false,
+        strikePending: false,
+        raw: {'account_id': id},
+      );
+      c.read(sessionProvider.notifier).set(session('account-a'));
+      await pumpEventQueue();
+      c.read(sessionProvider.notifier).set(session('account-b'));
+      await pumpEventQueue();
+      expect(clears, 1);
+    });
+
     test('the guard clears them when the session ends, not when it starts', () async {
       var clears = 0;
       final c = ProviderContainer(overrides: [accountCachesCleanerProvider.overrideWithValue(() async => clears++)]);

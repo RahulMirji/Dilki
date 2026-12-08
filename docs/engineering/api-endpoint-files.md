@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | Skeleton mapped to the proposed API catalogue |
+| Status | Mixed implementation and proposed skeleton index. Non-payout completion routes updated 8 December 2026 |
 | Purpose | Locate the primary file for each HTTP operation and WebSocket message |
-| Related | [API guidelines](./api-guidelines.md), [backend layout](./repo-structure.md) |
+| Related | [API guidelines](./api-guidelines.md), [backend layout](./repo-structure.md), [non-payout completion runbook](./non-payout-api-completion.md) |
 
-Paths in the file column start at `apps/backend/src/`. The catalogue specifies the caller, phase, proposed status and response for each operation. A file reserves an operation's place in the skeleton. In particular, the Firebase exchange remains an unplanned development entry.
+Paths in the file column start at `apps/backend/src/`. The catalogue specifies the caller, phase, implementation status and response for each operation. Proposed entries may reserve only an empty skeleton file; they do not prove a registered route. The fourteen implemented non-payout operations below point to their actual controllers or services. Their contracts and activation boundaries are in the non-payout runbook. In particular, the Firebase exchange remains an unplanned development entry.
 
 ## 2.1 Auth
 
@@ -30,8 +30,10 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 | `GET /v1/config` | `modules/config/application/get-public-config.use-case.ts` |
 | `GET /v1/legal/{type}` | `modules/legal/application/get-legal-document.use-case.ts` |
 | `POST /v1/legal/accept` | `modules/legal/application/accept-legal-documents.use-case.ts` |
-| `GET /v1/help/articles` | `modules/help/application/list-help-articles.use-case.ts` |
-| `POST /v1/help/articles/{id}/feedback` | `modules/help/application/submit-article-feedback.use-case.ts` |
+| `GET /v1/help/articles` | `modules/help/api/help.controller.ts` |
+| `POST /v1/help/articles/{id}/feedback` | `modules/help/api/help.controller.ts` |
+| `GET /v1/safety` | `modules/help/api/help.controller.ts` |
+| `GET /v1/app-info` | `modules/help/api/help.controller.ts` |
 | `GET /v1/content/{key}` | `modules/content/application/get-content.use-case.ts` |
 
 ## 2.3 Account and profile
@@ -115,10 +117,10 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 | Method and path | Primary file |
 |---|---|
 | `GET /v1/hosts` | `modules/discovery/application/list-hosts.use-case.ts` |
-| `GET /v1/hosts/{id}` | `modules/discovery/application/get-host.use-case.ts` |
+| `GET /v1/hosts/{id}` | `modules/discovery/application/list-hosts.use-case.ts` |
 | `GET /v1/hosts/{id}/reviews` | `modules/reviews/application/list-host-reviews.use-case.ts` |
-| `POST /v1/hosts/{id}/favorite` | `modules/relationships/application/favorite-host.use-case.ts` |
-| `DELETE /v1/hosts/{id}/favorite` | `modules/relationships/application/unfavorite-host.use-case.ts` |
+| `PUT /v1/hosts/{id}/favorite` | `modules/relationships/application/relationships.service.ts` |
+| `DELETE /v1/hosts/{id}/favorite` | `modules/relationships/application/relationships.service.ts` |
 | `POST /v1/hosts/{id}/friend` | `modules/relationships/application/add-host-friend.use-case.ts` |
 | `DELETE /v1/hosts/{id}/friend` | `modules/relationships/application/remove-host-friend.use-case.ts` |
 | `GET /v1/users/me/favorites` | `modules/relationships/application/list-my-favorites.use-case.ts` |
@@ -142,7 +144,7 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 | `POST /v1/calls/{id}/accept` | `modules/calls/application/accept-call.use-case.ts` |
 | `POST /v1/calls/{id}/decline` | `modules/calls/application/decline-call.use-case.ts` |
 | `POST /v1/calls/{id}/end` | `modules/calls/application/end-call.use-case.ts` |
-| `POST /v1/calls/{id}/rating` | `modules/reviews/application/rate-call.use-case.ts` |
+| `POST /v1/calls/{id}/rating` | `modules/calls/application/call-ratings.service.ts` |
 | `GET /v1/calls/{id}` | `modules/calls/application/get-call.use-case.ts` |
 | `POST /v1/calls/{id}/upgrade-video` | `modules/calls/application/request-video-upgrade.use-case.ts` |
 | `POST /v1/calls/{id}/upgrade-video/accept` | `modules/calls/application/accept-video-upgrade.use-case.ts` |
@@ -165,6 +167,10 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 | `POST /v1/wallet/purchase/verify` | `modules/wallet/application/verify-purchase.use-case.ts` |
 | `GET /v1/wallet/orders/{id}` | `modules/wallet/application/get-purchase-order.use-case.ts` |
 | `POST /v1/wallet/ledger/export` | `modules/wallet/application/export-wallet-ledger.use-case.ts` |
+| `POST /v1/wallet/receipts/email-challenges` | `modules/wallet/application/receipt-exports.service.ts` |
+| `POST /v1/wallet/receipts/email-challenges/{id}/verify` | `modules/wallet/application/receipt-exports.service.ts` |
+| `POST /v1/wallet/receipts/export` | `modules/wallet/application/receipt-exports.service.ts` |
+| `GET /v1/wallet/receipts/exports/{id}` | `modules/wallet/application/receipt-exports.service.ts` |
 | `GET /v1/wallet/orders` | `modules/wallet/application/list-purchase-orders.use-case.ts` |
 | `GET /v1/wallet/orders/{id}/receipt` | `modules/wallet/application/get-order-receipt.use-case.ts` |
 | `POST /v1/wallet/promo/validate` | `modules/wallet/application/validate-promo-code.use-case.ts` |
@@ -205,8 +211,8 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 | Method and path | Primary file |
 |---|---|
 | `POST /v1/reports` | `modules/safety/application/create-report.use-case.ts` |
-| `GET /v1/strikes/pending` | `modules/safety/application/list-pending-strikes.use-case.ts` |
-| `POST /v1/strikes/{id}/ack` | `modules/safety/application/acknowledge-strike.use-case.ts` |
+| `GET /v1/strikes/pending` | `modules/safety/application/strikes.service.ts` |
+| `POST /v1/strikes/{id}/ack` | `modules/safety/application/strikes.service.ts` |
 | `GET /v1/reports/mine` | `modules/safety/application/list-my-reports.use-case.ts` |
 | `GET /v1/reports/{id}` | `modules/safety/application/get-report.use-case.ts` |
 | `POST /v1/reports/{id}/info` | `modules/safety/application/submit-report-info.use-case.ts` |
@@ -217,6 +223,7 @@ Paths in the file column start at `apps/backend/src/`. The catalogue specifies t
 
 | Method and path | Primary file |
 |---|---|
+| `GET /v1/notices` | `modules/notifications/api/notices.controller.ts` |
 | `GET /v1/notification-preferences` | `modules/notifications/application/get-notification-preferences.use-case.ts` |
 | `PUT /v1/notification-preferences` | `modules/notifications/application/replace-notification-preferences.use-case.ts` |
 | `GET /v1/notifications` | `modules/notifications/application/list-notifications.use-case.ts` |

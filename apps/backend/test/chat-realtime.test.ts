@@ -82,7 +82,7 @@ test("typing closes only the invalid recipient socket, keeping sender and valid 
     },
   };
   const service = {
-    admit: () => {},
+    admitCurrent: async () => {},
     typingPeer: async () => peer,
     db: { $queryRaw: async () => [{ id: 0n }] },
   };

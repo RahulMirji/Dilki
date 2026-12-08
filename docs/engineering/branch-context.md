@@ -1,5 +1,9 @@
 # Git branch context and working-copy guide
 
+## Non payout completion update — 8 December 2026
+
+The owner authorized one PR into `dev` for the eleven missing non-payout operations and deletion reminders. Work continues in the original workspace on `codex/non-payout-api-completion`, created from freshly verified `origin/dev` at `cbb2c19`. The [implementation record](non-payout-api-completion.md) describes contracts, worker behavior and configuration gates. The owner selected warnings only; numbered penalties, payouts and live payments remain disabled. The twelve unfinished files listed below remain byte-for-byte preserved and excluded. Clean candidate validation uses a temporary clone without those unfinished edits. Recheck remote state before acting on this snapshot.
+
 ## Leaderboard photos and responsive Home update — 6 December 2026
 
 The workspace remains on `bug-fixes`; a fresh remote check found `origin/dev` at `edeb8fb`. The owner requested host photos, a physical-phone image investigation, adaptive Home identity and an APK. Local/test leaderboard preference migration was applied after a private backup. The [leaderboard record](host-leaderboard.md) and [size budget](mobile-size-budget.md#leaderboard-photos-and-responsive-home-header--6-december-2026) document checks and the 49,869,969-byte profile ARM64 APK. The emulator update preserved its session; the owner chose to retest the physical phone separately. Existing unfinished files and financial history remain preserved.

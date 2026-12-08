@@ -4,10 +4,13 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
 import 'package:dilki_mobile/features/calls/ended/call_ended_controller.dart';
 import 'package:dilki_mobile/features/calls/ended/call_ended_screen.dart';
 import 'package:dilki_mobile/features/calls/ended/pending_ratings.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +26,7 @@ class _FakeEndedCalls implements CallsRepository {
   AppFailure? summaryFailure;
   AppFailure? rateFailure;
   final log = <String>[];
+  Completer<void>? rateGate;
 
   @override
   Future<CallSession> start({required String hostId, required CallKind kind}) => throw UnimplementedError();
@@ -49,6 +53,7 @@ class _FakeEndedCalls implements CallsRepository {
   @override
   Future<void> rate(String id, CallRating rating) async {
     log.add('rate $id ${rating.stars} stars ${rating.toJson()['tags']} ${rating.toJson()['comment']}');
+    if (rateGate != null) await rateGate!.future;
     if (rateFailure != null) throw rateFailure!;
   }
 
@@ -78,6 +83,40 @@ CallSummary _testSummary({CallRole role = CallRole.user, bool short = false}) =>
 );
 
 void main() {
+  test('pending ratings clear on account change and an old send cannot remove a replacement', () async {
+    final repo = _FakeEndedCalls(summary: _testSummary())..rateGate = Completer<void>();
+    final c = ProviderContainer(
+      overrides: [
+        callsRepositoryProvider.overrideWithValue(repo),
+        onlineProvider.overrideWith((ref) => Stream.value(true)),
+      ],
+    );
+    addTearDown(c.dispose);
+    SessionInfo session(String id) => SessionInfo(
+      status: AccountStatus.active,
+      role: UserRole.user,
+      onboardingStep: OnboardingStep.done,
+      legalAcceptanceRequired: false,
+      strikePending: false,
+      raw: {'account_id': id},
+    );
+    c.read(sessionProvider.notifier).set(session('account-a'));
+    c.listen(pendingRatingsProvider, (_, _) {});
+    final queue = c.read(pendingRatingsProvider.notifier)..queue('call', const CallRating(stars: 5));
+    final oldSend = queue.flush();
+    await pumpEventQueue();
+    c.read(sessionProvider.notifier).set(session('account-b'));
+    await pumpEventQueue();
+    expect(c.read(pendingRatingsProvider), isEmpty);
+    c.read(pendingRatingsProvider.notifier).queue('call', const CallRating(stars: 3));
+    repo.rateGate!.complete();
+    await oldSend;
+    expect(c.read(pendingRatingsProvider)['call']?.stars, 3);
+    c.read(sessionProvider.notifier).clear();
+    await pumpEventQueue();
+    expect(c.read(pendingRatingsProvider), isEmpty);
+  });
+
   group('CallSummary JSON Contract', () {
     test('valid user summary deserialization', () {
       final json = Json({
@@ -168,6 +207,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           callsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('test-account'),
           onlineProvider.overrideWith((ref) => Stream.value(true)),
         ],
       );
@@ -207,6 +247,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           callsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('test-account'),
           onlineProvider.overrideWith((ref) => Stream.value(true)),
         ],
       );
@@ -226,6 +267,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           callsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('test-account'),
           onlineProvider.overrideWith((ref) => Stream.value(true)),
         ],
       );
@@ -245,6 +287,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           callsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('test-account'),
           onlineProvider.overrideWith((ref) => online.stream),
         ],
       );
@@ -276,6 +319,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           callsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('test-account'),
           onlineProvider.overrideWith((ref) => Stream.value(true)),
         ],
       );
@@ -294,6 +338,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           callsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('test-account'),
           onlineProvider.overrideWith((ref) => Stream.value(true)),
         ],
       );
@@ -330,6 +375,7 @@ void main() {
         ProviderScope(
           overrides: [
             callsRepositoryProvider.overrideWithValue(repo),
+            chatAccountProvider.overrideWithValue('test-account'),
             onlineProvider.overrideWith((ref) => Stream.value(true)),
           ],
           child: MaterialApp.router(
