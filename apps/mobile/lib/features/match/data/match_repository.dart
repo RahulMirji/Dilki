@@ -113,7 +113,7 @@ class MatchRemote implements MatchRepository {
   @override
   Future<QuickMatchResult> start(MatchMode mode, {required String attemptId, required List<String> languages}) => _call(
     () async {
-      final prices = await paidPricing(_dio);
+      final prices = await paidPricing(_dio, mode: mode.name);
       final response = await _dio.post<Object?>(
         '/calls/quick-match',
         data: {

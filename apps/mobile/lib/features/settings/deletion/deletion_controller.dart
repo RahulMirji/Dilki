@@ -94,6 +94,7 @@ class DeletionReady extends DeletionState {
     required this.details,
     this.checked = false,
     this.payoutRefused = false,
+    this.earningsRefused = false,
     this.sendingCode = false,
     this.otp,
   });
@@ -105,6 +106,7 @@ class DeletionReady extends DeletionState {
 
   /// `POST /account/delete` answered `ACCOUNT_PAYOUT_PENDING` although the details showed none.
   final bool payoutRefused;
+  final bool earningsRefused;
   final bool sendingCode;
 
   /// The OTP sheet is open.
@@ -112,15 +114,17 @@ class DeletionReady extends DeletionState {
 
   /// A pending payout blocks deletion until it finishes.
   bool get payoutPending => details.pendingWithdrawals != null || payoutRefused;
+  bool get earningsPending => details.unpaidHostEarnings != null || earningsRefused;
 
   /// "Permanently Delete Account" is offered (connectivity is the screen's to add).
-  bool get canDelete => checked && !payoutPending && !sendingCode;
+  bool get canDelete => checked && !payoutPending && !earningsRefused && !sendingCode;
 
-  DeletionReady copyWith({bool? checked, bool? payoutRefused, bool? sendingCode, DeletionOtp? Function()? otp}) =>
+  DeletionReady copyWith({bool? checked, bool? payoutRefused, bool? earningsRefused, bool? sendingCode, DeletionOtp? Function()? otp}) =>
       DeletionReady(
         details: details,
         checked: checked ?? this.checked,
         payoutRefused: payoutRefused ?? this.payoutRefused,
+        earningsRefused: earningsRefused ?? this.earningsRefused,
         sendingCode: sendingCode ?? this.sendingCode,
         otp: otp == null ? this.otp : otp(),
       );
@@ -252,6 +256,11 @@ class DeletionController extends Notifier<DeletionState> {
     } on AppFailure catch (f) {
       final now = _ready;
       if (!ref.mounted || now == null || now.otp == null) return false;
+      if (f is ApiFailure && f.code == DeletionRepository.earningsUnpaid) {
+        _stepUpToken = null;
+        state = now.copyWith(earningsRefused: true, otp: () => null);
+        return false;
+      }
       if (f is ApiFailure && f.code == DeletionRepository.payoutPending) {
         // The sheet closes onto the page, which now shows why it cannot go on.
         _stepUpToken = null;

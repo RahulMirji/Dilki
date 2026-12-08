@@ -1,3 +1,4 @@
+import {roundedCallCharge} from "../../wallet/domain/call-funding.js";
 import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -586,10 +587,10 @@ export class PrismaCallsRepository {
             ? "DECLINED"
             : "CANCELLED";
       if(action==='accept'&&call.billing_mode==='PAID_TEST'){
-        const [billing]=await tx.$queryRaw<{pricing_version_id:string;reserved_subunits:bigint}[]>`SELECT pricing_version_id,reserved_subunits FROM call_billing_states WHERE call_id=${id}::uuid`;
-        const [pricing]=await tx.$queryRaw<{video_subunits_per_minute:bigint}[]>`SELECT video_subunits_per_minute FROM wallet_pricing_versions WHERE id=${billing!.pricing_version_id}::uuid`;
+        const [billing]=await tx.$queryRaw<{pricing_version_id:string;reserved_subunits:bigint;customer_accrual_numerator:bigint;charged_subunits:bigint}[]>`SELECT pricing_version_id,reserved_subunits,customer_accrual_numerator,charged_subunits FROM call_billing_states WHERE call_id=${id}::uuid`;
+        const [pricing]=await tx.$queryRaw<import("../../wallet/domain/wallet-types.js").WalletPricing[]>`SELECT * FROM wallet_pricing_versions WHERE id=${billing!.pricing_version_id}::uuid`;
         const balance=await this.billing.wallet.account(tx,call.caller_id,'SPENDING','DIAMOND_SUBUNIT',true);
-        if(balance.frozen||balance.balance-balance.reserved+billing!.reserved_subunits<pricing!.video_subunits_per_minute/60n)throw new ApiError('CALL_INSUFFICIENT_BALANCE',409);
+        if(balance.frozen||this.billing.wallet.available(balance,pricing!)+billing!.reserved_subunits<(pricing!.billing_policy==="WHOLE_DIAMOND_SECONDS"?roundedCallCharge(billing!.customer_accrual_numerator+pricing!.video_subunits_per_minute,pricing!.subunits_per_diamond)-billing!.charged_subunits:pricing!.video_subunits_per_minute/60n))throw new ApiError('CALL_INSUFFICIENT_BALANCE',409);
       }
       if (request.status === target) return (await this.find(id, tx))!;
       if (

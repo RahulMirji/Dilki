@@ -25,6 +25,7 @@ class DeletionScheduled {
 abstract interface class DeletionRepository {
   /// A pending payout blocks deletion (409).
   static const payoutPending = 'ACCOUNT_PAYOUT_PENDING';
+  static const earningsUnpaid = 'ACCOUNT_EARNINGS_UNPAID';
 
   /// The step-up token is missing, expired or of another purpose (403).
   static const stepUpInvalid = 'STEP_UP_INVALID';

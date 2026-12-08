@@ -1,5 +1,13 @@
 # Foreground audio and video calls on the local Mac stack
 
+## Treasure offer installation — 8 December 2026
+
+The approved treasure popup is installed as a **49,988,334-byte** ARM64 profile APK, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `5635974f5e52fd37246a4f38f6d0e7a8dcff95cbd813f3ee74b96709550f5c6f`, fresh AOT ID `fa292fd0d6f459f422eabed61ea3f1e3`. Published, installed and LAN-download hashes match. No call was active before installation; the user session and first-install timestamp were preserved. Native Home displayed the new ribbon/chest artwork with live prices and savings. Pay was not tapped. Calling, presence, safety, billing rates and background/PiP behavior are not changed by this presentation update; physical-device media and payment acceptance remain pending.
+
+## Purchase sheet emulator update — 8 December 2026
+
+The compact purchase confirmation is installed as a **49,728,821-byte** ARM64 profile APK, package `in.dilki.mobile.dev`, code `2001`. SHA-256 `d938533169818e70188bccf98828cc94a0a7a63ebab502afc4b33b12dabfd8d1`; fresh AOT ID `fa292fd09873676d22eabed6b5634b2a`. The installed hash matches the published artifact. The owner inspected 1.5× artwork and requested returning it to 1×. No active call existed before update installation; the existing account session and first-install timestamp were preserved. Pay was not tapped. This verifies presentation and startup; it does not provide new physical calling, background/PiP or payment acceptance.
+
 ## Text-chat integration handoff — 4 December 2026
 
 The [durable text-chat slice](text-chat.md) now connects the in-call chat sheet to the same persistent conversation used by Messages. Accepting a call never accepts a pending chat request; host chat consent remains explicit. Offline chat does not acquire or renew a calling presence lease. Existing camera visibility, media, PiP and call lifecycle behavior remain covered by the focused call regressions.
@@ -305,3 +313,25 @@ The latest local profile ARM64 APK measures **49,689,891 bytes**. Its hash, fres
 The latest local profile ARM64 APK measures **49,692,315 bytes**; the [size budget](mobile-size-budget.md#pr-44-review-fixes--5-december-2026) records its matching published/installed/download hashes and fresh AOT identity. The update retained the existing signed-in account after confirming zero active calls. The [review audit](razorpay-wallet-local.md#pr-44-review-validation--5-december-2026) documents server-authoritative paid media readiness, symmetric free/paid admission, reserved-balance video checks, mobile billing snapshots and in-call recharge navigation fixes. Existing non-billable calling behavior, host presence, Safety and background/PiP requirements remain in place.
 
 Automated backend, mobile and Android checks passed. Native acceptance covered Test Checkout cancellation and an existing receipt, without payment or a call. Published microphone/camera tracks prove server readiness, not physically audible two-way media. Physical two-device paid audio/video and the existing background/PiP/iOS acceptance remain required.
+
+### Package purchase sheet — 6 December 2026
+
+The latest ARM64 profile APK measures **49,853,271 bytes**. Its matching published, installed and LAN download hashes and fresh AOT identity are recorded in the [size budget](mobile-size-budget.md#package-purchase-sheet--6-december-2026). The update preserved the session after a zero-active-call check. Only package confirmation and read-only package usage metadata changed; the Wallet canvas and calling behavior remain unchanged. The [purchase-sheet record](diamond-purchase-sheet.md) describes validation. No call or native payment was made for this acceptance. Existing physical two-device, background/PiP and iOS acceptance remains pending.
+
+### Home offer redesign and flush purchase sheet — 6 December 2026
+
+The owner requested installing the previewed UI into the emulator. The latest ARM64 profile APK measures **49,988,183 bytes**; matching published, installed and LAN-download hashes and the fresh AOT identity are recorded in the [size budget](mobile-size-budget.md#home-offer-redesign-and-flush-purchase-sheet--6-december-2026). The update preserved the existing account session after a zero-active-call check. Native Home automatically displayed the redesigned offer popup. Wallet balances, reservations, orders, journals and sessions were preserved. No calling behavior, host presence, Safety or background/PiP rules changed. No call or payment was initiated, and the existing physical-device acceptance remains pending.
+
+## Leaderboard photos and responsive Home header — 6 December 2026
+
+The shared ARM64 profile APK is **49,869,969 bytes**. The [size record](mobile-size-budget.md#leaderboard-photos-and-responsive-home-header--6-december-2026) records matching served/installed hashes and fresh AOT identity. Zero calls were active before update installation; account data and the first-install timestamp remained intact. This slice fixes historical emulator-only preset image URLs, adds photo-based leaderboard medallions with a profile fallback, and lets the user Home header reflow around long names and large text. Existing calling, rates, presence, consent, Safety and background/PiP behavior were not changed.
+
+Local/test leaderboard migration `202612060001_host_leaderboard_visibility` was applied after a private database backup. API, worker, LAN relay and download listener are healthy. No call, payment or two-device media acceptance was performed. The owner deferred the physical phone connection and will retest its photos/header using this APK.
+
+## Shared navigation and leaderboard demo — 6 December 2026
+
+The current local profile ARM64 APK is **49,868,337 bytes**, package `in.dilki.mobile.dev`, version code `2001`; SHA-256 `faba43543822c4bace6a6722ea79e66413c7052319ecd037f0b5d4255923cfbc`. No active call sessions existed before the API restart or emulator update. The session and original first-install timestamp were preserved, and installed/download hashes match. The API returned healthy PostgreSQL and Valkey checks after restart.
+
+This update changes tab styling and leaderboard presentation, and adds explicitly labelled local `TEST` earnings for visual preview. It does not validate voice/video media, billing during calls, or background/PiP behavior. No call or payment was initiated. Physical two-device media acceptance remains pending.
+
+The next ARM64 profile package is **49,868,573 bytes**, code `2001`, SHA-256 `6981142963a608c51a454c0fb1c64adbdf1ab68b82b234bb1b6cbe8bfdf86e7e`. It fixes host dashboard metric tiles at 88dp and removes paise/seconds from those summaries. Focused Dart analysis passed; no call or payment behavior was exercised. The physical host-device retest remains pending.

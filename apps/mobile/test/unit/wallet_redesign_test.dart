@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/data/payment_order_repository.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/payment_result_view.dart';
 import 'package:dilki_mobile/features/wallet/payment_result/widgets/payment_celebration.dart';
@@ -78,6 +79,66 @@ Future<void> _preview(WidgetTester t, String name) async {
 }
 
 void main() {
+  testWidgets('MVP wallet shows one decimal balance and hides funding details and the resume shortcut', (t) async {
+    final catalog = StoreCatalog.fromJson(Json.of({
+      'balance': 6800,
+      'subunits_per_diamond': 300,
+      'billing_policy': 'WHOLE_DIAMOND_SECONDS',
+      'legacy_balance_subunits': 6200,
+      'new_balance_subunits': 600,
+      'bundles': [
+        {
+          'id': 'basic',
+          'name': 'Basic',
+          'diamonds': 60000,
+          'subunits_per_diamond': 300,
+          'bonus_percent': 0,
+          'vip': false,
+          'price': {'amount_minor': 4900, 'currency': 'INR'},
+        },
+      ],
+    }));
+    expect(catalog.wholeDiamondBilling, isTrue);
+    expect(catalog.legacyBalance, 6200);
+    expect(catalog.newBalance, 600);
+    await pumpFrame(
+      t,
+      Scaffold(
+        body: StoreView(
+          state: StoreLoaded(catalog: catalog),
+          pushed: true,
+          deviceOnline: true,
+          onBack: _noop,
+          onHistory: _noop,
+          onBundle: (_) {},
+          onRetry: _noop,
+          onResume: _noop,
+        ),
+      ),
+      size: const Size(390, 835),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('22.67'), findsOneWidget);
+    expect(find.text('≈22.67'), findsNothing);
+    expect(find.textContaining('Legacy balance:'), findsNothing);
+    expect(find.textContaining('New balance:'), findsNothing);
+    expect(find.text('Resume discounted recharge'), findsNothing);
+    expect(catalog.balance, 6800);
+    expect(catalog.legacyBalance, 6200);
+    expect(catalog.newBalance, 600);
+    expect(find.text('₹49'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('wallet-learn-more')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('wallet-learn-more')));
+    await t.pumpAndSettle();
+    expect(
+      find.text('New packages and charges use whole diamonds. Legacy funds keep their original service rates and exact fractions.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('nearest whole diamond'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('pending payment shows the confirmation timeline and hides identifiers', (t) async {
     await pumpFrame(
       t,

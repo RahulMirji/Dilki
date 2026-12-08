@@ -15,7 +15,10 @@ Prose and images only. Code lives in `apps/`, `packages/`, `infra/` and `tools/`
 | Planning user wallet payments | [`razorpay-wallet-integration-plan.md`](./planning/razorpay-wallet-integration-plan.md) | [`wallet-commercial-questionnaire.md`](./planning/wallet-commercial-questionnaire.md) |
 | Building paid wallet calls and chat | [`paid-wallet-feature-plan.md`](./planning/paid-wallet-feature-plan.md) | [`development-wallet-economics.md`](./planning/development-wallet-economics.md) |
 | Testing the local paid wallet | [`razorpay-wallet-local.md`](./engineering/razorpay-wallet-local.md) | [`mobile-size-budget.md`](./engineering/mobile-size-budget.md) |
+| Reviewing package purchase confirmation | [`diamond-purchase-sheet.md`](./engineering/diamond-purchase-sheet.md) | [`razorpay-wallet-local.md`](./engineering/razorpay-wallet-local.md) |
+| Implementing host earnings leaderboard | [`host-leaderboard.md`](./engineering/host-leaderboard.md) | [`razorpay-wallet-local.md`](./engineering/razorpay-wallet-local.md) |
 | Choosing development usage and host rates | [`development-wallet-economics.md`](./planning/development-wallet-economics.md) | [`wallet-commercial-questionnaire.md`](./planning/wallet-commercial-questionnaire.md) |
+| Updating the working MVP diamond pricing and billing | [`diamond-wallet-mvp-update-plan.md`](./planning/diamond-wallet-mvp-update-plan.md) | [`development-wallet-economics.md`](./planning/development-wallet-economics.md) |
 
 ## What is where
 

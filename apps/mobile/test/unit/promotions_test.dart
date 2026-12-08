@@ -135,10 +135,15 @@ void main() {
       }),
     );
     await pumpFrame(t, OfferPopup(offer: offer, balance: '66', onBuy: () async => false, onClose: () {}));
-    expect(find.text('Keep the conversation going'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-offer-art')), findsOneWidget);
+    expect(find.text('Pay ₹149'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-offer-original-price')), findsNothing);
     expect(find.text('Limited time'), findsNothing);
+    expect(find.text('LIMITED-TIME OFFER'), findsNothing);
+    expect(find.text('DIAMOND OFFER'), findsNothing);
+    expect(find.text('SPECIAL\nDEAL'), findsNothing);
     expect(find.text('Discount offer'), findsNothing);
-    expect(find.text('≈49.67'), findsOneWidget);
+    expect(find.text('≈49.67 DIAMONDS'), findsNothing);
     expect(find.text('14,900'), findsNothing);
     expect(t.takeException(), isNull);
   });

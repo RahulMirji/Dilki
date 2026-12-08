@@ -238,7 +238,7 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
         version: call.version,
         role: host ? "HOST" : "USER",
         billing_mode: call.billing_mode,
-        billing:billing&&host?{...billing,balance_subunits:undefined,reserved_subunits:undefined,spendable_subunits:undefined,revision:undefined,frozen:undefined,seconds_left:undefined}:billing,
+        billing:billing&&host?{...billing,balance_subunits:undefined,reserved_subunits:undefined,spendable_subunits:undefined,legacy_balance_subunits:undefined,new_balance_subunits:undefined,revision:undefined,frozen:undefined,seconds_left:undefined}:billing,
         peer: await this.calls.peer(
           host ? call.caller_id : call.host_id,
           call.id,

@@ -72,23 +72,23 @@ export class ProcessMediaJob implements OnModuleInit, OnModuleDestroy {
           );
         } else {
           // A delayed worker must not publish or delete after another worker reclaimed its lease.
-          const renewed = await this.db.mediaWorker(
-            (tx) => tx.$executeRaw`UPDATE media_assets SET lease_until=now()+interval '3 minutes'
-            WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING' AND lease_until>now()`,
-          );
-          if (renewed !== 1) continue;
           const checksum = createHash('sha256').update(output).digest('hex');
           const key = `avatars/${row.id}-${checksum.slice(0, 16)}.webp`,
             url = this.storage.avatarUrl(row.id),
             metadata = await sharp(output).metadata();
-          await this.storage.publish(key, output);
           transitioned = await this.db.mediaWorker(
-            (
-              tx,
-            ) => tx.$executeRaw`UPDATE media_assets SET status='APPROVED',object_key=${key},url=${url},byte_size=${output.length},
+            async (tx) => {
+              // Hold the asset lock through publication so account erasure cannot race a late writer.
+              const [owned] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM media_assets
+                WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING' AND lease_until>now() FOR UPDATE`;
+              if (!owned) return 0;
+              await this.storage.publish(key, output);
+              return tx.$executeRaw`UPDATE media_assets SET status='APPROVED',object_key=${key},url=${url},byte_size=${output.length},
             width=${metadata.width!},height=${metadata.height!},sha256=${checksum},reason_code=NULL,
             lease_until=NULL,lease_id=NULL,updated_at=now() WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid
-            AND status='SCANNING' AND lease_until>now()`,
+            AND status='SCANNING'`;
+            },
+            { timeout: 30_000 },
           );
         }
         // Keep borderline originals private for review; every other original can be removed.

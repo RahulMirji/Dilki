@@ -39,10 +39,18 @@ export class PromotionRewardsResponse {
   @ApiProperty({ type: [PromotionPrize] }) items!: PromotionPrize[];
   @ApiProperty({ format: "date-time" }) server_time!: string;
 }
+export class RechargeUsageRates {
+  @ApiProperty({ type: "integer", minimum: 1 }) voice_subunits_per_minute!: number;
+  @ApiProperty({ type: "integer", minimum: 1 }) video_subunits_per_minute!: number;
+  @ApiProperty({ type: "integer", minimum: 1 }) chat_subunits_per_block!: number;
+  @ApiProperty({ type: "integer", minimum: 1 }) chat_messages_per_block!: number;
+}
 class RechargeQuote {
   @ApiProperty({ format: "uuid" }) id!: string;
   @ApiProperty({ format: "uuid" }) bundle_id!: string;
+  @ApiProperty() bundle_name!: string;
   @ApiProperty({ format: "uuid" }) pricing_version!: string;
+  @ApiProperty({ type: RechargeUsageRates }) usage_rates!: RechargeUsageRates;
   @ApiProperty({ type: PromotionMoney }) price!: PromotionMoney;
   @ApiProperty({ type: PromotionMoney }) original_price!: PromotionMoney;
   @ApiProperty({ type: "integer", minimum: 0 }) discount_paise!: number;

@@ -11,6 +11,10 @@ class AccountDeletion {
     required this.approvedHost,
     required this.pendingWithdrawals,
     required this.canRestore,
+    this.unpaidHostEarnings,
+    this.deletionScheduled = true,
+    this.erasurePending = false,
+    this.financialReference,
   });
 
   factory AccountDeletion.fromJson(Object? body) {
@@ -27,12 +31,19 @@ class AccountDeletion {
       diamondBalance: j.integer('diamond_balance'),
       approvedHost: j.boolean('approved_host'),
       pendingWithdrawals: j.objOrNull('pending_withdrawals')?.str('display'),
+      unpaidHostEarnings: j.objOrNull('unpaid_host_earnings')?.str('display'),
       canRestore: j.boolean('can_restore'),
+      deletionScheduled: j.raw['deletion_scheduled'] == null ? true : j.boolean('deletion_scheduled'),
+      erasurePending: j.raw['erasure_pending'] == null ? false : j.boolean('erasure_pending'),
+      financialReference: j.strOrNull('financial_reference'),
     );
   }
 
-  /// When the account is permanently deleted (UTC instant).
+  /// Scheduled deadline, or a compatibility estimate when [deletionScheduled] is false.
   final DateTime deleteAt;
+  final bool deletionScheduled;
+  final bool erasurePending;
+  final String? financialReference;
 
   /// Days left including today; 1 on the last day.
   final int daysLeft;
@@ -42,6 +53,7 @@ class AccountDeletion {
   /// The pending amount as the server formats it (`display`, with its currency), or null
   /// when nothing is pending.
   final String? pendingWithdrawals;
+  final String? unpaidHostEarnings;
 
   /// False once the account has used up its restores (3 in 12 months, PRD §8).
   final bool canRestore;

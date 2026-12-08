@@ -880,10 +880,11 @@ describe(
       const initial=await get('/commerce',token);assert.equal(initial.statusCode,200,initial.body);
       const current=initial.json().pricing;
       const body={previous_version:current.id,reason:'Client meeting test revision',voice_subunits_per_minute:600,video_subunits_per_minute:1200,
-        voice_host_paise_per_minute:120,video_host_paise_per_minute:360,message_subunits:5,message_host_paise:2,free_messages:10,
+        voice_host_paise_per_minute:148,video_host_paise_per_minute:700,message_subunits:5,message_host_paise:2,free_messages:10,
         bundles:initial.json().bundles.map((b:{code:string;name:string;amount_paise:string;credited_subunits:string})=>({code:b.code,name:b.name,amount_paise:Number(b.amount_paise),credited_subunits:Number(b.credited_subunits)}))};
       assert.equal((await post('/commerce/publish',body,token)).statusCode,403);
       await owner.query('UPDATE admins SET pricing_write=true WHERE id=$1',[adminId]);
+      assert.equal((await post('/commerce/publish',{...body,messages_per_block:4},token)).statusCode,422);
       const published=await post('/commerce/publish',body,token);assert.equal(published.statusCode,200,published.body);
       assert.notEqual(published.json().pricing_version,current.id);
       assert.equal((await post('/commerce/publish',body,token)).statusCode,409);

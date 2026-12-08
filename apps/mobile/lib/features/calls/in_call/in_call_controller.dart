@@ -610,11 +610,15 @@ class InCallController extends Notifier<InCallState> {
     final rate = s.call.videoRatePerMinute;
     final balance = s.billing?.balance;
     final denomination = s.call.paid ? s.call.billing?.integer('subunits_per_diamond') : 1;
+    // Current paid snapshots supply the minimum funded connected interval.
+    final quotedMinimum = s.call.billing?.raw['video_minimum_subunits'] is int
+        ? s.call.billing!.integer('video_minimum_subunits')
+        : null;
     final available = balance == null
         ? null
         : balance + (s.call.paid ? s.call.billing?.integer('reserved_subunits') ?? 0 : 0);
     if (!s.call.nonBillable && (s.call.paid
-        ? rate == null || denomination == null || available == null || available < rate * denomination
+        ? rate == null || denomination == null || available == null || available < (quotedMinimum ?? rate * denomination)
         : rate != null && balance != null && balance < rate)) {
       state = s.copyWith(notice: InCallNotice(InCallNoticeKind.videoNeedsDiamonds));
       return;

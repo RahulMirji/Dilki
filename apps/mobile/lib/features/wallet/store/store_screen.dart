@@ -42,30 +42,42 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
   bool _quoting = false;
   Future<void> _buy(StoreBundle bundle) async {
     if (_quoting) return;
-    PurchaseOutcome? outcome;
-    final purchases = ref.read(storePurchasesProvider);
-    if (purchases is QuotedStorePurchases) {
-      _quoting = true;
-      try {
-        final quote = await ref.read(rechargeQuotesProvider).create(bundle.id);
-        if (!mounted) return;
-        if (quote.discountPaise > 0 && await showRechargeQuote(context, quote) != true) return;
-        if (!mounted) return;
-        outcome = await _ctrl.buyQuote(bundle.id, quote.id);
-      } on Object catch (e) {
-        final failure = AppFailure.from(e);
-        if (failure is ApiFailure && (failure.code == 'PROMOTIONS_UNAVAILABLE' || failure.status == 404)) {
-          outcome = await _ctrl.buy(bundle.id);
-        } else {
-          outcome = PurchaseFailed(failure);
+    _quoting = true;
+    try {
+      final account = ref.read(chatAccountProvider);
+      final purchases = ref.read(storePurchasesProvider);
+      RechargeQuote? quote;
+      if (purchases is QuotedStorePurchases) {
+        try {
+          quote = await ref.read(rechargeQuotesProvider).create(bundle.id);
+        } on Object catch (error) {
+          final failure = AppFailure.from(error);
+          if (failure is! ApiFailure || (failure.code != 'PROMOTIONS_UNAVAILABLE' && failure.status != 404)) rethrow;
         }
-      } finally {
-        _quoting = false;
       }
-    } else {
-      outcome = await _ctrl.buy(bundle.id);
+      if (!mounted || ref.read(chatAccountProvider) != account) return;
+      final current = ref.read(storeControllerProvider);
+      final bundles = current is StoreLoaded ? current.catalog.bundles : const <StoreBundle>[];
+      final bundleIndex = bundles.indexWhere((b) => b.id == bundle.id);
+      final rates = current is StoreLoaded ? current.catalog.usageRates : null;
+      final confirmed = await showPackagePurchase(
+        context,
+        bundle,
+        quote: quote,
+        usageRates: rates,
+        bundleIndex: bundleIndex >= 0 ? bundleIndex : null,
+        popular: bundle.popular || bundleIndex == 4,
+      );
+      if (confirmed != true || !mounted || ref.read(chatAccountProvider) != account) return;
+      final outcome = quote != null && purchases is QuotedStorePurchases
+          ? await _ctrl.buyQuote(bundle.id, quote.id)
+          : await _ctrl.buy(bundle.id);
+      await _handlePurchase(outcome);
+    } on Object catch (error) {
+      await _handlePurchase(PurchaseFailed(AppFailure.from(error)));
+    } finally {
+      _quoting = false;
     }
-    await _handlePurchase(outcome);
   }
 
   Future<void> _resume(WalletOffer offer) async {

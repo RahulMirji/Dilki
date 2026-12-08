@@ -244,7 +244,7 @@ export class ChatService {
       muted:
         p.muted_always || (p.mute_until != null && p.mute_until > new Date()),
       billing_mode: "FREE_TEST",
-      ...(viewer===t.user_id?await this.billing.chatMeta(tx,viewer):null),
+      ...(viewer===t.user_id?await this.billing.chatMeta(tx,viewer,t.id):null),
       can_send_intro:viewer===t.user_id&&t.state==='NEW',
       can_unblock: ownBlock?.blocked ?? false,
     };
@@ -605,6 +605,7 @@ export class ChatService {
       const p = await this.participant(tx, id, user.id),
         before = read ? p.read_seq : p.delivered_seq;
       if (m.seq <= before) return { ok: true };
+      await this.billing.delivered(tx,id,user.id,m.seq);
       await tx.$executeRaw`UPDATE chat_participants SET delivered_seq=GREATEST(delivered_seq,${m.seq}),
         read_seq=CASE WHEN ${read} THEN GREATEST(read_seq,${m.seq}) ELSE read_seq END WHERE chat_id=${id}::uuid AND user_id=${user.id}::uuid`;
       const affected = await tx.$queryRaw<

@@ -8,7 +8,6 @@ import 'package:dilki_mobile/features/wallet/store/wallet_background.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/diamond_art.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
-import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -84,11 +83,11 @@ class StoreView extends StatelessWidget {
                 _BalanceCard(
                   balance: catalog?.balance ?? knownBalance,
                   denomination: catalog?.subunitsPerDiamond ?? knownDenomination,
+                  exactBalance: catalog != null && catalog.wholeDiamondBilling,
                 )
               else
                 Semantics(label: l.storeLoading, child: const Skeleton(height: 118, radius: 24)),
               const SizedBox(height: 17),
-              if (onResume != null) LinkRow(label: l.promoResume, onTap: onResume),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Semantics(
@@ -142,7 +141,7 @@ class StoreView extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 13),
-                    _LearnMoreDiamonds(onTap: () => _showDiamondInfo(context)),
+                    _LearnMoreDiamonds(onTap: () => _showDiamondInfo(context, wholeDiamondBilling: catalog.wholeDiamondBilling)),
                   ],
                 ),
               },
@@ -300,15 +299,19 @@ class _WalletSurface extends StatelessWidget {
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance, required this.denomination});
+  const _BalanceCard({required this.balance, required this.denomination, this.exactBalance = false});
   final int? balance;
   final int denomination;
+  final bool exactBalance;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final amount = balance == null
         ? l.dashMetricUnavailable
+        : exactBalance
+        ? (NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag())..maximumFractionDigits = 2)
+              .format(balance! / denomination)
         : roundedDiamondAmount(
             balance!,
             denomination: denomination,
@@ -779,11 +782,12 @@ class _LearnMoreDiamonds extends StatelessWidget {
   }
 }
 
-Future<void> _showDiamondInfo(BuildContext context) =>
-    showDilkiSheet<void>(context, builder: (_) => const _DiamondInfoSheet());
+Future<void> _showDiamondInfo(BuildContext context, {bool wholeDiamondBilling = false}) =>
+    showDilkiSheet<void>(context, builder: (_) => _DiamondInfoSheet(wholeDiamondBilling: wholeDiamondBilling));
 
 class _DiamondInfoSheet extends StatelessWidget {
-  const _DiamondInfoSheet();
+  const _DiamondInfoSheet({this.wholeDiamondBilling = false});
+  final bool wholeDiamondBilling;
 
   @override
   Widget build(BuildContext context) {
@@ -821,7 +825,11 @@ class _DiamondInfoSheet extends StatelessWidget {
                 const SizedBox(height: 10),
                 FText(l.storeDiamondInfoBody, style: AppText.body, color: WalletColors.muted),
                 const SizedBox(height: 12),
-                FText(l.storeDiamondRounding, style: AppText.body, color: WalletColors.muted),
+                FText(
+                  wholeDiamondBilling ? l.storeWholeDiamondPolicy : l.storeDiamondRounding,
+                  style: AppText.body,
+                  color: WalletColors.muted,
+                ),
               ],
             ),
           ),

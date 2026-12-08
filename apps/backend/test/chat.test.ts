@@ -2129,7 +2129,13 @@ test('paid chat commits global quota, charges and host earnings exactly once acr
   assert.equal(results[0]!.json().message.id,results[1]!.json().message.id);
   assert.equal((await wallet.balance(viewer.id)).balance_subunits,0);
   const earned=(await wallet.account(db,target.id,'EARNINGS','INR_PAISE')).balance+(await wallet.account(db,otherHost.id,'EARNINGS','INR_PAISE')).balance;
-  assert.equal(earned,4n);
+  assert.equal(earned,0n);
+  for(const [thread,recipient]of [[chat,target],[otherChat,otherHost]] as const){
+    const latest=(await get(`/chats/${thread}/messages`,recipient)).json().items.at(-1);
+    if(latest)assert.equal((await post(`/chats/${thread}/delivered`,recipient,{up_to_message_id:latest.id})).statusCode,200);
+  }
+  const deliveredEarnings=(await wallet.account(db,target.id,'EARNINGS','INR_PAISE')).balance+(await wallet.account(db,otherHost.id,'EARNINGS','INR_PAISE')).balance;
+  assert.equal(deliveredEarnings,4n);
   const rejected=await send();assert.equal(rejected.statusCode,409,rejected.body);
   assert.equal(rejected.json().error.code,'WALLET_INSUFFICIENT_BALANCE');
   const after=await owner.query('SELECT count(*)::int n FROM chat_messages WHERE chat_id IN($1,$2)',[chat,otherChat]);

@@ -23,6 +23,10 @@ import { PromotionService } from "./promotion.service.js";
 
 type Tx = Prisma.TransactionClient;
 type Reader = Database | Tx;
+interface Account {
+  id: string; balance: bigint; reserved: bigint; frozen: boolean; revision: bigint;
+  legacy_balance: bigint; legacy_reserved: bigint; legacy_pricing_version_id: string | null;
+}
 export function exact(value: bigint | number): number {
   const n = Number(value);
   if (!Number.isSafeInteger(n)) throw new ApiError("MONEY_OUT_OF_RANGE", 422);
@@ -78,6 +82,27 @@ export class WalletService {
     if (!p) throw new ApiError("WALLET_PRICING_UNAVAILABLE", 503);
     return p;
   }
+  async pricingForService(user: string, mode: "voice" | "video" | "chat", tx: Reader = this.db) {
+    const current = await this.pricing(tx);
+    const [a] = await tx.$queryRaw<Account[]>`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind='SPENDING'`;
+    if (a?.legacy_pricing_version_id && a.legacy_balance>a.legacy_reserved) {
+      const [legacy] = await tx.$queryRaw<WalletPricing[]>`SELECT * FROM wallet_pricing_versions WHERE id=${a.legacy_pricing_version_id}::uuid`;
+      const minimum = mode === "chat" ? legacy!.message_subunits :
+        (mode === "video" ? legacy!.video_subunits_per_minute : legacy!.voice_subunits_per_minute)/60n;
+      if (a.legacy_balance-a.legacy_reserved>=minimum) return legacy!;
+    }
+    return current;
+  }
+  available(a: Account, p: WalletPricing) {
+    if (a.frozen) return 0n;
+    return p.billing_policy === "LEGACY_SECONDS" ? a.legacy_balance-a.legacy_reserved :
+      a.balance-a.legacy_balance-(a.reserved-a.legacy_reserved);
+  }
+  async reserve(tx: Tx, a: Account, p: WalletPricing, delta: bigint) {
+    if (delta>this.available(a,p)) throw new ApiError("WALLET_INSUFFICIENT_BALANCE",409);
+    await tx.$executeRaw`UPDATE ledger_accounts SET reserved=reserved+${delta},
+      legacy_reserved=legacy_reserved+${p.billing_policy==="LEGACY_SECONDS"?delta:0n},revision=revision+1 WHERE id=${a.id}::uuid`;
+  }
   async account(
     tx: Reader,
     user: string,
@@ -87,24 +112,8 @@ export class WalletService {
   ) {
     await tx.$executeRaw`INSERT INTO ledger_accounts(owner_id,realm,kind,unit) VALUES(${user}::uuid,'TEST',${kind},${unit}) ON CONFLICT DO NOTHING`;
     const rows = lock
-      ? await tx.$queryRaw<
-          {
-            id: string;
-            balance: bigint;
-            reserved: bigint;
-            frozen: boolean;
-            revision: bigint;
-          }[]
-        >`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind=${kind} AND unit=${unit} FOR UPDATE`
-      : await tx.$queryRaw<
-          {
-            id: string;
-            balance: bigint;
-            reserved: bigint;
-            frozen: boolean;
-            revision: bigint;
-          }[]
-        >`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind=${kind} AND unit=${unit}`;
+      ? await tx.$queryRaw<Account[]>`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind=${kind} AND unit=${unit} FOR UPDATE`
+      : await tx.$queryRaw<Account[]>`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind=${kind} AND unit=${unit}`;
     return rows[0]!;
   }
   async balance(user: string, tx: Reader = this.db): Promise<WalletBalance> {
@@ -114,7 +123,7 @@ export class WalletService {
     };
     if (!["local", "test"].includes(this.env.appEnv)) return empty;
     // A read never opens a TEST account. Only an admitted financial write does.
-    const [stored] = await tx.$queryRaw<{ balance: bigint; reserved: bigint; frozen: boolean; revision: bigint }[]>`SELECT balance,reserved,frozen,revision FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind='SPENDING' AND unit='DIAMOND_SUBUNIT'`;
+    const [stored] = await tx.$queryRaw<Account[]>`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind='SPENDING' AND unit='DIAMOND_SUBUNIT'`;
     // Pausing admission must not hide previously credited funds from owned recovery.
     if (!stored && !this.admits(user)) return empty;
     const a = stored ?? {balance: 0n, reserved: 0n, frozen: false, revision: 0n};
@@ -126,6 +135,31 @@ export class WalletService {
       subunits_per_diamond: exact(p.subunits_per_diamond),
       revision: exact(a.revision),
       frozen: a.frozen,
+      legacy_balance_subunits: exact(stored?.legacy_balance??0n),
+      new_balance_subunits: exact(a.balance-(stored?.legacy_balance??0n)),
+    };
+  }
+  async earningsBalance(user: string) {
+    const [a] = await this.db.$queryRaw<{
+      balance: bigint; pending: bigint; lifetime: bigint;
+    }[]>`SELECT a.balance,
+      COALESCE(sum(l.amount) FILTER(WHERE j.source='CALL' AND EXISTS(
+        SELECT 1 FROM call_billing_states b WHERE b.call_id::text=j.source_id AND b.settled_at IS NULL
+      )),0)::bigint AS pending,
+      COALESCE(sum(GREATEST(l.amount,0)),0)::bigint AS lifetime
+      FROM ledger_accounts a LEFT JOIN ledger_lines l ON l.account_id=a.id
+      LEFT JOIN ledger_journals j ON j.id=l.journal_id
+      WHERE a.owner_id=${user}::uuid AND a.realm='TEST' AND a.kind='EARNINGS' AND a.unit='INR_PAISE'
+      GROUP BY a.id,a.balance`;
+    const pending = exact(a?.pending ?? 0n);
+    const approved = exact((a?.balance ?? 0n) - BigInt(pending));
+    return {
+      available_paise: approved,
+      approved_paise: approved,
+      pending_paise: pending,
+      lifetime_earned_paise: exact(a?.lifetime ?? 0n),
+      earnings_currency: "INR" as const,
+      withdrawals_enabled: false as const,
     };
   }
   /** Caller owns the surrounding transaction. Each unit balances independently. */
@@ -148,9 +182,18 @@ export class WalletService {
     >`SELECT id FROM ledger_journals WHERE operation_key=${operation}`;
     if (prior) return exact(a.balance);
     if (amount === 0n) return exact(a.balance);
-    if (a.frozen && amount < 0n) throw new ApiError("WALLET_FROZEN", 403);
+    const [owner] = await tx.$queryRaw<{ status: string }[]>`SELECT status FROM users WHERE id=${user}::uuid`;
+    if (a.frozen || owner?.status === 'DELETED') throw new ApiError("WALLET_FROZEN", 403);
     if (a.balance + amount < a.reserved)
       throw new ApiError("WALLET_INSUFFICIENT_BALANCE", 409);
+    let legacyDelta=0n;
+    if (kind==="SPENDING") {
+      const [p]=await tx.$queryRaw<WalletPricing[]>`SELECT * FROM wallet_pricing_versions WHERE id=${pricingId}::uuid`;
+      if(!p)throw new ApiError("WALLET_PRICING_UNAVAILABLE",503);
+      if(amount<0n&&this.available(a,p)<-amount)throw new ApiError("WALLET_INSUFFICIENT_BALANCE",409);
+      if(p.billing_policy==="LEGACY_SECONDS")legacyDelta=amount;
+      else if(amount%p.subunits_per_diamond!==0n)throw new ApiError("WALLET_WHOLE_DIAMONDS_REQUIRED",422);
+    }
     exact(a.balance + amount);
     await tx.$executeRaw`INSERT INTO ledger_accounts(platform_key,realm,kind,unit) VALUES('clearing','TEST','CLEARING',${unit}) ON CONFLICT DO NOTHING`;
     const [platform] = await tx.$queryRaw<
@@ -159,7 +202,9 @@ export class WalletService {
     const id = randomUUID();
     await tx.$executeRaw`INSERT INTO ledger_journals(id,operation_key,realm,unit,source,source_id,pricing_version_id) VALUES(${id}::uuid,${operation},'TEST',${unit},${source},${sourceId},${pricingId}::uuid)`;
     await tx.$executeRaw`INSERT INTO ledger_lines(journal_id,account_id,amount) VALUES(${id}::uuid,${a.id}::uuid,${amount}),(${id}::uuid,${platform!.id}::uuid,${-amount})`;
-    await tx.$executeRaw`UPDATE ledger_accounts SET balance=balance+${amount},revision=revision+1 WHERE id=${a.id}::uuid`;
+    await tx.$executeRaw`UPDATE ledger_accounts SET balance=balance+${amount},legacy_balance=legacy_balance+${legacyDelta},
+      legacy_pricing_version_id=CASE WHEN ${legacyDelta}>0 AND legacy_pricing_version_id IS NULL THEN ${pricingId}::uuid ELSE legacy_pricing_version_id END,
+      revision=revision+1 WHERE id=${a.id}::uuid`;
     await tx.$executeRaw`INSERT INTO outbox_events(operation_key,recipient_id,type,payload) VALUES(${operation},${user}::uuid,'wallet.updated',${JSON.stringify({ account_id: a.id })}::jsonb) ON CONFLICT DO NOTHING`;
     return exact(a.balance + amount);
   }
@@ -180,6 +225,13 @@ export class WalletService {
       ...b,
       balance: b.balance_subunits,
       pricing_version: p.id,
+      billing_policy:p.billing_policy,
+      usage_rates:{
+        voice_subunits_per_minute:exact(p.voice_subunits_per_minute),
+        video_subunits_per_minute:exact(p.video_subunits_per_minute),
+        chat_subunits_per_block:exact(p.message_subunits),
+        chat_messages_per_block:p.messages_per_block,
+      },
       bundles: rows.map((r) => ({
         id: r.id,
         name: r.name,
@@ -228,7 +280,8 @@ export class WalletService {
     const incomplete =
       status === "FAILED" && outcome!.recoverable && !outcome!.declined;
     const b = await this.balance(row.user_id);
-    const p = await this.pricing();
+    const [p] = await this.db.$queryRaw<Pick<WalletPricing, "subunits_per_diamond">[]>`
+      SELECT subunits_per_diamond FROM wallet_pricing_versions WHERE id=${row.pricing_version_id}::uuid`;
     return {
       id: row.id,
       status,
@@ -244,7 +297,7 @@ export class WalletService {
             : outcome!.declined
               ? "DECLINED"
               : "STORE_ERROR",
-      subunits_per_diamond: exact(p.subunits_per_diamond),
+      subunits_per_diamond: exact(p!.subunits_per_diamond),
       amount_paid: {
         amount_minor: exact(row.amount_paise),
         currency: row.currency,
@@ -465,6 +518,11 @@ export class WalletService {
     await this.db.$transaction(async (tx) => {
       // Match quote admission's account-first lock order before locking order/grant.
       await this.promotions.accountLock(tx, original.user_id);
+      // Serialize capture against account erasure before taking the order or ledger lock.
+      const [owner] = await tx.$queryRaw<{ status: string; deletion_due: boolean }[]>`SELECT u.status,
+        EXISTS(SELECT 1 FROM account_deletion_requests d WHERE d.user_id=u.id AND d.restored_at IS NULL
+          AND d.completed_at IS NULL AND d.delete_at<=clock_timestamp()) AS deletion_due
+        FROM users u WHERE u.id=${original.user_id}::uuid FOR UPDATE`;
       const row = await this.order(original.id, undefined, tx, true);
       const [claim] = await tx.$queryRaw<
         { order_id: string }[]
@@ -483,6 +541,13 @@ export class WalletService {
         !payment.captured
       )
         return;
+      const spending = await this.account(tx, row.user_id, 'SPENDING', 'DIAMOND_SUBUNIT', true);
+      if (spending.frozen || owner?.status === 'DELETED' || owner?.deletion_due) {
+        await tx.$executeRaw`UPDATE wallet_purchase_orders SET state='REVIEW',review_reason='ACCOUNT_CLOSED',
+          provider_payment_id=${payment.id} WHERE id=${row.id}::uuid`;
+        this.logger.warn({ code: 'PAYMENT_CLOSED_ACCOUNT_REVIEW', order_id: row.id });
+        return;
+      }
       await this.post(
         tx,
         row.user_id,
@@ -665,7 +730,10 @@ export class WalletService {
       counterpart_name: name,
       call_mode: mode,
       duration_seconds: duration,
-      message_count: r.kind === "CHAT" ? 1 : 0,
+      message_count: r.kind === "CHAT" ? exact((await this.db.$queryRaw<{n:bigint}[]>`
+        SELECT COALESCE((SELECT p.messages_per_block::bigint FROM chat_paid_block_messages bm
+        JOIN chat_paid_blocks b ON b.id=bm.block_id JOIN wallet_pricing_versions p ON p.id=b.pricing_version_id
+        WHERE bm.message_id=${r.source_id}::uuid),1)::bigint n`)[0]!.n) : 0,
       rate_per_minute: rate,
     };
   }

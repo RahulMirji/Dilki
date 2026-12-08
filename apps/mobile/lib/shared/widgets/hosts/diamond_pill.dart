@@ -27,7 +27,7 @@ class DiamondPill extends StatelessWidget {
   /// Keeps the 40 px height with tighter padding around a bold balance and larger jewel.
   final bool compact;
 
-  Widget _compactContent(BuildContext context) {
+  static double compactWidth(BuildContext context, String value, {bool plus = true}) {
     final measurement = TextPainter(
       text: TextSpan(
         text: value,
@@ -39,6 +39,11 @@ class DiamondPill extends StatelessWidget {
     )..layout();
     final width = measurement.width + (plus ? 66 : 38);
     measurement.dispose();
+    return width;
+  }
+
+  Widget _compactContent(BuildContext context) {
+    final width = compactWidth(context, value, plus: plus);
     return SizedBox(
       width: width,
       height: 40,

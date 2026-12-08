@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
+import 'package:dilki_mobile/core/theme/leaderboard_colors.dart';
 import 'package:dilki_mobile/features/shell/app_shell_view.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
@@ -43,7 +44,7 @@ List<BottomNavItem> _items(List<ShellTab> tabs, {bool badge = false}) => [
 void main() {
   _NavTestBinding();
 
-  testWidgets('host tab changes keep capsule and icon positions stable', (tester) async {
+  testWidgets('every host tab uses the same reference pill and stable positions', (tester) async {
     List<Rect>? first;
     for (final tab in ShellTab.hostTabs) {
       await pumpFrame(
@@ -62,8 +63,35 @@ void main() {
         for (final label in ['Dashboard', 'Messages', 'Leaderboard', 'Earnings', 'Profile'])
           tester.getRect(find.byTooltip(label)),
       ];
+      // The 852 px reference has a 33 px side inset, 785 px pill and 80 px bottom gap.
+      // At 390 logical px the pill has 15 px insets and a 36 px safe bottom gap.
+      expect(positions.first.topLeft, const Offset(15, 739));
+      expect(positions.last.bottomRight, const Offset(375, 808));
+      expect(positions.map((r) => r.center.dx), [51, 123, 195, 267, 339]);
       first ??= positions;
       expect(positions, first);
+    }
+  });
+
+  testWidgets('every user and host tab receives the filled blue active background', (tester) async {
+    for (final tab in [...ShellTab.userTabs, ...ShellTab.hostTabs]) {
+      await pumpFrame(
+        tester,
+        Scaffold(
+          body: AppShellView(tab: tab, unreadChats: 0, onTab: (_) {}, child: const SizedBox.expand()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final active = find.byTooltip(_labels[tab]!);
+      final icon = tester.widget<LucideIcon>(find.descendant(of: active, matching: find.byType(LucideIcon)));
+      expect(icon.color, LeaderboardColors.white);
+      final frame = await captureFrame(tester);
+      final center = tester.getCenter(active) + const Offset(0, 18);
+      final pixel = frame.getPixel((center.dx * frameScale).round(), (center.dy * frameScale).round());
+      expect(pixel.b, greaterThan(200));
+      expect(pixel.r, lessThan(100));
+      expect(pixel.g, lessThan(130));
+      expect(tester.takeException(), isNull);
     }
   });
 
@@ -159,7 +187,7 @@ void main() {
       Color color(String label) => tester
           .widget<LucideIcon>(find.descendant(of: find.byTooltip(label), matching: find.byType(LucideIcon)))
           .color;
-      expect(color('Wallet'), AppColors.blue);
+      expect(color('Wallet'), LeaderboardColors.white);
       expect(color('Explore'), AppColors.slate);
       expect(tester.takeException(), isNull);
     });

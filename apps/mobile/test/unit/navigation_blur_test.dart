@@ -60,7 +60,7 @@ void main() {
       expect(_top, findsNothing);
       expect(_bottom, findsOneWidget);
       expect(t.widget<BackdropFilter>(_bottom).filter, ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20));
-      expect(t.getSize(_bottom).height, 60);
+      expect(t.getSize(_bottom).height, DilkiBottomNav.bottomGap(34) + DilkiBottomNav.barHeight / 2);
       controller.jumpTo(6);
       await t.pumpAndSettle();
       expect(_top, findsOneWidget);

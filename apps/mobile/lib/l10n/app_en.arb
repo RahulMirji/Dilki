@@ -1,4 +1,171 @@
 {
+  "leaderboardHeroTitle": "Top Earners",
+  "@leaderboardHeroTitle": {"description":"Top earners leaderboard screen heading."},
+  "leaderboardDaily": "Daily",
+  "@leaderboardDaily": {"description":"Host leaderboard based on settled INR earnings."},
+  "leaderboardWeekly": "Weekly",
+  "@leaderboardWeekly": {"description":"Host leaderboard based on settled INR earnings."},
+  "leaderboardMonthly": "Monthly",
+  "@leaderboardMonthly": {"description":"Host leaderboard based on settled INR earnings."},
+  "leaderboardVisibility": "Show me on the leaderboard",
+  "@leaderboardVisibility": {"description":"Host leaderboard based on settled INR earnings."},
+  "leaderboardUpdated": "Updated {time} IST \u00b7 Refreshes every 5 min",
+  "@leaderboardUpdated": {"description":"Host leaderboard based on settled INR earnings.","placeholders":{"time":{"type":"String"}}},
+  "leaderboardActionFailed": "Couldn\u2019t update. Please try again.",
+  "@leaderboardActionFailed": {"description":"Host leaderboard based on settled INR earnings."},
+  "leaderboardShowMore": "Show more hosts",
+  "@leaderboardShowMore": {"description":"Host leaderboard based on settled INR earnings."},
+  "leaderboardHidden": "Hidden from the leaderboard",
+  "@leaderboardHidden": {"description":"Host leaderboard based on settled INR earnings."},
+  "leaderboardNext": "{amount} to move ahead",
+  "@leaderboardNext": {"description":"Host leaderboard based on settled INR earnings.","placeholders":{"amount":{"type":"String"}}},
+  "leaderboardPodiumEarnings": "{place}, {name}, {amount} earned",
+  "@leaderboardPodiumEarnings": {"description":"Host leaderboard based on settled INR earnings.","placeholders":{"place":{"type":"String"},"name":{"type":"String"},"amount":{"type":"String"}}},
+  "leaderboardRowEarnings": "Rank {rank}, {name}, {amount} earned",
+  "@leaderboardRowEarnings": {"description":"Host leaderboard based on settled INR earnings.","placeholders":{"rank":{"type":"int"},"name":{"type":"String"},"amount":{"type":"String"}}},
+  "leaderboardOwnEarnings": "You, rank {rank}, {amount} earned",
+  "@leaderboardOwnEarnings": {"description":"Host leaderboard based on settled INR earnings.","placeholders":{"rank":{"type":"int"},"amount":{"type":"String"}}},
+  "leaderboardOwnUnranked": "You, unranked, {amount} earned",
+  "@leaderboardOwnUnranked": {"description":"Host leaderboard based on settled INR earnings.","placeholders":{"amount":{"type":"String"}}},
+  "offerPlayfulLineOne": "A Little More.",
+  "@offerPlayfulLineOne": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerPlayfulLineTwo": "A Lot More Fun.",
+  "@offerPlayfulLineTwo": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerPlayfulSubtitle": "Your exclusive diamond deal is here!",
+  "@offerPlayfulSubtitle": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerPlayfulReminderSubtitle": "Your next conversation starts here!",
+  "@offerPlayfulReminderSubtitle": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerTreasureSavings": "Save {amount} · {percent}% off",
+  "@offerTreasureSavings": {"description":"Actual savings calculated from the backend original and payable offer prices.","placeholders":{"amount":{"type":"String"},"percent":{"type":"String"}}},
+  "offerTreasureSecure": "Secure payment by Razorpay",
+  "offerClaim": "Claim This Offer",
+  "@offerClaim": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerLimitedRibbon": "LIMITED-TIME OFFER",
+  "@offerLimitedRibbon": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerStandardRibbon": "DIAMOND OFFER",
+  "@offerStandardRibbon": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerSpecialRibbon": "SPECIAL\nDEAL",
+  "@offerSpecialRibbon": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerPackageRibbon": "DIAMOND\nPACK",
+  "@offerPackageRibbon": {"description": "Copy for the crystal promotional Home offer popup."},
+  "offerTopUpTitle": "Top Up Your {wallet}",
+  "@offerTopUpTitle": {"description": "Home offer headline; wallet is highlighted using the brand blue.", "placeholders": {"wallet": {"type": "String"}}},
+  "purchaseBadge": "DIAMOND PACKAGE",
+  "purchaseTitle": "{name} Package",
+  "purchaseDefaultTitle": "Diamond Package",
+  "purchaseSubtitle": "Get more diamonds, enjoy more!",
+  "purchaseOneTime": "One-time purchase",
+  "purchaseBenefitsTitle": "What you get",
+  "purchaseBenefitsEquivalentUsage": "Equivalent usage",
+  "purchaseVoice": "Voice Calls",
+  "purchaseVideo": "Video Calls",
+  "purchaseChat": "Chat Messages",
+  "purchaseMinutes": "{minutes} min",
+  "purchaseMinutesSeconds": "{minutes} min {seconds} sec",
+  "purchaseSeconds": "{seconds} sec",
+  "purchaseMinuteRate": "{diamonds} diamonds/min",
+  "purchaseChatRate": "{diamonds} diamond / {messages} messages",
+  "purchaseUsageDisclaimer": "Usage shown is an estimate. Your diamonds can be used across all three services.",
+  "purchaseContinue": "Pay {price}",
+  "purchaseSecurePrefix": "Secure payment powered by",
+  "purchasePaymentBrand": "Razorpay",
+  "purchaseUnavailable": "Usage estimates are unavailable right now.",
+  "@purchaseTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@purchaseMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@purchaseMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@purchaseSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@purchaseMinuteRate": {
+    "placeholders": {
+      "diamonds": {
+        "type": "String"
+      }
+    }
+  },
+  "@purchaseChatRate": {
+    "placeholders": {
+      "diamonds": {
+        "type": "String"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "@purchaseContinue": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "storeLegacyBalance": "Legacy balance: {amount} diamonds",
+  "storeNewBalance": "New balance: {amount} diamonds",
+  "storeWholeDiamondPolicy": "New packages and charges use whole diamonds. Legacy funds keep their original service rates and exact fractions.",
+  "@storeLegacyBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@storeNewBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPaidBlockPrice": "After your free allowance: {diamonds} diamond(s) per {messages} delivered messages",
+  "chatPaidBlockProgress": "Delivered: {delivered}/{messages} in this paid block",
+  "@chatPaidBlockPrice": {
+    "placeholders": {
+      "diamonds": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "@chatPaidBlockProgress": {
+    "placeholders": {
+      "delivered": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "hostEarningsApproved": "Approved earnings",
+  "hostEarningsPending": "Pending earnings",
   "chatPaidMessagePrice": "{price} per message after your free allowance",
   "@chatPaidMessagePrice": {
     "placeholders": {
@@ -5986,6 +6153,16 @@
   "@deletionIntro": {
     "description": "42 text under the heading (14-day grace period, PRD section 8)"
   },
+  "deletionEarningsUnpaid": "Unpaid host earnings remain payable after deletion. Financial records are kept for settlement.",
+  "deletionFinancialReference": "Save this account reference for settlement: {reference}",
+  "@deletionFinancialReference": {"placeholders": {"reference": {"type": "String"}}},
+  "deletionRestoreLimitWarning": "You have used all three restores allowed in twelve months. You cannot restore this account after requesting deletion.",
+  "deletionNoRestoreAcknowledge": "I understand that I cannot restore this account after requesting deletion.",
+  "restoreErasurePending": "Permanent deletion is pending",
+  "leaderboardUnavailableTitle": "Leaderboard is not available yet",
+  "leaderboardUnavailableBody": "Rankings will appear when earnings leaderboards are enabled for your account.",
+  "chatPaidPendingProgress": "Paid blocks pending: {blocks} · Delivered: {delivered}/{messages}",
+  "@chatPaidPendingProgress": {"placeholders": {"delivered": {"type": "int"}, "messages": {"type": "int"}, "blocks": {"type": "int"}}},
   "deletionPayoutPending": "You have a pending withdrawal of {amount}. Wait for it to finish before deleting.",
   "@deletionPayoutPending": {
     "description": "42 warning banner; amount is the pending withdrawal as the server formats it",
@@ -6827,7 +7004,7 @@
       }
     }
   },
-  "offerBuyNow": "Buy now",
+  "offerBuyNow": "Buy Now",
   "@offerBuyNow": {
     "description": "13 offer popup: button that buys the offer"
   },
@@ -6944,7 +7121,7 @@
   "@leaderboardTitle": {
     "description": "69 Host Leaderboard: tab root title."
   },
-  "leaderboardSubtitle": "Top earners today. Stay online to climb.",
+  "leaderboardSubtitle": "Ranked by settled service earnings.",
   "@leaderboardSubtitle": {
     "description": "69 Host Leaderboard: line under the title."
   },
@@ -7052,11 +7229,11 @@
   "@leaderboardLoading": {
     "description": "69 Host Leaderboard: screen reader label of the skeleton."
   },
-  "leaderboardEmptyTitle": "No earnings yet today",
+  "leaderboardEmptyTitle": "No settled earnings yet",
   "@leaderboardEmptyTitle": {
     "description": "69 Host Leaderboard: empty state title (nobody has earned today)."
   },
-  "leaderboardEmptyBody": "Go online and be the first on the board.",
+  "leaderboardEmptyBody": "Settled service earnings will appear here.",
   "@leaderboardEmptyBody": {
     "description": "69 Host Leaderboard: empty state body."
   },

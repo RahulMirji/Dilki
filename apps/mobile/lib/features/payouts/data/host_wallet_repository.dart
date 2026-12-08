@@ -23,13 +23,14 @@ class HostWallet {
   factory HostWallet.fromJson(Json j) {
     if (j.strOrNull('earnings_currency') == 'INR') {
       final available = j.integer('available_paise'), lifetime = j.integer('lifetime_earned_paise');
-      if (available < 0 || lifetime < 0 || j.raw['withdrawals_enabled'] != false) {
+      final pending = j.raw['pending_paise'] is int ? j.integer('pending_paise') : 0;
+      if (available < 0 || lifetime < 0 || pending < 0 || j.raw['withdrawals_enabled'] != false) {
         throw const ContractFailure('invalid read-only earnings wallet');
       }
       return HostWallet(
         available: available,
         lifetimeEarned: lifetime,
-        pending: 0,
+        pending: pending,
         commissionPercent: 0,
         minWithdrawal: 1,
         fiatEstimate: Money(amountMinor: available, currency: 'INR'),

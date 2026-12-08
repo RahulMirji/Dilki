@@ -122,7 +122,11 @@ class _DeletionScreenState extends ConsumerState<DeletionScreen> {
           checked: r.checked,
           canDelete: r.canDelete,
           sendingCode: r.sendingCode,
-          payoutBanner: !r.payoutPending
+          restoreUnavailable: !r.details.canRestore,
+          financialReference: r.details.unpaidHostEarnings == null ? null : r.details.financialReference,
+          payoutBanner: r.earningsPending
+              ? l.deletionEarningsUnpaid
+              : !r.payoutPending
               ? null
               : switch (r.details.pendingWithdrawals) {
                   final amount? => l.deletionPayoutPending(amount),

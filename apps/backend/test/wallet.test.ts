@@ -13,6 +13,7 @@ import {
 import { Database } from "../src/platform/database/prisma.service.js";
 import { WalletService } from "../src/modules/wallet/application/wallet.service.js";
 import { UsageBilling } from "../src/modules/wallet/application/usage-billing.service.js";
+import { HostEarningsService } from "../src/modules/wallet/application/host-earnings.service.js";
 import { RazorpayGateway, WalletGatewayError } from "../src/modules/wallet/infrastructure/razorpay-gateway.js";
 import type {
   GatewayOrder,
@@ -242,7 +243,7 @@ test("atomic posting protects reserved funds and duplicate operations", async ()
       "DIAMOND_SUBUNIT",
       true,
     );
-    await tx.$executeRaw`UPDATE ledger_accounts SET reserved=balance WHERE id=${a.id}::uuid`;
+    await tx.$executeRaw`UPDATE ledger_accounts SET reserved=balance,legacy_reserved=legacy_balance WHERE id=${a.id}::uuid`;
   });
   await assert.rejects(
     db.$transaction((tx) =>
@@ -260,7 +261,7 @@ test("atomic posting protects reserved funds and duplicate operations", async ()
     ),
     /WALLET_INSUFFICIENT_BALANCE/,
   );
-  await db.$executeRaw`UPDATE ledger_accounts SET reserved=0 WHERE owner_id=${user}::uuid AND kind='SPENDING'`;
+  await db.$executeRaw`UPDATE ledger_accounts SET reserved=0,legacy_reserved=0 WHERE owner_id=${user}::uuid AND kind='SPENDING'`;
 });
 test("journals cannot mutate, accept late lines, or commit unbalanced entries", async () => {
   const result = await owner.query(
@@ -300,7 +301,11 @@ test("daily global chat allowance and host accrual share one transaction", async
   }
   assert.equal((await wallet.balance(user)).balance_subunits, before - 5);
   const earnings = await wallet.account(db, host, "EARNINGS", "INR_PAISE");
-  assert.equal(earnings.balance, 2n);
+  assert.equal(earnings.balance, 0n);
+  await db.$transaction(tx=>usage.delivered(tx,chat,host,11n));
+  assert.equal((await wallet.account(db,host,"EARNINGS","INR_PAISE")).balance,2n);
+  await db.$transaction(tx=>usage.delivered(tx,chat,host,11n));
+  assert.equal((await wallet.account(db,host,"EARNINGS","INR_PAISE")).balance,2n);
   const rows = await owner.query(
     "SELECT reason,count(*)::int n FROM chat_message_billing GROUP BY reason",
   );
@@ -398,6 +403,41 @@ async function leaseExpired(id: string) {
     [id],
   );
 }
+test('late captures after erasure enter review without crediting an unusable wallet', async () => {
+  const buyer = await checkoutBuyer(), bundle = (await wallet.catalog(buyer)).bundles[0]!;
+  const order = await wallet.createOrder(buyer, bundle.id, randomUUID());
+  await owner.query("UPDATE users SET status='DELETING' WHERE id=$1",[buyer.id]);
+  await owner.query("INSERT INTO account_deletion_requests(user_id,requested_at,delete_at) VALUES($1,now()-interval '15 days',now()-interval '1 day')",[buyer.id]);
+  assert.equal((await db.$queryRaw<{done:boolean}[]>`SELECT finalize_account_deletion(${buyer.id}::uuid) done`)[0]!.done,true);
+  const payment=checkoutPayment('pay_closedaccount',order.checkout!.order_id,order.checkout!.amount);
+  gateway.payments.set(payment.id,payment);
+  await wallet.verifyOrder(buyer,order.order.id,payment.id,'verified');
+  await wallet.verifyOrder(buyer,order.order.id,payment.id,'verified');
+  const row=(await owner.query('SELECT state,review_reason,provider_payment_id FROM wallet_purchase_orders WHERE id=$1',[order.order.id])).rows[0];
+  assert.equal(row.state,'REVIEW');assert.equal(row.review_reason,'ACCOUNT_CLOSED');assert.equal(row.provider_payment_id,payment.id);
+  assert.equal((await wallet.balance(buyer.id)).balance_subunits,0);
+  assert.equal((await owner.query('SELECT count(*)::int n FROM ledger_journals WHERE operation_key=$1',['recharge:'+order.order.id])).rows[0].n,0);
+  const pricingId = (await wallet.pricing()).id;
+  await assert.rejects(db.$transaction(tx=>wallet.post(tx,buyer.id,'SPENDING','DIAMOND_SUBUNIT',300,randomUUID(),'ADJUSTMENT',buyer.id,pricingId)),/WALLET_FROZEN/);
+});
+
+test('concurrent capture and due erasure preserve payment evidence without posting diamonds', async () => {
+  const buyer=await checkoutBuyer(),bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  const order=await wallet.createOrder(buyer,bundle.id,randomUUID());
+  await owner.query("UPDATE users SET status='DELETING' WHERE id=$1",[buyer.id]);
+  await owner.query("INSERT INTO account_deletion_requests(user_id,requested_at,delete_at) VALUES($1,now()-interval '15 days',now()-interval '1 day')",[buyer.id]);
+  const payment=checkoutPayment('pay_racingclosure',order.checkout!.order_id,order.checkout!.amount);
+  gateway.payments.set(payment.id,payment);
+  await Promise.all([
+    wallet.verifyOrder(buyer,order.order.id,payment.id,'verified'),
+    db.$queryRaw`SELECT finalize_account_deletion(${buyer.id}::uuid)`,
+  ]);
+  assert.equal((await owner.query('SELECT status FROM users WHERE id=$1',[buyer.id])).rows[0].status,'DELETED');
+  const closed=(await owner.query('SELECT state,review_reason FROM wallet_purchase_orders WHERE id=$1',[order.order.id])).rows[0];
+  assert.equal(closed.state,'REVIEW');assert.equal(closed.review_reason,'ACCOUNT_CLOSED');
+  assert.equal((await wallet.balance(buyer.id)).balance_subunits,0);
+});
+
 function checkoutPayment(
   id: string,
   provider: string,
@@ -1062,4 +1102,205 @@ test('a wallet pause preserves read-only historical balances for settlement reco
   finally { wallet.env.values.WALLET_ENABLED=prior; }
 });
 
+test('an old purchase keeps its denomination after a new pricing version is published',async()=>{
+  const buyer=await checkoutBuyer(),p=await wallet.pricing();
+  const bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  const order=await wallet.createOrder(buyer,bundle.id,randomUUID());
+  const next=randomUUID();
+  await owner.query('BEGIN');
+  try {
+    await owner.query('UPDATE wallet_pricing_versions SET active=false WHERE id=$1',[p.id]);
+    await owner.query(`INSERT INTO wallet_pricing_versions(id,version,subunits_per_diamond,voice_subunits_per_minute,video_subunits_per_minute,
+      voice_host_paise_per_minute,video_host_paise_per_minute,message_subunits,message_host_paise,free_messages,introductions,active)
+      SELECT $1,(SELECT max(version)+1 FROM wallet_pricing_versions),600,voice_subunits_per_minute,video_subunits_per_minute,
+      voice_host_paise_per_minute,video_host_paise_per_minute,message_subunits,message_host_paise,free_messages,introductions,true
+      FROM wallet_pricing_versions WHERE id=$2`,[next,p.id]);
+    await owner.query('COMMIT');
+  } catch(error) { await owner.query('ROLLBACK'); throw error; }
+  try {
+    assert.equal((await wallet.pricing()).subunits_per_diamond,600n);
+    const recovered=await wallet.getOrder(buyer,order.order.id);
+    assert.equal(recovered.order.subunits_per_diamond,300);
+    assert.equal(recovered.order.diamonds,bundle.diamonds);
+    assert.equal(recovered.order.amount_paid.amount_minor,bundle.price.amount_minor);
+  } finally {
+    await owner.query('UPDATE wallet_pricing_versions SET active=false WHERE id=$1',[next]);
+    await owner.query('UPDATE wallet_pricing_versions SET active=true WHERE id=$1',[p.id]);
+  }
+});
+
+});
+
+
+describe("MVP funds and delivered chat blocks",()=>{
+  let previous:string,pricing:string;
+  let legacyBuyer:UserRecord,legacyPending:Awaited<ReturnType<WalletService["createOrder"]>>;
+  before(async()=>{
+    previous=(await wallet.pricing()).id;
+    legacyBuyer=await checkoutBuyer();
+    legacyPending=await wallet.createOrder(legacyBuyer,(await wallet.catalog(legacyBuyer)).bundles[0]!.id,randomUUID());
+    execFileSync(process.execPath,[resolve(backendRoot,"dist/scripts/publish-mvp-pricing.js")],{
+      cwd:backendRoot,env:{...process.env,APP_ENV:"test",MIGRATE_DATABASE_URL:(owner.options as {connectionString:string}).connectionString},stdio:"pipe",
+    });
+    pricing=(await wallet.pricing()).id;
+  });
+  after(async()=>{
+    if(pricing)await owner.query("UPDATE wallet_pricing_versions SET active=false WHERE id=$1",[pricing]);
+    if(previous)await owner.query("UPDATE wallet_pricing_versions SET active=true WHERE id=$1",[previous]);
+  });
+  async function conversation(buyer:UserRecord){
+    const chat=randomUUID();
+    await owner.query("INSERT INTO chat_threads(id,user_id,host_id,state) VALUES($1,$2,$3,'ACCEPTED')",[chat,buyer.id,host]);
+    await owner.query("INSERT INTO chat_participants(chat_id,user_id) VALUES($1,$2),($1,$3)",[chat,buyer.id,host]);
+    return chat;
+  }
+  async function send(buyer:UserRecord,chat:string,seq:number,version=pricing){
+    return db.$transaction(async tx=>{
+      const id=randomUUID();
+      await tx.$executeRaw`INSERT INTO chat_messages(id,chat_id,sender_id,client_msg_id,seq,text,masked,request_hash)
+        VALUES(${id}::uuid,${chat}::uuid,${buyer.id}::uuid,${randomUUID()}::uuid,${BigInt(seq)},'Hello',false,${"f".repeat(64)})`;
+      await usage.chargeMessage(tx,buyer.id,host,id,false,version);
+      return id;
+    });
+  }
+  async function credit(buyer:UserRecord,amount:number,version=pricing){
+    await db.$transaction(tx=>wallet.post(tx,buyer.id,'SPENDING','DIAMOND_SUBUNIT',amount,randomUUID(),'RECHARGE',buyer.id,version));
+  }
+  test("new catalog gives exact whole quantities independently of INR prices",async()=>{
+    const buyer=await checkoutBuyer(),catalog=await wallet.catalog(buyer);
+    const ultimate=catalog.bundles.find(b=>b.name==='Ultimate')!;
+    assert.equal(ultimate.price.amount_minor,427500);assert.equal(ultimate.diamonds,7500000);
+    assert.equal(catalog.bundles.at(-1)!.diamonds,10500000);
+    for(const b of catalog.bundles)assert.equal(b.diamonds%300,0);
+    assert.equal((await wallet.pricing()).messages_per_block,4);
+    assert.deepEqual(catalog.usage_rates,{
+      voice_subunits_per_minute:3000,video_subunits_per_minute:18000,
+      chat_subunits_per_block:300,chat_messages_per_block:4,
+    });
+    const previousFlag=wallet.env.values.WALLET_PROMOTIONS_ENABLED;
+    wallet.env.values.WALLET_PROMOTIONS_ENABLED='true';
+    try {
+      await credit(buyer,100,previous);
+      assert.equal((await wallet.pricingForService(buyer.id,'voice')).id,previous);
+      const journals=(await owner.query('SELECT count(*)::integer n FROM ledger_journals')).rows[0].n;
+      const orders=(await owner.query('SELECT count(*)::integer n FROM wallet_purchase_orders')).rows[0].n;
+      const basic=catalog.bundles.find(b=>b.name==='Basic')!;
+      const preview=await wallet.promotions.quote(buyer.id,basic.id);
+      assert.equal(preview.quote.bundle_name,'Basic');
+      assert.equal(preview.quote.price.amount_minor,4900);
+      assert.equal(preview.quote.diamonds,60000);
+      assert.deepEqual(preview.quote.usage_rates,catalog.usage_rates);
+      assert.equal((await owner.query('SELECT count(*)::integer n FROM ledger_journals')).rows[0].n,journals);
+      assert.equal((await owner.query('SELECT count(*)::integer n FROM wallet_purchase_orders')).rows[0].n,orders);
+    } finally {
+      if(previousFlag===undefined)delete wallet.env.values.WALLET_PROMOTIONS_ENABLED;
+      else wallet.env.values.WALLET_PROMOTIONS_ENABLED=previousFlag;
+    }
+  });
+  test("captured Ultimate credits its whole quantity once and never pays the host on recharge",async()=>{
+    const buyer=await checkoutBuyer(),ultimate=(await wallet.catalog(buyer)).bundles.find(b=>b.name==='Ultimate')!;
+    const order=await wallet.createOrder(buyer,ultimate.id,randomUUID());
+    assert.equal(order.checkout!.amount,427500);
+    const earnings=(await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance;
+    const payment:GatewayPayment={id:'pay_mvpultimate',order_id:order.checkout!.order_id,amount:427500,currency:'INR',status:'captured',captured:true,amount_refunded:0,refund_status:null,method:'upi'};
+    gateway.payments.set(payment.id,payment);
+    await Promise.all([wallet.verifyOrder(buyer,order.order.id,payment.id,'verified'),wallet.verifyOrder(buyer,order.order.id,payment.id,'verified')]);
+    const balance=await wallet.balance(buyer.id);
+    assert.equal(balance.new_balance_subunits,7500000);assert.equal(balance.legacy_balance_subunits,0);
+    assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnings);
+    assert.equal((await owner.query('SELECT count(*)::integer n FROM ledger_journals WHERE operation_key=$1',['recharge:'+order.order.id])).rows[0].n,1);
+  });
+  test("late capture after publication preserves the old order quantity and funding rates",async()=>{
+    const payment:GatewayPayment={id:'pay_legacyafterpublication',order_id:legacyPending.checkout!.order_id,amount:legacyPending.checkout!.amount,currency:'INR',status:'captured',captured:true,amount_refunded:0,refund_status:null,method:'upi'};
+    gateway.payments.set(payment.id,payment);
+    await wallet.verifyOrder(legacyBuyer,legacyPending.order.id,payment.id,'verified');
+    const balance=await wallet.balance(legacyBuyer.id);
+    assert.equal(balance.legacy_balance_subunits,legacyPending.order.diamonds);assert.equal(balance.new_balance_subunits,0);
+    assert.equal((await wallet.pricingForService(legacyBuyer.id,'voice')).id,previous);
+  });
+  test("legacy and new credits remain separate and old late orders still credit legacy funds",async()=>{
+    const buyer=await checkoutBuyer();await credit(buyer,100,previous);await credit(buyer,600);
+    assert.equal((await wallet.balance(buyer.id)).legacy_balance_subunits,100);
+    assert.equal((await wallet.balance(buyer.id)).new_balance_subunits,600);
+    assert.equal((await wallet.pricingForService(buyer.id,'voice')).id,previous);
+    await assert.rejects(db.$transaction(tx=>wallet.post(tx,buyer.id,'SPENDING','DIAMOND_SUBUNIT',-300,randomUUID(),'CHAT',buyer.id,previous)),/WALLET_INSUFFICIENT_BALANCE/);
+    await db.$transaction(tx=>wallet.post(tx,buyer.id,'SPENDING','DIAMOND_SUBUNIT',-100,randomUUID(),'CHAT',buyer.id,previous));
+    assert.equal((await wallet.pricingForService(buyer.id,'voice')).id,pricing);
+    await credit(buyer,5,previous);
+    assert.equal((await wallet.pricingForService(buyer.id,'chat')).id,previous);
+    assert.equal((await wallet.balance(buyer.id)).new_balance_subunits,600);
+  });
+  test("10 free, then a funded block settles only after four deliveries, exactly once",async()=>{
+    const buyer=await checkoutBuyer(),chat=await conversation(buyer);await credit(buyer,900);
+    const earnedBefore=(await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance;
+    for(let i=1;i<=10;i++)await send(buyer,chat,i);
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,900);
+    for(let i=11;i<=13;i++)await send(buyer,chat,i);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,300);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,13n));
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,900);
+    assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnedBefore);
+    await send(buyer,chat,14);
+    await Promise.all([db.$transaction(tx=>usage.delivered(tx,chat,host,14n)),db.$transaction(tx=>usage.delivered(tx,chat,host,14n))]);
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,600);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,0);
+    assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnedBefore+10n);
+    for(let i=15;i<=18;i++)await send(buyer,chat,i);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,18n));
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,300);
+    for(let i=19;i<=22;i++)await send(buyer,chat,i);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,22n));
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,0);
+    assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnedBefore+30n);
+    await assert.rejects(send(buyer,chat,23),/WALLET_INSUFFICIENT_BALANCE/);
+  });
+  test('a fully sent block remains visible while the next block reserves its own diamond',async()=>{
+    const buyer=await checkoutBuyer(),chat=await conversation(buyer);await credit(buyer,900);
+    for(let i=1;i<=14;i++)await send(buyer,chat,i);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,13n));
+    let meta=(await usage.chatMeta(db,buyer.id,chat))!;
+    assert.equal(meta.quota.block_sent,4);assert.equal(meta.quota.block_delivered,3);
+    assert.equal(meta.quota.pending_blocks,1);assert.equal(meta.quota.pending_delivered,3);assert.equal(meta.quota.pending_messages,4);
+    assert.equal(meta.quota.next_send_required_subunits,300);
+    await send(buyer,chat,15);
+    meta=(await usage.chatMeta(db,buyer.id,chat))!;
+    assert.equal(meta.quota.pending_blocks,2);assert.equal(meta.quota.pending_delivered,3);assert.equal(meta.quota.pending_messages,8);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,600);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,14n));
+    meta=(await usage.chatMeta(db,buyer.id,chat))!;
+    assert.equal(meta.quota.pending_blocks,1);assert.equal(meta.quota.pending_delivered,0);assert.equal(meta.quota.pending_messages,4);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,300);
+  });
+  test("incomplete blocks survive a daily reset and an already reserved block needs no new diamond",async()=>{
+    const buyer=await checkoutBuyer(),chat=await conversation(buyer);await credit(buyer,300);
+    for(let i=1;i<=11;i++)await send(buyer,chat,i);
+    let meta=await usage.chatMeta(db,buyer.id,chat);
+    assert.equal(meta!.quota.next_send_required_subunits,0);assert.equal(meta!.quota.block_sent,1);
+    // Simulate the old quota row belonging to the previous IST day; the block has no daily expiry.
+    await owner.query("UPDATE chat_daily_usage SET ist_date=ist_date-1 WHERE user_id=$1",[buyer.id]);
+    for(let i=12;i<=21;i++)await send(buyer,chat,i);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,300);
+    for(let i=22;i<=24;i++)await send(buyer,chat,i);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,24n));
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,0);
+  });
+  test("recipient acknowledgement of more than 100 messages settles every eligible block",async()=>{
+    const buyer=await checkoutBuyer(),chat=await conversation(buyer);await credit(buyer,9000);
+    const earnings=(await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance;
+    const hostUser=(await owner.query('SELECT * FROM users WHERE id=$1',[host])).rows[0] as UserRecord;
+    const reports=new HostEarningsService(wallet);
+    const messagesBefore=(await reports.list(hostUser,{})).summary.message_count;
+    for(let i=1;i<=114;i++)await send(buyer,chat,i);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,7800);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,50n));
+    assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnings+100n);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,110n));
+    assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnings+250n);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,114n));
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,1200);
+    assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnings+260n);
+    assert.equal((await reports.list(hostUser,{})).summary.message_count,messagesBefore+104);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,114n));
+    assert.equal((await wallet.balance(buyer.id)).balance_subunits,1200);
+  });
 });

@@ -6,20 +6,18 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/theme/avatar_palette.dart';
-import 'package:dilki_mobile/core/theme/host_dashboard_theme.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/home/data/feed_repository.dart';
+import 'package:dilki_mobile/features/home/home_header.dart';
 import 'package:dilki_mobile/features/home/home_quick_match_button.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/art/decor.dart';
-import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/banner_carousel.dart';
-import 'package:dilki_mobile/shared/widgets/hosts/diamond_pill.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/host_list_card.dart';
 import 'package:dilki_mobile/shared/widgets/hosts/status_badge.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -122,20 +120,33 @@ class HomeView extends StatelessWidget {
   static const contentBottomInset = 0.0;
   static const _sidePadding = 16.0;
   static const _cardFrameInset = 6.0;
-  static const _headerTop = 55.0;
   static const _headerControlSize = 40.0;
   // Use the entire header, including the space above its controls, for the 40% fade start.
   static const _feedViewportTop = contentTop * 0.4;
   static const _topFadeHeight = contentTop - _feedViewportTop;
-  static double _headerExtra(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    return math.max(0, scaler.scale(26) + scaler.scale(20) + 2 - 48);
-  }
+  static double _headerExtra(BuildContext context) => HomeHeaderScope.of(context).extra;
 
   static double quickMatchBottom(double inset) => DilkiBottomNav.occupiedHeight(inset) + 12;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final layout = HomeHeaderLayout.measure(
+        context,
+        width: constraints.maxWidth - _sidePadding * 2,
+        name: name,
+        balance: balance?.replaceFirst('≈', ''),
+        showFilters: feed != null,
+        failed: notice == HomeNotice.error,
+      );
+      return HomeHeaderScope(
+        layout: layout,
+        child: Builder(builder: _build),
+      );
+    },
+  );
+
+  Widget _build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final feed = this.feed;
     final balance = this.balance?.replaceFirst('≈', '');
@@ -171,58 +182,16 @@ class HomeView extends StatelessWidget {
             Positioned(
               left: _sidePadding,
               right: _sidePadding,
-              top: _headerTop,
-              child: Row(
-                children: [
-                  Semantics(
-                    button: true,
-                    label: l.homeMenu,
-                    onTap: onAvatar,
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onAvatar,
-                      child: DilkiAvatar(size: 44, image: avatar, initial: initial),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: name == null && notice != HomeNotice.error
-                        ? const Skeleton(width: 120, height: 24)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FText(
-                                name == null ? l.navExplore : l.dashGreeting(name!),
-                                style: HostDashboardText.greeting,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-                              FText(
-                                l.dashWelcomeBack,
-                                style: HostDashboardText.welcome,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                  ),
-                  if (feed != null || balance != null) const SizedBox(width: 8),
-                  if (feed != null) _FilterButton(filterCount: filterCount, onTap: onFilters),
-                  if (feed != null && balance != null) const SizedBox(width: 8),
-                  if (balance != null)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.32),
-                      child: DiamondPill(
-                        value: balance,
-                        semanticLabel: l.diamondPillSemantics(balance),
-                        onTap: onBalance,
-                        compact: true,
-                      ),
-                    ),
-                ],
+              top: HomeHeaderScope.of(context).top,
+              child: HomeHeader(
+                name: name,
+                initial: initial,
+                avatar: avatar,
+                balance: balance,
+                failed: notice == HomeNotice.error,
+                filter: feed == null ? null : _FilterButton(filterCount: filterCount, onTap: onFilters),
+                onAvatar: onAvatar,
+                onBalance: onBalance,
               ),
             ),
             Positioned(

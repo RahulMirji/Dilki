@@ -166,7 +166,7 @@ class _Content extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _CalendarHero(days: numbers.format(deletion.daysLeft)),
+        _CalendarHero(days: deletion.erasurePending ? '—' : numbers.format(deletion.daysLeft)),
         const SizedBox(height: 24),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -179,7 +179,13 @@ class _Content extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        AccountRestoreView.alignStart(AppText.h2, FText(l.restoreDaysLeft(deletion.daysLeft), style: AppText.h2)),
+        AccountRestoreView.alignStart(
+          AppText.h2,
+          FText(
+            deletion.erasurePending ? l.restoreErasurePending : l.restoreDaysLeft(deletion.daysLeft),
+            style: AppText.h2,
+          ),
+        ),
         FText(l.restoreDeletionDate(date), style: AppText.body),
         const SizedBox(height: 24),
         Glass(

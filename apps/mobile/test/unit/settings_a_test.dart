@@ -166,15 +166,22 @@ Map<String, Object?> _deletionJson({bool pending = false}) => {
 };
 
 class _AccountApi implements AccountApi {
-  _AccountApi({this.pending = false});
+  _AccountApi({this.pending = false, this.unpaid = false, this.canRestore = true});
 
   bool pending;
+  bool unpaid;
+  bool canRestore;
   AppFailure? failure;
 
   @override
   Future<AccountDeletion> getDeletion() async {
     if (failure != null) throw failure!;
-    return AccountDeletion.fromJson(_deletionJson(pending: pending));
+    return AccountDeletion.fromJson({
+      ..._deletionJson(pending: pending),
+      'can_restore': canRestore,
+      'financial_reference': unpaid ? 'ACCOUNT-REF-1' : null,
+      'unpaid_host_earnings': unpaid ? {'display': '₹1.48'} : null,
+    });
   }
 
   @override
@@ -1396,6 +1403,33 @@ void main() {
       expect(repo.sends, 0);
     });
 
+    test('unpaid host earnings stay visible without blocking deletion or inventing a pending withdrawal', () async {
+      final repo = _DeletionRepo();
+      final c = container(_AccountApi(unpaid: true), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      expect(ready(c).details.unpaidHostEarnings, '₹1.48');
+      expect(ready(c).payoutPending, isFalse);
+      expect(ready(c).earningsPending, isTrue);
+      expect(ready(c).canDelete, isTrue);
+      await ctrl(c).requestCode();
+      expect(repo.sends, 1);
+    });
+
+    test('unpaid earnings arriving after OTP close the sheet onto the earnings warning', () async {
+      final repo = _DeletionRepo()
+        ..deleteFailure = const ApiFailure(status: 409, code: DeletionRepository.earningsUnpaid);
+      final c = container(_AccountApi(), repo);
+      await pumpEventQueue();
+      ctrl(c).setChecked(true);
+      await ctrl(c).requestCode();
+      expect(await ctrl(c).confirm('482913'), isFalse);
+      expect(ready(c).otp, isNull);
+      expect(ready(c).earningsPending, isTrue);
+      expect(ready(c).payoutPending, isFalse);
+      expect(ready(c).canDelete, isFalse);
+    });
+
     test('the code opens the sheet; a right code schedules the deletion', () async {
       final repo = _DeletionRepo();
       final c = container(_AccountApi(), repo);
@@ -1581,6 +1615,33 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
       expect(find.text('Confirm deletion'), findsNothing);
+    });
+
+    testWidgets('exhausted restores show a warning and require explicit irreversible-deletion acknowledgement', (
+      t,
+    ) async {
+      await pump(t, overrides(_AccountApi(canRestore: false), _DeletionRepo()));
+      expect(
+        find.text(
+          'You have used all three restores allowed in twelve months. You cannot restore this account after requesting deletion.',
+        ),
+        findsOneWidget,
+      );
+      expect(enabled(t, deleteButton()), isFalse);
+      final acknowledgement = find.text('I understand that I cannot restore this account after requesting deletion.');
+      await t.ensureVisible(acknowledgement);
+      await t.tap(acknowledgement);
+      await t.pump();
+      expect(enabled(t, deleteButton()), isTrue);
+    });
+
+    testWidgets('unpaid earnings retain a settlement reference while deletion remains available', (t) async {
+      await pump(t, overrides(_AccountApi(unpaid: true), _DeletionRepo()));
+      expect(
+        find.text('Unpaid host earnings remain payable after deletion. Financial records are kept for settlement.'),
+        findsOneWidget,
+      );
+      expect(find.text('Save this account reference for settlement: ACCOUNT-REF-1'), findsOneWidget);
     });
 
     testWidgets('a pending payout shows the warning and keeps Delete off', (t) async {

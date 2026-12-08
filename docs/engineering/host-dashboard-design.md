@@ -21,7 +21,7 @@ The headphone PNG makes one gentle, damped 1.1 second ring on entry to Online. I
 ## Artwork provenance
 
 - Mode: built-in imagegen.
-- Asset: [host_dashboard_headphones_v1.png](../../apps/mobile/assets/art/host_dashboard_headphones_v1.png).
+- Asset: [host_dashboard_headphones_v1.webp](../../apps/mobile/assets/art/host_dashboard_headphones_v1.webp).
 - Transparent PNG, generated for the card; registered separately from the historical SVG asset registry.
 - Input: the user-supplied dashboard screenshot, used as a style reference for the headphones and heart only.
 - No external stock image or attribution requirement was introduced.
@@ -49,3 +49,5 @@ flutter test --no-pub test/unit/host_dashboard_layout_test.dart --plain-name 're
 Manual checks on the installed Android emulator confirmed Voice changes persist after force-stop/reopen, Go Online exposes missing permissions, granting permissions allows Online, Go Offline clears the state, and the account avatar opens the drawer. The updated action and compact preference layout were also reviewed on the emulator. Android vibration history recorded the native app haptic after successful Online confirmation; physical intensity remains device-dependent. The account was left offline with both Voice and Video enabled.
 
 The former screen 24 SVG comparisons are obsolete for all dashboard states. No parity tolerance or mask was increased. Screen 25 and shared shell parity remain enforced against their unchanged references. Exact pixel parity requires an exported design source; the supplied raster reference guided the reconstruction and visual review.
+
+Runtime artwork was losslessly repacked as WebP on 6 December 2026 for the 50,000,000-byte Android budget. Decoded RGBA pixels and dimensions are identical. Original PNGs remain in the ignored `.local/voice/leaderboard-art-history/` folder.

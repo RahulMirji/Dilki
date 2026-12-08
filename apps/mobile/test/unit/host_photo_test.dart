@@ -6,9 +6,11 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
+import 'package:dilki_mobile/core/theme/avatar_palette.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/data/host_photo_image.dart';
+import 'package:dilki_mobile/shared/data/preset_avatar_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +53,75 @@ SessionInfo _session({bool strikePending = false}) => SessionInfo(
 );
 
 void main() {
+  test('all versioned presets resolve locally despite emulator-only or old server origins', () {
+    for (final preset in AvatarPalette.presets) {
+      for (final origin in ['http://10.0.2.2:8080/v1/media', 'http://127.0.0.1:8080/v1/media', 'https://cdn.test']) {
+        final image = presetAvatarImage('$origin/presets/${preset.id}.webp');
+        expect(image, isA<AssetImage>());
+        expect(image!.assetName, preset.assetPath);
+      }
+    }
+    expect(presetAvatarImage('https://cdn.test/presets/unknown.webp'), isNull);
+    expect(presetAvatarImage('https://cdn.test/photos/v1-female-01.webp'), isNull);
+  });
+
+  testWidgets('preset profile pictures work on phones without a media network request', (tester) async {
+    final api = _Photos();
+    final images = <ImageProvider?>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(_dio(api))],
+        child: Consumer(
+          builder: (_, ref, _) {
+            images.addAll([
+              accountAvatarImage(ref, 'http://10.0.2.2:8080/v1/media/presets/v1-male-01.webp'),
+              hostPhotoImage(ref, 'http://10.0.2.2:8080/v1/media/presets/v1-female-01.webp'),
+            ]);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(images, everyElement(isA<AssetImage>()));
+    expect(api.requests, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('failed host photos retry when connectivity returns', (tester) async {
+    final api = _Photos()..status = 503;
+    final online = StreamController<bool>();
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(_dio(api)), onlineProvider.overrideWith((ref) => online.stream)],
+      retry: (_, _) => null,
+    );
+    addTearDown(() async {
+      container.dispose();
+      await online.close();
+    });
+    ImageProvider? photo;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (_, ref, _) {
+            photo = hostPhotoImage(ref, 'http://10.0.2.2:8080/v1$_path');
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    online.add(false);
+    await tester.pumpAndSettle();
+    expect(photo, isNull);
+    api.status = 200;
+    online.add(true);
+    await tester.pumpAndSettle();
+    expect(photo, isA<MemoryImage>());
+    expect(api.requests, hasLength(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('photo cache deduplicates concurrent reads and evicts least recently used successes', () async {
     final api = _Photos();
     final cache = HostPhotoCache(_dio(api), capacity: 2);

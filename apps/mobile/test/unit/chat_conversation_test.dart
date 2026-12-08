@@ -74,6 +74,21 @@ Map<String, Object?> _chatJson({String state = 'OPEN', String role = 'USER', int
   if (role == 'USER') 'balance': balance,
 };
 
+Map<String, Object?> _blockChatJson({int nextRequired = 0, int delivered = 0}) => {
+  ..._chatJson(used: 10, balance: 0),
+  'billing_mode': 'PAID_TEST',
+  'quota': {
+    'free_limit': 10,
+    'free_used': 10,
+    'price_per_message': 300,
+    'messages_per_block': 4,
+    'price_per_block_diamonds': 1,
+    'block_sent': 1,
+    'block_delivered': delivered,
+    'next_send_required_subunits': nextRequired,
+  },
+};
+
 Map<String, Object?> _msgJson(String id, {bool me = false, String text = 'Hi', String status = 'READ'}) => {
   'id': id,
   'client_msg_id': me ? 'c-$id' : null,
@@ -187,6 +202,21 @@ Future<void> _settle() async {
 
 void main() {
   group('JSON mapping', () {
+    test('a reserved chat block permits sending without another diamond and rejects invalid delivery counts', () {
+      final meta = ChatMeta.fromJson(Json.of(_blockChatJson()));
+      final quota = meta.quota!;
+      expect(quota.messagesPerBlock, 4);
+      expect(quota.pricePerBlockDiamonds, 1);
+      expect(quota.blockSent, 1);
+      expect(quota.blockDelivered, 0);
+      expect(quota.nextSendRequiredSubunits, 0);
+      expect(quota.pricePaise, isNull);
+      expect(meta.balance, 0);
+      expect(meta.balanceTooLow, isFalse);
+      expect(ChatMeta.fromJson(Json.of(_blockChatJson(nextRequired: 300))).balanceTooLow, isTrue);
+      expect(() => ChatMeta.fromJson(Json.of(_blockChatJson(delivered: 2))), throwsA(isA<ContractFailure>()));
+    });
+
     test('a messages page maps the chat, the quota and each message', () async {
       final server = _Server(200, {
         'chat': _chatJson(),
@@ -728,6 +758,35 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       expect(repo.sends, isEmpty);
       expect(find.text('Sending'), findsOneWidget);
+    });
+
+    testWidgets('all unsettled paid blocks remain visible at the fourth and fifth message boundary', (t) async {
+      final data = _blockChatJson();
+      data['quota'] = <String, Object?>{
+        ...data['quota'] as Map<String, Object?>,
+        ...{'pending_blocks': 2, 'pending_delivered': 3, 'pending_messages': 8},
+      };
+      await pump(t, meta: ChatMeta.fromJson(Json.of(data)));
+      expect(find.textContaining('Paid blocks pending: 2 · Delivered: 3/8'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('a funded chat block shows delivered-message pricing and keeps its composer enabled', (t) async {
+      final (repo, _) = await pump(t, meta: ChatMeta.fromJson(Json.of(_blockChatJson())));
+      expect(
+        find.text(
+          'After your free allowance: 1 diamond(s) per 4 delivered messages · Delivered: 0/4 in this paid block',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('₹'), findsNothing);
+      expect(t.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+      await t.enterText(find.byType(TextField), 'Continue the funded block');
+      await t.pump();
+      await t.tap(find.bySemanticsLabel('Send'));
+      await t.pump(const Duration(seconds: 1));
+      expect(repo.sends.single.$2, 'Continue the funded block');
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('low balance disables the composer and Recharge opens 30', (t) async {

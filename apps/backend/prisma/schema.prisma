@@ -51,7 +51,7 @@ datasource db {
 model User {
   id                        String            @id @db.Uuid
   public_id                 String            @unique @default(dbgenerated("((10000000 + (((nextval('users_public_id_seq'::regclass) * 37192483) + 48219307) % (90000000)::bigint)))::text"))
-  phone_e164                String            @unique @db.VarChar(13)
+  phone_e164                String?           @unique @db.VarChar(13)
   phone_hash                String            @unique @db.Char(64)
   status                    String            @default("ACTIVE")
   role                      String            @default("USER")
@@ -280,6 +280,7 @@ model HostVerification {
 
 model HostProfile {
   user_id                String    @id @db.Uuid
+  leaderboard_visible    Boolean   @default(true)
   languages              String[]  @default([])
   languages_confirmed_at DateTime? @db.Timestamptz(3)
   activated_at           DateTime? @db.Timestamptz(3)
@@ -500,6 +501,8 @@ model ChatPushDelivery {
 
 // SQL migrations own foreign keys, partial indexes, financial sealing and balance constraints.
 model WalletPricingVersions {
+  billing_policy              String                   @default("LEGACY_SECONDS")
+  messages_per_block          Int                      @default(1)
   id                          String                   @id @db.Uuid
   version                     Int                      @unique
   subunits_per_diamond        BigInt
@@ -532,6 +535,9 @@ model WalletBundles {
 }
 
 model LedgerAccounts {
+  legacy_balance BigInt @default(0)
+  legacy_reserved BigInt @default(0)
+  legacy_pricing_version_id String? @db.Uuid
   id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner_id     String?        @db.Uuid
   platform_key String?
@@ -657,12 +663,14 @@ model CommercialAuditEvents {
 }
 
 model CallBillingStates {
+  customer_accrual_numerator BigInt @default(0)
   call_id                 String                  @id @db.Uuid
   pricing_version_id      String                  @db.Uuid
   realm                   String                  @default("TEST")
   reserved_subunits       BigInt                  @default(0)
   charged_subunits        BigInt                  @default(0)
   host_earned_paise       BigInt                  @default(0)
+  host_accrual_numerator  BigInt                  @default(0)
   billable_ms             BigInt                  @default(0)
   charged_seconds         BigInt                  @default(0)
   sequence                Int                     @default(0)
@@ -703,6 +711,33 @@ model CallUsageCharges {
   @@map("call_usage_charges")
 }
 
+model ChatPaidBlocks {
+  id String @id @db.Uuid
+  chat_id String @db.Uuid
+  user_id String @db.Uuid
+  host_id String @db.Uuid
+  pricing_version_id String @db.Uuid
+  sent Int @default(0)
+  delivered Int @default(0)
+  reserved_subunits BigInt
+  settled_at DateTime? @db.Timestamptz(6)
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  @@map("chat_paid_blocks")
+}
+model ChatPaidBlockMessages {
+  message_id String @id @db.Uuid
+  block_id String @db.Uuid
+  delivered_at DateTime? @db.Timestamptz(6)
+  @@map("chat_paid_block_messages")
+}
+model ChatDeliveryEarnings {
+  message_id String @id @db.Uuid
+  host_id String @db.Uuid
+  pricing_version_id String @db.Uuid
+  amount_paise BigInt
+  posted_at DateTime? @db.Timestamptz(6)
+  @@map("chat_delivery_earnings")
+}
 model ChatDailyUsage {
   realm              String
   user_id            String   @db.Uuid
@@ -793,4 +828,34 @@ model WalletRechargeQuotes {
  expires_at DateTime @default(dbgenerated("(clock_timestamp()+interval '5 minutes')")) @db.Timestamptz(6)
  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
  @@map("wallet_recharge_quotes")
+}
+
+model AccountDeletionRequest {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id String @db.Uuid
+  requested_at DateTime @default(now()) @db.Timestamptz(3)
+  delete_at DateTime @default(dbgenerated("(now()+interval '14 days')")) @db.Timestamptz(3)
+  restored_at DateTime? @db.Timestamptz(3)
+  completed_at DateTime? @db.Timestamptz(3)
+  blocked_reason String?
+  blocked_at DateTime? @db.Timestamptz(3)
+  last_attempt_at DateTime? @db.Timestamptz(3)
+  @@index([user_id,restored_at], map: "account_restore_history")
+  @@map("account_deletion_requests")
+}
+
+model AccountStepUp {
+  id String @id @db.Uuid
+  user_id String @db.Uuid
+  session_id String @db.Uuid
+  device_id String @db.Uuid
+  purpose String
+  expires_at DateTime @db.Timestamptz(3)
+  verified_at DateTime? @db.Timestamptz(3)
+  token_hash String? @unique @db.Char(64)
+  token_expires_at DateTime? @db.Timestamptz(3)
+  consumed_at DateTime? @db.Timestamptz(3)
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@index([user_id,session_id,created_at], map: "account_step_up_owner")
+  @@map("account_step_ups")
 }

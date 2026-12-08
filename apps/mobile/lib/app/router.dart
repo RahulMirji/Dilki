@@ -96,6 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final session = ref.read(sessionProvider);
       final location = router.routerDelegate.currentConfiguration.uri;
       // Home owns its full-screen header and canvas, even after visiting another route.
+      // The leaderboard owns its canvas too, including the area behind the status bar.
       if (isHome || AppRoutes.screenIdOf(location) == '64') return null;
       final enabled =
           router.canPop() ||
@@ -152,7 +153,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Calls own their safe areas, controls and back behavior. A generic page header
           // would shrink the video surface and duplicate the call's navigation controls.
           if (const {'17', '18', '19', '20', '23'}.contains(id)) return child;
-          return page(context, child, isHome: id == '13' || id == '24');
+          return page(context, child, isHome: id == '13' || id == '24' || id == '69');
         },
       ),
     ],

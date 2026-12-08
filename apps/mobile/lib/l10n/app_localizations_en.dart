@@ -9,6 +9,205 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get leaderboardHeroTitle => 'Top Earners';
+
+  @override
+  String get leaderboardDaily => 'Daily';
+
+  @override
+  String get leaderboardWeekly => 'Weekly';
+
+  @override
+  String get leaderboardMonthly => 'Monthly';
+
+  @override
+  String get leaderboardVisibility => 'Show me on the leaderboard';
+
+  @override
+  String leaderboardUpdated(String time) {
+    return 'Updated $time IST · Refreshes every 5 min';
+  }
+
+  @override
+  String get leaderboardActionFailed => 'Couldn’t update. Please try again.';
+
+  @override
+  String get leaderboardShowMore => 'Show more hosts';
+
+  @override
+  String get leaderboardHidden => 'Hidden from the leaderboard';
+
+  @override
+  String leaderboardNext(String amount) {
+    return '$amount to move ahead';
+  }
+
+  @override
+  String leaderboardPodiumEarnings(String place, String name, String amount) {
+    return '$place, $name, $amount earned';
+  }
+
+  @override
+  String leaderboardRowEarnings(int rank, String name, String amount) {
+    return 'Rank $rank, $name, $amount earned';
+  }
+
+  @override
+  String leaderboardOwnEarnings(int rank, String amount) {
+    return 'You, rank $rank, $amount earned';
+  }
+
+  @override
+  String leaderboardOwnUnranked(String amount) {
+    return 'You, unranked, $amount earned';
+  }
+
+  @override
+  String get offerPlayfulLineOne => 'A Little More.';
+
+  @override
+  String get offerPlayfulLineTwo => 'A Lot More Fun.';
+
+  @override
+  String get offerPlayfulSubtitle => 'Your exclusive diamond deal is here!';
+
+  @override
+  String get offerPlayfulReminderSubtitle => 'Your next conversation starts here!';
+
+  @override
+  String offerTreasureSavings(String amount, String percent) {
+    return 'Save $amount · $percent% off';
+  }
+
+  @override
+  String get offerTreasureSecure => 'Secure payment by Razorpay';
+
+  @override
+  String get offerClaim => 'Claim This Offer';
+
+  @override
+  String get offerLimitedRibbon => 'LIMITED-TIME OFFER';
+
+  @override
+  String get offerStandardRibbon => 'DIAMOND OFFER';
+
+  @override
+  String get offerSpecialRibbon => 'SPECIAL\nDEAL';
+
+  @override
+  String get offerPackageRibbon => 'DIAMOND\nPACK';
+
+  @override
+  String offerTopUpTitle(String wallet) {
+    return 'Top Up Your $wallet';
+  }
+
+  @override
+  String get purchaseBadge => 'DIAMOND PACKAGE';
+
+  @override
+  String purchaseTitle(String name) {
+    return '$name Package';
+  }
+
+  @override
+  String get purchaseDefaultTitle => 'Diamond Package';
+
+  @override
+  String get purchaseSubtitle => 'Get more diamonds, enjoy more!';
+
+  @override
+  String get purchaseOneTime => 'One-time purchase';
+
+  @override
+  String get purchaseBenefitsTitle => 'What you get';
+
+  @override
+  String get purchaseBenefitsEquivalentUsage => 'Equivalent usage';
+
+  @override
+  String get purchaseVoice => 'Voice Calls';
+
+  @override
+  String get purchaseVideo => 'Video Calls';
+
+  @override
+  String get purchaseChat => 'Chat Messages';
+
+  @override
+  String purchaseMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String purchaseMinutesSeconds(int minutes, int seconds) {
+    return '$minutes min $seconds sec';
+  }
+
+  @override
+  String purchaseSeconds(int seconds) {
+    return '$seconds sec';
+  }
+
+  @override
+  String purchaseMinuteRate(String diamonds) {
+    return '$diamonds diamonds/min';
+  }
+
+  @override
+  String purchaseChatRate(String diamonds, int messages) {
+    return '$diamonds diamond / $messages messages';
+  }
+
+  @override
+  String get purchaseUsageDisclaimer =>
+      'Usage shown is an estimate. Your diamonds can be used across all three services.';
+
+  @override
+  String purchaseContinue(String price) {
+    return 'Pay $price';
+  }
+
+  @override
+  String get purchaseSecurePrefix => 'Secure payment powered by';
+
+  @override
+  String get purchasePaymentBrand => 'Razorpay';
+
+  @override
+  String get purchaseUnavailable => 'Usage estimates are unavailable right now.';
+
+  @override
+  String storeLegacyBalance(String amount) {
+    return 'Legacy balance: $amount diamonds';
+  }
+
+  @override
+  String storeNewBalance(String amount) {
+    return 'New balance: $amount diamonds';
+  }
+
+  @override
+  String get storeWholeDiamondPolicy =>
+      'New packages and charges use whole diamonds. Legacy funds keep their original service rates and exact fractions.';
+
+  @override
+  String chatPaidBlockPrice(int diamonds, int messages) {
+    return 'After your free allowance: $diamonds diamond(s) per $messages delivered messages';
+  }
+
+  @override
+  String chatPaidBlockProgress(int delivered, int messages) {
+    return 'Delivered: $delivered/$messages in this paid block';
+  }
+
+  @override
+  String get hostEarningsApproved => 'Approved earnings';
+
+  @override
+  String get hostEarningsPending => 'Pending earnings';
+
+  @override
   String chatPaidMessagePrice(String price) {
     return '$price per message after your free allowance';
   }
@@ -4215,6 +4414,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your account is hidden right away. You have 14 days to change your mind by logging in again.';
 
   @override
+  String get deletionEarningsUnpaid =>
+      'Unpaid host earnings remain payable after deletion. Financial records are kept for settlement.';
+
+  @override
+  String deletionFinancialReference(String reference) {
+    return 'Save this account reference for settlement: $reference';
+  }
+
+  @override
+  String get deletionRestoreLimitWarning =>
+      'You have used all three restores allowed in twelve months. You cannot restore this account after requesting deletion.';
+
+  @override
+  String get deletionNoRestoreAcknowledge =>
+      'I understand that I cannot restore this account after requesting deletion.';
+
+  @override
+  String get restoreErasurePending => 'Permanent deletion is pending';
+
+  @override
+  String get leaderboardUnavailableTitle => 'Leaderboard is not available yet';
+
+  @override
+  String get leaderboardUnavailableBody =>
+      'Rankings will appear when earnings leaderboards are enabled for your account.';
+
+  @override
+  String chatPaidPendingProgress(int delivered, int messages, int blocks) {
+    return 'Paid blocks pending: $blocks · Delivered: $delivered/$messages';
+  }
+
+  @override
   String deletionPayoutPending(String amount) {
     return 'You have a pending withdrawal of $amount. Wait for it to finish before deleting.';
   }
@@ -4763,7 +4994,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get offerBuyNow => 'Buy now';
+  String get offerBuyNow => 'Buy Now';
 
   @override
   String get offerFootnote => 'One-time offer. Paid through Google Play or the App Store.';
@@ -4848,7 +5079,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardTitle => 'Leaderboard';
 
   @override
-  String get leaderboardSubtitle => 'Top earners today. Stay online to climb.';
+  String get leaderboardSubtitle => 'Ranked by settled service earnings.';
 
   @override
   String get leaderboardPlace1 => '1st place';
@@ -4899,10 +5130,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardLoading => 'Loading the leaderboard';
 
   @override
-  String get leaderboardEmptyTitle => 'No earnings yet today';
+  String get leaderboardEmptyTitle => 'No settled earnings yet';
 
   @override
-  String get leaderboardEmptyBody => 'Go online and be the first on the board.';
+  String get leaderboardEmptyBody => 'Settled service earnings will appear here.';
 
   @override
   String get leaderboardErrorTitle => 'We couldn\'t load the leaderboard';

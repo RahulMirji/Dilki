@@ -118,6 +118,7 @@ class ChatPeer {
 
 /// The free daily messages of a user with this host (`chat_daily_counters`) and the price of a
 /// message once they are used up.
+/// Block pricing uses the shared daily allowance and this conversation's reserved block.
 class ChatQuota {
   const ChatQuota({
     required this.freeLimit,
@@ -125,19 +126,63 @@ class ChatQuota {
     required this.pricePerMessage,
     this.pricePaise,
     this.resetAt,
+    this.messagesPerBlock = 1,
+    this.pricePerBlockDiamonds = 0,
+    this.blockSent = 0,
+    this.blockDelivered = 0,
+    this.nextSendRequiredSubunits,
+    this.pendingBlocks = 0,
+    this.pendingDelivered = 0,
+    this.pendingMessages = 0,
   });
 
   factory ChatQuota.fromJson(Json j) {
     final limit = j.integer('free_limit');
     final used = j.integer('free_used');
     final price = j.integer('price_per_message');
-    if (limit < 0 || used < 0 || price < 0) throw const ContractFailure('"quota" values must not be negative');
+    int optionalInteger(String key, int fallback) => j.raw[key] == null ? fallback : j.integer(key);
+    final blockSize = optionalInteger('messages_per_block', 1);
+    final blockPrice = optionalInteger('price_per_block_diamonds', 0);
+    final sent = optionalInteger('block_sent', 0);
+    final delivered = optionalInteger('block_delivered', 0);
+    final nextRequired = j.raw['next_send_required_subunits'] == null ? null : j.integer('next_send_required_subunits');
+    final pendingBlocks = optionalInteger('pending_blocks', 0);
+    final pendingDelivered = optionalInteger('pending_delivered', 0);
+    final pendingMessages = optionalInteger('pending_messages', 0);
+    if (pendingBlocks < 0 ||
+        pendingDelivered < 0 ||
+        pendingMessages < pendingDelivered ||
+        (pendingBlocks == 0) != (pendingMessages == 0)) {
+      throw const ContractFailure('invalid pending paid blocks');
+    }
+    final pricePaise = j.raw['price_paise'] == null ? null : j.integer('price_paise');
+    if (limit < 0 || used < 0 || price < 0 || (pricePaise != null && pricePaise < 0)) {
+      throw const ContractFailure('"quota" values must not be negative');
+    }
+    if (blockSize < 1 ||
+        blockPrice < 0 ||
+        sent < 0 ||
+        sent > blockSize ||
+        delivered < 0 ||
+        delivered > sent ||
+        (nextRequired != null && nextRequired < 0) ||
+        (blockSize > 1 && (blockPrice == 0 || nextRequired == null))) {
+      throw const ContractFailure('"quota" block values are invalid');
+    }
     return ChatQuota(
       freeLimit: limit,
       freeUsed: used,
       pricePerMessage: price,
-      pricePaise: j.raw['price_paise'] is int ? j.integer('price_paise') : null,
+      pricePaise: pricePaise,
       resetAt: j.dateTimeOrNull('reset_at'),
+      messagesPerBlock: blockSize,
+      pricePerBlockDiamonds: blockPrice,
+      blockSent: sent,
+      blockDelivered: delivered,
+      nextSendRequiredSubunits: nextRequired,
+      pendingBlocks: pendingBlocks,
+      pendingDelivered: pendingDelivered,
+      pendingMessages: pendingMessages,
     );
   }
 
@@ -146,6 +191,12 @@ class ChatQuota {
   final int pricePerMessage;
   final int? pricePaise;
   final DateTime? resetAt;
+  final int messagesPerBlock;
+  final int pricePerBlockDiamonds;
+  final int blockSent;
+  final int blockDelivered;
+  final int? nextSendRequiredSubunits;
+  final int pendingBlocks, pendingDelivered, pendingMessages;
 
   int get freeLeft => freeUsed >= freeLimit ? 0 : freeLimit - freeUsed;
 }
@@ -185,6 +236,7 @@ class ChatMeta {
       canSendIntro: j.raw['can_send_intro'] == true,
       pricingVersion: j.strOrNull('pricing_version'),
       // Users pay per message after the free ones; hosts never do.
+      // New pricing instead reserves and settles delivered-message blocks.
       quota: host || j.strOrNull('billing_mode') == 'FREE_TEST' ? null : ChatQuota.fromJson(j.obj('quota')),
       balance: host || j.strOrNull('billing_mode') == 'FREE_TEST' ? null : j.integer('balance'),
     );
@@ -220,7 +272,7 @@ class ChatMeta {
   bool get balanceTooLow {
     final q = quota;
     final b = balance;
-    return q != null && b != null && q.freeLeft == 0 && b < q.pricePerMessage;
+    return q != null && b != null && q.freeLeft == 0 && b < (q.nextSendRequiredSubunits ?? q.pricePerMessage);
   }
 }
 

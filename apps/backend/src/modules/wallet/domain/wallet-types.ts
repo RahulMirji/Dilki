@@ -1,4 +1,6 @@
 export interface WalletPricing {
+  billing_policy: "LEGACY_SECONDS" | "WHOLE_DIAMOND_SECONDS";
+  messages_per_block: number;
   id: string;
   version: number;
   subunits_per_diamond: bigint;
@@ -12,6 +14,8 @@ export interface WalletPricing {
   introductions: number;
 }
 export interface WalletBalance {
+  legacy_balance_subunits?: number;
+  new_balance_subunits?: number;
   balance_subunits: number;
   reserved_subunits: number;
   spendable_subunits: number;

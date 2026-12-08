@@ -3,6 +3,7 @@ import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/wallet/store/data/razorpay_purchases.dart';
+import 'package:dilki_mobile/features/wallet/store/data/recharge_usage.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,6 +33,7 @@ class StoreBundle {
     required this.bonusPercent,
     required this.price,
     required this.vip,
+    this.popular = false,
     this.subunitsPerDiamond = 1,
     this.name,
   });
@@ -42,6 +44,7 @@ class StoreBundle {
     bonusPercent: j.integer('bonus_percent'),
     price: Money.fromJson(j.obj('price')),
     vip: j.boolean('vip'),
+    popular: j.raw['popular'] == true,
     subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
     name: j.strOrNull('name'),
   );
@@ -53,13 +56,22 @@ class StoreBundle {
   final int bonusPercent;
   final Money price;
   final bool vip;
+  final bool popular;
   final int subunitsPerDiamond;
   final String? name;
 }
 
 /// `GET /v1/wallet/store`: the balance (negative after a refund reversal) and the bundles.
 class StoreCatalog {
-  const StoreCatalog({required this.balance, required this.bundles, this.subunitsPerDiamond = 1});
+  const StoreCatalog({
+    required this.balance,
+    required this.bundles,
+    this.subunitsPerDiamond = 1,
+    this.wholeDiamondBilling = false,
+    this.legacyBalance = 0,
+    this.newBalance,
+    this.usageRates,
+  });
 
   factory StoreCatalog.fromJson(Json j) {
     final raw = j.raw['bundles'];
@@ -67,6 +79,13 @@ class StoreCatalog {
     return StoreCatalog(
       balance: j.integer('balance'),
       subunitsPerDiamond: j.raw['subunits_per_diamond'] is int ? j.integer('subunits_per_diamond') : 1,
+      wholeDiamondBilling: j.strOrNull('billing_policy') == 'WHOLE_DIAMOND_SECONDS',
+      legacyBalance: j.raw['legacy_balance_subunits'] == null ? 0 : j.integer('legacy_balance_subunits'),
+      newBalance: j.raw['new_balance_subunits'] == null ? null : j.integer('new_balance_subunits'),
+      usageRates: switch (j.objOrNull('usage_rates')) {
+        final rates? => RechargeUsageRates.fromJson(rates),
+        null => null,
+      },
       bundles: [for (final (i, b) in raw.indexed) StoreBundle.fromJson(Json.of(b, '"bundles[$i]"'))],
     );
   }
@@ -74,6 +93,10 @@ class StoreCatalog {
   final int balance;
   final int subunitsPerDiamond;
   final List<StoreBundle> bundles;
+  final bool wholeDiamondBilling;
+  final int legacyBalance;
+  final int? newBalance;
+  final RechargeUsageRates? usageRates;
 }
 
 abstract interface class StoreRepository {

@@ -51,7 +51,7 @@ type EarningRow = {
 export class HostEarningsService {
   constructor(@Inject(WalletService) private readonly wallet: WalletService) {}
 
-  async list(user: UserRecord, query: HostEarningsQuery, now = new Date()) {
+  async list(user: UserRecord, query: HostEarningsQuery, now?: Date) {
     assertPostOnboardingAccess(user);
     if (
       user.role !== "HOST" ||
@@ -59,6 +59,7 @@ export class HostEarningsService {
       !this.wallet.admits(user.id)
     )
       throw new ApiError("WALLET_UNAVAILABLE", 403);
+    now??=(await this.wallet.db.$queryRaw<{now:Date}[]>`SELECT statement_timestamp() AS now`)[0]!.now;
     const range = query.range ?? "today";
     if (!earningsRanges.includes(range))
       throw new ApiError("VALIDATION_FAILED", 422);
@@ -116,6 +117,9 @@ export class HostEarningsService {
       GROUP BY e.source_id
     ), entries AS (
       SELECT g.*,COALESCE(v.voice_seconds,0)::bigint AS voice_seconds,
+        CASE WHEN g.source='CHAT' THEN COALESCE((SELECT p.messages_per_block FROM chat_paid_block_messages bm
+          JOIN chat_paid_blocks b ON b.id=bm.block_id JOIN wallet_pricing_versions p ON p.id=b.pricing_version_id
+          WHERE bm.message_id::text=g.source_id),1) ELSE 0 END AS paid_message_count,
         COALESCE(v.video_seconds,0)::bigint AS video_seconds,
         COALESCE(v.voice_paise,0)::bigint AS voice_paise,
         COALESCE(v.video_paise,0)::bigint AS video_paise,
@@ -150,7 +154,7 @@ export class HostEarningsService {
         COALESCE(sum(amount_paise) FILTER(WHERE source='CHAT'),0)::bigint AS message_paise,
         COALESCE(sum(amount_paise-voice_paise-video_paise) FILTER(WHERE source<>'CHAT'),0)::bigint AS adjustment_paise,
         count(*) FILTER(WHERE source='CALL')::bigint AS call_count,
-        count(*) FILTER(WHERE source='CHAT')::bigint AS message_count,
+        COALESCE(sum(paid_message_count),0)::bigint AS message_count,
         COALESCE(sum(voice_seconds),0)::bigint AS voice_seconds,
         COALESCE(sum(video_seconds),0)::bigint AS video_seconds FROM entries`);
         const page = await tx.$queryRaw<

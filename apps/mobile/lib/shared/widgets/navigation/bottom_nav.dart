@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/core/theme/leaderboard_colors.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart' show Tooltip, TooltipTriggerMode;
@@ -23,10 +24,9 @@ class BottomNavItem {
 
 /// A floating liquid-glass capsule shared by the user and host navigation.
 ///
-/// The 68 px capsule retains its existing floating position and safe-area gap. One
-/// clipped backdrop blur frosts the surface behind every tab. Each icon sits in a
-/// glass circle; the selected circle lifts slightly and gains a primary-blue upper
-/// arc. Tab names remain available to screen readers and through long-press tooltips.
+/// The shared 69 px capsule uses one clipped backdrop blur. Inactive tabs use frosted
+/// circles; the active tab has the same filled blue disc and highlight arc for
+/// users and hosts. Names remain available to screen readers and long-press tooltips.
 class DilkiBottomNav extends StatefulWidget {
   const DilkiBottomNav({
     super.key,
@@ -35,22 +35,26 @@ class DilkiBottomNav extends StatefulWidget {
     required this.onTap,
     this.pressed,
     this.dashboardStyle = false,
+    this.leaderboardStyle = false,
   });
 
   final List<BottomNavItem> items;
 
-  /// Retains the host dashboard's existing 12 px horizontal inset.
+  /// Retained for existing callers; navigation now shares one visual treatment.
   final bool dashboardStyle;
+
+  /// Retained for existing callers; every active tab uses the approved filled treatment.
+  final bool leaderboardStyle;
   final int active;
   final ValueChanged<int> onTap;
 
   /// A tab drawn pressed; tests use it to draw the pressed frame.
   final int? pressed;
 
-  static const barHeight = 68.0;
+  static const barHeight = 69.0;
 
   /// The bar's bottom edge above the screen's bottom for a bottom safe area [inset].
-  static double bottomGap(double inset) => math.max(inset - 8, 12);
+  static double bottomGap(double inset) => math.max(inset + 2, 12);
 
   /// The height the bar takes at the bottom of the screen (without the fade).
   static double occupiedHeight(double inset) => barHeight + bottomGap(inset);
@@ -66,22 +70,27 @@ class _DilkiBottomNavState extends State<DilkiBottomNav> {
   Widget build(BuildContext context) {
     final gap = DilkiBottomNav.bottomGap(MediaQuery.paddingOf(context).bottom);
     final n = widget.items.length;
-    final radius = BorderRadius.circular(DilkiBottomNav.barHeight / 2);
+    const height = DilkiBottomNav.barHeight;
+    final radius = BorderRadius.circular(height / 2);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final sideInset = widget.dashboardStyle ? 12.0 : 16.0;
+        const sideInset = 15.0;
         // Four user tabs occupy four of the five host-sized cells, centered on screen.
         final horizontalInset = n == 4 ? sideInset + (constraints.maxWidth - sideInset * 2) / 10 : sideInset;
         return Padding(
           padding: EdgeInsets.fromLTRB(horizontalInset, 0, horizontalInset, gap),
           child: SizedBox(
-            height: DilkiBottomNav.barHeight,
+            height: height,
             child: RepaintBoundary(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   boxShadow: [
-                    BoxShadow(color: AppColors.navy.withValues(alpha: 0.1), blurRadius: 22, offset: const Offset(0, 8)),
+                    BoxShadow(
+                      color: LeaderboardColors.blue.withValues(alpha: .16),
+                      blurRadius: 22,
+                      offset: const Offset(0, 8),
+                    ),
                   ],
                 ),
                 child: ClipRRect(
@@ -153,7 +162,7 @@ class _Tab extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, c) {
               final cw = c.maxWidth;
-              final diameter = math.min(cw - 8, 56.0);
+              final diameter = math.min(cw - 8, 59.0);
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -163,7 +172,7 @@ class _Tab extends StatelessWidget {
                       duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
                       builder: (context, selection, _) => Transform.translate(
-                        offset: Offset(0, -2 * selection),
+                        offset: Offset.zero,
                         child: AnimatedScale(
                           scale: pressed ? 0.95 : 1,
                           duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 120),
@@ -171,12 +180,13 @@ class _Tab extends StatelessWidget {
                           child: SizedBox.square(
                             dimension: diameter,
                             child: CustomPaint(
-                              painter: _GlassDiscPainter(selection),
+                              painter: _ActiveDiscPainter(selection),
                               child: Center(
                                 child: LucideIcon(
                                   item.glyph,
-                                  size: 24,
-                                  color: Color.lerp(AppColors.slate, AppColors.blue, selection)!,
+                                  size: active ? 28 : 24,
+                                  strokeWidth: active ? 1.65 : 2,
+                                  color: Color.lerp(AppColors.slate, LeaderboardColors.white, selection)!,
                                 ),
                               ),
                             ),
@@ -263,37 +273,84 @@ class _BarPainter extends CustomPainter {
   bool shouldRepaint(_BarPainter oldDelegate) => false;
 }
 
-class _GlassDiscPainter extends CustomPainter {
-  const _GlassDiscPainter(this.selection);
+/// A filled blue active disc and frosted inactive circles share the same animation.
+class _ActiveDiscPainter extends CustomPainter {
+  const _ActiveDiscPainter(this.selection);
   final double selection;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (selection < 1) {
+      final glass = (Offset.zero & size).deflate(2.5);
+      final opacity = 1 - selection;
+      canvas.drawCircle(
+        glass.center,
+        glass.width / 2,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.white.withValues(alpha: .48 * opacity),
+              AppColors.white.withValues(alpha: .12 * opacity),
+              AppColors.blueTint.withValues(alpha: .15 * opacity),
+            ],
+          ).createShader(glass),
+      );
+      canvas.drawCircle(
+        glass.center,
+        glass.width / 2,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.white.withValues(alpha: opacity),
+              AppColors.white.withValues(alpha: .4 * opacity),
+              AppColors.white.withValues(alpha: .9 * opacity),
+            ],
+          ).createShader(glass),
+      );
+    }
+    if (selection <= 0) return;
     final rect = (Offset.zero & size).deflate(1);
     final center = rect.center;
     final radius = rect.width / 2;
-    if (selection > 0) {
-      canvas.drawCircle(
-        center + const Offset(0, 4),
-        radius - 1,
-        Paint()
-          ..color = AppColors.blue.withValues(alpha: 0.24 * selection)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-      );
-    }
+    canvas.drawCircle(
+      center + const Offset(0, 5),
+      radius - 1,
+      Paint()
+        ..color = LeaderboardColors.blue.withValues(alpha: 0.25 * selection)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+    );
     canvas.drawCircle(
       center,
       radius,
       Paint()
         ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [
-            AppColors.white.withValues(alpha: 0.48 + 0.4 * selection),
-            AppColors.white.withValues(alpha: 0.12 + 0.56 * selection),
-            AppColors.blueTint.withValues(alpha: 0.15 + 0.5 * selection),
+            LeaderboardColors.navTop.withValues(alpha: selection),
+            LeaderboardColors.blue.withValues(alpha: selection),
+            LeaderboardColors.blueDeep.withValues(alpha: selection),
+            LeaderboardColors.navBottom.withValues(alpha: selection),
           ],
+          stops: const [0, .37, .78, 1],
         ).createShader(rect),
+    );
+    canvas.drawArc(
+      rect.deflate(2.1),
+      -math.pi * 0.84,
+      math.pi * 0.68,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round
+        ..color = LeaderboardColors.blueLight.withValues(alpha: 0.72 * selection),
     );
     canvas.drawCircle(
       center,
@@ -301,27 +358,10 @@ class _GlassDiscPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.white, AppColors.white.withValues(alpha: 0.4), AppColors.white.withValues(alpha: 0.9)],
-        ).createShader(rect),
+        ..color = LeaderboardColors.white.withValues(alpha: 0.48),
     );
-    if (selection > 0) {
-      canvas.drawArc(
-        rect,
-        -5 * math.pi / 6,
-        2 * math.pi / 3,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round
-          ..color = AppColors.blue.withValues(alpha: selection),
-      );
-    }
   }
 
   @override
-  bool shouldRepaint(_GlassDiscPainter oldDelegate) => selection != oldDelegate.selection;
+  bool shouldRepaint(_ActiveDiscPainter oldDelegate) => selection != oldDelegate.selection;
 }

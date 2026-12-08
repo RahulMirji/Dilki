@@ -17,7 +17,8 @@ export default async function VerifyPage() {
       <section className="auth-card">
         <h1>Verify your email</h1>
         <p className="auth-intro">
-          Enter the code sent to <strong>{challenge.email_hint}</strong>.<br />
+          Enter the 6-digit code sent to <strong>{challenge.email_hint}</strong>
+          .<br />
           It is valid for five minutes.
         </p>
         <VerifyForm

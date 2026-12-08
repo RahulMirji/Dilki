@@ -81,6 +81,8 @@ export class Database
     // Require the additive gender migration before exposing its routes.
     await this.$queryRaw`SELECT gender FROM users LIMIT 0`;
     await this.$queryRaw`SELECT profile_completed_at FROM users LIMIT 0`;
+    await this.$queryRaw`SELECT delete_at,blocked_reason FROM account_deletion_requests LIMIT 0`;
+    await this.$queryRaw`SELECT token_expires_at FROM account_step_ups LIMIT 0`;
     await this.$queryRaw`SELECT public_id FROM users LIMIT 0`;
     await this.$queryRaw`SELECT camera_granted FROM devices LIMIT 0`;
     await this.$queryRaw`SELECT id FROM media_assets LIMIT 0`;

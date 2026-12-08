@@ -9,6 +9,8 @@
 
 The [paid wallet feature plan](paid-wallet-feature-plan.md) maps these values into existing UI entry points, backend gates, database tables and delivery phases. Keep commercial numbers here and implementation coverage there.
 
+> **Working MVP update, 5 December 2026:** The owner supplied a new locked twelve-package catalog, whole-diamond quantities, 10/60 diamonds per voice/video minute, one diamond per four paid messages and independent host earnings. The [MVP pricing and billing update plan](diamond-wallet-mvp-update-plan.md) records the requested replacement, policy decisions and migration sequence. The values below remain the dated development baseline; the new plan has not changed runtime pricing or historical balances.
+
 > **Pricing review pending:** These rates are working values for development. The owner expects small but important changes after meeting the client. Voice/video prices, message pricing, host earnings, recharge packages and diamond conversion must remain editable. The Premium test bundle has a provisional ₹1 discount: ₹7,999 for 800,000 subunits. Use the [client meeting update checklist](#after-the-client-meeting) to revise all values; do not treat the current numbers or 40% host share as permanent commercial rules.
 
 ## After the client meeting

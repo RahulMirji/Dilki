@@ -69,7 +69,11 @@ class HostWalletView extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(24, 24, 24, barTop + 24),
             child: KvCard(
               rows: [
-                KvRow(l.endedNetCredited, amount, emphasis: true),
+                KvRow(l.hostEarningsApproved, amount, emphasis: true),
+                KvRow(
+                  l.hostEarningsPending,
+                  NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(wallet.pending / 100),
+                ),
                 KvRow(
                   l.hostWalletLifetime,
                   NumberFormat.currency(symbol: '₹', decimalDigits: 2).format(wallet.lifetimeEarned / 100),
