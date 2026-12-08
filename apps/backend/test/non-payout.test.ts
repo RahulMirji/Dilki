@@ -976,3 +976,41 @@ test("generated warning schema accepts the empty state and validates an actual w
   assert(validate(result.json()), JSON.stringify(validate.errors));
   assert.equal(validate({ strike: { id: "malformed" } }), false);
 });
+
+test("acknowledgement preserves a newly published legal consent gate", async () => {
+  const caller = await account(),
+    target = await host(),
+    notice = await warning(caller, target),
+    document = randomUUID();
+  await owner.query("BEGIN");
+  try {
+    await owner.query(
+      "INSERT INTO legal_documents(id,type,version,effective_date) VALUES($1,'terms',$2,(now() AT TIME ZONE 'UTC')::date)",
+      [document, "warning-consent-" + randomUUID()],
+    );
+    await owner.query(
+      "INSERT INTO legal_document_translations(document_id,locale,title,body) VALUES($1,'en','Updated test terms',$2::jsonb)",
+      [
+        document,
+        JSON.stringify([
+          { type: "paragraph", text: "Updated legal consent fixture" },
+        ]),
+      ],
+    );
+    await owner.query(
+      "UPDATE legal_documents SET published_at=now() WHERE id=$1",
+      [document],
+    );
+    await owner.query("COMMIT");
+  } catch (error) {
+    await owner.query("ROLLBACK");
+    throw error;
+  }
+  const result = await send("POST", `/strikes/${notice.id}/ack`, caller);
+  assert.equal(result.statusCode, 200, result.body);
+  assert.equal(result.json().session.strike_pending, false);
+  assert.equal(result.json().session.legal_acceptance_required, true);
+  const home = await get("/home", caller);
+  assert.equal(home.statusCode, 403, home.body);
+  assert.equal(home.json().error.code, "LEGAL_ACCEPTANCE_REQUIRED");
+});

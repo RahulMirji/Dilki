@@ -34,8 +34,9 @@ class _ReceiptExportDialogState extends ConsumerState<ReceiptExportDialog> {
     unawaited(
       Future.microtask(() async {
         if (!mounted) return;
-        final id = ref.read(receiptExportsRepositoryProvider).lastExportId;
-        if (id != null) await _checkStatus(id);
+        final repository = ref.read(receiptExportsRepositoryProvider);
+        final id = repository.lastExportId;
+        if (!repository.hasPendingRequest && id != null) await _checkStatus(id);
       }),
     );
   }
@@ -137,76 +138,73 @@ class _ReceiptExportDialogState extends ConsumerState<ReceiptExportDialog> {
       title: Text(l.receiptExportTitle),
       scrollable: true,
       content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (export != null) ...[
-              Text(_statusMessage(l, export)),
-              if (export.maskedDestination case final destination?) ...[const SizedBox(height: 8), Text(destination)],
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (export != null) ...[
+            Text(_statusMessage(l, export)),
+            if (export.maskedDestination case final destination?) ...[const SizedBox(height: 8), Text(destination)],
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: _busy ? null : () => _checkStatus(export.id), child: Text(l.receiptCheckStatus)),
+            if (const {
+              ReceiptExportState.accepted,
+              ReceiptExportState.empty,
+              ReceiptExportState.failed,
+              ReceiptExportState.cancelled,
+            }.contains(export.state))
+              TextButton(onPressed: _busy ? null : _newExport, child: Text(l.receiptNewExport)),
+          ] else if (repository.hasPendingRequest) ...[
+            Text(l.receiptRecoverPending),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _run((repository) => repository.queuePending(), (result) => _export = result),
+              child: Text(l.receiptRetry),
+            ),
+          ] else ...[
+            TextField(
+              controller: _email,
+              enabled: !_busy,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              autocorrect: false,
+              textCapitalization: TextCapitalization.none,
+              maxLength: 254,
+              decoration: InputDecoration(labelText: l.receiptEmailLabel, counterText: ''),
+              onChanged: (_) {
+                if (_challenge != null) setState(() => _challenge = null);
+              },
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(onPressed: _busy || !_resendReady ? null : _sendCode, child: Text(l.receiptSendCode)),
+            if (_challenge case final challenge?) ...[
               const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: _busy ? null : () => _checkStatus(export.id),
-                child: Text(l.receiptCheckStatus),
-              ),
-              if (const {
-                ReceiptExportState.accepted,
-                ReceiptExportState.empty,
-                ReceiptExportState.failed,
-                ReceiptExportState.cancelled,
-              }.contains(export.state))
-                TextButton(onPressed: _busy ? null : _newExport, child: Text(l.receiptNewExport)),
-            ] else if (repository.hasPendingRequest) ...[
-              Text(l.receiptFailed),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _busy
-                    ? null
-                    : () => _run((repository) => repository.queuePending(), (result) => _export = result),
-                child: Text(l.receiptRetry),
-              ),
-            ] else ...[
+              Text(l.receiptCodeSent),
+              Text(challenge.maskedDestination),
+              const SizedBox(height: 8),
               TextField(
-                controller: _email,
+                controller: _code,
                 enabled: !_busy,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                textCapitalization: TextCapitalization.none,
-                maxLength: 254,
-                decoration: InputDecoration(labelText: l.receiptEmailLabel, counterText: ''),
-                onChanged: (_) {
-                  if (_challenge != null) setState(() => _challenge = null);
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 6,
+                decoration: InputDecoration(labelText: l.receiptCodeLabel, counterText: ''),
+                onSubmitted: (_) {
+                  if (!_busy) unawaited(_verifyAndQueue());
                 },
               ),
               const SizedBox(height: 8),
-              OutlinedButton(onPressed: _busy || !_resendReady ? null : _sendCode, child: Text(l.receiptSendCode)),
-              if (_challenge case final challenge?) ...[
-                const SizedBox(height: 12),
-                Text(l.receiptCodeSent),
-                Text(challenge.maskedDestination),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _code,
-                  enabled: !_busy,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  maxLength: 6,
-                  decoration: InputDecoration(labelText: l.receiptCodeLabel, counterText: ''),
-                  onSubmitted: (_) {
-                    if (!_busy) unawaited(_verifyAndQueue());
-                  },
-                ),
-                const SizedBox(height: 8),
-                FilledButton(onPressed: _busy ? null : _verifyAndQueue, child: Text(l.receiptVerifyAndQueue)),
-              ],
+              FilledButton(onPressed: _busy ? null : _verifyAndQueue, child: Text(l.receiptVerifyAndQueue)),
             ],
-            if (failure != null) ...[
-              const SizedBox(height: 12),
-              Text(errorMessage, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
-            if (_busy) ...[const SizedBox(height: 16), const LinearProgressIndicator()],
           ],
+          if (failure != null) ...[
+            const SizedBox(height: 12),
+            Text(errorMessage, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
+          if (_busy) ...[const SizedBox(height: 16), const LinearProgressIndicator()],
+        ],
       ),
       actions: [TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(), child: Text(l.receiptClose))],
     );

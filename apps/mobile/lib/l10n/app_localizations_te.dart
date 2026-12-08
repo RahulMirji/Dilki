@@ -6006,4 +6006,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get receiptNewExport => 'కొత్త ఎగుమతి';
+
+  @override
+  String get receiptRecoverPending => 'ఎగుమతి ఫలితం తెలియదు. అదే అభ్యర్థన స్థితిని పొందడానికి మళ్లీ ప్రయత్నించండి.';
 }

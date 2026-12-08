@@ -5974,4 +5974,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptNewExport => 'New export';
+
+  @override
+  String get receiptRecoverPending => 'The export result is unknown. Retry to recover the same request.';
 }

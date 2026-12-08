@@ -6048,4 +6048,8 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get receiptNewExport => 'புதிய ஏற்றுமதி';
+
+  @override
+  String get receiptRecoverPending =>
+      'ஏற்றுமதியின் முடிவு தெரியவில்லை. அதே கோரிக்கையின் நிலையை மீட்டெடுக்க மீண்டும் முயலுங்கள்.';
 }

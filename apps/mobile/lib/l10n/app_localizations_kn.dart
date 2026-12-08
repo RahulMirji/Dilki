@@ -5988,4 +5988,7 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get receiptNewExport => 'ಹೊಸ ರಫ್ತು';
+
+  @override
+  String get receiptRecoverPending => 'ರಫ್ತಿನ ಫಲಿತಾಂಶ ತಿಳಿದಿಲ್ಲ. ಅದೇ ವಿನಂತಿಯ ಸ್ಥಿತಿ ಪಡೆಯಲು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
 }

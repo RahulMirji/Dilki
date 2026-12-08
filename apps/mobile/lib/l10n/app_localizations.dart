@@ -10762,6 +10762,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New export'**
   String get receiptNewExport;
+
+  /// Recover an uncertain export using its original idempotency key.
+  ///
+  /// In en, this message translates to:
+  /// **'The export result is unknown. Retry to recover the same request.'**
+  String get receiptRecoverPending;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

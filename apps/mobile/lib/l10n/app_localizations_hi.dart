@@ -5970,4 +5970,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get receiptNewExport => 'नया निर्यात';
+
+  @override
+  String get receiptRecoverPending => 'निर्यात का परिणाम अज्ञात है। उसी अनुरोध की स्थिति पाने के लिए फिर प्रयास करें।';
 }

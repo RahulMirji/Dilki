@@ -3,7 +3,7 @@ import { Database } from "../../../platform/database/prisma.service.js";
 import { ApiError } from "../../../platform/http/api-exception.filter.js";
 import type { UserRecord } from "../../auth/index.js";
 import { sessionView } from "../../auth/application/get-session.use-case.js";
-import { withHostOnboarding } from "../../verification/application/host-onboarding-state.js";
+import { withCurrentLegalConsent } from "../../legal/infrastructure/current-consent.js";
 
 @Injectable()
 export class StrikesService {
@@ -40,7 +40,7 @@ export class StrikesService {
       const [user] = await tx.$queryRaw<
         UserRecord[]
       >`SELECT * FROM users WHERE id=${account}::uuid`;
-      return { session: sessionView(await withHostOnboarding(tx, user)) };
+      return { session: sessionView(await withCurrentLegalConsent(tx, user)) };
     });
   }
   async expire() {

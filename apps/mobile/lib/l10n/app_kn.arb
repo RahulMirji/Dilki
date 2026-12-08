@@ -1808,5 +1808,6 @@
   "safetyIndiaRegion": "ಭಾರತ",
   "safetyBundledEmergency": "ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ ಮತ್ತು ವೈದ್ಯಕೀಯ ತುರ್ತು ಸೇವೆ",
   "safetyBundledNote": "ಭಾರತಕ್ಕಾಗಿ ಪರಿಶೀಲಿಸಲಾದ ತುರ್ತು ಸಂಪನ್ಮೂಲ. ತುರ್ತು ಸೇವೆಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಡಯಲರ್ ಬಳಸಿ.",
-  "receiptNewExport": "ಹೊಸ ರಫ್ತು"
+  "receiptNewExport": "ಹೊಸ ರಫ್ತು",
+  "receiptRecoverPending": "ರಫ್ತಿನ ಫಲಿತಾಂಶ ತಿಳಿದಿಲ್ಲ. ಅದೇ ವಿನಂತಿಯ ಸ್ಥಿತಿ ಪಡೆಯಲು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 }

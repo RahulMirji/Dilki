@@ -8231,5 +8231,9 @@
   "receiptNewExport": "New export",
   "@receiptNewExport": {
     "description": "Start a separate receipt export after a completed request."
+  },
+  "receiptRecoverPending": "The export result is unknown. Retry to recover the same request.",
+  "@receiptRecoverPending": {
+    "description": "Recover an uncertain export using its original idempotency key."
   }
 }

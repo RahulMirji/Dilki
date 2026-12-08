@@ -75,8 +75,9 @@ final _testAccountProvider = NotifierProvider<_TestAccount, String?>(_TestAccoun
 class _DialogRepository implements ReceiptExportsRepository {
   @override
   String? lastExportId;
+  bool pendingRequest = false;
   @override
-  bool get hasPendingRequest => false;
+  bool get hasPendingRequest => pendingRequest;
   final emails = <String>[];
   final verifications = <(String, String)>[];
   final statusIds = <String>[];
@@ -421,6 +422,22 @@ void main() {
     await tester.tap(find.text(l.receiptCheckStatus));
     await tester.pumpAndSettle();
     expect(find.text(l.receiptFailed), findsOneWidget);
+    await tester.tap(find.text(l.receiptClose));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('uncertain export recovery takes precedence over the previous completed export', (tester) async {
+    final repository = _DialogRepository()
+      ..lastExportId = _export
+      ..pendingRequest = true;
+    final l = await _openDialog(tester, repository);
+    expect(repository.statusIds, isEmpty);
+    expect(find.text(l.receiptRecoverPending), findsOneWidget);
+    expect(find.text(l.receiptAccepted), findsNothing);
+    await tester.tap(find.text(l.receiptRetry));
+    await tester.pumpAndSettle();
+    expect(find.text(l.receiptQueued), findsOneWidget);
+    expect(repository.verifications, isEmpty);
     await tester.tap(find.text(l.receiptClose));
     await tester.pumpAndSettle();
   });
