@@ -32,8 +32,8 @@ final accountCachesCleanerProvider = Provider<Future<void> Function()>(
 /// Clears the per-account copies whenever the session ends: Log Out, account deletion (42 signs
 /// out) and a rejected refresh token. `DilkiApp` keeps it alive for the whole run.
 final accountCachesGuardProvider = Provider<void>((ref) {
-  ref.listen<bool>(sessionProvider.select((s) => s != null), (was, signedIn) {
-    if (was != true || signedIn) return;
+  ref.listen(sessionProvider, (was, session) {
+    if (was == null || (session != null && was.raw['account_id'] == session.raw['account_id'])) return;
     unawaited(() async {
       try {
         await ref.read(accountCachesCleanerProvider)();

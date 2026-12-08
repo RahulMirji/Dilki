@@ -41,6 +41,8 @@ class SafetyController extends Notifier<SafetyState> {
 
   @override
   SafetyState build() {
+    ref.watch(safetyRepositoryProvider);
+    ++_generation;
     unawaited(Future.microtask(load));
     return const SafetyLoading();
   }

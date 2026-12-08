@@ -1,3 +1,5 @@
+import { DeletionReminderJob } from "./modules/account/jobs/deletion-reminder.job.js";
+import { ReceiptExportsJob } from "./modules/wallet/jobs/receipt-exports.job.js";
 import { NonPayoutMaintenanceJob } from "./modules/safety/jobs/non-payout-maintenance.job.js";
 import { SafetyModule } from "./modules/safety/safety.module.js";
 import { NotificationsModule } from "./modules/notifications/index.js";
@@ -26,6 +28,8 @@ import { UploadsModule } from "./modules/uploads/uploads.module.js";
     UploadsModule,
   ],
   providers: [
+    DeletionReminderJob,
+    ReceiptExportsJob,
     NonPayoutMaintenanceJob,
     PurgeExpiredSessionsJob,
     CommerceWorker,
