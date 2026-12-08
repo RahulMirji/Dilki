@@ -326,7 +326,7 @@ test('ClamAV INSTREAM adapter rejects an infected result and scanner protocol fa
   const server = createServer((socket) => {
     let data = Buffer.alloc(0);
     socket.on('data', (chunk) => {
-      data = Buffer.concat([data, chunk]);
+      data = Buffer.concat([data, typeof chunk === 'string' ? Buffer.from(chunk) : chunk]);
       if (data.length >= 18) socket.end(reply);
     });
   });
