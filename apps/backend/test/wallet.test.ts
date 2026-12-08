@@ -403,6 +403,41 @@ async function leaseExpired(id: string) {
     [id],
   );
 }
+test('late captures after erasure enter review without crediting an unusable wallet', async () => {
+  const buyer = await checkoutBuyer(), bundle = (await wallet.catalog(buyer)).bundles[0]!;
+  const order = await wallet.createOrder(buyer, bundle.id, randomUUID());
+  await owner.query("UPDATE users SET status='DELETING' WHERE id=$1",[buyer.id]);
+  await owner.query("INSERT INTO account_deletion_requests(user_id,requested_at,delete_at) VALUES($1,now()-interval '15 days',now()-interval '1 day')",[buyer.id]);
+  assert.equal((await db.$queryRaw<{done:boolean}[]>`SELECT finalize_account_deletion(${buyer.id}::uuid) done`)[0]!.done,true);
+  const payment=checkoutPayment('pay_closedaccount',order.checkout!.order_id,order.checkout!.amount);
+  gateway.payments.set(payment.id,payment);
+  await wallet.verifyOrder(buyer,order.order.id,payment.id,'verified');
+  await wallet.verifyOrder(buyer,order.order.id,payment.id,'verified');
+  const row=(await owner.query('SELECT state,review_reason,provider_payment_id FROM wallet_purchase_orders WHERE id=$1',[order.order.id])).rows[0];
+  assert.equal(row.state,'REVIEW');assert.equal(row.review_reason,'ACCOUNT_CLOSED');assert.equal(row.provider_payment_id,payment.id);
+  assert.equal((await wallet.balance(buyer.id)).balance_subunits,0);
+  assert.equal((await owner.query('SELECT count(*)::int n FROM ledger_journals WHERE operation_key=$1',['recharge:'+order.order.id])).rows[0].n,0);
+  const pricingId = (await wallet.pricing()).id;
+  await assert.rejects(db.$transaction(tx=>wallet.post(tx,buyer.id,'SPENDING','DIAMOND_SUBUNIT',300,randomUUID(),'ADJUSTMENT',buyer.id,pricingId)),/WALLET_FROZEN/);
+});
+
+test('concurrent capture and due erasure preserve payment evidence without posting diamonds', async () => {
+  const buyer=await checkoutBuyer(),bundle=(await wallet.catalog(buyer)).bundles[0]!;
+  const order=await wallet.createOrder(buyer,bundle.id,randomUUID());
+  await owner.query("UPDATE users SET status='DELETING' WHERE id=$1",[buyer.id]);
+  await owner.query("INSERT INTO account_deletion_requests(user_id,requested_at,delete_at) VALUES($1,now()-interval '15 days',now()-interval '1 day')",[buyer.id]);
+  const payment=checkoutPayment('pay_racingclosure',order.checkout!.order_id,order.checkout!.amount);
+  gateway.payments.set(payment.id,payment);
+  await Promise.all([
+    wallet.verifyOrder(buyer,order.order.id,payment.id,'verified'),
+    db.$queryRaw`SELECT finalize_account_deletion(${buyer.id}::uuid)`,
+  ]);
+  assert.equal((await owner.query('SELECT status FROM users WHERE id=$1',[buyer.id])).rows[0].status,'DELETED');
+  const closed=(await owner.query('SELECT state,review_reason FROM wallet_purchase_orders WHERE id=$1',[order.order.id])).rows[0];
+  assert.equal(closed.state,'REVIEW');assert.equal(closed.review_reason,'ACCOUNT_CLOSED');
+  assert.equal((await wallet.balance(buyer.id)).balance_subunits,0);
+});
+
 function checkoutPayment(
   id: string,
   provider: string,
@@ -1218,6 +1253,23 @@ describe("MVP funds and delivered chat blocks",()=>{
     assert.equal((await wallet.balance(buyer.id)).balance_subunits,0);
     assert.equal((await wallet.account(db,host,'EARNINGS','INR_PAISE')).balance,earnedBefore+30n);
     await assert.rejects(send(buyer,chat,23),/WALLET_INSUFFICIENT_BALANCE/);
+  });
+  test('a fully sent block remains visible while the next block reserves its own diamond',async()=>{
+    const buyer=await checkoutBuyer(),chat=await conversation(buyer);await credit(buyer,900);
+    for(let i=1;i<=14;i++)await send(buyer,chat,i);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,13n));
+    let meta=(await usage.chatMeta(db,buyer.id,chat))!;
+    assert.equal(meta.quota.block_sent,4);assert.equal(meta.quota.block_delivered,3);
+    assert.equal(meta.quota.pending_blocks,1);assert.equal(meta.quota.pending_delivered,3);assert.equal(meta.quota.pending_messages,4);
+    assert.equal(meta.quota.next_send_required_subunits,300);
+    await send(buyer,chat,15);
+    meta=(await usage.chatMeta(db,buyer.id,chat))!;
+    assert.equal(meta.quota.pending_blocks,2);assert.equal(meta.quota.pending_delivered,3);assert.equal(meta.quota.pending_messages,8);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,600);
+    await db.$transaction(tx=>usage.delivered(tx,chat,host,14n));
+    meta=(await usage.chatMeta(db,buyer.id,chat))!;
+    assert.equal(meta.quota.pending_blocks,1);assert.equal(meta.quota.pending_delivered,0);assert.equal(meta.quota.pending_messages,4);
+    assert.equal((await wallet.balance(buyer.id)).reserved_subunits,300);
   });
   test("incomplete blocks survive a daily reset and an already reserved block needs no new diamond",async()=>{
     const buyer=await checkoutBuyer(),chat=await conversation(buyer);await credit(buyer,300);

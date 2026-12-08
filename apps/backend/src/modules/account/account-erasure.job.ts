@@ -41,8 +41,21 @@ export class AccountErasureJob implements OnModuleInit, OnModuleDestroy {
       WHERE restored_at IS NULL AND completed_at IS NULL AND delete_at<=clock_timestamp() ORDER BY delete_at LIMIT 100`;
     for (const row of due) {
       try {
-        await this.db
-          .$queryRaw`SELECT finalize_account_deletion(${row.user_id}::uuid)`;
+        const [result] = await this.db.$queryRaw<{ finalized: boolean }[]>`
+          SELECT finalize_account_deletion(${row.user_id}::uuid) AS finalized`;
+        if (!result?.finalized) {
+          const [blocked] = await this.db.$queryRaw<
+            { blocked_reason: string | null }[]
+          >`
+            SELECT blocked_reason FROM account_deletion_requests WHERE user_id=${row.user_id}::uuid
+              AND restored_at IS NULL AND completed_at IS NULL`;
+          if (blocked?.blocked_reason)
+            this.logger.warn({
+              code: "ACCOUNT_ERASURE_DEFERRED",
+              account_id: row.user_id,
+              reason: blocked.blocked_reason,
+            });
+        }
       } catch {
         this.logger.warn({
           code: "ACCOUNT_FINALIZE_RETRY",

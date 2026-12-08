@@ -263,6 +263,14 @@ export class UsageBilling {
   async chatMeta(tx: Tx | WalletService["db"], user: string, chat?: string) {
     if (!this.wallet.admits(user)) return null;
     const block=chat?await this.openBlock(tx,chat):undefined;
+    const [pending] = chat ? await tx.$queryRaw<{
+      blocks: number; delivered: number; messages: number; last_sent: number | null; last_delivered: number | null;
+    }[]>`SELECT count(*)::int blocks,COALESCE(sum(b.delivered),0)::int delivered,
+      COALESCE(sum(p.messages_per_block),0)::int messages,
+      (array_agg(b.sent ORDER BY b.created_at DESC,b.id DESC))[1] last_sent,
+      (array_agg(b.delivered ORDER BY b.created_at DESC,b.id DESC))[1] last_delivered
+      FROM chat_paid_blocks b JOIN wallet_pricing_versions p ON p.id=b.pricing_version_id
+      WHERE b.chat_id=${chat}::uuid AND b.user_id=${user}::uuid AND b.settled_at IS NULL` : [];
     const p=block? (await tx.$queryRaw<WalletPricing[]>`SELECT * FROM wallet_pricing_versions WHERE id=${block.pricing_version_id}::uuid`)[0]!:
       await this.wallet.pricingForService(user,"chat",tx);
     const [account]=await tx.$queryRaw<Parameters<WalletService["available"]>[0][]>`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind='SPENDING'`;
@@ -285,8 +293,11 @@ export class UsageBilling {
         ...(p.billing_policy==="LEGACY_SECONDS"?{price_paise:exact(p.message_subunits)}:{}),
         messages_per_block:p.messages_per_block,
         price_per_block_diamonds:p.billing_policy==="WHOLE_DIAMOND_SECONDS"?exact(p.message_subunits/p.subunits_per_diamond):0,
-        block_sent:block?.sent??0,
-        block_delivered:block?.delivered??0,
+        block_sent:block?.sent??pending?.last_sent??0,
+        block_delivered:block?.delivered??pending?.last_delivered??0,
+        pending_blocks: pending?.blocks ?? 0,
+        pending_delivered: pending?.delivered ?? 0,
+        pending_messages: pending?.messages ?? 0,
         next_send_required_subunits: block&&block.sent<p.messages_per_block?0:exact(p.message_subunits),
         reset_at: clock!.reset_at.toISOString(),
       },

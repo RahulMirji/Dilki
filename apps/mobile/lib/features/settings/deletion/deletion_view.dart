@@ -34,12 +34,16 @@ class DeletionForm {
     required this.canDelete,
     required this.sendingCode,
     this.payoutBanner,
+    this.restoreUnavailable = false,
+    this.financialReference,
   });
 
   final int diamondBalance;
   final bool checked;
   final bool canDelete;
   final bool sendingCode;
+  final bool restoreUnavailable;
+  final String? financialReference;
 
   /// The pending-payout warning; null when nothing is pending.
   final String? payoutBanner;
@@ -186,6 +190,14 @@ class _Form extends StatelessWidget {
         const SizedBox(height: 24),
         if (payout != null) ...[
           PersistentBanner(message: payout, variant: BannerVariant.warning),
+          if (form.financialReference case final reference?) ...[
+            const SizedBox(height: 8),
+            FText(l.deletionFinancialReference(reference), style: AppText.body),
+          ],
+          const SizedBox(height: 16),
+        ],
+        if (form.restoreUnavailable) ...[
+          PersistentBanner(message: l.deletionRestoreLimitWarning, variant: BannerVariant.warning),
           const SizedBox(height: 16),
         ],
         for (final card in cards) ...[card, const SizedBox(height: 12)],
@@ -200,7 +212,11 @@ class _Form extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(left: 40, right: 12),
-                  child: FText(l.deletionUnderstand, style: AppText.body, color: AppColors.navy),
+                  child: FText(
+                    form.restoreUnavailable ? l.deletionNoRestoreAcknowledge : l.deletionUnderstand,
+                    style: AppText.body,
+                    color: AppColors.navy,
+                  ),
                 ),
                 Positioned(
                   left: 4 - (DilkiCheckbox.size - 24) / 2,

@@ -382,33 +382,37 @@ test("expired OTPs and tokens cannot delete; verification locks after five faile
   }
 });
 
-test("unpaid host earnings block deletion, including earnings arriving after OTP verification", async () => {
+test("unpaid earnings and post-scheduling settlement remain payable without blocking erasure", async () => {
   const host = await login();
   await owner.query("UPDATE users SET role='HOST' WHERE id=$1", [host.id]);
   const token = await stepUp(host);
   await credit(host, "EARNINGS", 148n);
   const details = await get("/account/deletion", host.h);
   assert.equal(details.json().unpaid_host_earnings.display, "₹1.48");
+  assert.ok(details.json().financial_reference);
+  assert.equal(details.json().deletion_scheduled, false);
+  assert.equal((await remove(host, token)).statusCode, 200);
+  // This settlement occurs after the delete transaction has committed, not merely after OTP.
+  await credit(host, "EARNINGS", 148n);
+  await due(host);
+  await worker().run();
   assert.equal(
-    (await remove(host, token)).json().error.code,
-    "ACCOUNT_EARNINGS_UNPAID",
+    (await owner.query("SELECT status FROM users WHERE id=$1", [host.id]))
+      .rows[0].status,
+    "DELETED",
   );
-  assert.equal(
-    (await get("/auth/session", host.h)).json().session.status,
-    "ACTIVE",
-  );
-  assert.equal(
-    (
-      await owner.query(
-        "SELECT count(*)::int n FROM account_deletion_requests WHERE user_id=$1",
-        [host.id],
-      )
-    ).rows[0].n,
-    0,
-  );
+  const claim = (
+    await owner.query(
+      "SELECT balance,frozen FROM ledger_accounts WHERE owner_id=$1 AND kind='EARNINGS'",
+      [host.id],
+    )
+  ).rows[0];
+  assert.equal(claim.balance, "296");
+  assert.equal(claim.frozen, true);
+  await assert.rejects(credit(host, "EARNINGS", 1n), /WALLET_FROZEN/);
 });
 
-test("restore limit is three in rolling twelve months; bans and expired requests cannot restore", async () => {
+test("restore limit is three in rolling twelve months; bans cannot restore and incomplete erasure remains recoverable", async () => {
   const u = await login();
   for (let i = 0; i < 3; i++)
     await owner.query(
@@ -438,11 +442,52 @@ test("restore limit is three in rolling twelve months; bans and expired requests
   await due(expiring);
   assert.equal(
     (await get("/account/deletion", expiredLogin.h)).json().can_restore,
-    false,
+    true,
   );
   assert.equal(
-    (await post("/account/restore", expiredLogin.h)).json().error.code,
-    "ACCOUNT_RESTORE_EXPIRED",
+    (await post("/account/restore", expiredLogin.h)).statusCode,
+    200,
+  );
+});
+
+test("login during deferred erasure creates a recoverable session and records the blocker", async () => {
+  const u = await login();
+  await remove(u, await stepUp(u));
+  await due(u);
+  const asset = randomUUID();
+  await owner.query(
+    `INSERT INTO media_assets(id,user_id,purpose,status,content_type,expected_bytes,source_sha256,
+    quarantine_key,upload_expires_at,lease_until,lease_id) VALUES($1,$2,'AVATAR','SCANNING','image/webp',3,$3,$4,
+    now()-interval '1 day',now()+interval '1 hour',$5)`,
+    [asset, u.id, "f".repeat(64), `quarantine/${asset}.bin`, randomUUID()],
+  );
+  const recovery = await login(u.phone);
+  assert.equal(recovery.id, u.id);
+  assert.equal(
+    (await get("/auth/session", recovery.h)).json().session.status,
+    "DELETING",
+  );
+  const details = (await get("/account/deletion", recovery.h)).json();
+  assert.equal(details.erasure_pending, true);
+  assert.equal(details.deletion_scheduled, true);
+  assert.equal(details.can_restore, true);
+  const blocked = (
+    await owner.query(
+      "SELECT blocked_reason,last_attempt_at FROM account_deletion_requests WHERE user_id=$1",
+      [u.id],
+    )
+  ).rows[0];
+  assert.equal(blocked.blocked_reason, "MEDIA_LEASE");
+  assert.ok(blocked.last_attempt_at);
+  await worker().run();
+  assert.equal(
+    (await post("/account/restore", recovery.h)).json().session.status,
+    "ACTIVE",
+  );
+  await worker().run();
+  assert.equal(
+    (await get("/auth/session", recovery.h)).json().session.status,
+    "ACTIVE",
   );
 });
 
@@ -571,8 +616,15 @@ test("concurrent deletion creates one request; concurrent restore counts once", 
 });
 
 test("final deletion of a host releases customers incomplete chat holds without charging or crediting", async () => {
-  execFileSync(process.execPath, [resolve(backendRoot, 'dist/scripts/publish-mvp-pricing.js')],
-    { cwd: backendRoot, env: { ...process.env, APP_ENV: 'test' }, stdio: 'pipe' });
+  execFileSync(
+    process.execPath,
+    [resolve(backendRoot, "dist/scripts/publish-mvp-pricing.js")],
+    {
+      cwd: backendRoot,
+      env: { ...process.env, APP_ENV: "test" },
+      stdio: "pipe",
+    },
+  );
   const customer = await login(),
     host = await login();
   await owner.query("UPDATE users SET role='HOST' WHERE id=$1", [host.id]);
@@ -672,14 +724,34 @@ test("login codes cannot authorize deletion and step-up codes cannot authorize l
   );
 });
 
-test('active calls block deletion without consuming the verified token', async () => {
-  const u = await login(), host = await login(), call = randomUUID();
+test("active calls block deletion without consuming the verified token", async () => {
+  const u = await login(),
+    host = await login(),
+    call = randomUUID();
   const token = await stepUp(u);
-  await owner.query(`INSERT INTO call_sessions(id,caller_id,host_id,caller_session_id,host_session_id,
+  await owner.query(
+    `INSERT INTO call_sessions(id,caller_id,host_id,caller_session_id,host_session_id,
     caller_device_id,host_device_id,idempotency_key,room_name,ring_expires_at)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,now()+interval '30 seconds')`,
-    [call,u.id,host.id,randomUUID(),randomUUID(),u.h['x-device-id'],host.h['x-device-id'],randomUUID(),'account-test-'+call]);
-  assert.equal((await remove(u, token)).json().error.code, 'ACCOUNT_CALL_ACTIVE');
-  await owner.query("UPDATE call_sessions SET state='ENDED',ended_at=now(),end_reason='CANCELLED' WHERE id=$1", [call]);
+    [
+      call,
+      u.id,
+      host.id,
+      randomUUID(),
+      randomUUID(),
+      u.h["x-device-id"],
+      host.h["x-device-id"],
+      randomUUID(),
+      "account-test-" + call,
+    ],
+  );
+  assert.equal(
+    (await remove(u, token)).json().error.code,
+    "ACCOUNT_CALL_ACTIVE",
+  );
+  await owner.query(
+    "UPDATE call_sessions SET state='ENDED',ended_at=now(),end_reason='CANCELLED' WHERE id=$1",
+    [call],
+  );
   assert.equal((await remove(u, token)).statusCode, 200);
 });

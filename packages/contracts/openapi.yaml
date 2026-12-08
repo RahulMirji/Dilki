@@ -21752,6 +21752,15 @@
       "AccountDeletionResponse": {
         "type": "object",
         "properties": {
+          "deletion_scheduled": {
+            "type": "boolean"
+          },
+          "erasure_pending": {
+            "type": "boolean"
+          },
+          "financial_reference": {
+            "type": "string"
+          },
           "delete_at": {
             "type": "string",
             "format": "date-time"
@@ -21794,6 +21803,9 @@
           }
         },
         "required": [
+          "deletion_scheduled",
+          "erasure_pending",
+          "financial_reference",
           "delete_at",
           "days_left",
           "diamond_balance",
@@ -26857,6 +26869,9 @@
       "GetHostLeaderboardResponse": {
         "type": "object",
         "properties": {
+          "available": {
+            "type": "boolean"
+          },
           "period": {
             "type": "string",
             "enum": [
@@ -26903,6 +26918,7 @@
           }
         },
         "required": [
+          "available",
           "period",
           "reporting_timezone",
           "currency",

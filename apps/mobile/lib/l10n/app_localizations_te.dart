@@ -4445,7 +4445,33 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get deletionEarningsUnpaid =>
-      'మీ హోస్ట్ ఆదాయ చెల్లింపు ఇంకా జరగలేదు. ఖాతాను తొలగించే ముందు చెల్లింపు కోసం సహాయ బృందాన్ని సంప్రదించండి.';
+      'ఖాతాను తొలగించిన తర్వాత కూడా బకాయి హోస్ట్ ఆదాయం చెల్లించాల్సి ఉంటుంది. చెల్లింపు కోసం ఆర్థిక రికార్డులు భద్రపరచబడతాయి.';
+
+  @override
+  String deletionFinancialReference(String reference) {
+    return 'చెల్లింపు కోసం ఈ ఖాతా సూచనను భద్రపరచండి: $reference';
+  }
+
+  @override
+  String get deletionRestoreLimitWarning =>
+      'పన్నెండు నెలల్లో అనుమతించిన మూడు పునరుద్ధరణలను ఉపయోగించారు. తొలగింపును కోరిన తర్వాత ఈ ఖాతాను పునరుద్ధరించలేరు.';
+
+  @override
+  String get deletionNoRestoreAcknowledge => 'తొలగింపును కోరిన తర్వాత ఈ ఖాతాను పునరుద్ధరించలేనని నాకు అర్థమైంది.';
+
+  @override
+  String get restoreErasurePending => 'శాశ్వత తొలగింపు పెండింగ్‌లో ఉంది';
+
+  @override
+  String get leaderboardUnavailableTitle => 'లీడర్‌బోర్డ్ ఇంకా అందుబాటులో లేదు';
+
+  @override
+  String get leaderboardUnavailableBody => 'మీ ఖాతాకు ఆదాయ లీడర్‌బోర్డ్ ప్రారంభించినప్పుడు ర్యాంకులు కనిపిస్తాయి.';
+
+  @override
+  String chatPaidPendingProgress(int delivered, int messages, int blocks) {
+    return 'పెండింగ్ చెల్లింపు సమూహాలు: $blocks · చేరిన సందేశాలు: $delivered/$messages';
+  }
 
   @override
   String deletionPayoutPending(String amount) {

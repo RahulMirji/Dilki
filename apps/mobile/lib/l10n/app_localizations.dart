@@ -8006,8 +8006,50 @@ abstract class AppLocalizations {
   /// No description provided for @deletionEarningsUnpaid.
   ///
   /// In en, this message translates to:
-  /// **'You have unpaid host earnings. Contact support to settle them before deleting your account.'**
+  /// **'Unpaid host earnings remain payable after deletion. Financial records are kept for settlement.'**
   String get deletionEarningsUnpaid;
+
+  /// No description provided for @deletionFinancialReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this account reference for settlement: {reference}'**
+  String deletionFinancialReference(String reference);
+
+  /// No description provided for @deletionRestoreLimitWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You have used all three restores allowed in twelve months. You cannot restore this account after requesting deletion.'**
+  String get deletionRestoreLimitWarning;
+
+  /// No description provided for @deletionNoRestoreAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand that I cannot restore this account after requesting deletion.'**
+  String get deletionNoRestoreAcknowledge;
+
+  /// No description provided for @restoreErasurePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent deletion is pending'**
+  String get restoreErasurePending;
+
+  /// No description provided for @leaderboardUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard is not available yet'**
+  String get leaderboardUnavailableTitle;
+
+  /// No description provided for @leaderboardUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Rankings will appear when earnings leaderboards are enabled for your account.'**
+  String get leaderboardUnavailableBody;
+
+  /// No description provided for @chatPaidPendingProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid blocks pending: {blocks} · Delivered: {delivered}/{messages}'**
+  String chatPaidPendingProgress(int delivered, int messages, int blocks);
 
   /// 42 warning banner; amount is the pending withdrawal as the server formats it
   ///

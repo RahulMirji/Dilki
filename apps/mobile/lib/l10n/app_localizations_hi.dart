@@ -4416,7 +4416,34 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deletionEarningsUnpaid =>
-      'आपकी होस्ट कमाई का भुगतान बाकी है। खाता हटाने से पहले भुगतान के लिए सहायता से संपर्क करें।';
+      'खाता हटाने के बाद भी बकाया होस्ट कमाई देय रहेगी। भुगतान के लिए वित्तीय रिकॉर्ड रखे जाएंगे।';
+
+  @override
+  String deletionFinancialReference(String reference) {
+    return 'भुगतान के लिए यह खाता संदर्भ सहेजें: $reference';
+  }
+
+  @override
+  String get deletionRestoreLimitWarning =>
+      'आप बारह महीनों में अनुमत तीनों पुनर्स्थापन इस्तेमाल कर चुके हैं। हटाने का अनुरोध करने के बाद यह खाता पुनर्स्थापित नहीं होगा।';
+
+  @override
+  String get deletionNoRestoreAcknowledge =>
+      'मैं समझता/समझती हूँ कि हटाने का अनुरोध करने के बाद यह खाता पुनर्स्थापित नहीं होगा।';
+
+  @override
+  String get restoreErasurePending => 'स्थायी रूप से हटाना अभी बाकी है';
+
+  @override
+  String get leaderboardUnavailableTitle => 'लीडरबोर्ड अभी उपलब्ध नहीं है';
+
+  @override
+  String get leaderboardUnavailableBody => 'आपके खाते के लिए कमाई का लीडरबोर्ड चालू होने पर रैंकिंग दिखाई देगी।';
+
+  @override
+  String chatPaidPendingProgress(int delivered, int messages, int blocks) {
+    return 'लंबित सशुल्क समूह: $blocks · पहुँचे संदेश: $delivered/$messages';
+  }
 
   @override
   String deletionPayoutPending(String amount) {

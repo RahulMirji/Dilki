@@ -4415,7 +4415,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deletionEarningsUnpaid =>
-      'You have unpaid host earnings. Contact support to settle them before deleting your account.';
+      'Unpaid host earnings remain payable after deletion. Financial records are kept for settlement.';
+
+  @override
+  String deletionFinancialReference(String reference) {
+    return 'Save this account reference for settlement: $reference';
+  }
+
+  @override
+  String get deletionRestoreLimitWarning =>
+      'You have used all three restores allowed in twelve months. You cannot restore this account after requesting deletion.';
+
+  @override
+  String get deletionNoRestoreAcknowledge =>
+      'I understand that I cannot restore this account after requesting deletion.';
+
+  @override
+  String get restoreErasurePending => 'Permanent deletion is pending';
+
+  @override
+  String get leaderboardUnavailableTitle => 'Leaderboard is not available yet';
+
+  @override
+  String get leaderboardUnavailableBody =>
+      'Rankings will appear when earnings leaderboards are enabled for your account.';
+
+  @override
+  String chatPaidPendingProgress(int delivered, int messages, int blocks) {
+    return 'Paid blocks pending: $blocks · Delivered: $delivered/$messages';
+  }
 
   @override
   String deletionPayoutPending(String amount) {

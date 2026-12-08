@@ -52,11 +52,7 @@ export class GetHostLeaderboardUseCase {
 
   private assertHost(user: UserRecord) {
     assertPostOnboardingAccess(user);
-    if (
-      user.role !== "HOST" ||
-      user.status !== "ACTIVE" ||
-      !this.wallet.admits(user.id)
-    )
+    if (user.role !== "HOST" || user.status !== "ACTIVE")
       throw new ApiError("LEADERBOARD_UNAVAILABLE", 403);
   }
   private async hosts(viewer: string) {
@@ -85,8 +81,34 @@ export class GetHostLeaderboardUseCase {
           { now: Date }[]
         >`SELECT statement_timestamp() AS now`
       )[0]!.now;
-    const bounds = leaderboardBounds(period, now),
-      snapshot = await this.scores(period, now);
+    const bounds = leaderboardBounds(period, now);
+    if (!this.wallet.admits(user.id)) {
+      const [eligible] = await this.wallet.db.mediaViewer(
+        user.id,
+        (tx) => tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM discovery_hosts WHERE id=${user.id}::uuid`,
+      );
+      if (!eligible) throw new ApiError("LEADERBOARD_UNAVAILABLE", 403);
+      return {
+        available: false,
+        period,
+        reporting_timezone: "Asia/Kolkata" as const,
+        currency: "INR" as const,
+        from: bounds.from.toISOString(),
+        to: bounds.to.toISOString(),
+        as_of: now.toISOString(),
+        refresh_after_seconds: ttl,
+        entries: [],
+        me: {
+          host_id: user.id,
+          rank: null,
+          earnings_paise: 0,
+          to_next_paise: null,
+          visible: false,
+        },
+      };
+    }
+    const snapshot = await this.scores(period, now);
     // Identity, activation and visibility are never cached: opt-outs and suspensions apply immediately.
     const hosts = await this.hosts(user.id),
       own = hosts.find((h) => h.id === user.id);
@@ -119,6 +141,7 @@ export class GetHostLeaderboardUseCase {
       ? ranked.filter((s) => s.earnings_paise > score).at(-1)
       : undefined;
     return {
+      available: true,
       period,
       reporting_timezone: "Asia/Kolkata" as const,
       currency: "INR" as const,
@@ -147,6 +170,8 @@ export class GetHostLeaderboardUseCase {
   }
   async setVisibility(user: UserRecord, visible: boolean) {
     this.assertHost(user);
+    if (!this.wallet.admits(user.id))
+      throw new ApiError("LEADERBOARD_UNAVAILABLE", 403);
     if (typeof visible !== "boolean")
       throw new ApiError("VALIDATION_FAILED", 422);
     if (!(await this.hosts(user.id)).some((h) => h.id === user.id))

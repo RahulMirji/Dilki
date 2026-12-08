@@ -58,7 +58,7 @@ class LeaderboardView extends StatelessWidget {
     final barTop = DilkiBottomNav.occupiedHeight(MediaQuery.paddingOf(context).bottom);
     final s = state;
     final loaded = s is LeaderboardLoaded ? s : null;
-    final me = loaded?.board.me;
+    final me = loaded?.board.available == true ? loaded?.board.me : null;
     final endRoom = barTop + 72 + youHeight + 16;
     return Material(
       type: MaterialType.transparency,
@@ -91,6 +91,18 @@ class LeaderboardView extends StatelessWidget {
                         onRetry: onRetry,
                         retryLabel: l.leaderboardRetry,
                       ),
+                    ),
+                  ),
+                ),
+                LeaderboardLoaded(:final board) when !board.available => _Scroll(
+                  onRefresh: onRefresh,
+                  endRoom: endRoom,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 62, 22, 0),
+                    child: EmptyState(
+                      glyph: LucideGlyph.crown,
+                      title: l.leaderboardUnavailableTitle,
+                      body: l.leaderboardUnavailableBody,
                     ),
                   ),
                 ),

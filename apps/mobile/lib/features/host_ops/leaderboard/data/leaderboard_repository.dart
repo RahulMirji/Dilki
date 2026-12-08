@@ -80,6 +80,7 @@ class Leaderboard {
     required this.asOf,
     required this.from,
     required this.to,
+    this.available = true,
   });
   factory Leaderboard.fromJson(Json j) {
     if (j.str('currency') != 'INR' || j.str('reporting_timezone') != 'Asia/Kolkata') {
@@ -111,6 +112,7 @@ class Leaderboard {
       }
     }
     return Leaderboard(
+      available: j.raw['available'] == null ? true : j.boolean('available'),
       entries: entries,
       me: LeaderboardMe.fromJson(j.obj('me')),
       period: period,
@@ -120,6 +122,7 @@ class Leaderboard {
     );
   }
   final List<LeaderboardEntry> entries;
+  final bool available;
   final LeaderboardMe me;
   final LeaderboardPeriod period;
   final DateTime asOf, from, to;
@@ -127,6 +130,7 @@ class Leaderboard {
   List<LeaderboardEntry> get rest => entries.skip(3).toList();
   static const size = 100;
   Leaderboard withVisibility(bool visible) => Leaderboard(
+    available: available,
     entries: visible ? entries : entries.where((e) => e.hostId != me.hostId).toList(),
     me: LeaderboardMe(hostId: me.hostId, rank: null, earningsPaise: me.earningsPaise, toNext: null, visible: visible),
     period: period,

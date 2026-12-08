@@ -182,7 +182,8 @@ export class WalletService {
     >`SELECT id FROM ledger_journals WHERE operation_key=${operation}`;
     if (prior) return exact(a.balance);
     if (amount === 0n) return exact(a.balance);
-    if (a.frozen && amount < 0n) throw new ApiError("WALLET_FROZEN", 403);
+    const [owner] = await tx.$queryRaw<{ status: string }[]>`SELECT status FROM users WHERE id=${user}::uuid`;
+    if (a.frozen || owner?.status === 'DELETED') throw new ApiError("WALLET_FROZEN", 403);
     if (a.balance + amount < a.reserved)
       throw new ApiError("WALLET_INSUFFICIENT_BALANCE", 409);
     let legacyDelta=0n;
@@ -517,6 +518,11 @@ export class WalletService {
     await this.db.$transaction(async (tx) => {
       // Match quote admission's account-first lock order before locking order/grant.
       await this.promotions.accountLock(tx, original.user_id);
+      // Serialize capture against account erasure before taking the order or ledger lock.
+      const [owner] = await tx.$queryRaw<{ status: string; deletion_due: boolean }[]>`SELECT u.status,
+        EXISTS(SELECT 1 FROM account_deletion_requests d WHERE d.user_id=u.id AND d.restored_at IS NULL
+          AND d.completed_at IS NULL AND d.delete_at<=clock_timestamp()) AS deletion_due
+        FROM users u WHERE u.id=${original.user_id}::uuid FOR UPDATE`;
       const row = await this.order(original.id, undefined, tx, true);
       const [claim] = await tx.$queryRaw<
         { order_id: string }[]
@@ -535,6 +541,13 @@ export class WalletService {
         !payment.captured
       )
         return;
+      const spending = await this.account(tx, row.user_id, 'SPENDING', 'DIAMOND_SUBUNIT', true);
+      if (spending.frozen || owner?.status === 'DELETED' || owner?.deletion_due) {
+        await tx.$executeRaw`UPDATE wallet_purchase_orders SET state='REVIEW',review_reason='ACCOUNT_CLOSED',
+          provider_payment_id=${payment.id} WHERE id=${row.id}::uuid`;
+        this.logger.warn({ code: 'PAYMENT_CLOSED_ACCOUNT_REVIEW', order_id: row.id });
+        return;
+      }
       await this.post(
         tx,
         row.user_id,

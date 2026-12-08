@@ -310,9 +310,7 @@ test("local demo credits are labelled, balanced, idempotent and reversible witho
   const seededBounds = leaderboardBounds("DAILY", seeded.now);
   const baseline = now >= liveBounds.from && now < liveBounds.to ? 1200 : 0;
   const seededInDay =
-    seeded.now >= liveBounds.from && seeded.now < liveBounds.to
-      ? amount
-      : 0;
+    seeded.now >= liveBounds.from && seeded.now < liveBounds.to ? amount : 0;
   const live = await board.execute(person, "DAILY", liveAt);
   assert.equal(live.me.earnings_paise, baseline + seededInDay);
   assert.equal(await spending(), beforeSpending);
@@ -428,6 +426,30 @@ test("suspension and changed legal eligibility remove cached hosts immediately",
       [person.id],
     );
   }
+});
+test("production hosts receive an explicit unavailable board without TEST scores or a retry error", async () => {
+  const env = new Environment({
+    ...wallet.env.values,
+    APP_ENV: "production",
+    WALLET_ENABLED: "false",
+    WALLET_PROMOTIONS_ENABLED: "false",
+    OTP_PROVIDER: "two_factor",
+    TWOFACTOR_API_KEY: "unused-test-key",
+    TWOFACTOR_BASE_URL: "https://2factor.in/API/V1",
+    OTP_TEST_NUMBERS: "",
+    APP_CHECK_MODE: "enforce",
+    FIREBASE_PROJECT_ID: "test-project",
+    TRUSTED_PROXY_CIDRS: "127.0.0.1/32",
+  });
+  const closed = new GetHostLeaderboardUseCase(
+    new WalletService(db, env, wallet.gateway),
+    fake,
+  );
+  const result = await closed.execute(person, "DAILY", now);
+  assert.equal(result.available, false);
+  assert.deepEqual(result.entries, []);
+  assert.equal(result.me.earnings_paise, 0);
+  assert.equal(result.me.rank, null);
 });
 test("caller admission, missing activation and malformed visibility are rejected", async () => {
   await assert.rejects(

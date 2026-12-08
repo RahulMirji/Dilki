@@ -293,6 +293,19 @@ void main() {
       expect(find.text(en.leaderboardUnranked), findsOneWidget);
     });
 
+    testWidgets('production-disabled leaderboard shows availability copy without a failed request or privacy action', (
+      t,
+    ) async {
+      final data = _json(count: 0);
+      data['available'] = false;
+      await _pumpView(t, LeaderboardLoaded(Leaderboard.fromJson(Json.of(data))));
+      expect(find.text(en.leaderboardUnavailableTitle), findsOneWidget);
+      expect(find.text(en.leaderboardUnavailableBody), findsOneWidget);
+      expect(find.text(en.leaderboardErrorTitle), findsNothing);
+      expect(find.text(en.leaderboardRetry), findsNothing);
+      expect(find.byType(YouRow), findsNothing);
+    });
+
     testWidgets('error: Try again calls retry', (t) async {
       var retried = 0;
       await _pumpView(

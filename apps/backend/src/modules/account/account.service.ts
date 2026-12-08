@@ -94,6 +94,9 @@ export class AccountService {
       const [host] = await tx.$queryRaw<{ approved: boolean }[]>`SELECT EXISTS(
         SELECT 1 FROM host_verifications WHERE user_id=${userId}::uuid AND status='APPROVED') approved`;
       return {
+        deletion_scheduled: !!request,
+        erasure_pending: !!request && deleteAt.getTime() <= Date.now(),
+        financial_reference: user.public_id ?? user.id,
         delete_at: deleteAt.toISOString(),
         days_left: Math.max(
           1,
@@ -106,8 +109,7 @@ export class AccountService {
         pending_withdrawals: null,
         unpaid_host_earnings: await this.pending(tx, userId),
         can_restore:
-          (user.status === "ACTIVE" ||
-            (!!request && deleteAt.getTime() > Date.now())) &&
+          (user.status === "ACTIVE" || !!request) &&
           (await this.restores(tx, userId)) < 3,
       };
     });
@@ -219,8 +221,8 @@ export class AccountService {
           AND device_id=${ctx.deviceId}::uuid AND purpose=${purpose} AND verified_at IS NOT NULL
           AND token_expires_at>clock_timestamp() AND consumed_at IS NULL FOR UPDATE`;
       if (!stepUp) throw new ApiError("STEP_UP_INVALID", 403);
-      if (await this.pending(tx, userId))
-        throw new ApiError("ACCOUNT_EARNINGS_UNPAID", 409);
+      // Unpaid earnings remain a financial claim under the retained account UUID.
+      // Deleting profile PII must not require a payout feature that is not available yet.
       const [busy] = await tx.$queryRaw<{ busy: boolean }[]>`SELECT EXISTS(
         SELECT 1 FROM call_sessions WHERE ${userId}::uuid IN(caller_id,host_id) AND state<>'ENDED') busy`;
       if (busy!.busy) throw new ApiError("ACCOUNT_CALL_ACTIVE", 409);
@@ -267,8 +269,9 @@ export class AccountService {
           session: sessionView(await withCurrentLegalConsent(tx, user)),
         };
       const request = await this.openRequest(tx, userId);
-      if (!request || request.delete_at.getTime() <= Date.now())
-        throw new ApiError("ACCOUNT_RESTORE_EXPIRED", 410);
+      // Finalization and restore serialize on the account. Until erasure commits,
+      // an account deferred by a media lease or call remains recoverable.
+      if (!request) throw new ApiError("ACCOUNT_RESTORE_EXPIRED", 410);
       if ((await this.restores(tx, userId)) >= 3)
         throw new ApiError("ACCOUNT_RESTORE_LIMIT", 403);
       const [active] = await tx.$queryRaw<

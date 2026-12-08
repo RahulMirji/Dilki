@@ -131,6 +131,9 @@ class ChatQuota {
     this.blockSent = 0,
     this.blockDelivered = 0,
     this.nextSendRequiredSubunits,
+    this.pendingBlocks = 0,
+    this.pendingDelivered = 0,
+    this.pendingMessages = 0,
   });
 
   factory ChatQuota.fromJson(Json j) {
@@ -143,6 +146,15 @@ class ChatQuota {
     final sent = optionalInteger('block_sent', 0);
     final delivered = optionalInteger('block_delivered', 0);
     final nextRequired = j.raw['next_send_required_subunits'] == null ? null : j.integer('next_send_required_subunits');
+    final pendingBlocks = optionalInteger('pending_blocks', 0);
+    final pendingDelivered = optionalInteger('pending_delivered', 0);
+    final pendingMessages = optionalInteger('pending_messages', 0);
+    if (pendingBlocks < 0 ||
+        pendingDelivered < 0 ||
+        pendingMessages < pendingDelivered ||
+        (pendingBlocks == 0) != (pendingMessages == 0)) {
+      throw const ContractFailure('invalid pending paid blocks');
+    }
     final pricePaise = j.raw['price_paise'] == null ? null : j.integer('price_paise');
     if (limit < 0 || used < 0 || price < 0 || (pricePaise != null && pricePaise < 0)) {
       throw const ContractFailure('"quota" values must not be negative');
@@ -168,6 +180,9 @@ class ChatQuota {
       blockSent: sent,
       blockDelivered: delivered,
       nextSendRequiredSubunits: nextRequired,
+      pendingBlocks: pendingBlocks,
+      pendingDelivered: pendingDelivered,
+      pendingMessages: pendingMessages,
     );
   }
 
@@ -181,6 +196,7 @@ class ChatQuota {
   final int blockSent;
   final int blockDelivered;
   final int? nextSendRequiredSubunits;
+  final int pendingBlocks, pendingDelivered, pendingMessages;
 
   int get freeLeft => freeUsed >= freeLimit ? 0 : freeLimit - freeUsed;
 }

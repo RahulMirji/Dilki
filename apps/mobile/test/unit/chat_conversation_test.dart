@@ -214,10 +214,7 @@ void main() {
       expect(meta.balance, 0);
       expect(meta.balanceTooLow, isFalse);
       expect(ChatMeta.fromJson(Json.of(_blockChatJson(nextRequired: 300))).balanceTooLow, isTrue);
-      expect(
-        () => ChatMeta.fromJson(Json.of(_blockChatJson(delivered: 2))),
-        throwsA(isA<ContractFailure>()),
-      );
+      expect(() => ChatMeta.fromJson(Json.of(_blockChatJson(delivered: 2))), throwsA(isA<ContractFailure>()));
     });
 
     test('a messages page maps the chat, the quota and each message', () async {
@@ -763,10 +760,23 @@ void main() {
       expect(find.text('Sending'), findsOneWidget);
     });
 
+    testWidgets('all unsettled paid blocks remain visible at the fourth and fifth message boundary', (t) async {
+      final data = _blockChatJson();
+      data['quota'] = <String, Object?>{
+        ...data['quota'] as Map<String, Object?>,
+        ...{'pending_blocks': 2, 'pending_delivered': 3, 'pending_messages': 8},
+      };
+      await pump(t, meta: ChatMeta.fromJson(Json.of(data)));
+      expect(find.textContaining('Paid blocks pending: 2 · Delivered: 3/8'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('a funded chat block shows delivered-message pricing and keeps its composer enabled', (t) async {
       final (repo, _) = await pump(t, meta: ChatMeta.fromJson(Json.of(_blockChatJson())));
       expect(
-        find.text('After your free allowance: 1 diamond(s) per 4 delivered messages · Delivered: 0/4 in this paid block'),
+        find.text(
+          'After your free allowance: 1 diamond(s) per 4 delivered messages · Delivered: 0/4 in this paid block',
+        ),
         findsOneWidget,
       );
       expect(find.textContaining('₹'), findsNothing);

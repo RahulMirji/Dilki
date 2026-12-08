@@ -4433,7 +4433,34 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get deletionEarningsUnpaid =>
-      'ನಿಮ್ಮ ಹೋಸ್ಟ್ ಗಳಿಕೆಯ ಪಾವತಿ ಬಾಕಿ ಇದೆ. ಖಾತೆಯನ್ನು ಅಳಿಸುವ ಮೊದಲು ಪಾವತಿಗಾಗಿ ಬೆಂಬಲವನ್ನು ಸಂಪರ್ಕಿಸಿ.';
+      'ಖಾತೆ ಅಳಿಸಿದ ನಂತರವೂ ಬಾಕಿ ಹೋಸ್ಟ್ ಗಳಿಕೆ ಪಾವತಿಗೆ ಅರ್ಹವಾಗಿರುತ್ತದೆ. ಪಾವತಿಗಾಗಿ ಹಣಕಾಸಿನ ದಾಖಲೆಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.';
+
+  @override
+  String deletionFinancialReference(String reference) {
+    return 'ಪಾವತಿಗಾಗಿ ಈ ಖಾತೆ ಉಲ್ಲೇಖವನ್ನು ಉಳಿಸಿ: $reference';
+  }
+
+  @override
+  String get deletionRestoreLimitWarning =>
+      'ಹನ್ನೆರಡು ತಿಂಗಳಲ್ಲಿ ಅನುಮತಿಸಲಾದ ಮೂರು ಮರುಸ್ಥಾಪನೆಗಳನ್ನು ಬಳಸಿದ್ದೀರಿ. ಅಳಿಸಲು ವಿನಂತಿಸಿದ ನಂತರ ಈ ಖಾತೆಯನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.';
+
+  @override
+  String get deletionNoRestoreAcknowledge =>
+      'ಅಳಿಸಲು ವಿನಂತಿಸಿದ ನಂತರ ಈ ಖಾತೆಯನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ ಎಂದು ನಾನು ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೇನೆ.';
+
+  @override
+  String get restoreErasurePending => 'ಶಾಶ್ವತ ಅಳಿಸುವಿಕೆ ಬಾಕಿ ಇದೆ';
+
+  @override
+  String get leaderboardUnavailableTitle => 'ಲೀಡರ್‌ಬೋರ್ಡ್ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ';
+
+  @override
+  String get leaderboardUnavailableBody => 'ನಿಮ್ಮ ಖಾತೆಗೆ ಗಳಿಕೆಯ ಲೀಡರ್‌ಬೋರ್ಡ್ ಸಕ್ರಿಯಗೊಂಡಾಗ ಶ್ರೇಯಾಂಕಗಳು ಕಾಣಿಸುತ್ತವೆ.';
+
+  @override
+  String chatPaidPendingProgress(int delivered, int messages, int blocks) {
+    return 'ಬಾಕಿ ಪಾವತಿ ಗುಂಪುಗಳು: $blocks · ತಲುಪಿದ ಸಂದೇಶಗಳು: $delivered/$messages';
+  }
 
   @override
   String deletionPayoutPending(String amount) {

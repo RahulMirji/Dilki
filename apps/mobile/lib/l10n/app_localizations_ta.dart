@@ -4470,7 +4470,35 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get deletionEarningsUnpaid =>
-      'உங்கள் ஹோஸ்ட் வருமானம் இன்னும் வழங்கப்படவில்லை. கணக்கை நீக்குவதற்கு முன், அதைத் தீர்க்க உதவிக் குழுவைத் தொடர்புகொள்ளவும்.';
+      'கணக்கை நீக்கிய பின்னரும் நிலுவை ஹோஸ்ட் வருமானம் வழங்கப்பட வேண்டியதாக இருக்கும். பணம் வழங்க நிதிப் பதிவுகள் பாதுகாக்கப்படும்.';
+
+  @override
+  String deletionFinancialReference(String reference) {
+    return 'பணம் பெற இந்தக் கணக்கு குறிப்பைச் சேமிக்கவும்: $reference';
+  }
+
+  @override
+  String get deletionRestoreLimitWarning =>
+      'பன்னிரண்டு மாதங்களில் அனுமதிக்கப்பட்ட மூன்று மீட்டமைப்புகளையும் பயன்படுத்திவிட்டீர்கள். நீக்கக் கோரிய பிறகு இந்தக் கணக்கை மீட்டமைக்க முடியாது.';
+
+  @override
+  String get deletionNoRestoreAcknowledge =>
+      'நீக்கக் கோரிய பிறகு இந்தக் கணக்கை மீட்டமைக்க முடியாது என்பதைப் புரிந்துகொள்கிறேன்.';
+
+  @override
+  String get restoreErasurePending => 'நிரந்தர நீக்கம் நிலுவையில் உள்ளது';
+
+  @override
+  String get leaderboardUnavailableTitle => 'முன்னணிப் பட்டியல் இன்னும் கிடைக்கவில்லை';
+
+  @override
+  String get leaderboardUnavailableBody =>
+      'உங்கள் கணக்கிற்கு வருமான முன்னணிப் பட்டியல் செயல்படுத்தப்படும்போது தரவரிசைகள் தோன்றும்.';
+
+  @override
+  String chatPaidPendingProgress(int delivered, int messages, int blocks) {
+    return 'நிலுவைக் கட்டணக் குழுக்கள்: $blocks · சென்ற செய்திகள்: $delivered/$messages';
+  }
 
   @override
   String deletionPayoutPending(String amount) {

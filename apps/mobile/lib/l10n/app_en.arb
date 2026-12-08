@@ -6153,7 +6153,16 @@
   "@deletionIntro": {
     "description": "42 text under the heading (14-day grace period, PRD section 8)"
   },
-  "deletionEarningsUnpaid": "You have unpaid host earnings. Contact support to settle them before deleting your account.",
+  "deletionEarningsUnpaid": "Unpaid host earnings remain payable after deletion. Financial records are kept for settlement.",
+  "deletionFinancialReference": "Save this account reference for settlement: {reference}",
+  "@deletionFinancialReference": {"placeholders": {"reference": {"type": "String"}}},
+  "deletionRestoreLimitWarning": "You have used all three restores allowed in twelve months. You cannot restore this account after requesting deletion.",
+  "deletionNoRestoreAcknowledge": "I understand that I cannot restore this account after requesting deletion.",
+  "restoreErasurePending": "Permanent deletion is pending",
+  "leaderboardUnavailableTitle": "Leaderboard is not available yet",
+  "leaderboardUnavailableBody": "Rankings will appear when earnings leaderboards are enabled for your account.",
+  "chatPaidPendingProgress": "Paid blocks pending: {blocks} · Delivered: {delivered}/{messages}",
+  "@chatPaidPendingProgress": {"placeholders": {"delivered": {"type": "int"}, "messages": {"type": "int"}, "blocks": {"type": "int"}}},
   "deletionPayoutPending": "You have a pending withdrawal of {amount}. Wait for it to finish before deleting.",
   "@deletionPayoutPending": {
     "description": "42 warning banner; amount is the pending withdrawal as the server formats it",

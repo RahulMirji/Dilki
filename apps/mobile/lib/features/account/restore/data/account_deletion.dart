@@ -12,6 +12,9 @@ class AccountDeletion {
     required this.pendingWithdrawals,
     required this.canRestore,
     this.unpaidHostEarnings,
+    this.deletionScheduled = true,
+    this.erasurePending = false,
+    this.financialReference,
   });
 
   factory AccountDeletion.fromJson(Object? body) {
@@ -30,11 +33,17 @@ class AccountDeletion {
       pendingWithdrawals: j.objOrNull('pending_withdrawals')?.str('display'),
       unpaidHostEarnings: j.objOrNull('unpaid_host_earnings')?.str('display'),
       canRestore: j.boolean('can_restore'),
+      deletionScheduled: j.raw['deletion_scheduled'] == null ? true : j.boolean('deletion_scheduled'),
+      erasurePending: j.raw['erasure_pending'] == null ? false : j.boolean('erasure_pending'),
+      financialReference: j.strOrNull('financial_reference'),
     );
   }
 
-  /// When the account is permanently deleted (UTC instant).
+  /// Scheduled deadline, or a compatibility estimate when [deletionScheduled] is false.
   final DateTime deleteAt;
+  final bool deletionScheduled;
+  final bool erasurePending;
+  final String? financialReference;
 
   /// Days left including today; 1 on the last day.
   final int daysLeft;

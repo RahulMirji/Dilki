@@ -41,6 +41,9 @@ class PendingWithdrawal {
   @ApiProperty() display!: string;
 }
 export class AccountDeletionResponse {
+  @ApiProperty() deletion_scheduled!: boolean;
+  @ApiProperty() erasure_pending!: boolean;
+  @ApiProperty() financial_reference!: string;
   @ApiProperty({ format: "date-time" }) delete_at!: string;
   @ApiProperty({ type: "integer", minimum: 1 }) days_left!: number;
   @ApiProperty({ type: "integer", minimum: 0 }) diamond_balance!: number;

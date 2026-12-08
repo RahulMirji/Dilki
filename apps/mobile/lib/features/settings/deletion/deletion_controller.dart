@@ -117,7 +117,7 @@ class DeletionReady extends DeletionState {
   bool get earningsPending => details.unpaidHostEarnings != null || earningsRefused;
 
   /// "Permanently Delete Account" is offered (connectivity is the screen's to add).
-  bool get canDelete => checked && !payoutPending && !earningsPending && !sendingCode;
+  bool get canDelete => checked && !payoutPending && !earningsRefused && !sendingCode;
 
   DeletionReady copyWith({bool? checked, bool? payoutRefused, bool? earningsRefused, bool? sendingCode, DeletionOtp? Function()? otp}) =>
       DeletionReady(

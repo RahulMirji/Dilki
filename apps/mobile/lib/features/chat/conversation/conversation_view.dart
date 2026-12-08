@@ -323,8 +323,12 @@ class _ThreadBanners extends StatelessWidget {
       if (!meta.peer.online) banners.add(PersistentBanner(message: l.chatOfflineDelivery, glyph: LucideGlyph.clock));
     }
     if (quota != null && meta.state != ChatThreadState.hostNotAccepting) {
+      final pendingProgress = quota.pendingBlocks > 0
+          ? l.chatPaidPendingProgress(quota.pendingDelivered, quota.pendingMessages, quota.pendingBlocks)
+          : null;
       if (quota.freeLeft > 0) {
         banners.add(QuotaBar(quota: quota));
+        if (pendingProgress != null) banners.add(PersistentBanner(message: pendingProgress, glyph: LucideGlyph.clock));
         lastIsQuota = true;
       } else {
         final blockPrice = quota.pricePerBlockDiamonds > 0
@@ -333,14 +337,16 @@ class _ThreadBanners extends StatelessWidget {
         banners.add(
           PersistentBanner(
             message: blockPrice != null
-                ? quota.blockSent > 0
+                ? pendingProgress != null
+                      ? '$blockPrice · $pendingProgress'
+                      : quota.blockSent > 0
                       ? '$blockPrice · ${l.chatPaidBlockProgress(quota.blockDelivered, quota.messagesPerBlock)}'
                       : blockPrice
                 : quota.pricePaise == null
-                    ? l.chatConvQuotaUsed(quota.pricePerMessage)
-                    : l.chatPaidMessagePrice(
-                        rupeeAmount(quota.pricePaise!, locale: Localizations.localeOf(context).toLanguageTag()),
-                      ),
+                ? l.chatConvQuotaUsed(quota.pricePerMessage)
+                : l.chatPaidMessagePrice(
+                    rupeeAmount(quota.pricePaise!, locale: Localizations.localeOf(context).toLanguageTag()),
+                  ),
             variant: BannerVariant.warning,
             glyph: blockPrice != null || quota.pricePaise == null ? LucideGlyph.gem : LucideGlyph.messageCircle,
           ),

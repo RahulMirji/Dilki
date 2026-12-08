@@ -17,6 +17,7 @@ class LeaderboardMe {
   @ApiProperty() visible!: boolean;
 }
 export class GetHostLeaderboardResponse {
+  @ApiProperty() available!: boolean;
   @ApiProperty({ enum: leaderboardPeriods }) period!: string;
   @ApiProperty({ enum: ["Asia/Kolkata"] }) reporting_timezone!: string;
   @ApiProperty({ enum: ["INR"] }) currency!: string;
