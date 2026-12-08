@@ -305,12 +305,16 @@ test("local demo credits are labelled, balanced, idempotent and reversible witho
   );
   assert(balances.rows.every((row) => row.total === "0"));
   cache.clear();
-  const live = await board.execute(
-    person,
-    "DAILY",
-    new Date(seeded.now.getTime() + 60_000),
-  );
-  assert.equal(live.me.earnings_paise, 1200 + amount);
+  const liveAt = new Date(seeded.now.getTime() + 60_000);
+  const liveBounds = leaderboardBounds("DAILY", liveAt);
+  const seededBounds = leaderboardBounds("DAILY", seeded.now);
+  const baseline = now >= liveBounds.from && now < liveBounds.to ? 1200 : 0;
+  const seededInDay =
+    seeded.now >= liveBounds.from && seeded.now < liveBounds.to
+      ? amount
+      : 0;
+  const live = await board.execute(person, "DAILY", liveAt);
+  assert.equal(live.me.earnings_paise, baseline + seededInDay);
   assert.equal(await spending(), beforeSpending);
   assert.equal(
     (
@@ -338,12 +342,12 @@ test("local demo credits are labelled, balanced, idempotent and reversible witho
   );
   assert.equal(await spending(), beforeSpending);
   cache.clear();
-  const restored = await board.execute(
-    person,
-    "DAILY",
-    new Date(seeded.now.getTime() + 60_000),
+  const restored = await board.execute(person, "DAILY", liveAt);
+  assert.equal(restored.me.earnings_paise, baseline);
+  assert.equal(
+    seededBounds.from.toISOString(),
+    leaderboardBounds("DAILY", seeded.now).from.toISOString(),
   );
-  assert.equal(restored.me.earnings_paise, 1200);
   await assert.rejects(
     seedLeaderboardDemo(
       new WalletService(
