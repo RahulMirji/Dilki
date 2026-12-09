@@ -6,6 +6,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { nonPayoutMessage } from './non-payout-messages.js';
 
 export class ApiError extends Error {
   constructor(
@@ -193,6 +194,8 @@ const messages: Record<string, [string, string]> = {
   QUIET_HOURS_EMPTY: ['Choose different start and end times.', 'शुरू और खत्म का अलग समय चुनें।'],
 };
 function message(code: string, language: unknown): string {
+  const translated = nonPayoutMessage(code, language);
+  if (translated !== undefined) return translated;
   const hi = typeof language === 'string' && language.startsWith('hi');
   return (
     messages[code]?.[hi ? 1 : 0] ??

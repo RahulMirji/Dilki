@@ -586,7 +586,7 @@ export class WalletService {
     await this.db.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
         { id: string; recipient_id: string; type: string }[]
-      >`SELECT id,recipient_id,type FROM outbox_events WHERE completed_at IS NULL AND next_attempt_at<=clock_timestamp() ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED`;
+      >`SELECT id,recipient_id,type FROM outbox_events WHERE type='wallet.updated' AND completed_at IS NULL AND next_attempt_at<=clock_timestamp() ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED`;
       for (const row of rows) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('dilki:chat:event-order',0))`;
         await tx.$executeRaw`INSERT INTO chat_events(recipient_id,chat_id,type,payload) VALUES(${row.recipient_id}::uuid,NULL,${row.type},'{}'::jsonb)`;

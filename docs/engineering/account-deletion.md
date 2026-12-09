@@ -23,7 +23,7 @@ The finalizer removes the phone, profile PII, avatar references, device push des
 
 Private media is marked deleted before physical removal. Durable unpurged rows retry object-store failures across worker restarts. Cleanup uses the existing local/R2 storage provider and never removes shared presets. Avatar publication now holds the media row lock through the object write, matching verification-video publication and preventing a late writer from recreating erased media.
 
-The architecture's day-7/day-13 reminder delivery remains outside this implementation; the repository has no general reminder sender. No reminder SMS or push delivery is claimed.
+The [non-payout completion](non-payout-api-completion.md) adds request-specific day-7/day-13 transactional SMS reminders. Restore/erasure cancels pending work, restart catch-up selects only the latest due reminder, and delivery stops at the deletion deadline. Real delivery requires an approved non-OTP gateway/template; local capture evidence does not prove handset delivery. Push destinations remain revoked.
 
 ## PR #52 review decisions
 

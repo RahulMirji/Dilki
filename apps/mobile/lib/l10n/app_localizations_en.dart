@@ -5916,4 +5916,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get promoResume => 'Resume discounted recharge';
+
+  @override
+  String get receiptExportTitle => 'Email purchase receipts';
+
+  @override
+  String get receiptEmailLabel => 'Email address';
+
+  @override
+  String get receiptCodeLabel => 'Verification code';
+
+  @override
+  String get receiptSendCode => 'Send code';
+
+  @override
+  String get receiptVerifyAndQueue => 'Verify and queue export';
+
+  @override
+  String get receiptCheckStatus => 'Check status';
+
+  @override
+  String get receiptQueued => 'Receipt export queued. Check its status here.';
+
+  @override
+  String get receiptAccepted => 'The email provider accepted your export. Inbox delivery may take time.';
+
+  @override
+  String get receiptCaptured => 'Export captured in this local test. No email was sent.';
+
+  @override
+  String get receiptEmpty => 'No successful purchases were found in this period.';
+
+  @override
+  String get receiptFailed => 'This export was not sent. Check its status before trying again.';
+
+  @override
+  String get receiptReview => 'Delivery could not be confirmed. Contact support before another export.';
+
+  @override
+  String get receiptCodeSent => 'A verification code was sent. It expires in 10 minutes.';
+
+  @override
+  String get receiptRetry => 'Try again';
+
+  @override
+  String get receiptClose => 'Close';
+
+  @override
+  String get safetyIndiaRegion => 'India';
+
+  @override
+  String get safetyBundledEmergency => 'Police, fire and medical emergency';
+
+  @override
+  String get safetyBundledNote =>
+      'Reviewed emergency resource for India. Use the dialer to contact emergency services.';
+
+  @override
+  String get receiptNewExport => 'New export';
+
+  @override
+  String get receiptRecoverPending => 'The export result is unknown. Retry to recover the same request.';
 }

@@ -190,7 +190,7 @@ class HelpCache {
   final Future<SharedPreferences> Function() _prefs;
   final String Function() _language;
 
-  String _key(String key) => 'dilki.help.${_language()}.$key';
+  String _key(String key) => 'dilki.help.v20261208.${_language()}.$key';
 
   Future<HelpPage?> read(String key) async {
     if (key.isEmpty) return null;

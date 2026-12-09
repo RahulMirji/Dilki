@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dilki_mobile/core/config/config_repository.dart';
 import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/env/app_environment.dart';
 import 'package:dilki_mobile/core/network/api_client.dart';
+import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/core/session/session_controller.dart';
+import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/core/storage/secure_store.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
@@ -23,7 +28,7 @@ final secureStoreProvider = Provider<SecureStore>((ref) => SecureStore());
 final appCheckTokenProvider = Provider<Future<String?> Function()?>((ref) => null);
 
 final dioProvider = Provider<Dio>((ref) {
-  return buildApiClient(
+  final dio = buildApiClient(
     env: ref.watch(appEnvironmentProvider),
     store: ref.watch(secureStoreProvider),
     appCheckToken: ref.watch(appCheckTokenProvider),
@@ -32,6 +37,39 @@ final dioProvider = Provider<Dio>((ref) {
     // A rejected refresh token ends the session; the router guard then opens 01 (M-10).
     onSessionExpired: () => ref.read(sessionProvider.notifier).expired(),
   );
+  var refreshingStrike = false;
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onError: (error, handler) {
+        final failure = AppFailure.from(error);
+        if (!refreshingStrike && failure is ApiFailure && failure.code == 'STRIKE_ACK_REQUIRED') {
+          final account = ref.read(sessionProvider)?.raw['account_id'];
+          if (account is! String || account.isEmpty) {
+            handler.next(error);
+            return;
+          }
+          refreshingStrike = true;
+          unawaited(() async {
+            try {
+              final response = await dio.get<Object?>(
+                '/auth/session',
+                options: Options(extra: {'expectedAccountId': account}),
+              );
+              if (ref.mounted && account == ref.read(sessionProvider)?.raw['account_id']) {
+                ref.read(sessionProvider.notifier).set(SessionInfo.fromJson(Json.of(response.data).obj('session')));
+              }
+            } on Object {
+              // Preserve the original failure; a later launch/session refresh can recover the notice.
+            } finally {
+              refreshingStrike = false;
+            }
+          }());
+        }
+        handler.next(error);
+      },
+    ),
+  );
+  return dio;
 });
 
 final configRepositoryProvider = Provider<ConfigRepository>((ref) => ConfigRemote(ref.watch(dioProvider)));

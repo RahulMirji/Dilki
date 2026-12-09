@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -98,14 +100,16 @@ abstract interface class SafetyRepository {
 /// The body of the last good `GET /safety`, kept for the session (`dilki.safety.last`: the
 /// account country's numbers, so it goes with the session like the other per-account copies).
 class SafetyCache {
-  SafetyCache(this._prefs);
+  SafetyCache(this._prefs, {this.scope});
 
   static const key = 'dilki.safety.last';
 
   final Future<SharedPreferences> Function() _prefs;
+  final String? scope;
+  String get _key => scope == null ? key : 'dilki.safety.$scope';
 
   Future<Object?> read() async {
-    final saved = (await _prefs()).getString(key);
+    final saved = (await _prefs()).getString(_key);
     if (saved == null) return null;
     try {
       return jsonDecode(saved);
@@ -114,7 +118,7 @@ class SafetyCache {
     }
   }
 
-  Future<void> write(Object? body) async => (await _prefs()).setString(key, jsonEncode(body));
+  Future<void> write(Object? body) async => (await _prefs()).setString(_key, jsonEncode(body));
 }
 
 class SafetyRemote implements SafetyRepository {
@@ -150,6 +154,34 @@ class SafetyRemote implements SafetyRepository {
   }
 }
 
-final safetyRepositoryProvider = Provider<SafetyRepository>(
-  (ref) => SafetyRemote(ref.watch(dioProvider), SafetyCache(SharedPreferences.getInstance)),
-);
+class _ReviewedSafetyRepository implements SafetyRepository {
+  _ReviewedSafetyRepository(this.remote, this.bundled);
+  final SafetyRepository remote;
+  final SafetyResources? bundled;
+  @override
+  Future<SafetyResources> resources() => remote.resources();
+  @override
+  Future<SafetyResources?> saved() async => await remote.saved() ?? bundled;
+}
+
+final safetyRepositoryProvider = Provider<SafetyRepository>((ref) {
+  final account = ref.watch(chatAccountProvider);
+  final locale = ref.watch(localeControllerProvider);
+  final l = lookupAppLocalizations(locale);
+  // Auth currently admits India (+91) only. Reviewed 8 December 2026 against
+  // https://www.mha.gov.in/emergency-response-support-system-erss and the backend catalogue.
+  final bundled = account == null
+      ? null
+      : SafetyResources(
+          region: l.safetyIndiaRegion,
+          helplines: [Helpline(kind: HelplineKind.emergency, label: l.safetyBundledEmergency, number: '112')],
+          note: l.safetyBundledNote,
+        );
+  return _ReviewedSafetyRepository(
+    SafetyRemote(
+      ref.watch(dioProvider),
+      account == null ? null : SafetyCache(SharedPreferences.getInstance, scope: '$account.${locale.languageCode}'),
+    ),
+    bundled,
+  );
+});

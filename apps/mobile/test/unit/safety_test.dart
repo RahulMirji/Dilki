@@ -7,6 +7,7 @@ import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/safety/blocked/blocked_controller.dart';
 import 'package:dilki_mobile/features/safety/blocked/blocked_screen.dart';
 import 'package:dilki_mobile/features/safety/center/safety_controller.dart';
@@ -136,6 +137,25 @@ ProviderContainer _container(_FakeBlocks repo) {
 final _confirmButton = find.byWidgetPredicate((w) => w is DilkiButton && w.label == 'Unblock');
 
 void main() {
+  test('reviewed India emergency resources exist before the first successful network request', () async {
+    SharedPreferences.setMockInitialValues({});
+    final c = ProviderContainer(
+      overrides: [
+        dioProvider.overrideWithValue(_dio(_Server(503))),
+        chatAccountProvider.overrideWithValue('account-a'),
+      ],
+    );
+    addTearDown(c.dispose);
+    final saved = await c.read(safetyRepositoryProvider).saved();
+    expect(saved?.emergency?.number, '112');
+    await expectLater(c.read(safetyRepositoryProvider).resources(), throwsA(isA<ApiFailure>()));
+    expect((await c.read(safetyRepositoryProvider).saved())?.emergency?.number, '112');
+    final a = SafetyCache(SharedPreferences.getInstance, scope: 'account-a.en');
+    final b = SafetyCache(SharedPreferences.getInstance, scope: 'account-b.en');
+    await a.write({'region': 'private account cache', 'helplines': <Object?>[]});
+    expect(await b.read(), isNull);
+  });
+
   group('BlocksRemote', () {
     test('GET /blocks maps each item; avatar_url null and empty are absent', () async {
       final server = _Server(200, {

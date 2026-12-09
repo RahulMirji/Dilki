@@ -5912,4 +5912,65 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get promoResume => 'छूट वाला रिचार्ज जारी रखें';
+
+  @override
+  String get receiptExportTitle => 'खरीद की रसीदें ईमेल पर भेजें';
+
+  @override
+  String get receiptEmailLabel => 'ईमेल पता';
+
+  @override
+  String get receiptCodeLabel => 'सत्यापन कोड';
+
+  @override
+  String get receiptSendCode => 'कोड भेजें';
+
+  @override
+  String get receiptVerifyAndQueue => 'सत्यापित करके निर्यात कतार में जोड़ें';
+
+  @override
+  String get receiptCheckStatus => 'स्थिति जाँचें';
+
+  @override
+  String get receiptQueued => 'रसीदों का निर्यात कतार में है। उसकी स्थिति यहाँ देखें।';
+
+  @override
+  String get receiptAccepted => 'ईमेल प्रदाता ने आपका निर्यात स्वीकार किया है। इनबॉक्स में पहुँचने में समय लग सकता है।';
+
+  @override
+  String get receiptCaptured => 'इस स्थानीय परीक्षण में निर्यात दर्ज हुआ है। कोई ईमेल नहीं भेजा गया।';
+
+  @override
+  String get receiptEmpty => 'इस अवधि में कोई सफल खरीद नहीं मिली।';
+
+  @override
+  String get receiptFailed => 'यह निर्यात भेजा नहीं गया। दोबारा प्रयास करने से पहले उसकी स्थिति देखें।';
+
+  @override
+  String get receiptReview => 'डिलीवरी की पुष्टि नहीं हो सकी। दोबारा निर्यात करने से पहले सहायता टीम से संपर्क करें।';
+
+  @override
+  String get receiptCodeSent => 'सत्यापन कोड भेज दिया गया है। यह 10 मिनट में समाप्त हो जाएगा।';
+
+  @override
+  String get receiptRetry => 'फिर से प्रयास करें';
+
+  @override
+  String get receiptClose => 'बंद करें';
+
+  @override
+  String get safetyIndiaRegion => 'भारत';
+
+  @override
+  String get safetyBundledEmergency => 'पुलिस, अग्निशमन और चिकित्सा आपातकाल';
+
+  @override
+  String get safetyBundledNote =>
+      'भारत के लिए समीक्षा किया गया आपातकालीन संसाधन। आपातकालीन सेवाओं से संपर्क करने के लिए डायलर का उपयोग करें।';
+
+  @override
+  String get receiptNewExport => 'नया निर्यात';
+
+  @override
+  String get receiptRecoverPending => 'निर्यात का परिणाम अज्ञात है। उसी अनुरोध की स्थिति पाने के लिए फिर प्रयास करें।';
 }

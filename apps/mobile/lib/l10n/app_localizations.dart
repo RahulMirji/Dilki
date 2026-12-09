@@ -10648,6 +10648,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resume discounted recharge'**
   String get promoResume;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Email purchase receipts'**
+  String get receiptExportTitle;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get receiptEmailLabel;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get receiptCodeLabel;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get receiptSendCode;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify and queue export'**
+  String get receiptVerifyAndQueue;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get receiptCheckStatus;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt export queued. Check its status here.'**
+  String get receiptQueued;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'The email provider accepted your export. Inbox delivery may take time.'**
+  String get receiptAccepted;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Export captured in this local test. No email was sent.'**
+  String get receiptCaptured;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'No successful purchases were found in this period.'**
+  String get receiptEmpty;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'This export was not sent. Check its status before trying again.'**
+  String get receiptFailed;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery could not be confirmed. Contact support before another export.'**
+  String get receiptReview;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'A verification code was sent. It expires in 10 minutes.'**
+  String get receiptCodeSent;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get receiptRetry;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get receiptClose;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'India'**
+  String get safetyIndiaRegion;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Police, fire and medical emergency'**
+  String get safetyBundledEmergency;
+
+  /// Receipt export or reviewed offline safety content.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed emergency resource for India. Use the dialer to contact emergency services.'**
+  String get safetyBundledNote;
+
+  /// Start a separate receipt export after a completed request.
+  ///
+  /// In en, this message translates to:
+  /// **'New export'**
+  String get receiptNewExport;
+
+  /// Recover an uncertain export using its original idempotency key.
+  ///
+  /// In en, this message translates to:
+  /// **'The export result is unknown. Retry to recover the same request.'**
+  String get receiptRecoverPending;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

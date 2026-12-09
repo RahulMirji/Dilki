@@ -84,6 +84,15 @@ export class Database
     await this.$queryRaw`SELECT delete_at,blocked_reason FROM account_deletion_requests LIMIT 0`;
     await this.$queryRaw`SELECT token_expires_at FROM account_step_ups LIMIT 0`;
     await this.$queryRaw`SELECT public_id FROM users LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM receipt_exports LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM deletion_reminder_deliveries LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM account_strikes LIMIT 0`;
+    const [safety] = await this.$queryRaw<{unsafe:boolean}[]>`SELECT
+      has_table_privilege(current_user,'account_strikes','INSERT,UPDATE,DELETE,TRUNCATE') OR
+      has_table_privilege(current_user,'safety_action_events','INSERT,UPDATE,DELETE,TRUNCATE') OR
+      has_table_privilege(current_user,'call_ratings','UPDATE,DELETE,TRUNCATE') AS unsafe`;
+    if(safety?.unsafe)throw new Error('Runtime database role can rewrite ratings or safety evidence');
+
     await this.$queryRaw`SELECT camera_granted FROM devices LIMIT 0`;
     await this.$queryRaw`SELECT id FROM media_assets LIMIT 0`;
     await this.$queryRaw`SELECT purged_at FROM media_assets LIMIT 0`;

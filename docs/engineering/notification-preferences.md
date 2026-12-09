@@ -6,6 +6,8 @@
 | Purpose | What screen 60 stores, the rules the server enforces, and how a future push sender must read it. |
 | Related | [`launch-pending-features.md`](../planning/launch-pending-features.md) items 18 and 19, [`api-guidelines.md`](./api-guidelines.md) |
 
+The [non-payout completion](non-payout-api-completion.md) adds the account-owned System Notices inbox and transactional receipt/deletion delivery. Inbox reads do not depend on push preferences. This does not add presence campaigns, unread/mark-read APIs, payouts or live payments.
+
 ## Categories
 
 The server decides which categories a role sees. Screen 60 draws what it receives.

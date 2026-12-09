@@ -1,3 +1,6 @@
+import { ReceiptExportsService } from './application/receipt-exports.service.js';
+import { ReceiptExportsController } from './api/receipt-exports.controller.js';
+import { NotificationsModule } from '../notifications/index.js';
 import { PromotionsAdminController } from "./api/admin/promotions.controller.js";
 import { PromotionService } from "./application/promotion.service.js";
 import { WalletPromotionsController } from "./api/wallet-promotions.controller.js";
@@ -14,22 +17,24 @@ import { HostEarningsService } from "./application/host-earnings.service.js";
 
 @Global()
 @Module({
-  imports: [AdminAccessModule],
+  imports: [AdminAccessModule, NotificationsModule],
   controllers: [
     PromotionsAdminController,
     WalletPromotionsController,
     WalletController,
+    ReceiptExportsController,
     WalletWebhooksController,
     CommerceController,
     HostEarningsController,
   ],
   providers: [
+    ReceiptExportsService,
     PromotionService,
     WalletService,
     RazorpayGateway,
     UsageBilling,
     HostEarningsService,
   ],
-  exports: [PromotionService, WalletService, UsageBilling],
+  exports: [ReceiptExportsService, PromotionService, WalletService, UsageBilling],
 })
 export class WalletModule {}

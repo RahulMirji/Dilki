@@ -1,3 +1,5 @@
+import { CallRatingsService } from './application/call-ratings.service.js';
+import { RelationshipsModule } from '../relationships/index.js';
 import { Module } from "@nestjs/common";
 import { HostCallHistoryService } from "./application/host-call-history.service.js";
 import { QuickMatchService } from "./application/quick-match.service.js";
@@ -11,9 +13,10 @@ import { UploadsModule } from "../uploads/uploads.module.js";
 import { BlocksModule } from "../blocks/index.js";
 import {CallsWebhooksController} from './api/webhooks/webhooks-calls.controller.js';
 @Module({
-  imports: [UploadsModule, BlocksModule],
+  imports: [UploadsModule, BlocksModule, RelationshipsModule],
   controllers: [CallsController,CallsWebhooksController],
   providers: [
+    CallRatingsService,
     CallConfig,
     HostCallHistoryService,
     PrismaCallsRepository,

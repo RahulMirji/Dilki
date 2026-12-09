@@ -269,9 +269,73 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> walletReceiptEmailChallenge(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/receipts/email-challenges',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletReceiptEmailVerify(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/receipts/email-challenges/${Uri.encodeComponent(id)}/verify',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletExportReceipts(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/receipts/export',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> walletGetReceiptExport(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/wallet/receipts/exports/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
   Future<Object?> hostListEarnings({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
     final response = await _dio.request<Object?>(
       '/host/earnings',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> notificationPreferencesGet({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/notification-preferences',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> notificationPreferencesUpdate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/notification-preferences',
+      data: body,
+      options: Options(method: 'PATCH', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> noticesList({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/notices',
 
       queryParameters: query,
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
@@ -663,6 +727,15 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<void> callsSubmitRating(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    await _dio.request<Object?>(
+      '/calls/${Uri.encodeComponent(id)}/rating',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+
+  }
+
   Future<Object?> callsActive({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
       '/calls/active',
@@ -769,6 +842,24 @@ class DilkiAuthClient {
       options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
+  }
+
+  Future<void> hostsFavorite(String id, {Map<String, String> headers = const {}}) async {
+    await _dio.request<Object?>(
+      '/hosts/${Uri.encodeComponent(id)}/favorite',
+
+      options: Options(method: 'PUT', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+
+  }
+
+  Future<void> hostsUnfavorite(String id, {Map<String, String> headers = const {}}) async {
+    await _dio.request<Object?>(
+      '/hosts/${Uri.encodeComponent(id)}/favorite',
+
+      options: Options(method: 'DELETE', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+
   }
 
   Future<Object?> verificationScriptLanguages({Map<String, String> headers = const {}}) async {
@@ -928,20 +1019,57 @@ class DilkiAuthClient {
     return response.data;
   }
 
-  Future<Object?> notificationPreferencesGet({Map<String, String> headers = const {}}) async {
+  Future<Object?> strikesGetPending({Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
-      '/notification-preferences',
+      '/strikes/pending',
 
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
   }
 
-  Future<Object?> notificationPreferencesUpdate(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+  Future<Object?> strikesAcknowledge(String id, {Map<String, String> headers = const {}}) async {
     final response = await _dio.request<Object?>(
-      '/notification-preferences',
+      '/strikes/${Uri.encodeComponent(id)}/ack',
+
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> helpListArticles({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/help/articles',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<void> helpSubmitFeedback(String id, Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    await _dio.request<Object?>(
+      '/help/articles/${Uri.encodeComponent(id)}/feedback',
       data: body,
-      options: Options(method: 'PATCH', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+
+  }
+
+  Future<Object?> safetyGetResources({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/safety',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> appGetInfo({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/app-info',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
   }

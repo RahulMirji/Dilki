@@ -1,3 +1,5 @@
+import { CallRatingsService } from '../application/call-ratings.service.js';
+import { CallRatingRequest } from './dto/call-rating.request.js';
 import {
   Body,
   Controller,
@@ -13,6 +15,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiNoContentResponse,
   ApiHeader,
   ApiOkResponse,
   ApiOperation,
@@ -42,7 +45,8 @@ import {
 @ApiBearerAuth()
 @Controller("calls")
 export class CallsController {
-  constructor(@Inject(CallsService) private readonly calls: CallsService,
+  constructor(
+    @Inject(CallRatingsService) private readonly ratings:CallRatingsService,@Inject(CallsService) private readonly calls: CallsService,
     @Inject(QuickMatchService) private readonly matching: QuickMatchService) {}
   private actor(req: AuthenticatedRequest) {
     return {
@@ -95,6 +99,8 @@ export class CallsController {
   cancelQuickMatch(@Req() req: AuthenticatedRequest, @Param("attempt", new ParseUUIDPipe()) id: string) {
     return this.matching.cancel(this.actor(req), id.toLowerCase());
   }
+  @Post(':id/rating') @HttpCode(204) @ApiOperation({operationId:'callsSubmitRating'}) @ApiNoContentResponse()
+  async rate(@Req() req:AuthenticatedRequest,@Param('id',new ParseUUIDPipe()) id:string,@Body() body:CallRatingRequest){await this.ratings.rate(req.principal.user,id,body);}
   @Get("active")
   @ApiOperation({
     operationId: "callsActive",
