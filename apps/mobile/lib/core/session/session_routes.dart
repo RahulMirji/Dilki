@@ -3,7 +3,7 @@ import 'package:dilki_mobile/core/session/session_info.dart';
 
 /// The screen a signed-in account belongs on: account gates first, then the open onboarding
 /// step, then home by role (`architecture.md` §5.3).
-String screenForSession(SessionInfo s) {
+String screenForSession(SessionInfo s, {bool deferWarning = false}) {
   switch (s.status) {
     case AccountStatus.banned:
     case AccountStatus.suspended:
@@ -16,7 +16,7 @@ String screenForSession(SessionInfo s) {
       break;
   }
   if (s.legalAcceptanceRequired) return '68';
-  if (s.strikePending) return '57';
+  if (s.strikePending && !deferWarning) return '57';
   if (s.hostStage != null) {
     return switch (s.hostStage!) {
       HostOnboardingStage.method => '07',
@@ -74,7 +74,7 @@ bool isApprovedHostOrNull(SessionInfo? s) => s != null && isApprovedHost(s);
 /// - Signed in: never the welcome or sign-in; a gate allows only itself and [publicScreens];
 ///   open onboarding allows the onboarding steps; pending hosts stay on review, legal or
 ///   system screens. [hostScreens] need [isApprovedHost].
-String? sessionRedirect(SessionInfo? session, Uri location) {
+String? sessionRedirect(SessionInfo? session, Uri location, {Uri? ongoingCall}) {
   final path = location.path;
   final screen = AppRoutes.screenIdOf(location);
 
@@ -89,6 +89,14 @@ String? sessionRedirect(SessionInfo? session, Uri location) {
     return path == AppRoutes.splash || path == AppRoutes.phone || path == AppRoutes.otp ? AppRoutes.screen(home) : null;
   }
   if (gateScreens.contains(home)) {
+    // A warning has no call penalty. Keep only the established call and its Safety handoff
+    // available until its terminal snapshot; status and legal gates still take precedence.
+    if (home == '57' && ongoingCall != null) {
+      if (publicScreens.contains(screen)) return null;
+      final callId = ongoingCall.queryParameters['call'];
+      if (const {'19', '20', '39'}.contains(screen) && location.queryParameters['call'] == callId) return null;
+      return ongoingCall.toString();
+    }
     return screen == home || publicScreens.contains(screen) ? null : AppRoutes.screen(home);
   }
   if (session.hostStage == HostOnboardingStage.pending && screen != '10' && !publicScreens.contains(screen)) {

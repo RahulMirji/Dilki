@@ -66,7 +66,7 @@ abstract interface class ReceiptExportsRepository {
   String? get lastExportId;
   bool get hasPendingRequest;
   Future<ReceiptEmailChallenge> sendCode(String email);
-  Future<ReceiptExport> verifyAndQueue(String challengeId, String code);
+  Future<ReceiptExport> verifyAndQueue(String challengeId, String code, {DateTime? from, DateTime? to});
   Future<ReceiptExport> queuePending();
   Future<ReceiptExport> status(String exportId);
 }
@@ -81,6 +81,7 @@ class ReceiptExportsRemote implements ReceiptExportsRepository {
   final String Function() _key;
   String? _destinationGrant;
   String? _pendingKey;
+  Map<String, String> _pendingRange = const {};
   Future<ReceiptExport>? _createFlight;
   bool _closed = false;
 
@@ -119,24 +120,34 @@ class ReceiptExportsRemote implements ReceiptExportsRepository {
   });
 
   @override
-  Future<ReceiptExport> verifyAndQueue(String challengeId, String code) => _call(() async {
-    if (!hasPendingRequest) {
-      final response = await _dio.post<Object?>(
-        '/wallet/receipts/email-challenges/${Uri.encodeComponent(challengeId)}/verify',
-        data: {'code': code.trim()},
-        options: _options,
-      );
-      _assertAccount();
-      final data = Json.of(response.data);
-      final grant = data.str('destination_grant');
-      if (grant.isEmpty || data.integer('expires_in_seconds') <= 0) {
-        throw const ContractFailure('Invalid receipt destination grant');
-      }
-      _destinationGrant = grant;
-      _pendingKey = _key();
-    }
-    return queuePending();
-  });
+  Future<ReceiptExport> verifyAndQueue(String challengeId, String code, {DateTime? from, DateTime? to}) =>
+      _call(() async {
+        if (!hasPendingRequest) {
+          if ((from == null) != (to == null) ||
+              (from != null && to != null && (!from.isBefore(to) || to.difference(from) > const Duration(days: 366)))) {
+            throw const ApiFailure(status: 422, code: 'RECEIPT_RANGE_INVALID');
+          }
+          final range = {
+            if (from != null) 'from': from.toUtc().toIso8601String(),
+            if (to != null) 'to': to.toUtc().toIso8601String(),
+          };
+          final response = await _dio.post<Object?>(
+            '/wallet/receipts/email-challenges/${Uri.encodeComponent(challengeId)}/verify',
+            data: {'code': code.trim()},
+            options: _options,
+          );
+          _assertAccount();
+          final data = Json.of(response.data);
+          final grant = data.str('destination_grant');
+          if (grant.isEmpty || data.integer('expires_in_seconds') <= 0) {
+            throw const ContractFailure('Invalid receipt destination grant');
+          }
+          _destinationGrant = grant;
+          _pendingKey = _key();
+          _pendingRange = range;
+        }
+        return queuePending();
+      });
 
   @override
   Future<ReceiptExport> queuePending() {
@@ -155,7 +166,7 @@ class ReceiptExportsRemote implements ReceiptExportsRepository {
     try {
       response = await _dio.post<Object?>(
         '/wallet/receipts/export',
-        data: {'destination_grant': grant},
+        data: {'destination_grant': grant, ..._pendingRange},
         options: Options(headers: {'Idempotency-Key': key}, extra: _options.extra),
       );
     } on Object catch (error) {
@@ -171,6 +182,7 @@ class ReceiptExportsRemote implements ReceiptExportsRepository {
           }.contains(failure.code)) {
         _destinationGrant = null;
         _pendingKey = null;
+        _pendingRange = const {};
       }
       rethrow;
     }
@@ -179,6 +191,7 @@ class ReceiptExportsRemote implements ReceiptExportsRepository {
     lastExportId = result.id;
     _destinationGrant = null;
     _pendingKey = null;
+    _pendingRange = const {};
     return result;
   });
 
@@ -195,6 +208,7 @@ class ReceiptExportsRemote implements ReceiptExportsRepository {
     _closed = true;
     _destinationGrant = null;
     _pendingKey = null;
+    _pendingRange = const {};
     lastExportId = null;
   }
 }

@@ -80,6 +80,7 @@ class _DialogRepository implements ReceiptExportsRepository {
   bool get hasPendingRequest => pendingRequest;
   final emails = <String>[];
   final verifications = <(String, String)>[];
+  final ranges = <(DateTime?, DateTime?)>[];
   final statusIds = <String>[];
   ReceiptExport createAnswer = const ReceiptExport(
     id: _export,
@@ -107,8 +108,9 @@ class _DialogRepository implements ReceiptExportsRepository {
   }
 
   @override
-  Future<ReceiptExport> verifyAndQueue(String challengeId, String code) async {
+  Future<ReceiptExport> verifyAndQueue(String challengeId, String code, {DateTime? from, DateTime? to}) async {
     verifications.add((challengeId, code));
+    ranges.add((from, to));
     lastExportId = createAnswer.id;
     return createAnswer;
   }
@@ -159,6 +161,37 @@ Future<AppLocalizations> _openDialog(
 }
 
 void main() {
+  testWidgets('receipt date picker includes historical purchases and sends an inclusive local end date', (
+    tester,
+  ) async {
+    final repository = _DialogRepository();
+    final l = await _openDialog(tester, repository);
+    final context = tester.element(find.byType(ReceiptExportDialog));
+    final material = MaterialLocalizations.of(context);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final from = today.subtract(const Duration(days: 200)), end = today.subtract(const Duration(days: 100));
+    await tester.tap(find.byKey(const ValueKey('receipt-date-range')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    final dateFields = find.descendant(of: find.byType(DateRangePickerDialog), matching: find.byType(TextField));
+    await tester.enterText(dateFields.first, material.formatCompactDate(from));
+    await tester.enterText(dateFields.last, material.formatCompactDate(end));
+    await tester.tap(find.text(material.okButtonLabel));
+    await tester.pumpAndSettle();
+    expect(find.byType(DateRangePickerDialog), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'receipt@example.test');
+    await tester.ensureVisible(find.text(l.receiptSendCode));
+    await tester.tap(find.text(l.receiptSendCode));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '123456');
+    await tester.ensureVisible(find.text(l.receiptVerifyAndQueue));
+    await tester.tap(find.text(l.receiptVerifyAndQueue));
+    await tester.pumpAndSettle();
+    expect(repository.ranges.single, (from, DateTime(end.year, end.month, end.day + 1)));
+    await tester.tap(find.text(l.receiptClose));
+    await tester.pumpAndSettle();
+  });
   for (final language in ['en', 'hi', 'kn', 'ta', 'te']) {
     testWidgets('receipt verification stays usable at 320px with enlarged text in $language', (tester) async {
       tester.view.physicalSize = const Size(320, 640);
@@ -179,6 +212,42 @@ void main() {
   }
 
   group('ReceiptExportsRemote', () {
+    test('a selected historical range stays identical after a lost create response', () async {
+      var creates = 0;
+      final server = _Server((request) {
+        if (request.path.endsWith('/verify')) return _json(_grantResponse);
+        if (++creates == 1) throw DioException(requestOptions: request, type: DioExceptionType.connectionError);
+        return _json(_job('QUEUED'), 202);
+      });
+      final repository = ReceiptExportsRemote(_dio(server), accountId: _account, idempotencyKey: () => 'range-key');
+      addTearDown(repository.dispose);
+      final from = DateTime.utc(2025, 1, 1), to = DateTime.utc(2025, 2, 1);
+      await expectLater(
+        repository.verifyAndQueue(_challenge, '123456', from: from, to: to),
+        throwsA(isA<NetworkFailure>()),
+      );
+      await repository.verifyAndQueue(_challenge, '123456', from: DateTime.utc(2026), to: DateTime.utc(2026, 2));
+      final requests = server.requests.where((request) => request.path.endsWith('/export')).toList();
+      expect(requests, hasLength(2));
+      for (final request in requests) {
+        expect(request.data, {'destination_grant': _grant, 'from': from.toIso8601String(), 'to': to.toIso8601String()});
+        expect(request.headers['Idempotency-Key'], 'range-key');
+      }
+    });
+
+    test('invalid ranges are rejected before consuming the verification code', () async {
+      final server = _Server((_) => throw StateError('No request expected'));
+      final repository = ReceiptExportsRemote(_dio(server), accountId: _account);
+      addTearDown(repository.dispose);
+      final from = DateTime.utc(2025);
+      for (final range in [(from, null), (from, from), (from, from.add(const Duration(days: 367)))]) {
+        await expectLater(
+          repository.verifyAndQueue(_challenge, '123456', from: range.$1, to: range.$2),
+          throwsA(isA<ApiFailure>()),
+        );
+      }
+      expect(server.requests, isEmpty);
+    });
     test('verifies destination, queues an export and fences every request to its account', () async {
       final server = _Server((request) {
         if (request.path.endsWith('/email-challenges')) return _json(_challengeResponse);

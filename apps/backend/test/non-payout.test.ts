@@ -15,12 +15,17 @@ import { config } from "dotenv";
 import { Pool } from "pg";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { createApp } from "../src/bootstrap.js";
-import { backendRoot } from "../src/platform/config/environment.js";
+import {
+  backendRoot,
+  Environment,
+} from "../src/platform/config/environment.js";
 import { Database } from "../src/platform/database/prisma.service.js";
 import { ValkeyClient } from "../src/platform/cache/valkey.client.js";
 import { OtpProvider } from "../src/modules/auth/application/ports.js";
 import { FakeOtpProvider } from "../src/modules/auth/infrastructure/fake-otp.provider.js";
 import { CallRatingsService } from "../src/modules/calls/application/call-ratings.service.js";
+import { CallsService } from "../src/modules/calls/application/calls.service.js";
+import { ContentController } from "../src/modules/help/api/help.controller.js";
 import { StrikesService } from "../src/modules/safety/application/strikes.service.js";
 import {
   issueWarning,
@@ -428,6 +433,48 @@ test("Help Safety and About serve all five languages with explicit negotiation a
     (error: { code?: string }) => error.code === "23514",
   );
   assert.equal((await get("/safety", user)).json().region, "India");
+});
+
+test("About uses a nonempty local fallback for missing blank and whitespace operator names while production fails closed", async () => {
+  const user = await account(),
+    env = app.get(Environment),
+    previous = env.values.DILKI_OPERATOR_NAME;
+  try {
+    for (const raw of [undefined, "", "   "]) {
+      if (raw === undefined) delete env.values.DILKI_OPERATOR_NAME;
+      else env.values.DILKI_OPERATOR_NAME = raw;
+      const response = await get("/app-info", user);
+      assert.equal(response.statusCode, 200, response.body);
+      assert.equal(
+        response.json().company.name,
+        "Dilki local test environment",
+      );
+      assert.equal(response.json().test_content, true);
+
+      // Construct only the configuration/controller; no production app or provider is started.
+      const production = new ContentController(
+        new Environment({
+          ...env.values,
+          APP_ENV: "production",
+          OTP_PROVIDER: "two_factor",
+          TWOFACTOR_API_KEY: "integration-test-key",
+          TWOFACTOR_BASE_URL: "https://example.invalid",
+          OTP_TEST_NUMBERS: "",
+          APP_CHECK_MODE: "enforce",
+          FIREBASE_PROJECT_ID: "integration-project",
+          TRUSTED_PROXY_CIDRS: "127.0.0.1/32",
+        }),
+        db,
+      );
+      assert.throws(() => production.info("en"), {
+        code: "APP_INFO_NOT_CONFIGURED",
+        status: 503,
+      });
+    }
+  } finally {
+    if (previous === undefined) delete env.values.DILKI_OPERATOR_NAME;
+    else env.values.DILKI_OPERATOR_NAME = previous;
+  }
 });
 
 test("Help query limits and feedback validate and persist one current vote per account/article", async () => {
@@ -932,6 +979,27 @@ test("a warning gates realtime admission without ending an already active unrela
     original = await repository.find(active);
   assert(original);
   assert.equal((await repository.reconcile(original, true)).state, "ACTIVE");
+  const calls = app.get(CallsService),
+    enabled = calls.enabled;
+  // This suite leaves RTC admission disabled. Enable only this existing synthetic call's recovery;
+  // room_ready remains false, so the test performs no provider I/O.
+  calls.enabled = () => true;
+  try {
+    const heartbeat = await send(
+      "POST",
+      `/calls/${active}/media-state`,
+      caller,
+      { ready: true, video_ready: false },
+    );
+    assert.equal(heartbeat.statusCode, 200, heartbeat.body);
+    assert.equal(heartbeat.json().call.status, "ACTIVE");
+  } finally {
+    calls.enabled = enabled;
+  }
+  assert.equal(
+    (await get("/home", caller)).json().error.code,
+    "STRIKE_ACK_REQUIRED",
+  );
   const [user] = await db.$queryRaw<
     import("../src/modules/auth/index.js").UserRecord[]
   >`SELECT * FROM users WHERE id=${caller.id}::uuid`;
@@ -948,6 +1016,39 @@ test("a warning gates realtime admission without ending an already active unrela
   assert.equal(
     (await repository.reconcile((await repository.find(active))!, true)).state,
     "ACTIVE",
+  );
+});
+
+test("warnings preserve authorized report-and-block recovery without allowing new interactions", async () => {
+  const user = await account(),
+    target = await host(),
+    notice = await warning(user, target);
+  const resolved = await get(
+    `/reports/target?context=CALL&id=${notice.call_id}`,
+    user,
+  );
+  assert.equal(resolved.statusCode, 200, resolved.body);
+  assert.equal(resolved.json().target.id, target.id);
+  const reported = await send(
+    "POST",
+    "/reports",
+    user,
+    {
+      target_id: target.id,
+      reason: "HARASSMENT",
+      context: { kind: "CALL", id: notice.call_id },
+    },
+    { "idempotency-key": randomUUID() },
+  );
+  assert.equal(reported.statusCode, 200, reported.body);
+  assert.equal(
+    (await send("POST", "/blocks", user, { user_id: target.id })).statusCode,
+    200,
+  );
+  assert.equal((await get("/blocks", user)).statusCode, 200);
+  assert.equal(
+    (await get("/home", user)).json().error.code,
+    "STRIKE_ACK_REQUIRED",
   );
 });
 

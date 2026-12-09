@@ -27,10 +27,12 @@ class _ReceiptExportDialogState extends ConsumerState<ReceiptExportDialog> {
   Timer? _resendTimer;
   bool _busy = false;
   bool _resendReady = true;
+  late DateTimeRange _range;
 
   @override
   void initState() {
     super.initState();
+    _resetRange();
     unawaited(
       Future.microtask(() async {
         if (!mounted) return;
@@ -92,7 +94,39 @@ class _ReceiptExportDialogState extends ConsumerState<ReceiptExportDialog> {
       setState(() => _failure = const ContractFailure('Invalid receipt verification code'));
       return;
     }
-    await _run((repository) => repository.verifyAndQueue(challenge.id, _code.text), (result) => _export = result);
+    final now = DateTime.now();
+    final exclusiveEnd = DateTime(_range.end.year, _range.end.month, _range.end.day + 1);
+    await _run(
+      (repository) => repository.verifyAndQueue(
+        challenge.id,
+        _code.text,
+        from: _range.start,
+        to: exclusiveEnd.isAfter(now) ? now : exclusiveEnd,
+      ),
+      (result) => _export = result,
+    );
+  }
+
+  void _resetRange() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    _range = DateTimeRange(start: today.subtract(const Duration(days: 89)), end: today);
+  }
+
+  Future<void> _chooseRange() async {
+    final account = ref.read(chatAccountProvider);
+    final chosen = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(1970),
+      lastDate: DateTime.now(),
+      initialDateRange: _range,
+      selectableDayPredicate: (day, start, end) => start == null || (end ?? day).difference(start).inDays.abs() < 366,
+    );
+    if (!mounted || account != ref.read(chatAccountProvider) || chosen == null) return;
+    setState(() {
+      _range = chosen;
+      _failure = null;
+    });
   }
 
   Future<void> _checkStatus(String id) => _run((repository) => repository.status(id), (result) => _export = result);
@@ -107,6 +141,7 @@ class _ReceiptExportDialogState extends ConsumerState<ReceiptExportDialog> {
       _resendReady = true;
       _email.clear();
       _code.clear();
+      _resetRange();
     });
   }
 
@@ -163,6 +198,19 @@ class _ReceiptExportDialogState extends ConsumerState<ReceiptExportDialog> {
               child: Text(l.receiptRetry),
             ),
           ] else ...[
+            OutlinedButton(
+              key: const ValueKey('receipt-date-range'),
+              onPressed: _busy ? null : _chooseRange,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(MaterialLocalizations.of(context).dateRangePickerHelpText),
+                  Text(MaterialLocalizations.of(context).formatMediumDate(_range.start)),
+                  Text(MaterialLocalizations.of(context).formatMediumDate(_range.end)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             TextField(
               controller: _email,
               enabled: !_busy,

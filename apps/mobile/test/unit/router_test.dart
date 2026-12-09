@@ -64,4 +64,17 @@ void main() {
     }
     expect(go(s(), '/screen/40'), isNull);
   });
+
+  test('warning waits for an established call while status and legal gates still win', () {
+    final call = Uri.parse('/screen/20?call=owned-call');
+    expect(sessionRedirect(s(strike: true), call, ongoingCall: call), isNull);
+    expect(sessionRedirect(s(strike: true), Uri.parse('/screen/39?call=owned-call'), ongoingCall: call), isNull);
+    for (final path in ['/screen/13', '/screen/17?call=new-call', '/screen/20?call=other-call']) {
+      expect(sessionRedirect(s(strike: true), Uri.parse(path), ongoingCall: call), call.toString());
+    }
+    expect(sessionRedirect(s(strike: true), call), '/screen/57');
+    expect(sessionRedirect(s(strike: true, legal: true), call, ongoingCall: call), '/screen/68');
+    expect(sessionRedirect(s(strike: true, status: AccountStatus.banned), call, ongoingCall: call), '/screen/56');
+    expect(sessionRedirect(s(strike: true, status: AccountStatus.deleting), call, ongoingCall: call), '/screen/03A');
+  });
 }

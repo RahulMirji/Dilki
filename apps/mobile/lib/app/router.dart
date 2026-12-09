@@ -9,6 +9,8 @@ import 'package:dilki_mobile/features/auth/data/auth_repository.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_screen.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_screen.dart';
+import 'package:dilki_mobile/features/calls/data/call_session_tracker.dart';
+import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/startup/startup.dart';
 import 'package:dilki_mobile/features/welcome/splash_screen.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -31,6 +33,20 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
 
   ref.listen(startupProvider, (_, _) => sessionChanged.value++);
+  Uri? ongoingCall() {
+    final call = ref.read(callSessionTrackerProvider);
+    if (call == null || !const {CallStatus.connecting, CallStatus.active}.contains(call.status)) return null;
+    return Uri.parse(AppRoutes.screen(call.kind == CallKind.video ? '19' : '20', params: {'call': call.id}));
+  }
+
+  ref.listen(
+    callSessionTrackerProvider.select(
+      (call) => call != null && const {CallStatus.connecting, CallStatus.active}.contains(call.status)
+          ? '${call.id}:${call.kind}'
+          : null,
+    ),
+    (_, _) => sessionChanged.value++,
+  );
 
   late final GoRouter router;
   void navigateBack(String? fallback) {
@@ -114,7 +130,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: sessionChanged,
     redirect: (context, state) =>
         startupRedirect(ref.read(startupProvider).value, state.uri) ??
-        sessionRedirect(ref.read(sessionProvider), state.uri),
+        sessionRedirect(ref.read(sessionProvider), state.uri, ongoingCall: ongoingCall()),
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (context, state) => page(context, const SplashScreen())),
       GoRoute(path: AppRoutes.phone, builder: (context, state) => page(context, const PhoneScreen())),

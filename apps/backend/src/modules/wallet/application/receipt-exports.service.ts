@@ -34,6 +34,7 @@ type ExportRow = {
   attempts: number;
   lease_until: Date | null;
 };
+type ExportClaim = { lease: string; priorAmbiguous: boolean };
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 const mask = (email: string | null) =>
   email ? email.slice(0, 1) + "***@" + email.split("@")[1] : null;
@@ -260,15 +261,18 @@ export class ReceiptExportsService {
       .$executeRaw`UPDATE receipt_exports SET email=NULL,receipt_snapshot='[]' WHERE created_at<clock_timestamp()-interval '1 day' AND state NOT IN('QUEUED','PROCESSING')`;
   }
   private async process(candidate: { id: string; account_id: string }) {
+    const claim = await this.claim(candidate);
+    if (!claim) return;
     await this.db.$transaction(
       async (tx) => {
         const [user] = await tx.$queryRaw<
           { status: string }[]
-        >`SELECT status FROM users WHERE id=${candidate.account_id}::uuid FOR UPDATE`;
+        >`SELECT status FROM users WHERE id=${candidate.account_id}::uuid FOR UPDATE SKIP LOCKED`;
+        if (!user) return;
         const [row] = await tx.$queryRaw<
           ExportRow[]
-        >`SELECT * FROM receipt_exports WHERE id=${candidate.id}::uuid AND state IN('QUEUED','PROCESSING') AND next_attempt_at<=clock_timestamp()
-        AND (lease_until IS NULL OR lease_until<clock_timestamp()) FOR UPDATE SKIP LOCKED`;
+        >`SELECT * FROM receipt_exports WHERE id=${candidate.id}::uuid AND account_id=${candidate.account_id}::uuid
+          AND state='PROCESSING' AND lease_id=${claim.lease}::uuid AND lease_until>clock_timestamp() FOR UPDATE`;
         if (!row) return;
         const [clock] = await tx.$queryRaw<
           { now: Date }[]
@@ -276,15 +280,18 @@ export class ReceiptExportsService {
         let state = "ACCEPTED",
           failure: string | null = null,
           provider: string | null = null;
-        if (user?.status !== "ACTIVE" || !row.email) state = "CANCELLED";
-        else if (
+        if (user.status !== "ACTIVE" || !row.email) {
+          state = claim.priorAmbiguous ? "REVIEW" : "CANCELLED";
+          failure = claim.priorAmbiguous
+            ? "AMBIGUOUS/ACCOUNT_NOT_ACTIVE"
+            : null;
+        } else if (
           clock.now.getTime() - row.created_at.getTime() >
           23 * 3600000
         ) {
           state = "REVIEW";
           failure = "PROVIDER_DEDUPLICATION_WINDOW_EXPIRED";
         } else {
-          await tx.$executeRaw`UPDATE receipt_exports SET state='PROCESSING',attempts=attempts+1,lease_id=gen_random_uuid(),lease_until=clock_timestamp()+interval '30 seconds' WHERE id=${row.id}::uuid`;
           try {
             provider = await this.delivery.email(
               {
@@ -309,24 +316,102 @@ export class ReceiptExportsService {
                     false,
                     true,
                   );
-            failure = safe.code;
+            const code = /^[A-Z0-9_]{1,64}$/.test(safe.code)
+              ? safe.code
+              : "OUTBOUND_PROVIDER_FAILURE";
+            const ambiguous = claim.priorAmbiguous || safe.ambiguous;
+            failure = ambiguous ? `AMBIGUOUS/${code}` : code;
             state =
-              safe.retryable && row.attempts < 4
+              safe.retryable && row.attempts < 5
                 ? "QUEUED"
-                : safe.ambiguous
+                : ambiguous
                   ? "REVIEW"
                   : "FAILED";
           }
         }
-        await tx.$executeRaw`UPDATE receipt_exports SET state=${state},failure_code=${failure},provider_id=${provider},lease_id=NULL,lease_until=NULL,
-        next_attempt_at=clock_timestamp()+${Math.min(3600, 60 * 2 ** row.attempts)}*interval '1 second',completed_at=CASE WHEN ${state}='QUEUED' THEN NULL ELSE clock_timestamp() END WHERE id=${row.id}::uuid`;
-        // Captures and unknown outcomes must not become notices claiming a real send or rejection.
-        if (state === 'FAILED' || (state === 'ACCEPTED' && !provider?.startsWith('capture:')))
-          await tx.$executeRaw`INSERT INTO system_notices(account_id,event_key,kind,template)
-        VALUES(${row.account_id}::uuid,${`receipt:${row.id}`},'ANNOUNCEMENT',${state === "ACCEPTED" ? "RECEIPT_ACCEPTED" : "RECEIPT_FAILED"}) ON CONFLICT DO NOTHING`;
+        await this.finish(tx, row, state, failure, provider);
       },
-      { timeout: 12000 },
+      { maxWait: 1000, timeout: 12000 },
     );
+  }
+
+  private async claim(candidate: {
+    id: string;
+    account_id: string;
+  }): Promise<ExportClaim | null> {
+    return this.db.$transaction(
+      async (tx) => {
+        const [user] = await tx.$queryRaw<{ status: string }[]>`
+        SELECT status FROM users WHERE id=${candidate.account_id}::uuid FOR UPDATE SKIP LOCKED`;
+        if (!user) return null;
+        const [row] = await tx.$queryRaw<ExportRow[]>`
+        SELECT * FROM receipt_exports WHERE id=${candidate.id}::uuid AND account_id=${candidate.account_id}::uuid
+          AND state IN('QUEUED','PROCESSING') AND next_attempt_at<=clock_timestamp()
+          AND (lease_until IS NULL OR lease_until<clock_timestamp()) FOR UPDATE SKIP LOCKED`;
+        if (!row) return null;
+        const priorAmbiguous =
+          row.state === "PROCESSING" ||
+          row.failure_code?.startsWith("AMBIGUOUS/") === true;
+        if (user.status !== "ACTIVE" || !row.email) {
+          await this.finish(
+            tx,
+            row,
+            priorAmbiguous ? "REVIEW" : "CANCELLED",
+            priorAmbiguous ? "AMBIGUOUS/ACCOUNT_NOT_ACTIVE" : null,
+            null,
+          );
+          return null;
+        }
+        const [clock] = await tx.$queryRaw<
+          { now: Date }[]
+        >`SELECT clock_timestamp() now`;
+        if (
+          clock.now.getTime() - row.created_at.getTime() > 23 * 3600000 ||
+          row.attempts >= 5
+        ) {
+          const state =
+            priorAmbiguous || row.attempts < 5 ? "REVIEW" : "FAILED";
+          const code =
+            row.attempts >= 5
+              ? "RETRY_WINDOW_EXHAUSTED"
+              : "PROVIDER_DEDUPLICATION_WINDOW_EXPIRED";
+          await this.finish(
+            tx,
+            row,
+            state,
+            priorAmbiguous ? `AMBIGUOUS/${code}` : code,
+            null,
+          );
+          return null;
+        }
+        const lease = randomUUID();
+        // Commit uncertainty before provider I/O. A crash cannot turn a possibly accepted send into a definite rejection.
+        await tx.$executeRaw`UPDATE receipt_exports SET state='PROCESSING',attempts=attempts+1,
+        lease_id=${lease}::uuid,lease_until=clock_timestamp()+interval '30 seconds',
+        failure_code='AMBIGUOUS/OUTBOUND_PROVIDER_UNCERTAIN',completed_at=NULL WHERE id=${row.id}::uuid`;
+        return { lease, priorAmbiguous };
+      },
+      { maxWait: 1000, timeout: 5000 },
+    );
+  }
+
+  private async finish(
+    tx: Prisma.TransactionClient,
+    row: ExportRow,
+    state: string,
+    failure: string | null,
+    provider: string | null,
+  ) {
+    await tx.$executeRaw`UPDATE receipt_exports SET state=${state},failure_code=${failure},provider_id=${provider},lease_id=NULL,lease_until=NULL,
+      next_attempt_at=clock_timestamp()+${Math.min(3600, 60 * 2 ** Math.max(0, row.attempts - 1))}*interval '1 second',
+      completed_at=CASE WHEN ${state}='QUEUED' THEN NULL ELSE clock_timestamp() END WHERE id=${row.id}::uuid`;
+    // Captures and unknown outcomes must not become notices claiming a real send or rejection.
+    if (
+      state === "FAILED" ||
+      (state === "ACCEPTED" && !provider?.startsWith("capture:"))
+    )
+      await tx.$executeRaw`INSERT INTO system_notices(account_id,event_key,kind,template)
+        VALUES(${row.account_id}::uuid,${`receipt:${row.id}`},'ANNOUNCEMENT',${state === "ACCEPTED" ? "RECEIPT_ACCEPTED" : "RECEIPT_FAILED"}) ON CONFLICT DO NOTHING`;
   }
 }
 

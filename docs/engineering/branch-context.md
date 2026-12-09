@@ -2,6 +2,8 @@
 
 ## Non payout completion update — 8 December 2026
 
+On 9 December the owner authorized reviewing [PR #53](https://github.com/RahulMirji/Dilki/pull/53), fixing confirmed issues and merging into `dev` after all checks pass. Review fixes cover warning-safe active calls and report/block recovery, durable outbound uncertainty, receipt date selection, zero-star favorite controls and blank local About configuration. Continue preserving the twelve unfinished paths. Verify the PR's current merge state and remote `dev` before starting follow-up work; this dated note is not a branch-switch instruction.
+
 The owner authorized one PR into `dev` for the eleven missing non-payout operations and deletion reminders. Work continues in the original workspace on `codex/non-payout-api-completion`, created from freshly verified `origin/dev` at `cbb2c19`. The [implementation record](non-payout-api-completion.md) describes contracts, worker behavior and configuration gates. The owner selected warnings only; numbered penalties, payouts and live payments remain disabled. The twelve unfinished files listed below remain byte-for-byte preserved and excluded. Clean candidate validation uses a temporary clone without those unfinished edits. Recheck remote state before acting on this snapshot.
 
 ## Leaderboard photos and responsive Home update — 6 December 2026

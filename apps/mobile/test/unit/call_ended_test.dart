@@ -27,6 +27,7 @@ class _FakeEndedCalls implements CallsRepository {
   AppFailure? rateFailure;
   final log = <String>[];
   Completer<void>? rateGate;
+  CallRating? submittedRating;
 
   @override
   Future<CallSession> start({required String hostId, required CallKind kind}) => throw UnimplementedError();
@@ -52,6 +53,7 @@ class _FakeEndedCalls implements CallsRepository {
 
   @override
   Future<void> rate(String id, CallRating rating) async {
+    submittedRating = rating;
     log.add('rate $id ${rating.stars} stars ${rating.toJson()['tags']} ${rating.toJson()['comment']}');
     if (rateGate != null) await rateGate!.future;
     if (rateFailure != null) throw rateFailure!;
@@ -354,6 +356,68 @@ void main() {
   });
 
   group('CallEndedScreen Widget', () {
+    testWidgets('Favorite stays unavailable without stars and submits with a chosen rating', (t) async {
+      await loadAppFonts();
+      final repo = _FakeEndedCalls(summary: _testSummary());
+      final container = ProviderContainer(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(repo),
+          chatAccountProvider.overrideWithValue('test-account'),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = GoRouter(
+        initialLocation: '/screen/23?call=CALL-1',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (_, state) => switch (state.pathParameters['id']) {
+              '23' => CallEndedScreen(params: state.uri.queryParameters),
+              _ => Text('screen ${state.pathParameters['id']}'),
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await t.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final l = lookupAppLocalizations(const Locale('en'));
+      final favorite = find.text(l.endedAddToFavorites);
+      await t.ensureVisible(favorite);
+      await t.tap(favorite);
+      await t.pump();
+      final provider = callEndedControllerProvider('CALL-1');
+      expect((container.read(provider) as CallEndedLoaded).rating, 0);
+      expect((container.read(provider) as CallEndedLoaded).addFavorite, isFalse);
+      expect(repo.submittedRating, isNull);
+      final star = find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.label == l.endedStarLabel(5));
+      await t.ensureVisible(star);
+      await t.tap(star);
+      await t.pump();
+      await t.ensureVisible(favorite);
+      await t.tap(favorite);
+      await t.pump();
+      expect((container.read(provider) as CallEndedLoaded).addFavorite, isTrue);
+      final submit = find.text(l.endedSubmit);
+      await t.ensureVisible(submit);
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(repo.submittedRating?.stars, 5);
+      expect(repo.submittedRating?.addFavorite, isTrue);
+      expect(router.state.uri.toString(), '/screen/13');
+    });
+
     testWidgets('renders user summary and taps Done/Close to navigate to 13', (t) async {
       await loadAppFonts();
       final repo = _FakeEndedCalls(summary: _testSummary(short: true));

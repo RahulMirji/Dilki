@@ -303,8 +303,8 @@ class CallEndedView extends StatelessWidget {
               child: _Toggle(
                 label: l.endedAddToFavorites,
                 glyph: LucideGlyph.heart,
-                on: rateable && addFavorite,
-                onTap: rateable && !submitting ? onFavoriteToggled : null,
+                on: rateable && rating > 0 && addFavorite,
+                onTap: rateable && rating > 0 && !submitting ? onFavoriteToggled : null,
               ),
             ),
           ],

@@ -154,6 +154,46 @@ class _Harness {
 }
 
 void main() {
+  testWidgets('warning keeps current media and terminal recovery alive; a ban still disconnects', (tester) async {
+    final h = _Harness(initialScreen: '13', host: false);
+    addTearDown(() => h.close(tester));
+    final active = _call(status: CallStatus.active, role: CallRole.user);
+    h.calls.current = active;
+    h.container.read(callSessionTrackerProvider.notifier).record(active);
+    await h.mount(tester);
+    h.container
+        .read(sessionProvider.notifier)
+        .set(
+          const SessionInfo(
+            status: AccountStatus.active,
+            role: UserRole.user,
+            onboardingStep: OnboardingStep.done,
+            legalAcceptanceRequired: false,
+            strikePending: true,
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(h.media.disconnects, isEmpty);
+    h.calls.current = _call(status: CallStatus.ended, role: CallRole.user, version: 2);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(h.delivered.whereType<CallEnded>(), hasLength(1));
+    expect(h.media.disconnects, contains('call-1'));
+    h.media.disconnects.clear();
+    h.container
+        .read(sessionProvider.notifier)
+        .set(
+          const SessionInfo(
+            status: AccountStatus.banned,
+            role: UserRole.user,
+            onboardingStep: OnboardingStep.done,
+            legalAcceptanceRequired: false,
+            strikePending: true,
+          ),
+        );
+    await tester.pumpAndSettle();
+    expect(h.media.disconnects, contains(null));
+  });
   testWidgets('a ringing host without push registration survives screen lock until the server deadline', (
     tester,
   ) async {

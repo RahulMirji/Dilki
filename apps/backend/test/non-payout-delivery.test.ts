@@ -739,6 +739,128 @@ test("competing receipt and reminder workers dispatch each durable delivery once
   }
 });
 
+test("earlier uncertain receipt and reminder sends remain REVIEW after later rejections or retry exhaustion", async () => {
+  for (const permanent of [false, true]) {
+    const person = await actor();
+    await order(person);
+    const queued = await receipts.create(
+      person,
+      { destination_grant: await grant(person) },
+      randomUUID(),
+    );
+    const deleting = await actor(),
+      request = await deletion(deleting, 8);
+    const email = outbound.email.bind(outbound),
+      sms = outbound.sms.bind(outbound);
+    let emailAttempts = 0,
+      smsAttempts = 0;
+    const fail = (attempt: number): never => {
+      if (attempt === 1)
+        throw new OutboundFailure("OUTBOUND_PROVIDER_UNCERTAIN", true, true);
+      throw new OutboundFailure(
+        permanent ? "OUTBOUND_REJECTED" : "OUTBOUND_RATE_LIMITED",
+        !permanent,
+      );
+    };
+    outbound.email = async () => fail(++emailAttempts);
+    outbound.sms = async () => fail(++smsAttempts);
+    try {
+      const limit = permanent ? 2 : 5;
+      for (let i = 0; i < limit; i++) {
+        await owner.query(
+          "UPDATE receipt_exports SET next_attempt_at=clock_timestamp() WHERE id=$1",
+          [queued.export_id],
+        );
+        await owner.query(
+          "UPDATE deletion_reminder_deliveries SET next_attempt_at=clock_timestamp() WHERE request_id=$1",
+          [request],
+        );
+        await receipts.run();
+        await worker().run();
+      }
+      assert.equal((await exportRow(queued.export_id)).state, "REVIEW");
+      assert.equal((await reminder(request)).rows[0].state, "REVIEW");
+      assert.match(
+        (await exportRow(queued.export_id)).failure_code,
+        /^AMBIGUOUS\//,
+      );
+      assert.equal(
+        (
+          await owner.query(
+            "SELECT count(*)::int n FROM system_notices WHERE event_key=$1",
+            [`receipt:${queued.export_id}`],
+          )
+        ).rows[0].n,
+        0,
+      );
+      assert.equal(emailAttempts, limit);
+      assert.equal(smsAttempts, limit);
+    } finally {
+      outbound.email = email;
+      outbound.sms = sms;
+    }
+  }
+});
+
+test("a provider acceptance followed by a rolled-back completion retains durable claims and uncertainty", async () => {
+  const person = await actor();
+  await order(person);
+  const queued = await receipts.create(
+    person,
+    { destination_grant: await grant(person) },
+    randomUUID(),
+  );
+  const deleting = await actor(),
+    request = await deletion(deleting, 8);
+  const email = outbound.email.bind(outbound),
+    sms = outbound.sms.bind(outbound);
+  await owner.query(`CREATE FUNCTION fail_delivery_completion() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+    IF NEW.state='ACCEPTED' THEN RAISE EXCEPTION 'simulated process loss before completion'; END IF; RETURN NEW; END $$;
+    CREATE TRIGGER fail_receipt_completion BEFORE UPDATE ON receipt_exports FOR EACH ROW EXECUTE FUNCTION fail_delivery_completion();
+    CREATE TRIGGER fail_reminder_completion BEFORE UPDATE ON deletion_reminder_deliveries FOR EACH ROW EXECUTE FUNCTION fail_delivery_completion()`);
+  try {
+    await assert.rejects(receipts.run());
+    await worker().run();
+    for (const row of [
+      await exportRow(queued.export_id),
+      (await reminder(request)).rows[0],
+    ]) {
+      assert.equal(row.state, "PROCESSING");
+      assert.equal(row.attempts, 1);
+      assert.equal(row.failure_code, "AMBIGUOUS/OUTBOUND_PROVIDER_UNCERTAIN");
+    }
+    assert(outbound.captured.has(`receipt-export/${queued.export_id}`));
+    assert(outbound.captured.has(`deletion/${request}/7`));
+  } finally {
+    await owner.query(
+      "DROP TRIGGER fail_receipt_completion ON receipt_exports; DROP TRIGGER fail_reminder_completion ON deletion_reminder_deliveries; DROP FUNCTION fail_delivery_completion()",
+    );
+  }
+  outbound.email = async () => {
+    throw new OutboundFailure("OUTBOUND_REJECTED");
+  };
+  outbound.sms = async () => {
+    throw new OutboundFailure("OUTBOUND_REJECTED");
+  };
+  try {
+    await owner.query(
+      "UPDATE receipt_exports SET lease_until=clock_timestamp()-interval '1 second' WHERE id=$1",
+      [queued.export_id],
+    );
+    await owner.query(
+      "UPDATE deletion_reminder_deliveries SET lease_until=clock_timestamp()-interval '1 second' WHERE request_id=$1",
+      [request],
+    );
+    await receipts.run();
+    await worker().run();
+    assert.equal((await exportRow(queued.export_id)).state, "REVIEW");
+    assert.equal((await reminder(request)).rows[0].state, "REVIEW");
+  } finally {
+    outbound.email = email;
+    outbound.sms = sms;
+  }
+});
+
 test("capture delivery cannot be enabled in staging or production", () => {
   for (const appEnv of ["staging", "production"]) {
     const env = new Environment({

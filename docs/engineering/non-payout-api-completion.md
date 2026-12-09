@@ -2,7 +2,7 @@
 
 | Field | Detail |
 |---|---|
-| Status | Implemented for PR review, 8 December 2026. Production sender/content activation remains configuration-dependent. |
+| Status | Implemented and reviewed for PR #53, 9 December 2026. Production sender/content activation remains configuration-dependent. |
 | Purpose | Operate and verify the eleven previously missing non-payout operations, verified receipt export and deletion reminders. |
 | Owner decisions | One PR into `dev`; warnings only; numbered penalties, payouts and live payments remain disabled. Operator/contact details are not yet available. |
 | Related | [Implementation plan](../planning/non-payout-api-completion-plan.md), [API guide](api-guidelines.md), [account deletion](account-deletion.md), [notification preferences](notification-preferences.md), [delivery rules](../../rules.md). |
@@ -42,7 +42,7 @@ node apps/backend/dist/scripts/manage-warnings.js reverse <strike-uuid> <reviewe
 
 Valid violations are `INAPPROPRIATE_CONTENT`, `HARASSMENT`, `FRAUD` and `IMPERSONATION`. Keep the operation UUID stable when retrying issuance. A matching retry returns the same warning; a conflicting operation is rejected. Reversal retains the original record and appends audit evidence. Runtime app credentials cannot issue/rewrite warnings or moderation audit records.
 
-Pending warnings gate new HTTP and realtime chat admission, discovery/dashboard actions, presence and new call acceptance. Recovery routes remain available for acknowledgement, session refresh/logout, legal/Help/Safety, account closure/restoration, existing call cleanup and payment reconciliation. A warning about a historical call does not terminate a different active call. Expired or reversed warnings stop blocking without requiring a worker tick. The registered maintenance job also reconciles cached account flags.
+Pending warnings gate new HTTP and realtime chat admission, discovery/dashboard actions, presence and new call acceptance. Recovery routes remain available for acknowledgement, session refresh/logout, legal/Help/Safety, participant-authorized reporting and blocking, account closure/restoration, existing call media heartbeats/cleanup and payment reconciliation. A warning about a historical call does not terminate a different active call. The app preserves that call and its Safety handoff until its terminal snapshot, then opens the warning; actual account restrictions and legal gates still take precedence. Expired or reversed warnings stop blocking without requiring a worker tick. The registered maintenance job also reconciles cached account flags.
 
 ## Verified email receipts
 
@@ -55,9 +55,9 @@ Accounts remain phone-only. Receipt email verification is scoped to this feature
 
 The CSV contains the original order, realm, currency, paid paise, package, diamond quantity, credited subunits, saved denomination and purchase time. It is a purchase receipt summary, not a tax invoice. Test purchases remain labeled `TEST`. Formula-like fields are quoted as text. No payout statements or fabricated GST details are generated.
 
-Jobs lock the account before the request and hold that lock through a bounded send. Stable provider keys survive retries/restarts. Retries stop after five attempts or a 23-hour deduplication window; unresolved outcomes enter `REVIEW`. Contact/snapshot data is cleared after a day for terminal jobs. Erasure cancels unsent jobs and removes receipt contact/snapshot data while retaining underlying financial evidence. Session removal cascades expired email challenges.
+Jobs commit their processing claim, attempt and uncertainty marker before provider I/O, then recheck eligibility under the account/request locks and hold those locks through a bounded send. Stable provider keys survive retries/restarts. Retries stop after five attempts or a 23-hour deduplication window; unresolved outcomes enter `REVIEW`. A later rate limit or rejection cannot erase an earlier uncertain outcome. Contact/snapshot data is cleared after a day for terminal jobs. Erasure cancels unsent jobs and removes receipt contact/snapshot data while retaining underlying financial evidence. Session removal cascades expired email challenges.
 
-The app can reopen its most recent export status during the account session and start another export after a definite terminal outcome. `REVIEW` does not offer an immediate duplicate-send path. Destination grants and uncertain request recovery are currently held in memory; force-closing the process does not promise recovery of that temporary client state. Server-side jobs remain durable.
+The app lets the user select an inclusive local date range of at most 366 days, initially the preceding 90 calendar days including today. It converts the selected end date to an exclusive boundary, capped at the request time, and preserves those exact timestamps with the grant/key when retrying. The app can reopen its most recent export status during the account session and start another export after a definite terminal outcome. `REVIEW` does not offer an immediate duplicate-send path. Destination grants and uncertain request recovery are currently held in memory; force-closing the process does not promise recovery of that temporary client state. Server-side jobs remain durable.
 
 ## Outbound configuration
 
@@ -110,3 +110,9 @@ No live payment activation, payout workflow, production deployment, APK build or
 | Preservation | All twelve original unfinished files match their pre-task SHA-256 hashes and are excluded from the PR. |
 
 The existing application database, account sessions, private environment and published APK were not replaced. Real sender delivery, production operator/contact content, deployment and physical-device acceptance remain outside this verification record.
+
+## PR #53 review verification — 9 December 2026
+
+The final review corrected blank local operator names, receipt date-range selection and retry snapshots, favorite controls before choosing stars, and warning-safe active-call recovery. Participant-authorized report/block actions remain available while new interactions are gated. Delivery workers now persist claims before provider I/O and retain earlier uncertainty through later rejection, exhaustion or a rolled-back completion.
+
+The full backend suite passed **413 tests**. The full clean mobile gate passed **1,887 tests**, localization/privacy/analysis/content checks, with **436 image-reference checks skipped** because reference PNGs are absent. Regression proof includes historical receipt selection through the real date picker, exact range/key retries, warning routing through terminal call recovery, continued media heartbeats, report/block recovery, competing workers and simulated loss after provider acceptance. Repository checks, contract freshness and the production dependency audit passed. All twelve unfinished paths still match their original hashes and remain excluded.

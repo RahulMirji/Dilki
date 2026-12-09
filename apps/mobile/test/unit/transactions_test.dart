@@ -99,7 +99,7 @@ class _NoReceiptRequests implements ReceiptExportsRepository {
   @override
   Future<ReceiptEmailChallenge> sendCode(String email) => throw StateError('No receipt request expected');
   @override
-  Future<ReceiptExport> verifyAndQueue(String challengeId, String code) =>
+  Future<ReceiptExport> verifyAndQueue(String challengeId, String code, {DateTime? from, DateTime? to}) =>
       throw StateError('No receipt request expected');
   @override
   Future<ReceiptExport> queuePending() => throw StateError('No receipt request expected');

@@ -13,6 +13,7 @@ import {
 } from "../../notifications/index.js";
 
 type Candidate = { id: string; request_id: string; user_id: string };
+type DeliveryClaim = { lease: string; priorAmbiguous: boolean };
 type Account = { status: string; phone_e164: string | null };
 type Request = {
   delete_at: Date;
@@ -99,7 +100,15 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
   }
 
   private async deliver(candidate: Candidate) {
-    await this.db.$transaction(
+    const claim = await this.attempt(candidate);
+    if (claim) await this.attempt(candidate, claim);
+  }
+
+  private async attempt(
+    candidate: Candidate,
+    claim?: DeliveryClaim,
+  ): Promise<DeliveryClaim | undefined> {
+    return this.db.$transaction(
       async (tx) => {
         // Match restore/finalization lock order. Hold the account lock through the bounded provider call.
         const [account] = await tx.$queryRaw<
@@ -122,9 +131,14 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
         created_at<=clock_timestamp()-interval '23 hours' outside_retry_window
         FROM deletion_reminder_deliveries WHERE id=${candidate.id}::uuid
           AND request_id=${candidate.request_id}::uuid AND state IN('PENDING','PROCESSING')
-          AND next_attempt_at<=clock_timestamp()
-          AND (state<>'PROCESSING' OR lease_until IS NULL OR lease_until<=clock_timestamp()) FOR UPDATE`;
+          AND ((${claim?.lease ?? null}::uuid IS NULL AND next_attempt_at<=clock_timestamp()
+            AND (state<>'PROCESSING' OR lease_until IS NULL OR lease_until<=clock_timestamp()))
+            OR (state='PROCESSING' AND lease_id=${claim?.lease ?? null}::uuid AND lease_until>clock_timestamp())) FOR UPDATE`;
         if (!delivery) return;
+        const priorAmbiguous =
+          claim?.priorAmbiguous ??
+          (delivery.state === "PROCESSING" ||
+            delivery.failure_code?.startsWith("AMBIGUOUS/") === true);
 
         const finish = (state: string, code: string | null) => tx.$executeRaw`
         UPDATE deletion_reminder_deliveries SET state=${state},failure_code=${code},
@@ -150,21 +164,28 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
           await finish("FAILED", "NO_REGISTERED_PHONE");
           return;
         }
-        if (delivery.outside_retry_window || delivery.attempts >= 5) {
-          const uncertain =
-            delivery.state === "PROCESSING" ||
-            delivery.failure_code?.startsWith("AMBIGUOUS/");
+        if (
+          delivery.outside_retry_window ||
+          (!claim && delivery.attempts >= 5)
+        ) {
           await finish(
-            uncertain ? "REVIEW" : "FAILED",
-            "RETRY_WINDOW_EXHAUSTED",
+            priorAmbiguous ? "REVIEW" : "FAILED",
+            priorAmbiguous
+              ? "AMBIGUOUS/RETRY_WINDOW_EXHAUSTED"
+              : "RETRY_WINDOW_EXHAUSTED",
           );
           return;
         }
 
-        const lease = randomUUID();
-        await tx.$executeRaw`UPDATE deletion_reminder_deliveries SET state='PROCESSING',attempts=attempts+1,
-        lease_id=${lease}::uuid,lease_until=clock_timestamp()+interval '30 seconds',failure_code=NULL
-        WHERE id=${candidate.id}::uuid`;
+        if (!claim) {
+          const lease = randomUUID();
+          // Persist a possible send before provider I/O; a crashed dispatch must retain uncertainty.
+          await tx.$executeRaw`UPDATE deletion_reminder_deliveries SET state='PROCESSING',attempts=attempts+1,
+            lease_id=${lease}::uuid,lease_until=clock_timestamp()+interval '30 seconds',
+            failure_code='AMBIGUOUS/OUTBOUND_PROVIDER_UNCERTAIN',completed_at=NULL WHERE id=${candidate.id}::uuid`;
+          return { lease, priorAmbiguous };
+        }
+        const lease = claim.lease;
         try {
           const providerId = await this.outbound.sms(
             account.phone_e164,
@@ -176,19 +197,26 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
           WHERE id=${candidate.id}::uuid AND lease_id=${lease}::uuid`;
         } catch (error) {
           if (!(error instanceof OutboundFailure)) {
-            await finish("REVIEW", "PROVIDER_OUTCOME_UNKNOWN");
+            await finish("REVIEW", "AMBIGUOUS/PROVIDER_OUTCOME_UNKNOWN");
             return;
           }
           const code = /^[A-Z0-9_]{1,64}$/.test(error.code)
             ? error.code
             : "PROVIDER_FAILURE";
-          if (!error.retryable || delivery.attempts + 1 >= 5) {
-            await finish(error.ambiguous ? "REVIEW" : "FAILED", code);
+          const ambiguous = priorAmbiguous || error.ambiguous;
+          if (!error.retryable || delivery.attempts >= 5) {
+            await finish(
+              ambiguous ? "REVIEW" : "FAILED",
+              ambiguous ? `AMBIGUOUS/${code}` : code,
+            );
             return;
           }
-          const backoff = Math.min(3600, 60 * 2 ** delivery.attempts);
+          const backoff = Math.min(
+            3600,
+            60 * 2 ** Math.max(0, delivery.attempts - 1),
+          );
           await tx.$executeRaw`UPDATE deletion_reminder_deliveries SET state='PENDING',
-          failure_code=${error.ambiguous ? `AMBIGUOUS/${code}` : code},lease_id=NULL,lease_until=NULL,
+          failure_code=${ambiguous ? `AMBIGUOUS/${code}` : code},lease_id=NULL,lease_until=NULL,
           next_attempt_at=clock_timestamp()+make_interval(secs=>${backoff}::int)
           WHERE id=${candidate.id}::uuid AND lease_id=${lease}::uuid`;
         }

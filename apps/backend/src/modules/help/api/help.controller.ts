@@ -124,7 +124,7 @@ export class ContentController {
     )
       throw new ApiError("APP_INFO_NOT_CONFIGURED", 503);
     return {
-      company: { name: name ?? "Dilki local test environment" },
+      company: { name: name || "Dilki local test environment" },
       legal: legalLinks(language),
       support: email("DILKI_SUPPORT_EMAIL"),
       grievance_officer: email("DILKI_GRIEVANCE_EMAIL"),

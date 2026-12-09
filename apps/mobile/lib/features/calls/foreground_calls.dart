@@ -81,7 +81,7 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
         session != null &&
         session.status == AccountStatus.active &&
         !session.legalAcceptanceRequired &&
-        ['13', '24'].contains(screenForSession(session));
+        ['13', '24'].contains(screenForSession(session, deferWarning: true));
   }
 
   @override
@@ -96,7 +96,9 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
       if (call != null && !_foreground && _eligible && !_survives(call)) _dismissOnPause(call);
     }, fireImmediately: true);
     ref.listenManual(sessionProvider, (previous, next) {
-      if (next == null || !_eligible || (previous != null && next.role != previous.role)) {
+      if (next == null ||
+          !_eligible ||
+          (previous != null && (next.role != previous.role || next.raw['account_id'] != previous.raw['account_id']))) {
         final oldId = (_observed ?? _known)?.id;
         _stop(clear: true);
         if (oldId != null) ref.invalidate(inCallControllerProvider(oldId));
