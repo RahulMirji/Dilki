@@ -2,7 +2,12 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { type AdminProfile, type Challenge, type Dashboard } from "./types";
+import {
+  type AdminCapability,
+  type AdminProfile,
+  type Challenge,
+  type Dashboard,
+} from "./types";
 
 export const sessionCookie =
   process.env.NODE_ENV === "production" ? "__Host-dilki_admin" : "dilki_admin";
@@ -81,6 +86,20 @@ export async function adminApi<T>(path: string, body?: object) {
 }
 export const getProfile = cache(() => adminApi<AdminProfile>("/me"));
 export const getDashboard = cache(() => adminApi<Dashboard>("/dashboard"));
+export async function requireCapability(capability: AdminCapability) {
+  const profile = await getProfile();
+  if (profile.capabilities?.[capability] !== true)
+    throw new AdminApiError("ADMIN_FORBIDDEN", 403);
+  return profile;
+}
+export async function authorizedApi<T>(
+  capability: AdminCapability,
+  path: string,
+  body?: object,
+) {
+  await requireCapability(capability);
+  return adminApi<T>(path, body);
+}
 export async function pendingChallenge(): Promise<Challenge | null> {
   try {
     const raw = (await cookies()).get(challengeCookie)?.value;
@@ -113,6 +132,28 @@ export function errorMessage(error: unknown): string {
     ADMIN_DECISION_INVALID:
       "Choose a reason before rejecting this application.",
     VALIDATION_FAILED: "Check the fields and try again.",
+    ADMIN_FORBIDDEN: "Your account does not have access to this operation.",
+    ADMIN_PAYOUT_REVIEW_FORBIDDEN:
+      "Your account no longer has financial review access.",
+    ADMIN_USERS_FORBIDDEN: "Your account no longer has Users access.",
+    ADMIN_USER_NOT_FOUND: "This account was not found.",
+    ADMIN_USER_CONFLICT:
+      "This account changed. Refresh its details before making another decision.",
+    ADMIN_ACTION_UNAVAILABLE:
+      "This action is unavailable for the current account state. Refresh its details.",
+    ADMIN_OPERATION_CONFLICT:
+      "This request key belongs to a different action. Recover the original request first.",
+    ADMIN_OPERATION_KEY_CONFLICT:
+      "This request key belongs to a different reconciliation. Recover the original request first.",
+    ADMIN_RECONCILE_UNAVAILABLE:
+      "Reconciliation is unavailable for this transfer. Refresh its details.",
+    KYC_NOT_IN_REVIEW:
+      "This submission has already changed or been reviewed. Refresh the record.",
+    KYC_REVISION_CONFLICT:
+      "The submission changed. Refresh before reviewing the new revision.",
+    PAYOUT_METHOD_CHANGED:
+      "The payout destination changed. Refresh the current revision.",
+    PAYOUT_METHOD_UNVERIFIED: "The payout method is not ready for approval.",
     ADMIN_RATE_LIMITED: `Too many attempts. Try again in ${Math.max(1, Math.ceil((error.retryAfter ?? 60) / 60))} minute(s).`,
   };
   return (

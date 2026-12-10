@@ -504,7 +504,7 @@
   "@restoreNoPendingWithdrawals": {
     "description": "03A pending withdrawals value when there are none"
   },
-  "restoreWarning": "Diamonds and earnings are lost when your account is deleted.",
+  "restoreWarning": "Your profile and app access will be removed. Financial records and unpaid earnings remain linked to your retained account reference.",
   "@restoreWarning": {
     "description": "03A warning banner under the summary card"
   },
@@ -520,6 +520,7 @@
   "@restoreContactSupport": {
     "description": "03A link to the support page"
   },
+  "restoreAdminOnly": "Only an administrator can cancel this deletion. Contact support if you need help.",
   "restoreLimitReached": "You've reached the restore limit. Contact support.",
   "@restoreLimitReached": {
     "description": "03A message when the account cannot be restored again (max restores in 12 months)"

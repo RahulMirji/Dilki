@@ -511,7 +511,8 @@ class AppLocalizationsTa extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'எதுவும் இல்லை';
 
   @override
-  String get restoreWarning => 'கணக்கு நீக்கப்பட்டால் டைமண்ட்களும் வருமானமும் இழக்கப்படும்.';
+  String get restoreWarning =>
+      'உங்கள் சுயவிவரமும் செயலி அணுகலும் அகற்றப்படும். நிதிப் பதிவுகளும் செலுத்தப்படாத வருவாயும் தக்கவைக்கப்பட்ட கணக்குக் குறிப்புடன் இணைந்திருக்கும்.';
 
   @override
   String get restoreButton => 'என் கணக்கை மீட்டெடு';
@@ -521,6 +522,10 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'ஆதரவைத் தொடர்புகொள்';
+
+  @override
+  String get restoreAdminOnly =>
+      'நிர்வாகி மட்டுமே இந்த நீக்கத்தை ரத்து செய்ய முடியும். உதவிக்கு ஆதரவைத் தொடர்புகொள்ளவும்.';
 
   @override
   String get restoreLimitReached => 'மீட்டெடுப்பு வரம்பை அடைந்துவிட்டீர்கள். ஆதரவைத் தொடர்புகொள்ளவும்.';

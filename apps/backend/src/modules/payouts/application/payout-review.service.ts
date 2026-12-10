@@ -8,6 +8,24 @@ import { StorageProvider } from "../../uploads/infrastructure/storage.provider.j
 import { PayoutCrypto } from "../infrastructure/payout-crypto.js";
 import { RazorpayXGateway } from "../infrastructure/razorpayx-gateway.js";
 import { WithdrawalsService } from "./withdrawals.service.js";
+import {
+  financialCursor,
+  financialDate,
+  financialInvalid,
+  financialLike,
+  financialLimit,
+  financialSearch,
+  nextFinancialCursor,
+} from "./admin-financial-query.js";
+import {
+  kycManifest,
+  KYC_DOCUMENT_BYTES,
+  KYC_DOCUMENT_LIMIT,
+} from "./financial-kyc-manifest.js";
+import type {
+  FinancialKycQuery,
+  FinancialPageQuery,
+} from "../api/dto/admin-financial.dto.js";
 
 export type PayoutReviewPrincipal = AdminRequest["admin"];
 export interface KycReviewInput {
@@ -16,6 +34,8 @@ export interface KycReviewInput {
   decision: "APPROVED" | "REJECTED";
   reason: string;
   reason_code?: string;
+  manifest_token?: string;
+  reviewed_document_ids?: string[];
 }
 type Capability = "kyc_review" | "payout_review";
 type Account = { id: string; status: string; role: string };
@@ -152,10 +172,24 @@ export class PayoutReviewService {
     entity: string,
     action: string,
     reason: string,
+    context: {
+      revision?: number;
+      method_version?: number;
+      public_reason_code?: string;
+    } = {},
   ) {
     await client.query(
-      "INSERT INTO payout_audit_events(account_id,entity_id,actor,action,reason) VALUES($1::uuid,$2::uuid,$3,$4,$5)",
-      [account, entity, principal.id, action, reason],
+      "INSERT INTO payout_audit_events(account_id,entity_id,actor,action,reason,kyc_revision,method_version,public_reason_code) VALUES($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8)",
+      [
+        account,
+        entity,
+        principal.id,
+        action,
+        reason,
+        context.revision ?? null,
+        context.method_version ?? null,
+        context.public_reason_code ?? null,
+      ],
     );
   }
   private async submission(client: PoolClient, account: string) {
@@ -195,13 +229,83 @@ export class PayoutReviewService {
     ).rows;
   }
 
-  async listKyc(principal: PayoutReviewPrincipal) {
+  async listKyc(
+    principal: PayoutReviewPrincipal,
+    query: FinancialKycQuery = {},
+  ) {
     await this.authorize(principal, "kyc_review");
-    const { rows } = await this.admin.pool
-      .query(`SELECT k.account_id,u.public_id,u.nickname,k.revision,k.status,k.submitted_at
-      FROM host_financial_kyc k JOIN users u ON u.id=k.account_id
-      WHERE k.status='IN_REVIEW' AND u.status='ACTIVE' ORDER BY k.submitted_at,k.account_id LIMIT 50`);
-    return { items: rows, realm: "TEST", review_basis: "MANUAL_TEST" };
+    const filter = {
+      status: query.status ?? "IN_REVIEW",
+      q: financialSearch(query.q),
+      account_status: query.account_status ?? null,
+      from: financialDate(query.from),
+      to: financialDate(query.to),
+      limit: financialLimit(query.limit),
+    };
+    if (
+      !["IN_REVIEW", "VERIFIED", "REJECTED"].includes(filter.status) ||
+      (filter.from && filter.to && filter.from > filter.to)
+    )
+      throw financialInvalid();
+    const cursor = financialCursor(query.cursor, filter),
+      values: unknown[] = [filter.status],
+      where = ["k.status=$1"];
+    const param = (value: unknown) => {
+      values.push(value);
+      return "$" + values.length;
+    };
+    if (filter.q) {
+      const p = param(financialLike(filter.q));
+      where.push(
+        `(u.public_id ILIKE ${p} ESCAPE '\\' OR u.nickname ILIKE ${p} ESCAPE '\\')`,
+      );
+    }
+    if (filter.account_status)
+      where.push(`u.status::text=${param(filter.account_status)}`);
+    if (filter.from)
+      where.push(`k.submitted_at>=${param(filter.from)}::timestamptz`);
+    if (filter.to)
+      where.push(`k.submitted_at<=${param(filter.to)}::timestamptz`);
+    const at =
+        filter.status === "IN_REVIEW"
+          ? "COALESCE(k.submitted_at,k.created_at)"
+          : "COALESCE(k.reviewed_at,k.submitted_at,k.created_at)",
+      direction = filter.status === "IN_REVIEW" ? "ASC" : "DESC",
+      compare = filter.status === "IN_REVIEW" ? ">" : "<";
+    if (cursor)
+      where.push(
+        `(${at},k.account_id)${compare}(${param(cursor.at)}::timestamptz,${param(cursor.id)}::uuid)`,
+      );
+    const { rows } = await this.admin.pool.query(
+      `SELECT k.account_id,u.public_id,u.nickname,u.role,u.status account_status,k.revision,k.status,k.submitted_at,k.reviewed_at,${at} sort_at,
+      CASE WHEN m.id IS NULL THEN NULL ELSE jsonb_build_object('id',m.id,'version',m.version,'kyc_revision',m.kyc_revision,'type',m.type,'masked_account',m.masked_account,'state',m.state,'verification',m.verification) END method,
+      (SELECT a.name FROM payout_audit_events e LEFT JOIN admins a ON a.id::text=e.actor WHERE e.account_id=k.account_id AND e.kyc_revision=k.revision AND e.action IN('KYC_APPROVED','KYC_REJECTED') ORDER BY e.created_at DESC,e.id DESC LIMIT 1) reviewer_name
+      FROM host_financial_kyc k JOIN users u ON u.id=k.account_id LEFT JOIN host_payout_methods m ON m.account_id=k.account_id AND m.realm='TEST' AND m.active
+      WHERE ${where.join(" AND ")} ORDER BY ${at} ${direction},k.account_id ${direction} LIMIT ${param(filter.limit + 1)}`,
+      values,
+    );
+    const page = rows.slice(0, filter.limit),
+      last = page.at(-1);
+    return {
+      items: page.map(({ sort_at, role, ...row }) => ({
+        ...row,
+        applicant: {
+          id: row.account_id,
+          public_id: row.public_id,
+          nickname: row.nickname,
+          role,
+          account_status: row.account_status,
+        },
+        submitted_at: row.submitted_at?.toISOString() ?? null,
+        reviewed_at: row.reviewed_at?.toISOString() ?? null,
+      })),
+      next_cursor:
+        rows.length > filter.limit && last
+          ? nextFinancialCursor(filter, last.sort_at, last.account_id)
+          : null,
+      realm: "TEST",
+      review_basis: "MANUAL_TEST",
+    };
   }
   async getKyc(principal: PayoutReviewPrincipal, accountId: string) {
     accountId = this.uuid(accountId);
@@ -209,22 +313,61 @@ export class PayoutReviewService {
       principal,
       "kyc_review",
       accountId,
-      async (client) => {
+      async (client, account) => {
         const kyc = await this.submission(client, accountId),
-          method = await this.method(client, accountId);
-        const documents = await this.documents(client, accountId, kyc.revision);
-        let identity: { name: string; pan: string };
-        try {
-          if (!kyc.identity_encrypted) throw new Error();
-          identity = this.crypto.open(kyc.identity_encrypted);
-          if (
-            typeof identity?.name !== "string" ||
-            typeof identity.pan !== "string"
-          )
-            throw new Error();
-        } catch {
-          throw new ApiError("ADMIN_KYC_DATA_UNAVAILABLE", 503);
+          method = await this.method(client, accountId),
+          manifest = await kycManifest(client, accountId, kyc.revision);
+        const {
+          rows: [applicant],
+        } = await client.query(
+          "SELECT id,public_id,nickname,role,status account_status FROM users WHERE id=$1::uuid",
+          [accountId],
+        );
+        const canInspect =
+          account.status === "ACTIVE" && account.role === "HOST";
+        let identity: { name: string; pan: string } | null = null;
+        if (canInspect) {
+          try {
+            if (!kyc.identity_encrypted) throw new Error();
+            identity = this.crypto.open(kyc.identity_encrypted);
+            if (
+              typeof identity?.name !== "string" ||
+              typeof identity.pan !== "string"
+            )
+              throw new Error();
+          } catch {
+            throw new ApiError("ADMIN_KYC_DATA_UNAVAILABLE", 503);
+          }
         }
+        const {
+          rows: [warning],
+        } = await client.query(
+          `SELECT EXISTS(SELECT 1 FROM account_strikes WHERE account_id=$1::uuid AND acknowledged_at IS NULL AND reversed_at IS NULL AND expires_at>clock_timestamp()) pending`,
+          [accountId],
+        );
+        const block_reasons: string[] = [];
+        if (!canInspect) block_reasons.push("ADMIN_ACCOUNT_RESTRICTED");
+        if (kyc.status !== "IN_REVIEW")
+          block_reasons.push("KYC_ALREADY_REVIEWED");
+        const matches = method && method.kyc_revision === kyc.revision;
+        if (!matches || method.state !== "READY")
+          block_reasons.push("PAYOUT_METHOD_UNVERIFIED");
+        if (!manifest.available)
+          block_reasons.push(
+            manifest.total > KYC_DOCUMENT_LIMIT
+              ? "KYC_DOCUMENT_LIMIT"
+              : "KYC_DOCUMENT_REQUIRED",
+          );
+        if (warning.pending) block_reasons.push("STRIKE_ACK_REQUIRED");
+        const allowed_actions: string[] = [];
+        if (!block_reasons.length) allowed_actions.push("APPROVE");
+        if (
+          canInspect &&
+          kyc.status === "IN_REVIEW" &&
+          matches &&
+          manifest.total > 0
+        )
+          allowed_actions.push("REJECT");
         await this.audit(
           client,
           principal,
@@ -232,27 +375,82 @@ export class PayoutReviewService {
           accountId,
           "KYC_REVIEW_VIEWED",
           `Viewed financial KYC revision ${kyc.revision} for manual TEST review`,
+          { revision: kyc.revision, method_version: method?.version },
+        );
+        const {
+          rows: [reviewer],
+        } = await client.query(
+          `SELECT a.name FROM payout_audit_events e LEFT JOIN admins a ON a.id::text=e.actor WHERE e.account_id=$1::uuid AND e.kyc_revision=$2 AND e.action IN('KYC_APPROVED','KYC_REJECTED') ORDER BY e.created_at DESC,e.id DESC LIMIT 1`,
+          [accountId, kyc.revision],
         );
         return {
           account_id: accountId,
+          public_id: applicant.public_id,
+          nickname: applicant.nickname,
+          applicant,
+          account_status: account.status,
           revision: kyc.revision,
           status: kyc.status,
           identity,
-          pan_masked: kyc.pan_masked,
+          pan_masked: canInspect ? kyc.pan_masked : null,
           method: method ?? null,
-          submitted_at: kyc.submitted_at?.toISOString(),
+          submitted_at: kyc.submitted_at?.toISOString() ?? null,
+          reviewed_at: kyc.reviewed_at?.toISOString() ?? null,
+          reviewer_name: reviewer?.name ?? null,
           reason: kyc.reason,
-          documents: documents.map((document) => ({
+          documents: manifest.rows.map((document) => ({
             id: document.id,
             revision: document.revision,
             content_type: "image/webp",
-            read_path: `/admin/v1/payouts/kyc/${accountId}/documents/${document.id}?revision=${document.revision}`,
+            state:
+              canInspect && manifest.documentAvailable(document)
+                ? "AVAILABLE"
+                : "UNAVAILABLE",
+            read_path:
+              canInspect && manifest.documentAvailable(document)
+                ? `/admin/v1/payouts/kyc/${accountId}/documents/${document.id}?revision=${document.revision}`
+                : null,
           })),
+          document_manifest: {
+            token: manifest.token,
+            total: manifest.total,
+            limit: manifest.limit,
+            available: canInspect && manifest.available,
+          },
+          allowed_actions,
+          block_reasons,
           realm: "TEST",
           review_basis: "MANUAL_TEST",
         };
       },
+      false,
     );
+  }
+  async history(
+    principal: PayoutReviewPrincipal,
+    accountId: string,
+    query: FinancialPageQuery = {},
+  ) {
+    accountId = this.uuid(accountId);
+    await this.authorize(principal, "kyc_review");
+    const filter = { account: accountId, limit: financialLimit(query.limit) },
+      cursor = financialCursor(query.cursor, filter);
+    const { rows } = await this.admin.pool.query(
+      `SELECT e.id,e.actor,a.name actor_name,e.action,e.reason,e.created_at,e.kyc_revision,e.method_version,e.public_reason_code FROM payout_audit_events e LEFT JOIN admins a ON a.id::text=e.actor WHERE e.account_id=$1::uuid AND (e.action LIKE 'KYC_%' OR e.action='PAYOUT_METHOD_SAVED') AND ($2::timestamptz IS NULL OR (e.created_at,e.id)<($2::timestamptz,$3::uuid)) ORDER BY e.created_at DESC,e.id DESC LIMIT $4`,
+      [accountId, cursor?.at ?? null, cursor?.id ?? null, filter.limit + 1],
+    );
+    const page = rows.slice(0, filter.limit),
+      last = page.at(-1);
+    return {
+      items: page.map((row) => ({
+        ...row,
+        created_at: row.created_at.toISOString(),
+      })),
+      next_cursor:
+        rows.length > filter.limit && last
+          ? nextFinancialCursor(filter, last.created_at, last.id)
+          : null,
+    };
   }
   async document(
     principal: PayoutReviewPrincipal,
@@ -300,6 +498,7 @@ export class PayoutReviewService {
           document.id,
           "KYC_DOCUMENT_VIEWED",
           `Read owned private document from financial KYC revision ${revision}`,
+          { revision },
         );
         return { bytes, contentType: "image/webp" };
       },
@@ -332,6 +531,55 @@ export class PayoutReviewService {
       !["APPROVED", "REJECTED"].includes(input.decision)
     )
       throw new ApiError("VALIDATION_FAILED", 422);
+    let checkedManifest: string | null = null;
+    if (input.decision === "APPROVED") {
+      await this.authorize(principal, "kyc_review");
+      const manifest = await kycManifest(
+        this.admin.pool,
+        accountId,
+        input.revision,
+      );
+      if (manifest.total > KYC_DOCUMENT_LIMIT)
+        throw new ApiError("KYC_DOCUMENT_LIMIT", 409);
+      if (!manifest.available) throw new ApiError("KYC_DOCUMENT_REQUIRED", 409);
+      if (
+        input.manifest_token !== undefined &&
+        input.manifest_token !== manifest.token
+      )
+        throw new ApiError("KYC_REVISION_CONFLICT", 409);
+      const reviewed =
+        input.reviewed_document_ids ??
+        manifest.rows.map((document) => document.id);
+      if (
+        !Array.isArray(reviewed) ||
+        reviewed.length !== manifest.rows.length ||
+        new Set(reviewed).size !== reviewed.length ||
+        manifest.rows.some((document) => !reviewed.includes(document.id))
+      )
+        throw new ApiError("KYC_DOCUMENT_REQUIRED", 409);
+      const signal = AbortSignal.timeout(5000);
+      await Promise.all(
+        manifest.rows.map(async (document) => {
+          try {
+            const bytes = await this.storage.read(
+              document.object_key!,
+              false,
+              KYC_DOCUMENT_BYTES,
+              signal,
+            );
+            if (
+              bytes.length !== document.byte_size ||
+              createHash("sha256").update(bytes).digest("hex") !==
+                document.sha256
+            )
+              throw new Error();
+          } catch {
+            throw new ApiError("ADMIN_KYC_DOCUMENT_UNAVAILABLE", 409);
+          }
+        }),
+      );
+      checkedManifest = manifest.token;
+    }
     return this.transaction(
       principal,
       "kyc_review",
@@ -348,8 +596,13 @@ export class PayoutReviewService {
           (input.decision === "APPROVED" && method.state !== "READY")
         )
           throw new ApiError("PAYOUT_METHOD_UNVERIFIED", 409);
-        if (!(await this.documents(client, accountId, kyc.revision)).length)
-          throw new ApiError("KYC_DOCUMENT_REQUIRED", 409);
+        const manifest = await kycManifest(client, accountId, kyc.revision);
+        if (!manifest.total) throw new ApiError("KYC_DOCUMENT_REQUIRED", 409);
+        if (
+          input.decision === "APPROVED" &&
+          (!manifest.available || manifest.token !== checkedManifest)
+        )
+          throw new ApiError("KYC_REVISION_CONFLICT", 409);
         if (input.decision === "APPROVED") {
           const {
             rows: [warning],
@@ -382,6 +635,12 @@ export class PayoutReviewService {
           method.id,
           `KYC_${input.decision}`,
           `KYC revision ${kyc.revision}; beneficiary version ${method.version}; ${reason}`,
+          {
+            revision: kyc.revision,
+            method_version: method.version,
+            public_reason_code:
+              status === "REJECTED" ? publicReason : undefined,
+          },
         );
         await client.query(
           "SELECT emit_payout_kyc_review_notice($1::uuid,$2::integer)",

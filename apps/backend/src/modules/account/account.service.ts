@@ -20,7 +20,11 @@ import { WalletService } from "../wallet/application/wallet.service.js";
 
 type Tx = Prisma.TransactionClient;
 type Account = UserRecord & { phone_e164: string };
-type DeletionRequest = { id: string; delete_at: Date };
+type DeletionRequest = {
+  id: string;
+  delete_at: Date;
+  origin: "USER" | "ADMIN";
+};
 type StepUp = { id: string; expires_at: Date; verified_at: Date | null };
 const purpose = "ACCOUNT_DELETION";
 
@@ -70,15 +74,22 @@ export class AccountService {
         }
       : null;
   }
-  private async pendingWithdrawals(tx:Tx,userId:string){
-    const [row]=await tx.$queryRaw<{paise:bigint}[]>`SELECT COALESCE(sum(amount_paise),0)::bigint paise FROM host_withdrawals WHERE account_id=${userId}::uuid AND realm='TEST' AND funds_status='RESERVED'`;
-    const amount=row?.paise??0n;return amount>0n?{display:`₹${amount/100n}.${(amount%100n).toString().padStart(2,'0')}`} :null;
+  private async pendingWithdrawals(tx: Tx, userId: string) {
+    const [row] = await tx.$queryRaw<
+      { paise: bigint }[]
+    >`SELECT COALESCE(sum(amount_paise),0)::bigint paise FROM host_withdrawals WHERE account_id=${userId}::uuid AND realm='TEST' AND funds_status='RESERVED'`;
+    const amount = row?.paise ?? 0n;
+    return amount > 0n
+      ? {
+          display: `₹${amount / 100n}.${(amount % 100n).toString().padStart(2, "0")}`,
+        }
+      : null;
   }
   private async openRequest(tx: Tx, userId: string) {
     return (
       await tx.$queryRaw<
         DeletionRequest[]
-      >`SELECT id,delete_at FROM account_deletion_requests
+      >`SELECT id,delete_at,origin FROM account_deletion_requests
       WHERE user_id=${userId}::uuid AND restored_at IS NULL AND completed_at IS NULL FOR UPDATE`
     )[0];
   }
@@ -86,7 +97,7 @@ export class AccountService {
     const [row] = await tx.$queryRaw<
       { count: number }[]
     >`SELECT count(*)::int count FROM account_deletion_requests
-      WHERE user_id=${userId}::uuid AND restored_at>clock_timestamp()-interval '12 months'`;
+      WHERE user_id=${userId}::uuid AND origin='USER' AND restored_at>clock_timestamp()-interval '12 months'`;
     return row!.count;
   }
   async details(userId: string, sessionId: string) {
@@ -98,6 +109,8 @@ export class AccountService {
       const balance = await this.wallet.balance(userId, tx);
       const [host] = await tx.$queryRaw<{ approved: boolean }[]>`SELECT EXISTS(
         SELECT 1 FROM host_verifications WHERE user_id=${userId}::uuid AND status='APPROVED') approved`;
+      const restoreCount = await this.restores(tx, userId);
+      const adminOnly = request?.origin === "ADMIN";
       return {
         deletion_scheduled: !!request,
         erasure_pending: !!request && deleteAt.getTime() <= Date.now(),
@@ -111,11 +124,17 @@ export class AccountService {
           balance.balance_subunits / balance.subunits_per_diamond,
         ),
         approved_host: host!.approved,
-        pending_withdrawals: await this.pendingWithdrawals(tx,userId),
+        pending_withdrawals: await this.pendingWithdrawals(tx, userId),
         unpaid_host_earnings: await this.pending(tx, userId),
         can_restore:
-          (user.status === "ACTIVE" || !!request) &&
-          (await this.restores(tx, userId)) < 3,
+          (user.status === "ACTIVE" ||
+            (!!request && request.origin === "USER")) &&
+          restoreCount < 3,
+        restore_block_reason: adminOnly
+          ? "ADMIN_ONLY"
+          : restoreCount >= 3
+            ? "RESTORE_LIMIT"
+            : null,
       };
     });
   }
@@ -277,12 +296,14 @@ export class AccountService {
       // Finalization and restore serialize on the account. Until erasure commits,
       // an account deferred by a media lease or call remains recoverable.
       if (!request) throw new ApiError("ACCOUNT_RESTORE_EXPIRED", 410);
+      if (request.origin === "ADMIN")
+        throw new ApiError("ADMIN_RESTORE_FORBIDDEN", 403);
       if ((await this.restores(tx, userId)) >= 3)
         throw new ApiError("ACCOUNT_RESTORE_LIMIT", 403);
       const [active] = await tx.$queryRaw<
         UserRecord[]
       >`UPDATE users SET status='ACTIVE',deletion=NULL WHERE id=${userId}::uuid RETURNING *`;
-      await tx.$executeRaw`UPDATE account_deletion_requests SET restored_at=clock_timestamp() WHERE id=${request.id}::uuid`;
+      await tx.$executeRaw`UPDATE account_deletion_requests SET restored_at=clock_timestamp(),cancellation_origin='USER' WHERE id=${request.id}::uuid`;
       await this.offline(tx, userId);
       await this.event(tx, active!, ctx, "ACCOUNT_RESTORED");
       return {

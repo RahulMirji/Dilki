@@ -15,6 +15,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiAcceptedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiProduces,
@@ -24,6 +25,10 @@ import {
 import { Type } from "class-transformer";
 import {
   IsIn,
+  IsArray,
+  IsUUID,
+  ArrayMaxSize,
+  ArrayUnique,
   IsInt,
   IsString,
   IsOptional,
@@ -39,6 +44,21 @@ import {
   type AdminRequest,
 } from "../../admin-access/index.js";
 import { PayoutReviewService } from "../application/payout-review.service.js";
+import { FinancialAdminService } from "../application/financial-admin.service.js";
+import {
+  FinancialKycQuery,
+  FinancialPageQuery,
+  FinancialWithdrawalQuery,
+  ReconcileRequest,
+  FinancialKycListResponse,
+  FinancialKycDecisionResponse,
+  FinancialKycDetailResponse,
+  FinancialHistoryResponse,
+  FinancialWithdrawalListResponse,
+  FinancialWithdrawalDetailResponse,
+  FinancialOperationResponse,
+  FinancialSummaryResponse,
+} from "./dto/admin-financial.dto.js";
 
 class ReviewReasonRequest {
   @ApiProperty({ minLength: 1, maxLength: 350 })
@@ -82,6 +102,19 @@ class KycDecisionRequest extends ReviewReasonRequest {
   @ApiProperty({ enum: ["APPROVED", "REJECTED"] })
   @IsIn(["APPROVED", "REJECTED"])
   decision!: "APPROVED" | "REJECTED";
+  @ApiProperty({ required: false, minLength: 64, maxLength: 64 })
+  @IsOptional()
+  @IsString()
+  @MinLength(64)
+  @MaxLength(64)
+  manifest_token?: string;
+  @ApiProperty({ required: false, type: [String], maxItems: 3 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  reviewed_document_ids?: string[];
 }
 class KycDocumentQuery {
   @ApiProperty({ minimum: 1 })
@@ -128,28 +161,50 @@ const objectResponse = {
 export class PayoutReviewController {
   constructor(
     @Inject(PayoutReviewService) private readonly review: PayoutReviewService,
+    @Inject(FinancialAdminService)
+    private readonly financial: FinancialAdminService,
   ) {}
 
+  @Get("summary")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ operationId: "adminFinancialSummary" })
+  @ApiOkResponse({ type: FinancialSummaryResponse })
+  summary(@Req() req: AdminRequest) {
+    return this.financial.summary(req.admin);
+  }
+
   @Get("kyc")
-  @Header('Cache-Control','private, no-store')
+  @Header("Cache-Control", "private, no-store")
   @ApiOperation({
     operationId: "adminListFinancialKyc",
     description:
       "Requires kyc_review. Returns up to fifty pending manual TEST submissions.",
   })
-  @ApiOkResponse(objectResponse)
-  listKyc(@Req() req: AdminRequest) {
-    return this.review.listKyc(req.admin);
+  @ApiOkResponse({ type: FinancialKycListResponse })
+  listKyc(@Req() req: AdminRequest, @Query() query: FinancialKycQuery) {
+    return this.review.listKyc(req.admin, query);
+  }
+
+  @Get("kyc/:account/history")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ operationId: "adminFinancialKycHistory" })
+  @ApiOkResponse({ type: FinancialHistoryResponse })
+  history(
+    @Req() req: AdminRequest,
+    @Param("account", new ParseUUIDPipe()) account: string,
+    @Query() query: FinancialPageQuery,
+  ) {
+    return this.review.history(req.admin, account, query);
   }
 
   @Get("kyc/:account")
-  @Header('Cache-Control','private, no-store')
+  @Header("Cache-Control", "private, no-store")
   @ApiOperation({
     operationId: "adminGetFinancialKyc",
     description:
       "Requires kyc_review. Audits access to the current submitted revision and private identity.",
   })
-  @ApiOkResponse(objectResponse)
+  @ApiOkResponse({ type: FinancialKycDetailResponse })
   getKyc(
     @Req() req: AdminRequest,
     @Param("account", new ParseUUIDPipe()) account: string,
@@ -194,7 +249,7 @@ export class PayoutReviewController {
     description:
       "Requires kyc_review. Locks the account and frozen revision, records an immutable reason and marks only manual TEST verification.",
   })
-  @ApiOkResponse(objectResponse)
+  @ApiOkResponse({ type: FinancialKycDecisionResponse })
   decide(
     @Req() req: AdminRequest,
     @Param("account", new ParseUUIDPipe()) account: string,
@@ -204,14 +259,77 @@ export class PayoutReviewController {
   }
 
   @Get("withdrawals")
+  @Header("Cache-Control", "private, no-store")
   @ApiOperation({
     operationId: "adminListPayoutWithdrawals",
     description:
       "Requires payout_review. Returns fifty TEST withdrawals with exact paise represented as decimal strings.",
   })
-  @ApiOkResponse(objectResponse)
-  listWithdrawals(@Req() req: AdminRequest) {
-    return this.review.listWithdrawals(req.admin);
+  @ApiOkResponse({ type: FinancialWithdrawalListResponse })
+  listWithdrawals(
+    @Req() req: AdminRequest,
+    @Query() query: FinancialWithdrawalQuery,
+  ) {
+    return this.financial.list(req.admin, query);
+  }
+
+  @Get("withdrawals/operations/:operationId")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ operationId: "adminGetPayoutReconciliationOperation" })
+  @ApiOkResponse({ type: FinancialOperationResponse })
+  getOperation(
+    @Req() req: AdminRequest,
+    @Param("operationId", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.financial.operation(req.admin, id);
+  }
+
+  @Get("withdrawals/:id/reconcile-requests/by-key/:requestKey")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ operationId: "adminFindPayoutReconciliationOperation" })
+  @ApiOkResponse({ type: FinancialOperationResponse })
+  findOperation(
+    @Req() req: AdminRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("requestKey", new ParseUUIDPipe()) key: string,
+  ) {
+    return this.financial.operationByKey(req.admin, id, key);
+  }
+
+  @Post("withdrawals/:id/reconcile-requests")
+  @HttpCode(202)
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ operationId: "adminRequestPayoutReconciliation" })
+  @ApiAcceptedResponse({ type: FinancialOperationResponse })
+  requestReconciliation(
+    @Req() req: AdminRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: ReconcileRequest,
+  ) {
+    return this.financial.request(req.admin, id, body);
+  }
+
+  @Get("withdrawals/:id/events")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ operationId: "adminPayoutWithdrawalEvents" })
+  @ApiOkResponse({ type: FinancialHistoryResponse })
+  withdrawalEvents(
+    @Req() req: AdminRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Query() query: FinancialPageQuery,
+  ) {
+    return this.financial.events(req.admin, id, query);
+  }
+
+  @Get("withdrawals/:id")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({ operationId: "adminGetPayoutWithdrawal" })
+  @ApiOkResponse({ type: FinancialWithdrawalDetailResponse })
+  withdrawal(
+    @Req() req: AdminRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.financial.detail(req.admin, id);
   }
 
   @Post("withdrawals/:id/reconcile")

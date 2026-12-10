@@ -4,7 +4,16 @@ export interface AdminProfile {
   name: string;
   email: string;
   avatar_url: string | null;
+  capabilities: Record<AdminCapability, boolean>;
 }
+export type AdminCapability =
+  | "kyc_review"
+  | "payout_review"
+  | "finance_read"
+  | "pricing_write"
+  | "users_read"
+  | "users_manage"
+  | "users_delete";
 export interface VerificationItem {
   id: string;
   user_id: string;
@@ -26,6 +35,19 @@ export interface Dashboard {
   rejected_today: number;
   oldest_pending: VerificationItem[];
   server_time: string;
+  review_activity: ReviewActivity[];
+  recent_decisions: {
+    id: string;
+    public_id: string;
+    nickname: string | null;
+    status: "APPROVED" | "REJECTED";
+    decided_at: string;
+  }[];
+}
+export interface ReviewActivity {
+  day: string;
+  submitted: number;
+  reviewed: number;
 }
 export interface VerificationVideo {
   kind: "signed" | "local" | "expired" | "missing";

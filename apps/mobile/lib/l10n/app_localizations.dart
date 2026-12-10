@@ -980,7 +980,7 @@ abstract class AppLocalizations {
   /// 03A warning banner under the summary card
   ///
   /// In en, this message translates to:
-  /// **'Diamonds and earnings are lost when your account is deleted.'**
+  /// **'Your profile and app access will be removed. Financial records and unpaid earnings remain linked to your retained account reference.'**
   String get restoreWarning;
 
   /// 03A primary button
@@ -1000,6 +1000,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact Support'**
   String get restoreContactSupport;
+
+  /// No description provided for @restoreAdminOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an administrator can cancel this deletion. Contact support if you need help.'**
+  String get restoreAdminOnly;
 
   /// 03A message when the account cannot be restored again (max restores in 12 months)
   ///

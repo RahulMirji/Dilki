@@ -6,6 +6,7 @@ import {
   type OnModuleDestroy,
 } from "@nestjs/common";
 import { WithdrawalsService } from "../application/withdrawals.service.js";
+import { FinancialAdminService } from "../application/financial-admin.service.js";
 import { FinancialKycService } from "../application/financial-kyc.service.js";
 @Injectable()
 export class PayoutWorker implements OnModuleInit, OnModuleDestroy {
@@ -15,6 +16,7 @@ export class PayoutWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(WithdrawalsService) readonly withdrawals: WithdrawalsService,
     @Inject(FinancialKycService) readonly kyc: FinancialKycService,
+    @Inject(FinancialAdminService) readonly financial: FinancialAdminService,
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => {
@@ -25,6 +27,7 @@ export class PayoutWorker implements OnModuleInit, OnModuleDestroy {
     return (this.running ??= this.kyc
       .provision()
       .then(() => this.withdrawals.run())
+      .then(() => this.financial.runOperations())
       .finally(() => {
         this.running = undefined;
       }));

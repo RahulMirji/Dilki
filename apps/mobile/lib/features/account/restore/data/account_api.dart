@@ -16,6 +16,7 @@ class AccountApi {
 
   /// The account cannot be restored again (`POST /account/restore`, 403).
   static const restoreLimitCode = 'ACCOUNT_RESTORE_LIMIT';
+  static const adminRestoreCode = 'ADMIN_RESTORE_FORBIDDEN';
 
   Future<T> _call<T>(Future<T> Function() run) async {
     try {

@@ -508,7 +508,8 @@ class AppLocalizationsKn extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'ಯಾವುದೂ ಇಲ್ಲ';
 
   @override
-  String get restoreWarning => 'ಖಾತೆ ಅಳಿಸಿದಾಗ ಡೈಮಂಡ್‌ಗಳು ಮತ್ತು ಗಳಿಕೆ ಕಳೆದುಹೋಗುತ್ತವೆ.';
+  String get restoreWarning =>
+      'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಆ್ಯಪ್ ಪ್ರವೇಶವನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ಹಣಕಾಸು ದಾಖಲೆಗಳು ಮತ್ತು ಬಾಕಿ ಗಳಿಕೆಗಳು ಉಳಿಸಿದ ಖಾತೆ ಉಲ್ಲೇಖಕ್ಕೆ ಸಂಪರ್ಕಗೊಂಡಿರುತ್ತವೆ.';
 
   @override
   String get restoreButton => 'ನನ್ನ ಖಾತೆಯನ್ನು ಮರುಸ್ಥಾಪಿಸಿ';
@@ -518,6 +519,9 @@ class AppLocalizationsKn extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ';
+
+  @override
+  String get restoreAdminOnly => 'ಈ ಅಳಿಸುವಿಕೆಯನ್ನು ನಿರ್ವಾಹಕರು ಮಾತ್ರ ರದ್ದು ಮಾಡಬಹುದು. ಸಹಾಯಕ್ಕಾಗಿ ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.';
 
   @override
   String get restoreLimitReached => 'ನೀವು ಮರುಸ್ಥಾಪನೆಯ ಮಿತಿ ತಲುಪಿದ್ದೀರಿ. ಸಪೋರ್ಟ್ ಸಂಪರ್ಕಿಸಿ.';

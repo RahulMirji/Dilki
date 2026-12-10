@@ -14,6 +14,7 @@ import {
 } from "@/lib/types";
 import { Brand, Icon } from "./icons";
 import { RefreshButton } from "./refresh-button";
+import { WorkspaceSearch } from "./workspace-search";
 
 function Menu({
   label,
@@ -74,10 +75,43 @@ export function AdminShell({
 }) {
   const pathname = usePathname().replace(basePath, "") || "/";
   const isKyc = pathname.startsWith("/kyc");
-  const isCommerce=pathname.startsWith('/commerce');
+  const isCommerce = pathname.startsWith("/commerce");
+  const isFinancialKyc = pathname.startsWith("/financial-kyc");
+  const isWithdrawals = pathname.startsWith("/withdrawals");
+  const isUsers = pathname.startsWith("/users");
+  const isOverview =
+    !isKyc && !isCommerce && !isFinancialKyc && !isWithdrawals && !isUsers;
   const isReview = isKyc && pathname !== "/kyc";
   const [summary, setSummary] = useState(initialSummary);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  const navigation = useRef<HTMLElement>(null);
+  const navigationTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const update = () => {
+      setNarrow(media.matches);
+      setMobileOpen(false);
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (!narrow || !mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    navigation.current?.querySelector<HTMLElement>("button,a")?.focus();
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [narrow, mobileOpen]);
+  const closeNavigation = () => {
+    setMobileOpen(false);
+    navigationTrigger.current?.focus();
+  };
   const refreshedAt = new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
     hour: "numeric",
@@ -112,55 +146,191 @@ export function AdminShell({
     };
   }, [router]);
   return (
-    <div className="workspace">
+    <div
+      className={`workspace ${collapsed ? "navigation-collapsed" : ""} ${mobileOpen ? "navigation-open" : ""}`}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && narrow && mobileOpen) closeNavigation();
+      }}
+    >
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <aside className="sidebar">
-        <Link
-          href="/"
-          aria-label="Dilki admin overview"
-          className="sidebar-brand"
+      {mobileOpen && narrow && (
+        <button
+          className="navigation-overlay"
+          type="button"
+          aria-label="Close navigation"
+          onClick={closeNavigation}
+        />
+      )}
+      <aside
+        className="sidebar"
+        id="admin-navigation"
+        ref={navigation}
+        inert={narrow && !mobileOpen}
+        onKeyDown={(event) => {
+          if (!narrow || !mobileOpen) return;
+          if (event.key === "Tab") {
+            const items = Array.from(
+              navigation.current?.querySelectorAll<HTMLElement>(
+                "a,button:not([disabled])",
+              ) ?? [],
+            ).filter((item) => item.getClientRects().length);
+            const first = items[0],
+              last = items.at(-1);
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault();
+              last?.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault();
+              first?.focus();
+            }
+          }
+        }}
+      >
+        <div className="sidebar-brand-row">
+          <Link
+            href="/"
+            aria-label="Dilki admin overview"
+            className="sidebar-brand"
+          >
+            <Brand />
+          </Link>
+          <button
+            className="icon-button sidebar-close"
+            type="button"
+            aria-label="Close navigation panel"
+            onClick={closeNavigation}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="workspace-tag">Administration</div>
+        <p className="sidebar-section-label">Workspace</p>
+        <nav
+          className="sidebar-nav"
+          aria-label="Main navigation"
+          onClick={(event) => {
+            if (narrow && (event.target as Element).closest("a"))
+              closeNavigation();
+          }}
         >
-          <Brand />
-        </Link>
-        <nav className="sidebar-nav" aria-label="Main navigation">
           <Link
             href="/"
             title="Overview"
             aria-label="Overview"
-            className={`nav-item ${!isKyc&&!isCommerce ? "active" : ""}`}
-            aria-current={!isKyc&&!isCommerce ? "page" : undefined}
+            className={`nav-item ${isOverview ? "active" : ""}`}
+            aria-current={isOverview ? "page" : undefined}
           >
             <Icon name="overview" />
             <span>Overview</span>
           </Link>
           <Link
             href="/kyc"
-            title="KYC verifications"
-            aria-label={`KYC verifications, ${summary.pending} pending`}
+            title="Host verification"
+            aria-label={`Host verification, ${summary.pending} pending`}
             className={`nav-item ${isKyc ? "active" : ""}`}
             aria-current={isKyc ? "page" : undefined}
           >
             <Icon name="shield" />
-            <span>KYC verifications</span>
+            <span>Host verification</span>
             {summary.pending > 0 && (
               <span className="nav-count">{summary.pending}</span>
             )}
           </Link>
+          {admin.capabilities?.kyc_review && (
+            <Link
+              href="/financial-kyc"
+              title="Financial KYC"
+              className={`nav-item ${isFinancialKyc ? "active" : ""}`}
+              aria-current={isFinancialKyc ? "page" : undefined}
+            >
+              <Icon name="shield" />
+              <span>Financial KYC</span>
+            </Link>
+          )}
+          {admin.capabilities?.payout_review && (
+            <Link
+              href="/withdrawals"
+              title="Withdrawals"
+              className={`nav-item ${isWithdrawals ? "active" : ""}`}
+              aria-current={isWithdrawals ? "page" : undefined}
+            >
+              <Icon name="wallet" />
+              <span>Withdrawals</span>
+            </Link>
+          )}
+          {admin.capabilities?.users_read && (
+            <Link
+              href="/users"
+              title="Users"
+              className={`nav-item ${isUsers ? "active" : ""}`}
+              aria-current={isUsers ? "page" : undefined}
+            >
+              <Icon name="users" />
+              <span>Users</span>
+            </Link>
+          )}
+          {admin.capabilities?.finance_read && (
+            <Link
+              href="/commerce"
+              title="Wallet payments"
+              className={`nav-item ${isCommerce ? "active" : ""}`}
+              aria-current={isCommerce ? "page" : undefined}
+            >
+              <Icon name="wallet" />
+              <span>Wallet payments</span>
+            </Link>
+          )}
         </nav>
-        <Link href="/commerce" className={`nav-item ${isCommerce?'active':''}`} aria-current={isCommerce?'page':undefined}><Icon name="overview"/><span>Wallet payments</span></Link>
+        <div className="sidebar-footer">
+          <span className="sidebar-footer-mark">
+            <Icon name="lock" />
+          </span>
+          <div>
+            <strong>Secure workspace</strong>
+            <p>Administrator access only</p>
+          </div>
+        </div>
       </aside>
       <div className="workspace-main">
         <header className="topbar">
-          {isReview ? (
-            <span className="topbar-title">KYC verifications</span>
-          ) : (
-            <h1 className="topbar-title">
-              {isKyc ? "KYC verifications" : isCommerce?'Wallet payments':"Overview"}
-            </h1>
-          )}
+          <div className="topbar-heading">
+            <button
+              ref={navigationTrigger}
+              type="button"
+              className="icon-button navigation-trigger"
+              aria-label="Toggle navigation"
+              aria-controls="admin-navigation"
+              aria-expanded={narrow ? mobileOpen : !collapsed}
+              onClick={() =>
+                narrow
+                  ? setMobileOpen((current) => !current)
+                  : setCollapsed((current) => !current)
+              }
+            >
+              <Icon name="panel" />
+            </button>
+            {isReview ? (
+              <span className="topbar-title">Host verification</span>
+            ) : (
+              <h1 className="topbar-title">
+                {isKyc
+                  ? "Host verification"
+                  : isFinancialKyc
+                    ? "Financial KYC"
+                    : isWithdrawals
+                      ? "Withdrawals"
+                      : isUsers
+                        ? "Users"
+                        : isCommerce
+                          ? "Wallet payments"
+                          : "Overview"}
+              </h1>
+            )}
+          </div>
           <div className="topbar-actions">
+            <WorkspaceSearch admin={admin} />
             <div className="refresh-controls">
               <span className="update-time" title={`${refreshedAt} IST`}>
                 Updated {refreshedAt}
@@ -198,7 +368,7 @@ export function AdminShell({
                 </p>
               )}
               <Link className="menu-link" href="/kyc">
-                Open KYC verifications
+                Open host verification
               </Link>
             </Menu>
             <span className="topbar-divider" />

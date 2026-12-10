@@ -1,6 +1,8 @@
 # Dilki admin
 
-Minimal Next.js App Router workspace for host video verification. The two navigation items are Overview and KYC verifications. Payout KYC is a separate workflow and is not part of this app.
+Next.js App Router workspace for host verification, financial KYC, withdrawals, Users and wallet payments. The overview follows the supplied App1 dashboard layout, with separate stat cards, real review activity, queue links and recent decisions. Navigation and every protected route/action enforce live administrator capabilities. Host video verification keeps its existing `/kyc` URLs and remains separate from financial KYC.
+
+See the [admin operations runbook](../../docs/engineering/admin-operations.md) for permissions, account lifecycle, financial review, reconciliation and rollout. Live payments and tax deductions remain disabled.
 
 The browser talks to Next.js Server Actions and authenticated route handlers. Next.js talks to the existing NestJS API at `/admin/v1`. Database credentials, the Resend key, pending challenge tokens, and admin session tokens stay on the server. Admin sessions are separate from mobile JWTs.
 
@@ -15,7 +17,7 @@ pnpm --filter @dilki/backend migrate
 cp apps/admin/.env.example apps/admin/.env.local
 ```
 
-The migration is additive. It creates admin accounts, sessions, and authentication events; it preserves existing users, reviews, videos, and retention behavior. Admin routes return an unavailable response until the restricted database connection is configured.
+The migrations are additive. They preserve existing users, reviews, videos and financial records, and add scoped Users capabilities, lifecycle metadata, immutable operation receipts and reconciliation commands. Admin routes return an unavailable response until the restricted database connection is configured.
 
 ### Separate database login
 
@@ -98,8 +100,11 @@ Resend requires a verified sending domain and appropriate sending credentials. L
 ```sh
 pnpm admin:build
 pnpm backend:test
+tools/test-admin-browser.sh
 ```
 
 The backend tests use disposable databases. In CI, the test operator creates and removes an isolated restricted role. Locally, set `ADMIN_TEST_DATABASE_URL` to an existing dedicated test reviewer login before running `backend:test`; the integration suite grants it access only to its disposable database. Without that variable, local admin integration tests are skipped, while the existing backend suite still runs. The migration owner needs permission to create disposable databases. Test emails are intercepted in memory; they are never sent through Resend.
 
 Focused integration coverage includes password and OTP separation, resend limits, replay and concurrent verification, account/version revocation, logout, session expiry, database privileges, cursor pagination, audit rollback, concurrent review decisions, host onboarding preservation, local range playback, and expired-video metadata.
+
+Browser acceptance uses a production Next.js build, real HTTP APIs, synthetic identities/media and a randomly named disposable PostgreSQL database. Run it from a clean checkout because Next.js generates type files. It intercepts email OTPs and never sends real email, SMS or provider payments. Chromium is installed by the runner; PostgreSQL, Valkey and ffmpeg must be available. Cleanup stops only runner-owned processes and removes its database and media. CI runs the same bounded workflow.

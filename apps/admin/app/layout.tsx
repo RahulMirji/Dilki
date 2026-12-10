@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import logoMark from "../../mobile/assets/art/4.0x/logo_mark.png";
 import "./global.css";
+import "./workspace.css";
 
 const jakarta = localFont({
   src: [

@@ -22,7 +22,7 @@ export async function grantAdminDatabase(owner: Pool, roleName: string) {
     await client.query(`GRANT CONNECT ON DATABASE ${databaseName} TO ${role};
       GRANT USAGE ON SCHEMA public TO ${role};
       GRANT SELECT ON admins,admin_sessions,admin_auth_events,host_verifications,host_verification_challenges,host_verification_events TO ${role};
-      GRANT SELECT(id,public_id,nickname,status) ON users TO ${role};
+      GRANT SELECT(id,public_id,nickname,status,role) ON users TO ${role};
       GRANT SELECT ON media_assets,account_strikes TO ${role};
       GRANT INSERT ON admin_sessions,admin_auth_events,host_verification_events TO ${role};
       GRANT UPDATE(revoked_at) ON admin_sessions TO ${role};
@@ -39,6 +39,11 @@ export async function grantAdminDatabase(owner: Pool, roleName: string) {
       GRANT SELECT,INSERT ON payout_audit_events TO ${role};
       GRANT EXECUTE ON FUNCTION lock_payout_review_account(uuid) TO ${role};
       GRANT EXECUTE ON FUNCTION emit_payout_kyc_review_notice(uuid,integer) TO ${role};`);
+    await client.query(`
+      GRANT EXECUTE ON FUNCTION admin_users_read(uuid,text,text,jsonb) TO ${role};
+      GRANT EXECUTE ON FUNCTION admin_users_action(uuid,text,uuid,jsonb) TO ${role};
+      GRANT EXECUTE ON FUNCTION admin_users_warning(uuid,text,uuid,jsonb) TO ${role};
+      GRANT SELECT,INSERT,UPDATE ON payout_reconcile_operations TO ${role};`);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -122,12 +127,44 @@ if (process.argv[1]?.endsWith("/manage-admin.js")) {
       const url = new URL(process.env.ADMIN_DATABASE_URL);
       await grantAdminDatabase(owner, decodeURIComponent(url.username));
       console.log("Restricted admin database grants installed.");
-    } else if(command==='payouts'&&email&&['kyc','operations','both','off'].includes(name)){
-      await owner.query('UPDATE admins SET kyc_review=$2,payout_review=$3 WHERE email=$1',[email.toLowerCase(),['kyc','both'].includes(name),['operations','both'].includes(name)]);
-      console.log('Test payout review permissions updated.');
-    } else if(command==='finance'&&email&&['read','write','off'].includes(name)){
-      await owner.query('UPDATE admins SET finance_read=$2,pricing_write=$3 WHERE email=$1',[email.toLowerCase(),name!=='off',name==='write']);
-      console.log('Commercial permissions updated.');
+    } else if (
+      command === "users" &&
+      email &&
+      ["users_read", "users_manage", "users_delete"].includes(name) &&
+      ["on", "off"].includes(avatar)
+    ) {
+      // The column is selected from this fixed allowlist; email/value stay bound parameters.
+      await owner.query(`UPDATE admins SET ${name}=$2 WHERE email=$1`, [
+        email.toLowerCase(),
+        avatar === "on",
+      ]);
+      console.log(
+        "User-management permission updated. Read access is required separately.",
+      );
+    } else if (
+      command === "payouts" &&
+      email &&
+      ["kyc", "operations", "both", "off"].includes(name)
+    ) {
+      await owner.query(
+        "UPDATE admins SET kyc_review=$2,payout_review=$3 WHERE email=$1",
+        [
+          email.toLowerCase(),
+          ["kyc", "both"].includes(name),
+          ["operations", "both"].includes(name),
+        ],
+      );
+      console.log("Test payout review permissions updated.");
+    } else if (
+      command === "finance" &&
+      email &&
+      ["read", "write", "off"].includes(name)
+    ) {
+      await owner.query(
+        "UPDATE admins SET finance_read=$2,pricing_write=$3 WHERE email=$1",
+        [email.toLowerCase(), name !== "off", name === "write"],
+      );
+      console.log("Commercial permissions updated.");
     } else if (command === "save" && email && name) {
       let password: string;
       if (process.stdin.isTTY) {
@@ -165,7 +202,7 @@ if (process.argv[1]?.endsWith("/manage-admin.js")) {
       );
     } else
       throw new Error(
-        "Usage: admin:manage grant | finance <email> read|write|off | payouts <email> kyc|operations|both|off | save <email> <name> [https-avatar-url]",
+        "Usage: admin:manage grant | finance <email> read|write|off | payouts <email> kyc|operations|both|off | users <email> users_read|users_manage|users_delete on|off | save <email> <name> [https-avatar-url]",
       );
   } catch (error) {
     // Database and provider errors can contain credentials; do not print native errors.

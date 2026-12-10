@@ -509,7 +509,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'None';
 
   @override
-  String get restoreWarning => 'Diamonds and earnings are lost when your account is deleted.';
+  String get restoreWarning =>
+      'Your profile and app access will be removed. Financial records and unpaid earnings remain linked to your retained account reference.';
 
   @override
   String get restoreButton => 'Restore My Account';
@@ -519,6 +520,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'Contact Support';
+
+  @override
+  String get restoreAdminOnly => 'Only an administrator can cancel this deletion. Contact support if you need help.';
 
   @override
   String get restoreLimitReached => 'You\'ve reached the restore limit. Contact support.';

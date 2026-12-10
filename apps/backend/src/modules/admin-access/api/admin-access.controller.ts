@@ -77,6 +77,20 @@ export class AdminAccessController {
   @ApiOkResponse({ type: AdminProfileResponse })
   profile(@Req() req: AdminRequest) {
     const { id, email, name, avatar_url } = req.admin;
-    return { id, email, name, avatar_url };
+    return {
+      id,
+      email,
+      name,
+      avatar_url,
+      capabilities: {
+        finance_read: req.admin.finance_read === true,
+        pricing_write: req.admin.pricing_write === true,
+        kyc_review: req.admin.kyc_review === true,
+        payout_review: req.admin.payout_review === true,
+        users_read: req.admin.users_read === true,
+        users_manage: req.admin.users_manage === true,
+        users_delete: req.admin.users_delete === true,
+      },
+    };
   }
 }

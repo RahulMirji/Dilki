@@ -6,7 +6,9 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:browser": "playwright test",
+    "test:browser:ci": "playwright test --reporter=line"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -15,6 +17,7 @@
     "server-only": "0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "24.10.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

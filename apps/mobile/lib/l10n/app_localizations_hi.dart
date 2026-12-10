@@ -508,7 +508,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'कोई नहीं';
 
   @override
-  String get restoreWarning => 'अकाउंट डिलीट होने पर डायमंड और कमाई खत्म हो जाती है।';
+  String get restoreWarning =>
+      'आपकी प्रोफ़ाइल और ऐप की पहुँच हटा दी जाएगी। वित्तीय रिकॉर्ड और बकाया कमाई आपके सुरक्षित रखे गए खाता संदर्भ से जुड़े रहेंगे।';
 
   @override
   String get restoreButton => 'मेरा अकाउंट वापस लाएँ';
@@ -518,6 +519,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'सपोर्ट से संपर्क करें';
+
+  @override
+  String get restoreAdminOnly => 'केवल एडमिन ही इस डिलीशन को रद्द कर सकते हैं। मदद के लिए सपोर्ट से संपर्क करें।';
 
   @override
   String get restoreLimitReached => 'आप रिस्टोर की सीमा तक पहुँच गए हैं। सपोर्ट से संपर्क करें।';

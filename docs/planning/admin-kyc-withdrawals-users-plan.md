@@ -1,5 +1,9 @@
 # Admin financial KYC, withdrawals and Users plan
 
+## Implementation authorization — 10 December 2026
+
+The owner approved implementing this complete plan with multiple agents and one PR into `dev`. Admin-origin deletion may be cancelled only by an authorized administrator; mobile self-restore must reject it. Preserve the fourteen-day lifecycle, prior restrictions, financial evidence and existing user-origin restoration behavior. The planning checkpoint below remains the original design record; implementation and verification results are recorded in the [admin operations runbook](../engineering/admin-operations.md).
+
 ## 1. Status, branch and outcome
 
 | Item | Decision or evidence |
@@ -177,7 +181,7 @@ Suspension expiry does not exist today. Add bounded expiry work in the existing 
 
 ### Deletion policy and lifecycle
 
-**Owner choice pending:** privileged-admin-only cancellation of admin-origin deletion (recommended) versus eligible user self-restoration. This affects the implementation and mobile copy; resolve it before coding that lifecycle path. Both choices retain immediate access revocation, the existing 14-day period and retained financial records.
+**Approved owner choice:** privileged-admin-only cancellation of admin-origin deletion. Mobile self-restoration is unavailable for these requests. Retain immediate access revocation, the existing 14-day period and retained financial records.
 
 Use distinct deletion origin/initiator/generation metadata and preserve predecessor restrictions. Current self-restore unconditionally sets `ACTIVE`; neither a new admin endpoint nor the old mobile restore path may bypass an admin ban/age hold. `can_restore`, actual restore authorization and cancellation must agree. Re-evaluate independent ban/age holds and suspension expiry/generation at cancellation; do not reinstall an expired suspension snapshot or clear a newer restriction. Admin-origin cancellation does not consume the user's three-self-restores-in-twelve-months allowance: record cancellation origin and scope the existing count accordingly, retaining historic user-origin counts. Preserve existing user-origin OTP, active-call refusal, restore limits and reminder behavior.
 
@@ -272,7 +276,7 @@ For this documentation-only checkpoint, validate repository documents/links, dif
 
 ## 11. Decisions and stop condition
 
-- Resolve the owner question on who may cancel admin-origin deletion before implementing its lifecycle path. Recommended: privileged-admin-only cancellation within the existing 14-day process.
+- Owner confirmed privileged-admin-only cancellation of admin-origin deletion within the existing fourteen-day lifecycle, up to actual erasure as specified above.
 - Keep external RazorpayX account/test acceptance and written CA policy confirmation as separate future prerequisites. This feature does not enable either live payments or deductions.
 - Keep underage-unblock evidence policy and sensitive phone/gender/role/balance overrides outside ordinary Unban/Users actions unless separately scoped.
 

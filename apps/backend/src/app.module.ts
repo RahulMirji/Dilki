@@ -1,5 +1,5 @@
-import { HelpModule } from './modules/help/index.js';
-import { RelationshipsModule } from './modules/relationships/index.js';
+import { HelpModule } from "./modules/help/index.js";
+import { RelationshipsModule } from "./modules/relationships/index.js";
 import { type DynamicModule, Module } from "@nestjs/common";
 import { PlatformModule } from "./platform/platform.module.js";
 import { HealthController } from "./platform/health/api/health.controller.js";
@@ -10,6 +10,7 @@ import { AccountModule } from "./modules/account/account.module.js";
 import { AdminAccessModule } from "./modules/admin-access/index.js";
 import { LegalModule } from "./modules/legal/legal.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
+import { AdminUsersModule } from "./modules/users/admin/admin-users.module.js";
 import {
   LocalUploadsModule,
   UploadsModule,
@@ -37,6 +38,7 @@ import { UpsertDeviceUseCase } from "./modules/devices/application/upsert-device
     AdminAccessModule,
     LegalModule,
     UsersModule,
+    AdminUsersModule,
     UploadsModule,
     DiscoveryModule,
     WalletModule,

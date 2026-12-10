@@ -1,10 +1,12 @@
 # Git branch context and working-copy guide
 
-## Active workspace update — admin operations planning, 10 December 2026
+## Active workspace update — admin operations implementation
 
-The owner confirmed [PR #54](https://github.com/RahulMirji/Dilki/pull/54) is merged and requested a fresh branch from `origin/dev` for admin financial KYC, withdrawals and Users. The original workspace now uses `codex/admin-financial-kyc-withdrawals-users`, created directly from freshly fetched `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3`. The [detailed admin plan](../planning/admin-kyc-withdrawals-users-plan.md) combines three parallel read-only audits and defines screens, existing service reuse, missing APIs, capability/audit boundaries, account restrictions/deletion, financial recovery, validation and rollout. This checkpoint is planning only; no application code, migration execution, account operation, service restart or APK change is included. The owner is being asked who may cancel admin-origin deletion during the existing fourteen-day process.
+The owner approved the [admin operations plan](../planning/admin-kyc-withdrawals-users-plan.md), multiple agents and one PR into `dev`. Work continues on `codex/admin-financial-kyc-withdrawals-users`, created from freshly fetched `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3` after [PR #54](https://github.com/RahulMirji/Dilki/pull/54) merged. The [operations runbook](admin-operations.md) covers Financial KYC, Withdrawals and Users, restricted capabilities, durable reconciliation, audit records and rollout.
 
-All twelve unfinished paths below and existing runtime/APK hashes remain unchanged on the new branch. Preserve app data/login and the disabled live-payment/tax boundary. PR #54's merged financial backend and UI work is the foundation; do not restart from its dated pre-implementation audit. Continue on the new admin branch, verifying remote state before integration.
+Only authorized administrators may cancel admin-origin deletion before erasure. Mobile self-restore reports that boundary in all five languages; existing user-origin restoration stays available under its existing rules. Account actions revoke access while preserving financial evidence and the existing safe cleanup/finalization workers.
+
+All twelve unfinished paths below, runtime configuration, existing APK, data and login remain protected. Tests use disposable accounts, databases and media. No migration has been applied to the existing local or production application database; no user account, service, APK or provider setting is changed by this implementation handoff. Live payments, tax deductions and numbered warning penalties remain disabled. The implementation passes 516 backend tests, 2,027 mobile tests (436 missing-reference visual skips), 14 browser workflows, deterministic contracts, admin build/typecheck, dependency audit and repository checks. Verify current remote state before integration.
 
 ## Active workspace update — RazorpayX TEST payouts, 10 December 2026
 

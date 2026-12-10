@@ -66,6 +66,12 @@ export class AccountDeletionResponse {
   @ApiProperty({ type: PendingWithdrawal, nullable: true })
   unpaid_host_earnings!: PendingWithdrawal | null;
   @ApiProperty() can_restore!: boolean;
+  @ApiProperty({
+    type: String,
+    enum: ["ADMIN_ONLY", "RESTORE_LIMIT"],
+    nullable: true,
+  })
+  restore_block_reason!: "ADMIN_ONLY" | "RESTORE_LIMIT" | null;
 }
 class DeleteResponse {
   @ApiProperty({ format: "date-time" }) delete_at!: string;

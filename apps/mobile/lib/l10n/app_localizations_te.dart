@@ -514,7 +514,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'ఏమీ లేవు';
 
   @override
-  String get restoreWarning => 'ఖాతా తొలగిస్తే డైమండ్‌లు, సంపాదన పోతాయి.';
+  String get restoreWarning =>
+      'మీ ప్రొఫైల్ మరియు యాప్ యాక్సెస్ తీసివేయబడతాయి. ఆర్థిక రికార్డులు, చెల్లించాల్సిన ఆదాయం భద్రపరిచిన ఖాతా రిఫరెన్స్‌తో అనుసంధానమై ఉంటాయి.';
 
   @override
   String get restoreButton => 'నా ఖాతాను పునరుద్ధరించండి';
@@ -524,6 +525,9 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'సపోర్ట్‌ను సంప్రదించండి';
+
+  @override
+  String get restoreAdminOnly => 'ఈ తొలగింపును అడ్మిన్ మాత్రమే రద్దు చేయగలరు. సహాయం కోసం సపోర్ట్‌ను సంప్రదించండి.';
 
   @override
   String get restoreLimitReached => 'మీరు పునరుద్ధరణ పరిమితిని చేరుకున్నారు. సపోర్ట్‌ను సంప్రదించండి.';
