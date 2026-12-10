@@ -139,8 +139,8 @@ export class WalletService {
       new_balance_subunits: exact(a.balance-(stored?.legacy_balance??0n)),
     };
   }
-  async earningsBalance(user: string) {
-    const [a] = await this.db.$queryRaw<{
+  async earningsBalance(user: string, reader: Reader = this.db) {
+    const [a] = await reader.$queryRaw<{
       balance: bigint; pending: bigint; lifetime: bigint;reserved:bigint;frozen:boolean;
     }[]>`SELECT a.balance,a.reserved,a.frozen,
       COALESCE(sum(l.amount) FILTER(WHERE j.source='CALL' AND EXISTS(

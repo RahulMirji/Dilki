@@ -129,7 +129,7 @@ export class FinancialKycInfoResponse {
 }
 
 export class FinancialKycActionResponse extends FinancialKycInfoResponse {
-  @ApiProperty({ enum: ["PAYOUT_METHOD"] }) next!: "PAYOUT_METHOD";
+  @ApiProperty({ enum: ["PAYOUT_METHOD", "DOCUMENT", "SUBMIT", "WAIT", "WITHDRAW"] }) next!: string;
 }
 
 export class AttachKycDocumentResponse {

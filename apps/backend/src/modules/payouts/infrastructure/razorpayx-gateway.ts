@@ -209,6 +209,17 @@ export class RazorpayXGateway {
       ? "SIMULATION"
       : (this.env.values.RAZORPAYX_SOURCE_ACCOUNT?.trim() ?? "");
   }
+  /** Provider objects cannot cross the simulation/provider boundary when test setup changes. */
+  fundAccountUsable(id: string | null): boolean {
+    if (!id || !providerId(id, "fa") || this.mode === "disabled") return false;
+    const simulated = /^fa_sim[a-f0-9]{24}$/.test(id);
+    return this.mode === "simulation" ? simulated : !simulated;
+  }
+  contactUsable(id: string | null): boolean {
+    if (!id || !providerId(id, "cont") || this.mode === "disabled") return false;
+    const simulated = /^cont_sim[a-f0-9]{24}$/.test(id);
+    return this.mode === "simulation" ? simulated : !simulated;
+  }
   get supportedTypes(): FundAccountType[] {
     return this.upi ? ["BANK", "UPI"] : ["BANK"];
   }
@@ -475,6 +486,7 @@ export class RazorpayXGateway {
       if (
         !isUUID(input.key, "4") ||
         !providerId(input.fundAccountId, "fa") ||
+        (this.mode === "razorpayx_test" && !this.fundAccountUsable(input.fundAccountId)) ||
         !Number.isSafeInteger(input.amountPaise) ||
         input.amountPaise < 100 ||
         !["IMPS", "NEFT", "RTGS", "UPI"].includes(input.mode) ||

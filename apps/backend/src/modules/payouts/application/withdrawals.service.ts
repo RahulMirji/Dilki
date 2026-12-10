@@ -70,6 +70,7 @@ type Policy = {
   daily_maximum_paise: bigint;
   interval_seconds: number;
 };
+class PayoutEvidenceMismatch extends Error {}
 @Injectable()
 export class WithdrawalsService {
   constructor(
@@ -121,6 +122,7 @@ export class WithdrawalsService {
     if (
       !m ||
       m.state !== "READY" ||
+      !this.access.gateway.fundAccountUsable(m.fund_account_id) ||
       m.verification !== "MANUAL_TEST" ||
       m.kyc_revision !== k?.revision
     )
@@ -484,7 +486,7 @@ export class WithdrawalsService {
       entity.fundAccountId !== w.provider_request.fundAccountId ||
       (w.provider_id && w.provider_id !== entity.id)
     )
-      throw new Error("Payout evidence mismatch");
+      throw new PayoutEvidenceMismatch("Payout evidence mismatch");
     let status = w.status,
       funds = w.funds_status,
       code: string | null = null;
@@ -575,7 +577,7 @@ export class WithdrawalsService {
         const [warning] = await tx.$queryRaw<
           { pending: boolean }[]
         >`SELECT EXISTS(SELECT 1 FROM account_strikes WHERE account_id=${w.account_id}::uuid AND acknowledged_at IS NULL AND reversed_at IS NULL AND expires_at>clock_timestamp()) pending`;
-        if (!approved.valid || warning.pending) {
+        if (!approved.valid || !this.access.gateway.fundAccountUsable(w.provider_request.fundAccountId) || warning.pending) {
           await tx.$executeRaw`UPDATE host_withdrawals SET status='REVIEW',failure_code=${warning.pending ? "STRIKE_ACK_REQUIRED" : "PAYOUT_METHOD_REVIEW"},next_attempt_at=clock_timestamp()+interval '5 minutes' WHERE id=${id}::uuid`;
           return null;
         }
@@ -606,6 +608,7 @@ export class WithdrawalsService {
               this.env.values.PAYOUTS_DISPATCH_ENABLED === "false" ||
               !this.access.gateway.admits(w.account_id) ||
               !approved.valid ||
+              !this.access.gateway.fundAccountUsable(w.provider_request.fundAccountId) ||
               warning.pending
             ) {
               // This process has not called the provider. Retain the same reservation and request, safely retryable after recovery.
@@ -632,11 +635,18 @@ export class WithdrawalsService {
           WithdrawalRow[]
         >`SELECT * FROM host_withdrawals WHERE id=${id}::uuid AND lease_id=${lease}::uuid FOR UPDATE`;
         if (!w) return;
+        const mismatchedEvidence = error instanceof PayoutEvidenceMismatch;
+        if (claim.provider_id && (!mismatchedEvidence || w.status === "COMPLETED")) {
+          // A failed status read is not evidence that the provider changed a known payout.
+          // Keep completed settlement and processing state; retry with the same provider ID.
+          await tx.$executeRaw`UPDATE host_withdrawals SET failure_code=CASE WHEN ${mismatchedEvidence} THEN 'PAYOUT_EVIDENCE_MISMATCH' ELSE failure_code END,lease_id=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()+${w.status === "COMPLETED" ? 3600 : 300}*interval '1 second' WHERE id=${id}::uuid`;
+          return;
+        }
         if (rejected) {
           await tx.$executeRaw`UPDATE ledger_accounts SET reserved=reserved-${w.amount_paise},revision=revision+1 WHERE owner_id=${w.account_id}::uuid AND realm='TEST' AND kind='EARNINGS' AND unit='INR_PAISE'`;
           await tx.$executeRaw`UPDATE host_withdrawal_holds SET state='RELEASED' WHERE withdrawal_id=${id}::uuid`;
         }
-        await tx.$executeRaw`UPDATE host_withdrawals SET status=${rejected ? "FAILED" : "REVIEW"},funds_status=${rejected ? "RELEASED" : w.funds_status},failure_code=${rejected ? "PROVIDER_REJECTED" : "PROVIDER_OUTCOME_UNKNOWN"},lease_id=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()+interval '5 minutes' WHERE id=${id}::uuid`;
+        await tx.$executeRaw`UPDATE host_withdrawals SET status=${rejected ? "FAILED" : "REVIEW"},funds_status=${rejected ? "RELEASED" : w.funds_status},failure_code=${rejected ? "PROVIDER_REJECTED" : mismatchedEvidence ? "PAYOUT_EVIDENCE_MISMATCH" : "PROVIDER_OUTCOME_UNKNOWN"},lease_id=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()+interval '5 minutes' WHERE id=${id}::uuid`;
       });
     }
   }
@@ -708,7 +718,7 @@ export class WithdrawalsService {
     }
     const due = await this.access.db.$queryRaw<
       { id: string }[]
-    >`SELECT id FROM host_withdrawals WHERE status NOT IN('FAILED','CANCELLED','REVERSED') AND next_attempt_at<=clock_timestamp() AND (lease_until IS NULL OR lease_until<clock_timestamp()) AND (provider_id IS NOT NULL OR attempts=0) ORDER BY next_attempt_at LIMIT 20`;
+    >`SELECT id FROM host_withdrawals WHERE status NOT IN('FAILED','CANCELLED','REVERSED','REVIEW') AND next_attempt_at<=clock_timestamp() AND (lease_until IS NULL OR lease_until<clock_timestamp()) AND (provider_id IS NOT NULL OR attempts=0) ORDER BY next_attempt_at LIMIT 20`;
     for (const row of due) await this.reconcile(row.id);
     // A process may die after sending but before recording its result. Retain the reservation for investigation.
     await this.access.db

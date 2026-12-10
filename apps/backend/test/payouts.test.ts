@@ -3,6 +3,8 @@ import {grantAdminDatabase} from '../scripts/manage-admin.js';
 import {AdminDatabase} from '../src/modules/admin-access/infrastructure/admin-database.js';
 import sharp from 'sharp';
 import {FinancialKycService} from '../src/modules/payouts/application/financial-kyc.service.js';
+import {WalletService} from '../src/modules/wallet/application/wallet.service.js';
+import {PayoutAccess} from '../src/modules/payouts/application/payout-access.js';
 import {WithdrawalsService} from '../src/modules/payouts/application/withdrawals.service.js';
 import {RazorpayXGateway, PayoutGatewayFailure} from '../src/modules/payouts/infrastructure/razorpayx-gateway.js';
 import {ProcessMediaJob} from '../src/modules/uploads/jobs/process-media.job.js';
@@ -159,7 +161,7 @@ before(async () => {
   redis = app.get(ValkeyClient);
   fake = app.get(OtpProvider);
   await redis.connect();
-  for(let i=0;i<24;i++)fixtures.push(await host());
+  for(let i=0;i<36;i++)fixtures.push(await host());
   await app.close();
   process.env.PAYOUTS_ACCOUNT_IDS=fixtures.map(x=>x.id).join(',');
   process.env.WALLET_PAID_ACCOUNTS=fixtures.map(x=>x.id).join(',');
@@ -437,7 +439,7 @@ async function submittedKyc(a:Account){
  const attach=await send('POST','/host/kyc/documents',a,{upload_id:ticket.upload_id});assert.equal(attach.statusCode,200,attach.body);
  const submit=await send('POST','/host/kyc',a,{action:'SUBMIT'});assert.equal(submit.statusCode,200,submit.body);
  const document=(await owner.query('SELECT id,upload_id FROM host_kyc_documents WHERE account_id=$1',[a.id])).rows[0];
- return{method,document,bytes:await app.get(StorageProvider).read(`kyc/${ticket.upload_id}.webp`,false,5_000_000)};
+ return{method,document,next:submit.json().next,bytes:await app.get(StorageProvider).read(`kyc/${ticket.upload_id}.webp`,false,5_000_000)};
 }
 async function withdrawal(a:Account,id:string){return(await owner.query('SELECT * FROM host_withdrawals WHERE id=$1 AND account_id=$2',[id,a.id])).rows[0];}
 async function accepted(a:Account){const method=await ready(a),p=await prepared(a,method),r=await accept(a,p);assert.equal(r.statusCode,200,r.body);return r.json().withdrawal.id as string;}
@@ -675,4 +677,137 @@ test('TEST KYC retention expires abandoned and retired documents, preserves curr
   for(const item of [partial,scheduled])assert((await owner.query('SELECT purged_at FROM media_assets WHERE id=$1',[item.id])).rows[0].purged_at);
   assert.equal((await owner.query('SELECT count(*)::int n FROM host_kyc_documents WHERE upload_id=ANY($1::uuid[])',[[superseded.id,abandonedDraft.id,rejectedVersion.id,partial.id,scheduled.id]])).rows[0].n,5,'Retain immutable document-link/hash evidence after private bytes are purged');
  }finally{storage.removeAccountMedia=remove;}
+});
+
+for (const [index, state] of ['PENDING', 'FAILED', 'REVIEW'].entries()) {
+ test(`review regression: reject KYC with a ${state} beneficiary without allowing approval`, async () => {
+  const a=fixtures[24+index]!, {method}=await submittedKyc(a), actor=await reviewer('kyc_review');
+  await owner.query('UPDATE host_payout_methods SET state=$2 WHERE id=$1',[method.id,state]);
+  const decision={revision:1,method_version:method.version,decision:'APPROVED',reason:'Synthetic review evidence'};
+  assert.equal((await review('POST',`/kyc/${a.id}/decision`,actor,decision)).statusCode,409);
+  const rejected=await review('POST',`/kyc/${a.id}/decision`,actor,{...decision,decision:'REJECTED',reason_code:'INVALID_PAN'});
+  assert.equal(rejected.statusCode,200,rejected.body);
+  assert.equal((await get('/host/kyc',a)).json().status,'REJECTED');
+ });
+}
+
+test('review regression: a fetch failure cannot demote a completed withdrawal or change its money', async () => {
+ const a=fixtures[27]!, id=await accepted(a), service=app.get(WithdrawalsService), gateway=app.get(RazorpayXGateway);
+ await service.reconcile(id);
+ const provider=(await withdrawal(a,id)).provider_id;
+ await gateway.simulate(provider,'processed');await service.reconcile(id);
+ const before=await withdrawal(a,id), funds=await money(a), fetch=gateway.fetchPayout.bind(gateway);
+ gateway.fetchPayout=async()=>{throw new PayoutGatewayFailure('UNCERTAIN',true);};
+ try {await service.reconcile(id);} finally {gateway.fetchPayout=fetch;}
+ const after=await withdrawal(a,id);
+ assert.equal(after.status,'COMPLETED');assert.equal(after.funds_status,'DEBITED');
+ assert.equal(after.completed_at.getTime(),before.completed_at.getTime());
+ assert.equal(after.failure_code,before.failure_code);assert.equal(after.lease_id,null);
+ assert.deepEqual(await money(a),funds);
+});
+
+test('review regression: transient reads preserve processing and review rows require explicit reconciliation', async () => {
+ const a=fixtures[28]!, id=await accepted(a), service=app.get(WithdrawalsService), gateway=app.get(RazorpayXGateway);
+ await service.reconcile(id);const provider=(await withdrawal(a,id)).provider_id, fetch=gateway.fetchPayout.bind(gateway);
+ gateway.fetchPayout=async(id)=>{if(id===provider)throw new PayoutGatewayFailure('UNCERTAIN',true);return fetch(id);};
+ try {await service.reconcile(id);} finally {gateway.fetchPayout=fetch;}
+ assert.equal((await withdrawal(a,id)).status,'PROCESSING');assert.equal(Number((await money(a)).reserved),10000);
+ await owner.query("UPDATE host_withdrawals SET status='REVIEW',next_attempt_at=clock_timestamp()-interval '1 second' WHERE id=$1",[id]);
+ const before=await withdrawal(a,id);let reads=0;
+ gateway.fetchPayout=async(value)=>{if(value===provider)reads++;return fetch(value);};
+ try {
+  await service.run();assert.equal(reads,0);
+  assert.equal((await withdrawal(a,id)).attempts,before.attempts);
+  await service.reconcile(id);assert.equal(reads,1);
+ } finally {gateway.fetchPayout=fetch;}
+ assert.equal((await withdrawal(a,id)).status,'PROCESSING');
+});
+
+test('review regression: rejected details remain editable after resubmit and cancel during cooldown', async () => {
+ const a=fixtures[30]!,{method}=await submittedKyc(a),actor=await reviewer('kyc_review');
+ const rejected=await review('POST',`/kyc/${a.id}/decision`,actor,{revision:1,method_version:method.version,decision:'REJECTED',reason_code:'NAME_MISMATCH',reason:'Correct the synthetic holder name'});
+ assert.equal(rejected.statusCode,200,rejected.body);
+ await owner.query("UPDATE host_payout_methods SET withdraw_after=clock_timestamp()+interval '7 days' WHERE id=$1",[method.id]);
+ const started=await send('POST','/host/kyc',a,{action:'RESUBMIT'});assert.equal(started.statusCode,200,started.body);
+ assert.equal(started.json().next_action,'PAYOUT_METHOD');assert.equal(started.json().next,'PAYOUT_METHOD');
+ const again=(await get('/host/kyc',a)).json();assert.equal(again.next_action,'PAYOUT_METHOD');
+ const unchanged=await send('POST','/host/kyc',a,{action:'SUBMIT',revision:again.revision});
+ assert.equal(unchanged.statusCode,409);assert.equal(unchanged.json().error.code,'KYC_DETAILS_REQUIRED');
+ assert.equal((await get('/host/payout-method',a)).json().cooldown,null);
+ const key=randomUUID(), intent=await send('POST','/host/payout-method/intents',a,{type:'BANK',holder_name:'Synthetic Corrected Host',pan:'ABCDE1234F',account_number:'123456789012',ifsc:'HDFC0000001',expected_version:method.version,request_key:key});
+ assert.equal(intent.statusCode,200,intent.body);
+ const token=await proof(a,'PAYOUT_METHOD_CHANGE',intent.json().intent_id);
+ const saved=await send('POST','/host/payout-method',a,{intent_id:intent.json().intent_id},{'idempotency-key':key,'x-step-up-token':token});
+ assert.equal(saved.statusCode,200,saved.body);assert.equal((await get('/host/kyc',a)).json().next_action,'DOCUMENT');
+ assert((await get('/host/withdrawals/options',a)).json().blocked_reasons.includes('PAYOUT_EDIT_COOLDOWN'));
+});
+
+test('review regression: failed beneficiary replacement bypasses editing cooldown while withdrawal cooldown remains', async () => {
+ const a=fixtures[31]!,method=await beneficiary(a);
+ await owner.query("UPDATE host_payout_methods SET state='FAILED',withdraw_after=clock_timestamp()+interval '7 days' WHERE id=$1",[method.id]);
+ assert.equal((await get('/host/payout-method',a)).json().cooldown,null);
+ const key=randomUUID(),intent=await send('POST','/host/payout-method/intents',a,{type:'BANK',holder_name:'Synthetic Replacement Host',pan:'ABCDE1234F',account_number:'999999999012',ifsc:'HDFC0000001',expected_version:method.version,request_key:key});
+ assert.equal(intent.statusCode,200,intent.body);
+ const token=await proof(a,'PAYOUT_METHOD_CHANGE',intent.json().intent_id);
+ const saved=await send('POST','/host/payout-method',a,{intent_id:intent.json().intent_id},{'idempotency-key':key,'x-step-up-token':token});assert.equal(saved.statusCode,200,saved.body);
+ assert((await get('/host/withdrawals/options',a)).json().blocked_reasons.includes('PAYOUT_EDIT_COOLDOWN'));
+});
+
+test('review regression: wallet fields share one snapshot across concurrent earning changes', async () => {
+ const a=fixtures[33]!;await ready(a);
+ const wallet=app.get(WalletService),service=app.get(WithdrawalsService),balance=wallet.earningsBalance.bind(wallet),options=service.options.bind(service);
+ let proceed!:()=>void;const firstRead=new Promise<void>(resolve=>{proceed=resolve;});
+ (wallet as any).earningsBalance=async(...args:any[])=>{
+  const value=await(balance as any)(...args);
+  if(args[0]===a.id){await owner.query("UPDATE ledger_accounts SET balance=balance+10000 WHERE owner_id=$1 AND realm='TEST' AND kind='EARNINGS'",[a.id]);proceed();}
+  return value;
+ };
+ service.options=async(user,tx)=>{if(user.id===a.id)await firstRead;return options(user,tx);};
+ try {
+  const response=await get('/host/wallet',a);assert.equal(response.statusCode,200,response.body);
+  const body=response.json();assert.equal(body.available_paise+body.reserved_withdrawal_paise,body.approved_paise);
+  assert.equal(body.available_paise,100000);assert.equal(Number((await money(a)).balance),110000);
+ } finally {(wallet as any).earningsBalance=balance;service.options=options;}
+});
+
+test('review regression: document-only rejection keeps the document route and action result returns the current next step', async () => {
+ const a=fixtures[34]!,{method,next}=await submittedKyc(a),actor=await reviewer('kyc_review');assert.equal(next,'WAIT');
+ const result=await review('POST',`/kyc/${a.id}/decision`,actor,{revision:1,method_version:method.version,decision:'REJECTED',reason_code:'DOCUMENT_UNCLEAR',reason:'Synthetic image needs replacement'});assert.equal(result.statusCode,200,result.body);
+ const resubmit=await send('POST','/host/kyc',a,{action:'RESUBMIT'});assert.equal(resubmit.statusCode,200,resubmit.body);
+ assert.equal(resubmit.json().next_action,'DOCUMENT');assert.equal(resubmit.json().next,'DOCUMENT');
+ assert.equal((await get('/host/payout-method',a)).json().method.version,method.version);
+});
+
+test('review regression: RazorpayX test mode rejects simulated beneficiaries before reservation and provisions a new contact', async () => {
+ const a=fixtures[32]!,method=await ready(a),access=app.get(PayoutAccess),original=access.gateway;
+ const provider=new RazorpayXGateway(new Environment({...process.env,PAYOUTS_MODE:'razorpayx_test',RAZORPAYX_KEY_ID:'rzp_test_fixture',RAZORPAYX_KEY_SECRET:'synthetic-provider-secret',RAZORPAYX_SOURCE_ACCOUNT:'1234567890123456',RAZORPAYX_MERCHANT_ID:'acc_fixture',PAYOUTS_ACCOUNT_IDS:a.id}),db);
+ let contacts=0,contactUsed='';
+ provider.createContact=async()=>{contacts++;return 'cont_providerfixture';};
+ provider.createFundAccount=async input=>{contactUsed=input.contactId;return 'fa_providerfixture';};
+ (access as any).gateway=provider;
+ try {
+  const options=(await get('/host/withdrawals/options',a)).json();assert(options.blocked_reasons.includes('PAYOUT_METHOD_UNVERIFIED'));
+  const quote=await send('POST','/host/withdrawals/quote',a,{amount_paise:10000,currency:'INR',payout_method_id:method.id,payout_method_version:method.version});assert.equal(quote.statusCode,409,quote.body);
+  assert.equal(Number((await money(a)).reserved),0);assert.equal((await owner.query('SELECT count(*)::int n FROM host_withdrawals WHERE account_id=$1',[a.id])).rows[0].n,0);
+  const key=randomUUID(),intent=await send('POST','/host/payout-method/intents',a,{type:'BANK',holder_name:'Synthetic Test Host',pan:'ABCDE1234F',account_number:'123456789012',ifsc:'HDFC0000001',expected_version:method.version,request_key:key});assert.equal(intent.statusCode,200,intent.body);
+  const token=await proof(a,'PAYOUT_METHOD_CHANGE',intent.json().intent_id),saved=await send('POST','/host/payout-method',a,{intent_id:intent.json().intent_id},{'idempotency-key':key,'x-step-up-token':token});assert.equal(saved.statusCode,200,saved.body);
+  await app.get(FinancialKycService).provision();
+  assert.equal(contacts,1);assert.equal(contactUsed,'cont_providerfixture');
+  assert.equal((await get('/host/kyc',a)).json().status,'DRAFT');
+ } finally {(access as any).gateway=original;}
+});
+
+test('review regression: mismatched provider evidence requires review but never demotes an already settled payout', async () => {
+ const a=fixtures[35]!,id=await accepted(a),service=app.get(WithdrawalsService),gateway=app.get(RazorpayXGateway);
+ await service.reconcile(id);const provider=(await withdrawal(a,id)).provider_id,fetch=gateway.fetchPayout.bind(gateway);
+ const mismatch=async(value:string)=>{const entity=await fetch(value);return value===provider?{...entity,amountPaise:entity.amountPaise+1}:entity;};
+ gateway.fetchPayout=mismatch;
+ try {await service.reconcile(id);} finally {gateway.fetchPayout=fetch;}
+ const held=await withdrawal(a,id);assert.equal(held.status,'REVIEW');assert.equal(held.failure_code,'PAYOUT_EVIDENCE_MISMATCH');
+ assert.equal(held.funds_status,'RESERVED');assert.equal(Number((await money(a)).balance),100000);
+ await gateway.simulate(provider,'processed');await service.reconcile(id);
+ const settled=await withdrawal(a,id),funds=await money(a);gateway.fetchPayout=mismatch;
+ try {await service.reconcile(id);} finally {gateway.fetchPayout=fetch;}
+ const unchanged=await withdrawal(a,id);assert.equal(unchanged.status,'COMPLETED');assert.equal(unchanged.funds_status,'DEBITED');
+ assert.equal(unchanged.completed_at.getTime(),settled.completed_at.getTime());assert.equal(unchanged.failure_code,'PAYOUT_EVIDENCE_MISMATCH');assert.deepEqual(await money(a),funds);
 });

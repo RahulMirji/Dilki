@@ -235,7 +235,7 @@ class _KycTransport {
       } else {
         return _conflict();
       }
-      return body({'next': 'PAYOUT_METHOD', ...projection});
+      return body({'next': projection['next_action'], ...projection});
     }
     throw StateError('Unexpected synthetic KYC route: ${request.method} ${request.path}');
   }
@@ -393,7 +393,7 @@ void main() {
     expect(store.values[accountA], isNull);
     expect(repo.confirmed, isEmpty);
   });
-  test('uncertain POST freezes until GET returns original saved method; null never unlocks', () async {
+  test('uncertain POST retains the original attempt while allowing a fresh proof', () async {
     final repo = Repo()..confirmError = const NetworkFailure(), store = Store();
     final c = container(repo, store), ctrl = await ready(c);
     ctrl.openForm();
@@ -403,13 +403,35 @@ void main() {
     await ctrl.cancelConfirmation();
     expect(c.read(payoutSetupControllerProvider).canEdit, isFalse);
     await ctrl.submit({...values, PayoutField.pan: 'ZZZZZ1234F'}, stepUpToken: 'other');
-    expect(repo.confirmed, hasLength(1));
+    expect(repo.confirmed, hasLength(2));
+    expect(repo.confirmed.last, (intent: intent, key: key, token: 'other'));
     expect(repo.prepared, hasLength(1));
     expect(store.values[accountA], isNotNull);
     repo.found = method;
     expect(await ctrl.recoverPending(), isA<PayoutSaved>());
     expect(store.values[accountA], isNull);
     expect(c.read(payoutSetupControllerProvider).canEdit, isTrue);
+  });
+  test('review regression: fresh OTP retries the original intent after invalid proof and restart', () async {
+    final repo = Repo()..confirmError = const ApiFailure(status: 403, code: 'STEP_UP_INVALID'), store = Store();
+    final first = container(repo, store), ctrl = await ready(first);
+    ctrl.openForm();
+    await ctrl.submit(values);
+    expect(await ctrl.submit(values, stepUpToken: 'expired-proof'), isA<PayoutSaveFailed>());
+    first.dispose();
+    final restoredRepo = Repo(), next = container(restoredRepo, store), restored = await ready(next);
+    expect(next.read(payoutSetupControllerProvider).form, isFalse);
+    final pending = await restored.recoverPending();
+    expect(pending, isA<PayoutNeedsProof>().having((value) => value.intentId, 'original intent', intent));
+    await restored.cancelConfirmation();
+    expect(next.read(payoutSetupControllerProvider).confirming, isFalse);
+    expect(next.read(payoutSetupControllerProvider).recoveryPending, isTrue);
+    expect(store.values[accountA], isNotNull);
+    expect(await restored.recoverPending(), isA<PayoutNeedsProof>());
+    expect(await restored.submit(const {}, stepUpToken: 'fresh-proof'), isA<PayoutSaved>());
+    expect(restoredRepo.prepared, isEmpty);
+    expect(restoredRepo.confirmed.single, (intent: intent, key: key, token: 'fresh-proof'));
+    expect(store.values[accountA], isNull);
   });
   test('restart keeps dispatched marker; only typed definitive absence clears', () async {
     final repo = Repo()..confirmError = const NetworkFailure(), store = Store();

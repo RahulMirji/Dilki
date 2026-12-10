@@ -345,7 +345,7 @@ export class PayoutReviewService {
           !method ||
           method.version !== input.method_version ||
           method.kyc_revision !== kyc.revision ||
-          method.state !== "READY"
+          (input.decision === "APPROVED" && method.state !== "READY")
         )
           throw new ApiError("PAYOUT_METHOD_UNVERIFIED", 409);
         if (!(await this.documents(client, accountId, kyc.revision)).length)

@@ -234,8 +234,7 @@ class KycRemote implements KycRepository {
       data: {'action': action.wire, if (info != null) 'revision': info.revision},
       options: _scope.options,
     );
-    final next = Json.of(res.data).str('next');
-    if (next != 'PAYOUT_METHOD') throw ContractFailure('unknown KYC next step "$next"');
+    KycNextAction.parse(Json.of(res.data).str('next'));
     _scope.assertActive();
     _lastInfo = null;
   });
@@ -420,8 +419,7 @@ class CameraKycDocuments implements KycDocuments {
           data: {'action': KycAction.submit.wire, 'revision': snapshot.revision},
           options: _scope.options,
         );
-        final next = Json.of(res.data).str('next');
-        if (next != 'PAYOUT_METHOD') throw ContractFailure('unknown KYC next step "$next"');
+        KycNextAction.parse(Json.of(res.data).str('next'));
       });
       return KycDocumentOutcome.sent;
     } on UploadStillProcessing {

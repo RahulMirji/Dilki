@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import {
   Body,
   Controller,
@@ -64,17 +65,19 @@ export class HostsController {
       !this.wallet.admits(req.principal.user.id)
     )
       throw new ApiError("WALLET_UNAVAILABLE", 403);
-    const [earnings, options, kyc] = await Promise.all([
-      this.wallet.earningsBalance(req.principal.user.id),
-      this.withdrawals.options(req.principal.user),
-      this.kyc.info(req.principal.user),
-    ]);
-    return {
-      ...earnings,
-      ...options,
-      kyc_status: kyc.status,
-      payout_method: kyc.details.payout_method,
-    };
+    return this.wallet.db.$transaction(async tx => {
+      const [earnings, options, kyc] = await Promise.all([
+        this.wallet.earningsBalance(req.principal.user.id, tx),
+        this.withdrawals.options(req.principal.user, tx),
+        this.kyc.info(req.principal.user, tx),
+      ]);
+      return {
+        ...earnings,
+        ...options,
+        kyc_status: kyc.status,
+        payout_method: kyc.details.payout_method,
+      };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
   @Get("languages")
   @ApiOperation({ operationId: "hostGetLanguages" })

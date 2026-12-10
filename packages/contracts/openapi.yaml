@@ -30432,7 +30432,11 @@
           "next": {
             "type": "string",
             "enum": [
-              "PAYOUT_METHOD"
+              "PAYOUT_METHOD",
+              "DOCUMENT",
+              "SUBMIT",
+              "WAIT",
+              "WITHDRAW"
             ]
           }
         },

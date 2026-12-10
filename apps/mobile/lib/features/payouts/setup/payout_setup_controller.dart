@@ -422,7 +422,12 @@ class PayoutSetupController extends Notifier<PayoutSetupState> {
 
   Future<void> cancelConfirmation() async {
     final attempt = _attempt;
-    if (state.submitting || attempt == null || attempt.postStarted) return;
+    if (state.submitting || attempt == null) return;
+    if (attempt.postStarted) {
+      // Closing a replacement OTP prompt must retain the original dispatched attempt.
+      state = state.copyWith(confirming: false, recoveryPending: true);
+      return;
+    }
     final epoch = _epoch, account = _account, persistence = _persistence;
     state = state.copyWith(submitting: true);
     try {
@@ -450,8 +455,14 @@ class PayoutSetupController extends Notifier<PayoutSetupState> {
     try {
       final found = await _recover(repository, persistence, epoch, account);
       if (!_current(epoch, account)) return const PayoutNotSent();
-      state = state.copyWith(submitting: false, recoveryPending: _attempt != null, failure: () => null);
+      state = state.copyWith(
+        submitting: false,
+        confirming: found == null && _attempt != null,
+        recoveryPending: _attempt != null,
+        failure: () => null,
+      );
       if (found != null) return PayoutSaved(found);
+      if (_attempt case final pending?) return PayoutNeedsProof(pending.intentId);
       if (_attempt == null) await load();
       return const PayoutNotSent();
     } on Object catch (error) {
@@ -464,13 +475,9 @@ class PayoutSetupController extends Notifier<PayoutSetupState> {
 
   Future<PayoutSubmitResult> submit(Map<PayoutField, String> values, {String? stepUpToken}) async {
     if (state.submitting || (state.load is! PayoutSetupLoaded)) return const PayoutNotSent();
-    if (_attempt?.postStarted == true) return recoverPending();
+    if (_attempt?.postStarted == true && (stepUpToken == null || stepUpToken.isEmpty)) return recoverPending();
     final epoch = _epoch, account = _account, repository = _repo;
     if (!_current(epoch, account)) return const PayoutNotSent();
-    final type = state.selected;
-    if (!state.form || type == null || !(state.info?.supportedTypes.contains(type) ?? false)) {
-      return const PayoutNotSent();
-    }
     ++_loadGeneration;
     _loading = null;
     if (repository is PayoutMethodConfirmationRepository && _attempt != null) {
@@ -517,7 +524,10 @@ class PayoutSetupController extends Notifier<PayoutSetupState> {
         return PayoutSaveFailed(failure);
       }
     }
-    if (!state.canEdit) return const PayoutNotSent();
+    final type = state.selected;
+    if (!state.canEdit || !state.form || type == null || !(state.info?.supportedTypes.contains(type) ?? false)) {
+      return const PayoutNotSent();
+    }
     final draft = payoutDraftOf(type, values);
     if (draft == null) return const PayoutNotSent();
     state = state.copyWith(submitting: true, failure: () => null);

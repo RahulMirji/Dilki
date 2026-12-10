@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { bindMediaOwner } from "../../../platform/database/prisma.service.js";
 import { ApiError } from "../../../platform/http/api-exception.filter.js";
 import type { UserRecord } from "../../auth/application/ports.js";
 import {
@@ -79,77 +80,75 @@ export class FinancialKycService {
       >`SELECT * FROM host_payout_methods WHERE account_id=${account}::uuid AND realm='TEST' AND active`
     )[0];
   }
-  async info(user: UserRecord) {
+  async info(user: UserRecord, reader?: PayoutTx) {
     this.access.read(user);
-    const [k] = await this.access.db.$queryRaw<
-      KycRow[]
-    >`SELECT * FROM host_financial_kyc WHERE account_id=${user.id}::uuid`;
-    const m = await this.current(this.access.db, user.id);
-    const [docs] = await this.access.db.mediaOwner(
-      user.id,
-      (tx) =>
-        tx.$queryRaw<
-          { n: bigint }[]
-        >`SELECT count(*) n FROM host_kyc_documents d JOIN media_assets a ON a.id=d.upload_id WHERE d.account_id=${user.id}::uuid AND d.revision=${k?.revision ?? 0} AND a.user_id=d.account_id AND a.purpose='KYC_DOCUMENT' AND a.status='APPROVED' AND a.purged_at IS NULL AND a.object_key IS NOT NULL`,
-    );
-    const verified = k?.status === "VERIFIED";
-    return {
-      status: k?.status ?? "NOT_STARTED",
-      reason: k?.reason ?? null,
-      revision: k?.revision ?? 0,
-      realm: "TEST",
-      review_basis: "MANUAL_TEST",
-      next_action: verified
-        ? "WITHDRAW"
-        : k?.status === "IN_REVIEW"
-          ? "WAIT"
-          : !m
-            ? "PAYOUT_METHOD"
-            : Number(docs.n)
-              ? "SUBMIT"
-              : "DOCUMENT",
-      steps: {
-        identity: verified
-          ? "DONE"
-          : k?.identity_encrypted
-            ? "CURRENT"
-            : "TODO",
-        payout:
-          m?.verification === "MANUAL_TEST" ? "DONE" : m ? "CURRENT" : "TODO",
-        review: verified
-          ? "DONE"
+    const project = async (tx: PayoutTx) => {
+      await bindMediaOwner(tx, user.id);
+      const [k] = await tx.$queryRaw<
+        KycRow[]
+      >`SELECT * FROM host_financial_kyc WHERE account_id=${user.id}::uuid`;
+      const m = await this.current(tx, user.id);
+      const [docs] = await tx.$queryRaw<{ n: bigint }[]>`SELECT count(*) n FROM host_kyc_documents d JOIN media_assets a ON a.id=d.upload_id WHERE d.account_id=${user.id}::uuid AND d.revision=${k?.revision ?? 0} AND a.user_id=d.account_id AND a.purpose='KYC_DOCUMENT' AND a.status='APPROVED' AND a.purged_at IS NULL AND a.object_key IS NOT NULL`;
+      const verified = k?.status === "VERIFIED";
+      return {
+        status: k?.status ?? "NOT_STARTED",
+        reason: k?.reason ?? null,
+        revision: k?.revision ?? 0,
+        realm: "TEST",
+        review_basis: "MANUAL_TEST",
+        next_action: verified
+          ? "WITHDRAW"
           : k?.status === "IN_REVIEW"
-            ? "CURRENT"
-            : k?.status === "REJECTED"
-              ? "FAILED"
+            ? "WAIT"
+            : !m || m.kyc_revision !== k?.revision
+              ? "PAYOUT_METHOD"
+              : Number(docs.n)
+                ? "SUBMIT"
+                : "DOCUMENT",
+        steps: {
+          identity: verified
+            ? "DONE"
+            : k?.identity_encrypted
+              ? "CURRENT"
               : "TODO",
-      },
-      details: {
-        pan_masked: k?.pan_masked ?? null,
-        name: null,
-        payout_method: methodView(m),
-      },
-      timeline: [
-        ...(k?.submitted_at
-          ? [
-              {
-                kind: "SUBMITTED",
-                state: "DONE",
-                at: k.submitted_at.toISOString(),
-              },
-            ]
-          : []),
-        ...(verified
-          ? [
-              {
-                kind: "APPROVED",
-                state: "DONE",
-                at: k.reviewed_at!.toISOString(),
-              },
-            ]
-          : []),
-      ],
+          payout:
+            m?.verification === "MANUAL_TEST" ? "DONE" : m ? "CURRENT" : "TODO",
+          review: verified
+            ? "DONE"
+            : k?.status === "IN_REVIEW"
+              ? "CURRENT"
+              : k?.status === "REJECTED"
+                ? "FAILED"
+                : "TODO",
+        },
+        details: {
+          pan_masked: k?.pan_masked ?? null,
+          name: null,
+          payout_method: methodView(m),
+        },
+        timeline: [
+          ...(k?.submitted_at
+            ? [
+                {
+                  kind: "SUBMITTED",
+                  state: "DONE",
+                  at: k.submitted_at.toISOString(),
+                },
+              ]
+            : []),
+          ...(verified
+            ? [
+                {
+                  kind: "APPROVED",
+                  state: "DONE",
+                  at: k.reviewed_at!.toISOString(),
+                },
+              ]
+            : []),
+        ],
+      };
     };
+    return reader ? project(reader) : this.access.db.$transaction(project, { isolationLevel: "RepeatableRead" });
   }
   async act(p: PayoutPrincipal, action: string, revision?: number) {
     await this.access.db.$transaction(async (tx) => {
@@ -168,7 +167,7 @@ export class FinancialKycService {
         if (!k || k.status !== "REJECTED")
           throw new ApiError("KYC_NOT_REJECTED", 409);
         await tx.$executeRaw`UPDATE host_financial_kyc SET status='DRAFT',revision=revision+1,reason=NULL,submitted_at=NULL,reviewed_at=NULL,updated_at=clock_timestamp() WHERE account_id=${p.user.id}::uuid`;
-        await tx.$executeRaw`UPDATE host_payout_methods SET kyc_revision=kyc_revision+1,verification='UNVERIFIED' WHERE account_id=${p.user.id}::uuid AND active`;
+        await tx.$executeRaw`UPDATE host_payout_methods SET kyc_revision=CASE WHEN ${k.reason === 'DOCUMENT_UNCLEAR'} THEN ${k.revision + 1} ELSE kyc_revision END,verification='UNVERIFIED' WHERE account_id=${p.user.id}::uuid AND active`;
       } else if (action === "SUBMIT") {
         if (!k || !k.identity_encrypted)
           throw new ApiError("KYC_DETAILS_REQUIRED", 409);
@@ -176,6 +175,7 @@ export class FinancialKycService {
         if (k.status !== "DRAFT")
           throw new ApiError("KYC_REVISION_CONFLICT", 409);
         const m = await this.current(tx, p.user.id);
+        if (!m || m.kyc_revision !== k.revision) throw new ApiError("KYC_DETAILS_REQUIRED", 409);
         await tx.$executeRaw`SELECT set_config('dilki.media_owner',${p.user.id},true),set_config('dilki.media_worker','off',true),set_config('dilki.media_viewer','',true)`;
         const [doc] = await tx.$queryRaw<
           { id: string }[]
@@ -185,7 +185,8 @@ export class FinancialKycService {
         await tx.$executeRaw`INSERT INTO payout_audit_events(account_id,actor,action,reason) VALUES(${p.user.id}::uuid,${p.user.id},'KYC_SUBMITTED','Host consented to manual test identity review; payout terms TEST v1')`;
       } else throw new ApiError("VALIDATION_FAILED", 422);
     });
-    return { next: "PAYOUT_METHOD", ...(await this.info(p.user)) };
+    const info = await this.info(p.user);
+    return { next: info.next_action, ...info };
   }
   async attach(p: PayoutPrincipal, upload: string, revision?: number) {
     await this.access.db.$transaction(async (tx) => {
@@ -242,6 +243,13 @@ export class FinancialKycService {
       throw new ApiError("PAYOUT_UPI_INVALID", 422);
     return v;
   }
+  private async editingCooldownApplies(tx: PayoutTx | PayoutAccess["db"], method: MethodRow) {
+    if (method.state === "FAILED" || (method.fund_account_id && !this.access.gateway.fundAccountUsable(method.fund_account_id))) return false;
+    const [kyc] = await tx.$queryRaw<KycRow[]>`SELECT * FROM host_financial_kyc WHERE account_id=${method.account_id}::uuid`;
+    // An explicit rejected-details correction cannot be stranded behind an old beneficiary's edit timer.
+    // Replacement still starts the normal withdrawal cooldown and requires new OTP/KYC approval.
+    return !(kyc?.status === "DRAFT" && method.kyc_revision !== kyc.revision);
+  }
   async methodIntent(p: PayoutPrincipal, raw: MethodDraft) {
     const draft = this.normalize(raw),
       hash = this.crypto.fingerprint(draft);
@@ -259,7 +267,7 @@ export class FinancialKycService {
       const [clock] = await tx.$queryRaw<
         { now: Date }[]
       >`SELECT clock_timestamp() now`;
-      if (m && m.withdraw_after > clock.now)
+      if (m && m.withdraw_after > clock.now && await this.editingCooldownApplies(tx, m))
         throw new ApiError("PAYOUT_EDIT_COOLDOWN", 409, {
           withdraw_after: m.withdraw_after.toISOString(),
         });
@@ -276,7 +284,7 @@ export class FinancialKycService {
     return {
       method: methodView(m),
       cooldown:
-        m && m.withdraw_after > new Date()
+        m && m.withdraw_after > new Date() && await this.editingCooldownApplies(this.access.db, m)
           ? {
               changed_at: m.changed_at.toISOString(),
               withdraw_after: m.withdraw_after.toISOString(),
@@ -344,7 +352,7 @@ export class FinancialKycService {
       const [clock] = await tx.$queryRaw<
         { now: Date }[]
       >`SELECT clock_timestamp() now`;
-      if (old && old.withdraw_after > clock.now)
+      if (old && old.withdraw_after > clock.now && await this.editingCooldownApplies(tx, old))
         throw new ApiError("PAYOUT_EDIT_COOLDOWN", 409);
       await this.proof.consume(
         tx,
@@ -417,18 +425,18 @@ export class FinancialKycService {
               return;
             }
             const d = this.crypto.open<MethodDraft>(m.details_encrypted);
-            const [mapped] = await tx.$queryRaw<
+            const mapped = await tx.$queryRaw<
               { contact_id: string }[]
-            >`SELECT contact_id FROM host_payout_methods WHERE account_id=${m.account_id}::uuid AND realm='TEST' AND contact_id IS NOT NULL ORDER BY version LIMIT 1`;
+            >`SELECT contact_id FROM host_payout_methods WHERE account_id=${m.account_id}::uuid AND realm='TEST' AND contact_id IS NOT NULL ORDER BY version`;
             const contact =
-              m.contact_id ??
-              mapped?.contact_id ??
+              (this.access.gateway.contactUsable(m.contact_id) ? m.contact_id : null) ??
+              mapped.find(row => this.access.gateway.contactUsable(row.contact_id))?.contact_id ??
               (await this.access.gateway.createContact({
                 reference: row.account_id,
                 name: d.holder_name,
               }));
             const fund =
-              m.fund_account_id ??
+              (this.access.gateway.fundAccountUsable(m.fund_account_id) ? m.fund_account_id : null) ??
               (await this.access.gateway.createFundAccount({
                 reference: m.id,
                 contactId: contact,

@@ -538,3 +538,12 @@ test("invalid payout inputs and simulation controls cannot reach the real HTTP t
   );
   assert.equal(calls, 0);
 });
+
+test('RazorpayX TEST refuses simulation fund accounts before making an HTTP request', async t => {
+  const instance = gateway(environment({ PAYOUTS_MODE: 'razorpayx_test' }));
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => { calls++; throw new Error('No provider request is allowed'); });
+  await assert.rejects(instance.createPayout({ ...payout, fundAccountId: 'fa_sim' + '1'.repeat(24) }),
+    (error: unknown) => error instanceof PayoutGatewayFailure && error.outcome === 'REJECTED');
+  assert.equal(calls, 0);
+});
