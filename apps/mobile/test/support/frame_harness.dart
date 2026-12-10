@@ -216,13 +216,19 @@ File _out(String dir, String name) => File('build/parity/$dir/$name.png')..paren
 ///
 /// [deviceChrome]: false for canvases without the phone's status bar and home indicator
 /// (the 00C component sheets).
+/// Missing-reference captures remain enabled by default. CI sets
+/// `PARITY_CAPTURE_MISSING=0` to avoid raster/PNG work for a comparison that will skip.
+/// Explicit responsive exports still capture, and required references still fail below.
 Future<FrameDiff?> compareWithDesign(
   WidgetTester tester,
   String frame, {
   List<Rect> masks = const [],
   bool deviceChrome = true,
+  bool? captureMissingReference,
 }) async {
   final expectedFile = File('build/parity/expected/$frame.png');
+  final captureMissing = captureMissingReference ?? (Platform.environment['PARITY_CAPTURE_MISSING'] != '0');
+  if (wideSize == null && !captureMissing && !expectedFile.existsSync()) return null;
   final actual = await captureFrame(tester);
   if (wideSize != null) {
     _out('wide', frame).writeAsBytesSync(img.encodePng(actual));

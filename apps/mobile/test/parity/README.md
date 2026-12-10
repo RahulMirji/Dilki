@@ -25,6 +25,12 @@ checkout every parity test skips (`~512` in the counter) and `flutter test` stil
 "All tests passed!"; run with `PARITY_REQUIRED=1` (a merge check, CI) to make a missing reference
 fail instead.
 
+## Missing-reference capture in CI
+
+GitHub Actions sets `PARITY_CAPTURE_MISSING=0`. A frame whose reference is missing still runs its widget setup and layout/interaction assertions, then reports the same skipped comparison. The harness checks reference availability before raster capture and PNG encoding, avoiding hundreds of unused image exports. References that exist still receive the same pixel comparison and frozen threshold. `PARITY_REQUIRED=1` still fails for a missing reference.
+
+Local runs keep missing-reference captures enabled by default. Explicit `PARITY_SIZE` exports always write their requested images, including when missing-reference capture is disabled. The workflow retains all four shards, fail-fast behavior, its ten-minute shard deadline and the required aggregate check; no skipped/cancelled shard counts as successful.
+
 ## Responsive catalog checks
 
 `DILKI_RESPONSIVE_TEST=1` wraps each full-screen fixture's Navigator with production `AppViewport`. Combined with `PARITY_SIZE`, this renders every catalog state at the requested window size and exercises its layout assertions. It does not claim pixel parity with a differently sized reference. Component specimen sheets retain their export canvas. Captures include the complete viewport, while `frameContext()` remains inside the Navigator for modal interactions.
