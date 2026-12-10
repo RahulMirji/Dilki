@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Active workspace update — admin operations planning, 10 December 2026
+
+The owner confirmed [PR #54](https://github.com/RahulMirji/Dilki/pull/54) is merged and requested a fresh branch from `origin/dev` for admin financial KYC, withdrawals and Users. The original workspace now uses `codex/admin-financial-kyc-withdrawals-users`, created directly from freshly fetched `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3`. The [detailed admin plan](../planning/admin-kyc-withdrawals-users-plan.md) combines three parallel read-only audits and defines screens, existing service reuse, missing APIs, capability/audit boundaries, account restrictions/deletion, financial recovery, validation and rollout. This checkpoint is planning only; no application code, migration execution, account operation, service restart or APK change is included. The owner is being asked who may cancel admin-origin deletion during the existing fourteen-day process.
+
+All twelve unfinished paths below and existing runtime/APK hashes remain unchanged on the new branch. Preserve app data/login and the disabled live-payment/tax boundary. PR #54's merged financial backend and UI work is the foundation; do not restart from its dated pre-implementation audit. Continue on the new admin branch, verifying remote state before integration.
+
 ## Active workspace update — RazorpayX TEST payouts, 10 December 2026
 
 The owner reported a failed mobile CI aggregate after the review push. GitHub confirmed shard 3 exceeded its ten-minute deadline while still processing frames; no assertion failed. The [CI capture optimization](../../apps/mobile/test/parity/README.md#missing-reference-capture-in-ci) avoids PNG export for missing-reference comparisons that already skip, while retaining widget assertions, real-reference comparisons, strict missing-reference failures and explicit responsive exports. Four shards, the existing deadline and the aggregate guard stay intact. This CI-only follow-up preserves product code, the published APK, live-payment/tax settings and all twelve unfinished paths.
