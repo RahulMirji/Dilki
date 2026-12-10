@@ -507,6 +507,15 @@ export function safetyResources(language?: string) {
 }
 
 export function noticeText(template: string, language?: string): NoticeCopy {
+  if(template==='PAYOUT_KYC_REVIEWED'||template==='PAYOUT_UPDATED'){
+    const copy:Record<ContentLanguage,readonly[string,string,string,string]>={
+      en:['Test KYC reviewed','Open KYC to see the review result. Test approval does not verify a live payment account.','Test withdrawal updated','Open withdrawal history for the current status and funds held or returned.'],
+      hi:['टेस्ट KYC की समीक्षा हुई','समीक्षा परिणाम KYC में देखें। टेस्ट स्वीकृति लाइव भुगतान खाते का सत्यापन नहीं है।','टेस्ट निकासी अपडेट हुई','वर्तमान स्थिति और रोकी या लौटाई गई राशि निकासी इतिहास में देखें।'],
+      kn:['ಪರೀಕ್ಷಾ KYC ಪರಿಶೀಲಿಸಲಾಗಿದೆ','ಪರಿಶೀಲನೆಯ ಫಲಿತಾಂಶವನ್ನು KYCಯಲ್ಲಿ ನೋಡಿ. ಪರೀಕ್ಷಾ ಅನುಮೋದನೆ ನೈಜ ಪಾವತಿ ಖಾತೆಯ ಪರಿಶೀಲನೆಯಲ್ಲ.','ಪರೀಕ್ಷಾ ಹಿಂಪಡೆಯುವಿಕೆ ನವೀಕರಿಸಲಾಗಿದೆ','ಪ್ರಸ್ತುತ ಸ್ಥಿತಿ ಮತ್ತು ತಡೆಹಿಡಿದ ಅಥವಾ ಮರಳಿಸಿದ ಮೊತ್ತಕ್ಕಾಗಿ ಇತಿಹಾಸ ನೋಡಿ.'],
+      ta:['சோதனை KYC மதிப்பாய்வு செய்யப்பட்டது','முடிவை KYCஇல் காணவும். சோதனை ஒப்புதல் நேரடிப் பணக் கணக்கைச் சரிபார்க்காது.','சோதனைப் பணமெடுப்பு புதுப்பிக்கப்பட்டது','தற்போதைய நிலை மற்றும் பிடித்த அல்லது திருப்பிய தொகையை வரலாற்றில் காணவும்.'],
+      te:['పరీక్ష KYC సమీక్షించబడింది','ఫలితాన్ని KYCలో చూడండి. పరీక్ష ఆమోదం నిజమైన చెల్లింపు ఖాతా ధృవీకరణ కాదు.','పరీక్ష ఉపసంహరణ నవీకరించబడింది','ప్రస్తుత స్థితి మరియు నిలిపిన లేదా తిరిగిచ్చిన మొత్తాన్ని చరిత్రలో చూడండి.'],
+    };const c=copy[locale(language)],offset=template==='PAYOUT_UPDATED'?2:0;return {title:c[offset]!,body:c[offset+1]!};
+  }
   if (!noticeTemplates.includes(template as NoticeTemplate))
     throw new Error("Unknown notice template");
   return {

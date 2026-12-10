@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { avatarPolicy } from '../../domain/avatar-policy.js';
 export class SignAvatarUploadRequest {
-  @ApiProperty({ enum: ['AVATAR','HOST_VERIFICATION_VIDEO'] }) @IsIn(['AVATAR','HOST_VERIFICATION_VIDEO']) purpose!: 'AVATAR' | 'HOST_VERIFICATION_VIDEO';
+  @ApiProperty({ enum: ['AVATAR','HOST_VERIFICATION_VIDEO','KYC_DOCUMENT'] }) @IsIn(['AVATAR','HOST_VERIFICATION_VIDEO','KYC_DOCUMENT']) purpose!: 'AVATAR' | 'HOST_VERIFICATION_VIDEO' | 'KYC_DOCUMENT';
   @ApiProperty({ enum: [...avatarPolicy.types,'video/mp4'] })
   @IsIn([...avatarPolicy.types,'video/mp4'])
   content_type!: string;

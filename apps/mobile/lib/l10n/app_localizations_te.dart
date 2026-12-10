@@ -287,6 +287,12 @@ class AppLocalizationsTe extends AppLocalizations {
   String get phoneHint => '98765 43210';
 
   @override
+  String get phoneEntryHint => 'ఫోన్ నంబర్ నమోదు చేయండి';
+
+  @override
+  String get phoneGetOtp => 'OTP పొందండి';
+
+  @override
   String phoneCountryCode(String dialCode) {
     return 'దేశ కోడ్ $dialCode';
   }
@@ -3704,26 +3710,27 @@ class AppLocalizationsTe extends AppLocalizations {
   String get kycNotStartedTitle => 'డబ్బు పొందడానికి ధృవీకరించండి';
 
   @override
-  String get kycNotStartedBody => 'మీ మొదటి విత్‌డ్రాకి ముందు మాకు మీ PAN మరియు చెల్లింపు వివరాలు కావాలి.';
+  String get kycNotStartedBody =>
+      'మీ పాన్ మరియు చెల్లింపు వివరాలను జోడించి, సమీక్ష కోసం గుర్తింపు పత్రాన్ని అప్‌లోడ్ చేయండి.';
 
   @override
-  String get kycInReviewTitle => 'మేము మీ వివరాలను చెక్ చేస్తున్నాం';
+  String get kycInReviewTitle => 'మీ వివరాలను తనిఖీ చేస్తున్నాము';
 
   @override
-  String get kycInReviewBody => 'దీనికి సాధారణంగా 24 గంటల కంటే తక్కువ సమయం పడుతుంది. మేము మీకు తెలియజేస్తాం.';
+  String get kycInReviewBody => 'మా సమీక్ష బృందం మీ వివరాలను తనిఖీ చేస్తోంది.';
 
   @override
-  String get kycVerifiedTitle => 'మీరు ధృవీకరించబడ్డారు';
+  String get kycVerifiedTitle => 'కేవైసీ ధృవీకరించబడింది';
 
   @override
-  String get kycVerifiedBody => 'ఇప్పుడు మీరు మీ సంపాదనను విత్‌డ్రా చేయవచ్చు.';
+  String get kycVerifiedBody => 'మీ గుర్తింపు వివరాలు ఆమోదించబడ్డాయి.';
 
   @override
   String get kycManualTitle => 'మా టీమ్ దీన్ని సమీక్షిస్తుంది';
 
   @override
   String get kycManualBody =>
-      'ఆటోమేటిక్ తనిఖీలు 3 సార్లు విఫలమయ్యాయి. 48 గంటల్లోపు ఒక వ్యక్తి మీ వివరాలను సమీక్షిస్తారు.';
+      'గుర్తింపు పత్రం మరియు చెల్లింపు వివరాలను వ్యక్తి సమీక్షించాలి. స్వయంచాలక బ్యాంకు లేదా PAN ధృవీకరణకు హామీ లేదు.';
 
   @override
   String get kycRejectedNameTitle => 'పేర్లు సరిపోలడం లేదు';
@@ -3744,10 +3751,10 @@ class AppLocalizationsTe extends AppLocalizations {
   String get kycRejectedBankBody => 'మీ ఖాతాకు పంపిన టెస్ట్ డిపాజిట్ విఫలమైంది. ఖాతా నంబర్ మరియు IFSC ని చెక్ చేయండి.';
 
   @override
-  String get kycRejectedDocumentTitle => 'మీ డాక్యుమెంట్ స్పష్టంగా లేదు';
+  String get kycRejectedDocumentTitle => 'మీ పత్రాన్ని నవీకరించండి';
 
   @override
-  String get kycRejectedDocumentBody => 'ప్రతి వివరం చదవగలిగేలా మీ డాక్యుమెంట్ స్పష్టమైన ఫోటోను అప్‌లోడ్ చేయండి.';
+  String get kycRejectedDocumentBody => 'పత్రం ఫోటో స్పష్టంగా లేదు. స్పష్టమైన, పూర్తి చిత్రాన్ని అప్‌లోడ్ చేయండి.';
 
   @override
   String get kycRejectedAgeTitle => 'మీకు 18 ఏళ్లు లేదా అంతకంటే ఎక్కువ వయసు ఉండాలి';
@@ -3826,11 +3833,11 @@ class AppLocalizationsTe extends AppLocalizations {
   String get withdrawTitle => 'క్యాష్ అవుట్';
 
   @override
-  String get withdrawAmountLabel => 'విత్‌డ్రా చేయాల్సిన మొత్తం';
+  String get withdrawAmountLabel => 'రూపాయిలలో మొత్తం';
 
   @override
   String withdrawAvailable(String amount) {
-    return 'అందుబాటులో $amount';
+    return '$amount అందుబాటులో ఉంది';
   }
 
   @override
@@ -3847,16 +3854,16 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String withdrawBelowMinimum(String amount) {
-    return 'కనీస విత్‌డ్రా $amount డైమండ్‌లు.';
+    return 'కనీస ఉపసంహరణ $amount.';
   }
 
   @override
   String withdrawAboveAvailable(String amount) {
-    return 'మీ దగ్గర $amount డైమండ్‌లు మాత్రమే అందుబాటులో ఉన్నాయి.';
+    return 'మొత్తం అందుబాటులోని సంపాదన $amount మించిపోయింది.';
   }
 
   @override
-  String get withdrawPayoutEstimate => 'చెల్లింపు (అంచనా)';
+  String get withdrawPayoutEstimate => 'విత్‌డ్రా మొత్తం';
 
   @override
   String get withdrawFee => 'ప్లాట్‌ఫామ్ ఫీజు';
@@ -4009,7 +4016,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String wdHistoryAmount(String amount) {
-    return '$amount డైమండ్‌లు';
+    return '$amount';
   }
 
   @override
@@ -6009,4 +6016,122 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get receiptRecoverPending => 'ఎగుమతి ఫలితం తెలియదు. అదే అభ్యర్థన స్థితిని పొందడానికి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get payoutTestNotice =>
+      'పరీక్ష మోడ్: నిజమైన డబ్బు చెల్లించబడదు. కల్పిత గుర్తింపు మరియు బ్యాంకు వివరాలను మాత్రమే వాడండి.';
+
+  @override
+  String get payoutWithdrawalRule =>
+      'కనీసం ₹100. అంగీకారం తర్వాత ప్రతి 24 గంటలకు ఒక ఉపసంహరణ. ధృవీకరించిన KYC మరియు OTP అవసరం.';
+
+  @override
+  String payoutNextWithdrawal(String time) {
+    return 'తదుపరి ఉపసంహరణ: $time';
+  }
+
+  @override
+  String get payoutFundsHeld => 'ప్రదాత ఫలితాన్ని తనిఖీ చేసే వరకు నిధులు రిజర్వ్‌లో ఉంటాయి.';
+
+  @override
+  String get payoutFundsReturned => 'నిధులు విడుదలయ్యాయి లేదా మీ సంపాదనకు తిరిగివచ్చాయి.';
+
+  @override
+  String get payoutStatusReview => 'సమీక్షలో ఉంది';
+
+  @override
+  String get payoutStatusCancelled => 'రద్దయింది';
+
+  @override
+  String get payoutStatusReversed => 'తిరిగివచ్చింది';
+
+  @override
+  String get payoutCurrencySymbol => '₹';
+
+  @override
+  String payoutMaximum(String amount) {
+    return 'ప్రతి పరీక్ష ఉపసంహరణకు గరిష్ఠంగా $amount.';
+  }
+
+  @override
+  String get payoutKycRejectedTitle => 'మీ వివరాలను నవీకరించండి';
+
+  @override
+  String get payoutKycRejectedBody => 'మీ వివరాలలో మార్పులు అవసరం. వివరాలను తనిఖీ చేసి, సరిచేసి మళ్లీ సమర్పించండి.';
+
+  @override
+  String get withdrawTds => 'టీడీఎస్';
+
+  @override
+  String get withdrawGst => 'జీఎస్‌టీ';
+
+  @override
+  String get withdrawTaxReviewPending => 'పన్ను విధానం సమీక్షలో ఉన్నందున టీడీఎస్, జీఎస్‌టీ కోతలు నిలిపివేయబడ్డాయి.';
+
+  @override
+  String get hostEarningsAvailable => 'విత్‌డ్రాకు అందుబాటులో';
+
+  @override
+  String get hostEarningsToday => 'నేటి ఆదాయం';
+
+  @override
+  String get hostEarningsVerifyToWithdraw => 'విత్‌డ్రా కోసం మీ గుర్తింపును ధృవీకరించండి';
+
+  @override
+  String get hostEarningsIdentity => 'గుర్తింపు ధృవీకరణ';
+
+  @override
+  String get hostEarningsRequired => 'అవసరం';
+
+  @override
+  String get hostEarningsAccount => 'చెల్లింపు ఖాతా';
+
+  @override
+  String get hostEarningsAddAccount => 'ఖాతాను జోడించండి';
+
+  @override
+  String get hostEarningsWithdraw => 'విత్‌డ్రా చేయండి';
+
+  @override
+  String hostEarningsWithdrawalRule(String amount) {
+    return 'కనీసం $amount · ప్రతి 24 గంటలకు ఒకసారి';
+  }
+
+  @override
+  String get hostEarningsEmptyToday => 'ఈ రోజు ఆదాయం లేదు';
+
+  @override
+  String get hostEarningsEmptyShort => 'మీ కాల్, సందేశాల ఆదాయం ఇక్కడ కనిపిస్తుంది.';
+
+  @override
+  String get hostEarningsViewKyc => 'KYC స్థితిని చూడండి';
+
+  @override
+  String get hostEarningsWithdrawUnavailable => 'ప్రస్తుతం విత్‌డ్రాలు అందుబాటులో లేవు.';
+
+  @override
+  String hostEarningsPaidCount(int count) {
+    return 'చెల్లించినవి: $count';
+  }
+
+  @override
+  String get kycBackToEarnings => 'ఆదాయానికి తిరిగి వెళ్ళండి';
+
+  @override
+  String get kycReuploadDocument => 'పత్రాన్ని మళ్లీ అప్‌లోడ్ చేయండి';
+
+  @override
+  String get kycActionRequired => 'చర్య అవసరం';
+
+  @override
+  String get kycReviewerNote => 'సమీక్షకుని గమనిక';
+
+  @override
+  String get kycReviewInProgress => 'సమీక్ష జరుగుతోంది';
+
+  @override
+  String get kycVerificationComplete => 'ధృవీకరణ పూర్తయింది';
+
+  @override
+  String get kycChangesRequested => 'మార్పులు కోరబడ్డాయి';
 }

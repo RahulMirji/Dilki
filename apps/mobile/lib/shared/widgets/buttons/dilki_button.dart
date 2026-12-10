@@ -89,6 +89,10 @@ class _DilkiButtonState extends State<DilkiButton> {
             ),
           };
 
+    // Preserve the 56 dp design baseline while centering labels at other button heights.
+    final baselineTop = widget.height / 2 + 6 - AppText.button.baselineInLine;
+    final iconTop = (widget.height - 20) / 2;
+
     Widget busyLabel(Color color, {required bool spinner}) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Align(
@@ -106,7 +110,7 @@ class _DilkiButtonState extends State<DilkiButton> {
             ],
             Flexible(
               child: Padding(
-                padding: EdgeInsets.only(top: 34 - AppText.button.baselineInLine),
+                padding: EdgeInsets.only(top: baselineTop),
                 child: FText(
                   widget.label,
                   style: AppText.button,
@@ -160,7 +164,6 @@ class _DilkiButtonState extends State<DilkiButton> {
       );
     } else {
       final label = FText(widget.label, style: AppText.button, color: labelColor, maxLines: 1);
-      final baselineTop = 34 - AppText.button.baselineInLine;
       content = Align(
         alignment: Alignment.topCenter,
         child: Row(
@@ -169,7 +172,7 @@ class _DilkiButtonState extends State<DilkiButton> {
           children: [
             if (widget.iconLeft != null) ...[
               Padding(
-                padding: const EdgeInsets.only(top: 18),
+                padding: EdgeInsets.only(top: iconTop),
                 child: LucideIcon(widget.iconLeft!, size: 20, color: labelColor),
               ),
               const SizedBox(width: 8),
@@ -183,7 +186,7 @@ class _DilkiButtonState extends State<DilkiButton> {
             if (widget.iconRight != null) ...[
               const SizedBox(width: 8),
               Padding(
-                padding: const EdgeInsets.only(top: 18),
+                padding: EdgeInsets.only(top: iconTop),
                 child: LucideIcon(widget.iconRight!, size: 20, color: labelColor),
               ),
             ],

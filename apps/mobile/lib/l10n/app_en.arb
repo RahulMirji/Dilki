@@ -235,6 +235,8 @@
   "phoneTitle": "How should we reach you?",
   "phoneDescription": "We'll text you a code to confirm it's you.",
   "phoneHint": "98765 43210",
+  "phoneEntryHint": "Enter phone number",
+  "phoneGetOtp": "Get OTP",
   "@phoneHint": {
     "description": "Hint text drawn inside the empty phone field (02). UI copy, not data."
   },
@@ -5094,23 +5096,23 @@
   "@kycNotStartedTitle": {
     "description": "51: status card title before KYC"
   },
-  "kycNotStartedBody": "We need your PAN and payout details before your first withdrawal.",
+  "kycNotStartedBody": "Add your PAN and payout details, then upload your identity document for review.",
   "@kycNotStartedBody": {
     "description": "51: status card body before KYC"
   },
-  "kycInReviewTitle": "We are checking your details",
+  "kycInReviewTitle": "We’re checking your details",
   "@kycInReviewTitle": {
     "description": "51: status card title while checks run"
   },
-  "kycInReviewBody": "This usually takes under 24 hours. We will notify you.",
+  "kycInReviewBody": "Your details are with our review team.",
   "@kycInReviewBody": {
     "description": "51: status card body while checks run"
   },
-  "kycVerifiedTitle": "You are verified",
+  "kycVerifiedTitle": "KYC verified",
   "@kycVerifiedTitle": {
     "description": "51: status card title once verified"
   },
-  "kycVerifiedBody": "You can now withdraw your earnings.",
+  "kycVerifiedBody": "Your identity details are approved.",
   "@kycVerifiedBody": {
     "description": "51: status card body once verified"
   },
@@ -5118,7 +5120,7 @@
   "@kycManualTitle": {
     "description": "51: status card title for manual review"
   },
-  "kycManualBody": "Automatic checks failed 3 times. A person will review your details within 48 hours.",
+  "kycManualBody": "A person must review the identity document and payout details. No automatic bank or PAN verification is claimed.",
   "@kycManualBody": {
     "description": "51: status card body for manual review"
   },
@@ -5146,11 +5148,11 @@
   "@kycRejectedBankBody": {
     "description": "51: rejection body, PENNY_DROP_FAILED"
   },
-  "kycRejectedDocumentTitle": "Your document wasn't clear",
+  "kycRejectedDocumentTitle": "Update your document",
   "@kycRejectedDocumentTitle": {
     "description": "51: rejection title, DOCUMENT_UNCLEAR"
   },
-  "kycRejectedDocumentBody": "Upload a clear photo of your document where every detail can be read.",
+  "kycRejectedDocumentBody": "Document photo is unclear. Upload a clear, complete image.",
   "@kycRejectedDocumentBody": {
     "description": "51: rejection body, DOCUMENT_UNCLEAR"
   },
@@ -5254,11 +5256,11 @@
   "@withdrawTitle": {
     "description": "34 Withdrawal Confirm: top bar title."
   },
-  "withdrawAmountLabel": "Amount to withdraw",
+  "withdrawAmountLabel": "Amount in rupees",
   "@withdrawAmountLabel": {
     "description": "34: label above the diamond amount field."
   },
-  "withdrawAvailable": "Available {amount}",
+  "withdrawAvailable": "{amount} available",
   "@withdrawAvailable": {
     "description": "34: diamonds the host can withdraw, right of the field label.",
     "placeholders": {
@@ -5284,7 +5286,7 @@
   "@withdrawMaxLabel": {
     "description": "34: screen reader label of the Max pill."
   },
-  "withdrawBelowMinimum": "Minimum withdrawal is {amount} diamonds.",
+  "withdrawBelowMinimum": "Minimum withdrawal is {amount}.",
   "@withdrawBelowMinimum": {
     "description": "34: error under the field when the amount is below the minimum.",
     "placeholders": {
@@ -5294,7 +5296,7 @@
       }
     }
   },
-  "withdrawAboveAvailable": "You only have {amount} diamonds available.",
+  "withdrawAboveAvailable": "Amount exceeds available earnings of {amount}.",
   "@withdrawAboveAvailable": {
     "description": "34: error under the field when the amount is more than the available diamonds.",
     "placeholders": {
@@ -5304,9 +5306,9 @@
       }
     }
   },
-  "withdrawPayoutEstimate": "Payout (estimate)",
+  "withdrawPayoutEstimate": "Withdrawal amount",
   "@withdrawPayoutEstimate": {
-    "description": "34: summary row, the money value of the diamonds before the fee."
+    "description": "34: exact INR withdrawal amount in the immutable server quote, before deductions."
   },
   "withdrawFee": "Platform fee",
   "@withdrawFee": {
@@ -5530,7 +5532,7 @@
   "@wdHistoryTitle": {
     "description": "35 Withdrawal History: top bar title."
   },
-  "wdHistoryAmount": "{amount} diamonds",
+  "wdHistoryAmount": "{amount}",
   "@wdHistoryAmount": {
     "description": "35: row title, the withdrawn diamonds.",
     "placeholders": {
@@ -8235,5 +8237,170 @@
   "receiptRecoverPending": "The export result is unknown. Retry to recover the same request.",
   "@receiptRecoverPending": {
     "description": "Recover an uncertain export using its original idempotency key."
+  },
+  "payoutTestNotice": "TEST MODE: No real money is paid. Use synthetic identity and bank details only.",
+  "@payoutTestNotice": {
+    "description": "Test-only host payout status."
+  },
+  "payoutWithdrawalRule": "Minimum ₹100. One withdrawal every 24 hours after acceptance. Verified KYC and OTP required.",
+  "@payoutWithdrawalRule": {
+    "description": "Test-only host payout status."
+  },
+  "payoutNextWithdrawal": "Next withdrawal: {time}",
+  "@payoutNextWithdrawal": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutFundsHeld": "Funds remain reserved while the provider outcome is checked.",
+  "@payoutFundsHeld": {
+    "description": "Test-only host payout status."
+  },
+  "payoutFundsReturned": "Funds were released or returned to your earnings.",
+  "@payoutFundsReturned": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReview": "Under review",
+  "@payoutStatusReview": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusCancelled": "Cancelled",
+  "@payoutStatusCancelled": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReversed": "Reversed",
+  "@payoutStatusReversed": {
+    "description": "Test-only host payout status."
+  },
+  "payoutCurrencySymbol": "₹",
+  "@payoutCurrencySymbol": {
+    "description": "Indian rupee symbol."
+  },
+  "payoutMaximum": "Maximum {amount} per test withdrawal.",
+  "@payoutMaximum": {
+    "description": "Manual test-only payout eligibility.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutKycRejectedTitle": "Update your details",
+  "@payoutKycRejectedTitle": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "payoutKycRejectedBody": "Your details need changes. Check and correct your details, then submit again.",
+  "@payoutKycRejectedBody": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "withdrawTds": "TDS",
+  "@withdrawTds": {
+    "description": "Withdrawal confirmation breakdown: income tax deducted at source; zero under the current policy."
+  },
+  "withdrawGst": "GST",
+  "@withdrawGst": {
+    "description": "Withdrawal confirmation breakdown: GST charged to the host; zero under the current policy. Provider GST is separate."
+  },
+  "withdrawTaxReviewPending": "TDS and GST deductions are disabled while the tax policy is under review.",
+  "@withdrawTaxReviewPending": {
+    "description": "Withdrawal confirmation: deductions are disabled pending tax review, not legally exempt."
+  },
+  "hostEarningsAvailable": "Available to withdraw",
+  "@hostEarningsAvailable": {
+    "description": "Host Earnings dashboard: Available."
+  },
+  "hostEarningsToday": "Earnings today",
+  "@hostEarningsToday": {
+    "description": "Host Earnings dashboard: Today."
+  },
+  "hostEarningsVerifyToWithdraw": "Verify your identity to withdraw",
+  "@hostEarningsVerifyToWithdraw": {
+    "description": "Host Earnings dashboard: VerifyToWithdraw."
+  },
+  "hostEarningsIdentity": "Identity verification",
+  "@hostEarningsIdentity": {
+    "description": "Host Earnings dashboard: Identity."
+  },
+  "hostEarningsRequired": "Required",
+  "@hostEarningsRequired": {
+    "description": "Host Earnings dashboard: Required."
+  },
+  "hostEarningsAccount": "Payout account",
+  "@hostEarningsAccount": {
+    "description": "Host Earnings dashboard: Account."
+  },
+  "hostEarningsAddAccount": "Add account",
+  "@hostEarningsAddAccount": {
+    "description": "Host Earnings dashboard: AddAccount."
+  },
+  "hostEarningsWithdraw": "Withdraw",
+  "@hostEarningsWithdraw": {
+    "description": "Host Earnings dashboard: Withdraw."
+  },
+  "hostEarningsWithdrawalRule": "Minimum {amount} · Once every 24 hours",
+  "@hostEarningsWithdrawalRule": {
+    "description": "Host Earnings dashboard: WithdrawalRule.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "₹100"
+      }
+    }
+  },
+  "hostEarningsEmptyToday": "No earnings today",
+  "@hostEarningsEmptyToday": {
+    "description": "Host Earnings dashboard: EmptyToday."
+  },
+  "hostEarningsEmptyShort": "Your call and message earnings will appear here.",
+  "@hostEarningsEmptyShort": {
+    "description": "Host Earnings dashboard: EmptyShort."
+  },
+  "hostEarningsViewKyc": "View KYC status",
+  "@hostEarningsViewKyc": {
+    "description": "Host Earnings dashboard: ViewKyc."
+  },
+  "hostEarningsWithdrawUnavailable": "Withdrawals are currently unavailable.",
+  "@hostEarningsWithdrawUnavailable": {
+    "description": "Host Earnings dashboard: WithdrawUnavailable."
+  },
+  "hostEarningsPaidCount": "{count} paid",
+  "@hostEarningsPaidCount": {
+    "description": "Compact paid-message count in the Earnings metric card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "0"
+      }
+    }
+  },
+  "kycBackToEarnings": "Back to earnings",
+  "@kycBackToEarnings": {
+    "description": "Financial KYC status card and next action."
+  },
+  "kycReuploadDocument": "Re-upload document",
+  "@kycReuploadDocument": {
+    "description": "Financial KYC status card and next action."
+  },
+  "kycActionRequired": "Action required",
+  "@kycActionRequired": {
+    "description": "Financial KYC status card and next action."
+  },
+  "kycReviewerNote": "Reviewer’s note",
+  "@kycReviewerNote": {
+    "description": "Financial KYC status card and next action."
+  },
+  "kycReviewInProgress": "Review in progress",
+  "@kycReviewInProgress": {
+    "description": "Financial KYC status card and next action."
+  },
+  "kycVerificationComplete": "Verification complete",
+  "@kycVerificationComplete": {
+    "description": "Financial KYC status card and next action."
+  },
+  "kycChangesRequested": "Changes requested",
+  "@kycChangesRequested": {
+    "description": "Financial KYC status card and next action."
   }
 }

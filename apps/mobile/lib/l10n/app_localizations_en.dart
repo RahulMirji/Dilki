@@ -287,6 +287,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneHint => '98765 43210';
 
   @override
+  String get phoneEntryHint => 'Enter phone number';
+
+  @override
+  String get phoneGetOtp => 'Get OTP';
+
+  @override
   String phoneCountryCode(String dialCode) {
     return 'Country code $dialCode';
   }
@@ -3681,25 +3687,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kycNotStartedTitle => 'Verify to get paid';
 
   @override
-  String get kycNotStartedBody => 'We need your PAN and payout details before your first withdrawal.';
+  String get kycNotStartedBody => 'Add your PAN and payout details, then upload your identity document for review.';
 
   @override
-  String get kycInReviewTitle => 'We are checking your details';
+  String get kycInReviewTitle => 'We’re checking your details';
 
   @override
-  String get kycInReviewBody => 'This usually takes under 24 hours. We will notify you.';
+  String get kycInReviewBody => 'Your details are with our review team.';
 
   @override
-  String get kycVerifiedTitle => 'You are verified';
+  String get kycVerifiedTitle => 'KYC verified';
 
   @override
-  String get kycVerifiedBody => 'You can now withdraw your earnings.';
+  String get kycVerifiedBody => 'Your identity details are approved.';
 
   @override
   String get kycManualTitle => 'Our team will review this';
 
   @override
-  String get kycManualBody => 'Automatic checks failed 3 times. A person will review your details within 48 hours.';
+  String get kycManualBody =>
+      'A person must review the identity document and payout details. No automatic bank or PAN verification is claimed.';
 
   @override
   String get kycRejectedNameTitle => 'The names don\'t match';
@@ -3720,10 +3727,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kycRejectedBankBody => 'A test deposit to your account failed. Check the account number and IFSC.';
 
   @override
-  String get kycRejectedDocumentTitle => 'Your document wasn\'t clear';
+  String get kycRejectedDocumentTitle => 'Update your document';
 
   @override
-  String get kycRejectedDocumentBody => 'Upload a clear photo of your document where every detail can be read.';
+  String get kycRejectedDocumentBody => 'Document photo is unclear. Upload a clear, complete image.';
 
   @override
   String get kycRejectedAgeTitle => 'You must be 18 or older';
@@ -3801,11 +3808,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get withdrawTitle => 'Cash out';
 
   @override
-  String get withdrawAmountLabel => 'Amount to withdraw';
+  String get withdrawAmountLabel => 'Amount in rupees';
 
   @override
   String withdrawAvailable(String amount) {
-    return 'Available $amount';
+    return '$amount available';
   }
 
   @override
@@ -3822,16 +3829,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String withdrawBelowMinimum(String amount) {
-    return 'Minimum withdrawal is $amount diamonds.';
+    return 'Minimum withdrawal is $amount.';
   }
 
   @override
   String withdrawAboveAvailable(String amount) {
-    return 'You only have $amount diamonds available.';
+    return 'Amount exceeds available earnings of $amount.';
   }
 
   @override
-  String get withdrawPayoutEstimate => 'Payout (estimate)';
+  String get withdrawPayoutEstimate => 'Withdrawal amount';
 
   @override
   String get withdrawFee => 'Platform fee';
@@ -3979,7 +3986,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String wdHistoryAmount(String amount) {
-    return '$amount diamonds';
+    return '$amount';
   }
 
   @override
@@ -5977,4 +5984,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptRecoverPending => 'The export result is unknown. Retry to recover the same request.';
+
+  @override
+  String get payoutTestNotice => 'TEST MODE: No real money is paid. Use synthetic identity and bank details only.';
+
+  @override
+  String get payoutWithdrawalRule =>
+      'Minimum ₹100. One withdrawal every 24 hours after acceptance. Verified KYC and OTP required.';
+
+  @override
+  String payoutNextWithdrawal(String time) {
+    return 'Next withdrawal: $time';
+  }
+
+  @override
+  String get payoutFundsHeld => 'Funds remain reserved while the provider outcome is checked.';
+
+  @override
+  String get payoutFundsReturned => 'Funds were released or returned to your earnings.';
+
+  @override
+  String get payoutStatusReview => 'Under review';
+
+  @override
+  String get payoutStatusCancelled => 'Cancelled';
+
+  @override
+  String get payoutStatusReversed => 'Reversed';
+
+  @override
+  String get payoutCurrencySymbol => '₹';
+
+  @override
+  String payoutMaximum(String amount) {
+    return 'Maximum $amount per test withdrawal.';
+  }
+
+  @override
+  String get payoutKycRejectedTitle => 'Update your details';
+
+  @override
+  String get payoutKycRejectedBody => 'Your details need changes. Check and correct your details, then submit again.';
+
+  @override
+  String get withdrawTds => 'TDS';
+
+  @override
+  String get withdrawGst => 'GST';
+
+  @override
+  String get withdrawTaxReviewPending => 'TDS and GST deductions are disabled while the tax policy is under review.';
+
+  @override
+  String get hostEarningsAvailable => 'Available to withdraw';
+
+  @override
+  String get hostEarningsToday => 'Earnings today';
+
+  @override
+  String get hostEarningsVerifyToWithdraw => 'Verify your identity to withdraw';
+
+  @override
+  String get hostEarningsIdentity => 'Identity verification';
+
+  @override
+  String get hostEarningsRequired => 'Required';
+
+  @override
+  String get hostEarningsAccount => 'Payout account';
+
+  @override
+  String get hostEarningsAddAccount => 'Add account';
+
+  @override
+  String get hostEarningsWithdraw => 'Withdraw';
+
+  @override
+  String hostEarningsWithdrawalRule(String amount) {
+    return 'Minimum $amount · Once every 24 hours';
+  }
+
+  @override
+  String get hostEarningsEmptyToday => 'No earnings today';
+
+  @override
+  String get hostEarningsEmptyShort => 'Your call and message earnings will appear here.';
+
+  @override
+  String get hostEarningsViewKyc => 'View KYC status';
+
+  @override
+  String get hostEarningsWithdrawUnavailable => 'Withdrawals are currently unavailable.';
+
+  @override
+  String hostEarningsPaidCount(int count) {
+    return '$count paid';
+  }
+
+  @override
+  String get kycBackToEarnings => 'Back to earnings';
+
+  @override
+  String get kycReuploadDocument => 'Re-upload document';
+
+  @override
+  String get kycActionRequired => 'Action required';
+
+  @override
+  String get kycReviewerNote => 'Reviewer’s note';
+
+  @override
+  String get kycReviewInProgress => 'Review in progress';
+
+  @override
+  String get kycVerificationComplete => 'Verification complete';
+
+  @override
+  String get kycChangesRequested => 'Changes requested';
 }

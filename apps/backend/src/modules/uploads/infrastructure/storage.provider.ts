@@ -21,6 +21,11 @@ export class StorageProvider {
   private readonly s3?: S3Client;
   constructor(@Inject(MediaConfig) readonly config: MediaConfig) {
     const env = config.env;
+    if (!config.local && ((env.values.PAYOUTS_MODE && env.values.PAYOUTS_MODE !== 'disabled') || env.values.R2_KYC_BUCKET)) {
+      const bucket = env.required('R2_KYC_BUCKET');
+      if (['R2_PUBLIC_BUCKET', 'R2_AVATAR_BUCKET', 'R2_VERIFICATION_BUCKET', 'R2_QUARANTINE_BUCKET']
+        .some(key => env.values[key] === bucket)) throw new Error('Financial documents require a separate private R2_KYC_BUCKET');
+    }
     if (!config.local)
       this.s3 = new S3Client({
         region: "auto",
@@ -47,7 +52,7 @@ export class StorageProvider {
   }
   private safeKey(key: string) {
     if (
-      !/^(quarantine\/[a-zA-Z0-9-]+\.bin|(?:avatars|presets)\/[a-zA-Z0-9-]+\.webp|(?:verification|verification-videos)\/[a-zA-Z0-9-]+\.mp4)$/.test(
+      !/^(quarantine\/[a-zA-Z0-9-]+\.bin|(?:avatars|presets)\/[a-zA-Z0-9-]+\.webp|kyc\/[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}\.webp|(?:verification|verification-videos)\/[a-zA-Z0-9-]+\.mp4)$/.test(
         key,
       )
     )
@@ -61,6 +66,8 @@ export class StorageProvider {
     return this.config.env.required(
       key.startsWith("presets/")
         ? "R2_PUBLIC_BUCKET"
+        : key.startsWith('kyc/')
+          ? 'R2_KYC_BUCKET'
         : this.isVerification(key)
           ? "R2_VERIFICATION_BUCKET"
           : key.startsWith("avatars/")
@@ -241,7 +248,7 @@ export class StorageProvider {
   }
   async publish(key: string, bytes: Buffer) {
     this.safeKey(key);
-    const deadline = this.isVerification(key)
+    const deadline = this.isVerification(key) || key.startsWith('kyc/')
       ? AbortSignal.timeout(15_000)
       : undefined;
     if (this.config.local) {

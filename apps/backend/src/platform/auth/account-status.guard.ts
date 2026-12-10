@@ -11,6 +11,13 @@ import { Database } from "../database/prisma.service.js";
 
 // Recovery is explicit: a warning never prevents reading it, leaving a call, or closing an account.
 const warningRecovery = new Set([
+  "GET /v1/host/kyc",
+  "GET /v1/host/payout-method",
+  "GET /v1/host/payout-method/by-request/:key",
+  "GET /v1/host/withdrawals/options",
+  "GET /v1/host/withdrawals",
+  "GET /v1/host/withdrawals/:id",
+  "GET /v1/host/withdrawals/by-request/:key",
   "GET /v1/auth/session",
   "POST /v1/auth/logout",
   "GET /v1/strikes/pending",

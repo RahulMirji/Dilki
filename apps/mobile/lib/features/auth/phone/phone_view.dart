@@ -1,17 +1,14 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/auth/shared/auth_entry_layout.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/art/art_assets.g.dart';
-import 'package:dilki_mobile/shared/art/art_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/button_ui.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart';
-import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
 import 'package:dilki_mobile/shared/widgets/legal_line.dart';
-import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -38,6 +35,8 @@ class PhoneView extends StatelessWidget {
     required this.onSend,
     required this.onTerms,
     required this.onPrivacy,
+    this.onLanguage,
+    this.showBack = true,
     this.scrollController,
     this.inputFormatters = const [],
   });
@@ -59,68 +58,32 @@ class PhoneView extends StatelessWidget {
   final VoidCallback onSend;
   final VoidCallback onTerms;
   final VoidCallback onPrivacy;
+  final VoidCallback? onLanguage;
+  final bool showBack;
   final ScrollController? scrollController;
   final List<TextInputFormatter> inputFormatters;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return OnboardingForm(
-      scrollController: scrollController,
-      topBar: DilkiTopBar(
-        leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-        center: StepProgress(step: 1, total: 7, semanticLabel: l.stepOf(1, 7)),
-      ),
-      action: DilkiButton(
-        label: l.sendCode,
-        onPressed: button == ButtonUi.disabled ? null : onSend,
-        loading: button == ButtonUi.loading,
-        iconRight: button == ButtonUi.enabled ? LucideGlyph.arrowRight : null,
-      ),
-      afterAction: [
-        Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const LucideIcon(LucideGlyph.lock, size: 20, color: AppColors.slate),
-              const SizedBox(width: 8),
-              Flexible(
-                child: BaselineBox(
-                  baseline: 15,
-                  style: AppText.notice,
-                  child: FText(l.phonePrivacy, style: AppText.notice),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-      legal: LegalLine(
-        template: l.legalAgreement(LegalLine.termsToken, LegalLine.privacyToken),
-        termsLabel: l.termsLink,
-        privacyLabel: l.privacyLink,
-        onTerms: onTerms,
-        onPrivacy: onPrivacy,
-      ),
+    final action = DilkiButton(
+      label: l.phoneGetOtp,
+      onPressed: button == ButtonUi.disabled ? null : onSend,
+      loading: button == ButtonUi.loading,
+    );
+    final fields = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FText(l.phoneTitle, style: AppText.display),
+        const SizedBox(height: 12),
+        FText(l.phoneDescription, style: AppText.body),
+        const SizedBox(height: 12),
         if (offline) ...[
-          const SizedBox(height: 4),
           PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
-          const SizedBox(height: 4),
-        ] else
-          const SizedBox(height: 16),
-        const HeroArt(ArtAssets.heroPhoneCall, height: 164),
-        const SizedBox(height: 20),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 300),
-            child: FText(l.phoneTitle, style: AppText.h1, align: TextAlign.center),
-          ),
-        ),
+          const SizedBox(height: 8),
+        ],
+        FText(l.phoneFieldLabel, style: AppText.label),
         const SizedBox(height: 8),
-        FText(l.phoneDescription, style: AppText.bodyLarge, align: TextAlign.center),
-        const SizedBox(height: 24),
         KeyedSubtree(
           key: fieldKey,
           child: PhoneField(
@@ -128,7 +91,7 @@ class PhoneView extends StatelessWidget {
             dialCode: dialCode,
             controller: controller,
             focusNode: focusNode,
-            hint: l.phoneHint,
+            hint: l.phoneEntryHint,
             countrySemanticLabel: l.phoneCountryCode('+$dialCode'),
             fieldSemanticLabel: l.phoneFieldLabel,
             state: fieldError ? InputVisualState.error : InputVisualState.normal,
@@ -138,6 +101,37 @@ class PhoneView extends StatelessWidget {
         ),
         if (message != null) ...[const SizedBox(height: 8), InlineMessage(message: message!)],
       ],
+    );
+    final privacy = Column(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const LucideIcon(LucideGlyph.lock, size: 20, color: AppColors.slate),
+            const SizedBox(width: 8),
+            Expanded(child: FText(l.phonePrivacy, style: AppText.notice)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LegalLine(
+          template: l.legalAgreement(LegalLine.termsToken, LegalLine.privacyToken),
+          termsLabel: l.termsLink,
+          privacyLabel: l.privacyLink,
+          onTerms: onTerms,
+          onPrivacy: onPrivacy,
+        ),
+      ],
+    );
+
+    return AuthEntryLayout(
+      fields: fields,
+      action: action,
+      afterAction: privacy,
+      focusNode: focusNode,
+      onBack: onBack,
+      showBack: showBack,
+      onLanguage: onLanguage,
+      scrollController: scrollController,
     );
   }
 }

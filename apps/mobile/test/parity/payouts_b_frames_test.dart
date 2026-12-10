@@ -15,13 +15,24 @@ import '../support/frame_harness.dart';
 
 // The generator's 34 data: 12,400 available, 5,000 minimum, UPI ••• 1234; 10,000 diamonds
 // quote $70.00 with a $1.00 fee.
-const _upi = PayoutDestination(type: PayoutMethodType.upi, maskedAccount: '••• 1234');
-const _options = WithdrawOptions(availableDiamonds: 12400, minimumDiamonds: 5000, destination: _upi);
-const _quote = WithdrawQuote(
-  amountDiamonds: 10000,
-  fiatAmount: Money(amountMinor: 7000, currency: 'USD'),
-  fee: Money(amountMinor: 100, currency: 'USD'),
-  net: Money(amountMinor: 6900, currency: 'USD'),
+// The implemented TEST contract below uses INR paise, ₹100 minimum and zero fees.
+const _method = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const _upi = PayoutDestination(type: PayoutMethodType.upi, maskedAccount: '••• 1234', methodId: _method, version: 1);
+final _options = WithdrawOptions(
+  availablePaise: 12400,
+  minimumPaise: 10000,
+  destination: _upi,
+  serverTime: DateTime.utc(2026, 12, 10),
+);
+final _quote = WithdrawQuote(
+  id: 'quote-10000',
+  amountPaise: 10000,
+  feePaise: 0,
+  withholdingPaise: 0,
+  netPaise: 10000,
+  expiresAt: DateTime.utc(2030),
+  payoutMethodId: _method,
+  payoutMethodVersion: 1,
 );
 
 WithdrawReady _ready(int? amount, {QuoteState quote = const QuoteNone()}) =>
@@ -86,10 +97,10 @@ Future<void> _sheet(
       body: Stack(
         children: [
           WithdrawView(
-            state: _ready(10000, quote: const QuoteLoaded(_quote)),
+            state: _ready(10000, quote: QuoteLoaded(_quote)),
             deviceOnline: true,
             keyboardOpen: false,
-            amountController: TextEditingController(text: '10,000'),
+            amountController: TextEditingController(text: '100.00'),
             amountFocus: FocusNode(),
             onAmountChanged: (_) {},
             onMax: () {},
@@ -139,7 +150,7 @@ Widget _code(
 // The generator's 35 rows. Noon UTC keeps the dates the same in any test time zone.
 Withdrawal _wd(
   String ref,
-  int diamonds,
+  int paise,
   String day,
   WithdrawalStatus status,
   int cents, {
@@ -148,20 +159,25 @@ Withdrawal _wd(
 }) => Withdrawal(
   id: ref,
   reference: ref,
-  amountDiamonds: diamonds,
+  amountPaise: paise,
   createdAt: DateTime.parse('${day}T12:00:00Z'),
   status: status,
-  payout: Money(amountMinor: cents, currency: 'USD'),
+  fundsStatus: status == WithdrawalStatus.completed
+      ? WithdrawalFundsStatus.debited
+      : status == WithdrawalStatus.failed
+      ? WithdrawalFundsStatus.released
+      : WithdrawalFundsStatus.reserved,
+  payout: Money(amountMinor: cents, currency: 'INR'),
   destination: _upi,
   failureReason: reason,
   receiptUrl: receipt,
 );
 
 final _rows = [
-  _wd('WD-30215', 10000, '2026-10-09', WithdrawalStatus.pending, 6900),
-  _wd('WD-30102', 8000, '2026-10-01', WithdrawalStatus.processing, 5500),
-  _wd('WD-29870', 12500, '2026-09-15', WithdrawalStatus.completed, 8650, receipt: 'https://dilki.in/r/WD-29870.pdf'),
-  _wd('WD-29711', 6000, '2026-09-02', WithdrawalStatus.failed, 4100, reason: 'The bank rejected this payout.'),
+  _wd('WD-30215', 10000, '2026-10-09', WithdrawalStatus.requested, 10000),
+  _wd('WD-30102', 8000, '2026-10-01', WithdrawalStatus.processing, 8000),
+  _wd('WD-29870', 12500, '2026-09-15', WithdrawalStatus.completed, 12500, receipt: 'https://dilki.in/r/WD-29870.pdf'),
+  _wd('WD-29711', 6000, '2026-09-02', WithdrawalStatus.failed, 6000, reason: 'The bank rejected this payout.'),
 ];
 
 Widget _historyView(WdHistoryState s) => WithdrawalHistoryView(
@@ -200,12 +216,7 @@ void main() {
   group('34 Withdrawal Confirm parity', () {
     testWidgets(
       'Default',
-      (t) => _withdraw(
-        t,
-        '34_Withdrawal-Confirm_Default',
-        _ready(10000, quote: const QuoteLoaded(_quote)),
-        text: '10,000',
-      ),
+      (t) => _withdraw(t, '34_Withdrawal-Confirm_Default', _ready(10000, quote: QuoteLoaded(_quote)), text: '100.00'),
     );
     testWidgets('Empty', (t) => _withdraw(t, '34_Withdrawal-Confirm_Empty', _ready(null)));
     testWidgets(
@@ -213,18 +224,18 @@ void main() {
       (t) => _withdraw(
         t,
         '34_Withdrawal-Confirm_Typing',
-        _ready(10000, quote: const QuoteLoaded(_quote)),
-        text: '10,000',
+        _ready(10000, quote: QuoteLoaded(_quote)),
+        text: '100.00',
         focus: true,
       ),
     );
     testWidgets(
       'Below-Minimum',
-      (t) => _withdraw(t, '34_Withdrawal-Confirm_Below-Minimum', _ready(2000), text: '2,000'),
+      (t) => _withdraw(t, '34_Withdrawal-Confirm_Below-Minimum', _ready(2000), text: '20.00'),
     );
     testWidgets(
       'Above-Available',
-      (t) => _withdraw(t, '34_Withdrawal-Confirm_Above-Available', _ready(15000), text: '15,000'),
+      (t) => _withdraw(t, '34_Withdrawal-Confirm_Above-Available', _ready(15000), text: '150.00'),
     );
     testWidgets('KYC-Blocked', (t) => _withdraw(t, '34_Withdrawal-Confirm_KYC-Blocked', const WithdrawBlocked()));
   });
@@ -250,8 +261,9 @@ void main() {
         const WithdrawRequested(
           RequestedWithdrawal(
             id: 'WD-30215',
-            net: Money(amountMinor: 6900, currency: 'USD'),
+            net: Money(amountMinor: 10000, currency: 'INR'),
             destination: _upi,
+            status: 'REQUESTED',
           ),
         ),
       ),

@@ -4,6 +4,8 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/core/theme/host_earnings_colors.dart';
 import 'package:dilki_mobile/features/payouts/data/host_earnings_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_earnings_background.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_earnings_controller.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -14,6 +16,7 @@ import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
+import 'package:dilki_mobile/shared/widgets/language_pill.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/layout/pull_to_refresh.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
@@ -42,7 +45,12 @@ class HostEarningsView extends StatelessWidget {
   const HostEarningsView({
     super.key,
     required this.state,
-    required this.lifetimePaise,
+    required this.wallet,
+    required this.onKyc,
+    required this.onMethod,
+    required this.onWithdraw,
+    required this.onHistory,
+    required this.onLanguage,
     required this.deviceOnline,
     required this.onBack,
     required this.onPeriod,
@@ -53,7 +61,8 @@ class HostEarningsView extends StatelessWidget {
     this.imageForEntry,
   });
   final HostEarningsState state;
-  final int? lifetimePaise;
+  final HostWallet wallet;
+  final VoidCallback onKyc, onMethod, onWithdraw, onHistory, onLanguage;
   final ImageProvider? avatar;
   final String? name;
   final ImageProvider? Function(HostEarning)? imageForEntry;
@@ -163,34 +172,14 @@ class HostEarningsView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Semantics(
-                    button: true,
-                    label: l.hostEarningsFilterTitle,
-                    child: InkWell(
-                      key: const ValueKey('earnings-filter'),
-                      onTap: () => _filter(context),
-                      borderRadius: BorderRadius.circular(24),
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 138, minHeight: 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: .68),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: AppColors.white),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const LucideIcon(LucideGlyph.slidersHorizontal, size: 15, color: _blue),
-                              const SizedBox(width: 9),
-                              FText(earningsPeriodLabel(l, state.period), style: _label, color: _blue),
-                              const SizedBox(width: 6),
-                              const LucideIcon(LucideGlyph.chevronDown, size: 13, color: _blue),
-                            ],
-                          ),
-                        ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .46),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: LanguagePill(
+                        label: l.languageNativeName,
+                        onTap: onLanguage,
+                        semanticLabel: l.changeLanguage,
                       ),
                     ),
                   ),
@@ -212,6 +201,17 @@ class HostEarningsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _AvailableBalance(
+                    wallet: wallet,
+                    avatar: avatar,
+                    name: name,
+                    online: deviceOnline,
+                    onKyc: onKyc,
+                    onWithdraw: onWithdraw,
+                  ),
+                  const SizedBox(height: 12),
+                  _SetupStatus(wallet: wallet, onKyc: onKyc, onMethod: onMethod),
+                  const SizedBox(height: 12),
                   if (!deviceOnline) ...[
                     PersistentBanner(message: l.hostWalletOffline, variant: BannerVariant.offline),
                     const SizedBox(height: 12),
@@ -239,9 +239,9 @@ class HostEarningsView extends StatelessWidget {
                     ],
                     _Summary(
                       total: money(report.totals.total),
-                      lifetime: lifetimePaise == null ? l.dashMetricUnavailable : money(lifetimePaise!),
-                      avatar: avatar,
-                      name: name,
+                      lifetime: money(wallet.lifetimeEarned),
+                      heading: state.period == EarningsPeriod.today ? l.hostEarningsToday : l.hostEarningsPeriodTotal,
+                      filter: _PeriodFilter(label: earningsPeriodLabel(l, state.period), onTap: () => _filter(context)),
                       loading: state.loading,
                       onLifetime: () => _lifetime(context),
                     ),
@@ -268,7 +268,7 @@ class HostEarningsView extends StatelessWidget {
                             glyph: LucideGlyph.messageCircle,
                             label: l.hostEarningsMessages,
                             amount: money(report.totals.messages),
-                            detail: l.hostEarningsMessageCount(report.totals.messageCount),
+                            detail: l.hostEarningsPaidCount(report.totals.messageCount),
                             message: true,
                           ),
                         ];
@@ -300,49 +300,37 @@ class HostEarningsView extends StatelessWidget {
                       const SizedBox(height: 12),
                       FText('${l.hostEarningsAdjustment}: ${money(report.totals.adjustments)}', style: AppText.notice),
                     ],
-                    const SizedBox(height: 28),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Image.asset(HostEarningsArt.activity, width: 21, height: 23),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: FText(
-                                  l.hostEarningsActivity,
-                                  style: const FStyle(
-                                    size: 19,
-                                    weight: FontWeight.w700,
-                                    lineHeight: 28,
-                                    letterSpacing: -.3,
-                                  ),
-                                  color: _ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          FText(l.hostEarningsTimeNote, style: _small, color: _muted),
-                        ],
-                      ),
+                    const SizedBox(height: 16),
+                    FText(
+                      l.hostEarningsActivity,
+                      style: const FStyle(size: 18, weight: FontWeight.w700, lineHeight: 26),
+                      color: _ink,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     if (report.items.isEmpty)
                       _Surface(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Column(
-                            children: [
-                              const LucideIcon(LucideGlyph.receipt, size: 30, color: _blue),
-                              const SizedBox(height: 12),
-                              FText(l.hostEarningsEmptyTitle, style: AppText.h4, align: TextAlign.center),
-                              const SizedBox(height: 6),
-                              FText(l.hostEarningsEmptyBody, style: AppText.body, align: TextAlign.center),
-                            ],
-                          ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        child: Row(
+                          children: [
+                            const LucideIcon(LucideGlyph.receipt, size: 28, color: _blue),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  FText(
+                                    state.period == EarningsPeriod.today
+                                        ? l.hostEarningsEmptyToday
+                                        : l.hostEarningsEmptyTitle,
+                                    style: AppText.label,
+                                    color: _ink,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  FText(l.hostEarningsEmptyShort, style: _small, color: _muted),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     for (final entry in report.items) ...[
@@ -356,6 +344,16 @@ class HostEarningsView extends StatelessWidget {
                     else if (report.nextCursor != null)
                       LinkRow(label: l.hostEarningsLoadMore, onTap: onMore),
                   ],
+                  const SizedBox(height: 10),
+                  _Surface(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                    child: _AccountRow(
+                      glyph: LucideGlyph.rotateCcw,
+                      label: l.hostWalletHistory,
+                      subtitle: l.wdHistoryEmptyBody,
+                      onTap: onHistory,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -437,82 +435,283 @@ class _Portrait extends StatelessWidget {
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({
-    required this.total,
-    required this.lifetime,
-    required this.loading,
-    required this.onLifetime,
+class _AvailableBalance extends StatelessWidget {
+  const _AvailableBalance({
+    required this.wallet,
+    required this.online,
+    required this.onKyc,
+    required this.onWithdraw,
     this.avatar,
     this.name,
   });
-  final String total, lifetime;
-  final bool loading;
-  final VoidCallback onLifetime;
+  final HostWallet wallet;
+  final bool online;
+  final VoidCallback onKyc, onWithdraw;
   final ImageProvider? avatar;
   final String? name;
+
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final enlarged = MediaQuery.textScalerOf(context).scale(1) > 1.25 || MediaQuery.sizeOf(context).width < 350;
+    final l = AppLocalizations.of(context), locale = Localizations.localeOf(context).toLanguageTag();
+    String money(int paise, {bool compact = false}) => NumberFormat.simpleCurrency(
+      locale: locale,
+      name: 'INR',
+      decimalDigits: compact && paise % 100 == 0 ? 0 : 2,
+    ).format(paise / 100);
+    final verified = wallet.kycStatus == WalletKycStatus.verified;
+    final pending = wallet.kycStatus == WalletKycStatus.pending;
+    final eligible =
+        verified &&
+        wallet.payoutMethod != null &&
+        wallet.withdrawalsEnabled &&
+        wallet.blockedReasons.isEmpty &&
+        wallet.available >= wallet.minWithdrawal;
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.25 || MediaQuery.sizeOf(context).width < 350;
+    final next = wallet.nextWithdrawalAt;
+    final hint = !verified
+        ? pending
+              ? l.kycPillInReview
+              : l.hostEarningsVerifyToWithdraw
+        : wallet.payoutMethod == null
+        ? l.hostEarningsAddAccount
+        : wallet.blockedReasons.contains('WITHDRAWAL_COOLDOWN') && next != null
+        ? l.payoutNextWithdrawal(DateFormat.yMd(locale).add_jm().format(next.toLocal()))
+        : wallet.available < wallet.minWithdrawal
+        ? l.withdrawBelowMinimum(money(wallet.minWithdrawal, compact: true))
+        : eligible
+        ? null
+        : l.hostEarningsWithdrawUnavailable;
     return _Surface(
+      key: const ValueKey('earnings-available-card'),
+      padding: const EdgeInsets.all(14),
       highlight: true,
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _Portrait(size: enlarged ? 52 : 66, image: avatar, name: name, rim: true),
+              _Portrait(size: large ? 52 : 64, image: avatar, name: name, rim: true),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FText(l.hostEarningsPeriodTotal, style: _label, color: _muted),
-                    const SizedBox(height: 4),
+                    FText(l.hostEarningsAvailable, style: _label, color: _muted),
+                    const SizedBox(height: 3),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: FText(
-                        total,
-                        style: const FStyle(size: 36, weight: FontWeight.w700, lineHeight: 44, letterSpacing: -1),
+                        money(wallet.available),
+                        style: const FStyle(size: 35, weight: FontWeight.w700, lineHeight: 44, letterSpacing: -1),
                         color: _ink,
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    FText(
+                      l.hostEarningsWithdrawalRule(money(wallet.minWithdrawal, compact: true)),
+                      style: const FStyle(size: 10.5, weight: FontWeight.w500, lineHeight: 15),
+                      color: _muted,
                     ),
                   ],
                 ),
               ),
-              if (!enlarged) Image.asset(HostEarningsArt.wallet, width: 68, height: 75, fit: BoxFit.contain),
+              if (!large) ...[
+                const SizedBox(width: 7),
+                Image.asset(HostEarningsArt.wallet, width: 62, height: 74, fit: BoxFit.contain),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1, thickness: 1, color: HostEarningsColors.divider),
+          if (hint != null) ...[const SizedBox(height: 10), FText(hint, style: _label, color: _muted)],
+          const SizedBox(height: 10),
+          DilkiButton(
+            key: const ValueKey('earnings-primary-action'),
+            height: large ? 56 : 42,
+            label: verified
+                ? l.hostEarningsWithdraw
+                : pending
+                ? l.hostEarningsViewKyc
+                : l.kycComplete,
+            onPressed: !online
+                ? null
+                : !verified
+                ? onKyc
+                : eligible
+                ? onWithdraw
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SetupStatus extends StatelessWidget {
+  const _SetupStatus({required this.wallet, required this.onKyc, required this.onMethod});
+  final HostWallet wallet;
+  final VoidCallback onKyc, onMethod;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context), method = wallet.payoutMethod;
+    final verified = wallet.kycStatus == WalletKycStatus.verified;
+    final status = switch (wallet.kycStatus) {
+      WalletKycStatus.verified => l.hostWalletKycValueVerified,
+      WalletKycStatus.pending => l.kycPillInReview,
+      WalletKycStatus.actionNeeded => l.hostEarningsRequired,
+    };
+    return _Surface(
+      key: const ValueKey('earnings-setup-card'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      child: Column(
+        children: [
+          _AccountRow(
+            glyph: LucideGlyph.shieldCheck,
+            label: l.hostEarningsIdentity,
+            onTap: onKyc,
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: verified ? AppColors.successTint : AppColors.warningTint,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: FText(status, style: _small, color: verified ? AppColors.success : AppColors.warning),
+            ),
+          ),
+          const Divider(height: 1, thickness: 1, color: HostEarningsColors.divider),
+          _AccountRow(
+            glyph: LucideGlyph.landmark,
+            label: l.hostEarningsAccount,
+            onTap: onMethod,
+            trailing: FText(method == null ? l.hostEarningsAddAccount : method.last4, style: _label, color: _blue),
+            subtitle: switch (method?.state) {
+              'PENDING' => l.hostWalletKycValuePending,
+              'REVIEW' => l.payoutStatusReview,
+              'FAILED' => l.hostWalletKycValueActionNeeded,
+              _ => null,
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountRow extends StatelessWidget {
+  const _AccountRow({required this.glyph, required this.label, required this.onTap, this.trailing, this.subtitle});
+  final LucideGlyph glyph;
+  final String label;
+  final VoidCallback onTap;
+  final Widget? trailing;
+  final String? subtitle;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(
+          children: [
+            LucideIcon(glyph, size: 24, color: _blue),
+            const SizedBox(width: 15),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FText(label, style: AppText.label, color: _ink),
+                  if (subtitle != null) ...[const SizedBox(height: 3), FText(subtitle!, style: _small, color: _muted)],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: Align(alignment: Alignment.centerRight, child: trailing!),
+              ),
+            ],
+            const SizedBox(width: 8),
+            const LucideIcon(LucideGlyph.chevronRight, size: 17, color: _ink),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.total,
+    required this.lifetime,
+    required this.heading,
+    required this.filter,
+    required this.loading,
+    required this.onLifetime,
+  });
+  final String total, lifetime, heading;
+  final Widget filter;
+  final bool loading;
+  final VoidCallback onLifetime;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.25;
+    return _Surface(
+      padding: const EdgeInsets.fromLTRB(15, 10, 15, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (large) ...[
+            FText(heading, style: AppText.h4, color: _ink),
+            Align(alignment: Alignment.centerRight, child: filter),
+          ] else
+            Row(
+              children: [
+                Expanded(
+                  child: FText(heading, style: AppText.h4, color: _ink),
+                ),
+                const SizedBox(width: 6),
+                filter,
+              ],
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: FText(
+                    total,
+                    style: const FStyle(size: 34, weight: FontWeight.w700, lineHeight: 40, letterSpacing: -1),
+                    color: _ink,
+                  ),
+                ),
+              ),
               if (loading) const DilkiSpinner(radius: 6, color: _blue),
             ],
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
           const Divider(height: 1, thickness: 1, color: HostEarningsColors.divider),
-          const SizedBox(height: 11),
-          Semantics(
-            button: true,
-            child: InkWell(
-              onTap: onLifetime,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    Image.asset(HostEarningsArt.lifetime, width: 17, height: 18),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FText(l.hostWalletLifetime, style: _small, color: _muted),
-                    ),
-                    const SizedBox(width: 8),
-                    FText(
-                      lifetime,
-                      style: const FStyle(size: 15, weight: FontWeight.w700, lineHeight: 20),
-                      color: _ink,
-                    ),
-                    const SizedBox(width: 8),
-                    const LucideIcon(LucideGlyph.chevronRight, size: 15, color: _ink),
-                  ],
-                ),
+          InkWell(
+            onTap: onLifetime,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  Image.asset(HostEarningsArt.lifetime, width: 17, height: 18),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: FText(l.hostWalletLifetime, style: _small, color: _muted),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FText(lifetime, style: AppText.label, color: _ink, align: TextAlign.end),
+                  ),
+                ],
               ),
             ),
           ),
@@ -520,6 +719,43 @@ class _Summary extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PeriodFilter extends StatelessWidget {
+  const _PeriodFilter({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: AppLocalizations.of(context).hostEarningsFilterTitle,
+    child: InkWell(
+      key: const ValueKey('earnings-filter'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 132, minHeight: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.white.withValues(alpha: .5),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: AppColors.white),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const LucideIcon(LucideGlyph.slidersHorizontal, size: 14, color: _blue),
+            const SizedBox(width: 7),
+            Flexible(
+              child: FText(label, style: _label, color: _blue),
+            ),
+            const SizedBox(width: 5),
+            const LucideIcon(LucideGlyph.chevronDown, size: 13, color: _blue),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _Breakdown extends StatelessWidget {

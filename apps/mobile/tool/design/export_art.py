@@ -19,6 +19,10 @@ Google Chrome. Run from apps/mobile:
 
     python3.12 tool/design/export_art.py            # all pieces
     python3.12 tool/design/export_art.py logo_mark  # one piece
+    python3.12 tool/design/export_art.py --manifest-only  # retain bounds, refresh paths
+
+The verification hero and radar base use lossless WebP at every scale. Manifest-only refreshes
+the registry from its existing bounds without requiring the design generator.
 
 Nothing is written inside the design repo (no bytecode either).
 """
@@ -42,19 +46,22 @@ RENDER = MOBILE / 'tool/design/render_frames.mjs'
 ASSETS = MOBILE / 'assets/art'
 DART_OUT = MOBILE / 'lib/shared/art/art_assets.g.dart'
 SCALES = (1, 2, 3, 4)
+LOSSLESS_WEBP = {'hero_verify', 'radar_base'}
+MANIFEST_ONLY = sys.argv[1:] == ['--manifest-only']
 
 if sys.version_info < (3, 12):
     sys.exit('export_art.py needs Python 3.12+ (the design generator uses 3.12 f-strings)')
-if not GEN.is_dir():
+if not MANIFEST_ONLY and not GEN.is_dir():
     sys.exit(f'design generator not found: {GEN}')
-try:
-    from PIL import Image
-except ImportError:
-    sys.exit('Pillow is required: python3.12 -m pip install pillow')
+if not MANIFEST_ONLY:
+    try:
+        from PIL import Image
+    except ImportError:
+        sys.exit('Pillow is required: python3.12 -m pip install pillow')
 
-sys.path.insert(0, str(GEN))
-import lib  # noqa: E402  (design generator)
-import illus  # noqa: E402
+    sys.path.insert(0, str(GEN))
+    import lib  # noqa: E402  (design generator)
+    import illus  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -202,7 +209,11 @@ def main(names: list[str]) -> None:
                 im = Image.open(tmp / f'png{s}' / f'{a.name}.png')
                 if im.size != (390 * s, 844 * s):
                     sys.exit(f'{a.name}@{s}x canvas is {im.size}, expected {(390 * s, 844 * s)}')
-                im.crop((x * s, y * s, (x + w) * s, (y + h) * s)).save(dest / f'{a.name}.png', optimize=True)
+                cropped = im.crop((x * s, y * s, (x + w) * s, (y + h) * s))
+                if a.name in LOSSLESS_WEBP:
+                    cropped.save(dest / f'{a.name}.webp', lossless=True, quality=100, method=6, exact=True)
+                else:
+                    cropped.save(dest / f'{a.name}.png', optimize=True)
 
     write_dart(regions)
     for a in selected:
@@ -215,7 +226,7 @@ def write_dart(new_regions: dict[str, tuple[int, int, int, int]]) -> None:
     known = {}
     if DART_OUT.exists():
         import re
-        for m in re.finditer(r"'assets/art/(\w+)\.png', dx: (-?[\d.]+), dy: (-?[\d.]+), width: (\d+), height: (\d+)",
+        for m in re.finditer(r"'assets/art/(\w+)\.(?:png|webp)', dx: (-?[\d.]+), dy: (-?[\d.]+), width: (\d+), height: (\d+)",
                              DART_OUT.read_text(encoding='utf-8')):
             n, dx, dy, w, h = m.groups()
             a = next((a for a in ART if a.name == n), None)
@@ -237,7 +248,8 @@ def write_dart(new_regions: dict[str, tuple[int, int, int, int]]) -> None:
         x, y, w, h = known[a.name]
         dx, dy = x - a.ax, y - a.ay
         lines.append(f'  /// {a.note}')
-        lines.append(f"  static const {a.dart} = ArtSpec('assets/art/{a.name}.png', dx: {dx:g}, dy: {dy:g}, "
+        extension = 'webp' if a.name in LOSSLESS_WEBP else 'png'
+        lines.append(f"  static const {a.dart} = ArtSpec('assets/art/{a.name}.{extension}', dx: {dx:g}, dy: {dy:g}, "
                      f'width: {w}, height: {h});')
         lines.append('')
     if lines[-1] == '':
@@ -248,4 +260,7 @@ def write_dart(new_regions: dict[str, tuple[int, int, int, int]]) -> None:
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    if MANIFEST_ONLY:
+        write_dart({})
+    else:
+        main(sys.argv[1:])

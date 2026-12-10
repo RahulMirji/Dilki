@@ -8,11 +8,14 @@ import 'package:dilki_mobile/features/chat/conversation/data/conversation_reposi
 import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/data/host_earnings_repository.dart';
 import 'package:dilki_mobile/features/payouts/data/host_wallet_repository.dart';
+import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_earnings_controller.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_earnings_view.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_wallet_screen.dart';
 import 'package:dilki_mobile/features/shell/data/shell_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
+import 'package:dilki_mobile/shared/widgets/language_pill.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/bottom_nav.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/page_back_frame.dart';
 import 'package:flutter/material.dart';
@@ -79,15 +82,68 @@ Map<String, Object?> _json({EarningsPeriod period = EarningsPeriod.today, String
 HostEarningsReport _report({EarningsPeriod period = EarningsPeriod.today, String? cursor, bool empty = false}) =>
     HostEarningsReport.fromJson(Json(_json(period: period, cursor: cursor, empty: empty)));
 void _noop() {}
-HostEarningsView _view({HostEarningsState? state, ValueChanged<EarningsPeriod>? onPeriod}) => HostEarningsView(
+HostWallet _wallet({
+  WalletKycStatus kyc = WalletKycStatus.actionNeeded,
+  bool enabled = false,
+  int available = 29122,
+  bool method = false,
+  DateTime? next,
+  List<String> blocked = const [],
+}) => HostWallet(
+  available: available,
+  lifetimeEarned: 29122,
+  pending: 0,
+  commissionPercent: 0,
+  minWithdrawal: 10000,
+  fiatEstimate: null,
+  kycStatus: kyc,
+  earningsCurrency: 'INR',
+  withdrawalsEnabled: enabled,
+  nextWithdrawalAt: next,
+  blockedReasons: blocked,
+  payoutMethod: method
+      ? const PayoutMethodSummary(
+          type: PayoutMethodType.bank,
+          last4: '•••• 1234',
+          state: 'READY',
+          verification: 'MANUAL_TEST',
+        )
+      : null,
+);
+HostEarningsView _view({
+  HostEarningsState? state,
+  ValueChanged<EarningsPeriod>? onPeriod,
+  HostWallet? wallet,
+  bool online = true,
+  VoidCallback? onKyc,
+  VoidCallback? onWithdraw,
+  VoidCallback? onLanguage,
+}) => HostEarningsView(
   state: state ?? HostEarningsState(report: _report(), loading: false),
-  lifetimePaise: 9999,
+  wallet:
+      wallet ??
+      const HostWallet(
+        available: 29122,
+        lifetimeEarned: 9999,
+        pending: 0,
+        commissionPercent: 0,
+        minWithdrawal: 10000,
+        fiatEstimate: null,
+        kycStatus: WalletKycStatus.actionNeeded,
+        payoutMethod: null,
+        earningsCurrency: 'INR',
+      ),
+  onKyc: onKyc ?? _noop,
+  onMethod: _noop,
+  onWithdraw: onWithdraw ?? _noop,
+  onHistory: _noop,
+  onLanguage: onLanguage ?? _noop,
   name: 'Host',
   avatar: MemoryImage(File('test/fixtures/host-earnings/host.webp').readAsBytesSync()),
   imageForEntry: (entry) => MemoryImage(
     File('test/fixtures/host-earnings/${entry.id == 'voice' ? 'poorvi' : 'aarav'}.webp').readAsBytesSync(),
   ),
-  deviceOnline: true,
+  deviceOnline: online,
   onBack: _noop,
   onPeriod: onPeriod ?? (_) {},
   onRefresh: () async {},
@@ -146,6 +202,90 @@ class _Shell implements ShellRepository {
 }
 
 void main() {
+  testWidgets('approved Earnings design shows separate cards and reuses the language pill without a test banner', (
+    t,
+  ) async {
+    var languages = 0;
+    await pumpFrame(
+      t,
+      Scaffold(
+        body: _view(
+          wallet: _wallet(),
+          state: HostEarningsState(report: _report(empty: true), loading: false),
+          onLanguage: () => languages++,
+        ),
+      ),
+      size: const Size(448, 997),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('earnings-available-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('earnings-setup-card')), findsOneWidget);
+    expect(find.text('Available to withdraw'), findsOneWidget);
+    expect(find.text('₹291.22'), findsNWidgets(2));
+    expect(find.text('Earnings today'), findsOneWidget);
+    expect(find.text('Identity verification'), findsOneWidget);
+    expect(find.text('Payout account'), findsOneWidget);
+    expect(find.textContaining('TEST MODE'), findsNothing);
+    expect(find.text('View withdrawal'), findsNothing);
+    expect(find.byType(LanguagePill), findsOneWidget);
+    await t.tap(find.byType(LanguagePill));
+    expect(languages, 1);
+    final path = Platform.environment['HOST_EARNINGS_DESIGN_PREVIEW'];
+    if (path != null) {
+      final frame = await captureFrame(t);
+      await t.runAsync(() async => File(path).writeAsBytes(image.encodePng(frame)));
+    }
+    await t.ensureVisible(find.text('Withdrawal history'));
+    expect(find.text('No earnings today'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('KYC action changes to Withdraw only after approval and retains all withdrawal eligibility gates', (
+    t,
+  ) async {
+    var kycs = 0, withdrawals = 0;
+    Future<void> pump(HostWallet wallet, {bool online = true}) async {
+      await pumpFrame(
+        t,
+        Scaffold(
+          body: _view(wallet: wallet, online: online, onKyc: () => kycs++, onWithdraw: () => withdrawals++),
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+
+    DilkiButton primary() => t.widget<DilkiButton>(find.byKey(const ValueKey('earnings-primary-action')));
+    await pump(_wallet());
+    expect(primary().label, 'Complete KYC');
+    await t.tap(find.byKey(const ValueKey('earnings-primary-action')));
+    expect(kycs, 1);
+    await pump(_wallet(kyc: WalletKycStatus.pending));
+    expect(primary().label, 'View KYC status');
+    expect(withdrawals, 0);
+    for (final wallet in [
+      _wallet(kyc: WalletKycStatus.verified, method: true),
+      _wallet(kyc: WalletKycStatus.verified, method: true, enabled: true, available: 9999),
+      _wallet(kyc: WalletKycStatus.verified, enabled: true),
+      _wallet(
+        kyc: WalletKycStatus.verified,
+        method: true,
+        enabled: true,
+        next: DateTime.utc(2030),
+        blocked: ['WITHDRAWAL_COOLDOWN'],
+      ),
+    ]) {
+      await pump(wallet);
+      expect(primary().label, 'Withdraw');
+      expect(primary().onPressed, isNull);
+    }
+    await pump(_wallet(kyc: WalletKycStatus.verified, method: true, enabled: true), online: false);
+    expect(primary().onPressed, isNull);
+    await pump(_wallet(kyc: WalletKycStatus.verified, method: true, enabled: true));
+    await t.tap(find.byKey(const ValueKey('earnings-primary-action')));
+    expect(withdrawals, 1);
+    expect(kycs, 1);
+  });
+
   testWidgets('host Earnings retains its selected five-tab navigation while loading and after INR loads', (t) async {
     final wallet = _Wallet(), report = _Repo();
     await pumpFrame(
@@ -163,22 +303,23 @@ void main() {
     expect(find.byType(DilkiBottomNav), findsOneWidget);
     expect(t.widget<DilkiBottomNav>(find.byType(DilkiBottomNav)).items, hasLength(5));
     expect(t.widget<DilkiBottomNav>(find.byType(DilkiBottomNav)).active, 3);
-    wallet.gate.complete(
-      HostWallet.fromJson(
-        Json({
-          'earnings_currency': 'INR',
-          'available_paise': 422,
-          'lifetime_earned_paise': 9999,
-          'withdrawals_enabled': false,
-        }),
-      ),
+    final legacyReadOnlyWallet = HostWallet.fromJson(
+      Json({
+        'earnings_currency': 'INR',
+        'available_paise': 422,
+        'lifetime_earned_paise': 9999,
+        'withdrawals_enabled': false,
+      }),
     );
+    expect(legacyReadOnlyWallet.kycStatus, WalletKycStatus.actionNeeded);
+    expect(legacyReadOnlyWallet.withdrawalsEnabled, isFalse);
+    wallet.gate.complete(legacyReadOnlyWallet);
     await t.pump();
     await t.pump();
     expect(find.byType(DilkiBottomNav), findsOneWidget);
     report.requests.single.$3.complete(_report());
     await t.pumpAndSettle();
-    expect(find.text('₹4.22'), findsOneWidget);
+    expect(find.text('₹4.22'), findsNWidgets(2));
     expect(t.widget<DilkiBottomNav>(find.byType(DilkiBottomNav)).active, 3);
     expect(t.takeException(), isNull);
   });
@@ -313,6 +454,7 @@ void main() {
       await t.drag(find.byType(Scrollable).first, const Offset(0, -500));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
+      await t.ensureVisible(find.byKey(const ValueKey('earnings-filter')));
       await t.tap(find.byKey(const ValueKey('earnings-filter')));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);

@@ -563,6 +563,18 @@ abstract class AppLocalizations {
   /// **'98765 43210'**
   String get phoneHint;
 
+  /// No description provided for @phoneEntryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter phone number'**
+  String get phoneEntryHint;
+
+  /// No description provided for @phoneGetOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get OTP'**
+  String get phoneGetOtp;
+
   /// 02: what screen readers read for the fixed country segment (India only, it opens nothing)
   ///
   /// In en, this message translates to:
@@ -6662,31 +6674,31 @@ abstract class AppLocalizations {
   /// 51: status card body before KYC
   ///
   /// In en, this message translates to:
-  /// **'We need your PAN and payout details before your first withdrawal.'**
+  /// **'Add your PAN and payout details, then upload your identity document for review.'**
   String get kycNotStartedBody;
 
   /// 51: status card title while checks run
   ///
   /// In en, this message translates to:
-  /// **'We are checking your details'**
+  /// **'We’re checking your details'**
   String get kycInReviewTitle;
 
   /// 51: status card body while checks run
   ///
   /// In en, this message translates to:
-  /// **'This usually takes under 24 hours. We will notify you.'**
+  /// **'Your details are with our review team.'**
   String get kycInReviewBody;
 
   /// 51: status card title once verified
   ///
   /// In en, this message translates to:
-  /// **'You are verified'**
+  /// **'KYC verified'**
   String get kycVerifiedTitle;
 
   /// 51: status card body once verified
   ///
   /// In en, this message translates to:
-  /// **'You can now withdraw your earnings.'**
+  /// **'Your identity details are approved.'**
   String get kycVerifiedBody;
 
   /// 51: status card title for manual review
@@ -6698,7 +6710,7 @@ abstract class AppLocalizations {
   /// 51: status card body for manual review
   ///
   /// In en, this message translates to:
-  /// **'Automatic checks failed 3 times. A person will review your details within 48 hours.'**
+  /// **'A person must review the identity document and payout details. No automatic bank or PAN verification is claimed.'**
   String get kycManualBody;
 
   /// 51: rejection title, NAME_MISMATCH
@@ -6740,13 +6752,13 @@ abstract class AppLocalizations {
   /// 51: rejection title, DOCUMENT_UNCLEAR
   ///
   /// In en, this message translates to:
-  /// **'Your document wasn\'t clear'**
+  /// **'Update your document'**
   String get kycRejectedDocumentTitle;
 
   /// 51: rejection body, DOCUMENT_UNCLEAR
   ///
   /// In en, this message translates to:
-  /// **'Upload a clear photo of your document where every detail can be read.'**
+  /// **'Document photo is unclear. Upload a clear, complete image.'**
   String get kycRejectedDocumentBody;
 
   /// 51: rejection title, UNDER_18
@@ -6902,13 +6914,13 @@ abstract class AppLocalizations {
   /// 34: label above the diamond amount field.
   ///
   /// In en, this message translates to:
-  /// **'Amount to withdraw'**
+  /// **'Amount in rupees'**
   String get withdrawAmountLabel;
 
   /// 34: diamonds the host can withdraw, right of the field label.
   ///
   /// In en, this message translates to:
-  /// **'Available {amount}'**
+  /// **'{amount} available'**
   String withdrawAvailable(String amount);
 
   /// 34: placeholder of the empty amount field.
@@ -6938,19 +6950,19 @@ abstract class AppLocalizations {
   /// 34: error under the field when the amount is below the minimum.
   ///
   /// In en, this message translates to:
-  /// **'Minimum withdrawal is {amount} diamonds.'**
+  /// **'Minimum withdrawal is {amount}.'**
   String withdrawBelowMinimum(String amount);
 
   /// 34: error under the field when the amount is more than the available diamonds.
   ///
   /// In en, this message translates to:
-  /// **'You only have {amount} diamonds available.'**
+  /// **'Amount exceeds available earnings of {amount}.'**
   String withdrawAboveAvailable(String amount);
 
-  /// 34: summary row, the money value of the diamonds before the fee.
+  /// 34: exact INR withdrawal amount in the immutable server quote, before deductions.
   ///
   /// In en, this message translates to:
-  /// **'Payout (estimate)'**
+  /// **'Withdrawal amount'**
   String get withdrawPayoutEstimate;
 
   /// 34: summary row label.
@@ -7214,7 +7226,7 @@ abstract class AppLocalizations {
   /// 35: row title, the withdrawn diamonds.
   ///
   /// In en, this message translates to:
-  /// **'{amount} diamonds'**
+  /// **'{amount}'**
   String wdHistoryAmount(String amount);
 
   /// 35: status pill.
@@ -10768,6 +10780,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The export result is unknown. Retry to recover the same request.'**
   String get receiptRecoverPending;
+
+  /// Test-only host payout status.
+  ///
+  /// In en, this message translates to:
+  /// **'TEST MODE: No real money is paid. Use synthetic identity and bank details only.'**
+  String get payoutTestNotice;
+
+  /// Test-only host payout status.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum ₹100. One withdrawal every 24 hours after acceptance. Verified KYC and OTP required.'**
+  String get payoutWithdrawalRule;
+
+  /// No description provided for @payoutNextWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Next withdrawal: {time}'**
+  String payoutNextWithdrawal(String time);
+
+  /// Test-only host payout status.
+  ///
+  /// In en, this message translates to:
+  /// **'Funds remain reserved while the provider outcome is checked.'**
+  String get payoutFundsHeld;
+
+  /// Test-only host payout status.
+  ///
+  /// In en, this message translates to:
+  /// **'Funds were released or returned to your earnings.'**
+  String get payoutFundsReturned;
+
+  /// Test-only host payout status.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get payoutStatusReview;
+
+  /// Test-only host payout status.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get payoutStatusCancelled;
+
+  /// Test-only host payout status.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get payoutStatusReversed;
+
+  /// Indian rupee symbol.
+  ///
+  /// In en, this message translates to:
+  /// **'₹'**
+  String get payoutCurrencySymbol;
+
+  /// Manual test-only payout eligibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum {amount} per test withdrawal.'**
+  String payoutMaximum(String amount);
+
+  /// Manual test-only payout eligibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your details'**
+  String get payoutKycRejectedTitle;
+
+  /// Manual test-only payout eligibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details need changes. Check and correct your details, then submit again.'**
+  String get payoutKycRejectedBody;
+
+  /// Withdrawal confirmation breakdown: income tax deducted at source; zero under the current policy.
+  ///
+  /// In en, this message translates to:
+  /// **'TDS'**
+  String get withdrawTds;
+
+  /// Withdrawal confirmation breakdown: GST charged to the host; zero under the current policy. Provider GST is separate.
+  ///
+  /// In en, this message translates to:
+  /// **'GST'**
+  String get withdrawGst;
+
+  /// Withdrawal confirmation: deductions are disabled pending tax review, not legally exempt.
+  ///
+  /// In en, this message translates to:
+  /// **'TDS and GST deductions are disabled while the tax policy is under review.'**
+  String get withdrawTaxReviewPending;
+
+  /// Host Earnings dashboard: Available.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to withdraw'**
+  String get hostEarningsAvailable;
+
+  /// Host Earnings dashboard: Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings today'**
+  String get hostEarningsToday;
+
+  /// Host Earnings dashboard: VerifyToWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your identity to withdraw'**
+  String get hostEarningsVerifyToWithdraw;
+
+  /// Host Earnings dashboard: Identity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity verification'**
+  String get hostEarningsIdentity;
+
+  /// Host Earnings dashboard: Required.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get hostEarningsRequired;
+
+  /// Host Earnings dashboard: Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout account'**
+  String get hostEarningsAccount;
+
+  /// Host Earnings dashboard: AddAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add account'**
+  String get hostEarningsAddAccount;
+
+  /// Host Earnings dashboard: Withdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get hostEarningsWithdraw;
+
+  /// Host Earnings dashboard: WithdrawalRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum {amount} · Once every 24 hours'**
+  String hostEarningsWithdrawalRule(String amount);
+
+  /// Host Earnings dashboard: EmptyToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings today'**
+  String get hostEarningsEmptyToday;
+
+  /// Host Earnings dashboard: EmptyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Your call and message earnings will appear here.'**
+  String get hostEarningsEmptyShort;
+
+  /// Host Earnings dashboard: ViewKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'View KYC status'**
+  String get hostEarningsViewKyc;
+
+  /// Host Earnings dashboard: WithdrawUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawals are currently unavailable.'**
+  String get hostEarningsWithdrawUnavailable;
+
+  /// Compact paid-message count in the Earnings metric card.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} paid'**
+  String hostEarningsPaidCount(int count);
+
+  /// Financial KYC status card and next action.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to earnings'**
+  String get kycBackToEarnings;
+
+  /// Financial KYC status card and next action.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-upload document'**
+  String get kycReuploadDocument;
+
+  /// Financial KYC status card and next action.
+  ///
+  /// In en, this message translates to:
+  /// **'Action required'**
+  String get kycActionRequired;
+
+  /// Financial KYC status card and next action.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewer’s note'**
+  String get kycReviewerNote;
+
+  /// Financial KYC status card and next action.
+  ///
+  /// In en, this message translates to:
+  /// **'Review in progress'**
+  String get kycReviewInProgress;
+
+  /// Financial KYC status card and next action.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification complete'**
+  String get kycVerificationComplete;
+
+  /// Financial KYC status card and next action.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes requested'**
+  String get kycChangesRequested;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

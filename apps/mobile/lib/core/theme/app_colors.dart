@@ -8,6 +8,8 @@ import 'dart:ui';
 ///
 /// Transparency is applied to these tokens (`withValues(alpha: ...)`), exactly as the frames
 /// do; no other hue may be introduced. `tool/design/audit_tokens.mjs --check` enforces it.
+/// The later owner-approved loginLavender blend applies only to phone entry;
+/// it does not replace any original frame token.
 abstract final class AppColors {
   static const blue = Color(0xFF5B7CFA);
   static const coral = Color(0xFFE94B4B);
@@ -18,6 +20,9 @@ abstract final class AppColors {
   static const blueTint = Color(0xFFEAF0FF);
   static const coralTint = Color(0xFFFDE8E8);
   static const creamSurface = Color(0xFFFFF9EA);
+
+  /// Owner-approved phone-entry panel, blending the illustration's existing blue/coral tints.
+  static final loginLavender = Color.lerp(Color.lerp(blueTint, coralTint, 0.3), blue, 0.08)!;
   static const tertiary = Color(0xFF8794A5);
   static const disabledText = Color(0xFFB8C0CB);
   static const placeholder = Color(0xFF9AA6B5);

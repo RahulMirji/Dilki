@@ -157,7 +157,7 @@ Future<void> _kyc51(WidgetTester t, String frame, KycInfo info) async {
         deviceOnline: true,
         onBack: _noop,
         onAct: _noop,
-        onCashOut: _noop,
+        onEarnings: _noop,
         onSupport: _noop,
         onRetry: _noop,
       ),

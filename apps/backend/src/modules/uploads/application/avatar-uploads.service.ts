@@ -11,6 +11,7 @@ import type { Prisma } from '@prisma/client';
 import { lockHostAccount } from '../../verification/application/host-account.js';
 import { applicationFor, submissionBudget, requireBudget } from '../../verification/application/verification.service.js';
 import { verificationPolicy } from '../../verification/domain/verification-policy.js';
+import {Environment} from '../../../platform/config/environment.js';
 export interface AvatarAsset {
   id: string;
   purpose: string;
@@ -32,6 +33,7 @@ export class AvatarUploadsService {
   constructor(
     @Inject(Database) private readonly db: Database,
     @Inject(StorageProvider) private readonly storage: StorageProvider,
+    @Inject(Environment) private readonly env:Environment,
   ) {}
   private async live(
     tx: Prisma.TransactionClient,
@@ -51,6 +53,9 @@ export class AvatarUploadsService {
   }
   async sign(userId: string, sessionId: string, ctx: ClientContext, body: SignAvatarUploadRequest) {
     const video = body.purpose === 'HOST_VERIFICATION_VIDEO';
+    const kyc=body.purpose==='KYC_DOCUMENT';
+    if(kyc&&(!['local','test'].includes(this.env.appEnv)||!['simulation','razorpayx_test'].includes(this.env.values.PAYOUTS_MODE??'')||!(this.env.values.PAYOUTS_ACCOUNT_IDS??'').split(',').map(v=>v.trim()).includes(userId)))throw new ApiError('PAYOUTS_UNAVAILABLE',503);
+    if(kyc&&!['image/jpeg','image/png'].includes(body.content_type))throw new ApiError('UPLOAD_TYPE_NOT_ALLOWED',422);
     if ((video && (body.content_type !== 'video/mp4' || body.size_bytes > verificationPolicy.maxBytes)) ||
       (!video && (!avatarPolicy.types.includes(body.content_type as typeof avatarPolicy.types[number]) || body.size_bytes > avatarPolicy.maxInputBytes)))
       throw new ApiError('UPLOAD_TYPE_NOT_ALLOWED', 422);
@@ -63,13 +68,20 @@ export class AvatarUploadsService {
         requireBudget(await submissionBudget(tx,userId));
         const current = await applicationFor(tx,userId);
         if (current && current.status !== 'REJECTED') throw new ApiError('HOST_VERIFICATION_ALREADY_SUBMITTED',409);
-      } else await this.live(tx, userId, sessionId, ctx);
+      } else {
+        await this.live(tx,userId,sessionId,ctx);
+        if(kyc){
+          const [u]=await tx.$queryRaw<{role:string}[]>`SELECT role FROM users WHERE id=${userId}::uuid`;
+          const [k]=await tx.$queryRaw<{revision:number}[]>`SELECT revision FROM host_financial_kyc WHERE account_id=${userId}::uuid AND status='DRAFT'`;
+          if(u?.role!=='HOST'||!k)throw new ApiError('KYC_REVISION_CONFLICT',409);
+        }
+      }
       const [count] = await tx.$queryRaw<
         { count: number }[]
       >`SELECT count(*)::int AS count FROM media_assets WHERE user_id=${userId}::uuid AND created_at>now()-interval '1 hour'`;
       if (count.count >= 20) throw new ApiError('UPLOAD_RATE_LIMITED', 429, null, 3600);
-      await tx.$executeRaw`INSERT INTO media_assets(id,user_id,purpose,content_type,expected_bytes,source_sha256,quarantine_key,upload_expires_at)
-        VALUES(${id}::uuid,${userId}::uuid,${body.purpose},${body.content_type},${body.size_bytes},${body.sha256},${key},${expires})`;
+      await tx.$executeRaw`INSERT INTO media_assets(id,user_id,purpose,content_type,expected_bytes,source_sha256,quarantine_key,upload_expires_at,created_at)
+        VALUES(${id}::uuid,${userId}::uuid,${body.purpose},${body.content_type},${body.size_bytes},${body.sha256},${key},${expires},CASE WHEN ${kyc} THEN clock_timestamp() ELSE transaction_timestamp() END)`;
     });
     const ticket = await this.storage.sign(
       id,

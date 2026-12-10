@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/data/payout_method_repository.dart';
+import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
+import 'package:dilki_mobile/features/payouts/reauth/step_up_sheet.dart';
 import 'package:dilki_mobile/features/payouts/setup/payout_setup_controller.dart';
 import 'package:dilki_mobile/features/payouts/setup/payout_setup_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -34,6 +37,8 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
 
   /// Fields the host has left once: their own check shows from then on.
   final _touched = <PayoutField>{};
+  bool _proofOpen = false;
+  int _accountGeneration = 0;
 
   PayoutSetupController get _ctrl => ref.read(payoutSetupControllerProvider.notifier);
 
@@ -56,6 +61,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
 
   @override
   void dispose() {
+    _accountGeneration++;
     for (final c in _text.values) {
       c.dispose();
     }
@@ -87,7 +93,8 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
       _touched.clear();
       return;
     }
-    if (ref.read(payoutSetupControllerProvider).submitting) return;
+    final state = ref.read(payoutSetupControllerProvider);
+    if (state.submitting || state.confirming || _proofOpen) return;
     context.backOrScreen('32');
   }
 
@@ -96,10 +103,37 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
   }
 
   Future<void> _submit() async {
+    if (_proofOpen) return;
     FocusScope.of(context).unfocus();
     final l = AppLocalizations.of(context);
-    final result = await _ctrl.submit(_values);
-    if (!mounted) return;
+    final controller = _ctrl, account = ref.read(chatAccountProvider), generation = _accountGeneration;
+    bool current() =>
+        mounted &&
+        generation == _accountGeneration &&
+        ref.read(chatAccountProvider) == account &&
+        identical(_ctrl, controller);
+    var result = ref.read(payoutSetupControllerProvider).recoveryPending
+        ? await controller.recoverPending()
+        : await controller.submit(_values);
+    if (result case PayoutNeedsProof(:final intentId)) {
+      if (!mounted || !current()) return;
+      setState(() => _proofOpen = true);
+      try {
+        final token = await showStepUp(
+          context,
+          api: ref.read(intentStepUpApiProvider((purpose: StepUpPurpose.payoutMethodChange, intentId: intentId))),
+          biometric: ref.read(biometricStepUpProvider),
+        );
+        if (!current() || token == null) return;
+        result = await controller.submit(const {}, stepUpToken: token);
+      } finally {
+        if (current()) {
+          await controller.cancelConfirmation();
+          if (mounted) setState(() => _proofOpen = false);
+        }
+      }
+    }
+    if (!mounted || !current()) return;
     switch (result) {
       case PayoutSaved():
         if (context.canPop()) {
@@ -115,6 +149,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
       case PayoutSaveFailed():
         _toast(l.payoutSetupSaveFailed);
       case PayoutNotSent():
+      case PayoutNeedsProof():
         break;
     }
   }
@@ -129,6 +164,19 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(chatAccountProvider, (before, after) {
+      if (before == after) return;
+      _accountGeneration++;
+      _proofOpen = false;
+      _touched.clear();
+      for (final value in _text.values) {
+        value.clear();
+      }
+      for (final node in _focus.values) {
+        node.unfocus();
+      }
+      if (mounted) setState(() {});
+    });
     final s = ref.watch(payoutSetupControllerProvider);
     final online = isOnline(ref);
     ref.listen<bool>(onlineProvider.select((v) => v.value ?? true), (was, now) {
@@ -143,7 +191,7 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
       PayoutSetupLoaded() => s.form ? PayoutSetupBody.form : PayoutSetupBody.list,
     };
     return PopScope(
-      canPop: !s.form && !s.submitting,
+      canPop: !s.form && !s.submitting && !s.confirming && !_proofOpen,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
@@ -161,8 +209,11 @@ class _PayoutSetupScreenState extends ConsumerState<PayoutSetupScreen> {
                 for (final f in payoutFieldsOf(type))
                   f: PayoutFieldUi(controller: _text[f]!, focusNode: _focus[f]!, error: _fieldError(s, f)),
             },
-            canSubmit: type != null && payoutDraftOf(type, _values) != null,
-            submitting: s.submitting,
+            canSubmit: s.recoveryPending || (type != null && payoutDraftOf(type, _values) != null),
+            submitting: s.submitting || s.confirming || _proofOpen,
+            canEdit: s.canEdit,
+            recoveryPending: s.recoveryPending,
+            supportedTypes: s.info?.supportedTypes ?? const {},
             onBack: _back,
             onSelect: _ctrl.select,
             onContinue: _continue,

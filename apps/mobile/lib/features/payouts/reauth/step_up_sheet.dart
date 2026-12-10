@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/features/payouts/reauth/data/step_up_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
@@ -15,6 +16,7 @@ import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Opens the step-up sheet (34.1) over [context] and completes with the step-up token, or null
 /// when the person closes it. [api] is bound to the protected action (`stepUpApiProvider(purpose)`);
@@ -62,6 +64,11 @@ class _StepUpSheetState extends State<StepUpSheet> {
   bool _confirming = false;
   bool _sending = false;
   bool _authenticating = false;
+  bool _retired = false;
+  bool _closing = false;
+  int _generation = 0;
+  StreamSubscription<void>? _accountRetirement;
+  ProviderSubscription<String?>? _accountSubscription;
 
   /// Seconds until a new code may be requested, counted by [_tick] so it follows the timer.
   int _resendSeconds = 0;
@@ -70,6 +77,18 @@ class _StepUpSheetState extends State<StepUpSheet> {
   @override
   void initState() {
     super.initState();
+    final api = widget.api;
+    if (api is AccountBoundStepUpApi) {
+      _accountRetirement = api.retired.listen((_) => _retire());
+      final container = ProviderScope.containerOf(context, listen: false);
+      _accountSubscription = container.listen(chatAccountProvider, (_, account) {
+        if (account != api.accountId) _retire();
+      });
+      if (!api.isActive || container.read(chatAccountProvider) != api.accountId) {
+        _retire();
+        return;
+      }
+    }
     if (_phase == _Phase.biometric) {
       unawaited(_authenticate());
     } else {
@@ -78,16 +97,71 @@ class _StepUpSheetState extends State<StepUpSheet> {
   }
 
   @override
+  void didUpdateWidget(StepUpSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.api != widget.api || oldWidget.biometric != widget.biometric) _retire();
+  }
+
+  @override
   void dispose() {
+    _fence();
+    unawaited(_accountRetirement?.cancel());
+    _accountSubscription?.close();
     _tick?.cancel();
     _code.dispose();
     _focus.dispose();
     super.dispose();
   }
 
+  void _fence() {
+    if (_retired) return;
+    _retired = true;
+    _generation++;
+    _tick?.cancel();
+  }
+
+  void _retire() {
+    if (_retired) return;
+    _fence();
+    // Account providers may retire during a rebuild. Fence now, then close outside it.
+    scheduleMicrotask(() {
+      if (mounted) _close();
+    });
+  }
+
+  bool _current(int generation) {
+    if (!mounted || _retired || generation != _generation) return false;
+    final api = widget.api;
+    if (api is AccountBoundStepUpApi && !api.isActive) {
+      _retire();
+      return false;
+    }
+    return true;
+  }
+
+  void _close() {
+    if (_closing) return;
+    _closing = true;
+    _fence();
+    _code.clear();
+    _focus.unfocus();
+    widget.onClose();
+  }
+
+  void _verified(String token) {
+    if (!_current(_generation) || _closing) return;
+    _closing = true;
+    _fence();
+    _code.clear();
+    _focus.unfocus();
+    widget.onVerified(token);
+  }
+
   Future<void> _authenticate() async {
+    if (!_current(_generation)) return;
     final biometric = widget.biometric;
     if (biometric == null || _authenticating) return;
+    final generation = _generation;
     _authenticating = true;
     String? token;
     try {
@@ -97,24 +171,29 @@ class _StepUpSheetState extends State<StepUpSheet> {
     } finally {
       _authenticating = false;
     }
-    if (!mounted || _phase != _Phase.biometric) return;
+    if (!_current(generation) || _phase != _Phase.biometric) return;
     if (token != null && token.isNotEmpty) {
-      widget.onVerified(token);
+      _verified(token);
     } else {
       _useCode();
     }
   }
 
   void _useCode() {
+    if (!_current(_generation) || _phase != _Phase.biometric) return;
+    _generation++;
     setState(() => _phase = _Phase.sending);
     unawaited(_send());
   }
 
   /// Sends the first code, or a new one; a new code replaces the old challenge.
   Future<void> _send() async {
-    if (_sending) return;
-    _sending = true;
-    if (_challenge == null) setState(() => _phase = _Phase.sending);
+    if (!_current(_generation) || _sending || _confirming || (_challenge != null && _resendSeconds > 0)) return;
+    final generation = _generation;
+    setState(() {
+      _sending = true;
+      if (_challenge == null) _phase = _Phase.sending;
+    });
     StepUpChallenge? challenge;
     StepUpProblem? problem;
     try {
@@ -128,7 +207,7 @@ class _StepUpSheetState extends State<StepUpSheet> {
     } finally {
       _sending = false;
     }
-    if (!mounted) return;
+    if (!_current(generation)) return;
     setState(() {
       if (challenge != null) {
         _challenge = challenge;
@@ -151,13 +230,17 @@ class _StepUpSheetState extends State<StepUpSheet> {
     _resendSeconds = (wait.inMilliseconds / 1000).ceil();
     if (_resendSeconds <= 0) return;
     _tick = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
+      if (!_current(_generation)) {
+        t.cancel();
+        return;
+      }
       setState(() => _resendSeconds--);
       if (_resendSeconds <= 0) t.cancel();
     });
   }
 
   void _changed(String _) {
+    if (!_current(_generation)) return;
     if (_problem != null && _problem != StepUpProblem.locked) {
       setState(() {
         _problem = null;
@@ -170,7 +253,15 @@ class _StepUpSheetState extends State<StepUpSheet> {
 
   Future<void> _confirm() async {
     final challenge = _challenge;
-    if (challenge == null || _confirming || _code.text.length != challenge.codeLength) return;
+    if (!_current(_generation) ||
+        challenge == null ||
+        _confirming ||
+        _sending ||
+        _problem == StepUpProblem.locked ||
+        _code.text.length != challenge.codeLength) {
+      return;
+    }
+    final generation = _generation;
     setState(() => _confirming = true);
     String? token;
     StepUpProblem? problem;
@@ -194,9 +285,9 @@ class _StepUpSheetState extends State<StepUpSheet> {
     } on AppFailure {
       problem = StepUpProblem.failed;
     }
-    if (!mounted) return;
+    if (!_current(generation) || !identical(challenge, _challenge)) return;
     if (token != null) {
-      widget.onVerified(token);
+      _verified(token);
       return;
     }
     setState(() {
@@ -216,8 +307,8 @@ class _StepUpSheetState extends State<StepUpSheet> {
     final challenge = _challenge;
     return switch (_phase) {
       _Phase.biometric => StepUpBiometricView(onSensor: () => unawaited(_authenticate()), onUseCode: _useCode),
-      _Phase.sending => StepUpStatusView(onClose: widget.onClose),
-      _Phase.sendFailed => StepUpStatusView(onClose: widget.onClose, onRetry: () => unawaited(_send())),
+      _Phase.sending => StepUpStatusView(onClose: _close),
+      _Phase.sendFailed => StepUpStatusView(onClose: _close, onRetry: () => unawaited(_send())),
       _Phase.code => StepUpCodeView(
         destination: challenge!.maskedDestination,
         codeLength: challenge.codeLength,
@@ -226,11 +317,12 @@ class _StepUpSheetState extends State<StepUpSheet> {
         problem: _problem,
         attemptsLeft: _attemptsLeft,
         confirming: _confirming,
+        busy: _confirming || _sending || _retired,
         resendIn: Duration(seconds: _resendSeconds),
         onChanged: _changed,
-        onResend: _sending ? null : () => unawaited(_send()),
+        onResend: _sending || _confirming || _retired ? null : () => unawaited(_send()),
         onConfirm: () => unawaited(_confirm()),
-        onClose: widget.onClose,
+        onClose: _close,
       ),
     };
   }
@@ -264,6 +356,7 @@ class StepUpCodeView extends StatelessWidget {
     required this.onResend,
     required this.onConfirm,
     required this.onClose,
+    this.busy = false,
     this.autofocus = true,
   });
 
@@ -274,6 +367,7 @@ class StepUpCodeView extends StatelessWidget {
   final StepUpProblem? problem;
   final int? attemptsLeft;
   final bool confirming;
+  final bool busy;
   final Duration resendIn;
   final ValueChanged<String> onChanged;
 
@@ -300,11 +394,13 @@ class StepUpCodeView extends StatelessWidget {
       StepUpProblem.failed => l.reauthFailed,
       null => null,
     };
-    final boxState = switch (problem) {
-      StepUpProblem.locked => OtpFieldState.disabled,
-      StepUpProblem.wrong || StepUpProblem.expired => OtpFieldState.error,
-      _ => OtpFieldState.normal,
-    };
+    final boxState = busy
+        ? OtpFieldState.disabled
+        : switch (problem) {
+            StepUpProblem.locked => OtpFieldState.disabled,
+            StepUpProblem.wrong || StepUpProblem.expired => OtpFieldState.error,
+            _ => OtpFieldState.normal,
+          };
     final showResend = problem == null || problem == StepUpProblem.expired;
     return DilkiSheet(
       child: Padding(
@@ -350,7 +446,7 @@ class StepUpCodeView extends StatelessWidget {
               child: DilkiButton(
                 label: l.reauthConfirm,
                 loading: confirming,
-                onPressed: complete && !locked ? onConfirm : null,
+                onPressed: complete && !locked && !busy ? onConfirm : null,
               ),
             ),
           ],

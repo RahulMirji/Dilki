@@ -16,11 +16,13 @@
 // Run from apps/mobile:  dart run tool/content_gate.dart
 import 'dart:io';
 
+import 'package:dilki_mobile/shared/art/brand_art.dart';
 import 'package:dilki_mobile/shared/art/diamond_art.dart';
 import 'package:dilki_mobile/shared/art/gender_art.dart';
 import 'package:dilki_mobile/shared/art/host_dashboard_art.dart';
 import 'package:dilki_mobile/shared/art/host_earnings_art.dart';
 import 'package:dilki_mobile/shared/art/leaderboard_art.dart';
+import 'package:dilki_mobile/shared/art/login_art.dart';
 import 'package:dilki_mobile/shared/art/payment_result_art.dart';
 
 final _visibleText = RegExp(
@@ -135,6 +137,8 @@ List<String> _assetProblems() {
   known.addAll([GenderArt.male, GenderArt.female].map((asset) => asset.substring('assets/art/'.length)));
   // Approved shared currency jewel, crystal cluster and bundle chest.
   known.addAll(DiamondArt.assets.map((asset) => asset.substring('assets/art/'.length)));
+  known.add(LoginArt.hero.substring('assets/art/'.length));
+  known.add(BrandArt.mark.substring('assets/art/'.length));
   known.addAll(HostEarningsArt.assets.map((asset) => asset.substring('assets/art/'.length)));
   known.addAll(LeaderboardArt.assets.map((asset) => asset.substring('assets/art/'.length)));
   known.addAll(PaymentResultArt.assets.map((asset) => asset.substring('assets/art/'.length)));

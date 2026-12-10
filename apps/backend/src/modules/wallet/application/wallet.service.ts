@@ -141,12 +141,12 @@ export class WalletService {
   }
   async earningsBalance(user: string) {
     const [a] = await this.db.$queryRaw<{
-      balance: bigint; pending: bigint; lifetime: bigint;
-    }[]>`SELECT a.balance,
+      balance: bigint; pending: bigint; lifetime: bigint;reserved:bigint;frozen:boolean;
+    }[]>`SELECT a.balance,a.reserved,a.frozen,
       COALESCE(sum(l.amount) FILTER(WHERE j.source='CALL' AND EXISTS(
         SELECT 1 FROM call_billing_states b WHERE b.call_id::text=j.source_id AND b.settled_at IS NULL
       )),0)::bigint AS pending,
-      COALESCE(sum(GREATEST(l.amount,0)),0)::bigint AS lifetime
+      COALESCE(sum(GREATEST(l.amount,0)) FILTER(WHERE j.source NOT IN('WITHDRAWAL','WITHDRAWAL_REVERSAL')),0)::bigint AS lifetime
       FROM ledger_accounts a LEFT JOIN ledger_lines l ON l.account_id=a.id
       LEFT JOIN ledger_journals j ON j.id=l.journal_id
       WHERE a.owner_id=${user}::uuid AND a.realm='TEST' AND a.kind='EARNINGS' AND a.unit='INR_PAISE'
@@ -154,7 +154,8 @@ export class WalletService {
     const pending = exact(a?.pending ?? 0n);
     const approved = exact((a?.balance ?? 0n) - BigInt(pending));
     return {
-      available_paise: approved,
+      available_paise: a?.frozen?0:Math.max(0,approved-exact(a?.reserved??0n)),
+      reserved_withdrawal_paise: exact(a?.reserved??0n),
       approved_paise: approved,
       pending_paise: pending,
       lifetime_earned_paise: exact(a?.lifetime ?? 0n),

@@ -286,6 +286,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get phoneHint => '98765 43210';
 
   @override
+  String get phoneEntryHint => 'फ़ोन नंबर डालें';
+
+  @override
+  String get phoneGetOtp => 'OTP पाएँ';
+
+  @override
   String phoneCountryCode(String dialCode) {
     return 'देश कोड $dialCode';
   }
@@ -3677,25 +3683,26 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycNotStartedTitle => 'पैसे पाने के लिए वेरिफ़ाई करें';
 
   @override
-  String get kycNotStartedBody => 'पहली निकासी से पहले हमें आपका PAN और पेआउट विवरण चाहिए।';
+  String get kycNotStartedBody => 'अपना पैन और भुगतान विवरण जोड़ें, फिर समीक्षा के लिए पहचान दस्तावेज़ अपलोड करें।';
 
   @override
-  String get kycInReviewTitle => 'हम आपका विवरण जाँच रहे हैं';
+  String get kycInReviewTitle => 'हम आपके विवरण की जाँच कर रहे हैं';
 
   @override
-  String get kycInReviewBody => 'इसमें आमतौर पर 24 घंटे से कम लगते हैं। हम आपको सूचित करेंगे।';
+  String get kycInReviewBody => 'हमारी समीक्षा टीम आपके विवरण की जाँच कर रही है।';
 
   @override
-  String get kycVerifiedTitle => 'आप वेरिफ़ाइड हैं';
+  String get kycVerifiedTitle => 'केवाईसी सत्यापित';
 
   @override
-  String get kycVerifiedBody => 'अब आप अपनी कमाई निकाल सकते हैं।';
+  String get kycVerifiedBody => 'आपकी पहचान का विवरण स्वीकृत हो गया है।';
 
   @override
   String get kycManualTitle => 'हमारी टीम इसकी समीक्षा करेगी';
 
   @override
-  String get kycManualBody => 'ऑटोमैटिक जाँच 3 बार विफल रही। 48 घंटे के अंदर कोई व्यक्ति आपके विवरण की समीक्षा करेगा।';
+  String get kycManualBody =>
+      'व्यक्ति पहचान दस्तावेज़ और भुगतान विवरण की समीक्षा करेगा। बैंक या PAN के स्वचालित सत्यापन का दावा नहीं है।';
 
   @override
   String get kycRejectedNameTitle => 'नाम मेल नहीं खाते';
@@ -3716,10 +3723,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get kycRejectedBankBody => 'आपके खाते में टेस्ट जमा विफल रहा। खाता नंबर और IFSC जाँचें।';
 
   @override
-  String get kycRejectedDocumentTitle => 'आपका दस्तावेज़ साफ़ नहीं था';
+  String get kycRejectedDocumentTitle => 'अपना दस्तावेज़ अपडेट करें';
 
   @override
-  String get kycRejectedDocumentBody => 'अपने दस्तावेज़ की साफ़ फ़ोटो अपलोड करें जिसमें हर विवरण पढ़ा जा सके।';
+  String get kycRejectedDocumentBody => 'दस्तावेज़ की फ़ोटो स्पष्ट नहीं है। साफ़ और पूरी तस्वीर अपलोड करें।';
 
   @override
   String get kycRejectedAgeTitle => 'आपकी उम्र 18 या उससे ज़्यादा होनी चाहिए';
@@ -3797,11 +3804,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get withdrawTitle => 'कैश आउट';
 
   @override
-  String get withdrawAmountLabel => 'निकालने की रकम';
+  String get withdrawAmountLabel => 'रुपयों में राशि';
 
   @override
   String withdrawAvailable(String amount) {
-    return 'उपलब्ध $amount';
+    return '$amount उपलब्ध';
   }
 
   @override
@@ -3818,16 +3825,16 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String withdrawBelowMinimum(String amount) {
-    return 'कम से कम $amount डायमंड निकालने होंगे।';
+    return 'न्यूनतम निकासी $amount है।';
   }
 
   @override
   String withdrawAboveAvailable(String amount) {
-    return 'आपके पास सिर्फ़ $amount डायमंड उपलब्ध हैं।';
+    return 'राशि उपलब्ध कमाई $amount से अधिक है।';
   }
 
   @override
-  String get withdrawPayoutEstimate => 'पेआउट (अनुमान)';
+  String get withdrawPayoutEstimate => 'निकासी राशि';
 
   @override
   String get withdrawFee => 'प्लेटफ़ॉर्म फ़ीस';
@@ -3980,7 +3987,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String wdHistoryAmount(String amount) {
-    return '$amount डायमंड';
+    return '$amount';
   }
 
   @override
@@ -5973,4 +5980,122 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get receiptRecoverPending => 'निर्यात का परिणाम अज्ञात है। उसी अनुरोध की स्थिति पाने के लिए फिर प्रयास करें।';
+
+  @override
+  String get payoutTestNotice =>
+      'टेस्ट मोड: वास्तविक भुगतान नहीं होगा। केवल काल्पनिक पहचान और बैंक विवरण इस्तेमाल करें।';
+
+  @override
+  String get payoutWithdrawalRule =>
+      'न्यूनतम ₹100। स्वीकृति के बाद हर 24 घंटे में एक निकासी। सत्यापित KYC और OTP ज़रूरी।';
+
+  @override
+  String payoutNextWithdrawal(String time) {
+    return 'अगली निकासी: $time';
+  }
+
+  @override
+  String get payoutFundsHeld => 'प्रदाता का परिणाम जाँचे जाने तक राशि आरक्षित रहेगी।';
+
+  @override
+  String get payoutFundsReturned => 'राशि जारी या आपकी कमाई में वापस की गई।';
+
+  @override
+  String get payoutStatusReview => 'समीक्षा जारी';
+
+  @override
+  String get payoutStatusCancelled => 'रद्द';
+
+  @override
+  String get payoutStatusReversed => 'वापस हुई';
+
+  @override
+  String get payoutCurrencySymbol => '₹';
+
+  @override
+  String payoutMaximum(String amount) {
+    return 'हर टेस्ट निकासी में अधिकतम $amount।';
+  }
+
+  @override
+  String get payoutKycRejectedTitle => 'अपना विवरण अपडेट करें';
+
+  @override
+  String get payoutKycRejectedBody => 'आपके विवरण में बदलाव चाहिए। विवरण जाँचें, सुधारें और फिर से जमा करें।';
+
+  @override
+  String get withdrawTds => 'टीडीएस';
+
+  @override
+  String get withdrawGst => 'जीएसटी';
+
+  @override
+  String get withdrawTaxReviewPending => 'कर नीति की समीक्षा होने तक टीडीएस और जीएसटी की कटौती बंद है।';
+
+  @override
+  String get hostEarningsAvailable => 'निकासी के लिए उपलब्ध';
+
+  @override
+  String get hostEarningsToday => 'आज की कमाई';
+
+  @override
+  String get hostEarningsVerifyToWithdraw => 'निकासी के लिए अपनी पहचान सत्यापित करें';
+
+  @override
+  String get hostEarningsIdentity => 'पहचान सत्यापन';
+
+  @override
+  String get hostEarningsRequired => 'ज़रूरी';
+
+  @override
+  String get hostEarningsAccount => 'भुगतान खाता';
+
+  @override
+  String get hostEarningsAddAccount => 'खाता जोड़ें';
+
+  @override
+  String get hostEarningsWithdraw => 'निकासी करें';
+
+  @override
+  String hostEarningsWithdrawalRule(String amount) {
+    return 'न्यूनतम $amount · हर 24 घंटे में एक बार';
+  }
+
+  @override
+  String get hostEarningsEmptyToday => 'आज कोई कमाई नहीं';
+
+  @override
+  String get hostEarningsEmptyShort => 'आपकी कॉल और संदेशों की कमाई यहाँ दिखेगी।';
+
+  @override
+  String get hostEarningsViewKyc => 'KYC स्थिति देखें';
+
+  @override
+  String get hostEarningsWithdrawUnavailable => 'फ़िलहाल निकासी उपलब्ध नहीं है।';
+
+  @override
+  String hostEarningsPaidCount(int count) {
+    return 'सशुल्क: $count';
+  }
+
+  @override
+  String get kycBackToEarnings => 'कमाई पर वापस जाएँ';
+
+  @override
+  String get kycReuploadDocument => 'दस्तावेज़ फिर से अपलोड करें';
+
+  @override
+  String get kycActionRequired => 'कार्रवाई ज़रूरी है';
+
+  @override
+  String get kycReviewerNote => 'समीक्षक की टिप्पणी';
+
+  @override
+  String get kycReviewInProgress => 'समीक्षा जारी है';
+
+  @override
+  String get kycVerificationComplete => 'सत्यापन पूरा हुआ';
+
+  @override
+  String get kycChangesRequested => 'बदलाव माँगे गए';
 }

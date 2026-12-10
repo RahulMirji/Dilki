@@ -16,7 +16,11 @@ import {
   ApiProperty,
   ApiTags,
 } from "@nestjs/swagger";
-import { IsIn, IsString, IsUUID, Matches } from "class-validator";
+import { IsIn, IsString, IsUUID, Matches, ValidateIf } from "class-validator";
+import {
+  PayoutStepUpService,
+  type PayoutStepUpPurpose,
+} from "../payouts/application/payout-step-up.service.js";
 import { RestrictedAllowed } from "../../platform/auth/public-routes.js";
 import {
   clientContext,
@@ -26,9 +30,18 @@ import { SessionStateResponse } from "../auth/api/dto/session.response.js";
 import { AccountService } from "./account.service.js";
 
 class StepUpPurpose {
-  @ApiProperty({ enum: ["ACCOUNT_DELETION"] })
-  @IsIn(["ACCOUNT_DELETION"])
+  @ApiProperty({
+    enum: ["ACCOUNT_DELETION", "WITHDRAWAL", "PAYOUT_METHOD_CHANGE"],
+  })
+  @IsIn(["ACCOUNT_DELETION", "WITHDRAWAL", "PAYOUT_METHOD_CHANGE"])
   purpose!: string;
+  @ApiProperty({ format: "uuid", required: false })
+  @ValidateIf(
+    (b: StepUpPurpose) =>
+      b.purpose !== "ACCOUNT_DELETION" || b.intent_id !== undefined,
+  )
+  @IsUUID()
+  intent_id?: string;
 }
 class VerifyStepUp extends StepUpPurpose {
   @ApiProperty({ format: "uuid" }) @IsUUID() challenge_id!: string;
@@ -68,6 +81,7 @@ class Challenge {
 }
 class SendStepUpResponse {
   @ApiProperty({ type: Challenge }) challenge!: Challenge;
+  @ApiProperty({ format: "uuid", required: false }) intent_id?: string;
 }
 class VerifyStepUpResponse {
   @ApiProperty() step_up_token!: string;
@@ -122,12 +136,21 @@ export class AccountController {
 export class AccountStepUpController {
   constructor(
     @Inject(AccountService) private readonly accounts: AccountService,
+    @Inject(PayoutStepUpService) private readonly payouts: PayoutStepUpService,
   ) {}
   @Post("send")
   @HttpCode(200)
   @ApiOperation({ operationId: "authSendAccountStepUp" })
   @ApiOkResponse({ type: SendStepUpResponse })
-  send(@Body() _body: StepUpPurpose, @Req() r: AuthenticatedRequest) {
+  send(@Body() body: StepUpPurpose, @Req() r: AuthenticatedRequest) {
+    if (body.purpose !== "ACCOUNT_DELETION")
+      return this.payouts.send(
+        r.principal.user.id,
+        r.principal.session.id,
+        clientContext(r),
+        body.purpose as PayoutStepUpPurpose,
+        body.intent_id!,
+      );
     return this.accounts.send(
       r.principal.user.id,
       r.principal.session.id,
@@ -139,6 +162,16 @@ export class AccountStepUpController {
   @ApiOperation({ operationId: "authVerifyAccountStepUp" })
   @ApiOkResponse({ type: VerifyStepUpResponse })
   verify(@Body() body: VerifyStepUp, @Req() r: AuthenticatedRequest) {
+    if (body.purpose !== "ACCOUNT_DELETION")
+      return this.payouts.verify(
+        r.principal.user.id,
+        r.principal.session.id,
+        clientContext(r),
+        body.purpose as PayoutStepUpPurpose,
+        body.intent_id!,
+        body.challenge_id,
+        body.code,
+      );
     return this.accounts.verify(
       r.principal.user.id,
       r.principal.session.id,

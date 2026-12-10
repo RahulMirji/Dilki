@@ -8,9 +8,9 @@ import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_controller.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart';
 import 'package:dilki_mobile/features/auth/phone/sign_in_country.dart';
+import 'package:dilki_mobile/features/welcome/language_sheet.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/phone_field.dart';
-import 'package:dilki_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +18,9 @@ import 'package:go_router/go_router.dart';
 
 /// 02 Phone Input. India only: the country segment shows +91 and opens nothing.
 class PhoneScreen extends ConsumerStatefulWidget {
-  const PhoneScreen({super.key});
+  const PhoneScreen({super.key, this.showBack = true});
+
+  final bool showBack;
 
   @override
   ConsumerState<PhoneScreen> createState() => _PhoneScreenState();
@@ -29,7 +31,6 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   final _focus = FocusNode();
   final _fieldKey = GlobalKey();
   final _scroll = ScrollController();
-  final _keyboard = KeyboardOpenedNotifier();
   Timer? _ticker;
 
   PhoneController get _ctrl => ref.read(phoneControllerProvider.notifier);
@@ -68,6 +69,20 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     _focus.unfocus();
     final args = await _ctrl.send(online: ref.read(onlineProvider).value ?? true);
     if (args != null && mounted) unawaited(context.push(args.location));
+    if (args == null && mounted) {
+      // Reveal validation and request feedback inside the fixed action layout.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) {
+          unawaited(
+            _scroll.animateTo(
+              _scroll.position.maxScrollExtent,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+            ),
+          );
+        }
+      });
+    }
   }
 
   String? _message(AppLocalizations l, PhoneFormState s) {
@@ -86,15 +101,9 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
     final s = ref.watch(phoneControllerProvider);
     final online = isOnline(ref);
     _syncTicker(s);
-    _keyboard.update(context, () {
-      if (_focus.hasFocus) scrollTargetToTop(_scroll, _fieldKey, gap: 48);
-    });
 
-    final button = s.sending
-        ? ButtonUi.loading
-        : _ctrl.canSend(online: online)
-        ? ButtonUi.enabled
-        : ButtonUi.disabled;
+    // Keep the action visible and tappable; the controller validates each submission.
+    final button = s.sending ? ButtonUi.loading : ButtonUi.enabled;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -113,6 +122,8 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
           offline: !online,
           button: button,
           onBack: () => context.backToPrevious(),
+          showBack: widget.showBack,
+          onLanguage: () => showLanguageSheet(context),
           onChanged: (v) => _ctrl.edit(NationalNumberFormatter.digitsOf(v)),
           onSend: _send,
           onTerms: () => context.push(AppRoutes.screen('68', reason: 'Default')),

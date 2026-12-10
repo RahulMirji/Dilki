@@ -8,9 +8,9 @@ import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_controller.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_view.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/welcome/language_sheet.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:dilki_mobile/shared/widgets/layout/keyboard_scroll.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +30,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   final _focus = FocusNode();
   final _titleKey = GlobalKey();
   final _scroll = ScrollController();
-  final _keyboard = KeyboardOpenedNotifier();
   Timer? _ticker;
   Timer? _toastTimer;
   bool _toastVisible = false;
@@ -78,10 +77,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     ref.listen(provider.select((v) => v.digits), (_, digits) {
       if (_text.text != digits) _text.text = digits;
     });
-    _keyboard.update(context, () {
-      if (_focus.hasFocus) scrollTargetToTop(_scroll, _titleKey, gap: 2);
-    });
-
     final online = isOnline(ref);
     final length = ref.watch(remoteConfigProvider).value?.otpLength;
     final now = ref.read(clockProvider)();
@@ -131,6 +126,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           button: button,
           toast: _toastVisible ? l.otpCodeSent : null,
           onBack: () => context.backToPrevious(),
+          onLanguage: () => showLanguageSheet(context),
           onChangeNumber: () => context.backToPrevious(),
           onChanged: _ctrl.edit,
           onResend: () => unawaited(_ctrl.resend()),

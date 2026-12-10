@@ -343,6 +343,169 @@ class DilkiAuthClient {
     return response.data;
   }
 
+  Future<Object?> hostGetFinancialKyc({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/kyc',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostSubmitFinancialKyc(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/kyc',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostAttachKycDocument(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/kyc/documents',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetPayoutMethod({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/payout-method',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostSavePayoutMethod(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/payout-method',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostFindPayoutMethodByRequest(String key, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/payout-method/by-request/${Uri.encodeComponent(key)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostPreparePayoutMethod(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/payout-method/intents',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetWithdrawalOptions({Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/withdrawals/options',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostQuoteWithdrawal(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/withdrawals/quote',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostPrepareWithdrawal(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/withdrawals/intents',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostListWithdrawals({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/withdrawals',
+
+      queryParameters: query,
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostCreateWithdrawal(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/withdrawals',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostFindWithdrawalByRequest(String key, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/withdrawals/by-request/${Uri.encodeComponent(key)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> hostGetWithdrawal(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/host/withdrawals/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> uploadsSignAvatar(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/uploads/sign',
+      data: body,
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> uploadsComplete(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/uploads/${Uri.encodeComponent(id)}/complete',
+
+      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<Object?> uploadsGet(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<Object?>(
+      '/uploads/${Uri.encodeComponent(id)}',
+
+      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
+  Future<ResponseBody?> uploadsGetAvatarImage(String id, {Map<String, String> headers = const {}}) async {
+    final response = await _dio.request<ResponseBody>(
+      '/uploads/${Uri.encodeComponent(id)}/image',
+
+      options: Options(responseType: ResponseType.stream, method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
+    );
+    return response.data;
+  }
+
   Future<Object?> legalGetDocument(String type, {Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
     final response = await _dio.request<Object?>(
       '/legal/${Uri.encodeComponent(type)}',
@@ -439,42 +602,6 @@ class DilkiAuthClient {
       '/shell/summary',
 
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-    return response.data;
-  }
-
-  Future<Object?> uploadsSignAvatar(Map<String, Object?> body, {Map<String, String> headers = const {}}) async {
-    final response = await _dio.request<Object?>(
-      '/uploads/sign',
-      data: body,
-      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-    return response.data;
-  }
-
-  Future<Object?> uploadsComplete(String id, {Map<String, String> headers = const {}}) async {
-    final response = await _dio.request<Object?>(
-      '/uploads/${Uri.encodeComponent(id)}/complete',
-
-      options: Options(method: 'POST', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-    return response.data;
-  }
-
-  Future<Object?> uploadsGet(String id, {Map<String, String> headers = const {}}) async {
-    final response = await _dio.request<Object?>(
-      '/uploads/${Uri.encodeComponent(id)}',
-
-      options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
-    );
-    return response.data;
-  }
-
-  Future<ResponseBody?> uploadsGetAvatarImage(String id, {Map<String, String> headers = const {}}) async {
-    final response = await _dio.request<ResponseBody>(
-      '/uploads/${Uri.encodeComponent(id)}/image',
-
-      options: Options(responseType: ResponseType.stream, method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;
   }

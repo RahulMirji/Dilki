@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/data/kyc_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,6 +36,15 @@ enum KycCta {
   /// "Re-upload details": `POST {action: RESUBMIT}`, then 33 (or the document camera).
   resubmit,
 
+  /// Continue the current draft in 33 without starting another identity revision.
+  payoutMethod,
+
+  /// Capture an owned document for the current draft, then submit it for manual review.
+  document,
+
+  /// The draft already has a document; submit that same revision for manual review.
+  submit,
+
   /// "Request Cash Out": 34.
   cashOut,
 
@@ -44,6 +54,13 @@ enum KycCta {
 
 KycCta kycCtaOf(KycInfo k) => switch (k.status) {
   KycStatus.notStarted => KycCta.start,
+  KycStatus.draft => switch (k.nextAction) {
+    KycNextAction.payoutMethod => KycCta.payoutMethod,
+    KycNextAction.document => KycCta.document,
+    KycNextAction.submit => KycCta.submit,
+    KycNextAction.wait => KycCta.none,
+    KycNextAction.withdraw => KycCta.cashOut,
+  },
   KycStatus.rejected => KycCta.resubmit,
   KycStatus.verified => KycCta.cashOut,
   KycStatus.inReview || KycStatus.manualReview => KycCta.none,
@@ -54,7 +71,8 @@ bool kycShowsSupport(KycInfo k) =>
     k.status == KycStatus.inReview || k.status == KycStatus.manualReview || k.status == KycStatus.rejected;
 
 /// An unclear document is fixed with a new photo, not new payout details.
-bool kycNeedsDocument(KycInfo k) => k.reason == KycReason.documentUnclear;
+bool kycNeedsDocument(KycInfo k) =>
+    k.reason == KycReason.documentUnclear || (k.status == KycStatus.draft && k.nextAction == KycNextAction.document);
 
 sealed class KycActResult {
   const KycActResult();
@@ -98,25 +116,59 @@ class KycNothing extends KycActResult {
 
 class KycController extends Notifier<KycState> {
   Future<void>? _loading;
+  int _epoch = 0, _loadGeneration = 0, _actionGeneration = 0;
+  String? _account;
+
+  bool _current(int epoch, String? account) =>
+      ref.mounted &&
+      _epoch == epoch &&
+      account != null &&
+      account.isNotEmpty &&
+      ref.read(chatAccountProvider) == account;
 
   @override
   KycState build() {
-    unawaited(Future.microtask(load));
+    _account = ref.watch(chatAccountProvider);
+    ref.watch(kycRepositoryProvider);
+    ref.watch(kycDocumentsProvider);
+    final epoch = ++_epoch;
+    ++_loadGeneration;
+    ++_actionGeneration;
+    _loading = null;
+    ref.onDispose(() {
+      ++_epoch;
+      ++_actionGeneration;
+    });
+    unawaited(Future.microtask(() => _load(expectedEpoch: epoch)));
     return const KycLoading();
   }
 
-  Future<void> load() => _loading ??= _load().whenComplete(() => _loading = null);
+  Future<void> load() {
+    final loading = _loading;
+    if (loading != null) return loading;
+    final request = _load();
+    _loading = request;
+    return request.whenComplete(() {
+      if (identical(_loading, request)) _loading = null;
+    });
+  }
 
   /// Reads the status again without the skeleton (back from 33); a failure keeps what is shown.
   Future<void> refresh() => load();
 
-  Future<void> _load() async {
+  Future<void> _load({int? expectedEpoch}) async {
+    if (expectedEpoch != null && expectedEpoch != _epoch) return;
+    final epoch = _epoch, account = _account, generation = ++_loadGeneration;
+    if (!_current(epoch, account)) return;
+    final repository = ref.read(kycRepositoryProvider);
     if (state is! KycLoaded) state = const KycLoading();
     try {
-      final info = await ref.read(kycRepositoryProvider).status();
-      if (ref.mounted) state = KycLoaded(info);
+      final info = await repository.status();
+      if (!_current(epoch, account) || generation != _loadGeneration) return;
+      final shown = state;
+      state = KycLoaded(info, acting: shown is KycLoaded && shown.acting);
     } on Object catch (e) {
-      if (!ref.mounted) return;
+      if (!_current(epoch, account) || generation != _loadGeneration) return;
       if (state is! KycLoaded) state = KycFailed(AppFailure.from(e));
     }
   }
@@ -126,37 +178,76 @@ class KycController extends Notifier<KycState> {
     final s = state;
     if (s is! KycLoaded || s.acting) return const KycNothing();
     final cta = kycCtaOf(s.info);
-    if (cta != KycCta.start && cta != KycCta.resubmit) return const KycNothing();
+    if (cta == KycCta.none || cta == KycCta.cashOut) return const KycNothing();
+    final epoch = _epoch, account = _account, action = ++_actionGeneration;
+    bool current() => _current(epoch, account) && _actionGeneration == action;
+    if (!current()) return const KycNothing();
+    final repository = ref.read(kycRepositoryProvider), documents = ref.read(kycDocumentsProvider);
+    ++_loadGeneration;
+    _loading = null;
+    var info = s.info;
     state = KycLoaded(s.info, acting: true);
+
+    Future<void> update() async {
+      final latest = await repository.status();
+      if (!current()) throw const CancelledFailure();
+      info = latest;
+      state = KycLoaded(info, acting: true);
+    }
+
+    Future<void> finishRefresh() async {
+      try {
+        await update();
+      } on Object {
+        // The mutation was confirmed; a failed refresh keeps its last owned projection.
+      }
+    }
+
     try {
-      if (cta == KycCta.resubmit && kycNeedsDocument(s.info)) {
-        final outcome = await ref.read(kycDocumentsProvider).captureAndUpload();
-        if (ref.mounted) state = KycLoaded(s.info);
+      if (cta == KycCta.start || cta == KycCta.resubmit) {
+        await repository.act(cta == KycCta.start ? KycAction.start : KycAction.resubmit);
+        if (!current()) return const KycNothing();
+        await update();
+        if (info.status != KycStatus.draft) return const KycStale();
+        if (cta == KycCta.start || !kycNeedsDocument(s.info)) return const KycOpenPayout();
+      }
+      if (cta == KycCta.payoutMethod) return const KycOpenPayout();
+      if (cta == KycCta.document || cta == KycCta.resubmit) {
+        final outcome = await documents.captureAndUpload();
+        if (!current()) return const KycNothing();
         switch (outcome) {
           case KycDocumentOutcome.cancelled:
             return const KycNothing();
           case KycDocumentOutcome.retake:
             return const KycDocumentRetake();
           case KycDocumentOutcome.sent:
-            if (ref.mounted) await refresh();
+            await finishRefresh();
+            if (!current()) return const KycNothing();
             return const KycDocumentSent();
         }
       }
-      await ref.read(kycRepositoryProvider).act(cta == KycCta.start ? KycAction.start : KycAction.resubmit);
-      if (ref.mounted) state = KycLoaded(s.info);
-      return const KycOpenPayout();
+      await repository.act(KycAction.submit);
+      if (!current()) return const KycNothing();
+      await finishRefresh();
+      if (!current()) return const KycNothing();
+      return const KycDocumentSent();
     } on KycCameraUnavailable {
-      if (ref.mounted) state = KycLoaded(s.info);
+      if (!current()) return const KycNothing();
       return const KycDocumentUnavailable();
     } on Object catch (e) {
+      if (!current() || e is CancelledFailure) return const KycNothing();
       final failure = AppFailure.from(e);
-      if (!ref.mounted) return KycActFailed(failure);
-      state = KycLoaded(s.info);
       if (failure is ApiFailure && kycStaleCodes.contains(failure.code)) {
-        await refresh();
+        await finishRefresh();
+        if (!current()) return const KycNothing();
         return const KycStale();
       }
       return KycActFailed(failure);
+    } finally {
+      if (current()) {
+        final shown = state;
+        state = KycLoaded(shown is KycLoaded ? shown.info : info);
+      }
     }
   }
 }

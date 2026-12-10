@@ -10,8 +10,8 @@ import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/status_pill.dart';
+import 'package:dilki_mobile/shared/widgets/feedback/success_mark.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
-import 'package:dilki_mobile/shared/widgets/layout/action_area.dart';
 import 'package:dilki_mobile/shared/widgets/layout/empty_state.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/navigation_scroll_frame.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
@@ -29,7 +29,7 @@ class KycView extends StatelessWidget {
     required this.deviceOnline,
     required this.onBack,
     required this.onAct,
-    required this.onCashOut,
+    required this.onEarnings,
     required this.onSupport,
     required this.onRetry,
   });
@@ -38,7 +38,7 @@ class KycView extends StatelessWidget {
   final bool deviceOnline;
   final VoidCallback onBack;
   final VoidCallback onAct;
-  final VoidCallback onCashOut;
+  final VoidCallback onEarnings;
 
   /// Null hides "Contact support" (no support link in the remote config).
   final VoidCallback? onSupport;
@@ -53,30 +53,23 @@ class KycView extends StatelessWidget {
     final actions = <Widget?>[
       if (info != null)
         switch (kycCtaOf(info)) {
-          KycCta.start => DilkiButton(
+          KycCta.start || KycCta.payoutMethod || KycCta.submit => DilkiButton(
             label: l.kycComplete,
             onPressed: deviceOnline && !acting ? onAct : null,
             loading: acting,
           ),
-          KycCta.resubmit => DilkiButton(
-            label: l.kycReupload,
+          KycCta.resubmit || KycCta.document => DilkiButton(
+            label: info.reason == KycReason.documentUnclear ? l.kycReuploadDocument : l.kycReupload,
             onPressed: deviceOnline && !acting ? onAct : null,
             loading: acting,
           ),
-          KycCta.cashOut => DilkiButton(label: l.kycCashOut, onPressed: deviceOnline ? onCashOut : null),
+          KycCta.cashOut => DilkiButton(label: l.kycBackToEarnings, onPressed: onEarnings),
           KycCta.none => null,
         },
       if (info != null && kycShowsSupport(info) && onSupport != null)
         LinkRow(label: l.kycContactSupport, onTap: onSupport),
     ].nonNulls.toList();
 
-    final pad = MediaQuery.paddingOf(context);
-    // The content runs on behind the actions to the bottom edge; its end scrolls 24 px above
-    // them (buttons 56 high, link rows 44, 12 px apart, the area's 16 px above the home indicator).
-    var endRoom = pad.bottom;
-    for (final (i, a) in actions.indexed) {
-      endRoom += (a is LinkRow ? 44 : 56) + (i == 0 ? ActionArea.bottomGap : ActionArea.gap);
-    }
     return DilkiBackground(
       child: NavigationScrollFrame(
         header: DilkiTopBar(
@@ -86,7 +79,7 @@ class KycView extends StatelessWidget {
         body: ClipRect(
           child: NavigationScrollView(
             physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(24, 20, 24, 24 + endRoom),
+            padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + MediaQuery.paddingOf(context).bottom),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -127,13 +120,12 @@ class KycView extends StatelessWidget {
                   ),
                   KycLoaded(:final info) => _Loaded(info: info),
                 },
+                // Actions follow the details card, so the status, history and action scroll together.
+                for (final action in actions) ...[const SizedBox(height: 20), action],
               ],
             ),
           ),
         ),
-        overlays: [
-          if (actions.isNotEmpty) Positioned(left: 0, right: 0, bottom: 0, child: ActionArea(children: actions)),
-        ],
       ),
     );
   }
@@ -147,8 +139,6 @@ class _Loaded extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final when = DateFormat('d MMM, h:mm a', locale);
     final method = info.payoutMethod;
     final rows = [
       if (info.panMasked case final pan?) KvRow(l.kycDetailPan, pan),
@@ -156,44 +146,24 @@ class _Loaded extends StatelessWidget {
       if (method != null)
         KvRow(l.kycDetailPayout, l.hostWalletMethodMasked(payoutTypeShort(l, method.type), method.last4)),
     ];
-    final (title, body) = _copy(l, info);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Stepper(steps: [info.identity, info.payout, info.review]),
         const SizedBox(height: 20),
-        _StatusCard(title: title, body: body, pill: _pill(l, info.status)),
-        if (rows.isNotEmpty) ...[_SectionTitle(l.kycDetails), KvCard(rows: rows)],
-        if (info.timeline.isNotEmpty) ...[
-          _SectionTitle(l.kycTimeline),
-          const SizedBox(height: 2),
-          for (final (i, e) in info.timeline.indexed)
-            _TimelineRow(
-              event: e,
-              title: switch (e.kind) {
-                KycEventKind.submitted => l.kycEventSubmitted,
-                KycEventKind.panVerified => l.kycEventPanVerified,
-                KycEventKind.bankCheck => l.kycEventBankCheck,
-                KycEventKind.approved => l.kycEventApproved,
-                KycEventKind.inReview => l.kycEventInReview,
-              },
-              time: switch (e.at) {
-                final at? => when.format(at.toLocal()),
-                null => l.kycEventNow,
-              },
-              last: i == info.timeline.length - 1,
-            ),
-        ],
+        _StatusCard(info: info),
+        if (rows.isNotEmpty) ...[_SectionTitle(l.kycDetails), KvCard(rows: rows, wrapLabels: true)],
       ],
     );
   }
 
-  static (String, String) _copy(AppLocalizations l, KycInfo k) => switch (k.status) {
-    KycStatus.notStarted => (l.kycNotStartedTitle, l.kycNotStartedBody),
+  static (String, String) copy(AppLocalizations l, KycInfo k) => switch (k.status) {
+    KycStatus.notStarted || KycStatus.draft => (l.kycNotStartedTitle, l.kycNotStartedBody),
     KycStatus.inReview => (l.kycInReviewTitle, l.kycInReviewBody),
     KycStatus.verified => (l.kycVerifiedTitle, l.kycVerifiedBody),
-    KycStatus.manualReview => (l.kycManualTitle, l.kycManualBody),
+    KycStatus.manualReview => (l.kycInReviewTitle, l.kycInReviewBody),
     KycStatus.rejected => switch (k.reason) {
+      KycReason.manualReviewRejected => (l.payoutKycRejectedTitle, l.payoutKycRejectedBody),
       KycReason.nameMismatch => (l.kycRejectedNameTitle, l.kycRejectedNameBody),
       KycReason.invalidPan => (l.kycRejectedPanTitle, l.kycRejectedPanBody),
       KycReason.pennyDropFailed => (l.kycRejectedBankTitle, l.kycRejectedBankBody),
@@ -203,22 +173,19 @@ class _Loaded extends StatelessWidget {
     },
   };
 
-  static StatusPill _pill(AppLocalizations l, KycStatus s) => switch (s) {
-    KycStatus.notStarted => StatusPill(label: l.kycPillNotStarted, kind: StatusPillKind.neutral),
+  static StatusPill pill(AppLocalizations l, KycStatus s) => switch (s) {
+    KycStatus.notStarted || KycStatus.draft => StatusPill(label: l.kycPillNotStarted, kind: StatusPillKind.neutral),
     KycStatus.inReview || KycStatus.manualReview => StatusPill(label: l.kycPillInReview, kind: StatusPillKind.review),
     KycStatus.verified => StatusPill(label: l.kycPillVerified, kind: StatusPillKind.success),
-    KycStatus.rejected => StatusPill(label: l.kycPillRejected, kind: StatusPillKind.failed),
+    KycStatus.rejected => StatusPill(label: l.kycActionRequired, kind: StatusPillKind.warning),
   };
 }
 
-/// Three 28 px step circles joined by 2 px lines (4 px from each circle), labels on the
-/// baseline 20 px under the circles: the first left, the middle centered, the last right.
+/// Three compact, equally spaced circles with each label centered under its own circle.
 class _Stepper extends StatelessWidget {
   const _Stepper({required this.steps});
 
   final List<KycStepState> steps;
-
-  static final _labelStyle = AppText.caption.copyWith(weight: FontWeight.w600);
 
   @override
   Widget build(BuildContext context) {
@@ -230,62 +197,61 @@ class _Stepper extends StatelessWidget {
       KycStepState.done => l.kycStepDone,
       KycStepState.failed => l.kycStepFailed,
     };
-    Widget label(int i, TextAlign align) => Semantics(
-      label: l.kycStepState(names[i], i + 1, stateName(steps[i])),
-      excludeSemantics: true,
-      child: BaselineBox(
-        baseline: 20,
-        style: _labelStyle,
-        child: FText(
-          names[i],
-          style: _labelStyle,
-          color: steps[i] == KycStepState.todo ? AppColors.tertiary : AppColors.navy,
-          align: align,
-          maxLines: 1,
-        ),
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(
-          child: Row(
-            children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) ...[
-                  const SizedBox(width: 4),
+    return Center(
+      child: ConstrainedBox(
+        key: const ValueKey('kyc-stepper'),
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: Column(
+          children: [
+            ExcludeSemantics(
+              child: SizedBox(
+                height: 32,
+                child: LayoutBuilder(
+                  builder: (context, bounds) => Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        left: bounds.maxWidth / 6,
+                        right: bounds.maxWidth / 6,
+                        child: Container(height: 2, color: AppColors.border),
+                      ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 3; i++)
+                            Expanded(
+                              child: Center(
+                                child: _StepCircle(number: i + 1, state: steps[i]),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < 3; i++)
                   Expanded(
-                    child: Container(
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: steps[i - 1] == KycStepState.done ? AppColors.success : AppColors.border,
-                        borderRadius: BorderRadius.circular(1),
+                    child: Semantics(
+                      label: l.kycStepState(names[i], i + 1, stateName(steps[i])),
+                      excludeSemantics: true,
+                      child: FText(
+                        names[i],
+                        style: AppText.caption.copyWith(weight: FontWeight.w600),
+                        color: steps[i] == KycStepState.todo ? AppColors.tertiary : AppColors.navy,
+                        align: TextAlign.center,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                ],
-                _StepCircle(number: i + 1, state: steps[i]),
               ],
-            ],
-          ),
+            ),
+          ],
         ),
-        SizedBox(
-          height: 32,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Align(alignment: Alignment.topLeft, child: label(0, TextAlign.start)),
-              ),
-              label(1, TextAlign.center),
-              Expanded(
-                child: Align(alignment: Alignment.topRight, child: label(2, TextAlign.end)),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -300,80 +266,118 @@ class _StepCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fill, border) = switch (state) {
-      KycStepState.done => (AppColors.success, null),
-      KycStepState.failed => (AppColors.error, null),
-      KycStepState.current => (AppColors.blue, null),
-      KycStepState.todo => (AppColors.white, AppColors.border),
-    };
+    final todo = state == KycStepState.todo;
     return Container(
+      key: ValueKey('kyc-step-$number'),
       width: 28,
       height: 28,
       decoration: BoxDecoration(
-        color: fill,
+        color: todo ? AppColors.white : AppColors.blue,
         shape: BoxShape.circle,
-        border: border == null
-            ? null
-            : Border.all(color: border, width: 1.5, strokeAlign: BorderSide.strokeAlignCenter),
+        border: Border.all(color: todo ? AppColors.border : AppColors.white, width: 1.5),
+        boxShadow: state == KycStepState.current
+            ? [BoxShadow(color: AppColors.blue.withValues(alpha: 0.2), spreadRadius: 3)]
+            : null,
       ),
-      alignment: Alignment.topCenter,
-      child: switch (state) {
-        KycStepState.done => const Padding(
-          padding: EdgeInsets.only(top: 6),
-          child: LucideIcon(LucideGlyph.check, size: 16, color: AppColors.white),
-        ),
-        KycStepState.failed => const Padding(
-          padding: EdgeInsets.only(top: 6),
-          child: LucideIcon(LucideGlyph.x, size: 16, color: AppColors.white),
-        ),
-        _ => BaselineBox(
-          baseline: 19,
-          style: _numberStyle,
-          child: FText(
-            '$number',
-            style: _numberStyle,
-            color: state == KycStepState.current ? AppColors.white : AppColors.tertiary,
-            align: TextAlign.center,
-          ),
-        ),
-      },
+      alignment: Alignment.center,
+      child: FText(
+        '$number',
+        style: _numberStyle,
+        color: todo ? AppColors.tertiary : AppColors.white,
+        align: TextAlign.center,
+      ),
     );
   }
 }
 
-/// The frosted status card (at least 128 high): the H4 title (wrapping beside the pill), the
-/// pill 2 px below the top padding, the body 4 px under the title.
+/// The frosted status card owns its centered status, reviewer reason and integrated history.
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.title, required this.body, required this.pill});
+  const _StatusCard({required this.info});
 
-  final String title;
-  final String body;
-  final Widget pill;
+  final KycInfo info;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final (title, body) = _Loaded.copy(l, info);
+    final rejected = info.status == KycStatus.rejected;
+    final waiting = info.status == KycStatus.inReview || info.status == KycStatus.manualReview;
+    final verified = info.status == KycStatus.verified;
+    final when = DateFormat('d MMM, h:mm a', Localizations.localeOf(context).toLanguageTag());
+    final events = <({String title, String? time, KycEventState state})>[
+      for (final e in info.timeline)
+        (
+          title: switch (e.kind) {
+            KycEventKind.submitted => l.kycEventSubmitted,
+            KycEventKind.panVerified => l.kycEventPanVerified,
+            KycEventKind.bankCheck => l.kycEventBankCheck,
+            KycEventKind.approved => l.kycVerificationComplete,
+            KycEventKind.inReview => l.kycReviewInProgress,
+          },
+          time: e.at == null ? null : when.format(e.at!.toLocal()),
+          state: e.state,
+        ),
+      if (waiting && !info.timeline.any((e) => e.kind == KycEventKind.inReview))
+        (title: l.kycReviewInProgress, time: null, state: KycEventState.current),
+      if (verified && !info.timeline.any((e) => e.kind == KycEventKind.approved))
+        (title: l.kycVerificationComplete, time: null, state: KycEventState.done),
+      if (rejected) (title: l.kycChangesRequested, time: null, state: KycEventState.failed),
+    ];
     return Glass(
-      radius: 20,
+      key: const ValueKey('kyc-status-card'),
+      radius: 24,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 128),
+        constraints: BoxConstraints(
+          minHeight: info.status == KycStatus.notStarted || info.status == KycStatus.draft ? 0 : 380,
+        ),
         child: Padding(
-          // 12 below the body: a two-line title and body end 12 px above the 128 px card's edge.
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Semantics(header: true, child: FText(title, style: AppText.h4)),
-                  ),
-                  const SizedBox(width: 12),
-                  Padding(padding: const EdgeInsets.only(top: 2), child: pill),
-                ],
+              Center(
+                child: verified
+                    ? SuccessMark(key: ValueKey('kyc-verified-${info.revision}'), size: 64)
+                    : _StatusIcon(rejected: rejected),
               ),
-              const SizedBox(height: 4),
-              FText(body, style: AppText.body),
+              const SizedBox(height: 12),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 270),
+                  child: Semantics(
+                    header: true,
+                    child: FText(title, style: AppText.h3, align: TextAlign.center),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(child: _Loaded.pill(l, info.status)),
+              const SizedBox(height: 12),
+              if (rejected)
+                DecoratedBox(
+                  key: const ValueKey('kyc-reviewer-note'),
+                  decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(14)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FText(l.kycReviewerNote, style: AppText.label),
+                        const SizedBox(height: 4),
+                        FText(body, style: AppText.body, color: AppColors.navy),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                FText(body, style: AppText.body, align: TextAlign.center),
+              if (events.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Container(height: 1, color: AppColors.border),
+                const SizedBox(height: 14),
+                for (final (i, e) in events.indexed)
+                  _TimelineRow(title: e.title, time: e.time, state: e.state, last: i == events.length - 1),
+              ],
             ],
           ),
         ),
@@ -382,7 +386,45 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-/// A 14/600 Slate section title on the baseline 39 of a 52 px band.
+class _StatusIcon extends StatelessWidget {
+  const _StatusIcon({required this.rejected});
+
+  final bool rejected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = rejected ? AppColors.warning : AppColors.blue;
+    return ExcludeSemantics(
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(color: rejected ? AppColors.cream : AppColors.blueTint, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: SizedBox.square(
+          dimension: 48,
+          child: Stack(
+            children: [
+              LucideIcon(LucideGlyph.fileText, color: color, size: 40, strokeWidth: 2.5),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: rejected ? AppColors.cream : AppColors.blueTint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: LucideIcon(rejected ? LucideGlyph.alertCircle : LucideGlyph.clock, color: color, size: 24),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 14/600 Slate section title on the baseline 29 of a compact 40 px band.
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);
 
@@ -390,13 +432,13 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 52,
+    height: 40,
     child: Align(
       alignment: Alignment.topLeft,
       child: Semantics(
         header: true,
         child: BaselineBox(
-          baseline: 39,
+          baseline: 29,
           style: AppText.label,
           child: FText(text, style: AppText.label, color: AppColors.slate),
         ),
@@ -405,76 +447,67 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
-/// One timeline entry, 52 px apart: a 16 px dot at x 8 (green with a check when done, red
-/// when failed, Blue now), a 2 px line down to the next dot, the title (15/500) on the baseline
-/// 13 and the time (12/500 Slate) on 31, both from x 36.
+/// One integrated history row: a green completed check, blue current dot, or amber action
+/// indicator, joined to the next event. Text and timestamps wrap with the device text size.
 class _TimelineRow extends StatelessWidget {
-  const _TimelineRow({required this.event, required this.title, required this.time, required this.last});
+  const _TimelineRow({required this.title, required this.time, required this.state, required this.last});
 
-  final KycEvent event;
   final String title;
-  final String time;
+  final String? time;
+  final KycEventState state;
   final bool last;
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (event.state) {
+    final color = switch (state) {
       KycEventState.done => AppColors.success,
-      KycEventState.failed => AppColors.error,
+      KycEventState.failed => AppColors.warning,
       KycEventState.current => AppColors.blue,
     };
     return MergeSemantics(
-      child: SizedBox(
-        height: last ? null : 52,
+      child: IntrinsicHeight(
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: 36,
+              width: 20,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: event.state == KycEventState.done
-                          ? const LucideIcon(LucideGlyph.check, size: 10, color: AppColors.white)
-                          : null,
+                  const SizedBox(height: 3),
+                  Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: state == KycEventState.failed ? AppColors.white : color,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: color, width: 2),
                     ),
+                    alignment: Alignment.center,
+                    child: state == KycEventState.done
+                        ? const LucideIcon(LucideGlyph.check, size: 10, color: AppColors.white)
+                        : null,
                   ),
                   if (!last)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 15),
-                      child: Container(width: 2, height: 36, color: AppColors.border),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Container(width: 2, color: AppColors.border),
+                      ),
                     ),
                 ],
               ),
             ),
+            const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: 18,
-                    child: BaselineBox(
-                      baseline: 13,
-                      style: AppText.bodyMedium,
-                      child: FText(title, style: AppText.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
-                  SizedBox(
-                    height: 18,
-                    child: BaselineBox(
-                      baseline: 13,
-                      style: AppText.caption,
-                      child: FText(time, style: AppText.caption),
-                    ),
-                  ),
-                ],
+              child: Padding(
+                padding: EdgeInsets.only(bottom: last ? 0 : 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FText(title, style: AppText.bodyMedium.copyWith(weight: FontWeight.w600)),
+                    if (time case final value?) ...[const SizedBox(height: 2), FText(value, style: AppText.caption)],
+                  ],
+                ),
               ),
             ),
           ],

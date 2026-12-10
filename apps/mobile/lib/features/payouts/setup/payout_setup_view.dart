@@ -52,6 +52,9 @@ class PayoutSetupView extends StatelessWidget {
     required this.onSubmit,
     required this.onRetry,
     required this.onEdited,
+    this.canEdit = true,
+    this.recoveryPending = false,
+    this.supportedTypes = const {PayoutMethodType.bank, PayoutMethodType.upi},
   });
 
   final PayoutSetupBody body;
@@ -63,6 +66,8 @@ class PayoutSetupView extends StatelessWidget {
   final Map<PayoutField, PayoutFieldUi> fields;
   final bool canSubmit;
   final bool submitting;
+  final bool canEdit, recoveryPending;
+  final Set<PayoutMethodType> supportedTypes;
   final VoidCallback onBack;
   final ValueChanged<PayoutMethodType> onSelect;
   final VoidCallback onContinue;
@@ -74,18 +79,24 @@ class PayoutSetupView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final mq = MediaQuery.of(context);
-    final action = switch (body) {
-      PayoutSetupBody.list => DilkiButton(
-        label: l.payoutSetupContinue,
-        onPressed: selected != null ? onContinue : null,
-      ),
-      PayoutSetupBody.form => DilkiButton(
-        label: l.payoutSetupSubmit,
-        onPressed: canSubmit && deviceOnline && !submitting ? onSubmit : null,
-        loading: submitting,
-      ),
-      _ => null,
-    };
+    final action = recoveryPending
+        ? DilkiButton(
+            label: l.withdrawTryAgain,
+            onPressed: deviceOnline && !submitting ? onSubmit : null,
+            loading: submitting,
+          )
+        : switch (body) {
+            PayoutSetupBody.list => DilkiButton(
+              label: l.payoutSetupContinue,
+              onPressed: selected != null && supportedTypes.contains(selected) && canEdit ? onContinue : null,
+            ),
+            PayoutSetupBody.form => DilkiButton(
+              label: l.payoutSetupSubmit,
+              onPressed: canSubmit && deviceOnline && !submitting ? onSubmit : null,
+              loading: submitting,
+            ),
+            _ => null,
+          };
     // Keep the fields and their submit action in one keyboard-aware scroll view.
     final endRoom = mq.viewInsets.bottom + mq.padding.bottom;
     return DilkiBackground(
@@ -101,6 +112,8 @@ class PayoutSetupView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                PersistentBanner(message: l.payoutTestNotice),
+                const SizedBox(height: 16),
                 if (!deviceOnline) ...[
                   PersistentBanner(message: l.payoutSetupOffline, variant: BannerVariant.offline),
                   const SizedBox(height: 16),
@@ -163,14 +176,16 @@ class PayoutSetupView extends StatelessWidget {
       _Title(l.payoutSetupQuestion),
       const SizedBox(height: 16),
       for (final (i, (type, glyph, title, description)) in options.indexed) ...[
-        if (i > 0) const SizedBox(height: 12),
-        OptionCard(
-          title: title,
-          description: description,
-          leading: OptionIconCircle(glyph, selected: selected == type),
-          state: selected == type ? OptionCardState.selected : OptionCardState.unselected,
-          onTap: () => onSelect(type),
-        ),
+        if (supportedTypes.contains(type)) ...[
+          if (i > 0) const SizedBox(height: 12),
+          OptionCard(
+            title: title,
+            description: description,
+            leading: OptionIconCircle(glyph, selected: selected == type),
+            state: selected == type ? OptionCardState.selected : OptionCardState.unselected,
+            onTap: canEdit ? () => onSelect(type) : null,
+          ),
+        ],
       ],
     ];
   }
@@ -208,34 +223,42 @@ class PayoutSetupView extends StatelessWidget {
       SizedBox(height: gap),
       _FieldLabel(label),
       const SizedBox(height: 4),
-      DilkiTextInput(
-        controller: ui.controller,
-        focusNode: ui.focusNode,
-        hint: hint,
-        semanticLabel: label,
-        look: ui.error ? DilkiInputLook.error : DilkiInputLook.normal,
-        onChanged: (_) => onEdited(field),
-        textInputAction: field == PayoutField.pan ? TextInputAction.done : TextInputAction.next,
-        keyboardType: switch (field) {
-          PayoutField.account => TextInputType.number,
-          PayoutField.upi => TextInputType.emailAddress,
-          _ => TextInputType.text,
-        },
-        textCapitalization: switch (field) {
-          PayoutField.name => TextCapitalization.words,
-          PayoutField.pan || PayoutField.ifsc => TextCapitalization.characters,
-          _ => TextCapitalization.none,
-        },
-        autofillHints: field == PayoutField.name ? const [AutofillHints.name] : null,
-        inputFormatters: [
-          if (field == PayoutField.account) FilteringTextInputFormatter.digitsOnly,
-          if (field == PayoutField.account) LengthLimitingTextInputFormatter(18),
-          if (upper) const _UpperCase(),
-          if (upper) LengthLimitingTextInputFormatter(field == PayoutField.pan ? 10 : 11),
-        ],
-        unfocusedDisplay: field == PayoutField.account ? maskAccountNumber : null,
-        unfocusedSemanticsValue: field == PayoutField.account ? (v) => l.payoutSetupAccountMasked(_lastFour(v)) : null,
-        sensitive: field != PayoutField.name,
+      ExcludeFocus(
+        excluding: !canEdit,
+        child: AbsorbPointer(
+          absorbing: !canEdit,
+          child: DilkiTextInput(
+            controller: ui.controller,
+            focusNode: ui.focusNode,
+            hint: hint,
+            semanticLabel: label,
+            look: ui.error ? DilkiInputLook.error : DilkiInputLook.normal,
+            onChanged: (_) => onEdited(field),
+            textInputAction: field == PayoutField.pan ? TextInputAction.done : TextInputAction.next,
+            keyboardType: switch (field) {
+              PayoutField.account => TextInputType.number,
+              PayoutField.upi => TextInputType.emailAddress,
+              _ => TextInputType.text,
+            },
+            textCapitalization: switch (field) {
+              PayoutField.name => TextCapitalization.words,
+              PayoutField.pan || PayoutField.ifsc => TextCapitalization.characters,
+              _ => TextCapitalization.none,
+            },
+            autofillHints: field == PayoutField.name ? const [AutofillHints.name] : null,
+            inputFormatters: [
+              if (field == PayoutField.account) FilteringTextInputFormatter.digitsOnly,
+              if (field == PayoutField.account) LengthLimitingTextInputFormatter(18),
+              if (upper) const _UpperCase(),
+              if (upper) LengthLimitingTextInputFormatter(field == PayoutField.pan ? 10 : 11),
+            ],
+            unfocusedDisplay: field == PayoutField.account ? maskAccountNumber : null,
+            unfocusedSemanticsValue: field == PayoutField.account
+                ? (v) => l.payoutSetupAccountMasked(_lastFour(v))
+                : null,
+            sensitive: field != PayoutField.name,
+          ),
+        ),
       ),
       if (ui.error) ...[const SizedBox(height: 8), InlineMessage(message: error)],
     ];

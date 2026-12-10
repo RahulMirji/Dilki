@@ -1,5 +1,71 @@
 # Foreground audio and video calls on the local Mac stack
 
+## Approved KYC status redesign — 10 December 2026
+
+The current profile ARM64 APK is **49,990,487 bytes**, package `in.dilki.mobile.dev`, code `2001`. The [size record](mobile-size-budget.md#approved-kyc-status-redesign--10-december-2026) records its fresh AOT identity and matching installed/download hashes. Zero calls were active before update installation. Encrypted login storage and the original first-install timestamp remain unchanged. The existing account is open on the redesigned KYC review screen. No approval, OTP, withdrawal, calling setting, provider mode or tax setting changed. Existing physical media, provider and iOS acceptance remains pending.
+
+## Compact payout button centring — 10 December 2026
+
+The current profile ARM64 APK is **49,978,655 bytes**, package `in.dilki.mobile.dev`, code `2001`. The [size record](mobile-size-budget.md#compact-payout-button-centring--10-december-2026) records its fresh AOT identity and installed hash. The compact Complete KYC label was verified in a rendered regression test before rebuilding; the shared default-height baseline is retained. Zero calls were active before installation, and login storage and the first-install timestamp were preserved. No calling, presence, tax or live-payment configuration changed. Existing physical media, provider and iOS acceptance remains pending.
+
+## Approved Earnings redesign — 10 December 2026
+
+The current profile ARM64 APK is **49,979,003 bytes**, package `in.dilki.mobile.dev`, code `2001`. The [size record](mobile-size-budget.md#approved-earnings-redesign--10-december-2026) records its fresh AOT identity and installed hash proof. The update implements the previously approved Earnings canvas and keeps recovery accessible through Withdrawal history. Zero calls were active before update installation; the first-install timestamp remains intact. No calling, presence, provider, tax or live-payment configuration changed. Existing physical two-device media, provider and iOS acceptance remain pending.
+
+## Payout breakdown emulator handoff — 10 December 2026
+
+The current profile ARM64 APK is **49,971,795 bytes**, package `in.dilki.mobile.dev`, code `2001`; the [size record](mobile-size-budget.md#payout-breakdown-emulator-build--10-december-2026) records its fresh AOT identity and matching installed/download hashes. The update preserved encrypted login storage and the first-install timestamp after a zero-active-call check. API liveness/readiness returned 200. The existing host remains signed in on Earnings; KYC and payout setup still gate withdrawal confirmation. Tax deductions and live payments remain disabled. No OTP, withdrawal or call was initiated, and no calling configuration changed. Existing physical-device and provider acceptance remains pending.
+
+## Matching phone and OTP screens — 10 December 2026
+
+The current profile ARM64 APK is **49,971,351 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `16b5e648d671d2a59ba07d84b725ab394441935f36ccae64eba3b9fea59be7b5`, fresh AOT ID `fa292fd0d166be4322eabed63320c482`. Size/freshness gates and installed-base hash verification passed. The update preserves emulator app data and its first-install timestamp, with zero active calls beforehand. API liveness/readiness returned 200.
+
+The [matching auth screens](phone-login-redesign.md) share artwork, lavender panel and action placement. The active Get OTP action rejects invalid/empty numbers before requesting a code. OTP retains complete-code validation, resend deadlines, lockouts and single-request loading guards. Emulator checks confirmed empty-submit feedback and exact closed-state action alignment; OTP was opened using a normal restored route with a sample number, without requesting an SMS or verifying a code. Artwork, shared inputs/button, the OTP controller, unfinished paths and native libraries remain unchanged. Physical calling, actual OTP delivery/verification, docked-keyboard and iOS acceptance remain pending.
+
+The final isolated mobile gate passed 1,982 tests with 436 missing-reference visual skips, plus localization, analysis and the content gate. Focused regressions cover invalid-number/no-request behavior, duplicate-send prevention, matching action positions, preserved code/focus and existing resend, lockout and loading guards.
+
+## Image collapse and form retention — 10 December 2026
+
+The current profile ARM64 APK is **49,972,883 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `8c5920d9320792739d3d5aa1e8b7d6e555e403e2ef5ff79d5ad93c8af0aca83b`, fresh AOT ID `fa292fd009484d2d22eabed6627b7762`. Size/freshness gates and installed-base hash verification passed. The update preserves emulator app data and its first-install timestamp; zero calls were active beforehand. API liveness/readiness returned 200.
+
+The [login refinement](phone-login-redesign.md) deepens the panel's lavender and reclaims illustration space when the keyboard opens, retaining the heading and subtitle. All 76 focused checks, localization/privacy checks, analysis and the content gate passed. The artwork, shared controls, unfinished paths and nine non-Dart runtime libraries remain unchanged. No OTP send, call, purchase or withdrawal was initiated; physical media, provider and iOS acceptance remain pending as documented below.
+
+## Lavender phone panel update — 10 December 2026
+
+The current profile ARM64 APK is **49,971,023 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `8d9cef2d4f2fe1771474ed49dace81e496db095172e14de10db6aad87a71b331`, fresh AOT ID `fa292fd03c8dbd6522eabed6dd3d3155`. Size/freshness gates and installed-base hash verification passed. The emulator update preserves app data and its first-install timestamp, with zero active calls beforehand. API liveness/readiness returned 200.
+
+Only the [phone panel color and closed-state heading](phone-login-redesign.md) changed. The original illustration and controls remain intact; the heading has no underline and hides during keyboard entry. All 76 focused checks, localization/privacy checks, analysis and the content gate passed. The existing native runtime libraries remain unchanged. No OTP send, call, purchase or withdrawal was initiated; physical media, provider and iOS acceptance remain pending as documented below.
+
+## Native logo update — 10 December 2026
+
+The current profile ARM64 APK is **49,970,075 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `51e52409d31ce577b3238ef27d4431dd1a958962e57c478fab53f291f5213a63`, fresh AOT ID `fa292fd0330a1fc322eabed685de022a`. The required size/freshness gates and installed-base hash comparison passed. The emulator update preserved app storage and the original first-install timestamp, after confirming zero active calls.
+
+The approved [native brand exports](native-app-branding.md) replace the default Flutter launcher and startup logo. The new icon and native cold-start mark were observed on the emulator, followed by the existing login UI. The full isolated mobile gate passes 1,961 tests with 436 missing-reference visual skips. All nine non-Dart native runtime libraries match the previous APK byte-for-byte. No OTP send, call, purchase or withdrawal was initiated. Physical two-device media, background/PiP, phone installation, iOS native build/launch and provider acceptance remain pending as documented below.
+
+## Form panel overlay update — 10 December 2026
+
+The current profile ARM64 APK is **49,466,449 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `e26e71f1c796e33f32304aac099c4bef62738963d00f860d3fa6d7ab9ca18d37`, fresh AOT ID `fa292fd0b0842cdb22eabed61270ef30`. Size/freshness gates and installed-base hash comparison passed. App storage and first-install time remain intact, with zero active calls before updating.
+
+The [phone form](phone-login-redesign.md) now overlaps a square image, with rounded corners on the top of the cream panel. Native presentation and 83 focused checks passed. Keyboard clearance remains 5 dp; no calling, native packaging or authentication behavior changed. No OTP send or call was initiated. Physical media, background/PiP and provider acceptance remain pending as documented below.
+
+## Rounded login refinement — 10 December 2026
+
+The current profile ARM64 APK measures **49,465,761 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `9191c5185ba74ae14e4d6914d26b51d80a82f81f26e61f7aa43a0d17b5ee621c`, fresh AOT ID `fa292fd00ef85cae22eabed668889c2d`. The required size/freshness gates and installed-base hash comparison passed. The emulator update preserved app storage and first-install time, after confirming zero active calls.
+
+The approved [login refinement](phone-login-redesign.md) keeps the illustration visible while making room for the keyboard, with Get OTP 5 dp above it. The header now has smaller rounded lower corners and native theme colors; the closed form sits higher. Native startup and all 83 focused checks pass. The full mobile gate passes 1,961 tests with 436 missing-reference visual skips. Existing ARM64 calling libraries remain present; no call, OTP send, payout or purchase was initiated. Physical two-device media, background/PiP and provider acceptance remain pending.
+
+## Collapsible login emulator update — 10 December 2026
+
+The current profile ARM64 APK is **49,599,551 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `f8fc54cab4ff2481d12a9da81f6d80cb4d063209ae0b700280d5442a65819660`. Fresh AOT ID `fa292fd028a0bea522eabed6528838c8`, the independent size gate and the installed-base hash comparison passed. Zero calls were active before updating; first-install time and app data remain intact.
+
+The [new phone entry](phone-login-redesign.md) combines the welcome and OTP-request screens, with the supplied artwork collapsing when the field receives focus. The full mobile gate passes 1,961 tests, with 436 missing-reference visual skips. The existing ARM64 calling libraries remain packaged. No call, OTP send, payout or purchase was initiated during installation. Physical two-device media, background/PiP and provider acceptance remain pending.
+
+## TEST payout/KYC emulator update — 10 December 2026
+
+The current profile ARM64 APK is **49,714,538 bytes**, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `8910a7742af038356cc0e0d408953beb62932a2a68aab77d3fff7c69489f5270`. The required clean helper, fresh AOT check and separate size gate passed. The installed base APK matches the published artifact. The update preserved the caller login and original first-install timestamp, with zero active calls before replacing the app or restarting the local API. Home loaded successfully. Flutter, WebRTC and LiveKit native libraries remain present; lossless verification artwork compression supplies the size saving.
+
+Local API and worker now include TEST payout/KYC simulation for the existing selected test hosts. Live payments remain disabled. The [payout handoff](test-payouts-kyc.md#local-emulator-handoff--10-december-2026) records migration preservation and admission. No purchase, payout or call was initiated during this installation. This proves installation, retained login and startup; physical two-device audio/video, background/PiP and provider TEST acceptance remain pending.
+
 ## Treasure offer installation — 8 December 2026
 
 The approved treasure popup is installed as a **49,988,334-byte** ARM64 profile APK, package `in.dilki.mobile.dev`, code `2001`; SHA-256 `5635974f5e52fd37246a4f38f6d0e7a8dcff95cbd813f3ee74b96709550f5c6f`, fresh AOT ID `fa292fd0d6f459f422eabed61ea3f1e3`. Published, installed and LAN-download hashes match. No call was active before installation; the user session and first-install timestamp were preserved. Native Home displayed the new ribbon/chest artwork with live prices and savings. Pay was not tapped. Calling, presence, safety, billing rates and background/PiP behavior are not changed by this presentation update; physical-device media and payment acceptance remain pending.

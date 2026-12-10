@@ -101,6 +101,8 @@
   "phoneTitle": "हम आप तक कैसे पहुँचें?",
   "phoneDescription": "पुष्टि के लिए हम आपको एक कोड भेजेंगे।",
   "phoneHint": "98765 43210",
+  "phoneEntryHint": "फ़ोन नंबर डालें",
+  "phoneGetOtp": "OTP पाएँ",
   "phoneCountryCode": "देश कोड {dialCode}",
   "phoneFieldLabel": "फ़ोन नंबर",
   "phonePrivacy": "हम आपका नंबर सिर्फ़ साइन इन के लिए इस्तेमाल करते हैं।",
@@ -1117,21 +1119,21 @@
   "kycPillVerified": "वेरिफ़ाइड",
   "kycPillRejected": "अस्वीकृत",
   "kycNotStartedTitle": "पैसे पाने के लिए वेरिफ़ाई करें",
-  "kycNotStartedBody": "पहली निकासी से पहले हमें आपका PAN और पेआउट विवरण चाहिए।",
-  "kycInReviewTitle": "हम आपका विवरण जाँच रहे हैं",
-  "kycInReviewBody": "इसमें आमतौर पर 24 घंटे से कम लगते हैं। हम आपको सूचित करेंगे।",
-  "kycVerifiedTitle": "आप वेरिफ़ाइड हैं",
-  "kycVerifiedBody": "अब आप अपनी कमाई निकाल सकते हैं।",
+  "kycNotStartedBody": "अपना पैन और भुगतान विवरण जोड़ें, फिर समीक्षा के लिए पहचान दस्तावेज़ अपलोड करें।",
+  "kycInReviewTitle": "हम आपके विवरण की जाँच कर रहे हैं",
+  "kycInReviewBody": "हमारी समीक्षा टीम आपके विवरण की जाँच कर रही है।",
+  "kycVerifiedTitle": "केवाईसी सत्यापित",
+  "kycVerifiedBody": "आपकी पहचान का विवरण स्वीकृत हो गया है।",
   "kycManualTitle": "हमारी टीम इसकी समीक्षा करेगी",
-  "kycManualBody": "ऑटोमैटिक जाँच 3 बार विफल रही। 48 घंटे के अंदर कोई व्यक्ति आपके विवरण की समीक्षा करेगा।",
+  "kycManualBody": "व्यक्ति पहचान दस्तावेज़ और भुगतान विवरण की समीक्षा करेगा। बैंक या PAN के स्वचालित सत्यापन का दावा नहीं है।",
   "kycRejectedNameTitle": "नाम मेल नहीं खाते",
   "kycRejectedNameBody": "आपके बैंक खाते का नाम आपके PAN के नाम से मेल खाना चाहिए।",
   "kycRejectedPanTitle": "हम आपका PAN वेरिफ़ाई नहीं कर सके",
   "kycRejectedPanBody": "PAN अमान्य या निष्क्रिय है। इसे जाँचें और फिर से कोशिश करें।",
   "kycRejectedBankTitle": "हम आपका खाता जाँच नहीं सके",
   "kycRejectedBankBody": "आपके खाते में टेस्ट जमा विफल रहा। खाता नंबर और IFSC जाँचें।",
-  "kycRejectedDocumentTitle": "आपका दस्तावेज़ साफ़ नहीं था",
-  "kycRejectedDocumentBody": "अपने दस्तावेज़ की साफ़ फ़ोटो अपलोड करें जिसमें हर विवरण पढ़ा जा सके।",
+  "kycRejectedDocumentTitle": "अपना दस्तावेज़ अपडेट करें",
+  "kycRejectedDocumentBody": "दस्तावेज़ की फ़ोटो स्पष्ट नहीं है। साफ़ और पूरी तस्वीर अपलोड करें।",
   "kycRejectedAgeTitle": "आपकी उम्र 18 या उससे ज़्यादा होनी चाहिए",
   "kycRejectedAgeBody": "होस्ट वयस्क होने चाहिए। अगर यह गलती है तो सपोर्ट से संपर्क करें।",
   "kycDetails": "आपका विवरण",
@@ -1157,15 +1159,15 @@
   "kycFailedBody": "अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
   "kycRetry": "फिर से कोशिश करें",
   "withdrawTitle": "कैश आउट",
-  "withdrawAmountLabel": "निकालने की रकम",
-  "withdrawAvailable": "उपलब्ध {amount}",
+  "withdrawAmountLabel": "रुपयों में राशि",
+  "withdrawAvailable": "{amount} उपलब्ध",
   "withdrawAmountHint": "0",
   "withdrawAmountField": "डायमंड में रकम",
   "withdrawMax": "अधिकतम",
   "withdrawMaxLabel": "जितना उपलब्ध है सब निकालें",
-  "withdrawBelowMinimum": "कम से कम {amount} डायमंड निकालने होंगे।",
-  "withdrawAboveAvailable": "आपके पास सिर्फ़ {amount} डायमंड उपलब्ध हैं।",
-  "withdrawPayoutEstimate": "पेआउट (अनुमान)",
+  "withdrawBelowMinimum": "न्यूनतम निकासी {amount} है।",
+  "withdrawAboveAvailable": "राशि उपलब्ध कमाई {amount} से अधिक है।",
+  "withdrawPayoutEstimate": "निकासी राशि",
   "withdrawFee": "प्लेटफ़ॉर्म फ़ीस",
   "withdrawFeeValue": "−{amount}",
   "withdrawYouReceive": "आपको मिलेगा",
@@ -1209,7 +1211,7 @@
   "reauthBiometricLabel": "फ़िंगरप्रिंट सेंसर को छुएँ",
   "reauthUseCode": "इसके बजाय कोड इस्तेमाल करें",
   "wdHistoryTitle": "निकासी",
-  "wdHistoryAmount": "{amount} डायमंड",
+  "wdHistoryAmount": "{amount}",
   "wdHistoryPending": "बाकी",
   "wdHistoryProcessing": "प्रोसेस हो रहा है",
   "wdHistoryCompleted": "पूरा हुआ",
@@ -1809,5 +1811,98 @@
   "safetyBundledEmergency": "पुलिस, अग्निशमन और चिकित्सा आपातकाल",
   "safetyBundledNote": "भारत के लिए समीक्षा किया गया आपातकालीन संसाधन। आपातकालीन सेवाओं से संपर्क करने के लिए डायलर का उपयोग करें।",
   "receiptNewExport": "नया निर्यात",
-  "receiptRecoverPending": "निर्यात का परिणाम अज्ञात है। उसी अनुरोध की स्थिति पाने के लिए फिर प्रयास करें।"
+  "receiptRecoverPending": "निर्यात का परिणाम अज्ञात है। उसी अनुरोध की स्थिति पाने के लिए फिर प्रयास करें।",
+  "payoutTestNotice": "टेस्ट मोड: वास्तविक भुगतान नहीं होगा। केवल काल्पनिक पहचान और बैंक विवरण इस्तेमाल करें।",
+  "@payoutTestNotice": {
+    "description": "Test-only host payout status."
+  },
+  "payoutWithdrawalRule": "न्यूनतम ₹100। स्वीकृति के बाद हर 24 घंटे में एक निकासी। सत्यापित KYC और OTP ज़रूरी।",
+  "@payoutWithdrawalRule": {
+    "description": "Test-only host payout status."
+  },
+  "payoutNextWithdrawal": "अगली निकासी: {time}",
+  "@payoutNextWithdrawal": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutFundsHeld": "प्रदाता का परिणाम जाँचे जाने तक राशि आरक्षित रहेगी।",
+  "@payoutFundsHeld": {
+    "description": "Test-only host payout status."
+  },
+  "payoutFundsReturned": "राशि जारी या आपकी कमाई में वापस की गई।",
+  "@payoutFundsReturned": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReview": "समीक्षा जारी",
+  "@payoutStatusReview": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusCancelled": "रद्द",
+  "@payoutStatusCancelled": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReversed": "वापस हुई",
+  "@payoutStatusReversed": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAmountLabel": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawBelowMinimum": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAboveAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "payoutCurrencySymbol": "₹",
+  "@payoutCurrencySymbol": {
+    "description": "Indian rupee symbol."
+  },
+  "payoutMaximum": "हर टेस्ट निकासी में अधिकतम {amount}।",
+  "@payoutMaximum": {
+    "description": "Manual test-only payout eligibility.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutKycRejectedTitle": "अपना विवरण अपडेट करें",
+  "@payoutKycRejectedTitle": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "payoutKycRejectedBody": "आपके विवरण में बदलाव चाहिए। विवरण जाँचें, सुधारें और फिर से जमा करें।",
+  "@payoutKycRejectedBody": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "withdrawTds": "टीडीएस",
+  "withdrawGst": "जीएसटी",
+  "withdrawTaxReviewPending": "कर नीति की समीक्षा होने तक टीडीएस और जीएसटी की कटौती बंद है।",
+  "hostEarningsAvailable": "निकासी के लिए उपलब्ध",
+  "hostEarningsToday": "आज की कमाई",
+  "hostEarningsVerifyToWithdraw": "निकासी के लिए अपनी पहचान सत्यापित करें",
+  "hostEarningsIdentity": "पहचान सत्यापन",
+  "hostEarningsRequired": "ज़रूरी",
+  "hostEarningsAccount": "भुगतान खाता",
+  "hostEarningsAddAccount": "खाता जोड़ें",
+  "hostEarningsWithdraw": "निकासी करें",
+  "hostEarningsWithdrawalRule": "न्यूनतम {amount} · हर 24 घंटे में एक बार",
+  "hostEarningsEmptyToday": "आज कोई कमाई नहीं",
+  "hostEarningsEmptyShort": "आपकी कॉल और संदेशों की कमाई यहाँ दिखेगी।",
+  "hostEarningsViewKyc": "KYC स्थिति देखें",
+  "hostEarningsWithdrawUnavailable": "फ़िलहाल निकासी उपलब्ध नहीं है।",
+  "hostEarningsPaidCount": "सशुल्क: {count}",
+  "kycBackToEarnings": "कमाई पर वापस जाएँ",
+  "kycReuploadDocument": "दस्तावेज़ फिर से अपलोड करें",
+  "kycActionRequired": "कार्रवाई ज़रूरी है",
+  "kycReviewerNote": "समीक्षक की टिप्पणी",
+  "kycReviewInProgress": "समीक्षा जारी है",
+  "kycVerificationComplete": "सत्यापन पूरा हुआ",
+  "kycChangesRequested": "बदलाव माँगे गए"
 }
