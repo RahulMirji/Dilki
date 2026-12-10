@@ -1,8 +1,7 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/art/art_assets.g.dart';
-import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/art/brand_art.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -57,18 +56,9 @@ class SplashView extends StatelessWidget {
     final brand = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const ArtImage(ArtAssets.logoMark),
+        ExcludeSemantics(child: Image.asset(BrandArt.mark, width: 168, height: 124, fit: BoxFit.contain)),
         const SizedBox(height: 16),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FText(l.brandName, style: AppText.display, align: TextAlign.center),
-            const SizedBox(width: 8),
-            const ExcludeSemantics(
-              child: SizedBox(width: 36, height: 36, child: CustomPaint(painter: _BrandHeartsPainter())),
-            ),
-          ],
-        ),
+        FText(l.brandName, style: AppText.display, align: TextAlign.center),
       ],
     );
 
@@ -163,27 +153,4 @@ class SplashView extends StatelessWidget {
     height: r * 2,
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
   );
-}
-
-class _BrandHeartsPainter extends CustomPainter {
-  const _BrandHeartsPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final heart = LucideIcon.pathOf(LucideGlyph.heart);
-    final paint = Paint()..color = AppColors.coral;
-    canvas.save();
-    canvas.translate(0, 9);
-    canvas.scale(26 / 24);
-    canvas.drawPath(heart, paint);
-    canvas.restore();
-    canvas.save();
-    canvas.translate(21, 0);
-    canvas.scale(15 / 24);
-    canvas.drawPath(heart, paint);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_BrandHeartsPainter oldDelegate) => false;
 }

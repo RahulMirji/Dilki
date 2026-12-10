@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/routing/navigation_history.dart';
 import 'package:dilki_mobile/core/session/session_info.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_view.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
@@ -105,7 +106,7 @@ void main() {
     expect(action.bottom, lessThan(760));
   });
 
-  testWidgets('OTP verify sits 16 px after the code input', (tester) async {
+  testWidgets('OTP code and resend stay above the aligned verify action', (tester) async {
     final text = TextEditingController();
     final focus = FocusNode();
     addTearDown(text.dispose);
@@ -133,7 +134,9 @@ void main() {
         ),
       ),
     );
-    expect(tester.getRect(find.byType(DilkiButton)).top - tester.getRect(find.byType(OtpField)).bottom, 16);
+    final resend = find.text(lookupAppLocalizations(const Locale('en')).otpResend);
+    expect(tester.getRect(resend).top, greaterThan(tester.getRect(find.byType(OtpField)).bottom));
+    expect(tester.getRect(resend).bottom, lessThan(tester.getRect(find.byType(DilkiButton)).top));
   });
 
   testWidgets('long forms keep the action scrollable with the keyboard open', (tester) async {

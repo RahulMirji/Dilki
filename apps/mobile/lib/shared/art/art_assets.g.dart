@@ -30,7 +30,7 @@ abstract final class ArtAssets {
   static const heroCalendar = ArtSpec('assets/art/hero_calendar.png', dx: -105, dy: 11, width: 208, height: 146);
 
   /// Girl holding a phone with a face-scan bubble (07). Anchor: centre x, the y passed to hero_verify.
-  static const heroVerify = ArtSpec('assets/art/hero_verify.png', dx: -127, dy: -14, width: 288, height: 187);
+  static const heroVerify = ArtSpec('assets/art/hero_verify.webp', dx: -127, dy: -14, width: 288, height: 187);
 
   /// Clock (10 Verification Pending, 13 Guest banner). Anchor: centre x, the y passed to hero_clock.
   static const heroClock = ArtSpec('assets/art/hero_clock.png', dx: -103, dy: 9, width: 219, height: 146);
@@ -48,7 +48,7 @@ abstract final class ArtAssets {
   static const heroGuidelines = ArtSpec('assets/art/hero_guidelines.png', dx: -77, dy: -9, width: 182, height: 164);
 
   /// Halo, rings and white disc of 15 Matching Radar (the photo is drawn by the app). Anchor: circle centre.
-  static const radarBase = ArtSpec('assets/art/radar_base.png', dx: -132, dy: -132, width: 264, height: 264);
+  static const radarBase = ArtSpec('assets/art/radar_base.webp', dx: -132, dy: -132, width: 264, height: 264);
 
   /// Turning orbit layer of 15 (dots, Coral ring, decorative portraits). Anchor: circle centre.
   static const radarOrbit = ArtSpec('assets/art/radar_orbit.png', dx: -152, dy: -153, width: 304, height: 337);

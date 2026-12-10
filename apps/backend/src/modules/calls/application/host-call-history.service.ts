@@ -96,7 +96,7 @@ export class HostCallHistoryService {
         AND c.ended_at>=b.start AND COALESCE(c.connected_at,c.ended_at)<b.finish`;
     let earnings:number|null=null;
     if(this.wallet.admits(user.id)){
-      const [row]=await this.db.$queryRaw<{amount:bigint}[]>`SELECT COALESCE(sum(l.amount),0)::bigint AS amount FROM ledger_lines l JOIN ledger_journals j ON j.id=l.journal_id JOIN ledger_accounts a ON a.id=l.account_id WHERE a.owner_id=${user.id}::uuid AND a.realm='TEST' AND a.kind='EARNINGS' AND a.unit='INR_PAISE' AND j.created_at>=date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'`;
+      const [row]=await this.db.$queryRaw<{amount:bigint}[]>`SELECT COALESCE(sum(l.amount),0)::bigint AS amount FROM ledger_lines l JOIN ledger_journals j ON j.id=l.journal_id JOIN ledger_accounts a ON a.id=l.account_id WHERE a.owner_id=${user.id}::uuid AND a.realm='TEST' AND a.kind='EARNINGS' AND a.unit='INR_PAISE' AND j.source NOT IN('WITHDRAWAL','WITHDRAWAL_REVERSAL') AND j.created_at>=date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'`;
       earnings=exact(row!.amount);
     }
     return { available: false, activity_available: true, earnings_available: earnings!==null,

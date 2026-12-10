@@ -1,6 +1,6 @@
 import 'package:dilki_mobile/features/welcome/splash_view.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/art/art_image.dart';
+import 'package:dilki_mobile/shared/art/brand_art.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/language_pill.dart';
@@ -21,6 +21,9 @@ Widget _welcome({SplashPhase phase = SplashPhase.ready, VoidCallback? onStart}) 
 );
 
 Finder _canvases() => find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is CloudPainter);
+Finder _brand() => find.byWidgetPredicate(
+  (widget) => widget is Image && widget.image is AssetImage && (widget.image as AssetImage).assetName == BrandArt.mark,
+);
 
 void main() {
   testWidgets('nested backgrounds paint one continuous canvas', (tester) async {
@@ -87,7 +90,7 @@ void main() {
       final description = tester.getRect(find.text(l.splashDescription));
       final button = tester.getRect(find.byType(DilkiButton));
       expect(button.top - description.bottom, closeTo(16, 0.5));
-      expect(tester.getRect(find.byType(ArtImage)).top, lessThan(size.height * 0.31));
+      expect(tester.getRect(_brand()).top, lessThan(size.height * 0.31));
       expect(button.bottom, lessThan(size.height - 34));
       expect(tester.takeException(), isNull);
     });
@@ -113,7 +116,7 @@ void main() {
     await pumpFrame(tester, Scaffold(body: _welcome()));
     await tester.pumpAndSettle();
     expect(find.byType(DilkiButton), findsOneWidget);
-    expect(find.byType(ArtImage), findsOneWidget);
+    expect(_brand(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

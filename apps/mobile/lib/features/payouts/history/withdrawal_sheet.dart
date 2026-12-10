@@ -9,7 +9,6 @@ import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/kv_card.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
 
 /// The 35 detail sheet: title and status, the amount, payout, destination and reference, then the
 /// failure reason with the refund, or "Download receipt" when the server has one.
@@ -28,9 +27,7 @@ class WithdrawalSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final number = NumberFormat.decimalPattern(locale);
     final w = withdrawal;
-    final reason = w.failureReason;
     final completed = w.status == WithdrawalStatus.completed;
     final inset = MediaQuery.paddingOf(context).bottom;
     final receipt = completed && w.receiptUrl != null;
@@ -43,6 +40,7 @@ class WithdrawalSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            PersistentBanner(message: l.payoutTestNotice),
             Padding(
               padding: const EdgeInsets.only(top: 28),
               child: Row(
@@ -63,17 +61,17 @@ class WithdrawalSheet extends StatelessWidget {
             const SizedBox(height: 12),
             KvCard(
               rows: [
-                KvRow(l.wdHistoryAmountLabel, number.format(w.amountDiamonds), gem: true),
+                KvRow(l.wdHistoryAmountLabel, formatPayoutMoney(w.payout, locale)),
                 KvRow(completed ? l.wdHistoryReceived : l.wdHistoryPayout, formatPayoutMoney(w.payout, locale)),
                 KvRow(l.wdHistorySentTo, payoutDestinationLabel(l, w.destination)),
                 KvRow(l.wdHistoryReference, w.reference),
               ],
             ),
-            if (reason != null) ...[
+            if (w.fundsReturned || w.fundsStatus == WithdrawalFundsStatus.reserved) ...[
               const SizedBox(height: 16),
               PersistentBanner(
-                message: l.wdHistoryRefunded(reason, number.format(w.amountDiamonds)),
-                variant: BannerVariant.error,
+                message: w.fundsReturned ? l.payoutFundsReturned : l.payoutFundsHeld,
+                variant: w.fundsReturned ? BannerVariant.warning : BannerVariant.error,
               ),
             ],
             if (receipt) ...[const SizedBox(height: 12), LinkRow(label: l.wdHistoryDownloadReceipt, onTap: onReceipt)],

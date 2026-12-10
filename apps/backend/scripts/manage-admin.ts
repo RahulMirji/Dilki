@@ -23,7 +23,7 @@ export async function grantAdminDatabase(owner: Pool, roleName: string) {
       GRANT USAGE ON SCHEMA public TO ${role};
       GRANT SELECT ON admins,admin_sessions,admin_auth_events,host_verifications,host_verification_challenges,host_verification_events TO ${role};
       GRANT SELECT(id,public_id,nickname,status) ON users TO ${role};
-      GRANT SELECT ON media_assets TO ${role};
+      GRANT SELECT ON media_assets,account_strikes TO ${role};
       GRANT INSERT ON admin_sessions,admin_auth_events,host_verification_events TO ${role};
       GRANT UPDATE(revoked_at) ON admin_sessions TO ${role};
       GRANT UPDATE(status,reason_code,permanent,reviewer_id,decided_at) ON host_verifications TO ${role};
@@ -33,7 +33,12 @@ export async function grantAdminDatabase(owner: Pool, roleName: string) {
       GRANT UPDATE(active) ON wallet_pricing_versions TO ${role};
       GRANT UPDATE(active,paused) ON wallet_promotion_campaigns TO ${role};
       DROP POLICY IF EXISTS ${role} ON media_assets;
-      CREATE POLICY ${role} ON media_assets FOR SELECT TO ${role} USING(purpose='HOST_VERIFICATION_VIDEO');`);
+      CREATE POLICY ${role} ON media_assets FOR SELECT TO ${role} USING(purpose IN('HOST_VERIFICATION_VIDEO','KYC_DOCUMENT'));
+      GRANT SELECT,UPDATE ON host_financial_kyc,host_payout_methods TO ${role};
+      GRANT SELECT ON host_kyc_documents,host_withdrawals,host_withdrawal_holds,payout_policy_versions,payout_webhook_events,payout_simulated_objects TO ${role};
+      GRANT SELECT,INSERT ON payout_audit_events TO ${role};
+      GRANT EXECUTE ON FUNCTION lock_payout_review_account(uuid) TO ${role};
+      GRANT EXECUTE ON FUNCTION emit_payout_kyc_review_notice(uuid,integer) TO ${role};`);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -117,6 +122,9 @@ if (process.argv[1]?.endsWith("/manage-admin.js")) {
       const url = new URL(process.env.ADMIN_DATABASE_URL);
       await grantAdminDatabase(owner, decodeURIComponent(url.username));
       console.log("Restricted admin database grants installed.");
+    } else if(command==='payouts'&&email&&['kyc','operations','both','off'].includes(name)){
+      await owner.query('UPDATE admins SET kyc_review=$2,payout_review=$3 WHERE email=$1',[email.toLowerCase(),['kyc','both'].includes(name),['operations','both'].includes(name)]);
+      console.log('Test payout review permissions updated.');
     } else if(command==='finance'&&email&&['read','write','off'].includes(name)){
       await owner.query('UPDATE admins SET finance_read=$2,pricing_write=$3 WHERE email=$1',[email.toLowerCase(),name!=='off',name==='write']);
       console.log('Commercial permissions updated.');
@@ -157,7 +165,7 @@ if (process.argv[1]?.endsWith("/manage-admin.js")) {
       );
     } else
       throw new Error(
-        "Usage: admin:manage grant | finance <email> read|write|off | save <email> <name> [https-avatar-url]",
+        "Usage: admin:manage grant | finance <email> read|write|off | payouts <email> kyc|operations|both|off | save <email> <name> [https-avatar-url]",
       );
   } catch (error) {
     // Database and provider errors can contain credentials; do not print native errors.

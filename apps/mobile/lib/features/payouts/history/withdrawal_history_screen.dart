@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
 import 'package:dilki_mobile/features/payouts/history/withdrawal_history_controller.dart';
 import 'package:dilki_mobile/features/payouts/history/withdrawal_history_view.dart';
 import 'package:dilki_mobile/features/payouts/history/withdrawal_sheet.dart';
 import 'package:dilki_mobile/features/system/external_links.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,15 +20,39 @@ class WithdrawalHistoryScreen extends ConsumerWidget {
 
   final Map<String, String> params;
 
-  void _open(BuildContext context, Withdrawal w) {
+  Future<void> _open(BuildContext context, WidgetRef ref, Withdrawal previous) async {
+    final account = ref.read(chatAccountProvider);
+    final Withdrawal w;
+    try {
+      w = await ref.read(withdrawalHistoryControllerProvider.notifier).detail(previous.id);
+    } on Object {
+      if (context.mounted && ref.read(chatAccountProvider) == account) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).wdHistoryErrorBody)));
+      }
+      return;
+    }
+    if (!context.mounted || ref.read(chatAccountProvider) != account) return;
     final receipt = w.receiptUrl;
     unawaited(
       showDilkiSheet<void>(
         context,
-        builder: (_) => WithdrawalSheet(
-          withdrawal: w,
-          onReceipt: () {
-            if (receipt != null) unawaited(openExternalLink(receipt));
+        builder: (sheetContext) => Consumer(
+          builder: (context, sheetRef, _) {
+            sheetRef.listen<String?>(chatAccountProvider, (before, after) {
+              if (after != account && sheetContext.mounted) {
+                Navigator.of(sheetContext).pop();
+              }
+            });
+            return WithdrawalSheet(
+              withdrawal: w,
+              onReceipt: () {
+                if (receipt != null && sheetRef.read(chatAccountProvider) == account) {
+                  unawaited(openExternalLink(receipt));
+                }
+              },
+            );
           },
         ),
       ),
@@ -43,10 +69,14 @@ class WithdrawalHistoryScreen extends ConsumerWidget {
           state: ref.watch(withdrawalHistoryControllerProvider),
           deviceOnline: isOnline(ref),
           onBack: () => context.backOrScreen('32'),
-          onRow: (w) => _open(context, w),
+          onRow: (w) => unawaited(_open(context, ref, w)),
           onRetry: () => unawaited(ctrl.retry()),
           onRefresh: ctrl.refresh,
           onNearEnd: () => unawaited(ctrl.loadMore()),
+          onRecovery: () async {
+            await context.pushScreen<void>('34');
+            if (context.mounted) unawaited(ctrl.refresh());
+          },
         ),
       ),
     );

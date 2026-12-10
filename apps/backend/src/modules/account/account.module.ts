@@ -6,9 +6,10 @@ import {
   AccountStepUpController,
 } from "./account.controller.js";
 import { AccountService } from "./account.service.js";
+import { PayoutsModule } from '../payouts/payouts.module.js';
 
 @Module({
-  imports: [AuthModule, WalletModule],
+  imports: [AuthModule, WalletModule, PayoutsModule],
   controllers: [AccountController, AccountStepUpController],
   providers: [AccountService],
 })

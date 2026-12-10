@@ -12,6 +12,7 @@ import 'package:dilki_mobile/features/payouts/wallet/host_wallet_view.dart';
 import 'package:dilki_mobile/features/shell/app_shell.dart';
 import 'package:dilki_mobile/features/shell/shell_controller.dart';
 import 'package:dilki_mobile/features/shell/shell_tab.dart';
+import 'package:dilki_mobile/features/welcome/language_sheet.dart';
 import 'package:dilki_mobile/shared/data/account_avatar_image.dart';
 import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +72,12 @@ class _HostWalletScreenState extends ConsumerState<HostWalletScreen> {
     final earnings = modern
         ? HostEarningsView(
             state: ref.watch(hostEarningsControllerProvider),
-            lifetimePaise: walletState.wallet.lifetimeEarned,
+            wallet: walletState.wallet,
+            onKyc: () => unawaited(_open('51')),
+            onMethod: () => unawaited(_openMethod()),
+            onWithdraw: () => unawaited(_open('34')),
+            onHistory: () => unawaited(_open('35')),
+            onLanguage: () => unawaited(showLanguageSheet(context)),
             avatar: accountAvatarImage(ref, identity?.avatarUrl),
             name: identity?.nickname,
             imageForEntry: (entry) => entry.kind == EarningKind.message

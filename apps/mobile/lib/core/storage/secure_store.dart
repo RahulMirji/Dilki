@@ -26,6 +26,10 @@ class SecureStore {
   static const _access = 'dilki.access_token';
   static const _refresh = 'dilki.refresh_token';
   static const _device = 'dilki.device_id';
+  static const _financialPrefix = 'dilki.financial.';
+  static final _financialKey = RegExp(
+    r'^(?:payout|payout-method)\.[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$',
+  );
 
   /// shared_preferences flag: set once this install has run. Unlike the Keychain, app
   /// preferences are removed with the app.
@@ -118,6 +122,7 @@ class SecureStore {
       // Nothing more to do: the memory cache already says "signed out".
     }
     try {
+      // Financial recovery metadata survives session retirement until its outcome is resolved.
       for (final key
           in (await _storage.readAll()).keys
               .where((key) => key.startsWith('dilki.report.') || key.startsWith('dilki.chat.'))
@@ -170,6 +175,58 @@ class SecureStore {
     }
   });
 
+  void _financialSession(String key, int expectedRevision) {
+    if (expectedRevision != _tokenRevision) throw const StorageFailure('financial session changed');
+    if (!_financialKey.hasMatch(key)) throw const StorageFailure('invalid financial attempt key');
+  }
+
+  /// Account-scoped recovery metadata only: never PAN, bank details, OTP codes or proof tokens.
+  /// Unlike report/chat drafts, unresolved financial operations must survive logout and relogin.
+  Future<String?> readFinancialAttempt(String key, {required int expectedRevision}) => _serialize(() async {
+    _financialSession(key, expectedRevision);
+    try {
+      final value = await _storage.read(key: '$_financialPrefix$key');
+      _financialSession(key, expectedRevision);
+      return value;
+    } on Exception catch (error) {
+      throw StorageFailure('read financial attempt: ${error.runtimeType}');
+    }
+  });
+
+  Future<void> writeFinancialAttempt(String key, String? value, {required int expectedRevision}) =>
+      _serialize(() async {
+        _financialSession(key, expectedRevision);
+        try {
+          if (value == null) {
+            await _storage.delete(key: '$_financialPrefix$key');
+          } else {
+            await _storage.write(key: '$_financialPrefix$key', value: value);
+          }
+          _financialSession(key, expectedRevision);
+        } on Exception catch (error) {
+          throw StorageFailure('write financial attempt: ${error.runtimeType}');
+        }
+      });
+
+  Future<void> _wipeFinancialAttempts() async {
+    final keys = (await _storage.readAll()).keys.where((key) => key.startsWith(_financialPrefix)).toList();
+    for (final key in keys) {
+      await _storage.delete(key: key);
+    }
+  }
+
+  /// Explicit account-data reset only; ordinary sign-out must retain unknown financial outcomes.
+  Future<void> clearFinancialAttempts({required int expectedRevision}) => _serialize(() async {
+    if (expectedRevision != _tokenRevision) throw const StorageFailure('financial session changed');
+    final revision = ++_tokenRevision;
+    try {
+      await _wipeFinancialAttempts();
+      if (revision != _tokenRevision) throw const StorageFailure('financial session changed');
+    } on Exception catch (error) {
+      throw StorageFailure('clear financial attempts: ${error.runtimeType}');
+    }
+  });
+
   /// A random id for this install, sent as `X-Device-Id`. Decision (review M-06): it lives
   /// as long as the install, like the tokens, and is cleared by [clearIfNewInstall]. If the
   /// store cannot be read or written, this run uses an id kept in memory only.
@@ -195,21 +252,23 @@ class SecureStore {
   /// iOS keeps Keychain items after the app is deleted, so a reinstall would bring back the
   /// old session and device id without the user signing in (review M-06). On the first run
   /// of an install (no preferences flag yet) this deletes them, then sets the flag.
-  Future<void> clearIfNewInstall(SharedPreferencesAsync prefs) async {
+  Future<void> clearIfNewInstall(SharedPreferencesAsync prefs) => _serialize(() async {
     try {
       if (await prefs.getBool(installMarkerKey) ?? false) return;
+      ++_tokenRevision;
+      _tokens = null;
+      _tokensLoaded = true;
+      _deviceId = null;
       await _wipeTokens();
+      await _wipeFinancialAttempts();
       try {
         await _storage.delete(key: _device);
       } on Exception {
         // Unreadable anyway.
       }
-      _tokens = null;
-      _tokensLoaded = true;
-      _deviceId = null;
       await prefs.setBool(installMarkerKey, true);
     } on Exception {
       // Preferences unavailable: try again on the next launch.
     }
-  }
+  });
 }

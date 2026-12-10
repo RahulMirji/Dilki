@@ -88,6 +88,8 @@ jobs:
           MOBILE_TEST_BASE: HEAD^1
           MOBILE_TEST_SHARDS: "4"
           MOBILE_TEST_SHARD_INDEX: ${{ matrix.shard }}
+          # Missing references still skip; keep rendering/layout checks, but do not encode unused PNGs.
+          PARITY_CAPTURE_MISSING: "0"
 
   android:
     name: Android checkout policy tests

@@ -2,4 +2,6 @@
 <!-- Launch window: the Cream canvas, so there is no white flash before the first Flutter frame. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/dilki_cream" />
+    <item android:width="192dp" android:height="192dp" android:gravity="center"
+        android:drawable="@drawable/dilki_launch_logo" />
 </layer-list>

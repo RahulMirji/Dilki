@@ -6,7 +6,7 @@ On 29 November 2026, the gender-selection screen received two new adult characte
 
 - [Male portrait](../../apps/mobile/assets/art/gender_male_v1.webp): warm skin, dark waved hair, light stubble and a periwinkle-blue shirt.
 - [Female portrait](../../apps/mobile/assets/art/gender_female_v1.webp): warm skin, long dark wavy hair and a coral shirt.
-- Style reference 1: [verification illustration](../../apps/mobile/assets/art/3.0x/hero_verify.png).
+- Style reference 1: [verification illustration](../../apps/mobile/assets/art/3.0x/hero_verify.webp).
 - Style reference 2: [role-selection illustration](../../apps/mobile/assets/art/4.0x/hero_girl_clean.png).
 - [Installed Android screen](images/gender-selection-native.png).
 

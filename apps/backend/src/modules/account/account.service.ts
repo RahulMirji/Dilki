@@ -58,6 +58,7 @@ export class AccountService {
   }
   private async pending(tx: Tx, userId: string) {
     // Withdrawals are not enabled yet. Never discard unsettled or unpaid host money.
+    // TEST withdrawals now reserve part of this retained claim; a payout does not erase unpaid earnings.
     const [row] = await tx.$queryRaw<
       { paise: bigint }[]
     >`SELECT COALESCE(sum(GREATEST(balance,0)),0)::bigint paise
@@ -68,6 +69,10 @@ export class AccountService {
           display: `₹${paise / 100n}.${(paise % 100n).toString().padStart(2, "0")}`,
         }
       : null;
+  }
+  private async pendingWithdrawals(tx:Tx,userId:string){
+    const [row]=await tx.$queryRaw<{paise:bigint}[]>`SELECT COALESCE(sum(amount_paise),0)::bigint paise FROM host_withdrawals WHERE account_id=${userId}::uuid AND realm='TEST' AND funds_status='RESERVED'`;
+    const amount=row?.paise??0n;return amount>0n?{display:`₹${amount/100n}.${(amount%100n).toString().padStart(2,'0')}`} :null;
   }
   private async openRequest(tx: Tx, userId: string) {
     return (
@@ -106,7 +111,7 @@ export class AccountService {
           balance.balance_subunits / balance.subunits_per_diamond,
         ),
         approved_host: host!.approved,
-        pending_withdrawals: null,
+        pending_withdrawals: await this.pendingWithdrawals(tx,userId),
         unpaid_host_earnings: await this.pending(tx, userId),
         can_restore:
           (user.status === "ACTIVE" || !!request) &&
@@ -128,7 +133,7 @@ export class AccountService {
         scope,
       );
       await tx.$executeRaw`UPDATE account_step_ups SET expires_at=LEAST(expires_at,clock_timestamp()),
-        token_expires_at=LEAST(token_expires_at,clock_timestamp()) WHERE user_id=${userId}::uuid AND session_id=${sessionId}::uuid`;
+        token_expires_at=LEAST(token_expires_at,clock_timestamp()) WHERE user_id=${userId}::uuid AND session_id=${sessionId}::uuid AND purpose='ACCOUNT_DELETION'`;
       await tx.$executeRaw`INSERT INTO account_step_ups(id,user_id,session_id,device_id,purpose,expires_at)
         VALUES(${reserved.challengeId}::uuid,${userId}::uuid,${sessionId}::uuid,${ctx.deviceId}::uuid,${purpose},
           ${new Date(reserved.sentAt + this.env.number("OTP_TTL_S", 300) * 1000)})`;

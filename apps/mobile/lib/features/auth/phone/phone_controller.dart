@@ -33,7 +33,7 @@ class PhoneFormState {
   /// National number digits as typed (no spaces).
   final String digits;
 
-  /// The number was left invalid (shown after the field loses focus, or when the server says so).
+  /// Shown after invalid submission or blur, or when the server rejects the number.
   final bool showInvalid;
   final PhoneSendError? error;
   final bool sending;
@@ -93,6 +93,11 @@ class PhoneController extends Notifier<PhoneFormState> {
 
   /// Sends the code. Returns the arguments for 03 on success, null otherwise.
   Future<OtpArgs?> send({required bool online}) async {
+    if (state.sending) return null;
+    if (!state.isValid) {
+      state = state.copyWith(showInvalid: true);
+      return null;
+    }
     if (!canSend(online: online)) return null;
     final e164 = state.e164!;
     final display = state.display!;

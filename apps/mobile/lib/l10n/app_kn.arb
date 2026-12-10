@@ -101,6 +101,8 @@
   "phoneTitle": "ನಾವು ನಿಮ್ಮನ್ನು ಹೇಗೆ ಸಂಪರ್ಕಿಸಬೇಕು?",
   "phoneDescription": "ಇದು ನೀವೇ ಎಂದು ದೃಢೀಕರಿಸಲು ನಾವು ಒಂದು ಕೋಡ್ ಕಳುಹಿಸುತ್ತೇವೆ.",
   "phoneHint": "98765 43210",
+  "phoneEntryHint": "ಫೋನ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ",
+  "phoneGetOtp": "OTP ಪಡೆಯಿರಿ",
   "phoneCountryCode": "ದೇಶದ ಕೋಡ್ {dialCode}",
   "phoneFieldLabel": "ಫೋನ್ ಸಂಖ್ಯೆ",
   "phonePrivacy": "ನಿಮ್ಮ ಸಂಖ್ಯೆಯನ್ನು ಸೈನ್ ಇನ್ ಮಾಡಲು ಮಾತ್ರ ಬಳಸುತ್ತೇವೆ.",
@@ -1117,21 +1119,21 @@
   "kycPillVerified": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
   "kycPillRejected": "ತಿರಸ್ಕರಿಸಲಾಗಿದೆ",
   "kycNotStartedTitle": "ಹಣ ಪಡೆಯಲು ಪರಿಶೀಲಿಸಿ",
-  "kycNotStartedBody": "ನಿಮ್ಮ ಮೊದಲ ಹಿಂಪಡೆಯುವಿಕೆಗೆ ಮೊದಲು ನಮಗೆ ನಿಮ್ಮ PAN ಮತ್ತು ಪಾವತಿ ವಿವರಗಳು ಬೇಕು.",
-  "kycInReviewTitle": "ನಾವು ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ",
-  "kycInReviewBody": "ಇದಕ್ಕೆ ಸಾಮಾನ್ಯವಾಗಿ 24 ಗಂಟೆಗಳಿಗಿಂತ ಕಡಿಮೆ ಸಮಯ ಬೇಕಾಗುತ್ತದೆ. ನಾವು ನಿಮಗೆ ತಿಳಿಸುತ್ತೇವೆ.",
-  "kycVerifiedTitle": "ನಿಮ್ಮ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ",
-  "kycVerifiedBody": "ಈಗ ನೀವು ನಿಮ್ಮ ಗಳಿಕೆಯನ್ನು ಹಿಂಪಡೆಯಬಹುದು.",
+  "kycNotStartedBody": "ನಿಮ್ಮ ಪ್ಯಾನ್ ಮತ್ತು ಪಾವತಿ ವಿವರಗಳನ್ನು ಸೇರಿಸಿ, ನಂತರ ಪರಿಶೀಲನೆಗಾಗಿ ಗುರುತಿನ ದಾಖಲೆಯನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+  "kycInReviewTitle": "ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ",
+  "kycInReviewBody": "ನಮ್ಮ ಪರಿಶೀಲನಾ ತಂಡ ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ.",
+  "kycVerifiedTitle": "ಕೆವೈಸಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+  "kycVerifiedBody": "ನಿಮ್ಮ ಗುರುತಿನ ವಿವರಗಳನ್ನು ಅನುಮೋದಿಸಲಾಗಿದೆ.",
   "kycManualTitle": "ನಮ್ಮ ತಂಡ ಇದನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ",
-  "kycManualBody": "ಸ್ವಯಂಚಾಲಿತ ಪರಿಶೀಲನೆ 3 ಬಾರಿ ವಿಫಲವಾಯಿತು. 48 ಗಂಟೆಗಳ ಒಳಗೆ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನಿಮ್ಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.",
+  "kycManualBody": "ವ್ಯಕ್ತಿ ಗುರುತಿನ ದಾಖಲೆ ಮತ್ತು ಪಾವತಿ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಬೇಕು. ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಂಕ್ ಅಥವಾ PAN ಪರಿಶೀಲನೆಯ ಭರವಸೆ ಇಲ್ಲ.",
   "kycRejectedNameTitle": "ಹೆಸರುಗಳು ಹೊಂದುತ್ತಿಲ್ಲ",
   "kycRejectedNameBody": "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆಯಲ್ಲಿರುವ ಹೆಸರು ನಿಮ್ಮ PAN ನಲ್ಲಿರುವ ಹೆಸರಿಗೆ ಹೊಂದಿಕೆಯಾಗಬೇಕು.",
   "kycRejectedPanTitle": "ನಿಮ್ಮ PAN ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ",
   "kycRejectedPanBody": "PAN ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ. ಅದನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "kycRejectedBankTitle": "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ",
   "kycRejectedBankBody": "ನಿಮ್ಮ ಖಾತೆಗೆ ಪರೀಕ್ಷಾ ಜಮೆ ವಿಫಲವಾಯಿತು. ಖಾತೆ ಸಂಖ್ಯೆ ಮತ್ತು IFSC ಪರಿಶೀಲಿಸಿ.",
-  "kycRejectedDocumentTitle": "ನಿಮ್ಮ ದಾಖಲೆ ಸ್ಪಷ್ಟವಾಗಿರಲಿಲ್ಲ",
-  "kycRejectedDocumentBody": "ಪ್ರತಿ ವಿವರವೂ ಓದುವಂತಿರುವ ನಿಮ್ಮ ದಾಖಲೆಯ ಸ್ಪಷ್ಟ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+  "kycRejectedDocumentTitle": "ನಿಮ್ಮ ದಾಖಲೆಯನ್ನು ನವೀಕರಿಸಿ",
+  "kycRejectedDocumentBody": "ದಾಖಲೆಯ ಫೋಟೋ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ. ಸ್ಪಷ್ಟವಾದ, ಸಂಪೂರ್ಣ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
   "kycRejectedAgeTitle": "ನಿಮಗೆ 18 ಅಥವಾ ಹೆಚ್ಚು ವಯಸ್ಸಾಗಿರಬೇಕು",
   "kycRejectedAgeBody": "ಹೋಸ್ಟ್‌ಗಳು ವಯಸ್ಕರಾಗಿರಬೇಕು. ಇದು ತಪ್ಪಾಗಿದ್ದರೆ ಸಪೋರ್ಟ್ ಅನ್ನು ಸಂಪರ್ಕಿಸಿ.",
   "kycDetails": "ನಿಮ್ಮ ವಿವರಗಳು",
@@ -1157,15 +1159,15 @@
   "kycFailedBody": "ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "kycRetry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   "withdrawTitle": "ಕ್ಯಾಶ್ ಔಟ್",
-  "withdrawAmountLabel": "ಹಿಂಪಡೆಯುವ ಮೊತ್ತ",
-  "withdrawAvailable": "ಲಭ್ಯವಿದೆ {amount}",
+  "withdrawAmountLabel": "ರೂಪಾಯಿಗಳಲ್ಲಿ ಮೊತ್ತ",
+  "withdrawAvailable": "{amount} ಲಭ್ಯ",
   "withdrawAmountHint": "0",
   "withdrawAmountField": "ಡೈಮಂಡ್‌ಗಳಲ್ಲಿ ಮೊತ್ತ",
   "withdrawMax": "ಗರಿಷ್ಠ",
   "withdrawMaxLabel": "ಲಭ್ಯವಿರುವ ಎಲ್ಲವನ್ನೂ ಹಿಂಪಡೆಯಿರಿ",
-  "withdrawBelowMinimum": "ಕನಿಷ್ಠ ಹಿಂಪಡೆಯುವಿಕೆ {amount} ಡೈಮಂಡ್‌ಗಳು.",
-  "withdrawAboveAvailable": "ನಿಮ್ಮ ಬಳಿ ಕೇವಲ {amount} ಡೈಮಂಡ್‌ಗಳು ಲಭ್ಯವಿವೆ.",
-  "withdrawPayoutEstimate": "ಪಾವತಿ (ಅಂದಾಜು)",
+  "withdrawBelowMinimum": "ಕನಿಷ್ಠ ಹಿಂಪಡೆಯುವಿಕೆ {amount}.",
+  "withdrawAboveAvailable": "ಮೊತ್ತ ಲಭ್ಯ ಗಳಿಕೆ {amount} ಮೀರಿದೆ.",
+  "withdrawPayoutEstimate": "ಹಿಂಪಡೆಯುವ ಮೊತ್ತ",
   "withdrawFee": "ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ",
   "withdrawFeeValue": "−{amount}",
   "withdrawYouReceive": "ನಿಮಗೆ ಸಿಗುವುದು",
@@ -1209,7 +1211,7 @@
   "reauthBiometricLabel": "ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ ಸೆನ್ಸರ್ ಸ್ಪರ್ಶಿಸಿ",
   "reauthUseCode": "ಬದಲಿಗೆ ಕೋಡ್ ಬಳಸಿ",
   "wdHistoryTitle": "ಹಿಂಪಡೆಯುವಿಕೆಗಳು",
-  "wdHistoryAmount": "{amount} ಡೈಮಂಡ್‌ಗಳು",
+  "wdHistoryAmount": "{amount}",
   "wdHistoryPending": "ಬಾಕಿ",
   "wdHistoryProcessing": "ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿದೆ",
   "wdHistoryCompleted": "ಪೂರ್ಣಗೊಂಡಿದೆ",
@@ -1809,5 +1811,98 @@
   "safetyBundledEmergency": "ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ ಮತ್ತು ವೈದ್ಯಕೀಯ ತುರ್ತು ಸೇವೆ",
   "safetyBundledNote": "ಭಾರತಕ್ಕಾಗಿ ಪರಿಶೀಲಿಸಲಾದ ತುರ್ತು ಸಂಪನ್ಮೂಲ. ತುರ್ತು ಸೇವೆಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಡಯಲರ್ ಬಳಸಿ.",
   "receiptNewExport": "ಹೊಸ ರಫ್ತು",
-  "receiptRecoverPending": "ರಫ್ತಿನ ಫಲಿತಾಂಶ ತಿಳಿದಿಲ್ಲ. ಅದೇ ವಿನಂತಿಯ ಸ್ಥಿತಿ ಪಡೆಯಲು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  "receiptRecoverPending": "ರಫ್ತಿನ ಫಲಿತಾಂಶ ತಿಳಿದಿಲ್ಲ. ಅದೇ ವಿನಂತಿಯ ಸ್ಥಿತಿ ಪಡೆಯಲು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "payoutTestNotice": "ಪರೀಕ್ಷಾ ಮೋಡ್: ನೈಜ ಹಣ ಪಾವತಿಯಾಗುವುದಿಲ್ಲ. ಕಲ್ಪಿತ ಗುರುತು ಮತ್ತು ಬ್ಯಾಂಕ್ ವಿವರಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ.",
+  "@payoutTestNotice": {
+    "description": "Test-only host payout status."
+  },
+  "payoutWithdrawalRule": "ಕನಿಷ್ಠ ₹100. ಸ್ವೀಕಾರದ ನಂತರ ಪ್ರತಿ 24 ಗಂಟೆಗೆ ಒಂದು ಹಿಂಪಡೆಯುವಿಕೆ. ಪರಿಶೀಲಿತ KYC ಮತ್ತು OTP ಅಗತ್ಯ.",
+  "@payoutWithdrawalRule": {
+    "description": "Test-only host payout status."
+  },
+  "payoutNextWithdrawal": "ಮುಂದಿನ ಹಿಂಪಡೆಯುವಿಕೆ: {time}",
+  "@payoutNextWithdrawal": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutFundsHeld": "ಪ್ರದಾತರ ಫಲಿತಾಂಶ ಪರಿಶೀಲಿಸುವವರೆಗೆ ಹಣ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.",
+  "@payoutFundsHeld": {
+    "description": "Test-only host payout status."
+  },
+  "payoutFundsReturned": "ಹಣ ಬಿಡುಗಡೆ ಮಾಡಲಾಗಿದೆ ಅಥವಾ ನಿಮ್ಮ ಗಳಿಕೆಗೆ ಮರಳಿಸಲಾಗಿದೆ.",
+  "@payoutFundsReturned": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReview": "ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ",
+  "@payoutStatusReview": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusCancelled": "ರದ್ದು",
+  "@payoutStatusCancelled": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReversed": "ಮರಳಿಸಲಾಗಿದೆ",
+  "@payoutStatusReversed": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAmountLabel": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawBelowMinimum": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAboveAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "payoutCurrencySymbol": "₹",
+  "@payoutCurrencySymbol": {
+    "description": "Indian rupee symbol."
+  },
+  "payoutMaximum": "ಪ್ರತಿ ಪರೀಕ್ಷಾ ಹಿಂಪಡೆಯುವಿಕೆಗೆ ಗರಿಷ್ಠ {amount}.",
+  "@payoutMaximum": {
+    "description": "Manual test-only payout eligibility.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutKycRejectedTitle": "ನಿಮ್ಮ ವಿವರಗಳನ್ನು ನವೀಕರಿಸಿ",
+  "@payoutKycRejectedTitle": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "payoutKycRejectedBody": "ನಿಮ್ಮ ವಿವರಗಳಲ್ಲಿ ಬದಲಾವಣೆ ಅಗತ್ಯವಿದೆ. ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಸರಿಪಡಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.",
+  "@payoutKycRejectedBody": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "withdrawTds": "ಟಿಡಿಎಸ್",
+  "withdrawGst": "ಜಿಎಸ್‌ಟಿ",
+  "withdrawTaxReviewPending": "ತೆರಿಗೆ ನೀತಿಯ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿರುವಾಗ ಟಿಡಿಎಸ್ ಮತ್ತು ಜಿಎಸ್‌ಟಿ ಕಡಿತಗಳನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ.",
+  "hostEarningsAvailable": "ಹಿಂಪಡೆಯಲು ಲಭ್ಯ",
+  "hostEarningsToday": "ಇಂದಿನ ಗಳಿಕೆ",
+  "hostEarningsVerifyToWithdraw": "ಹಿಂಪಡೆಯಲು ನಿಮ್ಮ ಗುರುತನ್ನು ದೃಢೀಕರಿಸಿ",
+  "hostEarningsIdentity": "ಗುರುತಿನ ಪರಿಶೀಲನೆ",
+  "hostEarningsRequired": "ಅಗತ್ಯವಿದೆ",
+  "hostEarningsAccount": "ಪಾವತಿ ಖಾತೆ",
+  "hostEarningsAddAccount": "ಖಾತೆ ಸೇರಿಸಿ",
+  "hostEarningsWithdraw": "ಹಿಂಪಡೆಯಿರಿ",
+  "hostEarningsWithdrawalRule": "ಕನಿಷ್ಠ {amount} · ಪ್ರತಿ 24 ಗಂಟೆಗೆ ಒಮ್ಮೆ",
+  "hostEarningsEmptyToday": "ಇಂದು ಗಳಿಕೆ ಇಲ್ಲ",
+  "hostEarningsEmptyShort": "ನಿಮ್ಮ ಕರೆ ಮತ್ತು ಸಂದೇಶಗಳ ಗಳಿಕೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+  "hostEarningsViewKyc": "KYC ಸ್ಥಿತಿ ನೋಡಿ",
+  "hostEarningsWithdrawUnavailable": "ಪ್ರಸ್ತುತ ಹಿಂಪಡೆಯುವಿಕೆ ಲಭ್ಯವಿಲ್ಲ.",
+  "hostEarningsPaidCount": "ಪಾವತಿಸಿದವು: {count}",
+  "kycBackToEarnings": "ಗಳಿಕೆಗೆ ಹಿಂತಿರುಗಿ",
+  "kycReuploadDocument": "ದಾಖಲೆಯನ್ನು ಮತ್ತೆ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+  "kycActionRequired": "ಕ್ರಮ ಅಗತ್ಯವಿದೆ",
+  "kycReviewerNote": "ಪರಿಶೀಲಕರ ಟಿಪ್ಪಣಿ",
+  "kycReviewInProgress": "ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
+  "kycVerificationComplete": "ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ",
+  "kycChangesRequested": "ಬದಲಾವಣೆಗಳನ್ನು ಕೋರಲಾಗಿದೆ"
 }

@@ -289,6 +289,12 @@ class AppLocalizationsTa extends AppLocalizations {
   String get phoneHint => '98765 43210';
 
   @override
+  String get phoneEntryHint => 'தொலைபேசி எண்ணை உள்ளிடவும்';
+
+  @override
+  String get phoneGetOtp => 'OTP பெறவும்';
+
+  @override
   String phoneCountryCode(String dialCode) {
     return 'நாட்டுக் குறியீடு $dialCode';
   }
@@ -3725,26 +3731,27 @@ class AppLocalizationsTa extends AppLocalizations {
   String get kycNotStartedTitle => 'பணம் பெற சரிபார்க்கவும்';
 
   @override
-  String get kycNotStartedBody => 'உங்கள் முதல் பணம் எடுப்புக்கு முன் உங்கள் PAN மற்றும் பணம் பெறும் விவரங்கள் தேவை.';
+  String get kycNotStartedBody =>
+      'உங்கள் பான் மற்றும் பணப்பரிமாற்ற விவரங்களைச் சேர்த்து, சரிபார்ப்புக்காக அடையாள ஆவணத்தைப் பதிவேற்றவும்.';
 
   @override
   String get kycInReviewTitle => 'உங்கள் விவரங்களைச் சரிபார்க்கிறோம்';
 
   @override
-  String get kycInReviewBody => 'இதற்குப் பொதுவாக 24 மணிநேரத்துக்குள் ஆகும். உங்களுக்குத் தெரிவிப்போம்.';
+  String get kycInReviewBody => 'எங்கள் ஆய்வுக் குழு உங்கள் விவரங்களைச் சரிபார்க்கிறது.';
 
   @override
-  String get kycVerifiedTitle => 'நீங்கள் சரிபார்க்கப்பட்டுவிட்டீர்கள்';
+  String get kycVerifiedTitle => 'கேஒய்சி சரிபார்க்கப்பட்டது';
 
   @override
-  String get kycVerifiedBody => 'இப்போது உங்கள் வருமானத்தை எடுக்கலாம்.';
+  String get kycVerifiedBody => 'உங்கள் அடையாள விவரங்கள் அங்கீகரிக்கப்பட்டன.';
 
   @override
   String get kycManualTitle => 'எங்கள் குழு இதை மதிப்பாய்வு செய்யும்';
 
   @override
   String get kycManualBody =>
-      'தானியங்கிச் சரிபார்ப்பு 3 முறை தோல்வியடைந்தது. 48 மணிநேரத்துக்குள் ஒருவர் உங்கள் விவரங்களை மதிப்பாய்வு செய்வார்.';
+      'அடையாள ஆவணம் மற்றும் பண விவரங்களை ஒருவர் மதிப்பாய்வு செய்ய வேண்டும். தானியங்கி வங்கி அல்லது PAN சரிபார்ப்புக்கான உறுதி இல்லை.';
 
   @override
   String get kycRejectedNameTitle => 'பெயர்கள் பொருந்தவில்லை';
@@ -3766,11 +3773,10 @@ class AppLocalizationsTa extends AppLocalizations {
       'உங்கள் கணக்கிற்கு அனுப்பிய சோதனை வைப்புத் தொகை தோல்வியடைந்தது. கணக்கு எண் மற்றும் IFSC-ஐச் சரிபார்க்கவும்.';
 
   @override
-  String get kycRejectedDocumentTitle => 'உங்கள் ஆவணம் தெளிவாக இல்லை';
+  String get kycRejectedDocumentTitle => 'உங்கள் ஆவணத்தைப் புதுப்பிக்கவும்';
 
   @override
-  String get kycRejectedDocumentBody =>
-      'ஒவ்வொரு விவரமும் படிக்கக்கூடிய வகையில் உங்கள் ஆவணத்தின் தெளிவான புகைப்படத்தைப் பதிவேற்றவும்.';
+  String get kycRejectedDocumentBody => 'ஆவணப் படம் தெளிவாக இல்லை. தெளிவான, முழுமையான படத்தைப் பதிவேற்றவும்.';
 
   @override
   String get kycRejectedAgeTitle => 'உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் இருக்க வேண்டும்';
@@ -3850,11 +3856,11 @@ class AppLocalizationsTa extends AppLocalizations {
   String get withdrawTitle => 'பணம் எடு';
 
   @override
-  String get withdrawAmountLabel => 'திரும்பப் பெற வேண்டிய தொகை';
+  String get withdrawAmountLabel => 'ரூபாயில் தொகை';
 
   @override
   String withdrawAvailable(String amount) {
-    return 'கிடைப்பது $amount';
+    return '$amount உள்ளது';
   }
 
   @override
@@ -3871,16 +3877,16 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String withdrawBelowMinimum(String amount) {
-    return 'குறைந்தபட்சம் $amount டைமண்ட்களைத் திரும்பப் பெற வேண்டும்.';
+    return 'குறைந்தபட்சப் பணமெடுப்பு $amount.';
   }
 
   @override
   String withdrawAboveAvailable(String amount) {
-    return 'உங்களிடம் $amount டைமண்ட்கள் மட்டுமே உள்ளன.';
+    return 'தொகை கிடைக்கும் வருமானம் $amountஐ மீறுகிறது.';
   }
 
   @override
-  String get withdrawPayoutEstimate => 'பணப்பரிமாற்றம் (மதிப்பீடு)';
+  String get withdrawPayoutEstimate => 'திரும்பப் பெறும் தொகை';
 
   @override
   String get withdrawFee => 'தளக் கட்டணம்';
@@ -4034,7 +4040,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String wdHistoryAmount(String amount) {
-    return '$amount டைமண்ட்கள்';
+    return '$amount';
   }
 
   @override
@@ -6052,4 +6058,124 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get receiptRecoverPending =>
       'ஏற்றுமதியின் முடிவு தெரியவில்லை. அதே கோரிக்கையின் நிலையை மீட்டெடுக்க மீண்டும் முயலுங்கள்.';
+
+  @override
+  String get payoutTestNotice =>
+      'சோதனை முறை: உண்மையான பணம் செலுத்தப்படாது. கற்பனையான அடையாளம் மற்றும் வங்கி விவரங்களை மட்டும் பயன்படுத்தவும்.';
+
+  @override
+  String get payoutWithdrawalRule =>
+      'குறைந்தபட்சம் ₹100. ஏற்ற பிறகு 24 மணிநேரத்திற்கு ஒருமுறை பணமெடுக்கலாம். சரிபார்க்கப்பட்ட KYC மற்றும் OTP தேவை.';
+
+  @override
+  String payoutNextWithdrawal(String time) {
+    return 'அடுத்த பணமெடுப்பு: $time';
+  }
+
+  @override
+  String get payoutFundsHeld => 'வழங்குநர் முடிவைச் சரிபார்க்கும் வரை தொகை ஒதுக்கப்பட்டுள்ளது.';
+
+  @override
+  String get payoutFundsReturned => 'தொகை விடுவிக்கப்பட்டது அல்லது உங்கள் வருமானத்திற்குத் திருப்பப்பட்டது.';
+
+  @override
+  String get payoutStatusReview => 'மதிப்பாய்வில் உள்ளது';
+
+  @override
+  String get payoutStatusCancelled => 'ரத்து செய்யப்பட்டது';
+
+  @override
+  String get payoutStatusReversed => 'திருப்பப்பட்டது';
+
+  @override
+  String get payoutCurrencySymbol => '₹';
+
+  @override
+  String payoutMaximum(String amount) {
+    return 'ஒரு சோதனைப் பணமெடுப்பிற்கு அதிகபட்சம் $amount.';
+  }
+
+  @override
+  String get payoutKycRejectedTitle => 'உங்கள் விவரங்களைப் புதுப்பிக்கவும்';
+
+  @override
+  String get payoutKycRejectedBody =>
+      'உங்கள் விவரங்களில் மாற்றங்கள் தேவை. சரிபார்த்துத் திருத்தி மீண்டும் சமர்ப்பிக்கவும்.';
+
+  @override
+  String get withdrawTds => 'டிடிஎஸ்';
+
+  @override
+  String get withdrawGst => 'ஜிஎஸ்டி';
+
+  @override
+  String get withdrawTaxReviewPending =>
+      'வரி கொள்கை ஆய்வில் உள்ளதால் டிடிஎஸ் மற்றும் ஜிஎஸ்டி பிடித்தங்கள் முடக்கப்பட்டுள்ளன.';
+
+  @override
+  String get hostEarningsAvailable => 'திரும்பப் பெறக் கிடைக்கும் தொகை';
+
+  @override
+  String get hostEarningsToday => 'இன்றைய வருவாய்';
+
+  @override
+  String get hostEarningsVerifyToWithdraw => 'பணம் பெற உங்கள் அடையாளத்தைச் சரிபார்க்கவும்';
+
+  @override
+  String get hostEarningsIdentity => 'அடையாளச் சரிபார்ப்பு';
+
+  @override
+  String get hostEarningsRequired => 'தேவை';
+
+  @override
+  String get hostEarningsAccount => 'பணம் பெறும் கணக்கு';
+
+  @override
+  String get hostEarningsAddAccount => 'கணக்கைச் சேர்';
+
+  @override
+  String get hostEarningsWithdraw => 'பணம் பெறு';
+
+  @override
+  String hostEarningsWithdrawalRule(String amount) {
+    return 'குறைந்தபட்சம் $amount · 24 மணிநேரத்திற்கு ஒருமுறை';
+  }
+
+  @override
+  String get hostEarningsEmptyToday => 'இன்று வருவாய் இல்லை';
+
+  @override
+  String get hostEarningsEmptyShort => 'உங்கள் அழைப்பு மற்றும் செய்தி வருவாய் இங்கே தோன்றும்.';
+
+  @override
+  String get hostEarningsViewKyc => 'KYC நிலையைப் பார்';
+
+  @override
+  String get hostEarningsWithdrawUnavailable => 'தற்போது பணம் பெற இயலாது.';
+
+  @override
+  String hostEarningsPaidCount(int count) {
+    return 'கட்டணம்: $count';
+  }
+
+  @override
+  String get kycBackToEarnings => 'வருவாய்க்குத் திரும்பு';
+
+  @override
+  String get kycReuploadDocument => 'ஆவணத்தை மீண்டும் பதிவேற்று';
+
+  @override
+  String get kycActionRequired => 'நடவடிக்கை தேவை';
+
+  @override
+  String get kycReviewerNote => 'ஆய்வாளரின் குறிப்பு';
+
+  @override
+  String get kycReviewInProgress => 'ஆய்வு நடைபெறுகிறது';
+
+  @override
+  String get kycVerificationComplete => 'சரிபார்ப்பு முடிந்தது';
+
+  @override
+  String get kycChangesRequested => 'மாற்றங்கள் கோரப்பட்டன';
 }

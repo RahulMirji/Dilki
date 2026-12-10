@@ -14,6 +14,9 @@ Prose and images only. Code lives in `apps/`, `packages/`, `infra/` and `tools/`
 | Completing non-payout mobile API flows | [`non-payout-api-completion-plan.md`](./planning/non-payout-api-completion-plan.md) | [`account-deletion.md`](./engineering/account-deletion.md) |
 | Tracking first-release implementation | [`launch-pending-features.md`](./planning/launch-pending-features.md) | [`handoff.md`](./engineering/handoffs/handoff.md) |
 | Planning user wallet payments | [`razorpay-wallet-integration-plan.md`](./planning/razorpay-wallet-integration-plan.md) | [`wallet-commercial-questionnaire.md`](./planning/wallet-commercial-questionnaire.md) |
+| Testing host payouts, financial KYC and withdrawal OTP | [`test-payouts-kyc.md`](./engineering/test-payouts-kyc.md) | [`razorpayx-payouts-kyc-plan.md`](./planning/razorpayx-payouts-kyc-plan.md) |
+| Phone/OTP layout, supplied artwork and keyboard collapse | [`phone-login-redesign.md`](./engineering/phone-login-redesign.md) | [`mobile-size-budget.md`](./engineering/mobile-size-budget.md) |
+| Launcher icons and native launch branding | [`native-app-branding.md`](./engineering/native-app-branding.md) | [`mobile-size-budget.md`](./engineering/mobile-size-budget.md) |
 | Building paid wallet calls and chat | [`paid-wallet-feature-plan.md`](./planning/paid-wallet-feature-plan.md) | [`development-wallet-economics.md`](./planning/development-wallet-economics.md) |
 | Testing the local paid wallet | [`razorpay-wallet-local.md`](./engineering/razorpay-wallet-local.md) | [`mobile-size-budget.md`](./engineering/mobile-size-budget.md) |
 | Reviewing package purchase confirmation | [`diamond-purchase-sheet.md`](./engineering/diamond-purchase-sheet.md) | [`razorpay-wallet-local.md`](./engineering/razorpay-wallet-local.md) |

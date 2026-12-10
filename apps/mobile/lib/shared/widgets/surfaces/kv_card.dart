@@ -41,11 +41,14 @@ class KvRow {
 /// wraps): the label (Body, Slate) starts at the left padding, the value (15/500 Navy) ends at
 /// the right padding, both on the baseline 21 px below the row top.
 class KvCard extends StatelessWidget {
-  const KvCard({super.key, required this.rows, this.rowHeight = 32, this.padding = 16});
+  const KvCard({super.key, required this.rows, this.rowHeight = 32, this.padding = 16, this.wrapLabels = false});
 
   final List<KvRow> rows;
   final double rowHeight;
   final double padding;
+
+  /// Constrain long translated labels so both columns remain readable on narrow screens.
+  final bool wrapLabels;
 
   static const double _baseline = 21;
   static const _gap = 16.0;
@@ -70,6 +73,11 @@ class KvCard extends StatelessWidget {
   Widget _row(KvRow row) {
     final labelStyle = row.emphasis ? _emphasisLabel : AppText.body;
     final valueStyle = row.emphasis ? _emphasisValue : AppText.bodyMedium;
+    final label = BaselineBox(
+      baseline: _baseline,
+      style: labelStyle,
+      child: FText(row.label, style: labelStyle),
+    );
     final value = BaselineBox(
       baseline: _baseline,
       style: valueStyle,
@@ -81,11 +89,7 @@ class KvCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            BaselineBox(
-              baseline: _baseline,
-              style: labelStyle,
-              child: FText(row.label, style: labelStyle),
-            ),
+            if (wrapLabels) Expanded(child: label) else label,
             if (row.labelTrailing case final trailing?) ...[const SizedBox(width: 6), trailing],
             const SizedBox(width: _gap),
             Expanded(

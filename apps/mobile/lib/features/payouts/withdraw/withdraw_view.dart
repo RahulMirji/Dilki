@@ -3,6 +3,7 @@ import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/features/payouts/withdraw/payout_format.dart';
 import 'package:dilki_mobile/features/payouts/withdraw/withdraw_controller.dart';
+import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -42,6 +43,7 @@ class WithdrawView extends StatelessWidget {
     required this.onBackToWallet,
     required this.onGoToKyc,
     required this.onViewWithdrawal,
+    this.onPayoutMode,
   });
 
   final WithdrawState state;
@@ -64,6 +66,7 @@ class WithdrawView extends StatelessWidget {
   final VoidCallback onBackToWallet;
   final VoidCallback onGoToKyc;
   final VoidCallback onViewWithdrawal;
+  final ValueChanged<String>? onPayoutMode;
 
   @override
   Widget build(BuildContext context) {
@@ -71,13 +74,14 @@ class WithdrawView extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final s = state;
     return switch (s) {
-      WithdrawBlocked() => CenterState(
+      WithdrawBlocked(:final recoveryPending) => CenterState(
         glyph: LucideGlyph.lock,
         color: AppColors.navy,
         background: AppColors.coralTint,
         title: l.withdrawBlockedTitle,
         body: l.withdrawBlockedBody,
         actions: [
+          if (recoveryPending) DilkiButton(label: l.withdrawTryAgain, onPressed: deviceOnline ? onRetry : null),
           DilkiButton(label: l.withdrawGoToKyc, onPressed: onGoToKyc),
           LinkRow(label: l.withdrawBackToWallet, onTap: onBackToWallet),
         ],
@@ -110,7 +114,8 @@ class WithdrawView extends StatelessWidget {
 
   Widget _form(BuildContext context, AppLocalizations l, String locale, WithdrawState s) {
     final ready = s is WithdrawReady ? s : null;
-    final canConfirm = ready != null && ready.canConfirm && deviceOnline;
+    final canConfirm =
+        ready != null && (ready.canConfirm || ready.recoveryPending) && !ready.submitting && deviceOnline;
     return DilkiBackground(
       child: NavigationScrollFrame(
         header: DilkiTopBar(
@@ -155,13 +160,14 @@ class WithdrawView extends StatelessWidget {
                     onAmountChanged: onAmountChanged,
                     onMax: onMax,
                     onRetryQuote: onRetryQuote,
+                    onPayoutMode: onPayoutMode,
                   ),
                 ActionArea(
                   inline: true,
                   children: [
                     DilkiButton(
-                      label: l.withdrawConfirm,
-                      loading: ready?.submitting ?? false,
+                      label: ready?.recoveryPending == true ? l.withdrawTryAgain : l.withdrawConfirm,
+                      loading: (ready?.submitting ?? false) || (ready?.confirming ?? false),
                       onPressed: canConfirm ? onConfirm : null,
                     ),
                   ],
@@ -184,6 +190,7 @@ class _ReadyContent extends StatelessWidget {
     required this.onAmountChanged,
     required this.onMax,
     required this.onRetryQuote,
+    this.onPayoutMode,
   });
 
   final WithdrawReady state;
@@ -193,24 +200,42 @@ class _ReadyContent extends StatelessWidget {
   final ValueChanged<String> onAmountChanged;
   final VoidCallback onMax;
   final VoidCallback onRetryQuote;
+  final ValueChanged<String>? onPayoutMode;
 
   static const _availableStyle = FStyle(size: 13, weight: FontWeight.w500, lineHeight: 19, color: AppColors.slate);
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final digits = NumberFormat.decimalPattern(locale);
+    String money(int paise) => formatPayoutMoney(Money(amountMinor: paise, currency: 'INR'), locale);
     final s = state;
     final problem = s.problem;
     final quote = s.quote;
     final message = switch (problem) {
-      AmountProblem.belowMinimum => l.withdrawBelowMinimum(digits.format(s.options.minimumDiamonds)),
-      AmountProblem.aboveAvailable => l.withdrawAboveAvailable(digits.format(s.options.availableDiamonds)),
+      AmountProblem.belowMinimum => l.withdrawBelowMinimum(money(s.options.minimumPaise)),
+      AmountProblem.aboveAvailable => l.withdrawAboveAvailable(money(s.options.availablePaise)),
+      AmountProblem.aboveMaximum => l.payoutMaximum(money(s.options.maximumPaise)),
       null => null,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        PersistentBanner(message: l.payoutTestNotice),
+        const SizedBox(height: 12),
+        InlineMessage(message: l.payoutWithdrawalRule),
+        if (s.options.payoutModes.length > 1)
+          DropdownButton<String>(
+            value: s.options.payoutModes.contains(s.payoutMode) ? s.payoutMode : null,
+            isExpanded: true,
+            items: [for (final mode in s.options.payoutModes) DropdownMenuItem(value: mode, child: Text(mode))],
+            onChanged: s.canEdit && onPayoutMode != null
+                ? (mode) {
+                    if (mode != null) onPayoutMode!(mode);
+                  }
+                : null,
+          ),
+        if (s.options.nextWithdrawalAt case final next?)
+          InlineMessage(message: l.payoutNextWithdrawal(DateFormat.yMd(locale).add_jm().format(next.toLocal()))),
         SizedBox(
           height: 28,
           child: Row(
@@ -219,7 +244,7 @@ class _ReadyContent extends StatelessWidget {
               Expanded(child: LineText(l.withdrawAmountLabel, style: AppText.label, baseline: 15)),
               const SizedBox(width: 12),
               LineText(
-                l.withdrawAvailable(digits.format(s.options.availableDiamonds)),
+                l.withdrawAvailable(money(s.options.availablePaise)),
                 style: _availableStyle,
                 baseline: 15,
                 align: TextAlign.end,
@@ -231,7 +256,7 @@ class _ReadyContent extends StatelessWidget {
           controller: amountController,
           focusNode: amountFocus,
           error: problem != null,
-          enabled: !s.submitting,
+          enabled: s.canEdit,
           locale: locale,
           onChanged: onAmountChanged,
           onMax: onMax,
@@ -245,11 +270,23 @@ class _ReadyContent extends StatelessWidget {
         else ...[
           const SizedBox(height: 24),
           switch (quote) {
-            QuoteLoaded(:final quote) => KvCardSummary(
-              payout: formatPayoutMoney(quote.fiatAmount, locale),
-              fee: l.withdrawFeeValue(formatPayoutMoney(quote.fee, locale)),
-              net: formatPayoutMoney(quote.net, locale),
-              destination: payoutDestinationLabel(l, s.options.destination),
+            QuoteLoaded(:final quote) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                KvCardSummary(
+                  payout: formatPayoutMoney(quote.fiatAmount, locale),
+                  fee: formatPayoutMoney(quote.fee, locale),
+                  withholding: formatPayoutMoney(quote.withholding, locale),
+                  // The TEST contract permits no host GST charge. Provider GST is a separate business cost.
+                  gst: money(0),
+                  net: formatPayoutMoney(quote.net, locale),
+                  destination: s.options.destination == null
+                      ? l.hostWalletMethodAdd
+                      : payoutDestinationLabel(l, s.options.destination!),
+                ),
+                const SizedBox(height: 8),
+                InlineMessage(message: l.withdrawTaxReviewPending),
+              ],
             ),
             QuoteFailed() => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -266,7 +303,7 @@ class _ReadyContent extends StatelessWidget {
           },
           const SizedBox(height: 16),
         ],
-        InlineMessage(message: l.withdrawArrival, glyph: LucideGlyph.clock, color: AppColors.slate),
+        if (s.options.blockedReasons.isNotEmpty) InlineMessage(message: l.withdrawBlockedBody),
         if (s.submitFailed) ...[const SizedBox(height: 12), InlineMessage(message: l.withdrawSubmitFailed)],
       ],
     );
@@ -279,12 +316,16 @@ class KvCardSummary extends StatelessWidget {
     super.key,
     required this.payout,
     required this.fee,
+    required this.withholding,
+    required this.gst,
     required this.net,
     required this.destination,
   });
 
   final String payout;
   final String fee;
+  final String withholding;
+  final String gst;
   final String net;
   final String destination;
 
@@ -292,9 +333,12 @@ class KvCardSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return KvCard(
+      wrapLabels: true,
       rows: [
         KvRow(l.withdrawPayoutEstimate, payout),
         KvRow(l.withdrawFee, fee),
+        KvRow(l.withdrawTds, withholding),
+        KvRow(l.withdrawGst, gst),
         KvRow(l.withdrawYouReceive, net, emphasis: true, valueColor: AppColors.success),
         KvRow(l.withdrawSentTo, destination),
       ],
@@ -339,7 +383,7 @@ class _AmountInput extends StatelessWidget {
           look: error ? DilkiInputLook.error : DilkiInputLook.normal,
           child: Stack(
             children: [
-              const Positioned(left: 16, top: 16, child: LucideIcon(LucideGlyph.gem, size: 24, color: AppColors.blue)),
+              Positioned(left: 16, top: 16, child: FText(l.payoutCurrencySymbol, style: AppText.input)),
               Positioned(
                 left: 52,
                 right: 84,
@@ -363,9 +407,9 @@ class _AmountInput extends StatelessWidget {
                           strutStyle: AppText.input.strut,
                           showCursor: false,
                           decoration: const InputDecoration.collapsed(hintText: null),
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           textInputAction: TextInputAction.done,
-                          inputFormatters: [GroupedDigitsFormatter(locale)],
+                          inputFormatters: [RupeeAmountFormatter(locale)],
                           onChanged: onChanged,
                           maxLines: 1,
                         ),

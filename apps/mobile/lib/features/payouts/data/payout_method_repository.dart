@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +21,11 @@ class PayoutCooldown {
 
 /// `GET /v1/host/payout-method`: the saved method (masked by the server) and the cooldown.
 class PayoutMethodInfo {
-  const PayoutMethodInfo({required this.method, required this.cooldown});
+  const PayoutMethodInfo({
+    required this.method,
+    required this.cooldown,
+    this.supportedTypes = const {PayoutMethodType.bank, PayoutMethodType.upi},
+  });
 
   factory PayoutMethodInfo.fromJson(Json j) {
     // Both keys are part of the contract; null means "none".
@@ -29,14 +34,20 @@ class PayoutMethodInfo {
     }
     final method = j.objOrNull('method');
     final cooldown = j.objOrNull('cooldown');
+    final supported = j.strings('supported_types').map(PayoutMethodType.parse).toSet();
+    if (supported.any((type) => type != PayoutMethodType.bank && type != PayoutMethodType.upi)) {
+      throw const ContractFailure('Unsupported payout form type');
+    }
     return PayoutMethodInfo(
       method: method == null ? null : PayoutMethodSummary.fromJson(method),
       cooldown: cooldown == null ? null : PayoutCooldown.fromJson(cooldown),
+      supportedTypes: Set.unmodifiable(supported),
     );
   }
 
   final PayoutMethodSummary? method;
   final PayoutCooldown? cooldown;
+  final Set<PayoutMethodType> supportedTypes;
 }
 
 /// The fields of the 33 forms, in the order the API checks them.
@@ -103,32 +114,107 @@ abstract interface class PayoutMethodRepository {
   Future<PayoutMethodSummary> save(PayoutMethodDraft draft);
 }
 
-class PayoutMethodRemote implements PayoutMethodRepository {
-  PayoutMethodRemote(this._dio);
-
-  final Dio _dio;
-
-  @override
-  Future<PayoutMethodInfo> current() async {
-    try {
-      final res = await _dio.get<Object?>('/host/payout-method');
-      return PayoutMethodInfo.fromJson(Json.of(res.data));
-    } on Object catch (e) {
-      throw AppFailure.from(e);
-    }
-  }
-
-  @override
-  Future<PayoutMethodSummary> save(PayoutMethodDraft draft) async {
-    try {
-      final res = await _dio.post<Object?>('/host/payout-method', data: draft.toJson());
-      return PayoutMethodSummary.fromJson(Json.of(res.data).obj('method'));
-    } on Object catch (e) {
-      throw AppFailure.from(e);
-    }
-  }
+/// A server-held immutable draft is confirmed by an intent-bound OTP; no details accompany the final POST.
+abstract interface class PayoutMethodConfirmationRepository implements PayoutMethodRepository {
+  Future<String> prepare(PayoutMethodDraft draft, {required String requestKey, required int expectedVersion});
+  Future<PayoutMethodSummary> confirm({
+    required String intentId,
+    required String requestKey,
+    required String stepUpToken,
+  });
+  Future<PayoutMethodSummary?> recover(String requestKey);
 }
 
-final payoutMethodRepositoryProvider = Provider<PayoutMethodRepository>(
-  (ref) => PayoutMethodRemote(ref.watch(dioProvider)),
-);
+class PayoutMethodRemote implements PayoutMethodRepository, PayoutMethodConfirmationRepository {
+  PayoutMethodRemote(this._dio, {this.accountId, this.isCurrentAccount});
+
+  final Dio _dio;
+  final String? accountId;
+  final bool Function()? isCurrentAccount;
+  bool _closed = false;
+  Options get _options => Options(extra: {'expectedAccountId': accountId});
+
+  void _assertAccount() {
+    if (_closed || accountId == null || accountId!.isEmpty || !(isCurrentAccount?.call() ?? true)) {
+      throw const CancelledFailure();
+    }
+  }
+
+  Future<T> _call<T>(Future<T> Function() run) async {
+    try {
+      _assertAccount();
+      final result = await run();
+      _assertAccount();
+      return result;
+    } on Object catch (error) {
+      _assertAccount();
+      throw AppFailure.from(error);
+    }
+  }
+
+  @override
+  Future<PayoutMethodInfo> current() => _call(() async {
+    final res = await _dio.get<Object?>('/host/payout-method', options: _options);
+    return PayoutMethodInfo.fromJson(Json.of(res.data));
+  });
+
+  @override
+  Future<PayoutMethodSummary> save(PayoutMethodDraft draft) => _call(() async {
+    throw const ApiFailure(status: 401, code: 'STEP_UP_REQUIRED');
+  });
+
+  @override
+  Future<String> prepare(PayoutMethodDraft draft, {required String requestKey, required int expectedVersion}) => _call(
+    () async {
+      if (expectedVersion < 0 || requestKey.isEmpty) throw const ContractFailure('Invalid payout-method draft version');
+      final res = await _dio.post<Object?>(
+        '/host/payout-method/intents',
+        data: {...draft.toJson(), 'expected_version': expectedVersion, 'request_key': requestKey},
+        options: _options,
+      );
+      final id = Json.of(res.data).str('intent_id');
+      if (id.isEmpty) throw const ContractFailure('Missing payout-method intent');
+      return id;
+    },
+  );
+
+  @override
+  Future<PayoutMethodSummary> confirm({
+    required String intentId,
+    required String requestKey,
+    required String stepUpToken,
+  }) => _call(() async {
+    if (intentId.isEmpty || requestKey.isEmpty || stepUpToken.isEmpty) {
+      throw const ContractFailure('Incomplete payout-method confirmation');
+    }
+    final res = await _dio.post<Object?>(
+      '/host/payout-method',
+      data: {'intent_id': intentId},
+      options: Options(headers: {'X-Step-Up-Token': stepUpToken, 'Idempotency-Key': requestKey}, extra: _options.extra),
+    );
+    return PayoutMethodSummary.fromJson(Json.of(res.data).obj('method'));
+  });
+
+  @override
+  Future<PayoutMethodSummary?> recover(String requestKey) => _call(() async {
+    final res = await _dio.get<Object?>(
+      '/host/payout-method/by-request/${Uri.encodeComponent(requestKey)}',
+      options: _options,
+    );
+    final method = Json.of(res.data).objOrNull('method');
+    return method == null ? null : PayoutMethodSummary.fromJson(method);
+  });
+
+  void dispose() => _closed = true;
+}
+
+final payoutMethodRepositoryProvider = Provider<PayoutMethodRepository>((ref) {
+  final account = ref.watch(chatAccountProvider);
+  final repository = PayoutMethodRemote(
+    ref.watch(dioProvider),
+    accountId: account,
+    isCurrentAccount: () => ref.mounted && ref.read(chatAccountProvider) == account,
+  );
+  ref.onDispose(repository.dispose);
+  return repository;
+});

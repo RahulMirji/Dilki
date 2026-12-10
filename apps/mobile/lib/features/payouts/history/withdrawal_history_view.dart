@@ -5,6 +5,7 @@ import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
 import 'package:dilki_mobile/features/payouts/history/withdrawal_history_controller.dart';
+import 'package:dilki_mobile/features/payouts/withdraw/payout_format.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -23,10 +24,16 @@ import 'package:intl/intl.dart';
 
 /// The pill of a withdrawal status, shared by the rows and the detail sheet.
 StatusPill withdrawalStatusPill(AppLocalizations l, WithdrawalStatus status) => switch (status) {
-  WithdrawalStatus.pending => StatusPill(label: l.wdHistoryPending),
+  WithdrawalStatus.requested ||
+  WithdrawalStatus.submitting ||
+  WithdrawalStatus.pendingApproval ||
+  WithdrawalStatus.queued => StatusPill(label: l.wdHistoryPending),
   WithdrawalStatus.processing => StatusPill(label: l.wdHistoryProcessing),
   WithdrawalStatus.completed => StatusPill(label: l.wdHistoryCompleted, kind: StatusPillKind.success),
   WithdrawalStatus.failed => StatusPill(label: l.wdHistoryFailed, kind: StatusPillKind.failed),
+  WithdrawalStatus.review => StatusPill(label: l.payoutStatusReview, kind: StatusPillKind.review),
+  WithdrawalStatus.cancelled => StatusPill(label: l.payoutStatusCancelled, kind: StatusPillKind.neutral),
+  WithdrawalStatus.reversed => StatusPill(label: l.payoutStatusReversed, kind: StatusPillKind.neutral),
 };
 
 /// 35 Withdrawal History content, drawn from one state.
@@ -40,6 +47,7 @@ class WithdrawalHistoryView extends StatelessWidget {
     required this.onRetry,
     required this.onRefresh,
     required this.onNearEnd,
+    this.onRecovery,
   });
 
   final WdHistoryState state;
@@ -49,6 +57,7 @@ class WithdrawalHistoryView extends StatelessWidget {
   final VoidCallback onRetry;
   final Future<void> Function() onRefresh;
   final VoidCallback onNearEnd;
+  final VoidCallback? onRecovery;
 
   static const _contentTop = 103.0;
 
@@ -64,6 +73,9 @@ class WithdrawalHistoryView extends StatelessWidget {
         header: DilkiTopBar(
           title: l.wdHistoryTitle,
           leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
+          trailing: onRecovery == null
+              ? null
+              : TopBarButton(glyph: LucideGlyph.wallet, onTap: onRecovery!, semanticLabel: l.withdrawViewWithdrawal),
         ),
         body: ClipRect(
           child: switch (s) {
@@ -138,7 +150,6 @@ class _List extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final date = DateFormat('d MMM y', locale);
-    final number = NumberFormat.decimalPattern(locale);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return PullToRefreshListener(
       onRefresh: onRefresh,
@@ -160,7 +171,7 @@ class _List extends StatelessWidget {
               if (i > 0) const SizedBox(height: 8),
               WithdrawalRow(
                 withdrawal: w,
-                amount: l.wdHistoryAmount(number.format(w.amountDiamonds)),
+                amount: l.wdHistoryAmount(formatPayoutMoney(w.payout, locale)),
                 date: date.format(w.createdAt.toLocal()),
                 onTap: () => onRow(w),
               ),

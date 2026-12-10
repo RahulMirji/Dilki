@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/routing/navigation.dart';
+import 'package:dilki_mobile/features/payouts/data/kyc_repository.dart';
 import 'package:dilki_mobile/features/payouts/kyc/kyc_controller.dart';
 import 'package:dilki_mobile/features/payouts/kyc/kyc_view.dart';
 import 'package:dilki_mobile/features/system/external_links.dart';
@@ -13,7 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 51 KYC Status. Complete KYC and Re-upload details open 33 (`?from=51`); the status is read
-/// again when 33 comes back. Verified offers Cash Out (34).
+/// again when 33 comes back. Verified returns to Earnings (32).
 class KycScreen extends ConsumerStatefulWidget {
   const KycScreen({super.key});
 
@@ -21,7 +22,42 @@ class KycScreen extends ConsumerStatefulWidget {
   ConsumerState<KycScreen> createState() => _KycScreenState();
 }
 
-class _KycScreenState extends ConsumerState<KycScreen> {
+class _KycScreenState extends ConsumerState<KycScreen> with WidgetsBindingObserver {
+  Timer? _statusRefresh;
+  AppLifecycleState _lifecycle = AppLifecycleState.resumed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _lifecycle = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    _statusRefresh = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted || _lifecycle != AppLifecycleState.resumed || ModalRoute.of(context)?.isCurrent != true) return;
+      final shown = ref.read(kycControllerProvider);
+      if (shown is KycLoaded &&
+          (shown.info.status == KycStatus.inReview || shown.info.status == KycStatus.manualReview) &&
+          !shown.acting &&
+          isOnline(ref)) {
+        unawaited(_ctrl.refresh());
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
+    if (state == AppLifecycleState.resumed && mounted && ModalRoute.of(context)?.isCurrent == true && isOnline(ref)) {
+      unawaited(_ctrl.refresh());
+    }
+  }
+
+  @override
+  void dispose() {
+    _statusRefresh?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   KycController get _ctrl => ref.read(kycControllerProvider.notifier);
 
   void _toast(String message) {
@@ -77,7 +113,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           // 51 can be the only page (a link, or a stack replaced elsewhere): the wallet is the way back.
           onBack: () => context.backOrScreen('32'),
           onAct: () => unawaited(_act()),
-          onCashOut: () => unawaited(_open('34')),
+          onEarnings: () => context.goScreen('32'),
           onSupport: support == null ? null : () => unawaited(openExternalLink(support)),
           onRetry: () => unawaited(_ctrl.load()),
         ),

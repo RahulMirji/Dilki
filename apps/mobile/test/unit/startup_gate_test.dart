@@ -6,8 +6,11 @@ import 'package:dilki_mobile/core/routing/routes.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_args.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_screen.dart';
 import 'package:dilki_mobile/features/auth/otp/otp_view.dart';
+import 'package:dilki_mobile/features/auth/phone/phone_view.dart';
 import 'package:dilki_mobile/features/startup/startup.dart';
 import 'package:dilki_mobile/features/welcome/splash_screen.dart';
+import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +18,50 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  testWidgets('signed-out startup opens phone login directly without Get Started', (tester) async {
+    final router = GoRouter(
+      routes: [GoRoute(path: '/', builder: (_, _) => const SplashScreen())],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          startupProvider.overrideWith((ref) async => const ShowWelcome()),
+          onlineProvider.overrideWith((ref) => Stream.value(true)),
+          savedLocaleCodeProvider.overrideWithValue('en'),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: const [Locale('en')],
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PhoneView), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Get Started'), findsNothing);
+    expect(find.text('Get OTP'), findsOneWidget);
+    expect(find.byType(TopBarButton), findsNothing);
+    final button = find.byType(DilkiButton);
+    final l = AppLocalizations.of(tester.element(find.byType(PhoneView)));
+    for (final digits in ['', '12345', '2015550123']) {
+      await tester.enterText(find.byType(TextField), digits);
+      await tester.pump();
+      expect(tester.widget<DilkiButton>(button).onPressed, isNotNull);
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pump();
+      expect(find.text(l.phoneInvalid), findsOneWidget);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/');
+      expect(find.byType(PhoneView), findsOneWidget);
+      expect(tester.widget<DilkiButton>(button).onPressed, isNotNull);
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final reason in ['Force-Update', 'Maintenance', 'Region-Unavailable']) {
     testWidgets('cached $reason blocks phone navigation and supplies no Back control', (tester) async {
       final container = ProviderContainer(

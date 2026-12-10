@@ -12,10 +12,9 @@ import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 
 enum InputVisualState { normal, error, disabled }
 
-/// The phone input of 02 (`phone_input()`): a 56 px frosted pill; the country segment (flag
-/// 24 x 16, dial code 15/500, 1 px divider) is fixed, since sign-in is India only, so it opens
-/// nothing and has no chevron; the number is typed from x 116 on the baseline 34. Frosted with a
-/// shadow only while empty; 2 px Blue rim when focused, 2 px Error rim on error.
+/// The phone input of 02: the shared 56 px pill shape, with a white fill and thin border.
+/// The India country segment is fixed (flag, +91 and divider), with no picker or empty
+/// chevron slot. Focus adds the 2 px Blue rim; validation errors use the Error rim.
 class PhoneField extends StatefulWidget {
   const PhoneField({
     super.key,
@@ -111,9 +110,8 @@ class _PhoneFieldState extends State<PhoneField> {
                 style: AppText.bodyMedium,
                 child: FText('+${widget.dialCode}', style: AppText.bodyMedium, maxLines: 1),
               ),
-              // The frames draw a 20 px picker chevron here (4 before it, 12 after). The country
-              // is fixed, so only its space stays and the number keeps the frames' x.
-              const SizedBox(width: 4 + 20 + 12),
+              // India is fixed. Keep a small divider gap instead of an unused picker slot.
+              const SizedBox(width: 12),
             ],
           ),
         ),
@@ -139,7 +137,15 @@ class _PhoneFieldState extends State<PhoneField> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    if (empty) IgnorePointer(child: FText(widget.hint, style: AppText.inputHint, maxLines: 1)),
+                    if (empty)
+                      IgnorePointer(
+                        child: FText(
+                          widget.hint,
+                          style: AppText.inputHint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     // Paint-only shift onto the frame baseline, as FText does (FStyle.paintShift).
                     Transform.translate(
                       offset: Offset(0, AppText.input.paintShift),
@@ -202,7 +208,13 @@ class _PillPainter extends CustomPainter {
       );
       return;
     }
-    paintGlass(canvas, svgRRect(rect, r), shadow: shadow);
+    canvas.drawRRect(svgRRect(rect, r), Paint()..color = AppColors.white);
+    canvas.drawRRect(
+      svgRRect(rect.deflate(0.5), r),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = AppColors.border,
+    );
     if (rim != null) {
       canvas.drawRRect(
         svgRRect(rect.deflate(1), r),

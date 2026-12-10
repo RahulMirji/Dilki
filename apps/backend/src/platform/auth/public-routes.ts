@@ -13,5 +13,6 @@ export const publicRoutes = new Set([
   'POST /v1/auth/refresh',
   'POST /v1/auth/logout',
   'POST /v1/webhooks/razorpay',
+  'POST /v1/webhooks/razorpayx',
   'POST /v1/webhooks/livekit',
 ]);

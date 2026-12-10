@@ -87,6 +87,14 @@ export class Database
     await this.$queryRaw`SELECT id FROM receipt_exports LIMIT 0`;
     await this.$queryRaw`SELECT id FROM deletion_reminder_deliveries LIMIT 0`;
     await this.$queryRaw`SELECT id FROM account_strikes LIMIT 0`;
+    await this.$queryRaw`SELECT intent_id FROM account_step_ups LIMIT 0`;
+    await this.$queryRaw`SELECT id FROM host_withdrawals LIMIT 0`;
+    const [payouts]=await this.$queryRaw<{unsafe:boolean}[]>`SELECT
+      has_table_privilege(current_user,'payout_policy_versions','INSERT,UPDATE,DELETE,TRUNCATE') OR
+      has_table_privilege(current_user,'payout_audit_events','UPDATE,DELETE,TRUNCATE') OR
+      has_table_privilege(current_user,'host_withdrawals','DELETE,TRUNCATE') OR
+      has_function_privilege(current_user,'lock_payout_review_account(uuid)','EXECUTE') AS unsafe`;
+    if(payouts?.unsafe)throw new Error('Runtime database role can rewrite payout policy or audit evidence');
     const [safety] = await this.$queryRaw<{unsafe:boolean}[]>`SELECT
       has_table_privilege(current_user,'account_strikes','INSERT,UPDATE,DELETE,TRUNCATE') OR
       has_table_privilege(current_user,'safety_action_events','INSERT,UPDATE,DELETE,TRUNCATE') OR

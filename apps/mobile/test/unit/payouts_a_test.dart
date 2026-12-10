@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/l10n_delegates.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/onboarding/profile/photo_picker.dart';
 import 'package:dilki_mobile/features/payouts/data/host_wallet_repository.dart';
 import 'package:dilki_mobile/features/payouts/data/kyc_repository.dart';
@@ -56,6 +57,12 @@ class _Server implements HttpClientAdapter {
 }
 
 Dio _dio(_Server s) => Dio(BaseOptions(baseUrl: 'http://mock.test'))..httpClientAdapter = s;
+
+const _accountId = '11111111-1111-4111-8111-111111111111';
+const _requestKey = '22222222-2222-4222-8222-222222222222';
+PayoutMethodRemote _payoutRemote(Dio dio) => PayoutMethodRemote(dio, accountId: _accountId);
+KycRemote _kycRemote(Dio dio) => KycRemote(dio, accountId: _accountId);
+HostWalletRemote _hostRemote(Dio dio) => HostWalletRemote(dio, accountId: _accountId);
 
 Map<String, Object?> _walletJson() => {
   'available': 12400,
@@ -144,7 +151,12 @@ class _FakeMethod implements PayoutMethodRepository {
 const _upiValues = {PayoutField.name: 'Priya Sharma', PayoutField.upi: 'priya@okhdfc', PayoutField.pan: 'ABCDE1234F'};
 
 ProviderContainer _setupContainer(PayoutMethodRepository repo) {
-  final c = ProviderContainer(overrides: [payoutMethodRepositoryProvider.overrideWithValue(repo)]);
+  final c = ProviderContainer(
+    overrides: [
+      chatAccountProvider.overrideWithValue(_accountId),
+      payoutMethodRepositoryProvider.overrideWithValue(repo),
+    ],
+  );
   addTearDown(c.dispose);
   c.listen(payoutSetupControllerProvider, (_, _) {});
   return c;
@@ -153,6 +165,13 @@ ProviderContainer _setupContainer(PayoutMethodRepository repo) {
 Map<String, Object?> _kycJson({String status = 'IN_REVIEW', String? reason}) => {
   'status': status,
   'reason': reason,
+  'revision': status == 'NOT_STARTED' ? 0 : 1,
+  'next_action': switch (status) {
+    'IN_REVIEW' || 'MANUAL_REVIEW' => 'WAIT',
+    'VERIFIED' => 'WITHDRAW',
+    'DRAFT' => 'DOCUMENT',
+    _ => 'PAYOUT_METHOD',
+  },
   'steps': {'identity': 'DONE', 'payout': 'DONE', 'review': 'CURRENT'},
   'details': {
     'pan_masked': 'XXXXX1234X',
@@ -165,7 +184,14 @@ Map<String, Object?> _kycJson({String status = 'IN_REVIEW', String? reason}) => 
   ],
 };
 
-KycInfo _kycInfo(KycStatus status, {KycReason? reason}) => KycInfo(
+KycInfo _kycInfo(
+  KycStatus status, {
+  KycReason? reason,
+  KycNextAction nextAction = KycNextAction.payoutMethod,
+  int revision = 1,
+}) => KycInfo(
+  nextAction: nextAction,
+  revision: status == KycStatus.notStarted ? 0 : revision,
   status: status,
   reason: reason,
   identity: KycStepState.done,
@@ -197,6 +223,15 @@ class _FakeKyc implements KycRepository {
   Future<void> act(KycAction action) async {
     acts.add(action);
     if (actFailure != null) throw actFailure!;
+    info = switch (action) {
+      KycAction.start => _kycInfo(KycStatus.draft),
+      KycAction.resubmit => _kycInfo(
+        KycStatus.draft,
+        revision: info.revision + 1,
+        nextAction: info.reason == KycReason.documentUnclear ? KycNextAction.document : KycNextAction.payoutMethod,
+      ),
+      KycAction.submit => _kycInfo(KycStatus.inReview, revision: info.revision, nextAction: KycNextAction.wait),
+    };
   }
 }
 
@@ -248,8 +283,9 @@ class _StuckUploader extends Uploader {
 ProviderContainer _kycContainer(KycRepository repo, {KycDocuments? documents}) {
   final c = ProviderContainer(
     overrides: [
+      chatAccountProvider.overrideWithValue(_accountId),
       kycRepositoryProvider.overrideWithValue(repo),
-      if (documents != null) kycDocumentsProvider.overrideWithValue(documents),
+      kycDocumentsProvider.overrideWithValue(documents ?? _FakeDocuments()),
     ],
   );
   addTearDown(c.dispose);
@@ -258,7 +294,12 @@ ProviderContainer _kycContainer(KycRepository repo, {KycDocuments? documents}) {
 }
 
 ProviderContainer _walletContainer(HostWalletRepository repo) {
-  final c = ProviderContainer(overrides: [hostWalletRepositoryProvider.overrideWithValue(repo)]);
+  final c = ProviderContainer(
+    overrides: [
+      chatAccountProvider.overrideWithValue(_accountId),
+      hostWalletRepositoryProvider.overrideWithValue(repo),
+    ],
+  );
   addTearDown(c.dispose);
   c.listen(hostWalletControllerProvider, (_, _) {});
   return c;
@@ -290,6 +331,8 @@ Future<GoRouter> _pumpApp(
   await t.pumpWidget(
     ProviderScope(
       overrides: [
+        chatAccountProvider.overrideWithValue(_accountId),
+        kycDocumentsProvider.overrideWithValue(_FakeDocuments()),
         ...overrides,
         shellRepositoryProvider.overrideWithValue(_ShellRepo()),
         onlineProvider.overrideWith((ref) => online ?? Stream.value(true)),
@@ -309,7 +352,7 @@ void main() {
   group('HostWalletRemote', () {
     test('maps every field from GET /host/wallet', () async {
       final server = _Server(200, _walletJson());
-      final w = await HostWalletRemote(_dio(server)).wallet();
+      final w = await _hostRemote(_dio(server)).wallet();
       expect(server.last!.path, '/host/wallet');
       expect(server.last!.method, 'GET');
       expect(
@@ -327,7 +370,7 @@ void main() {
       final body = _walletJson()
         ..['payout_method'] = null
         ..remove('fiat_estimate');
-      final w = await HostWalletRemote(_dio(_Server(200, body))).wallet();
+      final w = await _hostRemote(_dio(_Server(200, body))).wallet();
       expect(w.payoutMethod, isNull);
       expect(w.fiatEstimate, isNull);
     });
@@ -341,12 +384,12 @@ void main() {
         _walletJson()..['commission_percent'] = 130,
         _walletJson()..['min_withdrawal'] = 0,
         _walletJson()..['payout_method'] = {'type': 'CASH', 'last4': '1234'},
-        _walletJson()..['payout_method'] = {'type': 'UPI', 'last4': '123456'},
+        _walletJson()..['payout_method'] = {'type': 'UPI', 'last4': 'x' * 81},
         _walletJson()..['fiat_estimate'] = {'amount_minor': 1, 'currency': 'usd'},
         _walletJson()..remove('payout_method'),
       ];
       for (final body in bodies) {
-        await expectLater(HostWalletRemote(_dio(_Server(200, body))).wallet(), throwsA(isA<ContractFailure>()));
+        await expectLater(_hostRemote(_dio(_Server(200, body))).wallet(), throwsA(isA<ContractFailure>()));
       }
     });
 
@@ -354,7 +397,7 @@ void main() {
       final server = _Server(500, {
         'error': {'code': 'SERVER_ERROR', 'message': 'x'},
       });
-      await expectLater(HostWalletRemote(_dio(server)).wallet(), throwsA(isA<ApiFailure>()));
+      await expectLater(_hostRemote(_dio(server)).wallet(), throwsA(isA<ApiFailure>()));
     });
   });
 
@@ -522,19 +565,43 @@ void main() {
   group('PayoutMethodRemote', () {
     test('GET maps the method and the cooldown', () async {
       final server = _Server(200, {
-        'method': {'type': 'UPI', 'last4': '1234'},
+        'method': {'type': 'UPI', 'last4': 'p***@okhdfc', 'id': _requestKey, 'version': 2},
+        'supported_types': ['BANK', 'UPI'],
         'cooldown': {'changed_at': '2026-10-08T10:00:00Z', 'withdraw_after': '2026-10-15T10:00:00Z'},
       });
-      final info = await PayoutMethodRemote(_dio(server)).current();
+      final info = await _payoutRemote(_dio(server)).current();
       expect(server.last!.path, '/host/payout-method');
-      expect(info.method!.last4, '1234');
+      expect(info.method!.last4, 'p***@okhdfc');
+      expect(info.method!.id, _requestKey);
+      expect(info.method!.version, 2);
+      expect(info.supportedTypes, {PayoutMethodType.bank, PayoutMethodType.upi});
+      expect(server.last!.extra['expectedAccountId'], _accountId);
       expect(info.cooldown!.withdrawAfter, DateTime.utc(2026, 10, 15, 10));
     });
 
     test('null method and cooldown are allowed; missing keys or bad dates are a ContractFailure', () async {
-      final none = await PayoutMethodRemote(_dio(_Server(200, {'method': null, 'cooldown': null}))).current();
+      final none = await _payoutRemote(
+        _dio(
+          _Server(200, {
+            'method': null,
+            'cooldown': null,
+            'supported_types': ['BANK'],
+          }),
+        ),
+      ).current();
       expect(none.method, isNull);
       expect(none.cooldown, isNull);
+      for (final supported in [
+        null,
+        ['PAYPAL'],
+        'BANK',
+      ]) {
+        final data = <String, Object?>{'method': null, 'cooldown': null, 'supported_types': supported};
+        if (supported == null) {
+          data.remove('supported_types');
+        }
+        await expectLater(_payoutRemote(_dio(_Server(200, data))).current(), throwsA(isA<ContractFailure>()));
+      }
       for (final body in <Map<String, Object?>>[
         {'method': null},
         {'cooldown': null},
@@ -547,33 +614,40 @@ void main() {
           'cooldown': {'changed_at': '2026-10-08T10:00:00Z'},
         },
       ]) {
-        await expectLater(PayoutMethodRemote(_dio(_Server(200, body))).current(), throwsA(isA<ContractFailure>()));
+        body['supported_types'] = ['BANK'];
+        await expectLater(_payoutRemote(_dio(_Server(200, body))).current(), throwsA(isA<ContractFailure>()));
       }
     });
 
-    test('POST sends the UPI and bank bodies the contract states', () async {
+    test('intent POST sends the UPI and bank bodies the contract states', () async {
       final server = _Server(200, {
         'method': {'type': 'UPI', 'last4': 'riya'},
-        'kyc_status': 'IN_REVIEW',
+        'intent_id': '33333333-3333-4333-8333-333333333333',
       });
-      final m = await PayoutMethodRemote(
-        _dio(server),
-      ).save(const UpiDraft(holderName: 'Priya Sharma', pan: 'ABCDE1234F', upiId: 'priya@okhdfc'));
+      final intent = await _payoutRemote(_dio(server)).prepare(
+        const UpiDraft(holderName: 'Priya Sharma', pan: 'ABCDE1234F', upiId: 'priya@okhdfc'),
+        requestKey: _requestKey,
+        expectedVersion: 0,
+      );
       expect(server.last!.method, 'POST');
       expect(server.lastBody, {
         'type': 'UPI',
         'holder_name': 'Priya Sharma',
         'pan': 'ABCDE1234F',
         'upi_id': 'priya@okhdfc',
+        'request_key': _requestKey,
+        'expected_version': 0,
       });
-      expect(m.last4, 'riya');
-      await PayoutMethodRemote(_dio(server)).save(
+      expect(intent, '33333333-3333-4333-8333-333333333333');
+      await _payoutRemote(_dio(server)).prepare(
         const BankDraft(
           holderName: 'Priya Sharma',
           pan: 'ABCDE1234F',
           accountNumber: '50100234564521',
           ifsc: 'HDFC0001234',
         ),
+        requestKey: _requestKey,
+        expectedVersion: 1,
       );
       expect(server.lastBody, {
         'type': 'BANK',
@@ -581,6 +655,8 @@ void main() {
         'pan': 'ABCDE1234F',
         'account_number': '50100234564521',
         'ifsc': 'HDFC0001234',
+        'request_key': _requestKey,
+        'expected_version': 1,
       });
     });
 
@@ -589,9 +665,11 @@ void main() {
         'error': {'code': 'PAYOUT_PAN_INVALID', 'message': 'x'},
       });
       await expectLater(
-        PayoutMethodRemote(
-          _dio(server),
-        ).save(const UpiDraft(holderName: 'Priya Sharma', pan: 'ABCDE1234F', upiId: 'priya@okhdfc')),
+        _payoutRemote(_dio(server)).prepare(
+          const UpiDraft(holderName: 'Priya Sharma', pan: 'ABCDE1234F', upiId: 'priya@okhdfc'),
+          requestKey: _requestKey,
+          expectedVersion: 0,
+        ),
         throwsA(isA<ApiFailure>().having((f) => f.code, 'code', 'PAYOUT_PAN_INVALID')),
       );
       expect(payoutFieldOfCode('PAYOUT_IFSC_INVALID'), PayoutField.ifsc);
@@ -811,7 +889,7 @@ void main() {
       expect(find.text('screen 32'), findsOneWidget);
     });
 
-    testWidgets('the cooldown banner shows the server dates; PayPal says it is not available', (t) async {
+    testWidgets('the cooldown banner shows the server dates; unsupported methods are hidden', (t) async {
       final repo = _FakeMethod(
         info: PayoutMethodInfo(
           method: const PayoutMethodSummary(type: PayoutMethodType.upi, last4: '1234'),
@@ -827,11 +905,10 @@ void main() {
         find.text('You changed your payout details on 8 Oct. You can withdraw again from 15 Oct.'),
         findsOneWidget,
       );
-      await t.tap(find.text('PayPal'));
-      await t.pump();
-      await t.tap(find.text('Continue'));
-      await t.pump();
-      expect(find.text("This payout method isn't available yet."), findsOneWidget);
+      expect(find.text('PayPal'), findsNothing);
+      expect(find.text('Local wallet'), findsNothing);
+      expect(find.text('UPI'), findsOneWidget);
+      expect(find.text('Bank transfer'), findsOneWidget);
     });
 
     testWidgets('a failed load shows Try again, which loads again', (t) async {
@@ -849,7 +926,7 @@ void main() {
   group('KycRemote', () {
     test('maps status, steps, masked details and the timeline', () async {
       final server = _Server(200, _kycJson());
-      final k = await KycRemote(_dio(server)).status();
+      final k = await _kycRemote(_dio(server)).status();
       expect(server.last!.path, '/host/kyc');
       expect(k.status, KycStatus.inReview);
       expect([k.identity, k.payout, k.review], [KycStepState.done, KycStepState.done, KycStepState.current]);
@@ -862,12 +939,14 @@ void main() {
       final body = _kycJson(status: 'NOT_STARTED')
         ..['details'] = {'pan_masked': null, 'name': null, 'payout_method': null}
         ..['timeline'] = <Object?>[];
-      final k = await KycRemote(_dio(_Server(200, body))).status();
+      final k = await _kycRemote(_dio(_Server(200, body))).status();
       expect([k.panMasked, k.name, k.payoutMethod], [null, null, null]);
       for (final bad in <Map<String, Object?>>[
         _kycJson(status: 'SOMETHING_ELSE'),
         _kycJson(status: 'REJECTED'),
         _kycJson(status: 'REJECTED', reason: 'BAD_LUCK'),
+        _kycJson(status: 'DRAFT')..['revision'] = 0,
+        _kycJson(status: 'DRAFT')..['next_action'] = 'SELFIE',
         _kycJson()..remove('steps'),
         _kycJson()..['timeline'] = null,
         _kycJson()
@@ -875,22 +954,25 @@ void main() {
             {'kind': 'SUBMITTED', 'state': 'DONE'},
           ],
       ]) {
-        await expectLater(KycRemote(_dio(_Server(200, bad))).status(), throwsA(isA<ContractFailure>()));
+        await expectLater(_kycRemote(_dio(_Server(200, bad))).status(), throwsA(isA<ContractFailure>()));
       }
     });
 
     test('POST sends the action and needs next PAYOUT_METHOD', () async {
       final server = _Server(200, {'next': 'PAYOUT_METHOD'});
-      await KycRemote(_dio(server)).act(KycAction.resubmit);
+      await _kycRemote(_dio(server)).act(KycAction.resubmit);
       expect(server.lastBody, {'action': 'RESUBMIT'});
       server.body = {'next': 'SELFIE'};
-      await expectLater(KycRemote(_dio(server)).act(KycAction.start), throwsA(isA<ContractFailure>()));
+      await expectLater(_kycRemote(_dio(server)).act(KycAction.start), throwsA(isA<ContractFailure>()));
     });
   });
 
   group('KycController', () {
     test('the action follows the status', () {
       expect(kycCtaOf(_kycInfo(KycStatus.notStarted)), KycCta.start);
+      expect(kycCtaOf(_kycInfo(KycStatus.draft)), KycCta.payoutMethod);
+      expect(kycCtaOf(_kycInfo(KycStatus.draft, nextAction: KycNextAction.document)), KycCta.document);
+      expect(kycCtaOf(_kycInfo(KycStatus.draft, nextAction: KycNextAction.submit)), KycCta.submit);
       expect(kycCtaOf(_kycInfo(KycStatus.rejected, reason: KycReason.invalidPan)), KycCta.resubmit);
       expect(kycCtaOf(_kycInfo(KycStatus.verified)), KycCta.cashOut);
       expect(kycCtaOf(_kycInfo(KycStatus.inReview)), KycCta.none);
@@ -906,10 +988,23 @@ void main() {
       final ctrl = c.read(kycControllerProvider.notifier);
       expect(await ctrl.act(), isA<KycOpenPayout>());
       expect(repo.acts, [KycAction.start]);
+      repo.info = _kycInfo(KycStatus.notStarted);
+      await ctrl.refresh();
       repo.actFailure = const ApiFailure(status: 409, code: 'KYC_ALREADY_STARTED');
       final before = repo.loads;
       expect(await ctrl.act(), isA<KycStale>());
       expect(repo.loads, before + 1);
+    });
+
+    test('an attached draft submits its revision before waiting for manual review', () async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.draft, nextAction: KycNextAction.submit, revision: 4));
+      final documents = _FakeDocuments();
+      final c = _kycContainer(repo, documents: documents);
+      await pumpEventQueue();
+      expect(await c.read(kycControllerProvider.notifier).act(), isA<KycDocumentSent>());
+      expect(repo.acts, [KycAction.submit]);
+      expect((c.read(kycControllerProvider) as KycLoaded).info.status, KycStatus.inReview);
+      expect(documents.calls, 0);
     });
 
     test('an unclear document uses the document capture; each outcome has its own result', () async {
@@ -920,7 +1015,7 @@ void main() {
       final ctrl = c.read(kycControllerProvider.notifier);
       final loads = repo.loads;
       expect(await ctrl.act(), isA<KycDocumentSent>());
-      expect([docs.calls, repo.acts.length, repo.loads], [1, 0, loads + 1]);
+      expect([docs.calls, repo.acts.length, repo.loads], [1, 1, loads + 2]);
 
       // A refused photo asks for another one; the camera not opening has its own toast.
       docs.outcome = KycDocumentOutcome.retake;
@@ -933,12 +1028,16 @@ void main() {
       docs.error = const UnexpectedFailure('boom');
       expect(await ctrl.act(), isA<KycActFailed>());
       expect(c.read(kycControllerProvider), isA<KycLoaded>().having((s) => s.acting, 'acting', isFalse));
-      expect(repo.acts, isEmpty);
+      expect(repo.acts, [KycAction.resubmit]);
     });
 
     test('the camera capture: a camera error is unavailable; a scan that never ends is a retake', () async {
-      CameraKycDocuments capture(PhotoPicker picker, Uploader uploader) =>
-          CameraKycDocuments(picker: picker, uploader: uploader, dio: Dio());
+      CameraKycDocuments capture(PhotoPicker picker, Uploader uploader) => CameraKycDocuments(
+        picker: picker,
+        uploader: uploader,
+        dio: _dio(_Server(200, _kycJson(status: 'DRAFT'))),
+        accountId: _accountId,
+      );
       final idle = _StuckUploader();
       await expectLater(
         capture(_ThrowingPicker(), idle).captureAndUpload(),
@@ -1000,13 +1099,47 @@ void main() {
       expect(repo.loads, before + 1);
     });
 
-    testWidgets('verified: Request Cash Out opens 34', (t) async {
+    testWidgets('verified: Back to earnings opens 32 without starting a withdrawal', (t) async {
       await pump(t, _FakeKyc(_kycInfo(KycStatus.verified)));
       await t.pumpAndSettle();
-      expect(find.text('You are verified'), findsOneWidget);
-      await t.tap(find.text('Request Cash Out'));
+      expect(find.text('KYC verified'), findsOneWidget);
+      await t.ensureVisible(find.text('Back to earnings'));
+      await t.tap(find.text('Back to earnings'));
       await t.pumpAndSettle();
-      expect(find.text('screen 34'), findsOneWidget);
+      expect(find.text('screen 32'), findsOneWidget);
+    });
+
+    testWidgets('review refresh shows approval and stops polling after verification', (t) async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.inReview));
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      final before = repo.loads;
+      repo.info = _kycInfo(KycStatus.verified);
+      await t.pump(const Duration(seconds: 15));
+      await t.pumpAndSettle();
+      expect(repo.loads, before + 1);
+      expect(find.text('KYC verified'), findsOneWidget);
+      final verifiedReads = repo.loads;
+      await t.pump(const Duration(seconds: 30));
+      await t.pumpAndSettle();
+      expect(repo.loads, verifiedReads);
+      expect(repo.acts, isEmpty);
+    });
+
+    testWidgets('review refresh pauses in background and refreshes on resume', (t) async {
+      final repo = _FakeKyc(_kycInfo(KycStatus.inReview));
+      await pump(t, repo);
+      await t.pumpAndSettle();
+      final before = repo.loads;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await t.pump(const Duration(seconds: 30));
+      expect(repo.loads, before);
+      repo.info = _kycInfo(KycStatus.rejected, reason: KycReason.documentUnclear);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(repo.loads, before + 1);
+      expect(find.text('Update your document'), findsOneWidget);
+      expect(find.text('Re-upload document'), findsOneWidget);
     });
 
     testWidgets('a failed start shows a toast and stays', (t) async {
@@ -1028,7 +1161,7 @@ void main() {
       repo.loadFailure = null;
       await t.tap(find.text('Try again'));
       await t.pumpAndSettle();
-      expect(find.text('We are checking your details'), findsOneWidget);
+      expect(find.text('We’re checking your details'), findsOneWidget);
     });
   });
 

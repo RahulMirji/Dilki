@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dilki_mobile/core/network/app_failure.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/history/data/withdrawal_history_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,33 +33,60 @@ class WdHistoryLoaded extends WdHistoryState {
 /// dropped, so a refresh never mixes with a page that was on its way.
 class WithdrawalHistoryController extends Notifier<WdHistoryState> {
   int _generation = 0;
+  int _epoch = 0;
+  String? _account;
+  final _details = <String, int>{};
 
   WithdrawalHistoryRepository get _repo => ref.read(withdrawalHistoryRepositoryProvider);
+  bool _current(int epoch, int generation, String? account) =>
+      ref.mounted &&
+      epoch == _epoch &&
+      generation == _generation &&
+      account != null &&
+      account.isNotEmpty &&
+      ref.read(chatAccountProvider) == account;
 
   @override
   WdHistoryState build() {
-    unawaited(Future.microtask(_load));
+    _account = ref.watch(chatAccountProvider);
+    ref.watch(withdrawalHistoryRepositoryProvider);
+    final epoch = ++_epoch;
+    ++_generation;
+    _refreshing = null;
+    _details.clear();
+    ref.onDispose(() {
+      ++_epoch;
+      ++_generation;
+      _refreshing = null;
+      _details.clear();
+    });
+    if (_account == null || _account!.isEmpty) return const WdHistoryFailed(CancelledFailure());
+    unawaited(Future.microtask(() => _load(expectedEpoch: epoch)));
     return const WdHistoryLoading();
   }
 
-  Future<void> _load({bool keepList = false}) async {
+  Future<void> _load({bool keepList = false, int? expectedEpoch}) async {
+    if (!ref.mounted || (expectedEpoch != null && expectedEpoch != _epoch)) return;
+    final epoch = _epoch, account = _account;
     final generation = ++_generation;
+    if (!_current(epoch, generation, account)) return;
+    final repository = _repo;
     if (!keepList) state = const WdHistoryLoading();
     WdHistoryState next;
     try {
-      final page = await _repo.list();
+      final page = await repository.list();
       next = WdHistoryLoaded(items: page.items, nextCursor: page.nextCursor);
-    } on AppFailure catch (f) {
-      if (!ref.mounted || generation != _generation) return;
+    } on Object catch (error) {
+      if (!_current(epoch, generation, account)) return;
       final s = state;
       if (keepList && s is WdHistoryLoaded) {
         // A page that was loading was dropped by this refresh: its spinner goes too.
         if (s.loadingMore) state = WdHistoryLoaded(items: s.items, nextCursor: s.nextCursor);
         return;
       }
-      next = WdHistoryFailed(f);
+      next = WdHistoryFailed(AppFailure.from(error));
     }
-    if (!ref.mounted || generation != _generation) return;
+    if (!_current(epoch, generation, account)) return;
     state = next;
   }
 
@@ -67,25 +95,75 @@ class WithdrawalHistoryController extends Notifier<WdHistoryState> {
   Future<void>? _refreshing;
 
   /// Pull to refresh: a failure keeps the list on screen. One at a time.
-  Future<void> refresh() =>
-      _refreshing ??= _load(keepList: state is WdHistoryLoaded).whenComplete(() => _refreshing = null);
+  Future<void> refresh() {
+    final current = _refreshing;
+    if (current != null) return current;
+    final epoch = _epoch;
+    late final Future<void> refreshing;
+    refreshing = _load(keepList: state is WdHistoryLoaded).whenComplete(() {
+      if (ref.mounted && epoch == _epoch && identical(_refreshing, refreshing)) _refreshing = null;
+    });
+    _refreshing = refreshing;
+    return refreshing;
+  }
 
   /// Appends the next page; nothing on the last page or while one is on its way. A failed page
   /// leaves the list as it was, so scrolling to the end tries again.
   Future<void> loadMore() async {
     final s = state;
-    if (s is! WdHistoryLoaded || s.loadingMore || s.nextCursor == null) return;
-    final generation = _generation;
+    if (_refreshing != null || s is! WdHistoryLoaded || s.loadingMore || s.nextCursor == null) return;
+    final epoch = _epoch, generation = _generation, account = _account;
+    if (!_current(epoch, generation, account)) return;
+    final repository = _repo;
     state = WdHistoryLoaded(items: s.items, nextCursor: s.nextCursor, loadingMore: true);
-    WdHistoryLoaded next;
     try {
-      final page = await _repo.list(cursor: s.nextCursor);
-      next = WdHistoryLoaded(items: [...s.items, ...page.items], nextCursor: page.nextCursor);
-    } on AppFailure {
-      next = s;
+      final page = await repository.list(cursor: s.nextCursor);
+      if (!_current(epoch, generation, account)) return;
+      final current = state;
+      if (current is! WdHistoryLoaded || current.nextCursor != s.nextCursor || !current.loadingMore) return;
+      final known = current.items.map((item) => item.id).toSet();
+      state = WdHistoryLoaded(
+        items: [
+          ...current.items,
+          for (final item in page.items)
+            if (known.add(item.id)) item,
+        ],
+        nextCursor: page.nextCursor,
+      );
+    } on Object {
+      if (!_current(epoch, generation, account)) return;
+      final current = state;
+      if (current is WdHistoryLoaded && current.nextCursor == s.nextCursor && current.loadingMore) {
+        state = WdHistoryLoaded(items: current.items, nextCursor: current.nextCursor);
+      }
     }
-    if (!ref.mounted || generation != _generation) return;
-    state = next;
+  }
+
+  /// Refreshes an owned row before opening its sheet, without replacing a newer account or list.
+  Future<Withdrawal> detail(String id) async {
+    final epoch = _epoch, generation = _generation, account = _account;
+    if (!_current(epoch, generation, account)) throw const CancelledFailure();
+    final repository = _repo;
+    if (repository is! WithdrawalHistoryDetailsRepository) throw const ConfigurationFailure();
+    final request = (_details[id] ?? 0) + 1;
+    _details[id] = request;
+    try {
+      final withdrawal = await (repository as WithdrawalHistoryDetailsRepository).get(id);
+      if (!_current(epoch, generation, account) || _details[id] != request) throw const CancelledFailure();
+      if (withdrawal.id != id) throw const ContractFailure('Withdrawal detail belongs to another request');
+      final current = state;
+      if (current is WdHistoryLoaded) {
+        state = WdHistoryLoaded(
+          items: [for (final item in current.items) item.id == id ? withdrawal : item],
+          nextCursor: current.nextCursor,
+          loadingMore: current.loadingMore,
+        );
+      }
+      return withdrawal;
+    } on Object catch (error) {
+      if (!_current(epoch, generation, account) || _details[id] != request) throw const CancelledFailure();
+      throw AppFailure.from(error);
+    }
   }
 }
 

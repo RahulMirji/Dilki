@@ -3,6 +3,8 @@ generator client {
 }
 
 model Admin {
+  kyc_review Boolean @default(false)
+  payout_review Boolean @default(false)
   finance_read Boolean @default(false)
   pricing_write Boolean @default(false)
   id            String   @id @db.Uuid
@@ -858,6 +860,7 @@ model AccountStepUp {
   created_at DateTime @default(now()) @db.Timestamptz(3)
   @@index([user_id,session_id,created_at], map: "account_step_up_owner")
   @@map("account_step_ups")
+  intent_id String? @db.Uuid
 }
 
 
@@ -978,4 +981,191 @@ model DeletionReminderDelivery {
   completed_at DateTime? @db.Timestamptz
   @@unique([request_id,reminder_day,channel])
   @@map("deletion_reminder_deliveries")
+}
+
+model PayoutPolicyVersion {
+  id Int @id
+  realm String
+  minimum_paise BigInt
+  interval_seconds Int
+  maximum_paise BigInt
+  daily_maximum_paise BigInt
+  replacement_cooldown_seconds Int
+  fee_paise BigInt
+  withholding_paise BigInt
+  description String
+  created_at DateTime @db.Timestamptz
+  @@map("payout_policy_versions")
+}
+
+model HostFinancialKyc {
+  account_id String @id @db.Uuid
+  revision Int
+  status String
+  identity_encrypted String?
+  pan_masked String?
+  reason String?
+  submitted_at DateTime? @db.Timestamptz
+  reviewed_at DateTime? @db.Timestamptz
+  created_at DateTime @db.Timestamptz
+  updated_at DateTime @db.Timestamptz
+  @@map("host_financial_kyc")
+}
+
+model HostPayoutMethod {
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  realm String
+  version Int
+  kyc_revision Int
+  type String
+  details_encrypted String?
+  fingerprint String @db.Char(64)
+  masked_account String
+  active Boolean
+  state String
+  verification String
+  contact_id String?
+  fund_account_id String?
+  idempotency_key String @db.Uuid
+  request_hash String @db.Char(64)
+  changed_at DateTime @db.Timestamptz
+  withdraw_after DateTime @db.Timestamptz
+  attempts Int
+  next_attempt_at DateTime @db.Timestamptz
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz
+  failure_code String?
+  @@unique([account_id,realm,version])
+  @@unique([account_id,realm,idempotency_key])
+  @@map("host_payout_methods")
+}
+
+model HostKycDocument {
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  revision Int
+  upload_id String @unique @db.Uuid
+  created_at DateTime @db.Timestamptz
+  @@map("host_kyc_documents")
+}
+
+model PayoutAuditEvent {
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  entity_id String? @db.Uuid
+  actor String
+  action String
+  reason String
+  created_at DateTime @db.Timestamptz
+  @@map("payout_audit_events")
+}
+
+model WithdrawalQuote {
+  payout_mode String @default("IMPS")
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  session_id String @db.Uuid
+  realm String
+  method_id String @db.Uuid
+  method_version Int
+  kyc_revision Int
+  policy_id Int
+  amount_paise BigInt
+  fee_paise BigInt
+  withholding_paise BigInt
+  net_paise BigInt
+  expires_at DateTime @db.Timestamptz
+  consumed_at DateTime? @db.Timestamptz
+  created_at DateTime @db.Timestamptz
+  @@map("withdrawal_quotes")
+}
+
+model PayoutActionIntent {
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  session_id String @db.Uuid
+  device_id String @db.Uuid
+  purpose String
+  fingerprint String @db.Char(64)
+  payload Json
+  expires_at DateTime @db.Timestamptz
+  consumed_at DateTime? @db.Timestamptz
+  created_at DateTime @db.Timestamptz
+  @@map("payout_action_intents")
+}
+
+model HostWithdrawal {
+  id String @id @db.Uuid
+  account_id String @db.Uuid
+  realm String
+  client_key String @db.Uuid
+  request_hash String @db.Char(64)
+  quote_id String @unique @db.Uuid
+  method_id String @db.Uuid
+  policy_id Int
+  amount_paise BigInt
+  net_paise BigInt
+  fee_paise BigInt
+  withholding_paise BigInt
+  destination Json
+  provider_request Json
+  provider_key String @unique @db.Uuid
+  status String
+  funds_status String
+  provider_id String? @unique
+  provider_status String?
+  utr String?
+  provider_fees_paise BigInt
+  provider_tax_paise BigInt
+  uncertain Boolean
+  attempts Int
+  next_attempt_at DateTime @db.Timestamptz
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz
+  failure_code String?
+  accepted_at DateTime @db.Timestamptz
+  next_withdrawal_at DateTime @db.Timestamptz
+  completed_at DateTime? @db.Timestamptz
+  updated_at DateTime @db.Timestamptz
+  @@unique([account_id,realm,client_key])
+  @@index([account_id,accepted_at(sort: Desc),id(sort: Desc)],map:"withdrawal_owner_page")
+  @@map("host_withdrawals")
+}
+
+model HostWithdrawalHold {
+  withdrawal_id String @id @db.Uuid
+  account_id String @db.Uuid
+  amount_paise BigInt
+  state String
+  created_at DateTime @db.Timestamptz
+  @@map("host_withdrawal_holds")
+}
+
+model PayoutWebhookEvent {
+  attempts Int @default(0)
+  next_attempt_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz
+  id String @id @db.Uuid
+  realm String
+  event_id String @unique
+  payload_hash String @db.Char(64)
+  body_encrypted String
+  provider_id String
+  state String
+  failure_code String?
+  created_at DateTime @db.Timestamptz
+  completed_at DateTime? @db.Timestamptz
+  @@map("payout_webhook_events")
+}
+
+model PayoutSimulatedObject {
+  id String @id
+  kind String
+  request_key String @unique
+  request_hash String @db.Char(64)
+  payload Json
+  created_at DateTime @db.Timestamptz
+  @@map("payout_simulated_objects")
 }

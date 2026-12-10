@@ -101,6 +101,8 @@
   "phoneTitle": "உங்களை எப்படித் தொடர்புகொள்வது?",
   "phoneDescription": "இது நீங்கள்தான் என உறுதிசெய்ய ஒரு குறியீட்டை அனுப்புவோம்.",
   "phoneHint": "98765 43210",
+  "phoneEntryHint": "தொலைபேசி எண்ணை உள்ளிடவும்",
+  "phoneGetOtp": "OTP பெறவும்",
   "phoneCountryCode": "நாட்டுக் குறியீடு {dialCode}",
   "phoneFieldLabel": "தொலைபேசி எண்",
   "phonePrivacy": "உங்கள் எண்ணை உள்நுழைய மட்டுமே பயன்படுத்துவோம்.",
@@ -1117,21 +1119,21 @@
   "kycPillVerified": "சரிபார்க்கப்பட்டது",
   "kycPillRejected": "நிராகரிக்கப்பட்டது",
   "kycNotStartedTitle": "பணம் பெற சரிபார்க்கவும்",
-  "kycNotStartedBody": "உங்கள் முதல் பணம் எடுப்புக்கு முன் உங்கள் PAN மற்றும் பணம் பெறும் விவரங்கள் தேவை.",
+  "kycNotStartedBody": "உங்கள் பான் மற்றும் பணப்பரிமாற்ற விவரங்களைச் சேர்த்து, சரிபார்ப்புக்காக அடையாள ஆவணத்தைப் பதிவேற்றவும்.",
   "kycInReviewTitle": "உங்கள் விவரங்களைச் சரிபார்க்கிறோம்",
-  "kycInReviewBody": "இதற்குப் பொதுவாக 24 மணிநேரத்துக்குள் ஆகும். உங்களுக்குத் தெரிவிப்போம்.",
-  "kycVerifiedTitle": "நீங்கள் சரிபார்க்கப்பட்டுவிட்டீர்கள்",
-  "kycVerifiedBody": "இப்போது உங்கள் வருமானத்தை எடுக்கலாம்.",
+  "kycInReviewBody": "எங்கள் ஆய்வுக் குழு உங்கள் விவரங்களைச் சரிபார்க்கிறது.",
+  "kycVerifiedTitle": "கேஒய்சி சரிபார்க்கப்பட்டது",
+  "kycVerifiedBody": "உங்கள் அடையாள விவரங்கள் அங்கீகரிக்கப்பட்டன.",
   "kycManualTitle": "எங்கள் குழு இதை மதிப்பாய்வு செய்யும்",
-  "kycManualBody": "தானியங்கிச் சரிபார்ப்பு 3 முறை தோல்வியடைந்தது. 48 மணிநேரத்துக்குள் ஒருவர் உங்கள் விவரங்களை மதிப்பாய்வு செய்வார்.",
+  "kycManualBody": "அடையாள ஆவணம் மற்றும் பண விவரங்களை ஒருவர் மதிப்பாய்வு செய்ய வேண்டும். தானியங்கி வங்கி அல்லது PAN சரிபார்ப்புக்கான உறுதி இல்லை.",
   "kycRejectedNameTitle": "பெயர்கள் பொருந்தவில்லை",
   "kycRejectedNameBody": "உங்கள் வங்கிக் கணக்கில் உள்ள பெயர் உங்கள் PAN இல் உள்ள பெயருடன் பொருந்த வேண்டும்.",
   "kycRejectedPanTitle": "உங்கள் PAN-ஐச் சரிபார்க்க முடியவில்லை",
   "kycRejectedPanBody": "PAN தவறானது அல்லது செயலில் இல்லை. அதைச் சரிபார்த்து மீண்டும் முயலவும்.",
   "kycRejectedBankTitle": "உங்கள் கணக்கைச் சரிபார்க்க முடியவில்லை",
   "kycRejectedBankBody": "உங்கள் கணக்கிற்கு அனுப்பிய சோதனை வைப்புத் தொகை தோல்வியடைந்தது. கணக்கு எண் மற்றும் IFSC-ஐச் சரிபார்க்கவும்.",
-  "kycRejectedDocumentTitle": "உங்கள் ஆவணம் தெளிவாக இல்லை",
-  "kycRejectedDocumentBody": "ஒவ்வொரு விவரமும் படிக்கக்கூடிய வகையில் உங்கள் ஆவணத்தின் தெளிவான புகைப்படத்தைப் பதிவேற்றவும்.",
+  "kycRejectedDocumentTitle": "உங்கள் ஆவணத்தைப் புதுப்பிக்கவும்",
+  "kycRejectedDocumentBody": "ஆவணப் படம் தெளிவாக இல்லை. தெளிவான, முழுமையான படத்தைப் பதிவேற்றவும்.",
   "kycRejectedAgeTitle": "உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் இருக்க வேண்டும்",
   "kycRejectedAgeBody": "ஹோஸ்ட்கள் வயது வந்தவர்களாக இருக்க வேண்டும். இது தவறு என்றால் ஆதரவைத் தொடர்புகொள்ளவும்.",
   "kycDetails": "உங்கள் விவரங்கள்",
@@ -1157,15 +1159,15 @@
   "kycFailedBody": "உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
   "kycRetry": "மீண்டும் முயல்க",
   "withdrawTitle": "பணம் எடு",
-  "withdrawAmountLabel": "திரும்பப் பெற வேண்டிய தொகை",
-  "withdrawAvailable": "கிடைப்பது {amount}",
+  "withdrawAmountLabel": "ரூபாயில் தொகை",
+  "withdrawAvailable": "{amount} உள்ளது",
   "withdrawAmountHint": "0",
   "withdrawAmountField": "டைமண்ட்களில் தொகை",
   "withdrawMax": "அதிகபட்சம்",
   "withdrawMaxLabel": "கிடைக்கும் அனைத்தையும் திரும்பப் பெறு",
-  "withdrawBelowMinimum": "குறைந்தபட்சம் {amount} டைமண்ட்களைத் திரும்பப் பெற வேண்டும்.",
-  "withdrawAboveAvailable": "உங்களிடம் {amount} டைமண்ட்கள் மட்டுமே உள்ளன.",
-  "withdrawPayoutEstimate": "பணப்பரிமாற்றம் (மதிப்பீடு)",
+  "withdrawBelowMinimum": "குறைந்தபட்சப் பணமெடுப்பு {amount}.",
+  "withdrawAboveAvailable": "தொகை கிடைக்கும் வருமானம் {amount}ஐ மீறுகிறது.",
+  "withdrawPayoutEstimate": "திரும்பப் பெறும் தொகை",
   "withdrawFee": "தளக் கட்டணம்",
   "withdrawFeeValue": "−{amount}",
   "withdrawYouReceive": "நீங்கள் பெறுவது",
@@ -1209,7 +1211,7 @@
   "reauthBiometricLabel": "கைரேகை சென்சாரைத் தொடவும்",
   "reauthUseCode": "குறியீட்டைப் பயன்படுத்து",
   "wdHistoryTitle": "திரும்பப் பெறுதல்கள்",
-  "wdHistoryAmount": "{amount} டைமண்ட்கள்",
+  "wdHistoryAmount": "{amount}",
   "wdHistoryPending": "நிலுவையில்",
   "wdHistoryProcessing": "செயலாக்கத்தில்",
   "wdHistoryCompleted": "முடிந்தது",
@@ -1809,5 +1811,98 @@
   "safetyBundledEmergency": "காவல், தீயணைப்பு மற்றும் மருத்துவ அவசர சேவை",
   "safetyBundledNote": "இந்தியாவிற்காக ஆய்வுசெய்யப்பட்ட அவசர உதவி விவரம். அவசர சேவைகளைத் தொடர்புகொள்ள அழைப்பானைப் பயன்படுத்துங்கள்.",
   "receiptNewExport": "புதிய ஏற்றுமதி",
-  "receiptRecoverPending": "ஏற்றுமதியின் முடிவு தெரியவில்லை. அதே கோரிக்கையின் நிலையை மீட்டெடுக்க மீண்டும் முயலுங்கள்."
+  "receiptRecoverPending": "ஏற்றுமதியின் முடிவு தெரியவில்லை. அதே கோரிக்கையின் நிலையை மீட்டெடுக்க மீண்டும் முயலுங்கள்.",
+  "payoutTestNotice": "சோதனை முறை: உண்மையான பணம் செலுத்தப்படாது. கற்பனையான அடையாளம் மற்றும் வங்கி விவரங்களை மட்டும் பயன்படுத்தவும்.",
+  "@payoutTestNotice": {
+    "description": "Test-only host payout status."
+  },
+  "payoutWithdrawalRule": "குறைந்தபட்சம் ₹100. ஏற்ற பிறகு 24 மணிநேரத்திற்கு ஒருமுறை பணமெடுக்கலாம். சரிபார்க்கப்பட்ட KYC மற்றும் OTP தேவை.",
+  "@payoutWithdrawalRule": {
+    "description": "Test-only host payout status."
+  },
+  "payoutNextWithdrawal": "அடுத்த பணமெடுப்பு: {time}",
+  "@payoutNextWithdrawal": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutFundsHeld": "வழங்குநர் முடிவைச் சரிபார்க்கும் வரை தொகை ஒதுக்கப்பட்டுள்ளது.",
+  "@payoutFundsHeld": {
+    "description": "Test-only host payout status."
+  },
+  "payoutFundsReturned": "தொகை விடுவிக்கப்பட்டது அல்லது உங்கள் வருமானத்திற்குத் திருப்பப்பட்டது.",
+  "@payoutFundsReturned": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReview": "மதிப்பாய்வில் உள்ளது",
+  "@payoutStatusReview": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusCancelled": "ரத்து செய்யப்பட்டது",
+  "@payoutStatusCancelled": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReversed": "திருப்பப்பட்டது",
+  "@payoutStatusReversed": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAmountLabel": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawBelowMinimum": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAboveAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "payoutCurrencySymbol": "₹",
+  "@payoutCurrencySymbol": {
+    "description": "Indian rupee symbol."
+  },
+  "payoutMaximum": "ஒரு சோதனைப் பணமெடுப்பிற்கு அதிகபட்சம் {amount}.",
+  "@payoutMaximum": {
+    "description": "Manual test-only payout eligibility.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutKycRejectedTitle": "உங்கள் விவரங்களைப் புதுப்பிக்கவும்",
+  "@payoutKycRejectedTitle": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "payoutKycRejectedBody": "உங்கள் விவரங்களில் மாற்றங்கள் தேவை. சரிபார்த்துத் திருத்தி மீண்டும் சமர்ப்பிக்கவும்.",
+  "@payoutKycRejectedBody": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "withdrawTds": "டிடிஎஸ்",
+  "withdrawGst": "ஜிஎஸ்டி",
+  "withdrawTaxReviewPending": "வரி கொள்கை ஆய்வில் உள்ளதால் டிடிஎஸ் மற்றும் ஜிஎஸ்டி பிடித்தங்கள் முடக்கப்பட்டுள்ளன.",
+  "hostEarningsAvailable": "திரும்பப் பெறக் கிடைக்கும் தொகை",
+  "hostEarningsToday": "இன்றைய வருவாய்",
+  "hostEarningsVerifyToWithdraw": "பணம் பெற உங்கள் அடையாளத்தைச் சரிபார்க்கவும்",
+  "hostEarningsIdentity": "அடையாளச் சரிபார்ப்பு",
+  "hostEarningsRequired": "தேவை",
+  "hostEarningsAccount": "பணம் பெறும் கணக்கு",
+  "hostEarningsAddAccount": "கணக்கைச் சேர்",
+  "hostEarningsWithdraw": "பணம் பெறு",
+  "hostEarningsWithdrawalRule": "குறைந்தபட்சம் {amount} · 24 மணிநேரத்திற்கு ஒருமுறை",
+  "hostEarningsEmptyToday": "இன்று வருவாய் இல்லை",
+  "hostEarningsEmptyShort": "உங்கள் அழைப்பு மற்றும் செய்தி வருவாய் இங்கே தோன்றும்.",
+  "hostEarningsViewKyc": "KYC நிலையைப் பார்",
+  "hostEarningsWithdrawUnavailable": "தற்போது பணம் பெற இயலாது.",
+  "hostEarningsPaidCount": "கட்டணம்: {count}",
+  "kycBackToEarnings": "வருவாய்க்குத் திரும்பு",
+  "kycReuploadDocument": "ஆவணத்தை மீண்டும் பதிவேற்று",
+  "kycActionRequired": "நடவடிக்கை தேவை",
+  "kycReviewerNote": "ஆய்வாளரின் குறிப்பு",
+  "kycReviewInProgress": "ஆய்வு நடைபெறுகிறது",
+  "kycVerificationComplete": "சரிபார்ப்பு முடிந்தது",
+  "kycChangesRequested": "மாற்றங்கள் கோரப்பட்டன"
 }

@@ -1,19 +1,15 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
 import 'package:dilki_mobile/features/auth/phone/phone_view.dart' show ButtonUi;
+import 'package:dilki_mobile/features/auth/shared/auth_entry_layout.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
-import 'package:dilki_mobile/shared/art/art_assets.g.dart';
-import 'package:dilki_mobile/shared/art/art_image.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/inline_message.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
-import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/inputs/otp_field.dart';
-import 'package:dilki_mobile/shared/widgets/layout/onboarding_form.dart';
-import 'package:dilki_mobile/shared/widgets/navigation/top_bar.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
 import 'package:flutter/widgets.dart';
 
@@ -60,6 +56,7 @@ class OtpView extends StatelessWidget {
     required this.onResend,
     required this.onVerify,
     this.scrollController,
+    this.onLanguage,
   });
 
   final String phoneDisplay;
@@ -68,6 +65,8 @@ class OtpView extends StatelessWidget {
   final int? length;
   final TextEditingController controller;
   final FocusNode focusNode;
+
+  /// Retains the form and focused code input as the keyboard layout changes.
   final GlobalKey titleKey;
   final OtpFieldState fieldState;
   final String? message;
@@ -81,6 +80,7 @@ class OtpView extends StatelessWidget {
   final VoidCallback onResend;
   final VoidCallback? onVerify;
   final ScrollController? scrollController;
+  final VoidCallback? onLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -100,59 +100,64 @@ class OtpView extends StatelessWidget {
       ],
     );
 
-    return OnboardingForm(
+    return AuthEntryLayout(
+      focusNode: focusNode,
+      onBack: onBack,
+      onLanguage: onLanguage,
       scrollController: scrollController,
-      topBar: DilkiTopBar(
-        leading: TopBarButton(glyph: LucideGlyph.arrowLeft, onTap: onBack, semanticLabel: l.back),
-        center: StepProgress(step: 2, total: 7, semanticLabel: l.stepOf(2, 7)),
-      ),
       action: DilkiButton(
         label: l.verify,
         onPressed: button == ButtonUi.disabled ? null : onVerify,
         loading: button == ButtonUi.loading,
-        iconRight: button == ButtonUi.enabled ? LucideGlyph.arrowRight : null,
       ),
-      afterAction: [
-        SizedBox(height: 44, child: _resend(l)),
-        if (toast != null) DilkiToast(message: toast!),
-      ],
-      children: [
-        if (offline) ...[
-          const SizedBox(height: 4),
-          PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
-        ] else
-          const SizedBox(height: 12),
-        const HeroArt(ArtAssets.heroPhoneOtp, height: 164),
-        const SizedBox(height: 16),
-        KeyedSubtree(
-          key: titleKey,
-          child: FText(l.otpTitle, style: AppText.h1, align: TextAlign.center),
-        ),
-        const SizedBox(height: 8),
-        FText.rich(sentTo, style: AppText.body, align: TextAlign.center),
-        // The link's 44 px touch row starts 6 px above the end of the line above it.
-        Transform.translate(
-          offset: const Offset(0, -6),
-          child: LinkRow(label: l.changeNumber, onTap: onChangeNumber),
-        ),
-        const SizedBox(height: 10),
-        if (length case final length?)
-          OtpField(
-            length: length,
-            controller: controller,
-            focusNode: focusNode,
-            state: fieldState,
-            onChanged: onChanged,
-            semanticLabel: l.otpFieldLabel,
-            autofocus: true,
-          )
-        else
-          const SizedBox(height: 56),
-        if (message != null) ...[
-          const SizedBox(height: 8),
-          Center(child: InlineMessage(message: message!, shrinkWrap: true)),
+      fields: Column(
+        key: titleKey,
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (offline) ...[
+                PersistentBanner(message: l.offlineBanner, variant: BannerVariant.offline),
+                const SizedBox(height: 8),
+              ],
+              FText(l.otpTitle, style: AppText.display),
+              const SizedBox(height: 4),
+              FText.rich(sentTo, style: AppText.body),
+              // The link's 44 px touch row starts 6 px above the end of the line above it.
+              Transform.translate(
+                offset: const Offset(0, -6),
+                child: LinkRow(label: l.changeNumber, onTap: onChangeNumber),
+              ),
+            ],
+          ),
+          Column(
+            children: [
+              if (length case final length?)
+                OtpField(
+                  length: length,
+                  controller: controller,
+                  focusNode: focusNode,
+                  state: fieldState,
+                  onChanged: onChanged,
+                  semanticLabel: l.otpFieldLabel,
+                  autofocus: true,
+                )
+              else
+                const SizedBox(height: 56),
+              if (message != null) ...[
+                const SizedBox(height: 8),
+                Center(child: InlineMessage(message: message!, shrinkWrap: true)),
+              ],
+              const SizedBox(height: 4),
+              SizedBox(height: 44, child: _resend(l)),
+              if (toast != null) DilkiToast(message: toast!),
+            ],
+          ),
         ],
-      ],
+      ),
     );
   }
 

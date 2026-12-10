@@ -92,3 +92,93 @@ class GroupedDigitsFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// An INR amount whose value is always integer paise. Typing keeps up to two decimal
+/// places; a pasted fraction is never rounded or joined onto the whole rupee digits.
+class RupeeAmountFormatter extends TextInputFormatter {
+  static const defaultLocale = 'en_IN';
+  RupeeAmountFormatter(String locale, {this.maxWholeDigits = 9}) : _format = NumberFormat.decimalPattern(locale);
+
+  final NumberFormat _format;
+  final int maxWholeDigits;
+
+  static ({String whole, String fraction, bool decimal})? _parts(String text, NumberFormat format) {
+    var value = text.trim();
+    if (value.startsWith('₹')) {
+      value = value.substring(1).trimLeft();
+    } else if (value.toUpperCase().startsWith('INR')) {
+      value = value.substring(3).trimLeft();
+    }
+    final zero = format.symbols.ZERO_DIGIT.runes.single;
+    if (zero != 48) {
+      value = String.fromCharCodes(
+        value.runes.map((rune) => rune >= zero && rune <= zero + 9 ? rune - zero + 48 : rune),
+      );
+    }
+    final separator = format.symbols.DECIMAL_SEP;
+    final pieces = value.split(separator);
+    if (pieces.length > 2) return null;
+    final whole = pieces.first.replaceAll(format.symbols.GROUP_SEP, '');
+    final fraction = pieces.length == 2 ? pieces.last : '';
+    if (!RegExp(r'^[0-9]*$').hasMatch(whole) ||
+        !RegExp(r'^[0-9]*$').hasMatch(fraction) ||
+        fraction.length > 2 ||
+        (whole.isEmpty && fraction.isEmpty && pieces.length == 1)) {
+      return null;
+    }
+    return (whole: whole, fraction: fraction, decimal: pieces.length == 2);
+  }
+
+  static String _whole(String value) => value.isEmpty ? '0' : value.replaceFirst(RegExp(r'^0+(?=.)'), '');
+
+  /// Reads a typed or grouped rupee amount exactly, without floating point conversion.
+  static int? parse(String text, {String locale = defaultLocale, int maxWholeDigits = 9}) {
+    final parts = _parts(text, NumberFormat.decimalPattern(locale));
+    if (parts == null) return null;
+    final whole = _whole(parts.whole);
+    if (whole.length > maxWholeDigits) return null;
+    return int.parse(whole) * 100 + int.parse(parts.fraction.padRight(2, '0'));
+  }
+
+  /// Max and recovered attempts use both decimal places, including a zero paise balance.
+  String format(int paise) {
+    if (paise < 0) throw ArgumentError.value(paise, 'paise');
+    return '${_format.format(paise ~/ 100)}${_format.symbols.DECIMAL_SEP}${(paise % 100).toString().padLeft(2, '0')}';
+  }
+
+  int _digitsBefore(String text) {
+    final zero = _format.symbols.ZERO_DIGIT.runes.single;
+    return text.runes.where((rune) => (rune >= 48 && rune <= 57) || (rune >= zero && rune <= zero + 9)).length;
+  }
+
+  int _offsetAfterDigits(String text, int count) {
+    if (count <= 0) return 0;
+    for (var offset = 1; offset <= text.length; offset++) {
+      if (_digitsBefore(text.substring(0, offset)) == count) return offset;
+    }
+    return text.length;
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (!newValue.composing.isCollapsed) return newValue;
+    if (newValue.text.trim().isEmpty) return TextEditingValue.empty;
+    final parts = _parts(newValue.text, _format);
+    if (parts == null) return oldValue;
+    final whole = _whole(parts.whole);
+    if (whole.length > maxWholeDigits) return oldValue;
+    final grouped = _format.format(int.parse(whole));
+    final separator = _format.symbols.DECIMAL_SEP;
+    final text = parts.decimal ? '$grouped$separator${parts.fraction}' : grouped;
+    final caret = newValue.selection.isValid ? newValue.selection.extentOffset : newValue.text.length;
+    final before = newValue.text.substring(0, caret.clamp(0, newValue.text.length));
+    final decimalAt = before.indexOf(separator);
+    final offset = decimalAt >= 0
+        ? grouped.length + separator.length + _digitsBefore(before.substring(decimalAt + separator.length))
+        : _offsetAfterDigits(grouped, _digitsBefore(before) - (parts.whole.length - whole.length));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: offset.clamp(0, text.length)),
+    );
+  }
+}

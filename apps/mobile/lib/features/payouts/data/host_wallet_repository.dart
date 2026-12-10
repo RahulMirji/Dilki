@@ -1,6 +1,7 @@
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/data/payout_models.dart';
 import 'package:dilki_mobile/features/wallet/store/data/store_repository.dart';
 import 'package:dio/dio.dart';
@@ -18,25 +19,38 @@ class HostWallet {
     required this.kycStatus,
     required this.payoutMethod,
     this.earningsCurrency,
+    this.withdrawalsEnabled = false,
+    this.nextWithdrawalAt,
+    this.blockedReasons = const [],
   });
 
   factory HostWallet.fromJson(Json j) {
     if (j.strOrNull('earnings_currency') == 'INR') {
       final available = j.integer('available_paise'), lifetime = j.integer('lifetime_earned_paise');
       final pending = j.raw['pending_paise'] is int ? j.integer('pending_paise') : 0;
-      if (available < 0 || lifetime < 0 || pending < 0 || j.raw['withdrawals_enabled'] != false) {
-        throw const ContractFailure('invalid read-only earnings wallet');
+      if (available < 0 || lifetime < 0 || pending < 0 || j.raw['withdrawals_enabled'] is! bool) {
+        throw const ContractFailure('invalid earnings wallet');
       }
+      final method = j.objOrNull('payout_method');
       return HostWallet(
         available: available,
         lifetimeEarned: lifetime,
         pending: pending,
         commissionPercent: 0,
-        minWithdrawal: 1,
+        minWithdrawal: j.raw['minimum_paise'] is int ? j.integer('minimum_paise') : 10000,
         fiatEstimate: Money(amountMinor: available, currency: 'INR'),
-        kycStatus: WalletKycStatus.pending,
-        payoutMethod: null,
+        // The earlier read-only INR contract had no KYC projection. Missing status requires action and never implies review or approval.
+        kycStatus: j.raw.containsKey('kyc_status')
+            ? WalletKycStatus.parse(j.str('kyc_status'))
+            : WalletKycStatus.actionNeeded,
+        payoutMethod: method == null ? null : PayoutMethodSummary.fromJson(method),
         earningsCurrency: 'INR',
+        withdrawalsEnabled: j.raw['withdrawals_enabled'] == true,
+        nextWithdrawalAt: j.dateTimeOrNull('next_withdrawal_at'),
+        blockedReasons: switch (j.raw['blocked_reasons']) {
+          final List<Object?> reasons => reasons.cast<String>(),
+          _ => const [],
+        },
       );
     }
     int nonNegative(String key) {
@@ -69,6 +83,9 @@ class HostWallet {
   /// Diamonds the host can cash out now.
   final int available;
   final String? earningsCurrency;
+  final bool withdrawalsEnabled;
+  final DateTime? nextWithdrawalAt;
+  final List<String> blockedReasons;
   final int lifetimeEarned;
 
   /// Diamonds in withdrawals that have not been paid yet.
@@ -93,14 +110,16 @@ abstract interface class HostWalletRepository {
 }
 
 class HostWalletRemote implements HostWalletRepository {
-  HostWalletRemote(this._dio);
+  HostWalletRemote(this._dio, {this.accountId});
 
   final Dio _dio;
+  final String? accountId;
 
   @override
   Future<HostWallet> wallet() async {
     try {
-      final res = await _dio.get<Object?>('/host/wallet');
+      if (accountId == null) throw const CancelledFailure();
+      final res = await _dio.get<Object?>('/host/wallet', options: Options(extra: {'expectedAccountId': accountId}));
       return HostWallet.fromJson(Json.of(res.data));
     } on Object catch (e) {
       throw AppFailure.from(e);
@@ -108,4 +127,6 @@ class HostWalletRemote implements HostWalletRepository {
   }
 }
 
-final hostWalletRepositoryProvider = Provider<HostWalletRepository>((ref) => HostWalletRemote(ref.watch(dioProvider)));
+final hostWalletRepositoryProvider = Provider<HostWalletRepository>(
+  (ref) => HostWalletRemote(ref.watch(dioProvider), accountId: ref.watch(chatAccountProvider)),
+);

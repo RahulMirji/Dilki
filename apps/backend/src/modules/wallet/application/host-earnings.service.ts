@@ -99,7 +99,7 @@ export class HostEarningsService {
       SELECT j.id,j.source,j.source_id,j.operation_key,j.created_at,l.amount
       FROM ledger_accounts a JOIN ledger_lines l ON l.account_id=a.id
       JOIN ledger_journals j ON j.id=l.journal_id
-      WHERE a.owner_id=${user.id}::uuid AND a.realm='TEST'
+      WHERE a.owner_id=${user.id}::uuid AND a.realm='TEST' AND j.source NOT IN('WITHDRAWAL','WITHDRAWAL_REVERSAL')
         AND a.kind='EARNINGS' AND a.unit='INR_PAISE'
         AND j.created_at>=${bounds.from} AND j.created_at<${bounds.to} AND j.created_at<=${asOf}
     ), grouped AS (

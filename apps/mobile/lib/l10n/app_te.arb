@@ -101,6 +101,8 @@
   "phoneTitle": "మిమ్మల్ని ఎలా సంప్రదించాలి?",
   "phoneDescription": "ఇది మీరేనని నిర్ధారించడానికి ఒక కోడ్ పంపుతాం.",
   "phoneHint": "98765 43210",
+  "phoneEntryHint": "ఫోన్ నంబర్ నమోదు చేయండి",
+  "phoneGetOtp": "OTP పొందండి",
   "phoneCountryCode": "దేశ కోడ్ {dialCode}",
   "phoneFieldLabel": "ఫోన్ నంబర్",
   "phonePrivacy": "మీ నంబర్‌ను సైన్ ఇన్ కోసం మాత్రమే వాడతాం.",
@@ -1117,21 +1119,21 @@
   "kycPillVerified": "ధృవీకరించబడింది",
   "kycPillRejected": "తిరస్కరించబడింది",
   "kycNotStartedTitle": "డబ్బు పొందడానికి ధృవీకరించండి",
-  "kycNotStartedBody": "మీ మొదటి విత్‌డ్రాకి ముందు మాకు మీ PAN మరియు చెల్లింపు వివరాలు కావాలి.",
-  "kycInReviewTitle": "మేము మీ వివరాలను చెక్ చేస్తున్నాం",
-  "kycInReviewBody": "దీనికి సాధారణంగా 24 గంటల కంటే తక్కువ సమయం పడుతుంది. మేము మీకు తెలియజేస్తాం.",
-  "kycVerifiedTitle": "మీరు ధృవీకరించబడ్డారు",
-  "kycVerifiedBody": "ఇప్పుడు మీరు మీ సంపాదనను విత్‌డ్రా చేయవచ్చు.",
+  "kycNotStartedBody": "మీ పాన్ మరియు చెల్లింపు వివరాలను జోడించి, సమీక్ష కోసం గుర్తింపు పత్రాన్ని అప్‌లోడ్ చేయండి.",
+  "kycInReviewTitle": "మీ వివరాలను తనిఖీ చేస్తున్నాము",
+  "kycInReviewBody": "మా సమీక్ష బృందం మీ వివరాలను తనిఖీ చేస్తోంది.",
+  "kycVerifiedTitle": "కేవైసీ ధృవీకరించబడింది",
+  "kycVerifiedBody": "మీ గుర్తింపు వివరాలు ఆమోదించబడ్డాయి.",
   "kycManualTitle": "మా టీమ్ దీన్ని సమీక్షిస్తుంది",
-  "kycManualBody": "ఆటోమేటిక్ తనిఖీలు 3 సార్లు విఫలమయ్యాయి. 48 గంటల్లోపు ఒక వ్యక్తి మీ వివరాలను సమీక్షిస్తారు.",
+  "kycManualBody": "గుర్తింపు పత్రం మరియు చెల్లింపు వివరాలను వ్యక్తి సమీక్షించాలి. స్వయంచాలక బ్యాంకు లేదా PAN ధృవీకరణకు హామీ లేదు.",
   "kycRejectedNameTitle": "పేర్లు సరిపోలడం లేదు",
   "kycRejectedNameBody": "మీ బ్యాంక్ ఖాతాలోని పేరు మీ PAN లోని పేరుతో సరిపోలాలి.",
   "kycRejectedPanTitle": "మీ PAN ని ధృవీకరించలేకపోయాం",
   "kycRejectedPanBody": "PAN చెల్లదు లేదా యాక్టివ్‌గా లేదు. దాన్ని చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
   "kycRejectedBankTitle": "మీ ఖాతాను చెక్ చేయలేకపోయాం",
   "kycRejectedBankBody": "మీ ఖాతాకు పంపిన టెస్ట్ డిపాజిట్ విఫలమైంది. ఖాతా నంబర్ మరియు IFSC ని చెక్ చేయండి.",
-  "kycRejectedDocumentTitle": "మీ డాక్యుమెంట్ స్పష్టంగా లేదు",
-  "kycRejectedDocumentBody": "ప్రతి వివరం చదవగలిగేలా మీ డాక్యుమెంట్ స్పష్టమైన ఫోటోను అప్‌లోడ్ చేయండి.",
+  "kycRejectedDocumentTitle": "మీ పత్రాన్ని నవీకరించండి",
+  "kycRejectedDocumentBody": "పత్రం ఫోటో స్పష్టంగా లేదు. స్పష్టమైన, పూర్తి చిత్రాన్ని అప్‌లోడ్ చేయండి.",
   "kycRejectedAgeTitle": "మీకు 18 ఏళ్లు లేదా అంతకంటే ఎక్కువ వయసు ఉండాలి",
   "kycRejectedAgeBody": "హోస్ట్‌లు పెద్దవాళ్లై ఉండాలి. ఇది పొరపాటు అయితే సపోర్ట్‌ను సంప్రదించండి.",
   "kycDetails": "మీ వివరాలు",
@@ -1157,15 +1159,15 @@
   "kycFailedBody": "మీ కనెక్షన్ చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
   "kycRetry": "మళ్లీ ప్రయత్నించండి",
   "withdrawTitle": "క్యాష్ అవుట్",
-  "withdrawAmountLabel": "విత్‌డ్రా చేయాల్సిన మొత్తం",
-  "withdrawAvailable": "అందుబాటులో {amount}",
+  "withdrawAmountLabel": "రూపాయిలలో మొత్తం",
+  "withdrawAvailable": "{amount} అందుబాటులో ఉంది",
   "withdrawAmountHint": "0",
   "withdrawAmountField": "డైమండ్‌లలో మొత్తం",
   "withdrawMax": "గరిష్ఠం",
   "withdrawMaxLabel": "అందుబాటులో ఉన్నదంతా విత్‌డ్రా చేయండి",
-  "withdrawBelowMinimum": "కనీస విత్‌డ్రా {amount} డైమండ్‌లు.",
-  "withdrawAboveAvailable": "మీ దగ్గర {amount} డైమండ్‌లు మాత్రమే అందుబాటులో ఉన్నాయి.",
-  "withdrawPayoutEstimate": "చెల్లింపు (అంచనా)",
+  "withdrawBelowMinimum": "కనీస ఉపసంహరణ {amount}.",
+  "withdrawAboveAvailable": "మొత్తం అందుబాటులోని సంపాదన {amount} మించిపోయింది.",
+  "withdrawPayoutEstimate": "విత్‌డ్రా మొత్తం",
   "withdrawFee": "ప్లాట్‌ఫామ్ ఫీజు",
   "withdrawFeeValue": "−{amount}",
   "withdrawYouReceive": "మీకు వచ్చేది",
@@ -1209,7 +1211,7 @@
   "reauthBiometricLabel": "వేలిముద్ర సెన్సార్‌ను తాకండి",
   "reauthUseCode": "బదులుగా కోడ్ వాడండి",
   "wdHistoryTitle": "విత్‌డ్రాలు",
-  "wdHistoryAmount": "{amount} డైమండ్‌లు",
+  "wdHistoryAmount": "{amount}",
   "wdHistoryPending": "పెండింగ్",
   "wdHistoryProcessing": "ప్రాసెస్ అవుతోంది",
   "wdHistoryCompleted": "పూర్తయింది",
@@ -1809,5 +1811,98 @@
   "safetyBundledEmergency": "పోలీసు, అగ్నిమాపక మరియు వైద్య అత్యవసర సేవలు",
   "safetyBundledNote": "భారతదేశం కోసం సమీక్షించిన అత్యవసర వనరు. అత్యవసర సేవలను సంప్రదించడానికి డయలర్‌ను ఉపయోగించండి.",
   "receiptNewExport": "కొత్త ఎగుమతి",
-  "receiptRecoverPending": "ఎగుమతి ఫలితం తెలియదు. అదే అభ్యర్థన స్థితిని పొందడానికి మళ్లీ ప్రయత్నించండి."
+  "receiptRecoverPending": "ఎగుమతి ఫలితం తెలియదు. అదే అభ్యర్థన స్థితిని పొందడానికి మళ్లీ ప్రయత్నించండి.",
+  "payoutTestNotice": "పరీక్ష మోడ్: నిజమైన డబ్బు చెల్లించబడదు. కల్పిత గుర్తింపు మరియు బ్యాంకు వివరాలను మాత్రమే వాడండి.",
+  "@payoutTestNotice": {
+    "description": "Test-only host payout status."
+  },
+  "payoutWithdrawalRule": "కనీసం ₹100. అంగీకారం తర్వాత ప్రతి 24 గంటలకు ఒక ఉపసంహరణ. ధృవీకరించిన KYC మరియు OTP అవసరం.",
+  "@payoutWithdrawalRule": {
+    "description": "Test-only host payout status."
+  },
+  "payoutNextWithdrawal": "తదుపరి ఉపసంహరణ: {time}",
+  "@payoutNextWithdrawal": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutFundsHeld": "ప్రదాత ఫలితాన్ని తనిఖీ చేసే వరకు నిధులు రిజర్వ్‌లో ఉంటాయి.",
+  "@payoutFundsHeld": {
+    "description": "Test-only host payout status."
+  },
+  "payoutFundsReturned": "నిధులు విడుదలయ్యాయి లేదా మీ సంపాదనకు తిరిగివచ్చాయి.",
+  "@payoutFundsReturned": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReview": "సమీక్షలో ఉంది",
+  "@payoutStatusReview": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusCancelled": "రద్దయింది",
+  "@payoutStatusCancelled": {
+    "description": "Test-only host payout status."
+  },
+  "payoutStatusReversed": "తిరిగివచ్చింది",
+  "@payoutStatusReversed": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAmountLabel": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawBelowMinimum": {
+    "description": "Test-only host payout status."
+  },
+  "@withdrawAboveAvailable": {
+    "description": "Test-only host payout status."
+  },
+  "payoutCurrencySymbol": "₹",
+  "@payoutCurrencySymbol": {
+    "description": "Indian rupee symbol."
+  },
+  "payoutMaximum": "ప్రతి పరీక్ష ఉపసంహరణకు గరిష్ఠంగా {amount}.",
+  "@payoutMaximum": {
+    "description": "Manual test-only payout eligibility.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutKycRejectedTitle": "మీ వివరాలను నవీకరించండి",
+  "@payoutKycRejectedTitle": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "payoutKycRejectedBody": "మీ వివరాలలో మార్పులు అవసరం. వివరాలను తనిఖీ చేసి, సరిచేసి మళ్లీ సమర్పించండి.",
+  "@payoutKycRejectedBody": {
+    "description": "Manual test-only payout eligibility."
+  },
+  "withdrawTds": "టీడీఎస్",
+  "withdrawGst": "జీఎస్‌టీ",
+  "withdrawTaxReviewPending": "పన్ను విధానం సమీక్షలో ఉన్నందున టీడీఎస్, జీఎస్‌టీ కోతలు నిలిపివేయబడ్డాయి.",
+  "hostEarningsAvailable": "విత్‌డ్రాకు అందుబాటులో",
+  "hostEarningsToday": "నేటి ఆదాయం",
+  "hostEarningsVerifyToWithdraw": "విత్‌డ్రా కోసం మీ గుర్తింపును ధృవీకరించండి",
+  "hostEarningsIdentity": "గుర్తింపు ధృవీకరణ",
+  "hostEarningsRequired": "అవసరం",
+  "hostEarningsAccount": "చెల్లింపు ఖాతా",
+  "hostEarningsAddAccount": "ఖాతాను జోడించండి",
+  "hostEarningsWithdraw": "విత్‌డ్రా చేయండి",
+  "hostEarningsWithdrawalRule": "కనీసం {amount} · ప్రతి 24 గంటలకు ఒకసారి",
+  "hostEarningsEmptyToday": "ఈ రోజు ఆదాయం లేదు",
+  "hostEarningsEmptyShort": "మీ కాల్, సందేశాల ఆదాయం ఇక్కడ కనిపిస్తుంది.",
+  "hostEarningsViewKyc": "KYC స్థితిని చూడండి",
+  "hostEarningsWithdrawUnavailable": "ప్రస్తుతం విత్‌డ్రాలు అందుబాటులో లేవు.",
+  "hostEarningsPaidCount": "చెల్లించినవి: {count}",
+  "kycBackToEarnings": "ఆదాయానికి తిరిగి వెళ్ళండి",
+  "kycReuploadDocument": "పత్రాన్ని మళ్లీ అప్‌లోడ్ చేయండి",
+  "kycActionRequired": "చర్య అవసరం",
+  "kycReviewerNote": "సమీక్షకుని గమనిక",
+  "kycReviewInProgress": "సమీక్ష జరుగుతోంది",
+  "kycVerificationComplete": "ధృవీకరణ పూర్తయింది",
+  "kycChangesRequested": "మార్పులు కోరబడ్డాయి"
 }

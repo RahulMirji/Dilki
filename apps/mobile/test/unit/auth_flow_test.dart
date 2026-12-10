@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/config/remote_config.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
@@ -302,6 +304,32 @@ void main() {
       );
     });
 
+    for (final digits in ['', '12345', '2015550123']) {
+      test('send: rejected phone "$digits" shows validation without contacting auth', () async {
+        final api = _FakeApi();
+        final c = _container(api);
+        ctrl(c).edit(digits);
+        expect(await ctrl(c).send(online: true), isNull);
+        expect(c.read(phoneControllerProvider).showInvalid, isTrue);
+        expect(c.read(phoneControllerProvider).sending, isFalse);
+        verifyNever(() => api.sendOtp(any()));
+      });
+    }
+
+    test('send: repeated taps during a pending request send only one OTP', () async {
+      final pending = Completer<OtpSent>();
+      final api = _FakeApi();
+      when(() => api.sendOtp(any())).thenAnswer((_) => pending.future);
+      final c = _container(api);
+      ctrl(c).edit('9876543210');
+      final first = ctrl(c).send(online: true);
+      expect(c.read(phoneControllerProvider).sending, isTrue);
+      expect(await ctrl(c).send(online: true), isNull);
+      pending.complete(const OtpSent(resendAfter: Duration(seconds: 60), expiresIn: Duration(seconds: 300)));
+      expect(await first, isA<OtpArgs>());
+      verify(() => api.sendOtp('+919876543210')).called(1);
+    });
+
     test('send: rate limit, blocked number, invalid, network', () async {
       final api = _FakeApi();
       final c = _container(api);
@@ -339,7 +367,7 @@ void main() {
       when(() => api.sendOtp(any())).thenThrow(const NetworkFailure());
       await ctrl(c2).send(online: true);
       expect(c2.read(phoneControllerProvider).error, isA<SendFailed>());
-      expect(ctrl(c2).canSend(online: false), isFalse, reason: 'offline disables Send');
+      expect(ctrl(c2).canSend(online: false), isFalse, reason: 'offline blocks the request');
     });
 
     test('global RATE_LIMITED uses the server countdown on phone send', () async {
