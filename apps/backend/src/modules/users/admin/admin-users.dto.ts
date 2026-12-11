@@ -69,6 +69,13 @@ export class AdminUsersQuery extends AdminUserPageQuery {
   @IsOptional()
   @IsIn(userStatuses)
   status?: string;
+  @ApiPropertyOptional({
+    enum: ["PAID", "UNPAID"],
+    description: "Successful TEST wallet recharge; requires finance_read.",
+  })
+  @IsOptional()
+  @IsIn(["PAID", "UNPAID"])
+  payment?: string;
   @ApiPropertyOptional({ format: "date-time" })
   @IsOptional()
   @IsDateString({ strict: true })
@@ -139,9 +146,13 @@ export class AdminUserSummary {
     | string
     | null;
   @ApiProperty({ pattern: "^[0-9]+$" }) admin_revision!: string;
+  @ApiProperty({ nullable: true, type: Boolean }) has_paid!: boolean | null;
+  @ApiProperty({ nullable: true, type: String, format: "date-time" })
+  last_seen_at!: string | null;
 }
 export class AdminUsersPage {
   @ApiProperty({ type: [AdminUserSummary] }) items!: AdminUserSummary[];
+  @ApiProperty() total!: number;
   @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
   @ApiProperty({ format: "date-time" }) server_time!: string;
 }
@@ -155,6 +166,9 @@ export class AdminUserRestriction {
 }
 export class AdminUserIdentity extends AdminUserSummary {
   @ApiProperty() onboarding_step!: string;
+  @ApiProperty({ nullable: true, type: String }) gender!: string | null;
+  @ApiProperty({ nullable: true, type: String }) state!: string | null;
+  @ApiProperty({ type: [String] }) languages!: string[];
   @ApiProperty({ type: AdminUserRestriction, nullable: true })
   restriction!: AdminUserRestriction | null;
 }
@@ -169,14 +183,77 @@ export class AdminUserDeletion {
   restored_at!: string | null;
   @ApiProperty() can_cancel!: boolean;
 }
+export class AdminUserActivity {
+  @ApiProperty() total_calls!: number;
+  @ApiProperty() completed_calls!: number;
+  @ApiProperty() messages_sent!: number;
+}
 export class AdminUserDetail {
   @ApiProperty({ type: AdminUserIdentity }) user!: AdminUserIdentity;
   @ApiProperty({ type: AdminUserDeletion, nullable: true })
   deletion!: AdminUserDeletion | null;
   @ApiProperty() active_calls!: number;
   @ApiProperty() active_sessions!: number;
+  @ApiProperty({ type: () => AdminUserActivity }) activity!: AdminUserActivity;
   @ApiProperty({ type: [String], enum: userActions })
   allowed_actions!: string[];
+  @ApiProperty({ format: "date-time" }) server_time!: string;
+}
+
+export class AdminUserCohort {
+  @ApiProperty({
+    enum: ["TODAY", "YESTERDAY", "LAST_3_DAYS", "LAST_7_DAYS", "ALL"],
+  })
+  key!: string;
+  @ApiProperty({ nullable: true, type: String, format: "date-time" }) from!:
+    | string
+    | null;
+  @ApiProperty({ nullable: true, type: String, format: "date-time" }) to!:
+    | string
+    | null;
+  @ApiProperty() registered!: number;
+  @ApiProperty() normal_users!: number;
+  @ApiProperty() hosts!: number;
+  @ApiProperty({ nullable: true, type: Number }) paid!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) unpaid!: number | null;
+  @ApiProperty({ nullable: true, type: String, pattern: "^[0-9]+$" })
+  recharged_paise!: string | null;
+}
+export class AdminUserInsights {
+  @ApiProperty({ type: [AdminUserCohort] }) periods!: AdminUserCohort[];
+  @ApiProperty({ enum: ["TEST"] }) payment_realm!: string;
+  @ApiProperty() can_view_payments!: boolean;
+  @ApiProperty({ format: "date-time" }) server_time!: string;
+}
+
+export class AdminUserPaymentSummary {
+  @ApiProperty({ enum: ["TEST"] }) realm!: string;
+  @ApiProperty() successful_count!: number;
+  @ApiProperty({ pattern: "^[0-9]+$" }) total_paise!: string;
+  @ApiProperty({ nullable: true, type: String, format: "date-time" })
+  first_paid_at!: string | null;
+  @ApiProperty({ nullable: true, type: String, format: "date-time" })
+  last_paid_at!: string | null;
+  @ApiProperty() pending_count!: number;
+  @ApiProperty() failed_count!: number;
+  @ApiProperty() review_count!: number;
+}
+export class AdminUserPurchase {
+  @ApiProperty({ format: "uuid" }) id!: string;
+  @ApiProperty({ enum: ["TEST"] }) realm!: string;
+  @ApiProperty({ format: "date-time" }) created_at!: string;
+  @ApiProperty({ nullable: true, type: String, format: "date-time" })
+  fulfilled_at!: string | null;
+  @ApiProperty() bundle_name!: string;
+  @ApiProperty({ pattern: "^[0-9]+$" }) amount_paise!: string;
+  @ApiProperty({
+    enum: ["CREATING", "PENDING", "SUCCEEDED", "FAILED", "REVIEW"],
+  })
+  state!: string;
+}
+export class AdminUserPurchasesPage {
+  @ApiProperty({ type: [AdminUserPurchase] }) items!: AdminUserPurchase[];
+  @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
   @ApiProperty({ format: "date-time" }) server_time!: string;
 }
 export class AdminUserReceipt {
@@ -270,6 +347,8 @@ export class AdminUserLedgerSummary {
   @ApiProperty() frozen!: boolean;
 }
 export class AdminUserFinancialSummary {
+  @ApiProperty({ type: AdminUserPaymentSummary })
+  payments!: AdminUserPaymentSummary;
   @ApiProperty({ type: [AdminUserLedgerSummary] })
   accounts!: AdminUserLedgerSummary[];
   @ApiProperty() pending_withdrawals!: number;

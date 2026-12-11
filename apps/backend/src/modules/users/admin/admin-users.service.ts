@@ -26,6 +26,8 @@ type Resource =
   | "warnings"
   | "events"
   | "operation"
+  | "insights"
+  | "purchases"
   | "financial";
 type Cursor = { scope: string; time: string; id: string };
 
@@ -152,6 +154,7 @@ export class AdminUsersService {
         query: text,
         role: query.role,
         status: query.status,
+        payment: query.payment,
         from: query.from,
         to: query.to,
       },
@@ -161,13 +164,16 @@ export class AdminUsersService {
   lookup(principal: Principal, phone: string) {
     return this.page(principal, "lookup", { phone }, { limit: 25 });
   }
+  insights(principal: Principal) {
+    return this.read(principal, "insights", {});
+  }
   detail(principal: Principal, account: string) {
     return this.read(principal, "detail", { account_id: this.uuid(account) });
   }
   section(
     principal: Principal,
     account: string,
-    resource: "calls" | "sessions" | "warnings" | "events",
+    resource: "calls" | "sessions" | "warnings" | "events" | "purchases",
     query: AdminUserPageQuery,
   ) {
     return this.page(

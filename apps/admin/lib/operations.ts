@@ -4,6 +4,7 @@ export interface PageResult<T> {
   items: T[];
   next_cursor: string | null;
   server_time?: string;
+  total?: number;
 }
 export interface Applicant {
   id: string;
@@ -134,10 +135,51 @@ export interface UserItem {
   phone_masked: string | null;
   verification_status: string | null;
   admin_revision: string;
+  has_paid: boolean | null;
+  last_seen_at: string | null;
+}
+export interface UserCohort {
+  key: "TODAY" | "YESTERDAY" | "LAST_3_DAYS" | "LAST_7_DAYS" | "ALL";
+  from: string | null;
+  to: string | null;
+  registered: number;
+  normal_users: number;
+  hosts: number;
+  paid: number | null;
+  unpaid: number | null;
+  recharged_paise: string | null;
+}
+export interface UserInsights {
+  periods: UserCohort[];
+  payment_realm: "TEST";
+  can_view_payments: boolean;
+  server_time: string;
+}
+export interface UserPaymentSummary {
+  realm: "TEST";
+  successful_count: number;
+  total_paise: string;
+  first_paid_at: string | null;
+  last_paid_at: string | null;
+  pending_count: number;
+  failed_count: number;
+  review_count: number;
+}
+export interface UserPurchase {
+  id: string;
+  realm: "TEST";
+  created_at: string;
+  fulfilled_at: string | null;
+  bundle_name: string;
+  amount_paise: string;
+  state: string;
 }
 export interface UserDetail {
   user: UserItem & {
     onboarding_step: string;
+    gender: string | null;
+    state: string | null;
+    languages: string[];
     restriction: {
       reason: string | null;
       reference_id: string | null;
@@ -156,6 +198,11 @@ export interface UserDetail {
   } | null;
   active_calls: number;
   active_sessions: number;
+  activity: {
+    total_calls: number;
+    completed_calls: number;
+    messages_sent: number;
+  };
   allowed_actions: string[];
   server_time: string;
 }
@@ -222,6 +269,7 @@ export interface UserEvent {
   after_status: string | null;
 }
 export interface UserFinancialSummary {
+  payments: UserPaymentSummary;
   accounts: {
     realm: string;
     kind: string;
@@ -278,6 +326,13 @@ export function capabilityForRead(path: string): AdminCapability | null {
   )
     return "payout_review";
   if (/^\/users(?:\?.*)?$/.test(path)) return "users_read";
+  if (path === "/users/insights") return "users_read";
+  if (
+    /^\/users\/[a-f0-9-]{36}\/(?:purchases|financial-summary)(?:\?.*)?$/.test(
+      path,
+    )
+  )
+    return "finance_read";
   if (
     /^\/users\/[a-f0-9-]{36}(?:\/(?:calls|warnings|sessions|events)(?:\?.*)?|\/operations\/(?:by-key\/)?[a-f0-9-]{36})?$/.test(
       path,

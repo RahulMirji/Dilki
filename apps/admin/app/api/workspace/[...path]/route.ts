@@ -28,6 +28,7 @@ export async function GET(
     "account_status",
     "account",
     "role",
+    "payment",
     "tab",
     "funds_status",
     "provider_status",

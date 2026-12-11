@@ -621,6 +621,37 @@ async function main() {
         await json(reply, 200, openapi(app!));
         return;
       }
+      if (
+        request.method === "POST" &&
+        url.pathname === "/__fixture/user-insights"
+      ) {
+        for (const [id, offset] of [
+          [ids.host, "-1 millisecond"],
+          [ids.kycAccount, "-2 days"],
+          [ids.banned, "-6 days"],
+          [ids.suspended, "-7 days"],
+        ]) {
+          await owner!.query(
+            "UPDATE users SET created_at=(date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')+$2::interval WHERE id=$1",
+            [id, offset],
+          );
+        }
+        for (const [account, state, amount] of [
+          [ids.user, "SUCCEEDED", "10000"],
+          [ids.user, "SUCCEEDED", "1"],
+          [ids.user, "FAILED", "10000"],
+          [ids.kycAccount, "SUCCEEDED", "14999"],
+          [ids.host, "PENDING", "10000"],
+        ]) {
+          await owner!.query(
+            `INSERT INTO wallet_purchase_orders(id,user_id,pricing_version_id,bundle_id,idempotency_key,request_hash,amount_paise,credited_subunits,currency,bundle_name,state,fulfilled_at)
+            SELECT $1,$2,b.pricing_version_id,b.id,$3,'synthetic-browser-report',$4,b.credited_subunits,'INR','Browser recharge',$5,CASE WHEN $5='SUCCEEDED' THEN clock_timestamp() END FROM wallet_bundles b ORDER BY b.sort_order LIMIT 1`,
+            [randomUUID(), account, randomUUID(), amount, state],
+          );
+        }
+        await json(reply, 200, { seeded: true });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/__fixture/state") {
         const id = url.searchParams.get("account") ?? ids.user;
         assert(accountIds.includes(id));

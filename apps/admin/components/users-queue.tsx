@@ -11,7 +11,7 @@ function UsersTable({ items, query }: { items: UserItem[]; query: string }) {
   return (
     <>
       <div className="table-scroll">
-        <table>
+        <table aria-label="User directory">
           <thead>
             <tr>
               <th>Account</th>
@@ -19,6 +19,8 @@ function UsersTable({ items, query }: { items: UserItem[]; query: string }) {
               <th>Status</th>
               <th>Phone</th>
               <th>Host verification</th>
+              <th>Payment</th>
+              <th>Last seen</th>
               <th>Joined</th>
               <th>Details</th>
             </tr>
@@ -42,6 +44,16 @@ function UsersTable({ items, query }: { items: UserItem[]; query: string }) {
                 <td>{user.phone_masked ?? "Erased / unavailable"}</td>
                 <td>
                   <StateBadge value={user.verification_status} />
+                </td>
+                <td>
+                  {user.has_paid == null
+                    ? "Finance access required"
+                    : user.has_paid
+                      ? "Paid"
+                      : "Not paid yet"}
+                </td>
+                <td>
+                  <Timestamp value={user.last_seen_at} />
                 </td>
                 <td>
                   <Timestamp value={user.created_at} />
@@ -125,9 +137,11 @@ function PhoneLookup() {
 export function UsersQueue({
   initial,
   query,
+  canViewPayments,
 }: {
   initial: PageResult<UserItem>;
   query: string;
+  canViewPayments: boolean;
 }) {
   const resource = useLiveRead(initial, `/users?${query}`),
     params = new URLSearchParams(query);
@@ -137,6 +151,13 @@ export function UsersQueue({
       <p className="page-description">
         Find normal users and hosts, inspect their account state and take
         explicit audited actions.
+        {resource.data.total != null && (
+          <>
+            {" "}
+            {resource.data.total.toLocaleString("en-IN")} matching{" "}
+            {resource.data.total === 1 ? "account" : "accounts"}.
+          </>
+        )}
       </p>
       <QueueFilters path="/users" query={query} blockPhone>
         <label>
@@ -147,6 +168,16 @@ export function UsersQueue({
             defaultValue={params.get("query") ?? ""}
           />
         </label>
+        {canViewPayments && (
+          <label>
+            Payment status
+            <select name="payment" defaultValue={params.get("payment") ?? ""}>
+              <option value="">All accounts</option>
+              <option value="PAID">Paid</option>
+              <option value="UNPAID">Not paid yet</option>
+            </select>
+          </label>
+        )}
         <label>
           Role
           <select name="role" defaultValue={params.get("role") ?? ""}>

@@ -39,6 +39,8 @@ import {
   AdminUserEventsPage,
   AdminUserFinancialSummary,
   AdminUserReceipt,
+  AdminUserInsights,
+  AdminUserPurchasesPage,
 } from "./admin-users.dto.js";
 
 @AdminArea()
@@ -57,6 +59,18 @@ export class AdminUsersController {
   @ApiOkResponse({ type: AdminUsersPage })
   list(@Req() req: AdminRequest, @Query() query: AdminUsersQuery) {
     return this.users.list(req.admin, query);
+  }
+
+  @Get("insights")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    operationId: "adminUserInsights",
+    description:
+      "India-time registration cohorts. Paid means at least one successful TEST recharge, at any time, by someone in that registration cohort. Payment counts and amounts require finance_read.",
+  })
+  @ApiOkResponse({ type: AdminUserInsights })
+  insights(@Req() req: AdminRequest) {
+    return this.users.insights(req.admin);
   }
 
   @Post("lookup")
@@ -141,6 +155,22 @@ export class AdminUsersController {
     @Param("id", new ParseUUIDPipe()) id: string,
   ) {
     return this.users.financial(req.admin, id);
+  }
+
+  @Get(":id/purchases")
+  @Header("Cache-Control", "private, no-store")
+  @ApiOperation({
+    operationId: "adminListUserPurchases",
+    description:
+      "Requires users_read and finance_read. Paginated TEST recharge order history; no provider credentials or raw payloads.",
+  })
+  @ApiOkResponse({ type: AdminUserPurchasesPage })
+  purchases(
+    @Req() req: AdminRequest,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Query() query: AdminUserPageQuery,
+  ) {
+    return this.users.section(req.admin, id, "purchases", query);
   }
 
   @Get(":id/operations/by-key/:key")

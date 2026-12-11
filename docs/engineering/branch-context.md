@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Registration and payment insights — 11 December 2026
+
+Work continues in the original workspace on `codex/admin-financial-kyc-withdrawals-users`, in the existing single draft [PR #55](https://github.com/RahulMirji/Dilki/pull/55) into `dev`. The owner requested registration cohorts, paying/nonpaying counts and fuller account details. Overview and Users now report India-time today/yesterday/three-day/seven-day/all-time cohorts, with links to exact directory filters. Payment counts and history retain `finance_read`; TEST recharges remain separate from disabled live payments.
+
+The [operations runbook](admin-operations.md#registration-and-payment-reporting) defines the cohort semantics, permissions and additive migration. After disposable validation, the reporting migration was applied to the existing local database following a private PostgreSQL 18 backup. Hashes of users, mobile/admin sessions, ledger balances and financial KYC matched before and after migration. Only the local API was reloaded; the existing worker, runtime settings, APK, all mobile source files and twelve unfinished paths remain preserved. Production remains undeployed. Verify current remote/CI state before integration.
+
 ## Active workspace update — admin operations implementation
 
 The owner approved the [admin operations plan](../planning/admin-kyc-withdrawals-users-plan.md), multiple agents and one PR into `dev`. Work continues on `codex/admin-financial-kyc-withdrawals-users`, created from freshly fetched `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3` after [PR #54](https://github.com/RahulMirji/Dilki/pull/54) merged. The [operations runbook](admin-operations.md) covers Financial KYC, Withdrawals and Users, restricted capabilities, durable reconciliation, audit records and rollout.

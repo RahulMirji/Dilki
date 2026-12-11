@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { type AdminProfile } from "@/lib/types";
+import { type AdminProfile, languages } from "@/lib/types";
 import {
   type PageResult,
   type UserCall,
@@ -9,6 +9,7 @@ import {
   type UserFinancialSummary,
   type UserSession,
   type UserWarning,
+  type UserPurchase,
   inr,
   label,
 } from "@/lib/operations";
@@ -18,7 +19,7 @@ import { useUserActionControl } from "./user-action-control";
 import { useRouter } from "next/navigation";
 
 export type UserTabRows = PageResult<
-  UserCall | UserWarning | UserSession | UserEvent
+  UserCall | UserWarning | UserSession | UserEvent | UserPurchase
 >;
 export function UserConsole({
   initial,
@@ -90,6 +91,29 @@ export function UserConsole({
               />,
             ],
             ["Onboarding", label(record.user.onboarding_step)],
+            ["Gender", label(record.user.gender)],
+            ["State", record.user.state],
+            [
+              "Languages",
+              record.user.languages
+                ?.map((code) => languages[code] ?? code)
+                .join(", ") || "—",
+            ],
+            [
+              "Last seen",
+              <Timestamp key="last-seen" value={record.user.last_seen_at} />,
+            ],
+            [
+              "Payment status",
+              record.user.has_paid == null
+                ? "Finance access required"
+                : record.user.has_paid
+                  ? "Paid"
+                  : "Not paid yet",
+            ],
+            ["Total calls", record.activity.total_calls],
+            ["Connected calls ended", record.activity.completed_calls],
+            ["Messages sent", record.activity.messages_sent],
             ["Current active sessions", record.active_sessions],
             ["Current active calls", record.active_calls],
             [
@@ -178,7 +202,9 @@ export function UserConsole({
           "warnings",
           "sessions",
           "events",
-          ...(admin.capabilities.finance_read ? ["financial"] : []),
+          ...(admin.capabilities.finance_read
+            ? ["financial", "purchases"]
+            : []),
         ].map((value) => (
           <Link
             key={value}
@@ -186,7 +212,11 @@ export function UserConsole({
             className={tab === value ? "selected" : ""}
             aria-current={tab === value ? "page" : undefined}
           >
-            {value === "events" ? "History" : label(value)}
+            {value === "events"
+              ? "History"
+              : value === "purchases"
+                ? "Payments"
+                : label(value)}
           </Link>
         ))}
       </nav>
@@ -201,6 +231,49 @@ export function UserConsole({
               Active call cleanup follows the normal billing and RTC worker
               path.
             </p>
+          </>
+        )}
+        {tab === "purchases" && (
+          <>
+            <h2>Recharge payment history</h2>
+            <p className="review-helper">
+              TEST wallet records. Only successful recharges count as paid.
+            </p>
+            <div className="table-scroll">
+              <table aria-label="User recharge payments">
+                <thead>
+                  <tr>
+                    <th>Recharge pack</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Completed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(rows?.items as UserPurchase[] | undefined)?.map(
+                    (purchase) => (
+                      <tr key={purchase.id}>
+                        <td>
+                          {purchase.bundle_name}
+                          <small>{purchase.id}</small>
+                        </td>
+                        <td>{inr(purchase.amount_paise)}</td>
+                        <td>
+                          <StateBadge value={purchase.state} />
+                        </td>
+                        <td>
+                          <Timestamp value={purchase.created_at} />
+                        </td>
+                        <td>
+                          <Timestamp value={purchase.fulfilled_at} />
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
         {tab === "calls" && (
@@ -434,6 +507,33 @@ export function UserConsole({
         {tab === "financial" && financial && (
           <>
             <h2>Financial account summary</h2>
+            <Facts
+              items={[
+                [
+                  "Payment status",
+                  financial.payments.successful_count ? "Paid" : "Not paid yet",
+                ],
+                ["Successful recharges", financial.payments.successful_count],
+                ["Total recharged", inr(financial.payments.total_paise)],
+                [
+                  "First paid",
+                  <Timestamp
+                    key="first-paid"
+                    value={financial.payments.first_paid_at}
+                  />,
+                ],
+                [
+                  "Last paid",
+                  <Timestamp
+                    key="last-paid"
+                    value={financial.payments.last_paid_at}
+                  />,
+                ],
+                ["Pending recharges", financial.payments.pending_count],
+                ["Failed recharges", financial.payments.failed_count],
+                ["Recharges needing review", financial.payments.review_count],
+              ]}
+            />
             <div className="table-scroll">
               <table>
                 <thead>

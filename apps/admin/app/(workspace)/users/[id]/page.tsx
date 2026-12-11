@@ -27,12 +27,13 @@ export default async function UserPage({
     "sessions",
     "events",
     "financial",
+    "purchases",
   ].includes(search.tab ?? "")
     ? search.tab!
     : "overview";
   const returnQuery = filteredQuery(
     Object.fromEntries(new URLSearchParams(search.return ?? "")),
-    ["query", "role", "status", "from", "to", "cursor", "limit"],
+    ["query", "role", "status", "payment", "from", "to", "cursor", "limit"],
   );
   try {
     const admin = await requireCapability("users_read");
@@ -42,9 +43,9 @@ export default async function UserPage({
     );
     let rows: UserTabRows | undefined,
       financial: UserFinancialSummary | undefined;
-    if (["calls", "warnings", "sessions", "events"].includes(tab))
+    if (["calls", "warnings", "sessions", "events", "purchases"].includes(tab))
       rows = await authorizedApi<UserTabRows>(
-        "users_read",
+        tab === "purchases" ? "finance_read" : "users_read",
         `/users/${id}/${tab}${search.cursor ? `?cursor=${encodeURIComponent(search.cursor)}` : ""}`,
       );
     if (tab === "financial")

@@ -85,6 +85,125 @@ test("exact paise formatting does not round large monetary strings", () => {
   expect(inr("-1")).toBe("−₹0.01");
 });
 
+test("registration cohorts drill into paid users and their exact payment history", async ({
+  page,
+  request,
+}) => {
+  await control(request, "user-insights");
+  await login(page, request);
+  const report = page.getByRole("table", {
+    name: "Registration and payment counts",
+  });
+  await expect(report.locator("tbody tr")).toHaveCount(5);
+  const today = report.getByRole("row", { name: /^Today / });
+  await expect(today).toContainText("₹100.01");
+  await expect(report.getByRole("row", { name: /^All time / })).toContainText(
+    "₹250.00",
+  );
+  await page
+    .getByRole("region", { name: "Registration and payment insights" })
+    .screenshot({ path: test.info().outputPath("user-insights-desktop.png") });
+  await today.getByRole("link", { name: "Today paid: 1", exact: true }).click();
+  await expect(page).toHaveURL(/payment=PAID/);
+  await expect(
+    page.getByRole("combobox", { name: "Payment status", exact: true }),
+  ).toHaveValue("PAID");
+  const directory = page.getByRole("table", { name: "User directory" });
+  await expect(directory.locator("tbody tr")).toHaveCount(1);
+  await expect(directory).toContainText("Browser User");
+  await directory.getByRole("link", { name: "Open account" }).click();
+  await expect(page.getByText("Total calls", { exact: true })).toBeVisible();
+  await expect(page.getByText("Last seen", { exact: true })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Account details" })
+    .getByRole("link", { name: "Payments", exact: true })
+    .click();
+  const history = page.getByRole("table", { name: "User recharge payments" });
+  await expect(history.locator("tbody tr")).toHaveCount(3);
+  await expect(history.getByText("Succeeded", { exact: true })).toHaveCount(2);
+  await expect(history.getByText("Failed", { exact: true })).toHaveCount(1);
+  await page
+    .getByRole("navigation", { name: "Account details" })
+    .getByRole("link", { name: "Financial", exact: true })
+    .click();
+  await expect(page.getByText("₹100.01", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Back to Users", exact: true }).click();
+  await expect(page).toHaveURL(/payment=PAID/);
+  await expect(
+    page.getByRole("combobox", { name: "Payment status", exact: true }),
+  ).toHaveValue("PAID");
+  await page
+    .getByRole("table", { name: "Registration and payment counts" })
+    .getByRole("row", { name: /^Yesterday / })
+    .getByRole("link", { name: "Yesterday not paid: 1", exact: true })
+    .click();
+  await expect(
+    page.getByRole("table", { name: "User directory" }),
+  ).toContainText("Browser Host");
+  await expect(
+    page.getByRole("combobox", { name: "Payment status", exact: true }),
+  ).toHaveValue("UNPAID");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("aside.sidebar")).not.toBeInViewport();
+  await page.screenshot({
+    path: test.info().outputPath("user-insights-narrow.png"),
+    fullPage: true,
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    )
+    .toBe(true);
+});
+
+test("registration insights hide financial data from readers and clear it after finance revocation", async ({
+  page,
+  request,
+}) => {
+  await control(request, "user-insights");
+  await login(page, request, true);
+  const report = page.getByRole("table", {
+    name: "Registration and payment counts",
+  });
+  await expect(
+    report.getByRole("link", { name: "Today registered: 3", exact: true }),
+  ).toBeVisible();
+  await expect(report.getByRole("link", { name: / paid:/ })).toHaveCount(0);
+  await expect(report).not.toContainText("₹100.01");
+  expect(
+    (
+      await page.request.get(
+        route(`/api/workspace/users/${fixture.ids.user}/purchases`),
+      )
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await page.request.get(route("/api/workspace/users?payment=PAID"))
+    ).status(),
+  ).toBe(403);
+  await page.context().clearCookies();
+  await login(page, request);
+  await expect(
+    page.getByRole("table", { name: "Registration and payment counts" }),
+  ).toContainText("₹100.01");
+  await control(request, "admin-capabilities", {
+    capability: "finance_read",
+    value: false,
+  });
+  await page
+    .getByRole("button", { name: "Refresh insights", exact: true })
+    .click();
+  await expect(
+    page.getByRole("table", { name: "Registration and payment counts" }),
+  ).not.toContainText("₹100.01");
+  await expect(
+    page.getByText("Payment counts and amounts require finance access."),
+  ).toBeVisible();
+});
+
 test("template overview keeps real chart data, collapsible navigation and scoped workspace search", async ({
   page,
   request,

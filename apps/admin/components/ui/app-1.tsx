@@ -9,6 +9,7 @@ import { Icon } from "@/components/icons";
 import { VerificationTable } from "@/components/verification-table";
 import { Card, CardContent, CardHeader } from "./card";
 import { ReviewActivityChart } from "./review-activity-chart";
+import type { ReactNode } from "react";
 
 export interface OperationsSummary {
   kyc_pending: number | null;
@@ -20,10 +21,12 @@ export function App1({
   admin,
   summary,
   operations,
+  userInsights,
 }: {
   admin: AdminProfile;
   summary: Dashboard;
   operations: OperationsSummary | null;
+  userInsights?: ReactNode;
 }) {
   const metrics = [
     {
@@ -107,6 +110,7 @@ export function App1({
           }).format(new Date(summary.server_time))}
         </span>
       </div>
+      {userInsights}
       <div className="dashboard-stats" aria-label="Verification summary">
         {metrics.map((metric) => (
           <Card key={metric.label} className="dashboard-stat">

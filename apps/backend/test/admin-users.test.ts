@@ -240,6 +240,133 @@ describe(
       if (mediaRoot) await rm(mediaRoot, { recursive: true, force: true });
     });
 
+    test("reports India-time registration cohorts and counts repeat recharges once per paying account", async () => {
+      await owner.query("UPDATE admins SET finance_read=true WHERE id=$1", [
+        actor,
+      ]);
+      const boundary = (
+        await owner.query(
+          "SELECT date_trunc('day',clock_timestamp() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' midnight",
+        )
+      ).rows[0].midnight as Date;
+      const at = (days: number, milliseconds = 0) =>
+        new Date(
+          boundary.getTime() + days * 86400000 + milliseconds,
+        ).toISOString();
+      const accounts = [];
+      for (const [days, ms] of [
+        [0, 1],
+        [0, -1],
+        [-2, 0],
+        [-6, 0],
+        [-7, 0],
+        [1, 1],
+      ]) {
+        const user = await seed();
+        await owner.query("UPDATE users SET created_at=$2 WHERE id=$1", [
+          user.id,
+          at(days, ms),
+        ]);
+        accounts.push(user);
+      }
+      async function purchase(
+        account: string,
+        state = "SUCCEEDED",
+        amount = "10000",
+        realm = "TEST",
+      ) {
+        const id = randomUUID();
+        await owner.query(
+          `INSERT INTO wallet_purchase_orders(id,user_id,pricing_version_id,bundle_id,idempotency_key,request_hash,amount_paise,credited_subunits,currency,bundle_name,realm,state,fulfilled_at)
+          SELECT $1,$2,b.pricing_version_id,b.id,$3,'synthetic-report-fixture',$4,b.credited_subunits,'INR','Synthetic recharge',$5,$6,CASE WHEN $6='SUCCEEDED' THEN clock_timestamp() END FROM wallet_bundles b ORDER BY b.sort_order LIMIT 1`,
+          [id, account, randomUUID(), amount, realm, state],
+        );
+        return id;
+      }
+      await purchase(accounts[0].id, "SUCCEEDED", "10000");
+      await purchase(accounts[0].id, "SUCCEEDED", "1");
+      await purchase(accounts[1].id, "FAILED");
+      await purchase(accounts[1].id, "PENDING");
+      await purchase(accounts[1].id, "REVIEW");
+      await purchase(accounts[1].id, "SUCCEEDED", "10000", "LIVE");
+      await purchase(accounts[2].id);
+      const response = await get("/insights");
+      assert.equal(response.statusCode, 200, response.body);
+      const cohorts = response.json().periods;
+      assert.deepEqual(
+        cohorts.map((x: { registered: number }) => x.registered),
+        [1, 1, 3, 4, 5],
+      );
+      assert.deepEqual(
+        cohorts.map((x: { paid: number }) => x.paid),
+        [1, 0, 2, 2, 2],
+      );
+      assert.equal(cohorts[0].recharged_paise, "10001");
+      assert.equal(cohorts[1].unpaid, 1);
+      assert.equal(cohorts[2].recharged_paise, "20001");
+      assert.equal(Date.parse(cohorts[0].from), boundary.getTime());
+      for (const cohort of cohorts)
+        assert.equal(cohort.registered, cohort.paid + cohort.unpaid);
+      const query = new URLSearchParams({
+        from: cohorts[0].from,
+        to: cohorts[0].to,
+        payment: "PAID",
+        limit: "1",
+      });
+      const listed = await get("?" + query);
+      assert.equal(listed.statusCode, 200, listed.body);
+      assert.equal(listed.json().total, 1);
+      assert.equal(listed.json().items[0].id, accounts[0].id);
+      assert.equal(listed.json().items[0].has_paid, true);
+      const history = await get(`/${accounts[0].id}/purchases?limit=1`);
+      assert.equal(history.statusCode, 200, history.body);
+      assert.ok(history.json().next_cursor);
+      const next = await get(
+        `/${accounts[0].id}/purchases?limit=1&cursor=${history.json().next_cursor}`,
+      );
+      assert.notEqual(next.json().items[0].id, history.json().items[0].id);
+      assert.equal(
+        (
+          await get(
+            `/${accounts[0].id}/calls?cursor=${history.json().next_cursor}`,
+          )
+        ).statusCode,
+        422,
+      );
+      const payments = (
+        await get(`/${accounts[0].id}/financial-summary`)
+      ).json().payments;
+      assert.equal(payments.successful_count, 2);
+      assert.equal(payments.total_paise, "10001");
+      const unpaid = (await get(`/${accounts[1].id}/financial-summary`)).json()
+        .payments;
+      assert.equal(unpaid.successful_count, 0);
+      assert.equal(unpaid.failed_count, 1);
+      assert.equal(unpaid.pending_count, 1);
+      assert.equal(unpaid.review_count, 1);
+      assert.equal((await detail(accounts[0].id)).activity.messages_sent, 0);
+      await owner.query("UPDATE admins SET finance_read=false WHERE id=$1", [
+        actor,
+      ]);
+      const limited = (await get("/insights")).json();
+      assert.equal(limited.can_view_payments, false);
+      assert.equal(limited.periods[0].registered, 1);
+      assert.equal(limited.periods[0].paid, null);
+      assert.equal(limited.periods[0].unpaid, null);
+      assert.equal(limited.periods[0].recharged_paise, null);
+      assert.equal((await get("?" + query)).statusCode, 403);
+      assert.equal((await get(`/${accounts[0].id}/purchases`)).statusCode, 403);
+      assert.equal(
+        (await get(`?query=${accounts[0].public_id}`)).json().items[0].has_paid,
+        null,
+      );
+      assert.equal((await get("?payment=UNKNOWN")).statusCode, 422);
+      await owner.query("UPDATE admins SET users_read=false WHERE id=$1", [
+        actor,
+      ]);
+      assert.equal((await get("/insights")).statusCode, 403);
+    });
+
     test("requires live permissions and keeps direct status/audit writes unavailable", async () => {
       const user = await seed();
       await assert.rejects(
