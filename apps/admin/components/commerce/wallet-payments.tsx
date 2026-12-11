@@ -113,11 +113,6 @@ export function WalletPayments({
     <section
       className={`${styles.root} ${tab === "packs" ? "wallet-packs-active" : ""}`}
     >
-      <div className="commerce-page-heading">
-        <div>
-          <h2>Wallet payments</h2>
-        </div>
-      </div>
       {published && (
         <p className="notice success" role="status">
           {published === "promotion"

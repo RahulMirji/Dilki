@@ -4,7 +4,6 @@
   color: var(--wallet-ink);
   min-width: 0;
 }
-.root :global(.commerce-page-heading),
 .root :global(.commerce-panel-heading) {
   display: flex;
   align-items: center;
@@ -34,7 +33,6 @@
   color: #738098;
   line-height: 1.55;
 }
-.root :global(.commerce-page-heading) p,
 .root :global(.commerce-panel-heading) p {
   margin-top: 5px;
 }
@@ -450,9 +448,8 @@
   .root:global(.wallet-packs-active) {
     display: flex;
     flex-direction: column;
-    height: min(740px, calc(100dvh - 120px));
+    height: calc(100dvh - 120px);
   }
-  .root:global(.wallet-packs-active) > :global(.commerce-page-heading),
   .root:global(.wallet-packs-active) > :global(.commerce-tabs),
   .root:global(.wallet-packs-active) > :global(.commerce-action-bar),
   .root:global(.wallet-packs-active) > :global(.notice) {
@@ -526,9 +523,6 @@
   }
 }
 @media (min-width: 901px) and (max-height: 800px) {
-  .root :global(.commerce-page-heading) {
-    margin-bottom: 12px;
-  }
   .root :global(.commerce-tabs) {
     margin-bottom: 14px;
     padding: 3px;
@@ -1298,12 +1292,6 @@
 @media (max-width: 600px) {
   .root h2 {
     font-size: 20px;
-  }
-  .root :global(.commerce-page-heading) {
-    align-items: flex-start;
-  }
-  .root :global(.commerce-page-heading) p {
-    font-size: 12px;
   }
   .root :global(.commerce-version) {
     font-size: 10px;

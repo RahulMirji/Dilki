@@ -57,8 +57,11 @@ async function login(page: Page, request: APIRequestContext) {
     page.getByRole("heading", {
       name: "Wallet payments",
       exact: true,
-      level: 2,
+      level: 1,
     }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("tablist", { name: "Wallet management" }),
   ).toBeVisible();
 }
 async function api<T>(page: Page, path: string): Promise<T> {
@@ -117,6 +120,9 @@ test("pack cards preview drafts, retain changes across tabs and publish exact pr
   request,
 }) => {
   await login(page, request);
+  await expect(
+    page.getByRole("heading", { name: "Wallet payments", exact: true }),
+  ).toHaveCount(1);
   const before = await api<Commerce>(page, "/commerce");
   expect(validatePricing(pricingDraft(before), before)).toBeNull();
   const packPanel = await page.locator(".commerce-pack-panel").boundingBox();
@@ -445,6 +451,7 @@ test("wallet preview fits the desktop viewport and tabs stack on narrow screens"
     ).toHaveCount(0);
   }
   for (const viewport of [
+    { width: 1920, height: 1080 },
     { width: 1440, height: 900 },
     { width: 1366, height: 768 },
     { width: 1024, height: 768 },
@@ -460,7 +467,7 @@ test("wallet preview fits the desktop viewport and tabs stack on narrow screens"
     const packs = await page.locator(".commerce-pack-panel").boundingBox();
     const preview = await page.locator(".commerce-preview").boundingBox();
     expect(Math.abs(packs!.height - preview!.height)).toBeLessThanOrEqual(1);
-    expect(packs!.height).toBeLessThan(600);
+    expect(packs!.height).toBeGreaterThan(viewport.height - 340);
     await expect
       .poll(
         async () => (await page.locator(".wallet-phone").boundingBox())!.height,
@@ -470,7 +477,7 @@ test("wallet preview fits the desktop viewport and tabs stack on narrow screens"
       .poll(
         async () => (await page.locator(".wallet-phone").boundingBox())!.height,
       )
-      .toBeGreaterThan(preview!.height - 48);
+      .toBeGreaterThan(Math.min(640, preview!.height - 48) - 1);
     const phone = await page.locator(".wallet-phone").boundingBox();
     expect(phone!.y).toBeGreaterThanOrEqual(preview!.y + 12);
     expect(phone!.y + phone!.height).toBeLessThanOrEqual(
@@ -519,6 +526,15 @@ test("wallet preview fits the desktop viewport and tabs stack on narrow screens"
       .getByRole("button", { name: "Review & publish", exact: true })
       .boundingBox();
     expect(publish!.y + publish!.height).toBeLessThanOrEqual(viewport.height);
+    const footer = await page.locator(".commerce-action-bar").boundingBox();
+    expect(
+      Math.abs(footer!.y + footer!.height - (viewport.height - 28)),
+    ).toBeLessThanOrEqual(1);
+    if (viewport.width === 1440)
+      await page.screenshot({
+        path: test.info().outputPath("wallet-taller-panels.png"),
+        fullPage: true,
+      });
   }
   await page.screenshot({
     path: test.info().outputPath("wallet-packs-desktop.png"),
