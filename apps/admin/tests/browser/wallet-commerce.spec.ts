@@ -119,6 +119,11 @@ test("pack cards preview drafts, retain changes across tabs and publish exact pr
   await login(page, request);
   const before = await api<Commerce>(page, "/commerce");
   expect(validatePricing(pricingDraft(before), before)).toBeNull();
+  const packPanel = await page.locator(".commerce-pack-panel").boundingBox();
+  const previewPanel = await page.locator(".commerce-preview").boundingBox();
+  expect(
+    Math.abs(packPanel!.height - previewPanel!.height),
+  ).toBeLessThanOrEqual(1);
   const pack = before.bundles[0];
   await page
     .getByRole("button", { name: `Select ${pack.name} pack`, exact: true })

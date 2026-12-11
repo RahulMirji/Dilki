@@ -104,7 +104,7 @@
 .root :global(.commerce-workbench) {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 22px;
 }
 .root :global(.commerce-pack-panel) {
