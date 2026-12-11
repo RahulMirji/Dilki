@@ -75,6 +75,23 @@ async function api<T>(page: Page, path: string): Promise<T> {
   expect(response.ok()).toBeTruthy();
   return response.json();
 }
+async function openPack(page: Page, index = 4) {
+  await page
+    .getByRole("button", { name: /^Select .+ pack$/ })
+    .nth(index)
+    .click();
+  const editor = page.getByRole("dialog", { name: /recharge pack/i });
+  await expect(editor).toBeVisible();
+  return editor;
+}
+async function renamePack(page: Page, name: string) {
+  const editor = await openPack(page);
+  await editor.getByLabel("Pack name", { exact: true }).fill(name);
+  await editor
+    .getByRole("button", { name: "Apply to draft", exact: true })
+    .click();
+  await expect(editor).not.toBeVisible();
+}
 test.beforeEach(async ({ request }) => {
   if (!process.env.ADMIN_BROWSER_FIXTURE_FILE)
     throw new Error(
@@ -113,6 +130,34 @@ test("pack cards preview drafts, retain changes across tabs and publish exact pr
   await page
     .getByRole("textbox", { name: "Customer pays (₹)", exact: true })
     .fill(unitsText(newPrice, 100));
+  const packEditor = page.getByRole("dialog", { name: "Edit recharge pack" });
+  await expect(
+    packEditor.locator(".commerce-pack-draft-preview"),
+  ).toContainText(`₹${unitsText(newPrice, 100)}`);
+  await packEditor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Review & publish", exact: true }),
+  ).toBeDisabled();
+  const reopened = await openPack(page, 0);
+  await reopened
+    .getByRole("textbox", { name: "Customer pays (₹)", exact: true })
+    .fill("1.001");
+  await reopened
+    .getByRole("button", { name: "Apply to draft", exact: true })
+    .click();
+  await expect(reopened.getByRole("alert")).toContainText(
+    "at most two decimal places",
+  );
+  await reopened
+    .getByRole("textbox", { name: "Customer pays (₹)", exact: true })
+    .fill(unitsText(newPrice, 100));
+  await page.screenshot({
+    path: test.info().outputPath("wallet-pack-editor.png"),
+  });
+  await reopened
+    .getByRole("button", { name: "Apply to draft", exact: true })
+    .click();
+  await expect(page.locator(".commerce-pack-editor")).toHaveCount(0);
   await expect(page.locator(".wallet-phone-pack").first()).toContainText(
     `₹${unitsText(newPrice, 100)}`,
   );
@@ -123,9 +168,11 @@ test("pack cards preview drafts, retain changes across tabs and publish exact pr
   const hostAmount = Number(before.pricing.voice_host_paise_per_minute) + 1;
   await hostLabel.fill(unitsText(hostAmount, 100));
   await page.getByRole("tab", { name: "Recharge packs" }).click();
+  const retained = await openPack(page, 0);
   await expect(
-    page.getByRole("textbox", { name: "Customer pays (₹)", exact: true }),
+    retained.getByRole("textbox", { name: "Customer pays (₹)", exact: true }),
   ).toHaveValue(unitsText(newPrice, 100));
+  await retained.getByRole("button", { name: "Close pack editor" }).click();
   await page
     .getByRole("button", { name: "Review & publish", exact: true })
     .click();
@@ -187,7 +234,7 @@ test("permission revocation blocks an already-open pricing confirmation and reta
 }) => {
   await login(page, request);
   const before = await api<Commerce>(page, "/commerce");
-  await page.getByLabel("Pack name", { exact: true }).fill("A renamed pack");
+  await renamePack(page, "A renamed pack");
   await page
     .getByRole("button", { name: "Review & publish", exact: true })
     .click();
@@ -207,11 +254,20 @@ test("permission revocation blocks an already-open pricing confirmation and reta
     before.pricing.id,
   );
   await dialog.getByRole("button", { name: "Keep editing" }).click();
-  await expect(page.getByLabel("Pack name", { exact: true })).toHaveValue(
+  const retained = await openPack(page);
+  await expect(retained.getByLabel("Pack name", { exact: true })).toHaveValue(
     "A renamed pack",
   );
+  await retained.getByRole("button", { name: "Close pack editor" }).click();
   await page.reload();
-  await expect(page.getByLabel("Pack name", { exact: true })).toBeDisabled();
+  const readOnly = await openPack(page);
+  await expect(
+    readOnly.getByLabel("Pack name", { exact: true }),
+  ).toBeDisabled();
+  await expect(
+    readOnly.getByRole("button", { name: "Apply to draft" }),
+  ).toHaveCount(0);
+  await readOnly.getByRole("button", { name: "Done", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Review & publish", exact: true }),
   ).toBeDisabled();
@@ -228,14 +284,10 @@ test("a newer pricing publication blocks a stale review without losing its draft
   request,
 }) => {
   await login(page, request);
-  await page
-    .getByLabel("Pack name", { exact: true })
-    .fill("Draft awaiting review");
+  await renamePack(page, "Draft awaiting review");
   const other = await page.context().newPage();
   await other.goto(route("/commerce"));
-  await other
-    .getByLabel("Pack name", { exact: true })
-    .fill("Newly published pack");
+  await renamePack(other, "Newly published pack");
   await other
     .getByRole("button", { name: "Review & publish", exact: true })
     .click();
@@ -271,9 +323,11 @@ test("a newer pricing publication blocks a stale review without losing its draft
     published.pricing.id,
   );
   await staleReview.getByRole("button", { name: "Keep editing" }).click();
-  await expect(page.getByLabel("Pack name", { exact: true })).toHaveValue(
+  const retained = await openPack(page);
+  await expect(retained.getByLabel("Pack name", { exact: true })).toHaveValue(
     "Draft awaiting review",
   );
+  await retained.getByRole("button", { name: "Close pack editor" }).click();
   await other.close();
 });
 

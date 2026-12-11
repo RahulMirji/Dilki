@@ -117,8 +117,26 @@ test("template overview keeps real chart data, collapsible navigation and scoped
       .locator("header.topbar")
       .getByRole("button", { name: "Toggle navigation", exact: true }),
   ).not.toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Dilki admin overview" }),
+  ).toContainText("Dilki");
+  await expect(page.locator(".sidebar-brand-row img")).toHaveCount(1);
+  const sidebarHeader = await page.locator(".sidebar-brand-row").boundingBox();
+  const topbar = await page.locator("header.topbar").boundingBox();
+  expect(
+    Math.abs(
+      sidebarHeader!.y + sidebarHeader!.height - topbar!.y - topbar!.height,
+    ),
+  ).toBeLessThanOrEqual(1);
+  const expandedPosition = await navigation.boundingBox();
   await navigation.click();
   await expect(navigation).toHaveAttribute("aria-expanded", "false");
+  const collapsedPosition = await navigation.boundingBox();
+  expect(expandedPosition).not.toBeNull();
+  expect(collapsedPosition).not.toBeNull();
+  expect(
+    Math.abs(collapsedPosition!.y - expandedPosition!.y),
+  ).toBeLessThanOrEqual(1);
   await navigation.click();
   await expect(navigation).toHaveAttribute("aria-expanded", "true");
   await page

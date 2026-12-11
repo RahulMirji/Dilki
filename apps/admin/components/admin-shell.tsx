@@ -192,7 +192,7 @@ export function AdminShell({
           <Link
             href="/"
             aria-label="Dilki admin overview"
-            className="sidebar-brand"
+            className="sidebar-title"
           >
             <Brand />
           </Link>

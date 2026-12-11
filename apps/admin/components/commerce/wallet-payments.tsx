@@ -16,11 +16,13 @@ import {
   type Commerce,
   type CommerceTab,
   type PricingDraft,
+  type PackDraft,
   type Promotions,
 } from "@/lib/commerce";
 import { Icon } from "../icons";
 import { WalletArt } from "./wallet-art";
 import { WalletPreview } from "./wallet-preview";
+import { PackEditor } from "./pack-editor";
 import { PromotionEditor } from "./promotion-editor";
 import styles from "./wallet-payments.module.css";
 
@@ -68,6 +70,7 @@ export function WalletPayments({
     data.bundles[Math.min(4, data.bundles.length - 1)]?.code ?? "",
   );
   const [allPacks, setAllPacks] = useState(false);
+  const [editingPack, setEditingPack] = useState<PackDraft | null>(null);
   const [message, setMessage] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [state, action, pending] = useActionState(publishPricing, {});
@@ -75,17 +78,9 @@ export function WalletPayments({
   const [orderQuery, setOrderQuery] = useState("");
   const changed = pricingChanges(original, draft);
   const disabled = !data.can_publish || pending || reviewing;
-  const pack = draft.packs.find((value) => value.code === selected);
   const whole = data.pricing.billing_policy === "WHOLE_DIAMOND_SECONDS";
   const rates = previewRates(data, draft);
   const visible = allPacks ? draft.packs : draft.packs.slice(0, 9);
-  const updatePack = (field: "name" | "price" | "diamonds", value: string) =>
-    setDraft((current) => ({
-      ...current,
-      packs: current.packs.map((entry) =>
-        entry.code === selected ? { ...entry, [field]: value } : entry,
-      ),
-    }));
   const updateRate = (field: string, value: string) =>
     setDraft((current) => ({
       ...current,
@@ -196,7 +191,10 @@ export function WalletPayments({
                   type="button"
                   aria-pressed={selected === entry.code}
                   aria-label={`Select ${entry.name} pack`}
-                  onClick={() => setSelected(entry.code)}
+                  onClick={() => {
+                    setSelected(entry.code);
+                    setEditingPack(entry);
+                  }}
                 >
                   {index === 4 && (
                     <span className="commerce-popular">♛ Popular</span>
@@ -229,60 +227,6 @@ export function WalletPayments({
                   : `Show all ${draft.packs.length} packs`}
                 <Icon name="forward" />
               </button>
-            )}
-            {pack && (
-              <div className="commerce-pack-editor">
-                <h3>
-                  {data.can_publish ? "Editing" : "Viewing"}:{" "}
-                  {pack.name || "Untitled pack"}
-                </h3>
-                <fieldset disabled={disabled}>
-                  <legend className="sr-only">Selected pack details</legend>
-                  <div className="commerce-editor-fields">
-                    <label>
-                      Pack name
-                      <input
-                        value={pack.name}
-                        onChange={(event) =>
-                          updatePack("name", event.target.value)
-                        }
-                        maxLength={80}
-                        autoComplete="off"
-                      />
-                    </label>
-                    <label>
-                      Diamonds
-                      <input
-                        inputMode="decimal"
-                        value={pack.diamonds}
-                        onChange={(event) =>
-                          updatePack("diamonds", event.target.value)
-                        }
-                        autoComplete="off"
-                      />
-                    </label>
-                    <label>
-                      Customer pays (₹)
-                      <span className="commerce-money-input">
-                        <span aria-hidden="true">₹</span>
-                        <input
-                          inputMode="decimal"
-                          value={pack.price}
-                          onChange={(event) =>
-                            updatePack("price", event.target.value)
-                          }
-                          autoComplete="off"
-                        />
-                      </span>
-                    </label>
-                  </div>
-                </fieldset>
-                <p>
-                  Customers pay <strong>{previewPrice(pack.price)}</strong> and
-                  receive <strong>{diamondText(pack.diamonds)} diamonds</strong>
-                  .
-                </p>
-              </div>
             )}
           </section>
           <WalletPreview packs={draft.packs} selected={selected} />
@@ -566,6 +510,27 @@ export function WalletPayments({
             </p>
           )}
         </footer>
+      )}
+
+      {editingPack && (
+        <PackEditor
+          pack={editingPack}
+          index={draft.packs.findIndex(
+            (entry) => entry.code === editingPack.code,
+          )}
+          data={data}
+          canEdit={!disabled}
+          onClose={() => setEditingPack(null)}
+          onApply={(next) => {
+            setDraft((current) => ({
+              ...current,
+              packs: current.packs.map((entry) =>
+                entry.code === next.code ? next : entry,
+              ),
+            }));
+            setEditingPack(null);
+          }}
+        />
       )}
 
       <dialog

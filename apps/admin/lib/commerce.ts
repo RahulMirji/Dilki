@@ -169,6 +169,23 @@ export function pricingDraft(data: Commerce): PricingDraft {
     ),
   };
 }
+export function validatePack(pack: PackDraft, data: Commerce): string | null {
+  const denomination = Number(data.pricing.subunits_per_diamond);
+  const amount = parseUnits(pack.price, 100),
+    credit = parseUnits(pack.diamonds, denomination);
+  if (!pack.name.trim() || pack.name.trim().length > 80)
+    return "Give every pack a name of 1–80 characters.";
+  if (amount === null || amount < 100 || amount > 5_000_000)
+    return `${pack.name}: enter a price from ₹1 to ₹50,000, with at most two decimal places.`;
+  if (credit === null || credit < 1 || credit > data.max_package_subunits)
+    return `${pack.name}: enter a valid diamond quantity.`;
+  if (
+    data.pricing.billing_policy === "WHOLE_DIAMOND_SECONDS" &&
+    credit % denomination !== 0
+  )
+    return `${pack.name}: diamond quantities must be whole numbers.`;
+  return null;
+}
 export function validatePricing(
   draft: PricingDraft,
   data: Commerce,
@@ -179,22 +196,9 @@ export function validatePricing(
     amount: parseUnits(pack.price, 100),
     credit: parseUnits(pack.diamonds, denomination),
   }));
-  for (const pack of values) {
-    if (!pack.name.trim() || pack.name.trim().length > 80)
-      return "Give every pack a name of 1–80 characters.";
-    if (pack.amount === null || pack.amount < 100 || pack.amount > 5_000_000)
-      return `${pack.name}: enter a price from ₹1 to ₹50,000, with at most two decimal places.`;
-    if (
-      pack.credit === null ||
-      pack.credit < 1 ||
-      pack.credit > data.max_package_subunits
-    )
-      return `${pack.name}: enter a valid diamond quantity.`;
-    if (
-      data.pricing.billing_policy === "WHOLE_DIAMOND_SECONDS" &&
-      pack.credit % denomination !== 0
-    )
-      return `${pack.name}: diamond quantities must be whole numbers.`;
+  for (const pack of draft.packs) {
+    const error = validatePack(pack, data);
+    if (error) return error;
   }
   if (data.pricing.billing_policy === "WHOLE_DIAMOND_SECONDS") {
     const ordered = [...values].sort((a, b) => a.credit! - b.credit!);
