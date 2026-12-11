@@ -3,6 +3,12 @@ import Image from "next/image";
 import logoMark from "../../mobile/assets/art/4.0x/logo_mark.png";
 
 const paths = {
+  phone: (
+    <path d="M22 17v3a2 2 0 0 1-2.2 2A20 20 0 0 1 2 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L7 10a16 16 0 0 0 7 7l1.8-1.8a2 2 0 0 1 1.7-.6l2.8.4A2 2 0 0 1 22 17Z" />
+  ),
+  message: (
+    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" />
+  ),
   panel: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="3" />

@@ -197,6 +197,16 @@ export function AdminShell({
             <Brand />
           </Link>
           <button
+            className="icon-button sidebar-toggle"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-controls="admin-navigation"
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((current) => !current)}
+          >
+            <Icon name="panel" />
+          </button>
+          <button
             className="icon-button sidebar-close"
             type="button"
             aria-label="Close navigation panel"
@@ -205,7 +215,6 @@ export function AdminShell({
             <Icon name="close" />
           </button>
         </div>
-        <div className="workspace-tag">Administration</div>
         <p className="sidebar-section-label">Workspace</p>
         <nav
           className="sidebar-nav"
@@ -302,12 +311,8 @@ export function AdminShell({
               className="icon-button navigation-trigger"
               aria-label="Toggle navigation"
               aria-controls="admin-navigation"
-              aria-expanded={narrow ? mobileOpen : !collapsed}
-              onClick={() =>
-                narrow
-                  ? setMobileOpen((current) => !current)
-                  : setCollapsed((current) => !current)
-              }
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((current) => !current)}
             >
               <Icon name="panel" />
             </button>

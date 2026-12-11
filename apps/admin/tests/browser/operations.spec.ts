@@ -104,6 +104,19 @@ test("template overview keeps real chart data, collapsible navigation and scoped
     name: "Toggle navigation",
     exact: true,
   });
+  await expect(page.getByText("Administration", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(
+    page
+      .locator("aside.sidebar")
+      .getByRole("button", { name: "Toggle navigation", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator("header.topbar")
+      .getByRole("button", { name: "Toggle navigation", exact: true }),
+  ).not.toBeVisible();
   await navigation.click();
   await expect(navigation).toHaveAttribute("aria-expanded", "false");
   await navigation.click();
