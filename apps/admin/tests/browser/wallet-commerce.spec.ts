@@ -405,12 +405,58 @@ test("offer previews retain drafts and publish rupee terms and IST end times thr
   ).toBe(!updated.paused);
 });
 
-test("admin wallet tabs fit narrow screens without altering customer routes", async ({
+test("wallet preview fits the desktop viewport and tabs stack on narrow screens", async ({
   page,
   request,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, request);
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1366, height: 768 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollHeight <= innerHeight + 1,
+        ),
+      )
+      .toBeTruthy();
+    const packs = await page.locator(".commerce-pack-panel").boundingBox();
+    const preview = await page.locator(".commerce-preview").boundingBox();
+    expect(Math.abs(packs!.height - preview!.height)).toBeLessThanOrEqual(1);
+    expect(packs!.height).toBeLessThan(600);
+    await expect
+      .poll(
+        async () => (await page.locator(".wallet-phone").boundingBox())!.height,
+      )
+      .toBeLessThan(preview!.height - 70);
+    expect(
+      await page
+        .locator(".commerce-pack-grid")
+        .evaluate(
+          (element) => element.scrollHeight <= element.clientHeight + 1,
+        ),
+    ).toBeTruthy();
+    const publish = await page
+      .getByRole("button", { name: "Review & publish", exact: true })
+      .boundingBox();
+    expect(publish!.y + publish!.height).toBeLessThanOrEqual(viewport.height);
+  }
+  await page.screenshot({
+    path: test.info().outputPath("wallet-packs-desktop.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Show all 12 packs" }).click();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight <= innerHeight + 1,
+    ),
+  ).toBeTruthy();
+  await page.getByRole("button", { name: "Show fewer packs" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const label of [
     "Recharge packs",
     "Call & chat rates",

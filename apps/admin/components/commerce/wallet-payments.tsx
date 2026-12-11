@@ -110,7 +110,9 @@ export function WalletPayments({
       .includes(orderQuery.trim().toLowerCase()),
   );
   return (
-    <section className={styles.root}>
+    <section
+      className={`${styles.root} ${tab === "packs" ? "wallet-packs-active" : ""}`}
+    >
       <div className="commerce-page-heading">
         <div>
           <h2>Wallet payments</h2>
