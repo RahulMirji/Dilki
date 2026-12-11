@@ -231,6 +231,27 @@ test("pack cards preview drafts, retain changes across tabs and publish exact pr
     "free_messages",
   ])
     expect(after.pricing[field]).toBe(before.pricing[field]);
+  const longPrice = await openPack(page, 0);
+  await longPrice
+    .getByRole("textbox", { name: "Customer pays (₹)", exact: true })
+    .fill("49999.99");
+  await longPrice
+    .getByRole("button", { name: "Apply to draft", exact: true })
+    .click();
+  const price = page.locator(".wallet-phone-price").first();
+  await expect(price).toHaveText("₹49,999.99");
+  expect(
+    await price.evaluate((element) => {
+      const label = element.querySelector("span")!;
+      return label.scrollWidth <= element.clientWidth - 8;
+    }),
+  ).toBeTruthy();
+  await page
+    .getByRole("button", { name: "Discard changes", exact: true })
+    .click();
+  expect((await api<Commerce>(page, "/commerce")).pricing.id).toBe(
+    after.pricing.id,
+  );
 });
 
 test("permission revocation blocks an already-open pricing confirmation and retains the draft", async ({
@@ -411,6 +432,18 @@ test("wallet preview fits the desktop viewport and tabs stack on narrow screens"
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page, request);
+  for (const text of [
+    "Customer app preview",
+    "Preview only",
+    "Preview updates as you edit.",
+    "Example balance. No customer wallet is being edited.",
+  ]) {
+    await expect(
+      page
+        .getByRole("complementary", { name: "Wallet emulator", exact: true })
+        .getByText(text, { exact: true }),
+    ).toHaveCount(0);
+  }
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 1366, height: 768 },
@@ -432,7 +465,49 @@ test("wallet preview fits the desktop viewport and tabs stack on narrow screens"
       .poll(
         async () => (await page.locator(".wallet-phone").boundingBox())!.height,
       )
-      .toBeLessThan(preview!.height - 70);
+      .toBeLessThanOrEqual(preview!.height - 24);
+    await expect
+      .poll(
+        async () => (await page.locator(".wallet-phone").boundingBox())!.height,
+      )
+      .toBeGreaterThan(preview!.height - 48);
+    const phone = await page.locator(".wallet-phone").boundingBox();
+    expect(phone!.y).toBeGreaterThanOrEqual(preview!.y + 12);
+    expect(phone!.y + phone!.height).toBeLessThanOrEqual(
+      preview!.y + preview!.height - 12,
+    );
+    expect(Math.abs(phone!.width / phone!.height - 300 / 640)).toBeLessThan(
+      0.002,
+    );
+    await expect(page.locator(".wallet-phone-camera")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Wallet contents", exact: true }),
+    ).toContainText("Add Diamonds");
+    const prices = await page
+      .locator(".wallet-phone-price")
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const pill = element.getBoundingClientRect();
+          const label = element.querySelector("span")!.getBoundingClientRect();
+          return (
+            Math.abs((pill.left + pill.right - label.left - label.right) / 2) <
+              0.75 &&
+            Math.abs((pill.top + pill.bottom - label.top - label.bottom) / 2) <
+              0.75
+          );
+        }),
+      );
+    expect(prices).toEqual(Array(12).fill(true));
+    expect(
+      await page
+        .getByRole("region", { name: "Wallet contents", exact: true })
+        .evaluate((element) => {
+          const bottom = element.getBoundingClientRect().bottom;
+          return Array.from(element.querySelectorAll(".wallet-phone-price"))
+            .slice(0, 9)
+            .every((price) => price.getBoundingClientRect().bottom <= bottom);
+        }),
+    ).toBeTruthy();
     expect(
       await page
         .locator(".commerce-pack-grid")
