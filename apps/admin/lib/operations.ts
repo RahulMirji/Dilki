@@ -150,6 +150,14 @@ export interface UserCohort {
   recharged_paise: string | null;
 }
 export interface UserInsights {
+  daily: {
+    day: string;
+    from: string;
+    to: string;
+    registered: number;
+    paid: number | null;
+    unpaid: number | null;
+  }[];
   periods: UserCohort[];
   payment_realm: "TEST";
   can_view_payments: boolean;

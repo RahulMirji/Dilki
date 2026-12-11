@@ -37809,6 +37809,46 @@
           "server_time"
         ]
       },
+      "AdminUserRegistrationDay": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registered": {
+            "type": "number"
+          },
+          "paid": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unpaid": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "day",
+          "from",
+          "to",
+          "registered",
+          "paid",
+          "unpaid"
+        ]
+      },
       "AdminUserCohort": {
         "type": "object",
         "properties": {
@@ -37880,6 +37920,12 @@
       "AdminUserInsights": {
         "type": "object",
         "properties": {
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserRegistrationDay"
+            }
+          },
           "periods": {
             "type": "array",
             "items": {
@@ -37901,6 +37947,7 @@
           }
         },
         "required": [
+          "daily",
           "periods",
           "payment_realm",
           "can_view_payments",

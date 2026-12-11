@@ -293,6 +293,17 @@ describe(
       const response = await get("/insights");
       assert.equal(response.statusCode, 200, response.body);
       const cohorts = response.json().periods;
+      const daily = response.json().daily;
+      assert.equal(daily.length, 7);
+      assert.deepEqual(
+        daily.map((day: { registered: number }) => day.registered),
+        [1, 0, 0, 0, 1, 1, 1],
+      );
+      assert.deepEqual(
+        daily.map((day: { paid: number }) => day.paid),
+        [0, 0, 0, 0, 1, 0, 1],
+      );
+      assert.equal(Date.parse(daily[6].from), boundary.getTime());
       assert.deepEqual(
         cohorts.map((x: { registered: number }) => x.registered),
         [1, 1, 3, 4, 5],
@@ -354,6 +365,8 @@ describe(
       assert.equal(limited.periods[0].paid, null);
       assert.equal(limited.periods[0].unpaid, null);
       assert.equal(limited.periods[0].recharged_paise, null);
+      assert.equal(limited.daily[6].paid, null);
+      assert.equal(limited.daily[6].unpaid, null);
       assert.equal((await get("?" + query)).statusCode, 403);
       assert.equal((await get(`/${accounts[0].id}/purchases`)).statusCode, 403);
       assert.equal(

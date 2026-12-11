@@ -91,19 +91,41 @@ test("registration cohorts drill into paid users and their exact payment history
 }) => {
   await control(request, "user-insights");
   await login(page, request);
-  const report = page.getByRole("table", {
-    name: "Registration and payment counts",
+  const panel = page.getByRole("region", {
+    name: "Registration and payment insights",
   });
-  await expect(report.locator("tbody tr")).toHaveCount(5);
-  const today = report.getByRole("row", { name: /^Today / });
-  await expect(today).toContainText("₹100.01");
-  await expect(report.getByRole("row", { name: /^All time / })).toContainText(
-    "₹250.00",
+  const period = panel.getByRole("combobox", { name: "Registration period" });
+  await expect(period).toHaveValue("LAST_7_DAYS");
+  const chart = panel.getByRole("group", {
+    name: /Daily registrations and payments/,
+  });
+  await expect(chart.locator('rect[data-series="registered"]')).toHaveCount(7);
+  await expect(chart.locator('rect[data-series="paid"]')).toHaveCount(7);
+  await expect(chart.locator('rect[data-series="unpaid"]')).toHaveCount(7);
+  await expect(
+    chart.locator('rect[data-series="registered"]').first(),
+  ).toHaveAttribute("fill", "#6065ef");
+  await expect(
+    chart.locator('rect[data-series="paid"]').first(),
+  ).toHaveAttribute("fill", "#22a681");
+  await expect(
+    chart.locator('rect[data-series="unpaid"]').first(),
+  ).toHaveAttribute("fill", "#f1ad43");
+  await expect(panel).toContainText("₹250.00");
+  const panelBounds = await panel.boundingBox(),
+    filterBounds = await period.boundingBox();
+  expect(filterBounds!.x).toBeGreaterThan(
+    panelBounds!.x + panelBounds!.width / 2,
   );
-  await page
-    .getByRole("region", { name: "Registration and payment insights" })
-    .screenshot({ path: test.info().outputPath("user-insights-desktop.png") });
-  await today.getByRole("link", { name: "Today paid: 1", exact: true }).click();
+  await panel.screenshot({
+    path: test.info().outputPath("user-insights-desktop.png"),
+  });
+  await period.selectOption("LAST_3_DAYS");
+  await expect(chart.locator('rect[data-series="registered"]')).toHaveCount(3);
+  await period.selectOption("TODAY");
+  await expect(chart.locator('rect[data-series="registered"]')).toHaveCount(1);
+  await expect(panel).toContainText("₹100.01");
+  await panel.getByRole("link", { name: "Today paid: 1", exact: true }).click();
   await expect(page).toHaveURL(/payment=PAID/);
   await expect(
     page.getByRole("combobox", { name: "Payment status", exact: true }),
@@ -133,8 +155,9 @@ test("registration cohorts drill into paid users and their exact payment history
     page.getByRole("combobox", { name: "Payment status", exact: true }),
   ).toHaveValue("PAID");
   await page
-    .getByRole("table", { name: "Registration and payment counts" })
-    .getByRole("row", { name: /^Yesterday / })
+    .getByRole("combobox", { name: "Registration period" })
+    .selectOption("YESTERDAY");
+  await page
     .getByRole("link", { name: "Yesterday not paid: 1", exact: true })
     .click();
   await expect(
@@ -164,14 +187,16 @@ test("registration insights hide financial data from readers and clear it after 
 }) => {
   await control(request, "user-insights");
   await login(page, request, true);
-  const report = page.getByRole("table", {
-    name: "Registration and payment counts",
+  const panel = page.getByRole("region", {
+    name: "Registration and payment insights",
   });
   await expect(
-    report.getByRole("link", { name: "Today registered: 3", exact: true }),
+    panel.getByRole("link", { name: "Last 7 days registered: 6", exact: true }),
   ).toBeVisible();
-  await expect(report.getByRole("link", { name: / paid:/ })).toHaveCount(0);
-  await expect(report).not.toContainText("₹100.01");
+  await expect(panel.locator('rect[data-series="registered"]')).toHaveCount(7);
+  await expect(panel.locator('rect[data-series="paid"]')).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: / paid:/ })).toHaveCount(0);
+  await expect(panel).not.toContainText("₹250.00");
   expect(
     (
       await page.request.get(
@@ -186,9 +211,7 @@ test("registration insights hide financial data from readers and clear it after 
   ).toBe(403);
   await page.context().clearCookies();
   await login(page, request);
-  await expect(
-    page.getByRole("table", { name: "Registration and payment counts" }),
-  ).toContainText("₹100.01");
+  await expect(panel).toContainText("₹250.00");
   await control(request, "admin-capabilities", {
     capability: "finance_read",
     value: false,
@@ -196,11 +219,10 @@ test("registration insights hide financial data from readers and clear it after 
   await page
     .getByRole("button", { name: "Refresh insights", exact: true })
     .click();
+  await expect(panel).not.toContainText("₹250.00");
+  await expect(panel.locator('rect[data-series="paid"]')).toHaveCount(0);
   await expect(
-    page.getByRole("table", { name: "Registration and payment counts" }),
-  ).not.toContainText("₹100.01");
-  await expect(
-    page.getByText("Payment counts and amounts require finance access."),
+    page.getByText("Payment figures require finance access."),
   ).toBeVisible();
 });
 

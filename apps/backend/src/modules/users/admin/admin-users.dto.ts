@@ -219,7 +219,17 @@ export class AdminUserCohort {
   @ApiProperty({ nullable: true, type: String, pattern: "^[0-9]+$" })
   recharged_paise!: string | null;
 }
+export class AdminUserRegistrationDay {
+  @ApiProperty({ format: "date" }) day!: string;
+  @ApiProperty({ format: "date-time" }) from!: string;
+  @ApiProperty({ format: "date-time" }) to!: string;
+  @ApiProperty() registered!: number;
+  @ApiProperty({ nullable: true, type: Number }) paid!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) unpaid!: number | null;
+}
 export class AdminUserInsights {
+  @ApiProperty({ type: [AdminUserRegistrationDay] })
+  daily!: AdminUserRegistrationDay[];
   @ApiProperty({ type: [AdminUserCohort] }) periods!: AdminUserCohort[];
   @ApiProperty({ enum: ["TEST"] }) payment_realm!: string;
   @ApiProperty() can_view_payments!: boolean;
