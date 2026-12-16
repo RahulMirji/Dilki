@@ -46,7 +46,7 @@ RENDER = MOBILE / 'tool/design/render_frames.mjs'
 ASSETS = MOBILE / 'assets/art'
 DART_OUT = MOBILE / 'lib/shared/art/art_assets.g.dart'
 SCALES = (1, 2, 3, 4)
-LOSSLESS_WEBP = {'hero_verify', 'radar_base'}
+LOSSLESS_WEBP = {'hero_verify', 'radar_base', 'radar_orbit'}
 MANIFEST_ONLY = sys.argv[1:] == ['--manifest-only']
 
 if sys.version_info < (3, 12):

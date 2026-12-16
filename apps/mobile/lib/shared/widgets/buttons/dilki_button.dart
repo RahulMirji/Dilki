@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/motion/app_motion.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/surfaces/glass.dart';
@@ -207,10 +208,13 @@ class _DilkiButtonState extends State<DilkiButton> {
         onTapUp: _enabled ? (_) => _setPressed(false) : null,
         onTapCancel: _enabled ? () => _setPressed(false) : null,
         onTap: _enabled ? widget.onPressed : null,
-        child: SizedBox(
-          height: widget.height,
-          width: double.infinity,
-          child: Stack(fit: StackFit.expand, children: [surface, content]),
+        child: PressFeedback(
+          enabled: _enabled,
+          child: SizedBox(
+            height: widget.height,
+            width: double.infinity,
+            child: Stack(fit: StackFit.expand, children: [surface, content]),
+          ),
         ),
       ),
     );

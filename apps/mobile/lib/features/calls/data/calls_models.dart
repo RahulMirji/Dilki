@@ -476,7 +476,13 @@ class ModerationWarning extends CallEvent {
 
 /// The caller's balance during a call (`call.billing`, sent when it changes and every minute).
 class CallBilling extends CallEvent {
-  const CallBilling(super.callId, {required this.balance, required this.minutesLeft, this.graceSeconds});
+  const CallBilling(
+    super.callId, {
+    required this.balance,
+    required this.minutesLeft,
+    this.graceSeconds,
+    this.secondsLeft,
+  });
 
   final int balance;
 
@@ -485,6 +491,7 @@ class CallBilling extends CallEvent {
 
   /// Set once the balance is 0: seconds before the server ends the call (19/20 countdown).
   final int? graceSeconds;
+  final int? secondsLeft;
 
   /// The low-balance banner shows from 2 minutes left.
   bool get low => graceSeconds != null || minutesLeft <= 2;

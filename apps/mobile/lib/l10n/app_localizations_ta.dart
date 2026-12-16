@@ -4656,7 +4656,13 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get chatListDeleteBody =>
-      'இந்த உரையாடல் உங்கள் பட்டியலில் இருந்து நீக்கப்படும். இதைச் செயல்தவிர்க்க முடியாது.';
+      'இந்த உரையாடல் உங்கள் பட்டியலிலிருந்து அகற்றப்படும். 5 வினாடிகளுக்குள் மீட்டெடுக்கலாம்.';
+
+  @override
+  String get chatListRemoved => 'உரையாடல் அகற்றப்பட்டது';
+
+  @override
+  String get chatListUndo => 'மீட்டெடு';
 
   @override
   String get chatListCancel => 'ரத்துசெய்';
@@ -6183,4 +6189,20 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get kycChangesRequested => 'மாற்றங்கள் கோரப்பட்டன';
+
+  @override
+  String get callBalanceWarningTitle => 'அழைப்பு நேரம் முடியப் போகிறது';
+
+  @override
+  String callBalanceWarningMinutes(int minutes, int seconds) {
+    return 'உங்கள் அழைப்பு $minutes நிமிடம் $seconds வினாடிகளில் முடியும். தொடர்ந்து பேச இப்போதே வைரங்களைச் சேர்க்கவும்.';
+  }
+
+  @override
+  String callBalanceWarningSeconds(int seconds) {
+    return 'உங்கள் அழைப்பு $seconds வினாடிகளில் முடியும். தொடர்ந்து பேச இப்போதே வைரங்களைச் சேர்க்கவும்.';
+  }
+
+  @override
+  String get callBalanceAddNow => 'இப்போதே வைரங்களைச் சேர்க்கவும்';
 }

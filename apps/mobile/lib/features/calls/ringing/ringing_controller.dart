@@ -267,7 +267,7 @@ class RingingController extends Notifier<RingingState> {
   }
 
   Future<void> _endCancelled(String id, {bool nonBillable = false}) async {
-    if (nonBillable || (state.call?.nonBillable ?? false)) {
+    if (nonBillable || (state.call?.nonBillable ?? false) || (state.call?.paid ?? false)) {
       ref.read(callDismissalsProvider)[id] = CallEndReason.cancelled;
     }
     try {

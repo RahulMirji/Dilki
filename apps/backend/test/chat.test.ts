@@ -2167,3 +2167,34 @@ test('Razorpay ingress validates raw JSON without mobile auth and rejects replay
   assert.equal((await inject(changed,changedSign)).statusCode,409);
  }finally{for(const [i,key]of keys.entries()){if(prior[i]===undefined)delete env[key];else env[key]=prior[i];}}
 });
+
+test('pending requests page beyond 100 and filter unadmitted peers before the page limit', async () => {
+  const target=await host(),config=app.get(ChatConfig);
+  const ids:string[]=[];
+  const client=await owner.connect();
+  try {
+    await client.query('BEGIN');
+    for(let i=0;i<102;i++){
+      const id=randomUUID(),chat=randomUUID();ids.push(id);
+      const phone="+91"+nextPhone++;
+      await client.query("INSERT INTO users(id,phone_e164,phone_hash,nickname,role,status,onboarding_step,profile_completed_at) VALUES($1,$2,$3,$4,'USER','ACTIVE','DONE',now())",[id,phone,policy.hashPhone(phone),`Paged request ${i}`]);
+      await client.query("INSERT INTO chat_threads(id,user_id,host_id,state,next_seq,request_expires_at,updated_at) VALUES($1,$2,$3,'PENDING',1,now()+interval '7 days',now()+($4*interval '1 millisecond'))",[chat,id,target.id,i]);
+      await client.query('INSERT INTO chat_participants(chat_id,user_id) VALUES($1,$2),($1,$3)',[chat,id,target.id]);
+      await client.query("INSERT INTO chat_messages(chat_id,sender_id,client_msg_id,seq,text,request_hash) VALUES($1,$2,$3,1,'Request intro',$4)",[chat,id,randomUUID(),'a'.repeat(64)]);
+      if(i<101)config.accounts.add(id);
+    }
+    await client.query('COMMIT');
+    const first=await get('/host/chat-requests',target);
+    assert.equal(first.statusCode,200,first.body);
+    assert.equal(first.json().items.length,100);
+    assert(first.json().next_cursor);
+    assert(first.json().items.every((row:{user:{id:string}})=>row.user.id!==ids[101]));
+    const second=await get(`/host/chat-requests?cursor=${encodeURIComponent(first.json().next_cursor)}`,target);
+    assert.equal(second.statusCode,200,second.body);
+    assert.equal(second.json().items.length,1);assert.equal(second.json().next_cursor,null);
+    const seen=new Set(first.json().items.map((row:{id:string})=>row.id));
+    assert(!seen.has(second.json().items[0].id));
+    assert.equal((await get('/host/chat-requests?cursor=invalid',target)).statusCode,422);
+  }catch(error){await client.query('ROLLBACK');throw error;}
+  finally{client.release();for(const id of ids)config.accounts.delete(id);}
+});

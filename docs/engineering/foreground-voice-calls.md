@@ -1,5 +1,29 @@
 # Foreground audio and video calls on the local Mac stack
 
+## Motion APK opened in emulator — 15 December 2026
+
+At the owner's request, the existing `Pixel_10_Pro_XL` emulator was started and updated with the 49,839,983-byte profile ARM64 APK using an update install. No native call service was active. The installed base APK matches SHA-256 `d934cfa79675a4da110511176d70299b1fd9a8b2f2e07909795bcdf27ef4a451`. All three readable encrypted-storage/preferences hashes remained unchanged before and after launch; first installation remains `2026-11-26 23:32:50`.
+
+The normal `in.dilki.mobile.dev/in.dilki.mobile.MainActivity` is open. It currently shows the offline gate: the configured API remains `http://192.168.0.103:8080/v1`, while the current host network reports `10.149.163.125`. No local API listener was present and the existing database connection returned `ECONNREFUSED`. Runtime configuration, services and stored login were not reset or changed. Online navigation requires restoring local backend connectivity; this handoff does not claim that online screens or calling were exercised.
+
+## Mobile motion handoff — 15 December 2026
+
+The [approved mobile motion pass](mobile-motion.md) adds subtle press and icon feedback to existing calling controls. Call actions, track ownership, room teardown, the funded/control cutoff and the three balance reminders retain their current behavior. A callback runs immediately; it never waits for a visual transition. Selected glyphs can reverse while changing state. Reduced-motion settings render the final state directly, and hit areas retain their original size. The active controls also expose their action directly through their existing semantics wrapper.
+
+The shared profile ARM64 APK measures **49,839,983 bytes**, package `in.dilki.mobile.dev`, code `2001`. The [size record](mobile-size-budget.md#mobile-motion-polish--15-december-2026) includes its hash, fresh AOT identity and gates. All 94 critical tests pass, including active-call controls, the three balance reminders, account replacement, Undo and animation reversals. The final full isolated mobile gate passes 2,066 tests with 436 missing-reference visual skips, plus localization, privacy, analysis and content checks. Repository checks pass. Independent resting control and wallet captures remain pixel-identical to the pre-motion version. The motion changes add no backend, native dependency, runtime setting or route transition.
+
+No device was connected and no APK installation or live call was performed. Physical frame-time and two-device media acceptance remain pending. Existing sessions, account data, backend configuration and the twelve unfinished paths remain preserved. The previous realtime audit's backend rollout is still a separate pending handoff.
+
+## Realtime audit and funded-time cutoff — 13 December 2026
+
+The [realtime audit fixes](realtime-audit-fixes.md) strengthen paid cancellation, account ownership, request budgets, message reconciliation, history clearing, invitation deadlines, avatar cleanup, request pagination, socket liveness and call-attempt limits. Paid voice/video media now expires on an independent funded/control timer even if a heartbeat hangs. Backend exhaustion remains authoritative and closes the call with `BALANCE_EXHAUSTED`, clears participants and settles charges once. Already purchased seconds remain usable after the displayed wallet reaches zero.
+
+The paying caller receives five-, three- and one-minute popups with a live minutes/seconds countdown and **Add diamonds now**, which opens the existing in-call store. Thresholds appear at most once per call; short calls start at the most urgent threshold. Popups dismiss cleanly at call end and avoid other modals, reconnecting media, background UI and PiP. All five locales are covered at increased text scale. The existing one-second backend sweep, provider latency and OS scheduling remain relevant to teardown timing; this is not a zero-latency guarantee.
+
+The new profile ARM64 APK is **49,825,799 bytes**, package `in.dilki.mobile.dev`, code `2001`; the [size record](mobile-size-budget.md#realtime-audit-and-balance-reminders--13-december-2026) contains its hash, fresh AOT proof and lossless asset comparison. Validation passes 487 backend tests, 2,047 mobile tests (436 missing-reference skips), 25 native tests and 110 focused mobile regressions. Four targeted regressions fail on the original HEAD and pass with the fixes. Final asset conversion also passes the analysis/content/localization gates and all 50 Quick Match tests.
+
+No device was attached, so this task did not install the APK or verify the current normal-user/host sessions, host availability or two-way physical media. The configured LAN API had no local listener when checked. No services were started, no application data or runtime settings were changed, and no backend was deployed. The additive index migration and backend changes require normal rollout before server fixes are live. Existing physical audio/video, background push/PiP, provider and iOS acceptance remain pending; the twelve unfinished paths remain unchanged.
+
 ## Approved KYC status redesign — 10 December 2026
 
 The current profile ARM64 APK is **49,990,487 bytes**, package `in.dilki.mobile.dev`, code `2001`. The [size record](mobile-size-budget.md#approved-kyc-status-redesign--10-december-2026) records its fresh AOT identity and matching installed/download hashes. Zero calls were active before update installation. Encrypted login storage and the original first-install timestamp remain unchanged. The existing account is open on the redesigned KYC review screen. No approval, OTP, withdrawal, calling setting, provider mode or tax setting changed. Existing physical media, provider and iOS acceptance remains pending.

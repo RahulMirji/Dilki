@@ -11,6 +11,7 @@ import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_screen.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_sheets.dart';
 import 'package:dilki_mobile/features/calls/low_balance/low_balance_controller.dart';
+import 'package:dilki_mobile/features/calls/low_balance/low_balance_widgets.dart';
 import 'package:dilki_mobile/features/chat/conversation/conversation_controller.dart';
 import 'package:dilki_mobile/features/chat/conversation/data/conversation_repository.dart';
 import 'package:dilki_mobile/features/chat/conversation/in_call_chat_sheet.dart';
@@ -281,6 +282,156 @@ var _now = _start.add(const Duration(minutes: 3, seconds: 25));
 InCallLive _live(ProviderContainer c) => c.read(inCallControllerProvider('CALL-1')) as InCallLive;
 
 void main() {
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('paid reminder stays usable at 320px with enlarged ${locale.languageCode} text', (tester) async {
+      await loadAppFonts();
+      tester.view
+        ..physicalSize = const Size(320, 568)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final calls = _Calls(
+        _call(
+          mode: 'voice',
+          paid: true,
+          billing: {'spendable_subunits': 0, 'seconds_left': 45, 'subunits_per_diamond': 300},
+        ),
+      );
+      final media = NoCallMedia();
+      addTearDown(media.close);
+      final router = GoRouter(
+        initialLocation: '/screen/20?call=CALL-1',
+        routes: [
+          GoRoute(
+            path: '/screen/:id',
+            builder: (_, state) => InCallScreen(params: state.uri.queryParameters),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            callsRepositoryProvider.overrideWithValue(calls),
+            callMediaProvider.overrideWithValue(media),
+            chatAccountProvider.overrideWithValue('00000000-0000-4000-8000-000000000001'),
+            callEventsProvider.overrideWithValue(const NoCallEvents()),
+            videoUpgradePollProvider.overrideWithValue(const Duration(hours: 1)),
+            clockProvider.overrideWithValue(() => _start),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: appLocalizationsDelegates,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(1.3)),
+              child: child!,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('call-balance-reminder')), findsOneWidget);
+      final l = lookupAppLocalizations(locale);
+      expect(find.text(l.callBalanceWarningSeconds(45)), findsOneWidget);
+      await tester.ensureVisible(find.text(l.paymentCompactContinueCall));
+      await tester.tap(find.text(l.paymentCompactContinueCall));
+      await tester.pump();
+      expect(find.byKey(const Key('call-balance-reminder')), findsNothing);
+      expect(calls.ended, isEmpty);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+  testWidgets('paid calls show three balance reminders, refresh their seconds and clear them on end', (tester) async {
+    await loadAppFonts();
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    CallSession snapshot(int seconds, {String status = 'ACTIVE'}) => _call(
+      mode: 'voice',
+      paid: true,
+      status: status,
+      billing: {'spendable_subunits': 300, 'seconds_left': seconds, 'subunits_per_diamond': 300},
+    );
+    final calls = _Calls(snapshot(301));
+    final router = GoRouter(
+      initialLocation: '/screen/20?call=CALL-1',
+      routes: [
+        GoRoute(
+          path: '/screen/:id',
+          builder: (_, state) => state.pathParameters['id'] == '23'
+              ? const Scaffold(body: Text('Ended fixture'))
+              : InCallScreen(params: state.uri.queryParameters),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final media = NoCallMedia();
+    addTearDown(media.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          callsRepositoryProvider.overrideWithValue(calls),
+          callMediaProvider.overrideWithValue(media),
+          chatAccountProvider.overrideWithValue('00000000-0000-4000-8000-000000000001'),
+          callEventsProvider.overrideWithValue(const NoCallEvents()),
+          videoUpgradePollProvider.overrideWithValue(const Duration(seconds: 1)),
+          clockProvider.overrideWithValue(() => _start.add(const Duration(seconds: 5))),
+          storeRepositoryProvider.overrideWithValue(_Store()),
+          storePurchasesProvider.overrideWithValue(const StorePurchasesUnavailable()),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('call-balance-reminder')), findsNothing);
+    for (final seconds in [300, 180, 60]) {
+      calls.call = snapshot(seconds);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('call-balance-reminder')), findsOneWidget);
+      expect(find.text('Add diamonds now'), findsOneWidget);
+      expect(
+        find.text('Your call ends in ${seconds ~/ 60} min 0 sec. Add diamonds now to keep talking.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      if (seconds == 300) {
+        await tester.tap(find.text('Add diamonds now'));
+        await tester.pumpAndSettle();
+        expect(find.byType(LowBalanceSheet), findsOneWidget);
+        Navigator.of(tester.element(find.byType(LowBalanceSheet))).pop();
+        await tester.pumpAndSettle();
+        expect(calls.ended, isEmpty);
+      } else if (seconds != 60) {
+        await tester.tap(find.text('Continue call'));
+        await tester.pump();
+        expect(find.byKey(const Key('call-balance-reminder')), findsNothing);
+      }
+    }
+    calls.call = snapshot(35);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('Your call ends in 35 sec. Add diamonds now to keep talking.'), findsOneWidget);
+    calls.call = snapshot(0, status: 'ENDED');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('call-balance-reminder')), findsNothing);
+    expect(find.text('Ended fixture'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   test('failed cancellation retains camera withdrawal even when host acceptance wins', () async {
     final s = _setup(
       call: _call(mode: 'voice', nonBillable: true),
@@ -447,9 +598,16 @@ void main() {
   });
 
   test('paid initial and upgraded snapshots retain current billing and clear absent billing', () async {
-    final billing = <String, Object?>{'spendable_subunits': 100, 'reserved_subunits': 25,
-      'seconds_left': 32, 'subunits_per_diamond': 300};
-    final s = _setup(call: _call(mode: 'voice', paid: true, billing: billing), poll: const Duration(milliseconds: 20));
+    final billing = <String, Object?>{
+      'spendable_subunits': 100,
+      'reserved_subunits': 25,
+      'seconds_left': 32,
+      'subunits_per_diamond': 300,
+    };
+    final s = _setup(
+      call: _call(mode: 'voice', paid: true, billing: billing),
+      poll: const Duration(milliseconds: 20),
+    );
     await pumpEventQueue();
     expect(_live(s.c).billing?.balance, 100);
     expect(_live(s.c).billing?.minutesLeft, 0);
@@ -461,19 +619,32 @@ void main() {
     expect(_live(s.c).billing, isNull);
   });
   test('paid video checks diamond denomination before requesting camera access', () async {
-    final s = _setup(call: _call(mode: 'voice', paid: true, billing: {
-      'spendable_subunits': 100, 'reserved_subunits': 25, 'seconds_left': 32, 'subunits_per_diamond': 300,
-    }));
+    final s = _setup(
+      call: _call(
+        mode: 'voice',
+        paid: true,
+        billing: {'spendable_subunits': 100, 'reserved_subunits': 25, 'seconds_left': 32, 'subunits_per_diamond': 300},
+      ),
+    );
     await pumpEventQueue();
     await s.c.read(inCallControllerProvider('CALL-1').notifier).requestVideo();
     expect(_live(s.c).notice?.kind, InCallNoticeKind.videoNeedsDiamonds);
     expect(s.calls.upgradeCalls, isEmpty);
   });
   test('paid video uses the quoted connected-interval minimum rather than a whole minute', () async {
-    final s = _setup(call: _call(mode: 'voice', paid: true, billing: {
-      'spendable_subunits': 300, 'reserved_subunits': 0, 'seconds_left': 6, 'subunits_per_diamond': 300,
-      'video_minimum_subunits': 300,
-    }));
+    final s = _setup(
+      call: _call(
+        mode: 'voice',
+        paid: true,
+        billing: {
+          'spendable_subunits': 300,
+          'reserved_subunits': 0,
+          'seconds_left': 6,
+          'subunits_per_diamond': 300,
+          'video_minimum_subunits': 300,
+        },
+      ),
+    );
     await pumpEventQueue();
     await s.c.read(inCallControllerProvider('CALL-1').notifier).requestVideo();
     expect(_live(s.c).notice?.kind, isNot(InCallNoticeKind.videoNeedsDiamonds));
@@ -767,11 +938,19 @@ void main() {
 
     test('a lost confirmation read retains the existing order for the result screen', () async {
       final purchases = _Purchases();
-      final c = ProviderContainer(overrides: [storeRepositoryProvider.overrideWithValue(_Store()),
-        storePurchasesProvider.overrideWithValue(purchases), paymentOrderRepositoryProvider.overrideWithValue(_UnreadableOrders())]);
-      addTearDown(c.dispose); c.listen(lowBalanceControllerProvider, (_, _) {}); await pumpEventQueue();
+      final c = ProviderContainer(
+        overrides: [
+          storeRepositoryProvider.overrideWithValue(_Store()),
+          storePurchasesProvider.overrideWithValue(purchases),
+          paymentOrderRepositoryProvider.overrideWithValue(_UnreadableOrders()),
+        ],
+      );
+      addTearDown(c.dispose);
+      c.listen(lowBalanceControllerProvider, (_, _) {});
+      await pumpEventQueue();
       final bundle = (c.read(lowBalanceControllerProvider) as LowBalanceReady).bundles.single;
-      final pending = c.read(lowBalanceControllerProvider.notifier).buy(bundle); purchases.completer.complete('ORD-RECOVER');
+      final pending = c.read(lowBalanceControllerProvider.notifier).buy(bundle);
+      purchases.completer.complete('ORD-RECOVER');
       expect(await pending, (orderId: 'ORD-RECOVER', diamonds: 0));
     });
 

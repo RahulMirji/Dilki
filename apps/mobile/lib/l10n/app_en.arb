@@ -6357,7 +6357,9 @@
   "@chatListDeleteTitle": {
     "description": "27 Chat List: title of the delete confirmation dialog."
   },
-  "chatListDeleteBody": "The conversation is removed from your list. This can't be undone.",
+  "chatListDeleteBody": "The conversation will be removed from your list. You can undo for 5 seconds.",
+  "chatListRemoved": "Conversation removed",
+  "chatListUndo": "Undo",
   "@chatListDeleteBody": {
     "description": "27 Chat List: body of the delete confirmation dialog."
   },
@@ -8403,5 +8405,34 @@
   "kycChangesRequested": "Changes requested",
   "@kycChangesRequested": {
     "description": "Financial KYC status card and next action."
+  },
+  "callBalanceWarningTitle": "Call time running out",
+  "@callBalanceWarningTitle": {
+    "description": "Paid call balance reminder shown at five, three and one minute remaining."
+  },
+  "callBalanceWarningMinutes": "Your call ends in {minutes} min {seconds} sec. Add diamonds now to keep talking.",
+  "@callBalanceWarningMinutes": {
+    "description": "Paid call balance reminder shown at five, three and one minute remaining.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "callBalanceWarningSeconds": "Your call ends in {seconds} sec. Add diamonds now to keep talking.",
+  "@callBalanceWarningSeconds": {
+    "description": "Paid call balance reminder shown at five, three and one minute remaining.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "callBalanceAddNow": "Add diamonds now",
+  "@callBalanceAddNow": {
+    "description": "Paid call balance reminder shown at five, three and one minute remaining."
   }
 }

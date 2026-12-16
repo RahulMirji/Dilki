@@ -4594,7 +4594,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatListDeleteTitle => 'यह चैट डिलीट करें?';
 
   @override
-  String get chatListDeleteBody => 'यह बातचीत आपकी सूची से हटा दी जाएगी। इसे वापस नहीं लाया जा सकता।';
+  String get chatListDeleteBody => 'यह बातचीत आपकी सूची से हट जाएगी। आप 5 सेकंड तक इसे वापस ला सकते हैं।';
+
+  @override
+  String get chatListRemoved => 'बातचीत हटा दी गई';
+
+  @override
+  String get chatListUndo => 'वापस लाएँ';
 
   @override
   String get chatListCancel => 'रद्द करें';
@@ -6102,4 +6108,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get kycChangesRequested => 'बदलाव माँगे गए';
+
+  @override
+  String get callBalanceWarningTitle => 'कॉल का समय खत्म होने वाला है';
+
+  @override
+  String callBalanceWarningMinutes(int minutes, int seconds) {
+    return 'आपकी कॉल $minutes मिनट $seconds सेकंड में समाप्त होगी। बात जारी रखने के लिए अभी डायमंड जोड़ें।';
+  }
+
+  @override
+  String callBalanceWarningSeconds(int seconds) {
+    return 'आपकी कॉल $seconds सेकंड में समाप्त होगी। बात जारी रखने के लिए अभी डायमंड जोड़ें।';
+  }
+
+  @override
+  String get callBalanceAddNow => 'अभी डायमंड जोड़ें';
 }

@@ -1,5 +1,29 @@
 # Android download size budget
 
+## Mobile motion polish — 15 December 2026
+
+The owner subsequently requested opening this artifact in the emulator. The update installation and matching installed-base hash are verified in the [emulator handoff](foreground-voice-calls.md#motion-apk-opened-in-emulator--15-december-2026). Data and encrypted login storage remain intact. The running app shows its offline gate because local backend connectivity is unavailable; no physical-device or online-call acceptance is claimed.
+
+The shared profile ARM64 APK measures **49,839,983 bytes (49.839983 decimal MB)**, below the **50,000,000-byte** limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `d934cfa79675a4da110511176d70299b1fd9a8b2f2e07909795bcdf27ef4a451`. Fresh AOT ID `fa292fd0f8d2a9ba22eabed661f7e102` matches the packaged Dart library. The required clean helper, separate published-artifact size/freshness check and APK signature verification passed. The local QA certificate and external symbol workflow remain intact; this is not a signed production release.
+
+The [motion pass](mobile-motion.md) adds press feedback, confirmed-value counters, in-place profile bio expansion, call-icon transitions, a revealing secondary action, leaderboard row movement and animated Undo. The owner excluded sliding tab indicators, magnetic buttons, mouse spotlights, directional route slides and drag-and-drop. Those features were not added. No dependency, asset, native library, permission or build/signing setting changed.
+
+All **94 critical tests** pass, including call actions, three balance reminders, Undo, account changes and interruptibility. Resting shared buttons, active-call controls and the wallet match the pre-motion source snapshot **pixel for pixel** in independent 390 × 844 captures. The comparisons cover 658,320 pixels; the broader missing-reference parity limitation remains. Source and test exports exclude the twelve existing unfinished paths and preserve their original hashes.
+
+The final full isolated mobile gate passes **2,066 tests**, with **436 missing-reference visual skips**. Localization, privacy contracts, analysis, the content gate and repository checks pass. The candidate source and test files match the original workspace's approved changes; prior backend and contract files remain unchanged by this motion pass.
+
+The APK is published at `.local/voice/dilki-voice-dev.apk`. No device was connected, so it was not installed. Physical frame-time measurement, two-way audio/video and background/PiP acceptance remain pending. Runtime settings, account data and sessions remain unchanged. The earlier realtime backend rollout remains pending independently of this frontend pass. APK download size does not represent installed storage.
+
+## Realtime audit and balance reminders — 13 December 2026
+
+The shared profile ARM64 APK measures **49,825,799 bytes (49.825799 decimal MB)**, below the **50,000,000-byte** limit. Package `in.dilki.mobile.dev`, version `1.0.0`, code `2001`; SHA-256 `019d502e638599fdf80aa041aec0bcb7eae0b7cf0a57f12c4e5511fc885ecc27`. Fresh AOT ID `fa292fd051d34f3e22eabed69e177e2c` matches the packaged Dart library. The required clean helper and independent published-artifact size/freshness checks passed. APK signing verification passed with the existing local QA certificate; production upload-key requirements are unchanged. Matching symbols remain outside the APK in `.local/voice/symbols/profile`.
+
+The first candidate measured **50,005,327 bytes** and failed without replacing the previous published APK. The four density variants of the radar orbit were then encoded as lossless WebP, saving **179,621 source bytes**. Every image retains its original dimensions and identical decoded RGBA bytes, including transparent pixels. The asset registry and design exporter agree on the new extension. PNG originals and the comparison report remain in ignored `.local/voice/realtime-audit-art-history/` and `.local/voice/realtime-audit-art-lossless.json`. All four final packaged images match the verified sources. No feature, language, native library, permission or signing guard was removed.
+
+The [realtime fixes](realtime-audit-fixes.md) add funded/control deadline enforcement and five/three/one-minute recharge reminders, alongside the ten audit fixes. The full isolated mobile gate passed **2,047 tests**, with **436 missing-reference visual skips**; backend validation passed **487 tests**. The final reminder/account/history/media subset passed **110 tests**. Native Android tests passed **25 tests**. Contract regeneration is deterministic. After image conversion, localization, analysis and the asset/content gate passed again, together with all **50 Quick Match tests**. The twelve preserved unfinished paths and runtime configuration remain unchanged.
+
+This task did not install the APK, start local services or deploy a backend. No device was connected; the configured LAN API had no local listener when checked. The APK is available at `.local/voice/dilki-voice-dev.apk`; it requires the corresponding backend rollout for server fixes. Physical two-device media, background/PiP, provider and iOS acceptance remain pending. APK size is download size, not installed storage.
+
 ## Approved KYC status redesign — 10 December 2026
 
 The profile ARM64 APK measures **49,990,487 bytes (49.990487 decimal MB)**. Package `in.dilki.mobile.dev`, code `2001`; SHA-256 `67ddc368ce67359165e88b6160c4199320d022f699e1d079a5d448b9847c6a55`. Fresh AOT ID `fa292fd0b2c3422222eabed6c6789d55` matches the packaged Dart library. The required clean helper, independent size gate and installed-base/LAN-download hash checks passed. The emulator received an update install after a zero-active-call check; encrypted login-storage hashes and the original first-install timestamp remain unchanged.

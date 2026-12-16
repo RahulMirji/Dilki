@@ -8306,8 +8306,20 @@ abstract class AppLocalizations {
   /// 27 Chat List: body of the delete confirmation dialog.
   ///
   /// In en, this message translates to:
-  /// **'The conversation is removed from your list. This can\'t be undone.'**
+  /// **'The conversation will be removed from your list. You can undo for 5 seconds.'**
   String get chatListDeleteBody;
+
+  /// No description provided for @chatListRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation removed'**
+  String get chatListRemoved;
+
+  /// No description provided for @chatListUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get chatListUndo;
 
   /// 27 Chat List: cancels the delete dialog.
   ///
@@ -11002,6 +11014,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changes requested'**
   String get kycChangesRequested;
+
+  /// Paid call balance reminder shown at five, three and one minute remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Call time running out'**
+  String get callBalanceWarningTitle;
+
+  /// Paid call balance reminder shown at five, three and one minute remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Your call ends in {minutes} min {seconds} sec. Add diamonds now to keep talking.'**
+  String callBalanceWarningMinutes(int minutes, int seconds);
+
+  /// Paid call balance reminder shown at five, three and one minute remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Your call ends in {seconds} sec. Add diamonds now to keep talking.'**
+  String callBalanceWarningSeconds(int seconds);
+
+  /// Paid call balance reminder shown at five, three and one minute remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Add diamonds now'**
+  String get callBalanceAddNow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

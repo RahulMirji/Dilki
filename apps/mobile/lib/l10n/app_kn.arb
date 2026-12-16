@@ -1391,7 +1391,9 @@
   "chatListUnmute": "ಅನ್‌ಮ್ಯೂಟ್",
   "chatListDelete": "ಅಳಿಸಿ",
   "chatListDeleteTitle": "ಈ ಚಾಟ್ ಅಳಿಸುವುದೇ?",
-  "chatListDeleteBody": "ಈ ಸಂಭಾಷಣೆಯನ್ನು ನಿಮ್ಮ ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+  "chatListDeleteBody": "ಈ ಸಂಭಾಷಣೆಯನ್ನು ನಿಮ್ಮ ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ. 5 ಸೆಕೆಂಡುಗಳೊಳಗೆ ರದ್ದುಮಾಡಬಹುದು.",
+  "chatListRemoved": "ಸಂಭಾಷಣೆ ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
+  "chatListUndo": "ರದ್ದುಮಾಡಿ",
   "chatListCancel": "ರದ್ದುಮಾಡಿ",
   "chatListActionFailed": "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "chatListLoading": "ಸಂಭಾಷಣೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ",
@@ -1905,5 +1907,9 @@
   "kycReviewerNote": "ಪರಿಶೀಲಕರ ಟಿಪ್ಪಣಿ",
   "kycReviewInProgress": "ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
   "kycVerificationComplete": "ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಂಡಿದೆ",
-  "kycChangesRequested": "ಬದಲಾವಣೆಗಳನ್ನು ಕೋರಲಾಗಿದೆ"
+  "kycChangesRequested": "ಬದಲಾವಣೆಗಳನ್ನು ಕೋರಲಾಗಿದೆ",
+  "callBalanceWarningTitle": "ಕರೆ ಸಮಯ ಮುಗಿಯುತ್ತಿದೆ",
+  "callBalanceWarningMinutes": "ನಿಮ್ಮ ಕರೆ {minutes} ನಿಮಿಷ {seconds} ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ. ಮಾತು ಮುಂದುವರಿಸಲು ಈಗಲೇ ಡೈಮಂಡ್ ಸೇರಿಸಿ.",
+  "callBalanceWarningSeconds": "ನಿಮ್ಮ ಕರೆ {seconds} ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ. ಮಾತು ಮುಂದುವರಿಸಲು ಈಗಲೇ ಡೈಮಂಡ್ ಸೇರಿಸಿ.",
+  "callBalanceAddNow": "ಈಗಲೇ ಡೈಮಂಡ್ ಸೇರಿಸಿ"
 }

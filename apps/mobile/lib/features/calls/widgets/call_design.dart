@@ -1,5 +1,6 @@
 import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/motion/app_motion.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:flutter/material.dart';
@@ -409,49 +410,63 @@ class _Control extends StatelessWidget {
       enabled: enabled,
       selected: action.selected,
       label: action.label,
+      onTap: enabled ? action.onPressed : null,
       child: ExcludeSemantics(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: enabled && !action.destructive
-                      ? [
-                          BoxShadow(
-                            color: AppColors.navy.withValues(alpha: .10),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Material(
-                  color: background,
-                  shape: CircleBorder(
-                    side: BorderSide(
-                      color: action.selected
-                          ? AppColors.white.withValues(alpha: .22)
-                          : AppColors.blue.withValues(alpha: enabled ? .14 : .06),
-                      style: action.destructive ? BorderStyle.none : BorderStyle.solid,
-                    ),
+              PressFeedback(
+                enabled: enabled,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: enabled && !action.destructive
+                        ? [
+                            BoxShadow(
+                              color: AppColors.navy.withValues(alpha: .10),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : null,
                   ),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: enabled ? action.onPressed : null,
-                    child: SizedBox.square(
-                      dimension: diameter,
-                      child: Center(
-                        child: action.busy
-                            ? SizedBox.square(
-                                dimension: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-                              )
-                            : action.destructive
-                            ? CustomPaint(size: const Size.square(28), painter: _EndCallPainter(foreground))
-                            : LucideIcon(action.glyph, color: foreground, size: 24),
+                  child: Material(
+                    color: background,
+                    shape: CircleBorder(
+                      side: BorderSide(
+                        color: action.selected
+                            ? AppColors.white.withValues(alpha: .22)
+                            : AppColors.blue.withValues(alpha: enabled ? .14 : .06),
+                        style: action.destructive ? BorderStyle.none : BorderStyle.solid,
+                      ),
+                    ),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: enabled ? action.onPressed : null,
+                      child: SizedBox.square(
+                        dimension: diameter,
+                        child: Center(
+                          child: action.busy
+                              ? SizedBox.square(
+                                  dimension: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
+                                )
+                              : action.destructive
+                              ? CustomPaint(size: const Size.square(28), painter: _EndCallPainter(foreground))
+                              : AnimatedSwitcher(
+                                  duration: AppMotion.duration(context, AppMotion.quick),
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeOutCubic,
+                                  child: LucideIcon(
+                                    action.glyph,
+                                    key: ValueKey((action.glyph, action.selected)),
+                                    color: foreground,
+                                    size: 24,
+                                  ),
+                                ),
+                        ),
                       ),
                     ),
                   ),

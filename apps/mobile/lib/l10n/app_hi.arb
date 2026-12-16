@@ -1391,7 +1391,9 @@
   "chatListUnmute": "अनम्यूट करें",
   "chatListDelete": "डिलीट करें",
   "chatListDeleteTitle": "यह चैट डिलीट करें?",
-  "chatListDeleteBody": "यह बातचीत आपकी सूची से हटा दी जाएगी। इसे वापस नहीं लाया जा सकता।",
+  "chatListDeleteBody": "यह बातचीत आपकी सूची से हट जाएगी। आप 5 सेकंड तक इसे वापस ला सकते हैं।",
+  "chatListRemoved": "बातचीत हटा दी गई",
+  "chatListUndo": "वापस लाएँ",
   "chatListCancel": "रद्द करें",
   "chatListActionFailed": "यह नहीं हो पाया। फिर से कोशिश करें।",
   "chatListLoading": "बातचीत लोड हो रही हैं",
@@ -1905,5 +1907,9 @@
   "kycReviewerNote": "समीक्षक की टिप्पणी",
   "kycReviewInProgress": "समीक्षा जारी है",
   "kycVerificationComplete": "सत्यापन पूरा हुआ",
-  "kycChangesRequested": "बदलाव माँगे गए"
+  "kycChangesRequested": "बदलाव माँगे गए",
+  "callBalanceWarningTitle": "कॉल का समय खत्म होने वाला है",
+  "callBalanceWarningMinutes": "आपकी कॉल {minutes} मिनट {seconds} सेकंड में समाप्त होगी। बात जारी रखने के लिए अभी डायमंड जोड़ें।",
+  "callBalanceWarningSeconds": "आपकी कॉल {seconds} सेकंड में समाप्त होगी। बात जारी रखने के लिए अभी डायमंड जोड़ें।",
+  "callBalanceAddNow": "अभी डायमंड जोड़ें"
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controller.dart';
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_view.dart';
@@ -30,6 +31,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       child: AppShell(
         tab: ShellTab.hostLeaderboard,
         child: LeaderboardView(
+          key: ValueKey(ref.watch(chatAccountProvider)),
           state: ref.watch(leaderboardControllerProvider),
           image: _image,
           onRetry: () => unawaited(_ctrl.load()),

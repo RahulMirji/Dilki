@@ -73,6 +73,17 @@ internal object CallPushRuntime {
                             configure(context, call.argument<String>("sessionId"), call.argument<Map<String, String>>("labels").orEmpty())
                             result.success(null)
                         }
+                        "clock" -> {
+                            val server = call.argument<Number>("serverTimeMs")?.toLong()
+                            val age = call.argument<Number>("ageMs")?.toLong()
+                            if (server != null && server > 0 && age != null && age in 0..60_000 &&
+                                server <= Long.MAX_VALUE - age) {
+                                prefs(context).edit().putLong("clockServer", server + age)
+                                    .putLong("clockElapsed", SystemClock.elapsedRealtime())
+                                    .putInt("clockBoot", boot(context)).commit()
+                            }
+                            result.success(null)
+                        }
                         "takeAction" -> {
                             val stored = prefs(context).getString("pending", null)
                             val value = stored?.let { JSONObject(it) }
@@ -169,7 +180,12 @@ internal object CallPushRuntime {
         val store = prefs(context)
         val now = System.currentTimeMillis()
         val elapsed = SystemClock.elapsedRealtime()
-        val invite = CallPushEnvelope.parse(data, store.getString("session", null), now, elapsed) ?: return
+        val anchor = store.getLong("clockElapsed", -1)
+        val server = store.getLong("clockServer", -1)
+        val age = elapsed - anchor
+        val serverNow = if (store.getInt("clockBoot", -1) == boot(context) && server > 0 &&
+            anchor >= 0 && age in 0..2_700_000 && server <= Long.MAX_VALUE - age) server + age else null
+        val invite = CallPushEnvelope.parse(data, store.getString("session", null), now, elapsed, serverNow) ?: return
         val key = "seen:${invite.id}"
         // Bound persisted tombstones, retaining them beyond FCM's short TTL.
         store.all.filter { it.key.startsWith("seen:") && (it.value as? Long ?: 0) < now }.keys.forEach {

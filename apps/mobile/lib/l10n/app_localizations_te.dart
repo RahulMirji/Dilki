@@ -4626,7 +4626,13 @@ class AppLocalizationsTe extends AppLocalizations {
   String get chatListDeleteTitle => 'ఈ చాట్‌ను తొలగించాలా?';
 
   @override
-  String get chatListDeleteBody => 'ఈ సంభాషణ మీ జాబితా నుండి తీసివేయబడుతుంది. దీన్ని రద్దు చేయలేరు.';
+  String get chatListDeleteBody => 'ఈ సంభాషణ మీ జాబితా నుండి తొలగించబడుతుంది. 5 సెకన్లలోపు రద్దు చేయవచ్చు.';
+
+  @override
+  String get chatListRemoved => 'సంభాషణ తొలగించబడింది';
+
+  @override
+  String get chatListUndo => 'రద్దు చేయి';
 
   @override
   String get chatListCancel => 'రద్దు చేయండి';
@@ -6138,4 +6144,20 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get kycChangesRequested => 'మార్పులు కోరబడ్డాయి';
+
+  @override
+  String get callBalanceWarningTitle => 'కాల్ సమయం ముగియబోతోంది';
+
+  @override
+  String callBalanceWarningMinutes(int minutes, int seconds) {
+    return 'మీ కాల్ $minutes నిమిషాల $seconds సెకన్లలో ముగుస్తుంది. మాట్లాడటం కొనసాగించడానికి ఇప్పుడే డైమండ్లు జోడించండి.';
+  }
+
+  @override
+  String callBalanceWarningSeconds(int seconds) {
+    return 'మీ కాల్ $seconds సెకన్లలో ముగుస్తుంది. మాట్లాడటం కొనసాగించడానికి ఇప్పుడే డైమండ్లు జోడించండి.';
+  }
+
+  @override
+  String get callBalanceAddNow => 'ఇప్పుడే డైమండ్లు జోడించండి';
 }

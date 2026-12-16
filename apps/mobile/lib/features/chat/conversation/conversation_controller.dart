@@ -86,6 +86,8 @@ class ConversationController extends Notifier<ConvState> {
   String? _account;
   ChatLocalStore? _store;
   int _generation = 0;
+  int _historyRevision = 0;
+  bool _clearing = false;
   final _receipts = <String>{};
   final _receiptPending = <String>{};
 
@@ -117,6 +119,8 @@ class ConversationController extends Notifier<ConvState> {
   @override
   ConvState build() {
     _generation++;
+    _historyRevision++;
+    _clearing = false;
     _account = ref.watch(chatAccountProvider);
     _store = ref.watch(chatLocalStoreProvider);
     _threadId = null;
@@ -157,6 +161,8 @@ class ConversationController extends Notifier<ConvState> {
 
   Future<void> _load() async {
     final generation = _generation;
+    final history = _historyRevision;
+    if (_clearing) return;
     final store = _store, account = _account;
     final previous = _ready;
     if (previous == null) state = const ConvLoading();
@@ -171,20 +177,20 @@ class ConversationController extends Notifier<ConvState> {
               : chatId.startsWith('host:')
               ? chatId.substring(5)
               : chatId);
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
       final page = await repo.messages(resolved);
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
       _threadId = page.meta.id;
       final pending = account == null
           ? const <ChatQueuedMessage>[]
           : await store!.pending(account, chatId: page.meta.id);
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
       final restored = <ChatMessage>[];
       for (final attempt in pending) {
         _acceptedPrices[attempt.clientMsgId] = attempt.pricingVersion;
-        if (page.items.any((m) => m.clientMsgId == attempt.clientMsgId)) {
+        if (page.items.any((m) => m.fromMe && m.clientMsgId == attempt.clientMsgId)) {
           await store!.removePending(account!, attempt.chatId, attempt.clientMsgId);
-          if (!ref.mounted || generation != _generation) return;
+          if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
         } else {
           restored.add(
             ChatMessage(
@@ -202,7 +208,7 @@ class ConversationController extends Notifier<ConvState> {
     } on AppFailure catch (failure) {
       next = previous ?? ConvFailed(failure);
     }
-    if (!ref.mounted || generation != _generation) return;
+    if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
     state = next;
     if (next is ConvReady) _scheduleQuota(next.meta);
     if (next is ConvReady) unawaited(_acknowledge());
@@ -214,12 +220,14 @@ class ConversationController extends Notifier<ConvState> {
   /// Pages back in time; a failed page leaves the thread as it was so scrolling up tries again.
   Future<void> loadOlder() async {
     final generation = _generation;
+    final history = _historyRevision;
+    if (_clearing) return;
     final s = state;
     if (s is! ConvReady || s.loadingOlder || s.nextCursor == null) return;
     state = s.copyWith(loadingOlder: true);
     try {
       final page = await _repo.messages(_id, cursor: s.nextCursor);
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
       final now = _ready;
       if (now == null) return;
       final older = page.items.where((m) => !now.messages.any(m.sameAs));
@@ -230,7 +238,7 @@ class ConversationController extends Notifier<ConvState> {
         loadingOlder: false,
       );
     } on AppFailure {
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
       final now = _ready;
       if (now != null) state = now.copyWith(loadingOlder: false);
     }
@@ -455,15 +463,28 @@ class ConversationController extends Notifier<ConvState> {
   /// `PATCH /chats/{id}` clear: the thread empties on this phone only.
   Future<void> clear() async {
     final generation = _generation, account = _account, store = _store, id = _id;
-    await _repo.clear(_id);
-    if (account != null) {
-      for (final item in await store!.pending(account, chatId: id)) {
-        await store.removePending(account, id, item.clientMsgId);
+    if (_clearing) return;
+    _clearing = true;
+    _historyRevision++;
+    try {
+      await _repo.clear(_id);
+      if (account != null) {
+        for (final item in await store!.pending(account, chatId: id)) {
+          await store.removePending(account, id, item.clientMsgId);
+        }
+      }
+      if (!ref.mounted || generation != _generation) return;
+      final s = _ready;
+      if (s != null) state = s.copyWith(messages: const [], clearCursor: true, loadingOlder: false);
+    } finally {
+      if (ref.mounted && generation == _generation) {
+        _historyRevision++;
+        _clearing = false;
+        final current = _ready;
+        if (current != null && current.loadingOlder) state = current.copyWith(loadingOlder: false);
+        unawaited(refresh());
       }
     }
-    if (!ref.mounted || generation != _generation) return;
-    final s = _ready;
-    if (s != null) state = s.copyWith(messages: const [], clearCursor: true);
   }
 
   /// Only a resumed, visible thread acknowledges reads. Background delivery never implies a read.
@@ -557,10 +578,12 @@ class ConversationController extends Notifier<ConvState> {
 
   Future<void> _refreshOnce() async {
     final generation = _generation;
+    final history = _historyRevision;
+    if (_clearing) return;
     if (_ready == null) return _load();
     try {
       final page = await _repo.messages(_id);
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted || generation != _generation || history != _historyRevision || _clearing) return;
       final now = _ready;
       if (now == null) return;
       _threadId = page.meta.id;

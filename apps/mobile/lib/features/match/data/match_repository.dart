@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/app_providers.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/network/json.dart';
 import 'package:dilki_mobile/features/calls/data/calls_models.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/wallet/paid_pricing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,7 +87,10 @@ abstract class MatchRepository {
 }
 
 class MatchRemote implements MatchRepository {
-  MatchRemote(this._dio);
+  MatchRemote(this._dio, {this.accountId});
+  final String? accountId;
+  Options _options({Map<String, dynamic>? headers}) =>
+      Options(headers: headers, extra: {if (accountId != null) 'expectedAccountId': accountId});
   final Dio _dio;
   Future<T> _call<T>(Future<T> Function() run) async {
     try {
@@ -98,10 +102,13 @@ class MatchRemote implements MatchRepository {
 
   @override
   Future<MatchPreferences> preferences() => _call(() async {
-    final responses = await Future.wait([_dio.get<Object?>('/calls/active'), _dio.get<Object?>('/users/me')]);
+    final responses = await Future.wait([
+      _dio.get<Object?>('/calls/active', options: _options()),
+      _dio.get<Object?>('/users/me', options: _options()),
+    ]);
     final admission = Json.of(responses[0].data);
     final profile = Json.of(responses[1].data);
-    final prices = await paidPricing(_dio);
+    final prices = await paidPricing(_dio, accountId: accountId);
     return MatchPreferences(
       enabled: admission.boolean('enabled'),
       languages: profile.strings('languages'),
@@ -113,7 +120,7 @@ class MatchRemote implements MatchRepository {
   @override
   Future<QuickMatchResult> start(MatchMode mode, {required String attemptId, required List<String> languages}) => _call(
     () async {
-      final prices = await paidPricing(_dio, mode: mode.name);
+      final prices = await paidPricing(_dio, mode: mode.name, accountId: accountId);
       final response = await _dio.post<Object?>(
         '/calls/quick-match',
         data: {
@@ -121,7 +128,7 @@ class MatchRemote implements MatchRepository {
           'languages': languages,
           if (prices != null) 'pricing_version': prices.str('pricing_version'),
         },
-        options: Options(headers: {'Idempotency-Key': attemptId}),
+        options: _options(headers: {'Idempotency-Key': attemptId}),
       );
       final data = Json.of(response.data);
       final result = data.str('match_result');
@@ -135,9 +142,14 @@ class MatchRemote implements MatchRepository {
   );
   @override
   Future<void> cancel(String attemptId) => _call(() async {
-    final response = await _dio.post<Object?>('/calls/quick-match/${Uri.encodeComponent(attemptId)}/cancel');
+    final response = await _dio.post<Object?>(
+      '/calls/quick-match/${Uri.encodeComponent(attemptId)}/cancel',
+      options: _options(),
+    );
     if (!Json.of(response.data).boolean('cancelled')) throw const ContractFailure('Cancellation was not confirmed');
   });
 }
 
-final matchRepositoryProvider = Provider<MatchRepository>((ref) => MatchRemote(ref.watch(dioProvider)));
+final matchRepositoryProvider = Provider<MatchRepository>(
+  (ref) => MatchRemote(ref.watch(dioProvider), accountId: ref.watch(chatAccountProvider)),
+);

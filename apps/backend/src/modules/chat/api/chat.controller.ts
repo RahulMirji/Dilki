@@ -177,8 +177,8 @@ export class ChatRequestsController {
   @Get()
   @ApiOperation({ operationId: "chatRequestsList" })
   @ApiOkResponse({ type: ChatRequestsResponse })
-  list(@Req() r: AuthenticatedRequest) {
-    return this.chats.requests(r.principal.user);
+  list(@Req() r: AuthenticatedRequest, @Query() q: ChatPageQuery) {
+    return this.chats.requests(r.principal.user, q.cursor);
   }
   @Post(":id/accept")
   @HttpCode(200)

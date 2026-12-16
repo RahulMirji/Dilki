@@ -214,6 +214,17 @@ export class PrismaCallsRepository {
         throw new ApiError("IDEMPOTENCY_CONFLICT", 409);
       return retry;
     }
+    // Account locks serialize fresh attempts; idempotent recovery never spends another allowance.
+    const [attempts] = await tx.$queryRaw<{ total: number; pair: number; retry_at: Date | null; pair_retry_at: Date | null }[]>`
+      SELECT count(*)::int total,count(*) FILTER (WHERE host_id=${hostId}::uuid)::int pair,
+        min(created_at)+interval '1 minute' retry_at,
+        min(created_at) FILTER (WHERE host_id=${hostId}::uuid)+interval '1 minute' pair_retry_at FROM call_sessions
+      WHERE caller_id=${actor.userId}::uuid AND created_at>clock_timestamp()-interval '1 minute'`;
+    if (attempts!.total >= 10 || attempts!.pair >= 3) {
+      const retryAt = attempts!.pair >= 3 ? attempts!.pair_retry_at : attempts!.retry_at;
+      throw new ApiError("CALL_RATE_LIMITED", 429, null,
+        Math.max(1, Math.ceil(((retryAt?.getTime() ?? pair.now.getTime() + 60_000) - pair.now.getTime()) / 1000)));
+    }
     if(await this.pendingWarning(tx,actor.userId,hostId))throw new ApiError('CALL_HOST_UNAVAILABLE',409);
     const hostSession = pair.sessions.find((s) => s.user_id === hostId);
     if (
@@ -340,10 +351,11 @@ export class PrismaCallsRepository {
           throw new ApiError("CALL_INVALID_TRANSITION", 409);
         if (
           reason === "CANCELLED" &&
-          (actor.userId !== call.caller_id || call.state === "ACTIVE")
+          actor.userId !== call.caller_id
         )
           throw new ApiError("CALL_INVALID_TRANSITION", 409);
-        return this.finish(tx, call, reason);
+        // An outbound cancellation remains a leave intent if acceptance wins the race.
+        return this.finish(tx, call, reason === "CANCELLED" && call.state === "ACTIVE" ? "HUNG_UP" : reason);
       }
       if (action === "decline") {
         if (call.state !== "RINGING")

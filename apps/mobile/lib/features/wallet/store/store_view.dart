@@ -7,6 +7,7 @@ import 'package:dilki_mobile/features/wallet/store/store_controller.dart';
 import 'package:dilki_mobile/features/wallet/store/wallet_background.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/diamond_art.dart';
+import 'package:dilki_mobile/shared/motion/app_motion.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
@@ -141,7 +142,9 @@ class StoreView extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 13),
-                    _LearnMoreDiamonds(onTap: () => _showDiamondInfo(context, wholeDiamondBilling: catalog.wholeDiamondBilling)),
+                    _LearnMoreDiamonds(
+                      onTap: () => _showDiamondInfo(context, wholeDiamondBilling: catalog.wholeDiamondBilling),
+                    ),
                   ],
                 ),
               },
@@ -307,15 +310,22 @@ class _BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final amount = balance == null
-        ? l.dashMetricUnavailable
-        : exactBalance
-        ? (NumberFormat.decimalPattern(Localizations.localeOf(context).toLanguageTag())..maximumFractionDigits = 2)
-              .format(balance! / denomination)
+    String format(int value) => exactBalance
+        ? (NumberFormat.decimalPattern(
+            Localizations.localeOf(context).toLanguageTag(),
+          )..maximumFractionDigits = 2).format(value / denomination)
         : roundedDiamondAmount(
-            balance!,
+            value,
             denomination: denomination,
             locale: Localizations.localeOf(context).toLanguageTag(),
+          );
+    Widget amountText(FStyle style, {Key? key}) => balance == null
+        ? FText(l.dashMetricUnavailable, key: key, style: style, color: WalletColors.ink)
+        : CountedValue(
+            value: balance!,
+            scope: (denomination, exactBalance),
+            format: format,
+            builder: (text) => FText(text, key: key, style: style, color: WalletColors.ink),
           );
     final scale = MediaQuery.textScalerOf(context).scale(1);
     if (scale > 1.25) {
@@ -333,10 +343,7 @@ class _BalanceCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const DiamondIcon(size: 33),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: FText(amount, style: AppText.h2, color: WalletColors.ink),
-                  ),
+                  FittedBox(fit: BoxFit.scaleDown, child: amountText(AppText.h2)),
                   FText(l.storeDiamonds, style: AppText.label, color: WalletColors.ink),
                 ],
               ),
@@ -382,11 +389,9 @@ class _BalanceCard extends StatelessWidget {
                       children: [
                         const DiamondIcon(key: ValueKey('wallet-balance-diamond'), size: 40),
                         const SizedBox(width: 3),
-                        FText(
-                          amount,
+                        amountText(
+                          const FStyle(size: 30, weight: FontWeight.w700, lineHeight: 36),
                           key: const ValueKey('wallet-balance-amount'),
-                          style: const FStyle(size: 30, weight: FontWeight.w700, lineHeight: 36),
-                          color: WalletColors.ink,
                         ),
                         const SizedBox(width: 5),
                         FText(
@@ -586,9 +591,7 @@ class _BundleCard extends StatelessWidget {
                             height: 26 + (scale - 1).clamp(0, 2) * 16,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(20),
-                              gradient: LinearGradient(
-                                colors: [WalletColors.popular, WalletColors.popularEnd],
-                              ),
+                              gradient: LinearGradient(colors: [WalletColors.popular, WalletColors.popularEnd]),
                               boxShadow: [
                                 BoxShadow(
                                   color: AppColors.blue.withValues(alpha: 0.14),

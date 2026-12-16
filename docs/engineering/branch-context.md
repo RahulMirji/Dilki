@@ -1,5 +1,21 @@
 # Git branch context and working-copy guide
 
+## Local changes prepared for dev — 16 December 2026
+
+The owner requested a PR into `dev` for the completed local changes. The realtime fixes and mobile motion pass are included in the existing draft [PR #55](https://github.com/RahulMirji/Dilki/pull/55) on `codex/admin-financial-kyc-withdrawals-users`, alongside its admin operations work. A fresh fetch confirmed the previous branch tip at `499d07a14081922952816b889af620d2afe2a2fc` and `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3` before integration. This entry supersedes the uncommitted status in the historical entries below.
+
+Validation uses an isolated checkout containing the 85 completed paths. The twelve preserved unfinished paths, four unrelated architecture exports and the earlier landing-page plan remain outside the PR. Runtime configuration, the shared APK, application data and login sessions remain unchanged. No application migration, deployment or device installation is part of this PR handoff. The realtime index migration still requires the normal backend rollout; live payments and payouts remain disabled.
+
+Fresh integration checks pass 523 backend tests, 2,066 Flutter tests and 25 native Android tests, plus the admin production build/typecheck, deterministic contract generation, lossless radar-asset comparison and repository checks. The Flutter run retains 436 missing-reference visual skips. Backend checks use disposable native PostgreSQL 17.11 and Valkey 9.2.1, with UTC and PostgreSQL fsync enabled; hosted CI uses its separately pinned service versions. Physical-device acceptance and hosted CI are not claimed by these local checks.
+
+## Mobile motion pass — 15 December 2026
+
+The owner approved the [mobile motion pass](mobile-motion.md), excluding sliding tab indicators, magnetic buttons, mouse spotlights, directional slides and drag-and-drop. The work stays uncommitted on `codex/admin-financial-kyc-withdrawals-users`. Read-only remote verification still showed branch tip `499d07a14081922952816b889af620d2afe2a2fc` and `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3`. No PR or branch was changed. Preserve the earlier realtime fixes, all twelve unfinished paths and runtime state. Chat deletion now offers a five-second Undo window before its existing endpoint is called; no backend or contract change is included in this pass.
+
+## Realtime audit fixes — 13 December 2026
+
+The owner authorized the [realtime audit fixes](realtime-audit-fixes.md), automatic funded-time cutoff and five/three/one-minute recharge reminders. Changes remain uncommitted in this workspace on `codex/admin-financial-kyc-withdrawals-users`, based on verified local/remote tip `499d07a14081922952816b889af620d2afe2a2fc`; `origin/dev` was verified at `82392679977673e77597d240a69b0f312ee122c3`. Existing admin PR #55 was not changed. The twelve unfinished paths, runtime configuration, account data and login sessions remain preserved. The new additive indexes were tested only in disposable databases; local and production backends remain undeployed for this task. Recheck remote state before integration.
+
 ## Registration and payment insights — 11 December 2026
 
 Work continues in the original workspace on `codex/admin-financial-kyc-withdrawals-users`, in the existing single draft [PR #55](https://github.com/RahulMirji/Dilki/pull/55) into `dev`. The owner requested registration cohorts, paying/nonpaying counts and fuller account details, then specified a colored bar graph with filters at the top right. Overview and Users default to a seven-day grouped bar chart with India-time today/yesterday/three-day/seven-day filters and links to exact directory cohorts. Payment counts and history retain `finance_read`; TEST recharges remain separate from disabled live payments.

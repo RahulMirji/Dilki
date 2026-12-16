@@ -136,4 +136,5 @@ export class RequestItemResponse {
 export class ChatRequestsResponse {
   @ApiProperty({ type: [RequestItemResponse] }) items!: RequestItemResponse[];
   @ApiProperty({ type: "integer" }) expiry_days!: number;
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }

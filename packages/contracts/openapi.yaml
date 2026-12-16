@@ -331,7 +331,8 @@
                   "type": "object",
                   "required": [
                     "id",
-                    "session_id"
+                    "session_id",
+                    "server_time"
                   ],
                   "properties": {
                     "id": {
@@ -341,6 +342,10 @@
                     "session_id": {
                       "type": "string",
                       "format": "uuid"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
                     }
                   }
                 }
@@ -18387,6 +18392,22 @@
       "get": {
         "operationId": "chatRequestsList",
         "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "X-Device-Id",
             "in": "header",
@@ -37606,11 +37627,18 @@
           },
           "expiry_days": {
             "type": "integer"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "items",
-          "expiry_days"
+          "expiry_days",
+          "next_cursor"
         ]
       },
       "BlockUserRequest": {

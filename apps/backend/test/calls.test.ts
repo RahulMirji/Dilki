@@ -2638,6 +2638,8 @@ test('paid voice and video stop at funded seconds and hide caller balances from 
    await owner.query("UPDATE call_billing_states SET last_observed_at=clock_timestamp()-interval '1100 milliseconds' WHERE call_id=$1",[id]);
    const ended=await get(caller,`/calls/${id}`);assert.equal(ended.statusCode,200,ended.body);
    assert.equal(ended.json().call.status,'ENDED');assert.equal(ended.json().call.end_reason,'BALANCE_EXHAUSTED');
+   assert.equal(ended.json().call.rtc,null);assert(closed.includes(row.room_name));assert.equal(media.has(row.room_name),false);
+   assert.equal((await owner.query('SELECT count(*)::int n FROM call_participants WHERE call_id=$1',[id])).rows[0].n,0);
    const balance=await wallet.balance(caller.id);assert.equal(balance.balance_subunits,0);assert.equal(balance.reserved_subunits,0);
    assert.equal((await wallet.account(app.get(Database),host.id,'EARNINGS','INR_PAISE')).balance,hostRate);
    await get(caller,`/calls/${id}`);assert.equal((await wallet.balance(caller.id)).balance_subunits,0);
@@ -2744,4 +2746,37 @@ test('raw wallet webhook bodies reject null safely and LiveKit event IDs bind ex
   assert.equal((await deliver('missing-room')).statusCode,200);
   assert.equal((await deliver('different-room')).statusCode,409);
   assert.equal((await owner.query("SELECT count(*)::int n FROM webhook_events WHERE provider='livekit' AND event_id=$1",[id])).rows[0].n,1);
+});
+
+test('outbound cancellation still terminates when acceptance already made the call active', async () => {
+  const {caller,host,call}=await newCall();
+  await post(host,`/calls/${call.id}/accept`);
+  const row=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[call.id])).rows[0];
+  media.set(row.room_name,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);
+  assert.equal((await get(caller,`/calls/${call.id}`)).json().call.status,'ACTIVE');
+  const ended=await post(caller,`/calls/${call.id}/end`,{reason:'CANCELLED'});
+  assert.equal(ended.statusCode,200,ended.body);
+  assert.equal(ended.json().call.status,'ENDED');
+  assert.equal(ended.json().call.end_reason,'HUNG_UP');
+  assert.equal(ended.json().call.rtc,null);
+  assert(closed.includes(row.room_name));
+});
+
+test('fresh caller-host rings are limited while idempotent recovery remains available', async () => {
+  const caller=await fixture(),host=await fixture('HOST');
+  let retryKey=randomUUID();
+  let lastId='';
+  for(let i=0;i<3;i++){
+    retryKey=randomUUID();
+    const response=await create(caller,host,retryKey);
+    assert.equal(response.statusCode,200,response.body);lastId=response.json().call.id;
+    assert.equal((await post(caller,`/calls/${lastId}/end`,{reason:'CANCELLED'})).statusCode,200);
+  }
+  const retry=await create(caller,host,retryKey);
+  assert.equal(retry.statusCode,200,retry.body);assert.equal(retry.json().call.id,lastId);
+  const denied=await create(caller,host);
+  assert.equal(denied.statusCode,429,denied.body);assert.equal(denied.json().error.code,'CALL_RATE_LIMITED');
+  assert(Number(denied.headers['retry-after'])>0);
+  await owner.query("UPDATE call_sessions SET created_at=clock_timestamp()-interval '61 seconds' WHERE caller_id=$1",[caller.id]);
+  assert.equal((await create(caller,host)).statusCode,200);
 });

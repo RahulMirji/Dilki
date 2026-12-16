@@ -150,6 +150,7 @@ class _StoreScreenState extends ConsumerState<StoreScreen> {
         ? ref.watch(walletResumeOfferProvider).value
         : null;
     final view = StoreView(
+      key: ValueKey(ref.watch(chatAccountProvider)),
       onResume: resume == null ? null : () => unawaited(_resume(resume)),
       state: ref.watch(storeControllerProvider),
       pushed: true,

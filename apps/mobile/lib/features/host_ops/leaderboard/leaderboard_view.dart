@@ -9,6 +9,7 @@ import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_controlle
 import 'package:dilki_mobile/features/host_ops/leaderboard/leaderboard_reference_style.dart';
 import 'package:dilki_mobile/features/wallet/diamond_amount.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/motion/sort_motion.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/skeleton.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
@@ -134,11 +135,16 @@ class LeaderboardView extends StatelessWidget {
                         ),
                       Podium(entries: board.podium, image: image),
                       const SizedBox(height: 28),
-                      for (final e in board.rest.take((visibleCount - 3).clamp(0, 97)))
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(15, 0, 15, 12),
-                          child: _RankRow(entry: e, image: image(e.photoUrl)),
-                        ),
+                      SortMotion(
+                        children: [
+                          for (final e in board.rest.take((visibleCount - 3).clamp(0, 97)))
+                            Padding(
+                              key: ValueKey(e.hostId),
+                              padding: const EdgeInsets.fromLTRB(15, 0, 15, 12),
+                              child: _RankRow(entry: e, image: image(e.photoUrl)),
+                            ),
+                        ],
+                      ),
                       if (board.entries.length > visibleCount)
                         TextButton(
                           onPressed: onMore,

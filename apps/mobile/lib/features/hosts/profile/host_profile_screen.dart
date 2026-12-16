@@ -108,6 +108,7 @@ class _HostProfileScreenState extends ConsumerState<HostProfileScreen> with Widg
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         body: HostProfileView(
+          key: ValueKey(_id),
           state: s,
           preview: widget.params['preview'] == 'true',
           online: isOnline(ref),

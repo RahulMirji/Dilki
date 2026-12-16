@@ -105,7 +105,7 @@ class LivekitCallMedia implements ManagedCallMedia {
       session.events = room.createListener()..listen((_) => _refresh(session));
       await room.connect(credentials.url, credentials.token);
       _checkCurrent(session);
-      session.controlDeadline = DateTime.now().add(const Duration(seconds: 10));
+      if (session.paid) _armDeadline(session, const Duration(seconds: 10));
       if (room.localParticipant?.identity != credentials.identity || room.name != credentials.room) {
         throw StateError('The audio room does not match the authorized call.');
       }
@@ -124,6 +124,7 @@ class LivekitCallMedia implements ManagedCallMedia {
       _refresh(session);
       if (session.paid) {
         session.heartbeat = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_heartbeat(session)));
+        unawaited(_heartbeat(session));
       }
     } on Object {
       failed = true;
@@ -221,10 +222,6 @@ class LivekitCallMedia implements ManagedCallMedia {
 
   Future<void> _heartbeat(_AudioSession session) async {
     if (!_current(session)) return;
-    if (session.controlDeadline != null && DateTime.now().isAfter(session.controlDeadline!)) {
-      await disconnect(session.callId);
-      return;
-    }
     if (session.reporting) return;
     session.reporting = true;
     try {
@@ -238,7 +235,7 @@ class LivekitCallMedia implements ManagedCallMedia {
           ready &&
           (room?.localParticipant?.isCameraEnabled() ?? false) &&
           peers.every((p) => p.videoTrackPublications.any((t) => t.subscribed && t.track != null));
-      final requestedAt = DateTime.now();
+      final requestClock = Stopwatch()..start();
       final response = await reportState?.call(session.callId, ready, video);
       if (!_current(session) || response == null) return;
       if (response['status'] == 'ENDED') {
@@ -250,14 +247,23 @@ class LivekitCallMedia implements ManagedCallMedia {
       if (billing is Map && serverTime != null) {
         final control = DateTime.tryParse('${billing['control_until']}');
         final funded = DateTime.tryParse('${billing['funded_until']}');
-        final deadline = ready && funded != null && control != null && funded.isBefore(control) ? funded : control;
-        if (deadline != null) session.controlDeadline = requestedAt.add(deadline.difference(serverTime));
+        final deadline = funded != null && control != null && funded.isBefore(control) ? funded : control;
+        if (deadline != null) _armDeadline(session, deadline.difference(serverTime) - requestClock.elapsed);
       }
     } on Object {
       // A missing control acknowledgment never grants more funded media time.
     } finally {
       session.reporting = false;
     }
+  }
+
+  void _armDeadline(_AudioSession session, Duration budget) {
+    session.deadline?.cancel();
+    // A one-shot timer enforces the server lease even while a heartbeat hangs.
+    // Monotonic elapsed time prevents wall-clock changes from extending media.
+    session.deadline = Timer(budget.isNegative ? Duration.zero : budget, () {
+      if (_current(session)) unawaited(disconnect(session.callId));
+    });
   }
 
   _AudioSession _require(String callId) {
@@ -369,6 +375,7 @@ class LivekitCallMedia implements ManagedCallMedia {
 
   Future<void> _closeRoomOnce(_AudioSession session) async {
     session.heartbeat?.cancel();
+    session.deadline?.cancel();
     session.cancelled = true;
     final room = session.room;
     if (room != null && !session.settled.isCompleted) {
@@ -424,5 +431,5 @@ class _AudioSession {
   int version = -1;
   bool paid = false, reporting = false;
   Timer? heartbeat;
-  DateTime? controlDeadline;
+  Timer? deadline;
 }

@@ -7,6 +7,8 @@ import 'package:dilki_mobile/core/network/api_client.dart';
 import 'package:dilki_mobile/core/network/app_failure.dart';
 import 'package:dilki_mobile/core/storage/secure_store.dart';
 import 'package:dilki_mobile/core/storage/token_pair.dart';
+import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/match/data/match_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -224,6 +226,29 @@ Future<void> _expectTokens(SecureStore store, (String, String)? pair) async {
 }
 
 void main() {
+  for (final quickMatch in [false, true]) {
+    test('a delayed ${quickMatch ? 'Quick Match' : 'direct call'} price cannot dial as the next account', () async {
+      const a = '00000000-0000-4000-8000-000000000001';
+      const b = '00000000-0000-4000-8000-000000000002';
+      final store = SecureStore(_MemoryStorage());
+      await store.writeTokens(TokenPair(accessToken: _jwt(a), refreshToken: 'refresh-a'));
+      final price = Completer<ResponseBody>();
+      final api = _Api((options) {
+        if (options.path == '/wallet/pricing') return price.future;
+        fail('A stale dial reached transport: ${options.path}');
+      }, store: store);
+      addTearDown(api.dio.close);
+      final request = quickMatch
+          ? MatchRemote(api.dio, accountId: a).start(MatchMode.voice, attemptId: 'attempt', languages: [])
+          : CallsRemote(api.dio, localVoice: true, expectedAccountId: a).start(hostId: 'host', kind: CallKind.voice);
+      final failure = expectLater(request, throwsA(isA<SecurityFailure>()));
+      await pumpEventQueue();
+      await store.writeTokens(TokenPair(accessToken: _jwt(b), refreshToken: 'refresh-b'));
+      price.complete(_json(200, {'enabled': true, 'pricing_version': 'price-a'}));
+      await failure;
+      expect(api.adapter.sent.map((r) => r.path), ['/wallet/pricing']);
+    });
+  }
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   group('headers', () {

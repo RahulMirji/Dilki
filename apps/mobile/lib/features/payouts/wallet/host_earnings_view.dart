@@ -10,6 +10,7 @@ import 'package:dilki_mobile/features/payouts/wallet/host_earnings_background.da
 import 'package:dilki_mobile/features/payouts/wallet/host_earnings_controller.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/art/host_earnings_art.dart';
+import 'package:dilki_mobile/shared/motion/app_motion.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/persistent_banner.dart';
@@ -238,8 +239,10 @@ class HostEarningsView extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
                     _Summary(
-                      total: money(report.totals.total),
-                      lifetime: money(wallet.lifetimeEarned),
+                      total: report.totals.total,
+                      lifetime: wallet.lifetimeEarned,
+                      format: money,
+                      scope: state.period,
                       heading: state.period == EarningsPeriod.today ? l.hostEarningsToday : l.hostEarningsPeriodTotal,
                       filter: _PeriodFilter(label: earningsPeriodLabel(l, state.period), onTap: () => _filter(context)),
                       loading: state.loading,
@@ -501,10 +504,14 @@ class _AvailableBalance extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: FText(
-                        money(wallet.available),
-                        style: const FStyle(size: 35, weight: FontWeight.w700, lineHeight: 44, letterSpacing: -1),
-                        color: _ink,
+                      child: CountedValue(
+                        value: wallet.available,
+                        format: money,
+                        builder: (text) => FText(
+                          text,
+                          style: const FStyle(size: 35, weight: FontWeight.w700, lineHeight: 44, letterSpacing: -1),
+                          color: _ink,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -647,12 +654,17 @@ class _Summary extends StatelessWidget {
   const _Summary({
     required this.total,
     required this.lifetime,
+    required this.format,
+    required this.scope,
     required this.heading,
     required this.filter,
     required this.loading,
     required this.onLifetime,
   });
-  final String total, lifetime, heading;
+  final int total, lifetime;
+  final String heading;
+  final String Function(int) format;
+  final EarningsPeriod scope;
   final Widget filter;
   final bool loading;
   final VoidCallback onLifetime;
@@ -684,10 +696,15 @@ class _Summary extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: FText(
-                    total,
-                    style: const FStyle(size: 34, weight: FontWeight.w700, lineHeight: 40, letterSpacing: -1),
-                    color: _ink,
+                  child: CountedValue(
+                    value: total,
+                    scope: scope,
+                    format: format,
+                    builder: (text) => FText(
+                      text,
+                      style: const FStyle(size: 34, weight: FontWeight.w700, lineHeight: 40, letterSpacing: -1),
+                      color: _ink,
+                    ),
                   ),
                 ),
               ),
@@ -709,7 +726,11 @@ class _Summary extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: FText(lifetime, style: AppText.label, color: _ink, align: TextAlign.end),
+                    child: CountedValue(
+                      value: lifetime,
+                      format: format,
+                      builder: (text) => FText(text, style: AppText.label, color: _ink, align: TextAlign.end),
+                    ),
                   ),
                 ],
               ),

@@ -142,6 +142,13 @@ export class ProcessMediaJob implements OnModuleInit, OnModuleDestroy {
               : `avatars/${row.id}-${checksum.slice(0, 16)}.webp`,
             url = kyc ? null : this.storage.avatarUrl(row.id),
             metadata = await sharp(output).metadata();
+          // Commit the intended key before object-store I/O. A rolled-back publication
+          // must still be discoverable by account erasure after the worker crashes.
+          const staged = await this.db.mediaWorker((tx) => tx.$executeRaw`
+            UPDATE media_assets SET object_key=${key}
+            WHERE id=${row.id}::uuid AND lease_id=${lease}::uuid AND status='SCANNING' AND lease_until>now()
+              AND (object_key IS NULL OR object_key=${key})`);
+          if (staged !== 1) throw new Error("Media publication intent changed or its lease expired");
           transitioned = await this.db.mediaWorker(
             async (tx) => {
               // Hold the asset lock through publication so account erasure cannot race a late writer.

@@ -30,10 +30,18 @@ class CallPushEnvelopeTest {
     @Test fun senderLifetimeSurvivesClockSkewAndUsesElapsedDeadline() {
         val timed = data + ("sent_at_ms" to "1000")
         for (wall in listOf(-3_600_000L, 3_600_000L)) {
-            val invite = CallPushEnvelope.parse(timed, session, wall, 12000)!!
+            val invite = CallPushEnvelope.parse(timed, session, wall, 12000, serverNow = 1000)!!
             assertEquals(41000L, invite.expires)
         }
         assertNull(CallPushEnvelope.parse(timed + ("sent_at_ms" to "30000"), session, 1000, 12000))
         assertNull(CallPushEnvelope.parse(timed + ("sent_at_ms" to "invalid"), session, 1000, 12000))
+    }
+
+    @Test fun delayedDeliveryConsumesTheOriginalServerDeadline() {
+        val timed = data + ("sent_at_ms" to "1000")
+        val invite = CallPushEnvelope.parse(timed, session, 3_600_000, 12000, serverNow = 26000)!!
+        assertEquals(16000L, invite.expires)
+        assertNull(CallPushEnvelope.parse(timed, session, -3_600_000, 12000, serverNow = 30000))
+        assertNull(CallPushEnvelope.parse(timed, session, -3_600_000, 12000))
     }
 }

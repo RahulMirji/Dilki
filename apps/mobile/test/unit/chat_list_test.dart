@@ -170,6 +170,17 @@ class _FakeRepo implements ChatRepository {
   }
 }
 
+class _PagedRepo extends _FakeRepo implements PagedChatRequestsRepository {
+  ChatRequests nextPage = const ChatRequests(items: [], expiryDays: 7);
+  Completer<ChatRequests>? pageGate;
+  final requestedCursors = <String?>[];
+  @override
+  Future<ChatRequests> requestPage({String? cursor}) async {
+    requestedCursors.add(cursor);
+    return pageGate?.future ?? nextPage;
+  }
+}
+
 HostAvailability _availability({required bool chat}) => HostAvailability.fromJson(
   Json.of({
     'owned_by_this_device': true,
@@ -247,6 +258,45 @@ ProviderContainer _container(_FakeRepo repo, {bool host = false, _FakeHostOps? h
 }
 
 void main() {
+  test('host requests load the next cursor and deduplicate overlapping pages', () async {
+    final repo = _PagedRepo()
+      ..requestsAnswer = ChatRequests(items: [_request('one')], expiryDays: 7, nextCursor: 'page-two')
+      ..nextPage = ChatRequests(items: [_request('one'), _request('two')], expiryDays: 7);
+    final container = _container(repo, host: true);
+    addTearDown(container.dispose);
+    final provider = chatListControllerProvider(true);
+    container.listen(provider, (_, _) {});
+    await pumpEventQueue();
+    final controller = container.read(provider.notifier);
+    await controller.setTab(ChatListTab.requests);
+    await controller.loadMore();
+    final state = container.read(provider).requests as RequestsLoaded;
+    expect(state.requests.items.map((r) => r.id), ['one', 'two']);
+    expect(state.requests.nextCursor, isNull);
+    expect(repo.requestedCursors, ['page-two']);
+  });
+
+  test('accepting a request fences an older page and clears its loading state', () async {
+    final repo = _PagedRepo()
+      ..requestsAnswer = ChatRequests(items: [_request('one'), _request('two')], expiryDays: 7, nextCursor: 'older')
+      ..pageGate = Completer<ChatRequests>();
+    final container = _container(repo, host: true);
+    addTearDown(container.dispose);
+    final provider = chatListControllerProvider(true);
+    container.listen(provider, (_, _) {});
+    await pumpEventQueue();
+    final controller = container.read(provider.notifier);
+    await controller.setTab(ChatListTab.requests);
+    final pending = controller.loadMore();
+    await pumpEventQueue();
+    expect((container.read(provider).requests as RequestsLoaded).loadingMore, isTrue);
+    await controller.accept(_request('one'));
+    repo.pageGate!.complete(ChatRequests(items: [_request('one'), _request('three')], expiryDays: 7));
+    await pending;
+    final state = container.read(provider).requests as RequestsLoaded;
+    expect(state.requests.items.map((r) => r.id), ['two']);
+    expect(state.loadingMore, isFalse);
+  });
   group('chat models', () {
     test('a conversation maps every field; last_message may be null', () {
       final c = ChatSummary.fromJson(Json.of(_chatJson));
@@ -396,6 +446,116 @@ void main() {
         c.read(chatListControllerProvider(host).notifier);
     List<String> ids(ProviderContainer c) =>
         (read(c).chats as PagedLoaded<ChatSummary>).items.map((x) => x.id).toList();
+
+    testWidgets('Undo restores the same slot and refresh cannot resurrect a pending deletion', (t) async {
+      final a = _chat('a'), b = _chat('b'), d = _chat('c');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [a, b, d], nextCursor: null);
+      final c = _container(repo);
+      await t.pump();
+      final deletion = ctrl(c).deleteWithUndo(b)!;
+      expect(ids(c), ['a', 'c']);
+      expect(repo.deleted, isEmpty);
+      await ctrl(c).loadChats(keepList: true);
+      expect(ids(c), ['a', 'c']);
+      await t.pump(const Duration(seconds: 4));
+      expect(deletion.undo(), isTrue);
+      await t.pump(const Duration(seconds: 2));
+      expect(ids(c), ['a', 'b', 'c']);
+      expect(repo.deleted, isEmpty);
+      expect(await deletion.result, isTrue);
+      expect(deletion.undo(), isFalse);
+    });
+
+    testWidgets('uncancelled deletion commits once after five seconds and rejects late Undo', (t) async {
+      final b = _chat('b');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a'), b], nextCursor: null);
+      final c = _container(repo);
+      await t.pump();
+      final deletion = ctrl(c).deleteWithUndo(b)!;
+      await t.pump(const Duration(seconds: 4));
+      expect(repo.deleted, isEmpty);
+      await t.pump(const Duration(seconds: 1));
+      expect(await deletion.result, isTrue);
+      expect(repo.deleted, ['b']);
+      expect(deletion.undo(), isFalse);
+      deletion.commit();
+      expect(repo.deleted, ['b']);
+      expect(ids(c), ['a']);
+    });
+
+    testWidgets('failed deferred deletion restores its slot and discards an older refresh', (t) async {
+      final b = _chat('b');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a'), b, _chat('c')], nextCursor: null);
+      final c = _container(repo);
+      await t.pump();
+      final deletion = ctrl(c).deleteWithUndo(b)!;
+      repo.gate = Completer<void>();
+      final refresh = ctrl(c).loadChats(keepList: true);
+      repo.actionFailure = const NetworkFailure();
+      deletion.commit();
+      expect(await deletion.result, isFalse);
+      repo.gate!.complete();
+      await refresh;
+      expect(ids(c), ['a', 'b', 'c']);
+      expect(repo.deleted, isEmpty);
+    });
+
+    testWidgets('deferred deletion uses the captured repository after the list leaves the screen', (t) async {
+      final b = _chat('b');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [b], nextCursor: null);
+      final c = _container(repo);
+      await t.pump();
+      final deletion = ctrl(c).deleteWithUndo(b)!;
+      c.dispose();
+      await t.pump(const Duration(seconds: 5));
+      expect(await deletion.result, isTrue);
+      expect(repo.deleted, ['b']);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('an old account Undo cannot insert its conversation into the replacement account', (t) async {
+      final a = _chat('old'), b = _chat('new');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [a], nextCursor: null);
+      final c = _container(repo);
+      await t.pump();
+      final deletion = ctrl(c).deleteWithUndo(a)!;
+      repo.pages[null] = ChatPage(items: [b], nextCursor: null);
+      c
+          .read(sessionProvider.notifier)
+          .set(
+            const SessionInfo(
+              status: AccountStatus.active,
+              role: UserRole.user,
+              onboardingStep: OnboardingStep.done,
+              legalAcceptanceRequired: false,
+              strikePending: false,
+              raw: {'account_id': 'replacement'},
+            ),
+          );
+      expect(read(c).chats, isA<PagedLoading<ChatSummary>>());
+      await t.pump();
+      await t.pump();
+      expect(ids(c), ['new']);
+      expect(deletion.undo(), isTrue);
+      await t.pump(const Duration(seconds: 6));
+      expect(ids(c), ['new']);
+      expect(repo.deleted, isEmpty);
+    });
+
+    testWidgets('overlapping failed deletions restore the original relative row order', (t) async {
+      final b = _chat('b'), d = _chat('c');
+      final repo = _FakeRepo()..pages[null] = ChatPage(items: [_chat('a'), b, d, _chat('d')], nextCursor: null);
+      final c = _container(repo);
+      await t.pump();
+      final first = ctrl(c).deleteWithUndo(b)!;
+      final second = ctrl(c).deleteWithUndo(d)!;
+      repo.actionFailure = const NetworkFailure();
+      first.commit();
+      expect(await first.result, isFalse);
+      second.commit();
+      expect(await second.result, isFalse);
+      expect(ids(c), ['a', 'b', 'c', 'd']);
+    });
 
     test('loads, pages once per cursor, and stops at the last page', () async {
       final repo = _FakeRepo()
@@ -678,12 +838,46 @@ void main() {
       expect(find.text(en.chatListDeleteTitle), findsOneWidget);
       await t.tap(find.text(en.chatListDelete).last);
       await t.pumpAndSettle();
+      expect(repo.deleted, isEmpty);
+      expect(find.text(en.chatListUndo), findsOneWidget);
+      await t.pump(ChatDeletion.undoWindow);
+      await t.pumpAndSettle();
       expect(repo.deleted, ['b']);
       expect(find.text('Ananya'), findsNothing);
 
       await t.tap(find.text('Priya'));
       await t.pumpAndSettle();
       expect(find.text('screen 28 {chat: a}'), findsOneWidget);
+    });
+
+    testWidgets('Undo returns a deleted row to its position without sending a delete request', (t) async {
+      await loadAppFonts();
+      final repo = _FakeRepo()
+        ..pages[null] = ChatPage(
+          items: [
+            _chat('a', name: 'Priya'),
+            _chat('b', name: 'Ananya'),
+          ],
+          nextCursor: null,
+        );
+      await pumpScreen(t, repo);
+      final slot = t.getTopLeft(find.text('Ananya'));
+      final row = find.ancestor(of: find.text('Ananya'), matching: find.byType(GestureDetector)).first;
+      await t.drag(row, const Offset(-200, 0));
+      await t.pumpAndSettle();
+      await t.tap(find.text(en.chatListDelete));
+      await t.pumpAndSettle();
+      await t.tap(find.text(en.chatListDelete).last);
+      await t.pumpAndSettle();
+      expect(find.text('Ananya'), findsNothing);
+      expect(repo.deleted, isEmpty);
+      await t.tap(find.text(en.chatListUndo));
+      await t.pumpAndSettle();
+      expect(find.text('Ananya'), findsOneWidget);
+      expect(t.getTopLeft(find.text('Ananya')), slot);
+      await t.pump(const Duration(seconds: 6));
+      expect(repo.deleted, isEmpty);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('back from 28 the list is read again', (t) async {

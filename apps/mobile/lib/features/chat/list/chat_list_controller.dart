@@ -15,6 +15,7 @@ import 'package:dilki_mobile/features/chat/conversation/data/conversation_reposi
         chatEventsProvider;
 import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/data/chat_repository.dart';
+import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The tabs of 27. Requests stays visible for both roles; incoming requests are host-only.
@@ -71,12 +72,13 @@ class RequestsFailed extends RequestsBody {
 }
 
 class RequestsLoaded extends RequestsBody {
-  const RequestsLoaded(this.requests, {this.busy = const {}});
+  const RequestsLoaded(this.requests, {this.busy = const {}, this.loadingMore = false});
 
   final ChatRequests requests;
 
   /// Requests with an accept or decline on its way.
   final Set<String> busy;
+  final bool loadingMore;
 }
 
 class ChatListState {
@@ -145,6 +147,40 @@ class ChatListState {
   );
 }
 
+/// A bounded Undo window. Only an uncancelled intent reaches the captured repository.
+class ChatDeletion {
+  ChatDeletion._(this._save, this._restore) {
+    _timer = Timer(undoWindow, commit);
+  }
+  static const undoWindow = Duration(seconds: 5);
+  final Future<bool> Function() _save;
+  final VoidCallback _restore;
+  final _done = Completer<bool>();
+  Timer? _timer;
+  bool _pending = true;
+  Future<bool> get result => _done.future;
+
+  bool undo() {
+    if (!_pending) return false;
+    _pending = false;
+    _timer?.cancel();
+    _restore();
+    _done.complete(true);
+    return true;
+  }
+
+  void commit() {
+    if (!_pending) return;
+    _pending = false;
+    _timer?.cancel();
+    unawaited(_finish());
+  }
+
+  Future<void> _finish() async {
+    _done.complete(await _save());
+  }
+}
+
 /// 27 Chat List: conversations of `GET /chats` (searchable, paged, cached for offline), the
 /// System Notices of `GET /notices`, and on the host side the requests of
 /// `GET /host/chat-requests`. New requests are enabled by default; consent is per request.
@@ -161,6 +197,7 @@ class ChatListController extends Notifier<ChatListState> {
   int _requestsGeneration = 0;
   int _sessionGeneration = 0;
   Timer? _search;
+  final _pendingDeletes = <String, ChatDeletion>{};
 
   /// Waits a moment after a socket event, so a burst of messages reads the list once.
   static const liveRefreshDelay = Duration(seconds: 1);
@@ -179,6 +216,7 @@ class ChatListController extends Notifier<ChatListState> {
       }),
     );
     final session = ++_sessionGeneration;
+    _pendingDeletes.clear();
     ++_chatsGeneration;
     ++_noticesGeneration;
     ++_requestsGeneration;
@@ -263,7 +301,11 @@ class ChatListController extends Notifier<ChatListState> {
       next = PagedFailed(failure);
     }
     if (!ref.mounted || generation != _chatsGeneration) return;
-    state = state.copyWith(chats: next);
+    state = state.copyWith(
+      chats: next is PagedLoaded<ChatSummary>
+          ? next.copyWith(items: next.items.where((c) => !_pendingDeletes.containsKey(c.id)).toList())
+          : next,
+    );
   }
 
   /// A refresh that failed over the list dropped the page that was loading: its spinner goes too.
@@ -318,7 +360,7 @@ class ChatListController extends Notifier<ChatListState> {
       case ChatListTab.notices:
         await _loadMoreNotices();
       case ChatListTab.requests:
-        return;
+        await _loadMoreRequests();
     }
   }
 
@@ -336,7 +378,9 @@ class ChatListController extends Notifier<ChatListState> {
       next = body; // Scrolling to the end again tries again.
     }
     if (!ref.mounted || generation != _chatsGeneration) return;
-    state = state.copyWith(chats: next);
+    state = state.copyWith(
+      chats: next.copyWith(items: next.items.where((c) => !_pendingDeletes.containsKey(c.id)).toList()),
+    );
   }
 
   void openSwipe(String? chatId) => state = state.copyWith(openSwipe: () => chatId);
@@ -354,6 +398,62 @@ class ChatListController extends Notifier<ChatListState> {
       if (_current(session)) _replaceChat(chat);
       return false;
     }
+  }
+
+  /// Removes the row now and offers a bounded Undo window before the server clear.
+  ChatDeletion? deleteWithUndo(ChatSummary chat) {
+    final body = state.chats, session = _sessionGeneration, repo = _repo, query = state.query;
+    if (body is! PagedLoaded<ChatSummary> || _pendingDeletes.containsKey(chat.id)) return null;
+    final index = body.items.indexWhere((c) => c.id == chat.id);
+    if (index < 0) return null;
+    final following = body.items.skip(index + 1).map((c) => c.id).toList();
+    final preceding = body.items.take(index).map((c) => c.id).toList().reversed.toList();
+    state = state.copyWith(
+      chats: body.copyWith(items: [...body.items]..removeAt(index)),
+      openSwipe: () => null,
+    );
+    late final ChatDeletion deletion;
+    void settle({required bool restore}) {
+      if (_pendingDeletes[chat.id] != deletion) return;
+      _pendingDeletes.remove(chat.id);
+      if (!_current(session)) return;
+      final now = state.chats;
+      if (now is! PagedLoaded<ChatSummary>) return;
+      final items = [...now.items];
+      if (restore && state.query == query && items.every((c) => c.id != chat.id)) {
+        // Surviving neighbors preserve order when several removals fail or reverse.
+        var slot = -1;
+        for (final id in following) {
+          slot = items.indexWhere((c) => c.id == id);
+          if (slot >= 0) break;
+        }
+        if (slot < 0) {
+          for (final id in preceding) {
+            final prior = items.indexWhere((c) => c.id == id);
+            if (prior >= 0) {
+              slot = prior + 1;
+              break;
+            }
+          }
+        }
+        items.insert(slot < 0 ? index.clamp(0, items.length) : slot, chat);
+      }
+      ++_chatsGeneration;
+      state = state.copyWith(chats: now.copyWith(items: items, loadingMore: false));
+    }
+
+    deletion = ChatDeletion._(() async {
+      try {
+        await repo.delete(chat.id);
+        settle(restore: false);
+        return true;
+      } on AppFailure {
+        settle(restore: true);
+        return false;
+      }
+    }, () => settle(restore: true));
+    _pendingDeletes[chat.id] = deletion;
+    return deletion;
   }
 
   /// Deletes a conversation from the list. False when the server refused (the row comes back).
@@ -432,6 +532,40 @@ class ChatListController extends Notifier<ChatListState> {
 
   // ---------------------------------------------------------------- requests (host)
 
+  Future<void> _loadMoreRequests() async {
+    final body = state.requests, repo = _repo;
+    if (body is! RequestsLoaded ||
+        body.loadingMore ||
+        body.requests.nextCursor == null ||
+        repo is! PagedChatRequestsRepository) {
+      return;
+    }
+    final generation = _requestsGeneration;
+    state = state.copyWith(requests: RequestsLoaded(body.requests, busy: body.busy, loadingMore: true));
+    try {
+      final page = await (repo as PagedChatRequestsRepository).requestPage(cursor: body.requests.nextCursor);
+      if (!ref.mounted || generation != _requestsGeneration) return;
+      final now = state.requests;
+      if (now is! RequestsLoaded) return;
+      final ids = now.requests.items.map((item) => item.id).toSet();
+      state = state.copyWith(
+        requests: RequestsLoaded(
+          ChatRequests(
+            items: [...now.requests.items, ...page.items.where((item) => !ids.contains(item.id))],
+            expiryDays: page.expiryDays,
+            nextCursor: page.nextCursor,
+          ),
+          busy: now.busy,
+        ),
+      );
+    } on AppFailure {
+      if (ref.mounted && generation == _requestsGeneration) {
+        final now = state.requests;
+        if (now is RequestsLoaded) state = state.copyWith(requests: RequestsLoaded(now.requests, busy: now.busy));
+      }
+    }
+  }
+
   Future<void> loadRequests({bool keepList = false}) async {
     if (!host) return;
     final session = _sessionGeneration;
@@ -443,7 +577,13 @@ class ChatListController extends Notifier<ChatListState> {
     try {
       next = RequestsLoaded(await _repo.requests());
     } on AppFailure catch (failure) {
-      if (keep) return;
+      if (keep) {
+        if (_current(session) && generation == _requestsGeneration) {
+          final now = state.requests;
+          if (now is RequestsLoaded) state = state.copyWith(requests: RequestsLoaded(now.requests, busy: now.busy));
+        }
+        return;
+      }
       next = RequestsFailed(failure);
     }
     if (!_current(session) || generation != _requestsGeneration) return;
@@ -493,14 +633,18 @@ class ChatListController extends Notifier<ChatListState> {
   bool _markBusy(String id) {
     final body = state.requests;
     if (body is! RequestsLoaded || body.busy.contains(id)) return false;
-    state = state.copyWith(requests: RequestsLoaded(body.requests, busy: {...body.busy, id}));
+    state = state.copyWith(
+      requests: RequestsLoaded(body.requests, busy: {...body.busy, id}, loadingMore: body.loadingMore),
+    );
     return true;
   }
 
   void _unmarkBusy(String id) {
     final body = state.requests;
     if (body is! RequestsLoaded) return;
-    state = state.copyWith(requests: RequestsLoaded(body.requests, busy: {...body.busy}..remove(id)));
+    state = state.copyWith(
+      requests: RequestsLoaded(body.requests, busy: {...body.busy}..remove(id), loadingMore: body.loadingMore),
+    );
   }
 
   void _remove(String id) {
