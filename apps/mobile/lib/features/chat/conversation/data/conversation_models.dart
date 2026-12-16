@@ -78,8 +78,10 @@ class ChatMessage {
   );
 
   /// The same message: same server id, or the same `client_msg_id`.
-  bool sameAs(ChatMessage other) =>
-      (id != null && id == other.id) || (clientMsgId != null && clientMsgId == other.clientMsgId);
+  bool sameAs(ChatMessage other) {
+    if (id != null && other.id != null) return id == other.id;
+    return fromMe == other.fromMe && clientMsgId != null && clientMsgId == other.clientMsgId;
+  }
 }
 
 /// What the viewer can do in the thread.

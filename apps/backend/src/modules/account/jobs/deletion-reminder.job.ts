@@ -16,6 +16,7 @@ type Candidate = { id: string; request_id: string; user_id: string };
 type DeliveryClaim = { lease: string; priorAmbiguous: boolean };
 type Account = { status: string; phone_e164: string | null };
 type Request = {
+  origin: "USER" | "ADMIN";
   delete_at: Date;
   restored_at: Date | null;
   completed_at: Date | null;
@@ -72,7 +73,7 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
       .$executeRaw`INSERT INTO deletion_reminder_deliveries(request_id,reminder_day)
       SELECT r.id,CASE WHEN r.requested_at+interval '13 days'<=clock_timestamp() THEN 13 ELSE 7 END
       FROM account_deletion_requests r JOIN users u ON u.id=r.user_id
-      WHERE u.status='DELETING' AND r.restored_at IS NULL AND r.completed_at IS NULL
+      WHERE u.status='DELETING' AND r.origin='USER' AND r.restored_at IS NULL AND r.completed_at IS NULL
         AND r.requested_at+interval '7 days'<=clock_timestamp() AND r.delete_at>clock_timestamp()
         AND NOT EXISTS(SELECT 1 FROM deletion_reminder_deliveries d WHERE d.request_id=r.id
           AND d.reminder_day=CASE WHEN r.requested_at+interval '13 days'<=clock_timestamp() THEN 13 ELSE 7 END
@@ -111,14 +112,17 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
     return this.db.$transaction(
       async (tx) => {
         // Match restore/finalization lock order. Hold the account lock through the bounded provider call.
-        const [account] = await tx.$queryRaw<
-          Account[]
-        >`SELECT status,phone_e164 FROM users
-        WHERE id=${candidate.user_id}::uuid FOR UPDATE SKIP LOCKED`;
+        // A committed claim owns dispatch. Wait for brief account contention so a
+        // competing claimant cannot strand it until lease expiry; then recheck state.
+        const [account] = claim
+          ? await tx.$queryRaw<Account[]>`SELECT status,phone_e164 FROM users
+            WHERE id=${candidate.user_id}::uuid FOR UPDATE`
+          : await tx.$queryRaw<Account[]>`SELECT status,phone_e164 FROM users
+            WHERE id=${candidate.user_id}::uuid FOR UPDATE SKIP LOCKED`;
         if (!account) return;
         const [request] = await tx.$queryRaw<
           Request[]
-        >`SELECT delete_at,restored_at,completed_at,
+        >`SELECT origin,delete_at,restored_at,completed_at,
         delete_at<=clock_timestamp() expired,
         CASE WHEN requested_at+interval '13 days'<=clock_timestamp() THEN 13
           WHEN requested_at+interval '7 days'<=clock_timestamp() THEN 7 ELSE 0 END latest_day
@@ -144,6 +148,7 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
         UPDATE deletion_reminder_deliveries SET state=${state},failure_code=${code},
           lease_id=NULL,lease_until=NULL,completed_at=clock_timestamp() WHERE id=${candidate.id}::uuid`;
         if (
+          request.origin === "ADMIN" ||
           request.restored_at ||
           request.completed_at ||
           account.status !== "DELETING"

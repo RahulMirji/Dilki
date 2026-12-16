@@ -8,6 +8,7 @@ import 'package:dilki_mobile/features/hosts/data/hosts_models.dart';
 import 'package:dilki_mobile/features/hosts/profile/host_profile_controller.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/motion/app_motion.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
@@ -285,23 +286,41 @@ class _MediaButton extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => Tap(
-    label: label,
-    onTap: onTap,
-    selected: glyph == LucideGlyph.heart ? selected : null,
-    child: Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: onTap == null ? AppColors.disabledButton.withValues(alpha: 0.8) : AppColors.navy.withValues(alpha: 0.4),
-        shape: BoxShape.circle,
+  Widget build(BuildContext context) {
+    if (glyph == LucideGlyph.moreVertical) {
+      return RevealAction(
+        label: label,
+        icon: LucideIcon(glyph, color: onTap == null ? AppColors.tertiary : AppColors.white),
+        onTap: onTap,
+        decoration: BoxDecoration(
+          color: onTap == null
+              ? AppColors.disabledButton.withValues(alpha: 0.8)
+              : AppColors.navy.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        labelStyle: AppText.label.textStyle(color: AppColors.white, text: label),
+      );
+    }
+    return Tap(
+      label: label,
+      onTap: onTap,
+      selected: glyph == LucideGlyph.heart ? selected : null,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: onTap == null
+              ? AppColors.disabledButton.withValues(alpha: 0.8)
+              : AppColors.navy.withValues(alpha: 0.4),
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: selected
+            ? const SizedBox.square(dimension: 24, child: CustomPaint(painter: _FilledHeartPainter()))
+            : LucideIcon(glyph, color: onTap == null ? AppColors.tertiary : AppColors.white),
       ),
-      alignment: Alignment.center,
-      child: selected
-          ? const SizedBox.square(dimension: 24, child: CustomPaint(painter: _FilledHeartPainter()))
-          : LucideIcon(glyph, color: onTap == null ? AppColors.tertiary : AppColors.white),
-    ),
-  );
+    );
+  }
 }
 
 class _FilledHeartPainter extends CustomPainter {
@@ -457,7 +476,14 @@ class _Content extends StatelessWidget {
                     if (p.followers != null || p.talkHours != null) ...[const SizedBox(height: 16), _stats(l)],
                     if (p.bio.isNotEmpty) ...[
                       const SizedBox(height: 24),
-                      _Bio(text: p.bio, expanded: bioExpanded, readMore: l.hostsReadMore, onReadMore: onReadMore),
+                      InPlaceSize(
+                        child: _Bio(
+                          text: p.bio,
+                          expanded: bioExpanded,
+                          readMore: l.hostsReadMore,
+                          onReadMore: onReadMore,
+                        ),
+                      ),
                     ],
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [for (final lang in p.languages) _ReadonlyChip(lang)]),

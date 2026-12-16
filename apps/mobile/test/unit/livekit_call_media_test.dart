@@ -131,6 +131,30 @@ void main() {
     );
   });
 
+  test('a sub-second funded cutoff disconnects even while local peer readiness is false', () async {
+    final room = _Room();
+    final media = LivekitCallMedia(
+      permissions: _Permissions(),
+      canConnect: () => true,
+      roomFactory: () => room,
+      reportState: (_, _, _) async {
+        final now = DateTime.now().toUtc();
+        return {
+          'status': 'ACTIVE',
+          'server_time': now.toIso8601String(),
+          'billing': {
+            'funded_until': now.add(const Duration(milliseconds: 120)).toIso8601String(),
+            'control_until': now.add(const Duration(seconds: 5)).toIso8601String(),
+          },
+        };
+      },
+    );
+    addTearDown(media.close);
+    await media.connect(_video(kind: CallKind.voice, paid: true));
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    expect(room.disconnects, 1);
+  });
+
   test('a hung billing report cannot extend the last server control deadline', () async {
     final pending = Completer<Map<String, Object?>?>(), room = _Room();
     var reports = 0;

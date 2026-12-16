@@ -14,8 +14,9 @@ import { WalletModule } from "./modules/wallet/wallet.module.js";
 import { CommerceWorker } from "./modules/wallet/jobs/commerce-worker.job.js";
 import { AccountErasureJob } from "./modules/account/account-erasure.job.js";
 import { UploadsModule } from "./modules/uploads/uploads.module.js";
-import { PayoutsModule } from './modules/payouts/payouts.module.js';
-import { PayoutWorker } from './modules/payouts/jobs/payout-worker.job.js';
+import { PayoutsModule } from "./modules/payouts/payouts.module.js";
+import { PayoutWorker } from "./modules/payouts/jobs/payout-worker.job.js";
+import { UsersMaintenanceJob } from "./modules/users/admin/admin-users.module.js";
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { PayoutWorker } from './modules/payouts/jobs/payout-worker.job.js';
   ],
   providers: [
     PayoutWorker,
+    UsersMaintenanceJob,
     DeletionReminderJob,
     ReceiptExportsJob,
     NonPayoutMaintenanceJob,

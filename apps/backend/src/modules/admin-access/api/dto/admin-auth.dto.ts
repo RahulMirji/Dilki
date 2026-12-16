@@ -31,11 +31,22 @@ export class AdminSessionResponse {
   @ApiProperty() session_token!: string;
   @ApiProperty({ format: "date-time" }) expires_at!: string;
 }
+export class AdminCapabilitiesResponse {
+  @ApiProperty() finance_read!: boolean;
+  @ApiProperty() pricing_write!: boolean;
+  @ApiProperty() kyc_review!: boolean;
+  @ApiProperty() payout_review!: boolean;
+  @ApiProperty() users_read!: boolean;
+  @ApiProperty() users_manage!: boolean;
+  @ApiProperty() users_delete!: boolean;
+}
 export class AdminProfileResponse {
   @ApiProperty({ format: "uuid" }) id!: string;
   @ApiProperty() email!: string;
   @ApiProperty() name!: string;
   @ApiProperty({ type: String, nullable: true }) avatar_url!: string | null;
+  @ApiProperty({ type: AdminCapabilitiesResponse })
+  capabilities!: AdminCapabilitiesResponse;
 }
 export class AdminLogoutResponse {
   @ApiProperty() ok!: boolean;

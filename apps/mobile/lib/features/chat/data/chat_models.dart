@@ -146,19 +146,24 @@ class ChatRequest {
 }
 
 class ChatRequests {
-  const ChatRequests({required this.items, required this.expiryDays});
+  const ChatRequests({required this.items, required this.expiryDays, this.nextCursor});
 
   factory ChatRequests.fromJson(Object? body) {
     final j = Json.of(body);
     final days = j.integer('expiry_days');
     if (days < 1) throw const ContractFailure('"expiry_days" must be positive');
-    return ChatRequests(items: [for (final r in _objects(j, 'items')) ChatRequest.fromJson(r)], expiryDays: days);
+    return ChatRequests(
+      items: [for (final r in _objects(j, 'items')) ChatRequest.fromJson(r)],
+      expiryDays: days,
+      nextCursor: j.strOrNull('next_cursor'),
+    );
   }
 
   final List<ChatRequest> items;
 
   /// Pending requests expire after this many days.
   final int expiryDays;
+  final String? nextCursor;
 
   ChatRequests without(String id) => ChatRequests(
     items: [
@@ -166,6 +171,7 @@ class ChatRequests {
         if (r.id != id) r,
     ],
     expiryDays: expiryDays,
+    nextCursor: nextCursor,
   );
 }
 

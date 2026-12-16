@@ -1,5 +1,43 @@
 # Git branch context and working-copy guide
 
+## Local validation for dev integration — 16 December 2026
+
+The owner authorized merging [PR #55](https://github.com/RahulMirji/Dilki/pull/55) into `dev` after local checks because the GitHub Actions monthly allocation was exhausted. The published website remains separate on `main`, as explicitly requested. Validation uses the isolated checkout at `/Users/apple/.codex/worktrees/dilki-local-pr-check/Dilki.in`; the original workspace retains its seventeen unfinished/unrelated files and private runtime state.
+
+The fresh run identified and fixed a [claimed-delivery lock race](realtime-audit-fixes.md#pre-merge-worker-contention-fix--16-december-2026) affecting receipt exports and deletion reminders. Deterministic regressions reproduce the previous failure and retain restriction/restoration checks. The PR records the final local validation totals and merge result. Subsequent work must verify the current remote `dev` and PR state before relying on the earlier draft-status entries below.
+
+Final local checks pass 525 backend tests, 2,066 mobile tests and 25 native Android tests, plus 22 admin browser workflows, the production admin build/typecheck, deterministic contracts, lossless asset comparison, repository checks and the production dependency audit. The mobile run retains 436 missing-reference visual skips. Physical two-device media, background push/PiP and iOS acceptance remain pending. No APK is built or installed, and no live-data migration or deployment is performed for this integration.
+
+## Local changes prepared for dev — 16 December 2026
+
+The owner requested a PR into `dev` for the completed local changes. The realtime fixes and mobile motion pass are included in the existing draft [PR #55](https://github.com/RahulMirji/Dilki/pull/55) on `codex/admin-financial-kyc-withdrawals-users`, alongside its admin operations work. A fresh fetch confirmed the previous branch tip at `499d07a14081922952816b889af620d2afe2a2fc` and `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3` before integration. This entry supersedes the uncommitted status in the historical entries below.
+
+Validation uses an isolated checkout containing the completed changes. The subsequent all-branch audit added the previously ignored wallet-reference asset extractor after Node 24 syntax validation, bringing the local integration to 86 paths. Its reference input and generated art were already tracked; existing art was not regenerated. The twelve preserved unfinished paths, four unrelated architecture exports and the earlier landing-page plan remain outside the PR. Runtime configuration, the shared APK, application data and login sessions remain unchanged. No application migration, deployment or device installation is part of this PR handoff. The realtime index migration still requires the normal backend rollout; live payments and payouts remain disabled.
+
+Fresh integration checks pass 523 backend tests, 2,066 Flutter tests and 25 native Android tests, plus the admin production build/typecheck, deterministic contract generation, lossless radar-asset comparison and repository checks. The Flutter run retains 436 missing-reference visual skips. Backend checks use disposable native PostgreSQL 17.11 and Valkey 9.2.1, with UTC and PostgreSQL fsync enabled; hosted CI uses its separately pinned service versions. Physical-device acceptance and hosted CI are not claimed by these local checks.
+
+## Mobile motion pass — 15 December 2026
+
+The owner approved the [mobile motion pass](mobile-motion.md), excluding sliding tab indicators, magnetic buttons, mouse spotlights, directional slides and drag-and-drop. The work stays uncommitted on `codex/admin-financial-kyc-withdrawals-users`. Read-only remote verification still showed branch tip `499d07a14081922952816b889af620d2afe2a2fc` and `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3`. No PR or branch was changed. Preserve the earlier realtime fixes, all twelve unfinished paths and runtime state. Chat deletion now offers a five-second Undo window before its existing endpoint is called; no backend or contract change is included in this pass.
+
+## Realtime audit fixes — 13 December 2026
+
+The owner authorized the [realtime audit fixes](realtime-audit-fixes.md), automatic funded-time cutoff and five/three/one-minute recharge reminders. Changes remain uncommitted in this workspace on `codex/admin-financial-kyc-withdrawals-users`, based on verified local/remote tip `499d07a14081922952816b889af620d2afe2a2fc`; `origin/dev` was verified at `82392679977673e77597d240a69b0f312ee122c3`. Existing admin PR #55 was not changed. The twelve unfinished paths, runtime configuration, account data and login sessions remain preserved. The new additive indexes were tested only in disposable databases; local and production backends remain undeployed for this task. Recheck remote state before integration.
+
+## Registration and payment insights — 11 December 2026
+
+Work continues in the original workspace on `codex/admin-financial-kyc-withdrawals-users`, in the existing single draft [PR #55](https://github.com/RahulMirji/Dilki/pull/55) into `dev`. The owner requested registration cohorts, paying/nonpaying counts and fuller account details, then specified a colored bar graph with filters at the top right. Overview and Users default to a seven-day grouped bar chart with India-time today/yesterday/three-day/seven-day filters and links to exact directory cohorts. Payment counts and history retain `finance_read`; TEST recharges remain separate from disabled live payments.
+
+The [operations runbook](admin-operations.md#registration-and-payment-reporting) defines the cohort semantics, permissions and additive migration. After disposable validation, the reporting migration was applied to the existing local database following a private PostgreSQL 18 backup. Hashes of users, mobile/admin sessions, ledger balances and financial KYC matched before and after migration. Only the local API was reloaded; the existing worker, runtime settings, APK, all mobile source files and twelve unfinished paths remain preserved. Production remains undeployed. Verify current remote/CI state before integration.
+
+## Active workspace update — admin operations implementation
+
+The owner approved the [admin operations plan](../planning/admin-kyc-withdrawals-users-plan.md), multiple agents and one PR into `dev`. Work continues on `codex/admin-financial-kyc-withdrawals-users`, created from freshly fetched `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3` after [PR #54](https://github.com/RahulMirji/Dilki/pull/54) merged. The [operations runbook](admin-operations.md) covers Financial KYC, Withdrawals and Users, restricted capabilities, durable reconciliation, audit records and rollout.
+
+Only authorized administrators may cancel admin-origin deletion before erasure. Mobile self-restore reports that boundary in all five languages; existing user-origin restoration stays available under its existing rules. Account actions revoke access while preserving financial evidence and the existing safe cleanup/finalization workers.
+
+All twelve unfinished paths below, runtime configuration, existing APK, data and login remain protected. Tests use disposable accounts, databases and media. No migration has been applied to the existing local or production application database; no user account, service, APK or provider setting is changed by this implementation handoff. Live payments, tax deductions and numbered warning penalties remain disabled. The implementation passes 516 backend tests, 2,027 mobile tests (436 missing-reference visual skips), 14 browser workflows, deterministic contracts, admin build/typecheck, dependency audit and repository checks. Verify current remote state before integration.
+
 ## Active workspace update — RazorpayX TEST payouts, 10 December 2026
 
 The owner reported a failed mobile CI aggregate after the review push. GitHub confirmed shard 3 exceeded its ten-minute deadline while still processing frames; no assertion failed. The [CI capture optimization](../../apps/mobile/test/parity/README.md#missing-reference-capture-in-ci) avoids PNG export for missing-reference comparisons that already skip, while retaining widget assertions, real-reference comparisons, strict missing-reference failures and explicit responsive exports. Four shards, the existing deadline and the aggregate guard stay intact. This CI-only follow-up preserves product code, the published APK, live-payment/tax settings and all twelve unfinished paths.

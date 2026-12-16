@@ -29,6 +29,8 @@ interface Connection {
   typingAt: number;
   frames: number;
   frameWindow: number;
+  alive: boolean;
+  heartbeatAt: number;
 }
 
 export function chatClientAddress(
@@ -86,7 +88,9 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
     this.http = this.adapter.httpAdapter.getHttpServer() as Server;
     this.http.on("upgrade", this.upgrade);
     this.timer = setInterval(() => {
-      for (const c of this.sockets) void this.poll(c);
+      for (const c of this.sockets) {
+        if (this.heartbeat(c, Date.now())) void this.poll(c);
+      }
     }, 1000);
     this.timer.unref();
   }
@@ -118,6 +122,8 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
       typingAt: 0,
       frames: 0,
       frameWindow: Date.now(),
+      alive: true,
+      heartbeatAt: Date.now() + 30_000,
     };
     this.sockets.add(c);
     const deadline = setTimeout(() => {
@@ -128,7 +134,9 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
       this.sockets.delete(c);
     });
     ws.on("error", () => ws.close());
+    ws.on("pong", () => { c.alive = true; });
     ws.on("message", (raw, isBinary) => {
+      c.alive = true;
       void (async () => {
         if (isBinary) throw new Error("binary frame");
         if (Date.now() - c.frameWindow > 1000) {
@@ -206,6 +214,17 @@ export class ChatRealtime implements OnApplicationBootstrap, OnModuleDestroy {
         }
       })().catch(() => ws.close(1008));
     });
+  }
+  private heartbeat(c: Connection, now: number) {
+    if (now < c.heartbeatAt) return true;
+    if (!c.alive) {
+      c.ws.terminate();
+      return false;
+    }
+    c.alive = false;
+    c.heartbeatAt = now + 30_000;
+    try { c.ws.ping(); } catch { c.ws.terminate(); return false; }
+    return true;
   }
   private async validate(c: Connection) {
     const claims = await this.signer.verify(c.token!);

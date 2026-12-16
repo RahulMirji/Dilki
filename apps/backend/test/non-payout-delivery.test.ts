@@ -694,6 +694,129 @@ test("uncertain deliveries outside the provider deduplication window require rev
   assert.equal(outbound.captured.has(`deletion/${request}/7`), false);
 });
 
+for (const kind of ["receipt", "reminder"] as const) {
+  test(
+    `claimed ${kind} dispatch waits for account contention and rechecks restrictions`,
+    { timeout: 10_000 },
+    async () => {
+      for (const restricted of [false, true]) {
+        const person = await actor();
+        let deliveryId: string;
+        let providerKey: string;
+        if (kind === "receipt") {
+          await order(person);
+          const queued = await receipts.create(
+            person,
+            { destination_grant: await grant(person) },
+            randomUUID(),
+          );
+          deliveryId = queued.export_id;
+          providerKey = `receipt-export/${deliveryId}`;
+        } else {
+          deliveryId = await deletion(person, 8);
+          providerKey = `deletion/${deliveryId}/7`;
+        }
+        const locker = await owner.connect();
+        let claimed!: () => void;
+        const claimCommitted = new Promise<void>((resolve) => {
+          claimed = resolve;
+        });
+        let transactionOpen = false;
+        let settled = false;
+        // Hold a real competing account lock after the durable claim commits, before provider I/O.
+        const contended = new Proxy(db, {
+          get(target, property) {
+            const member = Reflect.get(target, property);
+            if (property !== "$transaction")
+              return typeof member === "function"
+                ? member.bind(target)
+                : member;
+            return async (...args: unknown[]) => {
+              const result = await Reflect.apply(member, target, args);
+              if (result && typeof result === "object" && "lease" in result) {
+                await locker.query("BEGIN");
+                transactionOpen = true;
+                await locker.query(
+                  "SELECT id FROM users WHERE id=$1 FOR UPDATE",
+                  [person.user.id],
+                );
+                claimed();
+              }
+              return result;
+            };
+          },
+        });
+        const dispatch = (
+          kind === "receipt"
+            ? new ReceiptExportsService(
+                contended,
+                app.get(Environment),
+                outbound,
+              ).run()
+            : new DeletionReminderJob(contended, outbound).run()
+        ).finally(() => {
+          settled = true;
+        });
+        try {
+          await Promise.race([
+            claimCommitted,
+            dispatch.then(() => {
+              throw new Error("The delivery did not commit a claim");
+            }),
+          ]);
+          let waiting = false;
+          for (let attempt = 0; attempt < 200 && !settled; attempt++) {
+            const result =
+              await owner.query(`SELECT EXISTS(SELECT 1 FROM pg_stat_activity
+            WHERE datname=current_database() AND pid<>pg_backend_pid() AND wait_event_type='Lock'
+              AND query LIKE '%FROM users%') AS waiting`);
+            if (result.rows[0].waiting) {
+              waiting = true;
+              break;
+            }
+            await delay(5);
+          }
+          assert(
+            waiting || settled,
+            "The dispatch did not reach the contended account lock",
+          );
+          if (restricted) {
+            if (kind === "receipt")
+              await locker.query(
+                "UPDATE users SET status='BANNED' WHERE id=$1",
+                [person.user.id],
+              );
+            else {
+              await locker.query(
+                "UPDATE users SET status='ACTIVE' WHERE id=$1",
+                [person.user.id],
+              );
+              await locker.query(
+                "UPDATE account_deletion_requests SET restored_at=clock_timestamp() WHERE id=$1",
+                [deliveryId],
+              );
+            }
+          }
+          await locker.query("COMMIT");
+          transactionOpen = false;
+          await dispatch;
+          const row =
+            kind === "receipt"
+              ? await exportRow(deliveryId)
+              : (await reminder(deliveryId)).rows[0];
+          assert.equal(row.state, restricted ? "CANCELLED" : "ACCEPTED");
+          assert.equal(row.attempts, 1);
+          assert.equal(outbound.captured.has(providerKey), !restricted);
+        } finally {
+          if (transactionOpen) await locker.query("ROLLBACK");
+          locker.release();
+          await dispatch;
+        }
+      }
+    },
+  );
+}
+
 test("competing receipt and reminder workers dispatch each durable delivery once", async () => {
   const person = await actor();
   await order(person);

@@ -70,6 +70,17 @@ type Policy = {
   daily_maximum_paise: bigint;
   interval_seconds: number;
 };
+export type PayoutReconcileOutcome =
+  | "RECONCILED"
+  | "NO_CHANGE"
+  | "BLOCKED"
+  | "REVIEW_REQUIRED"
+  | "READ_FAILED"
+  | "BUSY";
+export interface PayoutReconcileResult {
+  outcome: PayoutReconcileOutcome;
+  provider_checked: boolean;
+}
 class PayoutEvidenceMismatch extends Error {}
 @Injectable()
 export class WithdrawalsService {
@@ -542,34 +553,35 @@ export class WithdrawalsService {
     if (changed)
       await tx.$executeRaw`INSERT INTO system_notices(account_id,event_key,kind,template) SELECT ${w.account_id}::uuid,${`payout:${w.id}:${status}`},'ANNOUNCEMENT','PAYOUT_UPDATED' WHERE EXISTS(SELECT 1 FROM users WHERE id=${w.account_id}::uuid AND status NOT IN('DELETED','DELETING')) ON CONFLICT DO NOTHING`;
   }
-  async reconcile(id: string) {
+  async reconcile(id: string): Promise<PayoutReconcileResult> {
     const [row] = await this.access.db.$queryRaw<
       WithdrawalRow[]
     >`SELECT * FROM host_withdrawals WHERE id=${id}::uuid`;
-    if (!row) return;
+    if (!row) return { outcome: "BLOCKED", provider_checked: false };
     const lease = randomUUID();
     const claim = await this.access.db.$transaction(async (tx) => {
       const [u] = await tx.$queryRaw<
         { status: string }[]
       >`SELECT status FROM users WHERE id=${row.account_id}::uuid FOR UPDATE SKIP LOCKED`;
-      if (!u) return null;
+      if (!u) return { outcome: "BUSY" } as const;
       const [w] = await tx.$queryRaw<
         WithdrawalRow[]
       >`SELECT * FROM host_withdrawals WHERE id=${id}::uuid AND (lease_until IS NULL OR lease_until<clock_timestamp()) FOR UPDATE`;
-      if (!w || ["REVERSED", "FAILED", "CANCELLED"].includes(w.status))
-        return null;
+      if (!w) return { outcome: "BUSY" } as const;
+      if (["REVERSED", "FAILED", "CANCELLED"].includes(w.status))
+        return { outcome: "NO_CHANGE" } as const;
       if (!w.provider_id) {
-        if (w.attempts > 0) return null; // An unknown create cannot be replaced or retried outside a verified provider deduplication contract.
+        if (w.attempts > 0) return { outcome: "REVIEW_REQUIRED" } as const; // An unknown create cannot be replaced or retried outside a verified provider deduplication contract.
         if (
           this.env.values.PAYOUTS_DISPATCH_ENABLED === "false" ||
           !this.access.gateway.admits(w.account_id)
         )
-          return null;
+          return { outcome: "BLOCKED" } as const;
         if (u.status !== "ACTIVE") {
           await tx.$executeRaw`UPDATE ledger_accounts SET reserved=reserved-${w.amount_paise},revision=revision+1 WHERE owner_id=${w.account_id}::uuid AND realm='TEST' AND kind='EARNINGS' AND unit='INR_PAISE'`;
           await tx.$executeRaw`UPDATE host_withdrawal_holds SET state='RELEASED' WHERE withdrawal_id=${w.id}::uuid`;
           await tx.$executeRaw`UPDATE host_withdrawals SET status='CANCELLED',funds_status='RELEASED',failure_code='ACCOUNT_RESTRICTED',completed_at=clock_timestamp() WHERE id=${id}::uuid`;
-          return null;
+          return { outcome: "RECONCILED" } as const;
         }
         const [approved] = await tx.$queryRaw<
           { valid: boolean }[]
@@ -577,17 +589,24 @@ export class WithdrawalsService {
         const [warning] = await tx.$queryRaw<
           { pending: boolean }[]
         >`SELECT EXISTS(SELECT 1 FROM account_strikes WHERE account_id=${w.account_id}::uuid AND acknowledged_at IS NULL AND reversed_at IS NULL AND expires_at>clock_timestamp()) pending`;
-        if (!approved.valid || !this.access.gateway.fundAccountUsable(w.provider_request.fundAccountId) || warning.pending) {
+        if (
+          !approved.valid ||
+          !this.access.gateway.fundAccountUsable(
+            w.provider_request.fundAccountId,
+          ) ||
+          warning.pending
+        ) {
           await tx.$executeRaw`UPDATE host_withdrawals SET status='REVIEW',failure_code=${warning.pending ? "STRIKE_ACK_REQUIRED" : "PAYOUT_METHOD_REVIEW"},next_attempt_at=clock_timestamp()+interval '5 minutes' WHERE id=${id}::uuid`;
-          return null;
+          return { outcome: "REVIEW_REQUIRED" } as const;
         }
       }
       await tx.$executeRaw`UPDATE host_withdrawals SET status=CASE WHEN provider_id IS NULL THEN 'SUBMITTING' ELSE status END,uncertain=CASE WHEN provider_id IS NULL THEN true ELSE uncertain END,attempts=attempts+1,lease_id=${lease}::uuid,lease_until=clock_timestamp()+interval '30 seconds' WHERE id=${id}::uuid`;
       return w;
     });
-    if (!claim) return;
+    if ("outcome" in claim)
+      return { outcome: claim.outcome, provider_checked: false };
     try {
-      await this.access.db.$transaction(
+      return await this.access.db.$transaction(
         async (tx) => {
           const [u] = await tx.$queryRaw<
             { status: string }[]
@@ -595,7 +614,7 @@ export class WithdrawalsService {
           const [w] = await tx.$queryRaw<
             WithdrawalRow[]
           >`SELECT * FROM host_withdrawals WHERE id=${id}::uuid AND lease_id=${lease}::uuid AND lease_until>clock_timestamp() FOR UPDATE`;
-          if (!w) return;
+          if (!w) return { outcome: "BUSY", provider_checked: false } as const;
           if (!w.provider_id) {
             const [approved] = await tx.$queryRaw<
               { valid: boolean }[]
@@ -608,18 +627,30 @@ export class WithdrawalsService {
               this.env.values.PAYOUTS_DISPATCH_ENABLED === "false" ||
               !this.access.gateway.admits(w.account_id) ||
               !approved.valid ||
-              !this.access.gateway.fundAccountUsable(w.provider_request.fundAccountId) ||
+              !this.access.gateway.fundAccountUsable(
+                w.provider_request.fundAccountId,
+              ) ||
               warning.pending
             ) {
               // This process has not called the provider. Retain the same reservation and request, safely retryable after recovery.
               await tx.$executeRaw`UPDATE host_withdrawals SET status='REQUESTED',attempts=0,uncertain=false,failure_code=${warning.pending ? "STRIKE_ACK_REQUIRED" : "DISPATCH_PAUSED"},lease_id=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()+interval '5 minutes' WHERE id=${id}::uuid`;
-              return;
+              return { outcome: "BLOCKED", provider_checked: false } as const;
             }
           }
           const entity = w.provider_id
             ? await this.access.gateway.fetchPayout(w.provider_id)
             : await this.access.gateway.createPayout(w.provider_request);
           await this.transition(tx, w, entity);
+          const [after] = await tx.$queryRaw<
+            { status: string; funds_status: string }[]
+          >`SELECT status,funds_status FROM host_withdrawals WHERE id=${id}::uuid`;
+          return {
+            outcome:
+              after.status === w.status && after.funds_status === w.funds_status
+                ? "NO_CHANGE"
+                : "RECONCILED",
+            provider_checked: true,
+          } as PayoutReconcileResult;
         },
         { timeout: 12000 },
       );
@@ -629,25 +660,36 @@ export class WithdrawalsService {
         error.outcome === "REJECTED" &&
         !claim.provider_id &&
         claim.attempts === 0;
-      await this.access.db.$transaction(async (tx) => {
+      const result = await this.access.db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM users WHERE id=${claim.account_id}::uuid FOR UPDATE`;
         const [w] = await tx.$queryRaw<
           WithdrawalRow[]
         >`SELECT * FROM host_withdrawals WHERE id=${id}::uuid AND lease_id=${lease}::uuid FOR UPDATE`;
-        if (!w) return;
+        if (!w) return { outcome: "BUSY", provider_checked: false } as const;
         const mismatchedEvidence = error instanceof PayoutEvidenceMismatch;
-        if (claim.provider_id && (!mismatchedEvidence || w.status === "COMPLETED")) {
+        if (
+          claim.provider_id &&
+          (!mismatchedEvidence || w.status === "COMPLETED")
+        ) {
           // A failed status read is not evidence that the provider changed a known payout.
           // Keep completed settlement and processing state; retry with the same provider ID.
           await tx.$executeRaw`UPDATE host_withdrawals SET failure_code=CASE WHEN ${mismatchedEvidence} THEN 'PAYOUT_EVIDENCE_MISMATCH' ELSE failure_code END,lease_id=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()+${w.status === "COMPLETED" ? 3600 : 300}*interval '1 second' WHERE id=${id}::uuid`;
-          return;
+          return {
+            outcome: mismatchedEvidence ? "REVIEW_REQUIRED" : "READ_FAILED",
+            provider_checked: true,
+          } as PayoutReconcileResult;
         }
         if (rejected) {
           await tx.$executeRaw`UPDATE ledger_accounts SET reserved=reserved-${w.amount_paise},revision=revision+1 WHERE owner_id=${w.account_id}::uuid AND realm='TEST' AND kind='EARNINGS' AND unit='INR_PAISE'`;
           await tx.$executeRaw`UPDATE host_withdrawal_holds SET state='RELEASED' WHERE withdrawal_id=${id}::uuid`;
         }
         await tx.$executeRaw`UPDATE host_withdrawals SET status=${rejected ? "FAILED" : "REVIEW"},funds_status=${rejected ? "RELEASED" : w.funds_status},failure_code=${rejected ? "PROVIDER_REJECTED" : mismatchedEvidence ? "PAYOUT_EVIDENCE_MISMATCH" : "PROVIDER_OUTCOME_UNKNOWN"},lease_id=NULL,lease_until=NULL,next_attempt_at=clock_timestamp()+interval '5 minutes' WHERE id=${id}::uuid`;
+        return {
+          outcome: rejected ? "RECONCILED" : "REVIEW_REQUIRED",
+          provider_checked: true,
+        } as PayoutReconcileResult;
       });
+      return result;
     }
   }
   async webhook(raw: Buffer, signature: string, eventId: string) {

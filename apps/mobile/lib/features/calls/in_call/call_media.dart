@@ -6,7 +6,9 @@ import 'package:dilki_mobile/features/calls/data/calls_models.dart';
 import 'package:dilki_mobile/features/calls/in_call/livekit_call_media.dart';
 import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
 import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/onboarding/permissions/device_permissions.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -150,6 +152,7 @@ final callVideoWithdrawalsProvider = Provider<Map<String, String>>((ref) => {});
 final callMediaProvider = Provider<CallMedia>((ref) {
   final environment = ref.watch(appEnvironmentProvider);
   if (environment.voiceCalls && environment.flavor == 'dev') {
+    final account = ref.watch(chatAccountProvider);
     final background = ref.watch(androidBackgroundCallsProvider);
     final platform = background ? ref.watch(callPlatformProvider) : null;
     BackgroundCallMedia? lifetime;
@@ -158,7 +161,11 @@ final callMediaProvider = Provider<CallMedia>((ref) {
       reportState: (id, ready, video) async {
         final response = await ref
             .read(dioProvider)
-            .post<Object?>('/calls/$id/media-state', data: {'ready': ready, 'video_ready': video});
+            .post<Object?>(
+              '/calls/$id/media-state',
+              data: {'ready': ready, 'video_ready': video},
+              options: Options(extra: {'expectedAccountId': ?account}),
+            );
         final body = response.data;
         if (body is Map && body['call'] is Map) return Map<String, Object?>.from(body['call'] as Map);
         return null;

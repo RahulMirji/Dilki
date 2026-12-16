@@ -47,6 +47,18 @@ export class AdminVerificationListResponse {
     | string
     | null;
 }
+export class AdminReviewActivity {
+  @ApiProperty({ format: "date" }) day!: string;
+  @ApiProperty({ minimum: 0 }) submitted!: number;
+  @ApiProperty({ minimum: 0 }) reviewed!: number;
+}
+export class AdminRecentDecision {
+  @ApiProperty({ format: "uuid" }) id!: string;
+  @ApiProperty() public_id!: string;
+  @ApiProperty({ type: String, nullable: true }) nickname!: string | null;
+  @ApiProperty({ enum: ["APPROVED", "REJECTED"] }) status!: string;
+  @ApiProperty({ format: "date-time" }) decided_at!: string;
+}
 export class AdminDashboardResponse {
   @ApiProperty() pending!: number;
   @ApiProperty() overdue!: number;
@@ -54,6 +66,10 @@ export class AdminDashboardResponse {
   @ApiProperty() rejected_today!: number;
   @ApiProperty({ type: [AdminVerificationItem] })
   oldest_pending!: AdminVerificationItem[];
+  @ApiProperty({ type: [AdminReviewActivity] })
+  review_activity!: AdminReviewActivity[];
+  @ApiProperty({ type: [AdminRecentDecision] })
+  recent_decisions!: AdminRecentDecision[];
   @ApiProperty({ format: "date-time" }) server_time!: string;
 }
 export class AdminVerificationVideo {

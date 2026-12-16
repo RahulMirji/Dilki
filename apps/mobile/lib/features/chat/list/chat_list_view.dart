@@ -9,6 +9,7 @@ import 'package:dilki_mobile/features/chat/data/chat_models.dart';
 import 'package:dilki_mobile/features/chat/list/chat_list_controller.dart';
 import 'package:dilki_mobile/features/hosts/widgets/host_bits.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
+import 'package:dilki_mobile/shared/motion/recovery_list.dart';
 import 'package:dilki_mobile/shared/widgets/avatar/avatar.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
@@ -165,32 +166,33 @@ class ChatListView extends StatelessWidget {
               body: l.chatListNoResultsBody,
             ),
           ),
-          PagedLoaded(:final items) when items.isEmpty => _Still(
-            top: 170 - 40,
-            child: EmptyState(
-              glyph: LucideGlyph.messageCircle,
-              title: l.chatListEmptyTitle,
-              body: state.host ? l.chatListHostEmptyBody : l.chatListEmptyBody,
-              // The button's top is 330 below the list top; the body ends 296 below it.
-              actionGap: 330 - 296,
-              actions: [
-                if (!state.host)
-                  Center(
-                    child: SizedBox(
-                      width: 196,
-                      child: DilkiButton(
-                        label: l.chatListExplore,
-                        kind: DilkiButtonKind.secondary,
-                        onPressed: onExplore,
-                      ),
+          final PagedLoaded<ChatSummary> b => RecoveryList(
+            key: ValueKey(state.query),
+            builder: (rows) => rows.isEmpty
+                ? _Still(
+                    top: 170 - 40,
+                    child: EmptyState(
+                      glyph: LucideGlyph.messageCircle,
+                      title: l.chatListEmptyTitle,
+                      body: state.host ? l.chatListHostEmptyBody : l.chatListEmptyBody,
+                      // The button's top is 330 below the list top; the body ends 296 below it.
+                      actionGap: 330 - 296,
+                      actions: [
+                        if (!state.host)
+                          Center(
+                            child: SizedBox(
+                              width: 196,
+                              child: DilkiButton(
+                                label: l.chatListExplore,
+                                kind: DilkiButtonKind.secondary,
+                                onPressed: onExplore,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-              ],
-            ),
-          ),
-          final PagedLoaded<ChatSummary> b => _Scroll(
-            view: this,
-            loadingMore: b.loadingMore,
+                  )
+                : _Scroll(view: this, loadingMore: b.loadingMore, children: rows),
             children: [
               for (final chat in b.items)
                 _ChatRow(
@@ -259,9 +261,9 @@ class ChatListView extends StatelessWidget {
               body: l.chatListRequestsEmptyBody,
             ),
           ),
-          RequestsLoaded(:final requests, :final busy) => _Scroll(
+          RequestsLoaded(:final requests, :final busy, :final loadingMore) => _Scroll(
             view: this,
-            loadingMore: false,
+            loadingMore: loadingMore,
             children: [
               for (final r in requests.items)
                 _RequestCard(

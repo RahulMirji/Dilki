@@ -42,6 +42,7 @@ class AccountRestoreView extends StatelessWidget {
     this.failure,
     this.onRetry,
     this.online,
+    this.adminOnly = false,
   });
 
   /// Null while loading, or when loading failed (then only the banner and the actions show).
@@ -52,6 +53,7 @@ class AccountRestoreView extends StatelessWidget {
   final bool? online;
   final RestoreBanner? banner;
   final bool limitReached;
+  final bool adminOnly;
   final bool restoring;
 
   /// Null disables Restore My Account.
@@ -138,7 +140,7 @@ class AccountRestoreView extends StatelessWidget {
                             ),
                             const SizedBox(height: 16),
                           ],
-                          _Content(deletion: d, limitReached: limitReached),
+                          _Content(deletion: d, limitReached: limitReached, adminOnly: adminOnly || d.adminOnly),
                         ],
                       ),
                     ),
@@ -151,10 +153,11 @@ class AccountRestoreView extends StatelessWidget {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.deletion, required this.limitReached});
+  const _Content({required this.deletion, required this.limitReached, required this.adminOnly});
 
   final AccountDeletion deletion;
   final bool limitReached;
+  final bool adminOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -208,7 +211,13 @@ class _Content extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         PersistentBanner(message: l.restoreWarning, variant: BannerVariant.warning),
-        if (limitReached) ...[const SizedBox(height: 12), InlineMessage(message: l.restoreLimitReached)],
+        if (adminOnly) ...[
+          const SizedBox(height: 12),
+          InlineMessage(message: l.restoreAdminOnly),
+        ] else if (limitReached) ...[
+          const SizedBox(height: 12),
+          InlineMessage(message: l.restoreLimitReached),
+        ],
       ],
     );
   }

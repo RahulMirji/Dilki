@@ -530,21 +530,34 @@ export class ChatService {
           : null,
     };
   }
-  async requests(user: UserRecord) {
+  async requests(user: UserRecord, cursor?: string) {
     this.admit(user);
     if (user.role !== "HOST") throw new ApiError("CHAT_NOT_FOUND", 404);
+    let boundary = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+    let stamp = new Date("9999-01-01T00:00:00.000Z");
+    if (cursor) {
+      try {
+        const value: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+        if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== "string" ||
+          typeof value[1] !== "string" || !isUUID(value[1]) || !Number.isFinite(Date.parse(value[0]))) throw new Error("cursor");
+        stamp = new Date(value[0]);
+        boundary = value[1];
+      } catch { throw new ApiError("VALIDATION_FAILED", 422); }
+    }
     const rows = await this.db.$queryRaw<
       (Thread & { nickname: string; preview: string; at: Date })[]
     >`SELECT t.*,u.nickname,m.text AS preview,m.created_at AS at
       FROM chat_threads t JOIN users u ON u.id=t.user_id
       JOIN LATERAL(SELECT text,created_at FROM chat_messages WHERE chat_id=t.id ORDER BY seq LIMIT 1) m ON true
       WHERE t.host_id=${user.id}::uuid AND t.state='PENDING' AND t.request_expires_at>now()
+        AND t.user_id=ANY(${this.config.peers(user.id)}::uuid[])
+        AND (t.updated_at,t.id)<(${stamp},${boundary}::uuid)
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=t.user_id AND b.blocked_id=t.host_id) OR (b.blocker_id=t.host_id AND b.blocked_id=t.user_id))
-      ORDER BY t.updated_at DESC LIMIT 100`;
+      ORDER BY t.updated_at DESC,t.id DESC LIMIT 101`;
     return {
       items: await Promise.all(
         rows
-          .filter((t) => this.config.samePool(user.id, t.user_id))
+          .slice(0, 100)
           .map(async (t) => ({
             id: t.id,
             user: {
@@ -560,6 +573,9 @@ export class ChatService {
           })),
       ),
       expiry_days: 7,
+      next_cursor: rows.length > 100
+        ? Buffer.from(JSON.stringify([rows[99]!.updated_at.toISOString(), rows[99]!.id])).toString("base64url")
+        : null,
     };
   }
   async answer(user: UserRecord, id: string, accept: boolean) {

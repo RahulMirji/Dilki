@@ -30,7 +30,11 @@ export class RateLimitGuard implements CanActivate {
     const callPoll =
       request.method === 'GET' &&
       ['/v1/calls/active', '/v1/calls/:id'].includes(request.routeOptions.url ?? '');
-    const limit = webhook ? 600 : callPoll
+    // Control acknowledgments must not compete with normal chat and account actions.
+    const mediaState = Boolean(user) && request.method === 'POST' && path === '/v1/calls/:id/media-state';
+    const chatReceipt = Boolean(user) && request.method === 'POST' &&
+      ['/v1/chats/:id/read', '/v1/chats/:id/delivered'].includes(path);
+    const limit = mediaState ? 90 : chatReceipt ? 180 : webhook ? 600 : callPoll
       ? user
         ? 90
         : 600
@@ -47,7 +51,7 @@ export class RateLimitGuard implements CanActivate {
       result = (await this.client.redis.eval(
         `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return {n,redis.call('TTL',KEYS[1])}`,
         1,
-        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:${webhook ? 'razorpay' : callPoll ? 'call-poll' : photo ? 'host-photos' : !user && protectedRoute ? 'protected' : 'requests'}:${identity}`,
+        `${this.env.values.REDIS_KEY_PREFIX ?? 'dilki:'}rl:${mediaState ? 'media-state' : chatReceipt ? 'chat-receipts' : webhook ? 'razorpay' : callPoll ? 'call-poll' : photo ? 'host-photos' : !user && protectedRoute ? 'protected' : 'requests'}:${identity}`,
       )) as number[];
     } catch {
       throw new ApiError('SERVICE_UNAVAILABLE', 503, null, 5);

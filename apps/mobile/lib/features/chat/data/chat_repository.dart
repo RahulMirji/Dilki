@@ -44,6 +44,11 @@ abstract interface class ChatPreferenceRepository {
   Future<bool> setAcceptNewRequests(bool accept);
 }
 
+/// Additive capability keeps older backends and isolated inbox fakes compatible.
+abstract interface class PagedChatRequestsRepository {
+  Future<ChatRequests> requestPage({String? cursor});
+}
+
 /// Saves the body of the last unfiltered first page of `GET /chats` per account.
 class ChatListCache {
   ChatListCache(this._prefs);
@@ -88,7 +93,7 @@ class EncryptedChatListCache extends ChatListCache {
   Future<void> write(String scope, Object? body) => writeGuarded(scope, body, revision);
 }
 
-class ChatRemote implements ChatRepository, ChatPreferenceRepository {
+class ChatRemote implements ChatRepository, ChatPreferenceRepository, PagedChatRequestsRepository {
   ChatRemote(this._dio, this._cache, this._scope, {this.accountId});
 
   final Dio _dio;
@@ -157,8 +162,11 @@ class ChatRemote implements ChatRepository, ChatPreferenceRepository {
   Future<void> delete(String chatId) => _call(() => _dio.delete<Object?>('/chats/${_id(chatId)}', options: _options));
 
   @override
-  Future<ChatRequests> requests() => _call(() async {
-    final res = await _dio.get<Object?>('/host/chat-requests', options: _options);
+  Future<ChatRequests> requests() => requestPage();
+
+  @override
+  Future<ChatRequests> requestPage({String? cursor}) => _call(() async {
+    final res = await _dio.get<Object?>('/host/chat-requests', options: _options, queryParameters: {'cursor': ?cursor});
     return ChatRequests.fromJson(res.data);
   });
 

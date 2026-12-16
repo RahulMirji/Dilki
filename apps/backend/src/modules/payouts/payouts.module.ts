@@ -13,6 +13,7 @@ import { FinancialKycService } from "./application/financial-kyc.service.js";
 import { PayoutStepUpService } from "./application/payout-step-up.service.js";
 import { WithdrawalsService } from "./application/withdrawals.service.js";
 import { PayoutReviewService } from "./application/payout-review.service.js";
+import { FinancialAdminService } from "./application/financial-admin.service.js";
 import { PayoutReviewController } from "./api/payout-review.controller.js";
 @Module({
   imports: [AuthModule, UploadsModule, AdminAccessModule],
@@ -29,7 +30,13 @@ import { PayoutReviewController } from "./api/payout-review.controller.js";
     PayoutStepUpService,
     WithdrawalsService,
     PayoutReviewService,
+    FinancialAdminService,
   ],
-  exports: [PayoutStepUpService, FinancialKycService, WithdrawalsService],
+  exports: [
+    PayoutStepUpService,
+    FinancialKycService,
+    WithdrawalsService,
+    FinancialAdminService,
+  ],
 })
 export class PayoutsModule {}

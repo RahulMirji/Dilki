@@ -8,6 +8,7 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 import 'package:dilki_mobile/core/time.dart';
 import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/calls/data/calls_repository.dart';
+import 'package:dilki_mobile/features/calls/in_call/call_balance_reminders.dart';
 import 'package:dilki_mobile/features/calls/in_call/call_media.dart';
 import 'package:dilki_mobile/features/calls/in_call/floating_call_view.dart';
 import 'package:dilki_mobile/features/calls/in_call/in_call_controller.dart';
@@ -21,10 +22,12 @@ import 'package:dilki_mobile/features/calls/moderation/moderation_overlay.dart';
 import 'package:dilki_mobile/features/calls/platform/background_call_media.dart';
 import 'package:dilki_mobile/features/calls/platform/call_platform.dart';
 import 'package:dilki_mobile/features/chat/conversation/in_call_chat_sheet.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/l10n/app_localizations.dart';
 import 'package:dilki_mobile/shared/widgets/background/dilki_background.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/dilki_button.dart';
 import 'package:dilki_mobile/shared/widgets/buttons/link_row.dart';
+import 'package:dilki_mobile/shared/widgets/dialogs/dilki_dialog.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/dilki_toast.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/failure_state_card.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
@@ -33,6 +36,11 @@ import 'package:dilki_mobile/shared/widgets/sheets/dilki_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final _balanceRemindersProvider = Provider.family<CallBalanceReminders, String>((ref, id) {
+  ref.watch(chatAccountProvider);
+  return CallBalanceReminders();
+});
 
 /// 19 Video Call and 20 Voice Call (the call's mode picks the view). Route param `call`
 /// (required; missing -> Home 13). When the call ends the screen replaces itself with 23.
@@ -53,6 +61,8 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
   };
   bool _sheetOpen = false;
   bool _leaving = false;
+  int? _balanceStage;
+  bool _balanceScheduled = false;
   FloatingCallPlatform? _floating;
 
   /// 39 is open above the call: an end of the call waits for it, so the report is not lost.
@@ -315,6 +325,7 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
 
     Widget layout(CallWindowState? window) {
       final compact = window?.callId == id && window!.compact;
+      if (state is InCallLive) _scheduleBalanceWarning(state, compact || window?.inPip == true);
       if (state is InCallLive && state.ended && !_reporting && state.moderation != ModerationLevel.terminated) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _toEnded();
@@ -370,6 +381,10 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
         child: PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _balanceStage != null) {
+              setState(() => _balanceStage = null);
+              return;
+            }
             if (!didPop && state is InCallLive && !state.ended) unawaited(_ctrl.end());
           },
           child: Scaffold(resizeToAvoidBottomInset: false, backgroundColor: AppColors.cream, body: body),
@@ -383,6 +398,61 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
             valueListenable: floating.window,
             builder: (_, window, _) => layout(window),
           );
+  }
+
+  void _scheduleBalanceWarning(InCallLive call, bool compact) {
+    if (_balanceScheduled ||
+        compact ||
+        _sheetOpen ||
+        _walletOpen ||
+        _reporting ||
+        ModalRoute.of(context)?.isCurrent == false ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.inactive ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden ||
+        call.ended ||
+        call.ending ||
+        !call.call.paid ||
+        call.hostSide ||
+        call.media.quality == CallLinkQuality.reconnecting ||
+        call.call.status != CallStatus.active ||
+        call.moderation != null ||
+        call.videoOffer != null) {
+      return;
+    }
+    final seconds = call.billing?.secondsLeft;
+    if (seconds == null || seconds <= 0) return;
+    _balanceScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _balanceScheduled = false;
+      if (!mounted || _callId == null || ModalRoute.of(context)?.isCurrent == false) return;
+      final current = ref.read(inCallControllerProvider(_callId));
+      if (current is! InCallLive ||
+          current.ended ||
+          current.ending ||
+          !current.call.paid ||
+          current.hostSide ||
+          current.media.quality == CallLinkQuality.reconnecting ||
+          current.call.status != CallStatus.active ||
+          current.moderation != null ||
+          current.videoOffer != null ||
+          _sheetOpen ||
+          _walletOpen ||
+          _reporting ||
+          !BackgroundCallMedia.visible ||
+          _floating?.window.value.compact == true ||
+          _floating?.window.value.inPip == true) {
+        return;
+      }
+      final remaining = current.billing?.secondsLeft;
+      if (remaining == null || remaining <= 0) return;
+      final stage = ref.read(_balanceRemindersProvider(_callId)).next(remaining);
+      if (stage != null) {
+        setState(() => _balanceStage = stage);
+      } else if (_balanceStage != null && remaining > _balanceStage!) {
+        setState(() => _balanceStage = null);
+      }
+    });
   }
 
   void _onNotice(InCallNotice notice, String name) {
@@ -492,11 +562,51 @@ class _InCallScreenState extends ConsumerState<InCallScreen> with WidgetsBinding
             onDismissWeak: _ctrl.keepVideo,
           );
     final offer = s.videoOffer;
-    if (moderation == null && offer == null) return view;
+    final seconds = s.billing?.secondsLeft;
+    final balanceWarning =
+        _balanceStage != null &&
+        seconds != null &&
+        seconds > 0 &&
+        seconds <= _balanceStage! &&
+        !s.ended &&
+        !s.ending &&
+        s.call.paid &&
+        s.media.quality != CallLinkQuality.reconnecting &&
+        !s.hostSide;
+    if (moderation == null && offer == null && !balanceWarning) return view;
     return Stack(
       fit: StackFit.expand,
       children: [
         view,
+        if (balanceWarning && moderation == null && offer == null) ...[
+          ModalBarrier(
+            color: AppColors.scrim,
+            dismissible: true,
+            onDismiss: () => setState(() => _balanceStage = null),
+          ),
+          DilkiDialog(
+            key: const Key('call-balance-reminder'),
+            title: AppLocalizations.of(context).callBalanceWarningTitle,
+            body: seconds >= 60
+                ? AppLocalizations.of(context).callBalanceWarningMinutes(seconds ~/ 60, seconds % 60)
+                : AppLocalizations.of(context).callBalanceWarningSeconds(seconds),
+            icon: LucideGlyph.gem,
+            actions: [
+              DilkiButton(
+                label: AppLocalizations.of(context).callBalanceAddNow,
+                onPressed: () {
+                  setState(() => _balanceStage = null);
+                  unawaited(_openTopUp());
+                },
+              ),
+              DilkiButton(
+                label: AppLocalizations.of(context).paymentCompactContinueCall,
+                kind: DilkiButtonKind.ghost,
+                onPressed: () => setState(() => _balanceStage = null),
+              ),
+            ],
+          ),
+        ],
         if (offer != null && moderation == null)
           VideoOfferModal(
             name: peer.name,

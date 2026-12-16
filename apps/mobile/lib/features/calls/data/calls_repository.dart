@@ -120,6 +120,8 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
   final bool localVoice;
   final String? expectedAccountId;
   final void Function(CallSession)? onSnapshot;
+  Options _options({Map<String, dynamic>? headers}) =>
+      Options(headers: headers, extra: {if (expectedAccountId != null) 'expectedAccountId': expectedAccountId});
   final _pendingVideo = <String, String>{};
   final _pendingStarts = <String, _StartAttempt>{};
 
@@ -136,7 +138,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
   @override
   Future<CallSession?> active() => _call(() async {
     final videoAttempts = Map.of(_pendingVideo);
-    final res = await _dio.get<Object?>('/calls/active');
+    final res = await _dio.get<Object?>('/calls/active', options: _options());
     final call = Json.of(res.data).objOrNull('call');
     if (call == null) return null;
     final snapshot = CallSession.fromJson(call);
@@ -179,7 +181,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
     final attempt = '$hostId:${kind.wire}';
     final pending = _pendingStarts.putIfAbsent(attempt, _StartAttempt.new);
     final key = pending.key ??= _key();
-    final pricing = localVoice ? await paidPricing(_dio, mode: kind.wire) : null;
+    final pricing = localVoice ? await paidPricing(_dio, mode: kind.wire, accountId: expectedAccountId) : null;
     try {
       final res = await _dio.post<Object?>(
         '/calls',
@@ -189,7 +191,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
           if (pricing != null) 'pricing_version': pricing.str('pricing_version'),
         },
         // A retried POST within this outbound attempt must not ring twice.
-        options: Options(headers: {'Idempotency-Key': key}),
+        options: _options(headers: {'Idempotency-Key': key}),
       );
       final call = _session(res.data);
       endStartAttempt(pending);
@@ -203,20 +205,20 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
   @override
   Future<CallSession> get(String id) => _call(() async {
     final attempt = _pendingVideo[id];
-    final res = await _dio.get<Object?>(_path(id));
+    final res = await _dio.get<Object?>(_path(id), options: _options());
     return _session(res.data, videoAttempt: attempt);
   });
 
   @override
   Future<CallSession> accept(String id) => _call(() async {
     final attempt = _pendingVideo[id];
-    final res = await _dio.post<Object?>(_path(id, 'accept'));
+    final res = await _dio.post<Object?>(_path(id, 'accept'), options: _options());
     return _session(res.data, videoAttempt: attempt);
   });
 
   @override
   Future<void> decline(String id, {CallEndReason reason = CallEndReason.declined}) => _call(() async {
-    await _dio.post<Object?>(_path(id, 'decline'), data: {'reason': reason.wire});
+    await _dio.post<Object?>(_path(id, 'decline'), data: {'reason': reason.wire}, options: _options());
   });
 
   @override
@@ -224,7 +226,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
     final attempt = _pendingVideo[id];
     // BLOCKED is a server decision. Recovery may acknowledge it but cannot invent that reason.
     final requested = reason == CallEndReason.blocked ? CallEndReason.hungUp : reason;
-    final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': requested.wire});
+    final res = await _dio.post<Object?>(_path(id, 'end'), data: {'reason': requested.wire}, options: _options());
     return _session(res.data, videoAttempt: attempt);
   });
 
@@ -233,7 +235,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
     if (localVoice) {
       final call = await get(id);
       if (call.paid) {
-        final response = await _dio.get<Object?>(_path(id, 'summary'));
+        final response = await _dio.get<Object?>(_path(id, 'summary'), options: _options());
         return CallSummary.fromJson(Json.of(response.data).obj('summary'));
       }
       if (!call.nonBillable || !call.ended || call.role == null) {
@@ -250,17 +252,13 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
         kind: call.kind,
       );
     }
-    final res = await _dio.get<Object?>(_path(id, 'summary'));
+    final res = await _dio.get<Object?>(_path(id, 'summary'), options: _options());
     return CallSummary.fromJson(Json.of(res.data).obj('summary'));
   });
 
   @override
   Future<void> rate(String id, CallRating rating) => _call(() async {
-    await _dio.post<Object?>(
-      _path(id, 'rating'),
-      data: rating.toJson(),
-      options: Options(extra: {if (expectedAccountId != null) 'expectedAccountId': expectedAccountId}),
-    );
+    await _dio.post<Object?>(_path(id, 'rating'), data: rating.toJson(), options: _options());
   });
 
   @override
@@ -270,7 +268,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
       final res = await _dio.post<Object?>(
         _path(id, 'upgrade-video'),
         // A retried POST must not count as a second request (the server allows 3 per call).
-        options: Options(headers: {'Idempotency-Key': attempt}),
+        options: _options(headers: {'Idempotency-Key': attempt}),
       );
       final upgrade = VideoUpgrade.fromJson(Json.of(res.data).obj('upgrade'));
       _releaseVideo(id, attempt);
@@ -284,7 +282,11 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
   @override
   Future<void> cancelVideoRequest(String id, {String? upgradeId}) => _call(() async {
     final attempt = _pendingVideo[id];
-    await _dio.post<Object?>(_path(id, 'upgrade-video/cancel'), data: localVoice ? {'upgrade_id': upgradeId} : null);
+    await _dio.post<Object?>(
+      _path(id, 'upgrade-video/cancel'),
+      data: localVoice ? {'upgrade_id': upgradeId} : null,
+      options: _options(),
+    );
     _releaseVideo(id, attempt);
   });
 
@@ -294,6 +296,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
     final res = await _dio.post<Object?>(
       _path(id, 'upgrade-video/accept'),
       data: localVoice ? {'upgrade_id': upgradeId} : null,
+      options: _options(),
     );
     return _session(res.data, videoAttempt: attempt);
   });
@@ -303,6 +306,7 @@ class CallsRemote implements CallsRepository, ActiveCallsRepository, CallAttempt
     await _dio.post<Object?>(
       _path(id, 'upgrade-video/decline'),
       data: localVoice ? {'upgrade_id': upgradeId} : {'reason': timedOut ? 'TIMEOUT' : 'DECLINED'},
+      options: _options(),
     );
   });
 }

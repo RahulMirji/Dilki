@@ -22,6 +22,8 @@ class Socket extends EventEmitter {
   bufferedAmount = 0;
   frames: { type: string }[] = [];
   closed?: number;
+  pings = 0;
+  ping() { this.pings++; }
   send(raw: string) {
     this.frames.push(JSON.parse(raw));
   }
@@ -115,4 +117,29 @@ test("typing closes only the invalid recipient socket, keeping sender and valid 
   await delay(10);
   assert(a.frames.some((f) => f.type === "pong"));
   realtime.onModuleDestroy();
+});
+
+test("server heartbeat reclaims a silent socket and retains a responding peer", async () => {
+  const realtime = new ChatRealtime({} as HttpAdapterHost, {} as TokenSigner,
+    {} as SessionRepository, {} as ChatService, { trustedProxies: [] } as unknown as Environment);
+  type State = { ws: WebSocket; heartbeatAt: number; alive: boolean };
+  const internals = realtime as unknown as {
+    connect(ws: WebSocket): void; sockets: Set<State>; heartbeat(c: State, now: number): boolean;
+  };
+  const silent = new Socket(), live = new Socket();
+  internals.connect(silent as unknown as WebSocket);
+  internals.connect(live as unknown as WebSocket);
+  const [a, b] = [...internals.sockets];
+  try {
+    assert.equal(internals.heartbeat(a!, a!.heartbeatAt), true);
+    assert.equal(internals.heartbeat(b!, b!.heartbeatAt), true);
+    assert.equal(silent.pings, 1);
+    live.emit("pong");
+    assert.equal(internals.heartbeat(a!, a!.heartbeatAt), false);
+    assert.equal(silent.closed, 1006);
+    assert.equal(internals.sockets.has(a!), false);
+    assert.equal(internals.heartbeat(b!, b!.heartbeatAt), true);
+    assert.equal(live.closed, undefined);
+    assert.equal(live.pings, 2);
+  } finally { realtime.onModuleDestroy(); }
 });

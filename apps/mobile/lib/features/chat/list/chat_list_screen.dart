@@ -119,6 +119,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   Future<void> _delete(ChatSummary chat) async {
     final l = AppLocalizations.of(context);
+    final account = ref.read(chatAccountProvider);
     final confirmed = await showDilkiDialog<bool>(
       context,
       builder: (ctx) => DilkiDialog(
@@ -138,11 +139,23 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         ],
       ),
     );
-    if (confirmed != true || !mounted) {
+    if (!mounted || ref.read(chatAccountProvider) != account) return;
+    if (confirmed != true) {
       _ctrl.openSwipe(null);
       return;
     }
-    if (!await _ctrl.delete(chat) && mounted) _toast(l.chatListActionFailed);
+    final deletion = _ctrl.deleteWithUndo(chat);
+    if (deletion == null) return;
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l.chatListRemoved),
+          duration: ChatDeletion.undoWindow,
+          action: SnackBarAction(label: l.chatListUndo, onPressed: deletion.undo),
+        ),
+      );
+    if (!await deletion.result && mounted && ref.read(chatAccountProvider) == account) _toast(l.chatListActionFailed);
   }
 
   Future<void> _accept(ChatRequest request) async {
@@ -163,6 +176,9 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(chatAccountProvider, (previous, next) {
+      if (previous != next) ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
+    });
     final s = ref.watch(chatListControllerProvider(_host));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -173,6 +189,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         body: AppShell(
           tab: _host ? ShellTab.hostMessages : ShellTab.messages,
           child: ChatListView(
+            key: ValueKey(ref.watch(chatAccountProvider)),
             state: s,
             deviceOnline: isOnline(ref),
             now: ref.read(clockProvider)(),

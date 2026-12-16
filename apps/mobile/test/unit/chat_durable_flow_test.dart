@@ -69,6 +69,7 @@ class _Repository implements ConversationRepository, ChatLifecycleRepository {
   final hostLookups = <String>[];
   final receipts = <({String chatId, String messageId, bool read})>[];
   Completer<void>? sendGate;
+  Completer<void>? clearGate;
   Completer<MessagePage>? nextLoad;
   bool failSend = false;
   var ids = 0;
@@ -120,7 +121,12 @@ class _Repository implements ConversationRepository, ChatLifecycleRepository {
   Future<ChatMeta> mute(String chatId, MuteDuration duration) async =>
       meta.copyWith(muted: duration != MuteDuration.off);
   @override
-  Future<void> clear(String chatId) async {}
+  Future<void> clear(String chatId) async {
+    await clearGate?.future;
+    stored.clear();
+    pages.clear();
+  }
+
   @override
   Future<void> block(String userId) async {}
   @override
@@ -209,6 +215,69 @@ Future<GoRouter> _screen(WidgetTester tester, ProviderContainer container) async
 }
 
 void main() {
+  test('another sender cannot replace a bubble by reusing its client nonce', () {
+    final mine = ChatMessage(
+      id: 'one',
+      clientMsgId: 'same',
+      fromMe: true,
+      text: 'Mine',
+      createdAt: DateTime.utc(2026),
+      status: MessageStatus.sent,
+    );
+    final theirs = ChatMessage(
+      id: 'two',
+      clientMsgId: 'same',
+      fromMe: false,
+      text: 'Theirs',
+      createdAt: DateTime.utc(2026),
+      status: MessageStatus.sent,
+    );
+    expect(mine.sameAs(theirs), isFalse);
+    final queued = ChatMessage(
+      id: null,
+      clientMsgId: 'same',
+      fromMe: true,
+      text: 'Mine',
+      createdAt: DateTime.utc(2026),
+      status: MessageStatus.sending,
+    );
+    expect(queued.sameAs(mine), isTrue);
+    expect(queued.sameAs(theirs), isFalse);
+  });
+
+  for (final older in [false, true]) {
+    test('clear fences a delayed ${older ? 'older page' : 'refresh'} response', () async {
+      final repo = _Repository(meta: _meta(state: ChatThreadState.open));
+      final old = ChatMessage(
+        id: 'old',
+        clientMsgId: 'old-key',
+        fromMe: false,
+        text: 'Cleared content',
+        createdAt: DateTime.utc(2026),
+        status: MessageStatus.sent,
+        sequence: 1,
+      );
+      repo.pages[null] = MessagePage(meta: repo.meta, items: [old], nextCursor: 'older');
+      final container = _container(
+        repo: repo,
+        store: ChatLocalStore(storage: _MemoryStorage()),
+      );
+      addTearDown(container.dispose);
+      await _load(container);
+      final controller = container.read(conversationControllerProvider(_chat).notifier);
+      final delayed = Completer<MessagePage>();
+      repo.nextLoad = delayed;
+      final reading = older ? controller.loadOlder() : controller.refresh();
+      await _settle();
+      await controller.clear();
+      delayed.complete(MessagePage(meta: repo.meta, items: [old], nextCursor: null));
+      await reading;
+      final state = container.read(conversationControllerProvider(_chat)) as ConvReady;
+      expect(state.messages, isEmpty);
+      expect(state.nextCursor, isNull);
+      expect(state.loadingOlder, isFalse);
+    });
+  }
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('typing then immediately Back persists the latest draft before reopening', (tester) async {
@@ -601,6 +670,32 @@ void main() {
     expect((container.read(conversationControllerProvider(_chat)) as ConvReady).messages, isEmpty);
     expect(b.sends, isEmpty);
     expect(await stores[_accountB]!.pending(_accountB), isEmpty);
+  });
+
+  test('an old account clear cannot block the next account conversation from loading', () async {
+    final storage = _MemoryStorage(), a = _Repository(), b = _Repository();
+    a.clearGate = Completer<void>();
+    final stores = {_accountA: ChatLocalStore(storage: storage), _accountB: ChatLocalStore(storage: storage)};
+    final container = ProviderContainer(
+      overrides: [
+        chatAccountProvider.overrideWith((ref) => ref.watch(_activeAccount)),
+        chatLocalStoreProvider.overrideWith((ref) => stores[ref.watch(_activeAccount)]!),
+        conversationRepositoryProvider.overrideWith((ref) => ref.watch(_activeAccount) == _accountA ? a : b),
+        chatEventsProvider.overrideWithValue(const NoChatEvents()),
+        onlineProvider.overrideWith((ref) => Stream.value(true)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await _load(container);
+    final clearing = container.read(conversationControllerProvider(_chat).notifier).clear();
+    await _settle();
+    container.read(_activeAccount.notifier).switchTo(_accountB);
+    await _settle();
+    expect(container.read(conversationControllerProvider(_chat)), isA<ConvReady>());
+    a.clearGate!.complete();
+    await clearing;
+    expect(container.read(conversationControllerProvider(_chat)), isA<ConvReady>());
+    expect(b.loads, isNotEmpty);
   });
 
   test('reconnect gap beyond newest page keeps a cursor for the missing history', () async {

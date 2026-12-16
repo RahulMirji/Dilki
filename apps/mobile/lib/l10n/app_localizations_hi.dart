@@ -508,7 +508,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'कोई नहीं';
 
   @override
-  String get restoreWarning => 'अकाउंट डिलीट होने पर डायमंड और कमाई खत्म हो जाती है।';
+  String get restoreWarning =>
+      'आपकी प्रोफ़ाइल और ऐप की पहुँच हटा दी जाएगी। वित्तीय रिकॉर्ड और बकाया कमाई आपके सुरक्षित रखे गए खाता संदर्भ से जुड़े रहेंगे।';
 
   @override
   String get restoreButton => 'मेरा अकाउंट वापस लाएँ';
@@ -518,6 +519,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'सपोर्ट से संपर्क करें';
+
+  @override
+  String get restoreAdminOnly => 'केवल एडमिन ही इस डिलीशन को रद्द कर सकते हैं। मदद के लिए सपोर्ट से संपर्क करें।';
 
   @override
   String get restoreLimitReached => 'आप रिस्टोर की सीमा तक पहुँच गए हैं। सपोर्ट से संपर्क करें।';
@@ -4590,7 +4594,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatListDeleteTitle => 'यह चैट डिलीट करें?';
 
   @override
-  String get chatListDeleteBody => 'यह बातचीत आपकी सूची से हटा दी जाएगी। इसे वापस नहीं लाया जा सकता।';
+  String get chatListDeleteBody => 'यह बातचीत आपकी सूची से हट जाएगी। आप 5 सेकंड तक इसे वापस ला सकते हैं।';
+
+  @override
+  String get chatListRemoved => 'बातचीत हटा दी गई';
+
+  @override
+  String get chatListUndo => 'वापस लाएँ';
 
   @override
   String get chatListCancel => 'रद्द करें';
@@ -6098,4 +6108,20 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get kycChangesRequested => 'बदलाव माँगे गए';
+
+  @override
+  String get callBalanceWarningTitle => 'कॉल का समय खत्म होने वाला है';
+
+  @override
+  String callBalanceWarningMinutes(int minutes, int seconds) {
+    return 'आपकी कॉल $minutes मिनट $seconds सेकंड में समाप्त होगी। बात जारी रखने के लिए अभी डायमंड जोड़ें।';
+  }
+
+  @override
+  String callBalanceWarningSeconds(int seconds) {
+    return 'आपकी कॉल $seconds सेकंड में समाप्त होगी। बात जारी रखने के लिए अभी डायमंड जोड़ें।';
+  }
+
+  @override
+  String get callBalanceAddNow => 'अभी डायमंड जोड़ें';
 }

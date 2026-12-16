@@ -509,7 +509,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'None';
 
   @override
-  String get restoreWarning => 'Diamonds and earnings are lost when your account is deleted.';
+  String get restoreWarning =>
+      'Your profile and app access will be removed. Financial records and unpaid earnings remain linked to your retained account reference.';
 
   @override
   String get restoreButton => 'Restore My Account';
@@ -519,6 +520,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'Contact Support';
+
+  @override
+  String get restoreAdminOnly => 'Only an administrator can cancel this deletion. Contact support if you need help.';
 
   @override
   String get restoreLimitReached => 'You\'ve reached the restore limit. Contact support.';
@@ -4593,7 +4597,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatListDeleteTitle => 'Delete this chat?';
 
   @override
-  String get chatListDeleteBody => 'The conversation is removed from your list. This can\'t be undone.';
+  String get chatListDeleteBody => 'The conversation will be removed from your list. You can undo for 5 seconds.';
+
+  @override
+  String get chatListRemoved => 'Conversation removed';
+
+  @override
+  String get chatListUndo => 'Undo';
 
   @override
   String get chatListCancel => 'Cancel';
@@ -6101,4 +6111,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kycChangesRequested => 'Changes requested';
+
+  @override
+  String get callBalanceWarningTitle => 'Call time running out';
+
+  @override
+  String callBalanceWarningMinutes(int minutes, int seconds) {
+    return 'Your call ends in $minutes min $seconds sec. Add diamonds now to keep talking.';
+  }
+
+  @override
+  String callBalanceWarningSeconds(int seconds) {
+    return 'Your call ends in $seconds sec. Add diamonds now to keep talking.';
+  }
+
+  @override
+  String get callBalanceAddNow => 'Add diamonds now';
 }

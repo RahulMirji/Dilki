@@ -225,6 +225,8 @@ class InCallController extends Notifier<InCallState> {
   void Function()? _releaseLifetime;
   int _loadGeneration = 0;
   CallSession? _joiningCall;
+  int? _fundedSeconds;
+  final _fundedClock = Stopwatch();
 
   /// Requests this host answered here: a poll that still shows one pending does not reopen 18.1.
   final _answered = <String>{};
@@ -360,7 +362,21 @@ class InCallController extends Notifier<InCallState> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       final s = state;
       if (!ref.mounted || s is! InCallLive || s.ended) return;
-      state = s.copyWith(elapsed: _elapsed(s.call));
+      final seconds = _fundedSeconds;
+      final remaining = seconds == null ? null : (seconds - _fundedClock.elapsed.inSeconds).clamp(0, seconds);
+      final billing = s.billing;
+      state = s.copyWith(
+        elapsed: _elapsed(s.call),
+        billing: billing == null || remaining == null
+            ? null
+            : CallBilling(
+                callId,
+                balance: billing.balance,
+                minutesLeft: remaining ~/ 60,
+                secondsLeft: remaining,
+                graceSeconds: remaining <= 60 ? remaining : null,
+              ),
+      );
       _checkVideoDeadlines();
     });
     _poll = Timer.periodic(ref.read(videoUpgradePollProvider), (_) => unawaited(_pollCall()));
@@ -497,11 +513,25 @@ class InCallController extends Notifier<InCallState> {
 
   CallBilling? _billingFor(CallSession call) {
     final billing = call.billing;
-    if (billing == null || call.role == CallRole.host) return null;
+    if (billing == null || call.role == CallRole.host) {
+      _fundedSeconds = null;
+      _fundedClock.stop();
+      return null;
+    }
+    final seconds = billing.integer('seconds_left');
+    _fundedSeconds = seconds;
+    _fundedClock.reset();
+    if (call.status == CallStatus.active) {
+      _fundedClock.start();
+    } else {
+      _fundedClock.stop();
+    }
     return CallBilling(
       call.id,
       balance: billing.integer('spendable_subunits'),
-      minutesLeft: billing.integer('seconds_left') ~/ 60,
+      minutesLeft: seconds ~/ 60,
+      secondsLeft: seconds,
+      graceSeconds: seconds <= 60 ? seconds : null,
     );
   }
 
@@ -617,9 +647,13 @@ class InCallController extends Notifier<InCallState> {
     final available = balance == null
         ? null
         : balance + (s.call.paid ? s.call.billing?.integer('reserved_subunits') ?? 0 : 0);
-    if (!s.call.nonBillable && (s.call.paid
-        ? rate == null || denomination == null || available == null || available < (quotedMinimum ?? rate * denomination)
-        : rate != null && balance != null && balance < rate)) {
+    if (!s.call.nonBillable &&
+        (s.call.paid
+            ? rate == null ||
+                  denomination == null ||
+                  available == null ||
+                  available < (quotedMinimum ?? rate * denomination)
+            : rate != null && balance != null && balance < rate)) {
       state = s.copyWith(notice: InCallNotice(InCallNoticeKind.videoNeedsDiamonds));
       return;
     }

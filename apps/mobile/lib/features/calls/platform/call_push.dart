@@ -73,6 +73,11 @@ abstract interface class CallPushPresentation {
   Future<void> incomingScreen(String callId, {required bool visible});
 }
 
+/// Calibrates native invitation deadlines without trusting the phone's wall clock.
+abstract interface class CallPushClock {
+  Future<void> synchronizeClock(DateTime serverTime, Duration roundTrip);
+}
+
 class PushChatAction {
   const PushChatAction(this.chatId, this.sessionId, this.deliveryId);
   final String chatId, sessionId, deliveryId;
@@ -90,7 +95,7 @@ abstract interface class ChatPushActions {
   Future<void> acknowledgeChat(PushChatAction action);
 }
 
-class AndroidCallPush implements CallPushPlatform, CallPushPresentation, ChatPushActions {
+class AndroidCallPush implements CallPushPlatform, CallPushPresentation, ChatPushActions, CallPushClock {
   AndroidCallPush({this.channel = const MethodChannel('in.dilki.mobile/call_push')}) {
     channel.setMethodCallHandler((call) async {
       if (call.method == 'changed' || call.method == 'action') _changes.add(null);
@@ -105,6 +110,11 @@ class AndroidCallPush implements CallPushPlatform, CallPushPresentation, ChatPus
   @override
   Future<void> configure(String? sessionId, Map<String, String> labels) =>
       channel.invokeMethod<void>('configure', {'sessionId': sessionId, 'labels': labels});
+  @override
+  Future<void> synchronizeClock(DateTime serverTime, Duration roundTrip) => channel.invokeMethod<void>('clock', {
+    'serverTimeMs': serverTime.millisecondsSinceEpoch,
+    'ageMs': roundTrip.inMilliseconds,
+  });
   @override
   Future<PushCallAction?> takeAction() async => PushCallAction.parse(await channel.invokeMethod<Object?>('takeAction'));
   @override
@@ -170,6 +180,7 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
   bool _again = false;
   int _generation = 0;
   String? _registered;
+  final _clockAge = Stopwatch();
   final _handled = <String>{};
   bool get _visible => !{
     AppLifecycleState.inactive,
@@ -245,12 +256,13 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
       if (!mounted || generation != _generation) return;
       final locale = ref.read(localeControllerProvider).languageCode;
       final fingerprint = '$token:$locale:$camera:$microphone:$granted';
-      if (_registered == fingerprint) {
+      if (_registered == fingerprint && _clockAge.elapsed < const Duration(minutes: 30)) {
         return;
       }
       final deviceId = await ref.read(secureStoreProvider).deviceId();
       if (!mounted || generation != _generation) return;
       final dio = ref.read(dioProvider);
+      final registrationClock = Stopwatch()..start();
       final registered = await dio.post<Map<String, dynamic>>(
         '/devices',
         data: {
@@ -285,6 +297,13 @@ class _CallPushRegistrationState extends ConsumerState<CallPushRegistration> wit
         'chatMessage': l.chatPushMessage,
         'chatRequest': l.chatPushRequest,
       });
+      final serverTime = DateTime.tryParse('${registered.data?['server_time']}');
+      if (serverTime != null && platform is CallPushClock) {
+        await (platform as CallPushClock).synchronizeClock(serverTime, registrationClock.elapsed);
+      }
+      _clockAge
+        ..reset()
+        ..start();
       if (!mounted || generation != _generation) {
         await platform.configure(null, {});
         return;

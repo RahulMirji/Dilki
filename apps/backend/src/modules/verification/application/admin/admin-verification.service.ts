@@ -43,6 +43,8 @@ export class AdminVerificationService {
         rows: [counts],
       },
       queue,
+      activity,
+      recent,
     ] = await Promise.all([
       this.db.pool.query(`SELECT
         (SELECT count(*)::int FROM host_verifications WHERE status='PENDING') AS pending,
@@ -51,10 +53,29 @@ export class AdminVerificationService {
         (SELECT count(*)::int FROM host_verifications WHERE status='REJECTED' AND decided_at>=(date_trunc('day',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')) AS rejected_today,
         statement_timestamp() AS server_time`),
       this.list({ status: "PENDING", limit: 5 }),
+      this.db.pool.query(`WITH days AS (
+        SELECT generate_series((now() AT TIME ZONE 'Asia/Kolkata')::date-13,
+          (now() AT TIME ZONE 'Asia/Kolkata')::date,interval '1 day')::date AS day
+      ), submitted AS (
+        SELECT (submitted_at AT TIME ZONE 'Asia/Kolkata')::date AS day,count(*)::int n
+        FROM host_verifications WHERE submitted_at>=(((now() AT TIME ZONE 'Asia/Kolkata')::date-13)::timestamp AT TIME ZONE 'Asia/Kolkata') GROUP BY 1
+      ), reviewed AS (
+        SELECT (decided_at AT TIME ZONE 'Asia/Kolkata')::date AS day,count(*)::int n
+        FROM host_verifications WHERE status IN('APPROVED','REJECTED')
+          AND decided_at>=(((now() AT TIME ZONE 'Asia/Kolkata')::date-13)::timestamp AT TIME ZONE 'Asia/Kolkata') GROUP BY 1
+      ) SELECT to_char(d.day,'YYYY-MM-DD') AS day,COALESCE(s.n,0)::int submitted,COALESCE(r.n,0)::int reviewed
+      FROM days d LEFT JOIN submitted s USING(day) LEFT JOIN reviewed r USING(day) ORDER BY d.day`),
+      this.db.pool
+        .query(`SELECT v.id,u.public_id,u.nickname,v.status,v.decided_at
+        FROM host_verifications v JOIN users u ON u.id=v.user_id
+        WHERE v.status IN('APPROVED','REJECTED') AND v.decided_at IS NOT NULL
+        ORDER BY v.decided_at DESC,v.id DESC LIMIT 5`),
     ]);
     return {
       ...counts,
       oldest_pending: queue.items,
+      review_activity: activity.rows,
+      recent_decisions: recent.rows,
     };
   }
   async get(id: string, reviewer: string) {

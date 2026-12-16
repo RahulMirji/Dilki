@@ -62,6 +62,7 @@ class _AccountRestoreScreenState extends ConsumerState<AccountRestoreScreen> {
             onRetry: _ctrl.load,
             banner: !online ? RestoreBanner.offline : (s.failed ? RestoreBanner.error : null),
             limitReached: s.limitReached,
+            adminOnly: s.adminOnly,
             restoring: s.restoring,
             onRestore: _ctrl.canRestore(online: online) ? () => unawaited(_restore(online)) : null,
             onContinueDeletion: () {

@@ -51,7 +51,7 @@ abstract final class ArtAssets {
   static const radarBase = ArtSpec('assets/art/radar_base.webp', dx: -132, dy: -132, width: 264, height: 264);
 
   /// Turning orbit layer of 15 (dots, Coral ring, decorative portraits). Anchor: circle centre.
-  static const radarOrbit = ArtSpec('assets/art/radar_orbit.png', dx: -152, dy: -153, width: 304, height: 337);
+  static const radarOrbit = ArtSpec('assets/art/radar_orbit.webp', dx: -152, dy: -153, width: 304, height: 337);
 
   /// Girl portrait in a 56 px Coral Tint circle (04 Female card, every state). Anchor: the circle centre.
   static const faceGirl = ArtSpec('assets/art/face_girl.png', dx: -29, dy: -29, width: 58, height: 58);

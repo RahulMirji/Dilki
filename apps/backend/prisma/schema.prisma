@@ -3,6 +3,9 @@ generator client {
 }
 
 model Admin {
+  users_read Boolean @default(false)
+  users_manage Boolean @default(false)
+  users_delete Boolean @default(false)
   kyc_review Boolean @default(false)
   payout_review Boolean @default(false)
   finance_read Boolean @default(false)
@@ -51,6 +54,7 @@ datasource db {
 }
 
 model User {
+  admin_revision            BigInt            @default(0)
   id                        String            @id @db.Uuid
   public_id                 String            @unique @default(dbgenerated("((10000000 + (((nextval('users_public_id_seq'::regclass) * 37192483) + 48219307) % (90000000)::bigint)))::text"))
   phone_e164                String?           @unique @db.VarChar(13)
@@ -79,6 +83,7 @@ model User {
   sessions                  Session[]
   legal_acceptances         LegalAcceptance[]
 
+  @@index([created_at(sort: Desc),id(sort: Desc)],map:"admin_users_created_page")
   @@map("users")
 }
 
@@ -833,6 +838,11 @@ model WalletRechargeQuotes {
 }
 
 model AccountDeletionRequest {
+  origin String @default("USER")
+  initiated_by String? @db.Uuid
+  prior_status String?
+  prior_restriction Json?
+  cancellation_origin String?
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id String @db.Uuid
   requested_at DateTime @default(now()) @db.Timestamptz(3)
@@ -1051,6 +1061,9 @@ model HostKycDocument {
 }
 
 model PayoutAuditEvent {
+  kyc_revision Int?
+  method_version Int?
+  public_reason_code String?
   id String @id @db.Uuid
   account_id String @db.Uuid
   entity_id String? @db.Uuid
@@ -1059,6 +1072,59 @@ model PayoutAuditEvent {
   reason String
   created_at DateTime @db.Timestamptz
   @@map("payout_audit_events")
+}
+
+model PayoutReconcileOperation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  withdrawal_id String @db.Uuid
+  actor_id String @db.Uuid
+  session_id String @db.Uuid
+  auth_version Int
+  request_key String @db.Uuid
+  request_hash String @db.Char(64)
+  reason String
+  state String @default("QUEUED")
+  outcome String?
+  attempts Int @default(0)
+  lease_id String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz
+  accepted_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  updated_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  completed_at DateTime? @db.Timestamptz
+  next_attempt_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  deadline_at DateTime @default(dbgenerated("(clock_timestamp() + interval '5 minutes')")) @db.Timestamptz
+  @@unique([actor_id,request_key])
+  @@map("payout_reconcile_operations")
+}
+
+model AdminUserOperation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  request_key String @db.Uuid
+  actor_id String @db.Uuid
+  session_id String @db.Uuid
+  account_id String @db.Uuid
+  action String
+  fingerprint String
+  receipt Json
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  @@unique([actor_id,request_key])
+  @@index([account_id,created_at(sort: Desc),id(sort: Desc)],map:"admin_user_operations_account")
+  @@map("admin_user_operations")
+}
+
+model AdminUserEvent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  account_id String? @db.Uuid
+  actor_id String? @db.Uuid
+  operation_id String? @db.Uuid
+  action String
+  reason_code String?
+  private_note String?
+  before_status String?
+  after_status String?
+  created_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+  @@index([account_id,created_at(sort: Desc),id(sort: Desc)],map:"admin_user_events_account")
+  @@map("admin_user_events")
 }
 
 model WithdrawalQuote {

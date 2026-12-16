@@ -514,7 +514,8 @@ class AppLocalizationsTe extends AppLocalizations {
   String get restoreNoPendingWithdrawals => 'ఏమీ లేవు';
 
   @override
-  String get restoreWarning => 'ఖాతా తొలగిస్తే డైమండ్‌లు, సంపాదన పోతాయి.';
+  String get restoreWarning =>
+      'మీ ప్రొఫైల్ మరియు యాప్ యాక్సెస్ తీసివేయబడతాయి. ఆర్థిక రికార్డులు, చెల్లించాల్సిన ఆదాయం భద్రపరిచిన ఖాతా రిఫరెన్స్‌తో అనుసంధానమై ఉంటాయి.';
 
   @override
   String get restoreButton => 'నా ఖాతాను పునరుద్ధరించండి';
@@ -524,6 +525,9 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get restoreContactSupport => 'సపోర్ట్‌ను సంప్రదించండి';
+
+  @override
+  String get restoreAdminOnly => 'ఈ తొలగింపును అడ్మిన్ మాత్రమే రద్దు చేయగలరు. సహాయం కోసం సపోర్ట్‌ను సంప్రదించండి.';
 
   @override
   String get restoreLimitReached => 'మీరు పునరుద్ధరణ పరిమితిని చేరుకున్నారు. సపోర్ట్‌ను సంప్రదించండి.';
@@ -4622,7 +4626,13 @@ class AppLocalizationsTe extends AppLocalizations {
   String get chatListDeleteTitle => 'ఈ చాట్‌ను తొలగించాలా?';
 
   @override
-  String get chatListDeleteBody => 'ఈ సంభాషణ మీ జాబితా నుండి తీసివేయబడుతుంది. దీన్ని రద్దు చేయలేరు.';
+  String get chatListDeleteBody => 'ఈ సంభాషణ మీ జాబితా నుండి తొలగించబడుతుంది. 5 సెకన్లలోపు రద్దు చేయవచ్చు.';
+
+  @override
+  String get chatListRemoved => 'సంభాషణ తొలగించబడింది';
+
+  @override
+  String get chatListUndo => 'రద్దు చేయి';
 
   @override
   String get chatListCancel => 'రద్దు చేయండి';
@@ -6134,4 +6144,20 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get kycChangesRequested => 'మార్పులు కోరబడ్డాయి';
+
+  @override
+  String get callBalanceWarningTitle => 'కాల్ సమయం ముగియబోతోంది';
+
+  @override
+  String callBalanceWarningMinutes(int minutes, int seconds) {
+    return 'మీ కాల్ $minutes నిమిషాల $seconds సెకన్లలో ముగుస్తుంది. మాట్లాడటం కొనసాగించడానికి ఇప్పుడే డైమండ్లు జోడించండి.';
+  }
+
+  @override
+  String callBalanceWarningSeconds(int seconds) {
+    return 'మీ కాల్ $seconds సెకన్లలో ముగుస్తుంది. మాట్లాడటం కొనసాగించడానికి ఇప్పుడే డైమండ్లు జోడించండి.';
+  }
+
+  @override
+  String get callBalanceAddNow => 'ఇప్పుడే డైమండ్లు జోడించండి';
 }

@@ -2558,3 +2558,29 @@ test('profile editing keeps host languages and public discovery synchronized whi
   assert.equal(publicProfile.json().languages.length, 8);
   assert(publicProfile.json().languages.includes('Kannada'));
 });
+
+test('a failed avatar publication commit retains the durable key for account erasure', async () => {
+  const user=await profileUser();
+  const source=await sharp({create:{width:64,height:64,channels:3,background:'#337799'}}).jpeg().toBuffer();
+  const ticket=await signedAvatar(user,source);
+  assert.equal((await uploadBytes(ticket,source)).statusCode,204);
+  assert.equal((await post(`/uploads/${ticket.upload_id}/complete`,{},user.auth)).statusCode,202);
+  const storage=app.get(StorageProvider),publish=storage.publish.bind(storage);
+  storage.publish=async(key,bytes)=>{
+    await publish(key,bytes);
+    throw new Error('Simulated crash after remote publication before database commit');
+  };
+  try { await processor().run(); } finally { storage.publish=publish; }
+  const asset=(await owner.query('SELECT object_key,quarantine_key,status FROM media_assets WHERE id=$1',[ticket.upload_id])).rows[0];
+  assert.equal(asset.status,'UPLOADED');
+  assert.match(asset.object_key,/^avatars\//);
+  assert.notEqual(await storage.size(asset.object_key),null);
+  // Only disposable test rows simulate the post-finalization state.
+  await owner.query("UPDATE users SET status='DELETED',phone_e164=NULL WHERE id=$1",[user.id]);
+  await owner.query("UPDATE media_assets SET status='DELETED',lease_id=NULL,lease_until=NULL WHERE id=$1",[ticket.upload_id]);
+  const {AccountErasureJob}=await import('../src/modules/account/account-erasure.job.js');
+  await new AccountErasureJob(db,storage).run();
+  assert.equal(await storage.size(asset.object_key),null);
+  assert.equal(await storage.size(asset.quarantine_key),null);
+  assert((await owner.query('SELECT purged_at FROM media_assets WHERE id=$1',[ticket.upload_id])).rows[0].purged_at);
+});

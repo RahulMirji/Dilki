@@ -586,9 +586,23 @@ test("concurrent deletion creates one request; concurrent restore counts once", 
     token = await stepUp(u);
   const responses = await Promise.all([remove(u, token), remove(u, token)]);
   assert.equal(responses.filter((r) => r.statusCode === 200).length, 1);
-  assert.ok(
-    responses.every((r) => r.statusCode === 200 || r.statusCode === 401),
-  );
+  // The session and user reads can straddle the winning deletion transaction.
+  // A revoked session returns 401; an already-read session with a DELETING user returns 403.
+  for (const response of responses) {
+    if (response.statusCode === 200) continue;
+    assert.ok([401, 403].includes(response.statusCode), response.body);
+    const error = response.json().error;
+    assert.equal(
+      error.code,
+      response.statusCode === 401
+        ? "AUTH_UNAUTHENTICATED"
+        : "ACCOUNT_RESTRICTED",
+      response.body,
+    );
+    if (response.statusCode === 403)
+      assert.equal(error.details.status, "DELETING", response.body);
+  }
+  assert.equal((await get("/auth/session", u.h)).statusCode, 401);
   assert.equal(
     (
       await owner.query(

@@ -54,6 +54,8 @@ export class PrismaSessionRepository extends SessionRepository {
         WHERE phone_e164=${phone} FOR UPDATE`;
       if (prior?.status === "DELETING")
         await tx.$queryRaw`SELECT finalize_account_deletion(${prior.id}::uuid)`;
+      if (prior?.status === "SUSPENDED")
+        await tx.$queryRaw`SELECT expire_account_suspension(${prior.id}::uuid)`;
       const inserted = await tx.$queryRaw<
         UserRecord[]
       >`INSERT INTO users(id,phone_e164,phone_hash) VALUES (${uuid()}::uuid,${phone},${hash}) ON CONFLICT (phone_e164) DO NOTHING RETURNING *`;
@@ -104,12 +106,15 @@ export class PrismaSessionRepository extends SessionRepository {
   async refresh(raw: string, ctx: ClientContext): Promise<Credentials> {
     const hash = tokenHash(raw);
     const [found] = await this.db.$queryRaw<
-      { session_id: string }[]
-    >`SELECT session_id FROM refresh_tokens WHERE token_hash=${hash}`;
+      { session_id: string; user_id: string }[]
+    >`SELECT r.session_id,s.user_id FROM refresh_tokens r JOIN sessions s ON s.id=r.session_id WHERE r.token_hash=${hash}`;
     if (!found) throw new ApiError("AUTH_UNAUTHENTICATED", 401);
     await this.limitRefresh(found.session_id);
     const result = await this.db
       .$transaction(async (tx) => {
+        // Account-first ordering matches administrator revocation and mobile logout.
+        await tx.$queryRaw`SELECT id FROM users WHERE id=${found.user_id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT expire_account_suspension(${found.user_id}::uuid)`;
         const [session] = await tx.$queryRaw<
           SessionRecord[]
         >`SELECT * FROM sessions WHERE id=${found.session_id}::uuid FOR UPDATE`;
@@ -184,6 +189,7 @@ export class PrismaSessionRepository extends SessionRepository {
   }
 
   async active(id: string, userId: string) {
+    await this.db.$queryRaw`SELECT expire_account_suspension(${userId}::uuid)`;
     const [session] = await this.db.$queryRaw<
       SessionRecord[]
     >`SELECT * FROM sessions WHERE id=${id}::uuid AND user_id=${userId}::uuid AND revoked_at IS NULL AND expires_at > now()`;

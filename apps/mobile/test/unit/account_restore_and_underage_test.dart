@@ -99,6 +99,23 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('03A deletion details (GET /account/deletion)', () {
+    test('admin-only deletion is distinct from the self-restore limit and rejects contradictory contracts', () {
+      final deletion = AccountDeletion.fromJson({
+        ..._deletionJson,
+        'can_restore': false,
+        'restore_block_reason': 'ADMIN_ONLY',
+      });
+      expect(deletion.adminOnly, isTrue);
+      expect(deletion.canRestore, isFalse);
+      expect(
+        () => AccountDeletion.fromJson({..._deletionJson, 'restore_block_reason': 'ADMIN_ONLY'}),
+        throwsA(isA<ContractFailure>()),
+      );
+      expect(
+        () => AccountDeletion.fromJson({..._deletionJson, 'can_restore': false, 'restore_block_reason': 'UNKNOWN'}),
+        throwsA(isA<ContractFailure>()),
+      );
+    });
     test('reads every field; the pending amount is the server display string', () {
       final d = AccountDeletion.fromJson({
         ..._deletionJson,
@@ -178,6 +195,35 @@ void main() {
       await ctrl(c).load();
       expect([state(c).failed, state(c).loading, state(c).deletion], [true, false, null]);
       expect(ctrl(c).canRestore(online: true), isTrue);
+    });
+
+    test('admin-only deletion never offers self-restore or claims the restore quota was exhausted', () async {
+      final api = _FakeAccountApi();
+      when(api.getDeletion).thenAnswer(
+        (_) async =>
+            AccountDeletion.fromJson({..._deletionJson, 'can_restore': false, 'restore_block_reason': 'ADMIN_ONLY'}),
+      );
+      final c = container(api);
+      await ctrl(c).load();
+      expect(state(c).adminOnly, isTrue);
+      expect(state(c).limitReached, isFalse);
+      expect(ctrl(c).canRestore(online: true), isFalse);
+      expect(await ctrl(c).restore(online: true), isNull);
+      verifyNever(api.restore);
+    });
+
+    test('admin-only refusal after a stale read disables further self-restore without a quota warning', () async {
+      final api = _FakeAccountApi();
+      when(api.getDeletion).thenAnswer((_) async => _deletion);
+      when(api.restore).thenThrow(const ApiFailure(status: 403, code: AccountApi.adminRestoreCode));
+      final c = container(api);
+      await ctrl(c).load();
+      expect(await ctrl(c).restore(online: true), isNull);
+      expect(state(c).adminOnly, isTrue);
+      expect([state(c).limitReached, state(c).failed], [false, false]);
+      expect(ctrl(c).canRestore(online: true), isFalse);
+      expect(await ctrl(c).restore(online: true), isNull);
+      verify(api.restore).called(1);
     });
 
     test('restore returns the next session; the limit and other failures map to their states', () async {

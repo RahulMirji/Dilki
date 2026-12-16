@@ -716,10 +716,11 @@ class DilkiAuthClient {
     return response.data;
   }
 
-  Future<Object?> chatRequestsList({Map<String, String> headers = const {}}) async {
+  Future<Object?> chatRequestsList({Map<String, String> headers = const {}, Map<String, Object?> query = const {}}) async {
     final response = await _dio.request<Object?>(
       '/host/chat-requests',
 
+      queryParameters: query,
       options: Options(method: 'GET', headers: headers, extra: {'auth': !headers.containsKey('Authorization')}),
     );
     return response.data;

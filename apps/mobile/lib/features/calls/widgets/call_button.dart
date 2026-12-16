@@ -2,6 +2,7 @@ import 'package:dilki_mobile/core/theme/app_colors.dart';
 
 import 'package:dilki_mobile/core/theme/app_effects.dart';
 import 'package:dilki_mobile/core/theme/app_text.dart';
+import 'package:dilki_mobile/shared/motion/app_motion.dart';
 import 'package:dilki_mobile/shared/widgets/feedback/spinner.dart';
 import 'package:dilki_mobile/shared/widgets/icons/lucide_icon.dart';
 import 'package:dilki_mobile/shared/widgets/text/ftext.dart';
@@ -89,7 +90,12 @@ class CallButton extends StatelessWidget {
         child: Center(
           child: loading
               ? const DilkiSpinner(color: AppColors.white, radius: 12)
-              : LucideIcon(glyph, size: _iconSize, color: _iconColor),
+              : AnimatedSwitcher(
+                  duration: AppMotion.duration(context, AppMotion.quick),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeOutCubic,
+                  child: LucideIcon(glyph, key: ValueKey(glyph), size: _iconSize, color: _iconColor),
+                ),
         ),
       ),
     );
@@ -110,7 +116,10 @@ class CallButton extends StatelessWidget {
               child: SizedBox(
                 width: hit,
                 height: d,
-                child: Center(child: circle),
+                child: PressFeedback(
+                  enabled: enabled,
+                  child: Center(child: circle),
+                ),
               ),
             ),
             if (showLabel)

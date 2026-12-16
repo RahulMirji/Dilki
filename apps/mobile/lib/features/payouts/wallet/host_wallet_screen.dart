@@ -1,9 +1,10 @@
 import 'dart:async';
-
 import 'package:dilki_mobile/core/app_providers.dart';
+
 import 'package:dilki_mobile/core/routing/navigation.dart';
 import 'package:dilki_mobile/features/calls/data/call_peer_photo.dart';
 import 'package:dilki_mobile/features/chat/data/chat_peer_photo.dart';
+import 'package:dilki_mobile/features/chat/data/chat_session.dart';
 import 'package:dilki_mobile/features/payouts/data/host_earnings_repository.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_earnings_controller.dart';
 import 'package:dilki_mobile/features/payouts/wallet/host_earnings_view.dart';
@@ -71,6 +72,7 @@ class _HostWalletScreenState extends ConsumerState<HostWalletScreen> {
     final identity = shell is ShellLoaded ? shell.summary : null;
     final earnings = modern
         ? HostEarningsView(
+            key: ValueKey(ref.watch(chatAccountProvider)),
             state: ref.watch(hostEarningsControllerProvider),
             wallet: walletState.wallet,
             onKyc: () => unawaited(_open('51')),

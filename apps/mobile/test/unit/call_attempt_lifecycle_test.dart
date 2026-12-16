@@ -12,13 +12,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Map<String, Object?> _call({String status = 'RINGING', Map<String, Object?>? upgrade}) => {
+Map<String, Object?> _call({String status = 'RINGING', Map<String, Object?>? upgrade, bool paid = false}) => {
   'call': {
     'id': 'call-1',
     'mode': 'voice',
     'status': status,
     'role': 'USER',
-    'billing_mode': 'NON_BILLABLE',
+    'billing_mode': paid ? 'PAID_TEST' : 'NON_BILLABLE',
     'ring_timeout_s': 30,
     'peer': {'id': 'host-1', 'name': 'Host'},
     if (status == 'ENDED') 'end_reason': 'NO_ANSWER',
@@ -60,6 +60,24 @@ Never _timeout(RequestOptions options) =>
     throw DioException(requestOptions: options, type: DioExceptionType.receiveTimeout);
 
 void main() {
+  for (final paid in [false, true]) {
+    test('failed ${paid ? 'paid' : 'free'} cancellation keeps its dismissal for foreground recovery', () async {
+      final adapter = _ScriptedAdapter();
+      final dio = Dio(BaseOptions(baseUrl: 'http://localhost/v1'))..httpClientAdapter = adapter;
+      final repo = CallsRemote(dio);
+      final container = ProviderContainer(overrides: [callsRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(container.dispose);
+      addTearDown(dio.close);
+      adapter.answer = (request) async => request.path.endsWith('/end') ? _timeout(request) : _json(_call(paid: paid));
+      const args = (callId: 'call-1', hostId: null, kind: CallKind.voice);
+      final provider = ringingControllerProvider(args);
+      container.listen(provider, (_, _) {});
+      await pumpEventQueue();
+      await container.read(provider.notifier).cancel();
+      expect(container.read(provider).phase, RingingPhase.cancelled);
+      expect(container.read(callDismissalsProvider)['call-1'], CallEndReason.cancelled);
+    });
+  }
   test('one ringing screen retries its key; abandoning it starts a fresh dial', () async {
     final adapter = _ScriptedAdapter();
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost/v1'))..httpClientAdapter = adapter;
