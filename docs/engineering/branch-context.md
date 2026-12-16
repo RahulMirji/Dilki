@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Public website — 16 December 2026
+
+The owner approved the landing-page mockup and requested implementation with Terms, Privacy, Support and Contact pages, responsive layouts, a shorter phone preview, no red hero badge, and Download app buttons that open a Coming soon dialog. The owner confirmed `support@dilki.in` and authorized original policy drafts for later legal review. The [website review notes](../planning/website-legal-review.md) record the policy sources and outstanding legal decisions.
+
+Work is isolated in `/Users/apple/.codex/worktrees/dilki-landing/Dilki.in` on local branch `codex/public-landing-page`, based on read-only verified `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3`. The source workspace remains on `codex/admin-financial-kyc-withdrawals-users`; its remote tip was verified as `499d07a14081922952816b889af620d2afe2a2fc`. Existing unfinished changes, mobile app data, sessions, APK and runtime services were preserved. No branch was pushed, PR created or production service deployed for this website work.
+
 ## Active workspace update — RazorpayX TEST payouts, 10 December 2026
 
 The owner reported a failed mobile CI aggregate after the review push. GitHub confirmed shard 3 exceeded its ten-minute deadline while still processing frames; no assertion failed. The [CI capture optimization](../../apps/mobile/test/parity/README.md#missing-reference-capture-in-ci) avoids PNG export for missing-reference comparisons that already skip, while retaining widget assertions, real-reference comparisons, strict missing-reference failures and explicit responsive exports. Four shards, the existing deadline and the aggregate guard stay intact. This CI-only follow-up preserves product code, the published APK, live-payment/tax settings and all twelve unfinished paths.
