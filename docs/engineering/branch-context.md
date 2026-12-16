@@ -1,5 +1,13 @@
 # Git branch context and working-copy guide
 
+## Local validation for dev integration — 16 December 2026
+
+The owner authorized merging [PR #55](https://github.com/RahulMirji/Dilki/pull/55) into `dev` after local checks because the GitHub Actions monthly allocation was exhausted. The published website remains separate on `main`, as explicitly requested. Validation uses the isolated checkout at `/Users/apple/.codex/worktrees/dilki-local-pr-check/Dilki.in`; the original workspace retains its seventeen unfinished/unrelated files and private runtime state.
+
+The fresh run identified and fixed a [claimed-delivery lock race](realtime-audit-fixes.md#pre-merge-worker-contention-fix--16-december-2026) affecting receipt exports and deletion reminders. Deterministic regressions reproduce the previous failure and retain restriction/restoration checks. The PR records the final local validation totals and merge result. Subsequent work must verify the current remote `dev` and PR state before relying on the earlier draft-status entries below.
+
+Final local checks pass 525 backend tests, 2,066 mobile tests and 25 native Android tests, plus 22 admin browser workflows, the production admin build/typecheck, deterministic contracts, lossless asset comparison, repository checks and the production dependency audit. The mobile run retains 436 missing-reference visual skips. Physical two-device media, background push/PiP and iOS acceptance remain pending. No APK is built or installed, and no live-data migration or deployment is performed for this integration.
+
 ## Local changes prepared for dev — 16 December 2026
 
 The owner requested a PR into `dev` for the completed local changes. The realtime fixes and mobile motion pass are included in the existing draft [PR #55](https://github.com/RahulMirji/Dilki/pull/55) on `codex/admin-financial-kyc-withdrawals-users`, alongside its admin operations work. A fresh fetch confirmed the previous branch tip at `499d07a14081922952816b889af620d2afe2a2fc` and `origin/dev` at `82392679977673e77597d240a69b0f312ee122c3` before integration. This entry supersedes the uncommitted status in the historical entries below.

@@ -38,3 +38,11 @@ The twelve preserved unfinished paths are byte-for-byte unchanged. Full mobile v
 Four targeted regressions fail on the original HEAD and pass on the fixed candidate: paid cancellation, opposite-sender nonce collision, clear versus refresh, and clear versus older-page loading. Backend validation passes 487 tests; native Android validation passes 25 tests; the final focused mobile run passes 110 tests. The full isolated mobile gate passes 2,047 tests, with 436 visual checks skipped because reference PNGs are absent. Localization, static analysis and the content gate pass. Detailed full-suite and artifact results are recorded in the [size budget](mobile-size-budget.md) and [calling runbook](foreground-voice-calls.md).
 
 Physical two-device audio/video, background push/PiP, real recharge-provider confirmation and iOS acceptance remain unverified. No Android device was connected during this task, and the configured LAN API had no local listener when checked. Automated room/media doubles prove the stated state transitions, cleanup and timer behavior; they do not prove two-way physical audio.
+
+## Pre-merge worker contention fix — 16 December 2026
+
+The owner requested local validation and integration into `dev` after the GitHub Actions allocation was exhausted. A fresh backend run exposed a receipt/reminder dispatch race: a worker could commit a delivery lease, lose the account lock briefly to another worker, and then skip its own dispatch. The delivery remained `PROCESSING` until lease expiry despite no provider request being sent.
+
+Receipt dispatch and the claimed reminder phase now wait for the account row lock within their existing bounded transactions. Initial claims still skip locked accounts. After acquiring the lock, dispatch rechecks the current account/deletion state and its own lease before provider I/O. Existing provider keys, ambiguity handling, attempt limits and restoration/revocation protection are retained.
+
+Two deterministic integration tests hold an account lock after the real claim transaction commits. Both fail on the previous implementation and pass with the fix. They verify one accepted attempt after transient contention, and no provider send when a ban or account restoration wins the lock. No real email or SMS is sent.

@@ -112,10 +112,13 @@ export class DeletionReminderJob implements OnModuleInit, OnModuleDestroy {
     return this.db.$transaction(
       async (tx) => {
         // Match restore/finalization lock order. Hold the account lock through the bounded provider call.
-        const [account] = await tx.$queryRaw<
-          Account[]
-        >`SELECT status,phone_e164 FROM users
-        WHERE id=${candidate.user_id}::uuid FOR UPDATE SKIP LOCKED`;
+        // A committed claim owns dispatch. Wait for brief account contention so a
+        // competing claimant cannot strand it until lease expiry; then recheck state.
+        const [account] = claim
+          ? await tx.$queryRaw<Account[]>`SELECT status,phone_e164 FROM users
+            WHERE id=${candidate.user_id}::uuid FOR UPDATE`
+          : await tx.$queryRaw<Account[]>`SELECT status,phone_e164 FROM users
+            WHERE id=${candidate.user_id}::uuid FOR UPDATE SKIP LOCKED`;
         if (!account) return;
         const [request] = await tx.$queryRaw<
           Request[]

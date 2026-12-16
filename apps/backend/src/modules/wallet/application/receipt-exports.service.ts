@@ -265,9 +265,11 @@ export class ReceiptExportsService {
     if (!claim) return;
     await this.db.$transaction(
       async (tx) => {
+        // Dispatch already owns a durable lease. Wait for account contention and
+        // recheck access instead of abandoning the claim until its lease expires.
         const [user] = await tx.$queryRaw<
           { status: string }[]
-        >`SELECT status FROM users WHERE id=${candidate.account_id}::uuid FOR UPDATE SKIP LOCKED`;
+        >`SELECT status FROM users WHERE id=${candidate.account_id}::uuid FOR UPDATE`;
         if (!user) return;
         const [row] = await tx.$queryRaw<
           ExportRow[]
