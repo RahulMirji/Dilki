@@ -35,7 +35,7 @@ The browser tests serve the exported files through Wrangler's local static-asset
 
 ## Deployment
 
-The root `wrangler.jsonc` targets the existing Cloudflare Worker named `dilki` and its `dilki.in` custom domain. It has no Worker entrypoint or runtime bindings. Only `apps/web/out` is uploaded; mobile, backend, admin, credentials and local files are excluded.
+The root `wrangler.jsonc` targets the existing Cloudflare Worker named `dilki` and its `dilki.in` custom domain. It has no Worker entrypoint or runtime bindings. Its custom build creates a fresh static export with the production origin before deployment. Only `apps/web/out` is uploaded; mobile, backend, admin, credentials and local files are excluded.
 
 ```sh
 WEB_SITE_URL=https://dilki.in pnpm web:build
