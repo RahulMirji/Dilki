@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Static website publication — 16 December 2026
+
+The owner requested publishing only the public landing website to `main` and the existing Cloudflare Worker `dilki` at `dilki.in`. Release work is isolated in `/Users/apple/.codex/worktrees/dilki-web-main/Dilki.in` on `codex/publish-static-landing`, based on freshly verified `origin/main` at `3b9561fab30e31ddc63d4de9c27aa58bc549ffe1`. Website implementation was first prepared in the separate `codex/public-landing-page` workspace. No mobile, backend or admin implementation changes from `dev` are included in this release.
+
+The website exports HTML, CSS, JavaScript, images and fonts into `apps/web/out`; the root Wrangler configuration uploads only that directory. Policies remain visibly labelled drafts for the owner's legal review. The confirmed support address is `support@dilki.in`. Existing app services, APK, data, sessions and unfinished source-workspace changes remain preserved. See the [website runbook](../../apps/web/README.md) and [legal review notes](../planning/website-legal-review.md).
+
 ## Wallet implementation update — 4 December 2026
 
 Work continues on `codex/razorpay-wallet`. The owner authorized the local/test Razorpay feature and deferred refunds as well as payouts. The working tree now includes the additive financial migration, exact ledger/holds, test checkout and recovery, paid calls/chat, host INR accrual and versioned admin pricing. See the [local wallet runbook](razorpay-wallet-local.md) for temporary rates, configuration, limits and pending physical acceptance. The twelve unfinished files below remain excluded and preserved. Earlier planning-only statements below describe their dated audit, not the current implementation. No live payment activation is included.

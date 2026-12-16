@@ -1,7 +1,10 @@
 packages:
+  - apps/web
   - apps/backend
   - apps/admin
 allowBuilds:
+  esbuild: true
+  workerd: true
   '@prisma/engines': true
   prisma: true
   '@firebase/util': false

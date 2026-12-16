@@ -11,6 +11,7 @@ A marketplace for one-to-one live voice and video calls with verified hosts, bui
 | [`apps/mobile`](apps/mobile) | Flutter app for Android and iOS | Authentication and onboarding use real APIs; later slices remain |
 | [`apps/backend`](apps/backend) | NestJS api and worker | Authentication, profile/media and host onboarding implemented |
 | [`apps/admin`](apps/admin) | Next.js admin workspace | Email/password + email OTP, Overview and host video reviews |
+| [`apps/web`](apps/web) | Responsive public website | Landing page, draft policies, support, contact and deletion guidance |
 | [`packages/contracts`](packages/contracts) | The API contract and generated clients | OpenAPI and Dart transport for implemented slices |
 | [`infra`](infra) | Local VM, PostgreSQL and Valkey stack, deploy scripts | Local VM and stack run |
 | `design` | The design set (SVG frames), a Git submodule | Pinned |
@@ -34,6 +35,7 @@ If you cloned without `--recurse-submodules`, run `git submodule update --init d
 |---|---|
 | Run the app | Follow [`apps/mobile/README.md`](apps/mobile/README.md) |
 | Run the admin workspace | Follow [`apps/admin/README.md`](apps/admin/README.md) |
+| Run the public website | Follow [`apps/web/README.md`](apps/web/README.md) |
 | Run PostgreSQL and Valkey on your Mac | Create the VM with [`docs/infra/01-local-vm.md`](docs/infra/01-local-vm.md), then `make stack-up` |
 | Check a change before a pull request | `make check`, and `make mobile-check` if you changed the app |
 | Learn the product and the architecture | [`docs/README.md`](docs/README.md) |
