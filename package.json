@@ -4,7 +4,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "build": "pnpm web:build",
-    "deploy": "pnpm --filter @dilki/web deploy",
+    "deploy": "pnpm --filter @dilki/web run deploy",
     "web:dev": "pnpm --filter @dilki/web dev",
     "web:build": "pnpm --filter @dilki/web build",
     "web:test": "pnpm --filter @dilki/web test:browser",

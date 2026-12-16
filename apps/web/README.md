@@ -39,9 +39,9 @@ The root `wrangler.jsonc` targets the existing Cloudflare Worker named `dilki` a
 
 ```sh
 WEB_SITE_URL=https://dilki.in pnpm web:build
-pnpm --filter @dilki/web deploy
+pnpm --filter @dilki/web run deploy
 ```
 
 The build generates static HTML for every route, including policies, 404, sitemap, robots and the social preview image. Cloudflare serves the HTML, CSS, JavaScript, images and fonts. The exported `_headers` file applies the public security/cache headers. `pnpm --filter @dilki/web start` previews those files locally without deploying.
 
-For the existing GitHub-connected Worker, use repository root `/`, production branch `main`, build command `WEB_SITE_URL=https://dilki.in pnpm web:build`, and deploy command `pnpm --filter @dilki/web deploy`. A future change requires a new build/deployment. Do not deploy the repository root as an asset directory.
+For the existing GitHub-connected Worker, use repository root `/`, production branch `main`, build command `WEB_SITE_URL=https://dilki.in pnpm web:build`, and deploy command `pnpm --filter @dilki/web run deploy`. A future change requires a new build/deployment. Do not deploy the repository root as an asset directory.
