@@ -45,3 +45,9 @@ pnpm --filter @dilki/web run deploy
 The build generates static HTML for every route, including policies, 404, sitemap, robots and the social preview image. Cloudflare serves the HTML, CSS, JavaScript, images and fonts. The exported `_headers` file applies the public security/cache headers. `pnpm --filter @dilki/web start` previews those files locally without deploying.
 
 For the existing GitHub-connected Worker, use repository root `/`, production branch `main`, build command `WEB_SITE_URL=https://dilki.in pnpm web:build`, and deploy command `pnpm --filter @dilki/web run deploy`. A future change requires a new build/deployment. Do not deploy the repository root as an asset directory.
+
+## Search Console verification
+
+Keep `public/googlecb41c5b30b20c832.html` in every production export. Its contents are the unchanged Google ownership-verification file. The exact public URL is <https://dilki.in/googlecb41c5b30b20c832.html>.
+
+The matching `public/_redirects` entry uses an internal 200 rewrite so Cloudflare does not redirect Google's `.html` request to an extensionless URL. Keep the file and rewrite after verification to retain ownership.
