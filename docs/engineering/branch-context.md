@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Android production preparation and obsolete mock cleanup — 21 December 2026
+
+The owner confirmed Android for the first release (Q1), iOS for Q2, and live recharges, paid calls and host withdrawals as Android launch requirements. Work starts from merged `origin/dev` at `8228e147d5f3795207a5f69d48d8925688f19251` on `codex/android-production-readiness` in the isolated consolidation checkout. The [production readiness plan](../planning/android-production-readiness.md) records the actual local/test-only money, communication and push gates; this is not authorization to bypass them or a claim that live providers are ready.
+
+At the owner's request, eight obsolete untracked mock files were removed from the original workspace after verifying and archiving their exact bytes. Its unfinished profile-test edits were archived and the reviewed test restored; working unit tests remain. The archive and hash manifest are outside the active project at `/Users/apple/.codex/worktrees/dilki-production-readiness-audit/obsolete-local-drafts`, and the recovery branch retains the originals. All fifteen replaced PNG paths were already absent from the active app and `dev`. The remaining generated admin file, two whitespace-only upload-controller edits, four architecture exports and local landing-page plan stay preserved. No application data, session, service, live provider setting or shared APK was changed.
+
 ## Branch consolidation into dev — 21 December 2026
 
 The owner requested auditing branches ahead of `dev` and consolidating their changes into `dev`. Fresh remote verification found `origin/dev` at `520aca1effe9f8a438dbc7ab89d2839007d40063` and, after concurrent dependency merges, `origin/main` at `24b59c58cb15828018c8f4d94863d3f53e0c9d71`. The candidate on `codex/consolidate-into-dev` combines the complete current `main` history, including all five dependency updates from PRs #65 through #69. It includes the static website, deployment-command fixes, Google ownership verification, dependency updates and existing `dev` implementation together. The production website continues to publish from `main`.

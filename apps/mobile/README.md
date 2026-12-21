@@ -56,7 +56,7 @@ Both bottom-navigation Profile tabs open account settings with Log Out at the bo
 | Flutter | 3.44.4 (Dart 3.12.2) | the app |
 | Android SDK and an emulator | tested on a Pixel 10 Pro XL AVD, Android 17 (API 37) | running on Android |
 | Xcode and CocoaPods | | iOS builds (not set up on the current build machine yet) |
-| Node | 18+ (tested on 22) | mock API, design renderer, token audit |
+| Node | 24.17.0 (repository pin) | backend, design renderer, token audit |
 | Google Chrome | any recent | design renderer (reference PNGs, art export) |
 | Python | 3.12+ with Pillow 13.0.0, fonttools 4.67.0, uharfbuzz 0.56.3 | art export and icon generation only |
 
@@ -65,17 +65,9 @@ with `git submodule update --init design` (UD-3 in the plan).
 
 ## Run on the Android emulator
 
-For real authentication, normal-user onboarding and female host onboarding, start the [backend](../backend/README.md). Host verification also needs the backend worker and local host terms; its README describes migrations, seeding and owner review commands. Later UI slices still require their backend integrations. Both backend and mock workflows use port 8080.
+Use the real [backend](../backend/README.md) for authentication, onboarding, discovery, calls, chat and financial integration testing. Host verification and durable jobs also need the backend worker. Its README describes local setup, migrations, seeding and owner review commands. Current calls and financial features retain explicit local/test admission; see the [Android production readiness plan](../../docs/planning/android-production-readiness.md) before preparing a public release.
 
-1. Start the mock API for UI development:
-
-   ```sh
-   HOST=127.0.0.1 node tool/mock_api/server.mjs
-   ```
-
-   It has no authentication, so keep it on `127.0.0.1`; the emulator reaches it as `10.0.2.2`.
-   Switch scenarios (rate limit, blocked number, maintenance and more) at
-   http://localhost:8080/__mock. Details: `tool/mock_api/README.md`.
+1. Start the API and worker using the backend's local setup instructions. Point `env/dev.json` at that API using `DILKI_API_BASE_URL`. The Android emulator reaches services on its development machine through `10.0.2.2`; physical devices need the configured reachable API address.
 
 2. Run the app:
 
@@ -83,13 +75,15 @@ For real authentication, normal-user onboarding and female host onboarding, star
    flutter run --flavor dev --dart-define-from-file=env/dev.json
    ```
 
-   Or build and install:
+   Or build and update-install an interactive development APK:
 
    ```sh
    flutter build apk --debug --flavor dev --dart-define-from-file=env/dev.json
    adb install -r build/app/outputs/flutter-apk/app-dev-debug.apk
    adb shell am start -n in.dilki.mobile.dev/in.dilki.mobile.MainActivity
    ```
+
+For a shared QA APK, use `infra/scripts/voice-local.sh build-apk` from the repository root and follow [the build and delivery rules](../../rules.md). A production release requires the existing upload-key workflow and a signed release app bundle. Development mock-server files are retired; automated tests retain isolated test doubles for repeatable verification.
 
 To see the app at the frames' size (390 x 844 logical px at 3x), set the emulator display, and
 reset it afterwards:
@@ -123,7 +117,6 @@ flutter test test/unit
 node tool/design/render_frames.mjs && flutter test test/parity   # pixel parity
 dart run tool/content_gate.dart                                  # no data or literals in lib/
 node tool/design/audit_tokens.mjs --check                        # colors and text styles from the frames
-node tool/mock_api/smoke.mjs                                     # mock API contract; every API call in lib/ has a route
 ```
 
 ### CI scope on pull requests
@@ -168,7 +161,6 @@ Unknown values and unsupported wallet totals display `—`; placeholder backend 
 | `tool/design/audit_tokens.mjs` | Lists every color, text style and radius in the frames (`tokens.json`); `--check` verifies the theme |
 | `tool/design/region_offsets.py` | Debug aid: how far a region of a golden is shifted from the reference |
 | `tool/content_gate.dart` | Fails on visible text literals, literal fallbacks, raw colors and imports of `test/` or `tool/` in `lib/` |
-| `tool/mock_api/` | Development mock of the API contract with switchable scenarios. Never shipped |
 
 The Python tools need Python 3.12+ (the design generator uses 3.12 f-strings), for example
 `python3.12 tool/design/export_art.py`.

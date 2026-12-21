@@ -1,5 +1,7 @@
 # First-release pending features (Q1)
 
+**Historical backlog:** this snapshot predates the implemented calling, wallet, chat, KYC and admin work. For the owner's 21 December Android-only Q1 scope, real-money launch blockers and iOS Q2 follow-up, use the [Android production readiness plan](android-production-readiness.md).
+
 | Field | Detail |
 |---|---|
 | Status | Proposed implementation backlog, 29 Nov 2026; completion requires real integration and verification. |
