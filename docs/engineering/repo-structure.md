@@ -18,6 +18,7 @@ apps/
   mobile/          Flutter app for Android and iOS                      exists
   backend/         NestJS: the api and the worker, one package          planned
   admin/           React back-office panel                              planned
+  web/             Public Next.js landing page, legal, support/contact    exists
 packages/
   contracts/       The API contract (OpenAPI) and generated clients     planned
 infra/

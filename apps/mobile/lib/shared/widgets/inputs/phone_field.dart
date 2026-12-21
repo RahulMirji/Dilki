@@ -287,7 +287,7 @@ class NationalNumberFormatter extends TextInputFormatter {
 
   String format(String digits) {
     if (digits.isEmpty) return '';
-    return PhoneNumber.parse(digits, destinationCountry: isoCode).formatNsn();
+    return PhoneNumber.parse(digits, destinationCountry: isoCode).format(format: PhoneNumberFormat.nsn);
   }
 
   @override

@@ -33,7 +33,7 @@ make doctor
 | Part | Values |
 |---|---|
 | Type | `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `chore` |
-| Scope | `mobile`, `backend`, `contracts`, `infra`, `design`, `docs`, `repo` |
+| Scope | `mobile`, `web`, `backend`, `contracts`, `infra`, `design`, `docs`, `repo` |
 
 Examples: `feat(mobile): add the language sheet`, `fix(backend): reject a replayed webhook`, `chore(repo): add a root .gitignore`.
 

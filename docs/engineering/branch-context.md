@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Static website publication — 16 December 2026
+
+The owner requested publishing only the public landing website to `main` and the existing Cloudflare Worker `dilki` at `dilki.in`. Release work is isolated in `/Users/apple/.codex/worktrees/dilki-web-main/Dilki.in` on `codex/publish-static-landing`, based on freshly verified `origin/main` at `3b9561fab30e31ddc63d4de9c27aa58bc549ffe1`. Website implementation was first prepared in the separate `codex/public-landing-page` workspace. No mobile, backend or admin implementation changes from `dev` are included in this release.
+
+The website exports HTML, CSS, JavaScript, images and fonts into `apps/web/out`; the root Wrangler configuration uploads only that directory. Policies remain visibly labelled drafts for the owner's legal review. The confirmed support address is `support@dilki.in`. Existing app services, APK, data, sessions and unfinished source-workspace changes remain preserved. See the [website runbook](../../apps/web/README.md) and [legal review notes](../planning/website-legal-review.md).
+
 ## Local validation for dev integration — 16 December 2026
 
 The owner authorized merging [PR #55](https://github.com/RahulMirji/Dilki/pull/55) into `dev` after local checks because the GitHub Actions monthly allocation was exhausted. The published website remains separate on `main`, as explicitly requested. Validation uses the isolated checkout at `/Users/apple/.codex/worktrees/dilki-local-pr-check/Dilki.in`; the original workspace retains its seventeen unfinished/unrelated files and private runtime state.
