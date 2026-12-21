@@ -845,8 +845,9 @@ describe(
       app.get(CallRtc).close = async () => {
         closes++;
       };
+      // Make the retry due even when the millisecond column rounds the database clock up.
       await owner.query(
-        "UPDATE call_sessions SET reconcile_at=clock_timestamp(),lease_until=NULL WHERE id=$1",
+        "UPDATE call_sessions SET reconcile_at=clock_timestamp()-interval '1 second',lease_until=NULL WHERE id=$1",
         [id],
       );
       await app.get(CallsService).sweep();

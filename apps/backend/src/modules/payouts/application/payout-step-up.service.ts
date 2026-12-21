@@ -167,8 +167,9 @@ export class PayoutStepUpService {
         if (intent.expires_at.getTime() <= (await this.now(tx)).getTime())
           throw new ApiError("PAYOUT_INTENT_INVALID", 409);
         // Another purpose or prepared action keeps its own OTP and verified proof.
-        await tx.$executeRaw`UPDATE account_step_ups SET expires_at=LEAST(expires_at,clock_timestamp()),
-        token_expires_at=LEAST(token_expires_at,clock_timestamp()) WHERE user_id=${userId}::uuid AND session_id=${sessionId}::uuid
+        // Truncate invalidation times so millisecond columns cannot round them into the future.
+        await tx.$executeRaw`UPDATE account_step_ups SET expires_at=LEAST(expires_at,date_trunc('milliseconds',clock_timestamp())),
+        token_expires_at=LEAST(token_expires_at,date_trunc('milliseconds',clock_timestamp())) WHERE user_id=${userId}::uuid AND session_id=${sessionId}::uuid
         AND device_id=${ctx.deviceId}::uuid AND purpose=${purpose} AND intent_id=${intent.id}::uuid`;
         await tx.$executeRaw`INSERT INTO account_step_ups(id,user_id,session_id,device_id,purpose,intent_id,expires_at)
         VALUES(${reserved.challengeId}::uuid,${userId}::uuid,${sessionId}::uuid,${ctx.deviceId}::uuid,${purpose},${intent.id}::uuid,
@@ -196,8 +197,8 @@ export class PayoutStepUpService {
           .reject(user.phone_hash, reserved.challengeId, ctx, scope)
           .catch(() => this.logger.error("PAYOUT_OTP_INVALIDATION_FAILED"));
         await this.db
-          .$executeRaw`UPDATE account_step_ups SET expires_at=LEAST(expires_at,clock_timestamp()),
-          token_expires_at=LEAST(token_expires_at,clock_timestamp())
+          .$executeRaw`UPDATE account_step_ups SET expires_at=LEAST(expires_at,date_trunc('milliseconds',clock_timestamp())),
+          token_expires_at=LEAST(token_expires_at,date_trunc('milliseconds',clock_timestamp()))
           WHERE id=${reserved.challengeId}::uuid AND user_id=${userId}::uuid AND purpose=${purpose} AND intent_id=${intent.id}::uuid`.catch(
           () => this.logger.error("PAYOUT_OTP_INVALIDATION_FAILED"),
         );

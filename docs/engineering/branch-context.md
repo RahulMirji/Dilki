@@ -1,5 +1,21 @@
 # Git branch context and working-copy guide
 
+## Branch consolidation into dev — 21 December 2026
+
+The owner requested auditing branches ahead of `dev` and consolidating their changes into `dev`. Fresh remote verification found `origin/dev` at `520aca1effe9f8a438dbc7ab89d2839007d40063` and, after concurrent dependency merges, `origin/main` at `24b59c58cb15828018c8f4d94863d3f53e0c9d71`. The candidate on `codex/consolidate-into-dev` combines the complete current `main` history, including all five dependency updates from PRs #65 through #69. It includes the static website, deployment-command fixes, Google ownership verification, dependency updates and existing `dev` implementation together. The production website continues to publish from `main`.
+
+Validation uses `/Users/apple/.codex/worktrees/dilki-dev-consolidation/Dilki.in`. Conflict resolution retains the admin browser scripts and test dependency, the newer `@fastify/proxy-addr` update and both branch-context histories, then regenerates the shared lockfile. The earlier `codex/publish-static-landing` changes match the aggregate patch merged in PR #61; `codex/fix-web-deploy-command` matches PR #62. The older `codex/public-landing-page` implementation is superseded by that published website. Its account-deletion documentation link is restored now that the target document is present in the combined tree. All three older website branches are also merged for ancestry; each history merge was verified to leave the combined file tree unchanged.
+
+The recovery-only `codex/calling-local-backup` snapshot remains excluded under the recovery instructions below. The original workspace stays on `codex/admin-financial-kyc-withdrawals-users`; its seventeen unfinished/unrelated paths and all existing review-worktree edits remain preserved. Their pre-integration status and file hashes are recorded outside the repository in `/Users/apple/.codex/worktrees/dilki-dev-consolidation-audit/preserved-worktrees.json`. No branch or worktree is deleted, and no APK, installed application, user session, live database or runtime configuration is changed by this integration.
+
+The combined backend checks exposed a timestamp precision boundary: PostgreSQL can round `clock_timestamp()` into the next millisecond when storing it in these columns. Payout OTP/proof invalidation now truncates its database timestamp before storing it, so a rejected send or resend cannot leave a briefly valid old proof. The call-cleanup regression fixture explicitly makes its retry overdue instead of racing the same rounding boundary. Both existing regressions failed without diagnostic delays and passed after the focused fixes; no schema migration is required.
+
+## Static website publication — 16 December 2026
+
+The owner requested publishing only the public landing website to `main` and the existing Cloudflare Worker `dilki` at `dilki.in`. Release work is isolated in `/Users/apple/.codex/worktrees/dilki-web-main/Dilki.in` on `codex/publish-static-landing`, based on freshly verified `origin/main` at `3b9561fab30e31ddc63d4de9c27aa58bc549ffe1`. Website implementation was first prepared in the separate `codex/public-landing-page` workspace. No mobile, backend or admin implementation changes from `dev` are included in this release.
+
+The website exports HTML, CSS, JavaScript, images and fonts into `apps/web/out`; the root Wrangler configuration uploads only that directory. Policies remain visibly labelled drafts for the owner's legal review. The confirmed support address is `support@dilki.in`. Existing app services, APK, data, sessions and unfinished source-workspace changes remain preserved. See the [website runbook](../../apps/web/README.md) and [legal review notes](../planning/website-legal-review.md).
+
 ## Local validation for dev integration — 16 December 2026
 
 The owner authorized merging [PR #55](https://github.com/RahulMirji/Dilki/pull/55) into `dev` after local checks because the GitHub Actions monthly allocation was exhausted. The published website remains separate on `main`, as explicitly requested. Validation uses the isolated checkout at `/Users/apple/.codex/worktrees/dilki-local-pr-check/Dilki.in`; the original workspace retains its seventeen unfinished/unrelated files and private runtime state.

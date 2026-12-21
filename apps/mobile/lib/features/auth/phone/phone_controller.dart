@@ -47,7 +47,7 @@ class PhoneFormState {
   String? get e164 => isValid ? '+${_number!.countryCode}${_number!.nsn}' : null;
 
   /// `+91 98765 43210`, as 03 shows it.
-  String? get display => isValid ? '+${_number!.countryCode} ${_number!.formatNsn()}' : null;
+  String? get display => isValid ? '+${_number!.countryCode} ${_number!.format(format: PhoneNumberFormat.nsn)}' : null;
 
   PhoneFormState copyWith({String? digits, bool? showInvalid, PhoneSendError? Function()? error, bool? sending}) =>
       PhoneFormState(
