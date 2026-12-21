@@ -1,5 +1,9 @@
 # Android Firebase setup and calling handoff
 
+## Staging update — 21 December 2026 UTC
+
+The owner authorized separate staging Firebase project `dilki-staging` for package `in.dilki.mobile.stg`. Its billing is disabled; the remote TEST VPS now sends through its dedicated FCM-only identity. Dev configuration below remains the local development setup. The [staging Firebase and AAB handoff](../infra/04-staging-firebase.md) records the signed internal-release artifact, ignored client configuration and outstanding device acceptance. Dart and Android gates now support explicitly enabled dev and staging builds; production remains disabled. A validation-only FCM request passed for staging without delivering a notification.
+
 ## Cloud resources
 
 Configured on 1 December 2026 using the authenticated `gcloud` account `developers@dilki.in`:

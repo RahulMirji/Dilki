@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Staging Firebase and first internal-test AAB — 21 December 2026 UTC
+
+The owner authorized a separate staging Firebase project through gcloud. Project `dilki-staging` now contains Android app `in.dilki.mobile.stg`, with billing disabled and a dedicated FCM-only sender identity. The TEST VPS uses that project/package pair and its authenticated validation-only FCM request passes. The old development project, local app data and sessions remain preserved. Public application routes still return HTTP 503 pending explicit tester access and deferred provider setup.
+
+Work remains on `codex/android-production-readiness` in the isolated consolidation checkout. The [staging handoff](../infra/04-staging-firebase.md) records the signed AAB, Firebase resources, build configuration and verification boundary. Calling/push gates now support explicitly enabled dev and staging builds; production remains disabled. The AAB is signed by the existing upload key and is intended for a separate Dilki Staging Play listing. No Play upload or production project was created.
+
 ## Remote developer-team TEST bootstrap — 21 December 2026 UTC
 
 The owner subsequently chose to skip Google billing setup and continue FCM independently. A protected server credential was created for the existing FCM-only service account and mounted into the worker; TEST call/chat push is enabled. An authenticated validation-only request passed without delivering a notification. Google billing and the Vision API remain disabled, no project roles were changed, and public application routes remain closed. Physical-device delivery and photo moderation remain pending. This supersedes the initial credential/push status below.

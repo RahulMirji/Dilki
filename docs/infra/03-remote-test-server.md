@@ -2,6 +2,8 @@
 
 ## Purpose and boundary
 
+The owner subsequently authorized a separate [staging Firebase project and signed AAB](04-staging-firebase.md). The server now uses `dilki-staging` with Android package `in.dilki.mobile.stg`; older development-project notes below describe the initial bootstrap. Google billing remains disabled and public application routes remain closed.
+
 This is the owner-authorized remote internal-testing environment on Hostinger KVM 2, India, at `62.72.13.62`. It is separate from the Mac's local database and from the future public production environment. The backend uses `APP_ENV=test`; this configuration does not enable live payments or production admission.
 
 The checkout is on `codex/android-production-readiness`, based on reviewed `origin/dev` at `8228e147d5f3795207a5f69d48d8925688f19251`. Application source is unchanged by this infrastructure bootstrap. The original working folder's unrelated edits, local database, account sessions, existing APK and upload keystore remain preserved.

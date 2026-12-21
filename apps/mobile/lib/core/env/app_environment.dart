@@ -25,5 +25,9 @@ class AppEnvironment {
   final bool backgroundCalls;
   final bool callPush;
 
+  /// Real calling is available only in explicitly enabled test environments.
+  bool get testCallingEnabled =>
+      voiceCalls && (flavor == 'dev' || flavor == 'staging');
+
   bool get isConfigured => apiBaseUrl.isNotEmpty;
 }

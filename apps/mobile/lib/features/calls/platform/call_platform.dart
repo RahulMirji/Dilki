@@ -228,8 +228,7 @@ class AndroidCallPlatform implements CallPlatform, FloatingCallPlatform {
 
 final androidBackgroundCallsProvider = Provider<bool>((ref) {
   final env = ref.watch(appEnvironmentProvider);
-  return env.voiceCalls &&
-      env.flavor == 'dev' &&
+  return env.testCallingEnabled &&
       env.backgroundCalls &&
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android;
