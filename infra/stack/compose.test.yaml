@@ -75,6 +75,8 @@ services:
     env_file:
       - path: ../env/backend.env
         required: false
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/dilki/fcm-service-account.json
     mem_limit: 768m
     pids_limit: 128
     read_only: true
@@ -88,6 +90,12 @@ services:
       - ../env/access-token-public.pem:/run/dilki/access-token-public.pem:ro
       - ../env/runtime.json:/run/dilki/runtime.json:ro
       - ${DATA_ROOT:-/opt/dilki/data}/media:/var/lib/dilki/media
+      - type: bind
+        source: ../env/fcm-service-account.json
+        target: /run/dilki/fcm-service-account.json
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       api:
         condition: service_healthy

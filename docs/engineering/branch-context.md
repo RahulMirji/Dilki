@@ -2,6 +2,8 @@
 
 ## Remote developer-team TEST bootstrap — 21 December 2026 UTC
 
+The owner subsequently chose to skip Google billing setup and continue FCM independently. A protected server credential was created for the existing FCM-only service account and mounted into the worker; TEST call/chat push is enabled. An authenticated validation-only request passed without delivering a notification. Google billing and the Vision API remain disabled, no project roles were changed, and public application routes remain closed. Physical-device delivery and photo moderation remain pending. This supersedes the initial credential/push status below.
+
 The owner provisioned a Hostinger KVM 2 VPS, authorized SSH setup through the dedicated public key, and added DNS-only test API/RTC records for `62.72.13.62`. Infrastructure work continues on `codex/android-production-readiness` in `/Users/apple/.codex/worktrees/dilki-dev-consolidation/Dilki.in`; freshly verified `origin/dev` remains `8228e147d5f3795207a5f69d48d8925688f19251`. The [remote TEST runbook](../infra/03-remote-test-server.md) records the Dockerfile, environment override, private runtime state and acceptance boundary.
 
 The new server has key-only SSH, firewalling, Fail2ban, automatic security updates, Caddy HTTPS, PostgreSQL, Valkey, LiveKit and real ClamAV. All 52 application migrations are applied to its fresh database. The API is healthy on loopback and the worker starts under the non-root Linux image. All public application routes remain closed with HTTP 503 until explicit team admission and provider setup are ready. No local account data, sessions, existing APK, signing key or unrelated original-workspace edits were replaced.
