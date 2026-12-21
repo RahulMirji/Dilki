@@ -5,7 +5,7 @@
 | Status | Draft for legal review, 16 December 2026. Not approved policy text. |
 | Purpose | Record the source of the public website drafts and the decisions needed before they become effective. |
 | Owner decision | Prepare original Terms and Privacy drafts based on Dilki and comparable websites; the owner's legal team will review and change them. Use support@dilki.in. |
-| Related | [Product](../product/PRD.md), [web app](../../apps/web/README.md) |
+| Related | [Product](../product/PRD.md), [account deletion](../engineering/account-deletion.md), [web app](../../apps/web/README.md) |
 
 ## Basis
 

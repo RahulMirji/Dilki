@@ -1,5 +1,13 @@
 # Git branch context and working-copy guide
 
+## Branch consolidation into dev — 21 December 2026
+
+The owner requested auditing branches ahead of `dev` and consolidating their changes into `dev`. Fresh remote verification found `origin/dev` at `520aca1effe9f8a438dbc7ab89d2839007d40063` and, after concurrent dependency merges, `origin/main` at `79296779`. The candidate on `codex/consolidate-into-dev` combines the complete current `main` history with the remaining [backend dependency update](https://github.com/RahulMirji/Dilki/pull/68) and [mobile dependency update](https://github.com/RahulMirji/Dilki/pull/67). It includes the static website, deployment-command fixes, Google ownership verification, dependency updates and existing `dev` implementation together. The production website continues to publish from `main`.
+
+Validation uses `/Users/apple/.codex/worktrees/dilki-dev-consolidation/Dilki.in`. Conflict resolution retains the admin browser scripts and test dependency, the newer `@fastify/proxy-addr` update and both branch-context histories, then regenerates the shared lockfile. The earlier `codex/publish-static-landing` changes match the aggregate patch merged in PR #61; `codex/fix-web-deploy-command` matches PR #62. The older `codex/public-landing-page` implementation is superseded by that published website. Its account-deletion documentation link is restored now that the target document is present in the combined tree.
+
+The recovery-only `codex/calling-local-backup` snapshot remains excluded under the recovery instructions below. The original workspace stays on `codex/admin-financial-kyc-withdrawals-users`; its seventeen unfinished/unrelated paths and all existing review-worktree edits remain preserved. Their pre-integration status and file hashes are recorded outside the repository in `/Users/apple/.codex/worktrees/dilki-dev-consolidation-audit/preserved-worktrees.json`. No branch or worktree is deleted, and no APK, installed application, user session, live database or runtime configuration is changed by this integration.
+
 ## Static website publication — 16 December 2026
 
 The owner requested publishing only the public landing website to `main` and the existing Cloudflare Worker `dilki` at `dilki.in`. Release work is isolated in `/Users/apple/.codex/worktrees/dilki-web-main/Dilki.in` on `codex/publish-static-landing`, based on freshly verified `origin/main` at `3b9561fab30e31ddc63d4de9c27aa58bc549ffe1`. Website implementation was first prepared in the separate `codex/public-landing-page` workspace. No mobile, backend or admin implementation changes from `dev` are included in this release.
