@@ -141,10 +141,10 @@ packages:
     dependency: "direct main"
     description:
       name: country_flags
-      sha256: f022d18337f3861f1f4e319b936cb53920de9259f38cb09e169eace9942e2b79
+      sha256: "9a33d290cfc83022999fb63db3572784403b62cc92406f3654802f50eb7eee51"
       url: "https://pub.dev"
     source: hosted
-    version: "4.1.2"
+    version: "4.2.0"
   cross_file:
     dependency: transitive
     description:
@@ -424,10 +424,10 @@ packages:
     dependency: "direct main"
     description:
       name: go_router
-      sha256: b86ef3b76bdc2d22b8080d8e09218d22f636150b55eacf45dd203a94113b190a
+      sha256: e6a22be350fee0b36b17cbb9f786fec804d314b9187149353877a575ef25ef2c
       url: "https://pub.dev"
     source: hosted
-    version: "18.2.0"
+    version: "18.2.1"
   hooks:
     dependency: transitive
     description:
@@ -888,10 +888,10 @@ packages:
     dependency: "direct main"
     description:
       name: phone_numbers_parser
-      sha256: "96c1508c66d31bb238664843068a1dd89a6e5e726322646285a0461c76547d20"
+      sha256: "26756a9589faa54f9ab28a22a6355833d8a5a999824c7d74c219722f8dd02560"
       url: "https://pub.dev"
     source: hosted
-    version: "9.2.4"
+    version: "9.2.6"
   platform:
     dependency: transitive
     description:
