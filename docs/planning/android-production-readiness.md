@@ -8,6 +8,21 @@
 | Readiness | Production implementation is still required. The existing test integrations cannot be activated by supplying live keys. |
 | Verification boundary | Source, automated checks and repository state were reviewed. Live provider approvals and deployed production infrastructure were not verified. |
 
+## Current milestone: developer-team internal testing
+
+The owner confirmed an organization Play Console account with a D-U-N-S number and reports that account setup is ready. The supplied screenshot confirms the organization account type and shows that no Play app has been created yet. It does not establish an app-specific release approval. The owner reports that live collection and payout approval is still in progress and wants to distribute an AAB to the developer team while exercising Razorpay test payments.
+
+Use the Play **Internal testing** track for this milestone. It supports restricted tester distribution before the public release. Razorpay test transactions use its simulated payment flow; they do not prove live collections or settled host payouts. Sources: [Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en), [Razorpay Flutter test integration](https://razorpay.com/docs/payments/payment-gateway/flutter-integration/standard/integration-steps/).
+
+A read-only local preflight found:
+
+- No `android/key.properties` exists in either the original workspace or the isolated readiness checkout. An existing upload keystore elsewhere must be identified, or the first upload keystore must be created and backed up. The existing release-signing guard remains intact; a signed bundle has not been produced.
+- The active test API address is a private Mac LAN address. Neither `api-stg.dilki.in` nor `api.dilki.in` resolved during this check. Team access from other locations needs a reachable test backend; the configured domain examples do not establish a deployed service.
+- The original backend configuration has Razorpay test credentials and the development wallet enabled. Key presence was checked without exposing its value. Existing payouts use simulation, which does not verify a RazorpayX provider payout.
+- The only existing Android Firebase client configuration targets `in.dilki.mobile.dev`. The intended production flavor targets `in.dilki.mobile`; its Firebase and call configuration need to match the chosen internal-test package. Current Dart and native calling/push switches also explicitly check the `dev` flavor, so a default `prod` bundle would not exercise those features.
+
+The next required inputs are the upload-keystore status and whether the team needs remote access. Resolve those before building the signed candidate. Keep the intended public Play package identity separate from any dedicated development listing, and keep API secrets on the backend. See [Android upload signing](https://developer.android.com/studio/publish/app-signing).
+
 This plan supersedes the older both-platform first-release assumption in [launch phases](launch_phase.md). The [November feature backlog](launch-pending-features.md) remains historical; many of its features have since been implemented for local/test use.
 
 ## Cleanup completed
