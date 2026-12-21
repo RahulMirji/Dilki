@@ -1,0 +1,93 @@
+# Dedicated remote TEST stack. This is not a production deployment.
+# Data-service ports stay on loopback for a future host-bound API and worker.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
+    mem_limit: 1536m
+  valkey:
+    ports:
+      - "127.0.0.1:6379:6379"
+    mem_limit: 384m
+
+  # Signaling on 7880 must remain behind the host's HTTPS reverse proxy.
+  # The host firewall exposes only the authenticated ICE transports separately.
+  livekit:
+    profiles: [voice]
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config", "/etc/livekit.yaml"]
+    mem_limit: 1024m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    volumes:
+      - ../env/livekit.yaml:/etc/livekit.yaml:ro
+
+  # The profile keeps base-stack deployment independent of backend credentials.
+  # Loopback binding is required while App Check is off; Caddy controls exposure.
+  api:
+    profiles: [backend]
+    image: ${BACKEND_IMAGE:-dilki/backend:test}
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    # Repository validation can run without secrets; application startup fails closed.
+    env_file:
+      - path: ../env/backend.env
+        required: false
+    mem_limit: 768m
+    pids_limit: 128
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    volumes:
+      - ../env/access-token-private.pem:/run/dilki/access-token-private.pem:ro
+      - ../env/access-token-public.pem:/run/dilki/access-token-public.pem:ro
+      - ../env/runtime.json:/run/dilki/runtime.json:ro
+      - ${DATA_ROOT:-/opt/dilki/data}/media:/var/lib/dilki/media
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --input-type=module
+        - -e
+        - "const r = await fetch('http://127.0.0.1:8080/v1/health/ready', {signal: AbortSignal.timeout(3000)}); if (!r.ok) process.exit(1);"
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  worker:
+    profiles: [backend]
+    image: ${BACKEND_IMAGE:-dilki/backend:test}
+    command: ["node", "dist/src/worker.js"]
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    env_file:
+      - path: ../env/backend.env
+        required: false
+    mem_limit: 768m
+    pids_limit: 128
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    volumes:
+      - ../env/access-token-private.pem:/run/dilki/access-token-private.pem:ro
+      - ../env/access-token-public.pem:/run/dilki/access-token-public.pem:ro
+      - ../env/runtime.json:/run/dilki/runtime.json:ro
+      - ${DATA_ROOT:-/opt/dilki/data}/media:/var/lib/dilki/media
+    depends_on:
+      api:
+        condition: service_healthy

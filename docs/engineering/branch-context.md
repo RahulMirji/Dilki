@@ -1,5 +1,13 @@
 # Git branch context and working-copy guide
 
+## Remote developer-team TEST bootstrap — 21 December 2026 UTC
+
+The owner provisioned a Hostinger KVM 2 VPS, authorized SSH setup through the dedicated public key, and added DNS-only test API/RTC records for `62.72.13.62`. Infrastructure work continues on `codex/android-production-readiness` in `/Users/apple/.codex/worktrees/dilki-dev-consolidation/Dilki.in`; freshly verified `origin/dev` remains `8228e147d5f3795207a5f69d48d8925688f19251`. The [remote TEST runbook](../infra/03-remote-test-server.md) records the Dockerfile, environment override, private runtime state and acceptance boundary.
+
+The new server has key-only SSH, firewalling, Fail2ban, automatic security updates, Caddy HTTPS, PostgreSQL, Valkey, LiveKit and real ClamAV. All 52 application migrations are applied to its fresh database. The API is healthy on loopback and the worker starts under the non-root Linux image. All public application routes remain closed with HTTP 503 until explicit team admission and provider setup are ready. No local account data, sessions, existing APK, signing key or unrelated original-workspace edits were replaced.
+
+The existing Android dev client and backend use Firebase project `dilki-development`. Read-only Google inspection found its billing and Vision API disabled; the owner asked why that project was selected. No Google project, billing, API, IAM or service-account key change has been made. The production Firebase/package decision, real moderation/server push credentials, payment webhook setup, test-account admission, device media acceptance and the signed AAB remain pending. This remote deployment supersedes only the earlier statement that no test VPS existed; the local-only production blockers still apply.
+
 ## Android production preparation and obsolete mock cleanup — 21 December 2026
 
 The owner confirmed Android for the first release (Q1), iOS for Q2, and live recharges, paid calls and host withdrawals as Android launch requirements. Work starts from merged `origin/dev` at `8228e147d5f3795207a5f69d48d8925688f19251` on `codex/android-production-readiness` in the isolated consolidation checkout. The [production readiness plan](../planning/android-production-readiness.md) records the actual local/test-only money, communication and push gates; this is not authorization to bypass them or a claim that live providers are ready.
