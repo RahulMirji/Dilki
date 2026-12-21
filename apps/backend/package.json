@@ -29,7 +29,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",
     "@aws-sdk/s3-request-presigner": "3.1189.0",
-    "@fastify/proxy-addr": "5.1.3",
+    "@fastify/proxy-addr": "6.0.0",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-fastify": "12.6.3",
