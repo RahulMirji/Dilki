@@ -27,15 +27,15 @@
     "admin:manage": "node dist/scripts/manage-admin.js"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1189.0",
-    "@aws-sdk/s3-request-presigner": "3.1189.0",
-    "@fastify/proxy-addr": "6.0.0",
-    "@nestjs/common": "12.6.3",
-    "@nestjs/core": "12.6.3",
-    "@nestjs/platform-fastify": "12.6.3",
-    "@nestjs/platform-socket.io": "12.6.3",
+    "@aws-sdk/client-s3": "3.1193.0",
+    "@aws-sdk/s3-request-presigner": "3.1193.0",
+    "@fastify/proxy-addr": "5.1.3",
+    "@nestjs/common": "12.7.2",
+    "@nestjs/core": "12.7.2",
+    "@nestjs/platform-fastify": "12.7.2",
+    "@nestjs/platform-socket.io": "12.7.2",
     "@nestjs/swagger": "12.1.3",
-    "@nestjs/websockets": "12.6.3",
+    "@nestjs/websockets": "12.7.2",
     "@node-rs/argon2": "2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -43,10 +43,10 @@
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "dotenv": "18.0.10",
-    "fastify": "5.12.9",
-    "firebase-admin": "14.6.0",
-    "google-auth-library": "11.4.0",
-    "ioredis": "6.1.1",
+    "fastify": "5.12.10",
+    "firebase-admin": "14.7.0",
+    "google-auth-library": "11.4.1",
+    "ioredis": "6.2.0",
     "jose": "6.3.1",
     "livekit-server-sdk": "2.20.2",
     "pg": "8.23.1",
@@ -55,7 +55,7 @@
     "sharp": "0.35.6",
     "socket.io": "4.8.4",
     "uuid": "14.0.3",
-    "ws": "8.23.2"
+    "ws": "8.23.3"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
@@ -63,8 +63,8 @@
     "@types/ws": "8.18.2",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "prisma": "7.10.1",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
