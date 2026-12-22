@@ -27,7 +27,7 @@ Merge a release from `dev` into `main` when it is ready. For an urgent fix, bran
 | `PLAY_UPLOAD_CERT_SHA256` | Variable | Expected upload certificate fingerprint, with or without colons |
 | `PLAY_VERSION_CODE_OFFSET` | Optional variable | Defaults to 100000; set above existing manual version codes before enabling CI |
 
-For the two binary inputs, pipe `base64 < path/to/file | tr -d '\\n'` into `gh secret set NAME --env ENVIRONMENT --repo dilki-in/Dilki`. Use the protected local credential file or GitHub's secret entry UI for the passwords; keep values out of terminal arguments and logs. Use **upload**, not Play app-signing, certificate fingerprints. Play signs the device APKs with its own app signing key.
+For the two file inputs, pipe `base64 < path/to/file | tr -d '\r\n'` into `gh secret set NAME --env ENVIRONMENT --repo dilki-in/Dilki`. Use the protected local credential file or GitHub's secret entry UI for the passwords. Keep values out of terminal arguments and logs. Use the **upload** certificate fingerprint. Play signs the device APKs with its own app signing key.
 
 5. Set repository variable `ANDROID_STAGING_BUILD_ENABLED=true` after signing is configured. Merge an Android change or a reviewed change to the release files. Check the Actions summary and the versioned AAB artifact before enabling publishing. Repository artifacts are readable by signed-in users who have read access to the repository; account for that when building a prerelease on a public repository. The bundle includes app code and normal Firebase client config, not server credentials. `release.json` records the commit, identity, bundle checksum and ARM64 size estimate. Keep the symbols for that candidate if it will be released.
 

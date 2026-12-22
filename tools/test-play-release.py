@@ -34,7 +34,7 @@ class PublishTests(unittest.TestCase):
         self.write_metadata()
         env = patch.dict(os.environ, {
             "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/dev", "GITHUB_SHA": "a" * 40,
-            "GITHUB_RUN_ID": "123", "GITHUB_/Users/apple/.codex/worktrees/dilki-dev-consolidation/Dilki.inSITORY": "example/dilki",
+            "GITHUB_RUN_ID": "123", "GITHUB_REPOSITORY": "example/dilki",
             "PLAY_EXPECTED_VERSION_CODE": "100001", "PLAY_EXPECTED_SHA256": sha256(self.bundle),
             "PLAY_ACCESS_TOKEN": "test", "GH_TOKEN": "test",
         }, clear=True)
@@ -47,11 +47,17 @@ class PublishTests(unittest.TestCase):
     def write_metadata(self):
         (self.directory / "release.json").write_text(json.dumps(self.metadata))
 
-    def run_publish(self, *, release=None, superseded=False, upload_hash=None):
+    def run_publish(self, *, release=None, newer_file=None, upload_hash=None):
         requests = []
+        branch_tips = iter(["a" * 40, "b" * 40 if newer_file else "a" * 40])
+        github = "https://api.github.com/repos/example/dilki"
 
         def respond(method, url, token, data=None, **kwargs):
             requests.append((method, url, data))
+            if url == f"{github}/git/ref/heads/dev":
+                return {"object": {"sha": next(branch_tips)}}
+            if url.startswith(f"{github}/compare/"):
+                return {"status": "ahead", "files": [{"filename": newer_file}]}
             if method == "POST" and url.endswith("/edits"):
                 return {"id": "e"}
             if method == "GET" and url.endswith("/tracks/internal"):
@@ -63,18 +69,18 @@ class PublishTests(unittest.TestCase):
             return {}
 
         self.requests = requests
-        with patch.object(publish, "request", side_effect=respond), patch.object(
-            publish, "still_current", side_effect=[True, not superseded]
-        ):
+        with patch.object(publish, "request", side_effect=respond):
             publish.publish(self.directory)
 
     def test_staging_only_commits_the_internal_edit_after_validation(self):
         self.run_publish()
-        self.assertTrue(all("/in.dilki.mobile.stg/" in url for _, url, _ in self.requests))
+        play_urls = [url for _, url, _ in self.requests if url.startswith(publish.PLAY)]
+        self.assertTrue(all("/in.dilki.mobile.stg/" in url for url in play_urls))
         track = next(data for method, _, data in self.requests if method == "PUT")
         self.assertEqual(track["track"], "internal")
         self.assertEqual(track["releases"][0]["versionCodes"], ["100001"])
-        self.assertTrue(self.requests[-2][1].endswith(":validate"))
+        self.assertTrue(self.requests[-3][1].endswith(":validate"))
+        self.assertTrue(self.requests[-2][1].endswith("/git/ref/heads/dev"))
         self.assertTrue(self.requests[-1][1].endswith(":commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW"))
 
     def test_production_cannot_publish_staging_artifact(self):
@@ -94,9 +100,13 @@ class PublishTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Uploaded Play bundle"):
             self.run_publish(upload_hash="f" * 64)
         self.assertEqual(self.requests[-1][0], "DELETE")
-        self.run_publish(superseded=True)
+        self.run_publish(newer_file="apps/mobile/lib/main.dart")
         self.assertEqual(self.requests[-1][0], "DELETE")
         self.assertFalse(any(":commit" in url for _, url, _ in self.requests))
+
+    def test_docs_only_changes_do_not_supersede_a_release(self):
+        self.run_publish(newer_file="apps/mobile/README.md")
+        self.assertIn(":commit", self.requests[-1][1])
 
     def test_rejects_rollback_and_existing_staged_release(self):
         for release, message in [
@@ -110,10 +120,13 @@ class PublishTests(unittest.TestCase):
 
     def test_production_requires_approval_for_the_correct_environment(self):
         config = {"id": 42, "protection_rules": [{"type": "required_reviewers", "reviewers": [{"id": 12}]}]}
+        self.metadata.update(package="in.dilki.mobile", track="production")
+        self.write_metadata()
         with patch.dict(os.environ, GITHUB_REF="refs/heads/main"):
-            with patch.object(publish, "request", side_effect=[config, [{"state": "approved", "environments": [{"id": 12}]}]]):
+            with patch.object(publish, "request", side_effect=[config, [{"state": "approved", "environments": [{"id": 12}]}]]) as api:
                 with self.assertRaisesRegex(ValueError, "no recorded production approval"):
-                    publish.require_production_approval()
+                    publish.publish(self.directory)
+                self.assertTrue(all(call.args[1].startswith("https://api.github.com/") for call in api.call_args_list))
             with patch.object(publish, "request", side_effect=[config, [{"state": "approved", "environments": [{"id": 42}]}]]):
                 publish.require_production_approval()
 

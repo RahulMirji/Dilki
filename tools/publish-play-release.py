@@ -23,9 +23,9 @@ def request(method, url, token, data=None, content_type="application/json", time
     if isinstance(data, dict):
         data = json.dumps(data).encode()
     req = Request(url, data=data, method=method, headers={
-        "Authorization": f"Bearer {token}", "Content-Type": content_type,
-        "Accept": "application/json",
+        "Content-Type": content_type, "Accept": "application/json",
     })
+    req.add_unredirected_header("Authorization", f"Bearer {token}")
     try:
         with urlopen(req, timeout=timeout) as result:
             body = result.read()
@@ -42,7 +42,7 @@ def request(method, url, token, data=None, content_type="application/json", time
 
 
 def github_api():
-    repo = required("GITHUB_/Users/apple/.codex/worktrees/dilki-dev-consolidation/Dilki.inSITORY")
+    repo = required("GITHUB_REPOSITORY")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError("Invalid GitHub repository")
     return f"https://api.github.com/repos/{repo}", required("GH_TOKEN")
@@ -105,6 +105,8 @@ def verified_artifact(directory):
 
 def publish(directory):
     bundle, metadata = verified_artifact(directory)
+    if metadata["track"] == "production":
+        require_production_approval()
     if not still_current(metadata["source_sha"]):
         print("The release branch has newer Android changes or was rewritten. This run will not publish.")
         return
