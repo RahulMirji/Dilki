@@ -141,8 +141,7 @@ class AndroidCallPush implements CallPushPlatform, CallPushPresentation, ChatPus
 
 final callPushEnabledProvider = Provider<bool>((ref) {
   final env = ref.watch(appEnvironmentProvider);
-  return env.flavor == 'dev' &&
-      env.voiceCalls &&
+  return env.testCallingEnabled &&
       env.callPush &&
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android;

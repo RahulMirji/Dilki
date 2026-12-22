@@ -1,5 +1,33 @@
 # Git branch context and working-copy guide
 
+## Android Play release automation
+
+The Android release workflow is prepared on `codex/android-production-readiness`. The [Play CI runbook](../infra/05-android-play-ci.md) documents the staging Internal testing destination on `dev`, the approved production destination on `main`, and the one-time GitHub and Play setup. Signing and publishing are independently disabled until enabled for each branch. Android releases do not deploy the backend or alter website publication.
+
+## Staging Firebase and first internal-test AAB — 21 December 2026 UTC
+
+The owner authorized a separate staging Firebase project through gcloud. Project `dilki-staging` now contains Android app `in.dilki.mobile.stg`, with billing disabled and a dedicated FCM-only sender identity. The TEST VPS uses that project/package pair and its authenticated validation-only FCM request passes. The old development project, local app data and sessions remain preserved. Public application routes still return HTTP 503 pending explicit tester access and deferred provider setup.
+
+Work remains on `codex/android-production-readiness` in the isolated consolidation checkout. The [staging handoff](../infra/04-staging-firebase.md) records the signed AAB, Firebase resources, build configuration and verification boundary. Calling/push gates now support explicitly enabled dev and staging builds; production remains disabled. The AAB is signed by the existing upload key and is intended for a separate Dilki Staging Play listing. No Play upload or production project was created.
+
+## Remote developer-team TEST bootstrap — 21 December 2026 UTC
+
+The owner subsequently chose to skip Google billing setup and continue FCM independently. A protected server credential was created for the existing FCM-only service account and mounted into the worker; TEST call/chat push is enabled. An authenticated validation-only request passed without delivering a notification. Google billing and the Vision API remain disabled, no project roles were changed, and public application routes remain closed. Physical-device delivery and photo moderation remain pending. This supersedes the initial credential/push status below.
+
+The owner provisioned a Hostinger KVM 2 VPS, authorized SSH setup through the dedicated public key, and added DNS-only test API/RTC records for `62.72.13.62`. Infrastructure work continues on `codex/android-production-readiness` in `/Users/apple/.codex/worktrees/dilki-dev-consolidation/Dilki.in`; freshly verified `origin/dev` remains `8228e147d5f3795207a5f69d48d8925688f19251`. The [remote TEST runbook](../infra/03-remote-test-server.md) records the Dockerfile, environment override, private runtime state and acceptance boundary.
+
+The new server has key-only SSH, firewalling, Fail2ban, automatic security updates, Caddy HTTPS, PostgreSQL, Valkey, LiveKit and real ClamAV. All 52 application migrations are applied to its fresh database. The API is healthy on loopback and the worker starts under the non-root Linux image. All public application routes remain closed with HTTP 503 until explicit team admission and provider setup are ready. No local account data, sessions, existing APK, signing key or unrelated original-workspace edits were replaced.
+
+The existing Android dev client and backend use Firebase project `dilki-development`. Read-only Google inspection found its billing and Vision API disabled; the owner asked why that project was selected. No Google project, billing, API, IAM or service-account key change has been made. The production Firebase/package decision, real moderation/server push credentials, payment webhook setup, test-account admission, device media acceptance and the signed AAB remain pending. This remote deployment supersedes only the earlier statement that no test VPS existed; the local-only production blockers still apply.
+
+## Android production preparation and obsolete mock cleanup — 21 December 2026
+
+The owner confirmed Android for the first release (Q1), iOS for Q2, and live recharges, paid calls and host withdrawals as Android launch requirements. Work starts from merged `origin/dev` at `8228e147d5f3795207a5f69d48d8925688f19251` on `codex/android-production-readiness` in the isolated consolidation checkout. The [production readiness plan](../planning/android-production-readiness.md) records the actual local/test-only money, communication and push gates; this is not authorization to bypass them or a claim that live providers are ready.
+
+The owner subsequently selected remote developer-team testing through a Play internal-test AAB while live provider approvals are pending, and authorized the first upload keystore. The key is stored outside Git under `/Users/apple/.local/share/dilki/signing`, with protected credentials and backup instructions. Git-ignored signing properties in the original and isolated workspaces reference the same key. Signing verification and all three Gradle release signing configurations pass; Play registration, off-device backup, a remote HTTPS test backend and the AAB itself remain pending. Existing app sessions and runtime services were not changed.
+
+At the owner's request, eight obsolete untracked mock files were removed from the original workspace after verifying and archiving their exact bytes. Its unfinished profile-test edits were archived and the reviewed test restored; working unit tests remain. The archive and hash manifest are outside the active project at `/Users/apple/.codex/worktrees/dilki-production-readiness-audit/obsolete-local-drafts`, and the recovery branch retains the originals. All fifteen replaced PNG paths were already absent from the active app and `dev`. The remaining generated admin file, two whitespace-only upload-controller edits, four architecture exports and local landing-page plan stay preserved. No application data, session, service, live provider setting or shared APK was changed.
+
 ## Branch consolidation into dev — 21 December 2026
 
 The owner requested auditing branches ahead of `dev` and consolidating their changes into `dev`. Fresh remote verification found `origin/dev` at `520aca1effe9f8a438dbc7ab89d2839007d40063` and, after concurrent dependency merges, `origin/main` at `24b59c58cb15828018c8f4d94863d3f53e0c9d71`. The candidate on `codex/consolidate-into-dev` combines the complete current `main` history, including all five dependency updates from PRs #65 through #69. It includes the static website, deployment-command fixes, Google ownership verification, dependency updates and existing `dev` implementation together. The production website continues to publish from `main`.

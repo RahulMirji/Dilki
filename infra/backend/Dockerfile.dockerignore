@@ -1,0 +1,26 @@
+# Send only build inputs. Environment files, signing keys and local state stay out.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/
+!apps/admin/
+!apps/admin/package.json
+!apps/web/
+!apps/web/package.json
+!apps/backend/
+!apps/backend/package.json
+!apps/backend/tsconfig.json
+!apps/backend/prisma.config.ts
+!apps/backend/prisma/
+!apps/backend/prisma/**
+!apps/backend/src/
+!apps/backend/src/**
+!apps/backend/scripts/
+!apps/backend/scripts/**
+!apps/backend/test/
+!apps/backend/test/**
+!infra/
+!infra/backend/
+!infra/backend/Dockerfile
+!infra/backend/Dockerfile.dockerignore

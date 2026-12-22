@@ -151,7 +151,7 @@ final callVideoWithdrawalsProvider = Provider<Map<String, String>>((ref) => {});
 
 final callMediaProvider = Provider<CallMedia>((ref) {
   final environment = ref.watch(appEnvironmentProvider);
-  if (environment.voiceCalls && environment.flavor == 'dev') {
+  if (environment.testCallingEnabled) {
     final account = ref.watch(chatAccountProvider);
     final background = ref.watch(androidBackgroundCallsProvider);
     final platform = background ? ref.watch(callPlatformProvider) : null;

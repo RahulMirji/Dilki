@@ -1,0 +1,54 @@
+# Remote developer-team TEST server
+
+## Purpose and boundary
+
+The owner subsequently authorized a separate [staging Firebase project and signed AAB](04-staging-firebase.md). The server now uses `dilki-staging` with Android package `in.dilki.mobile.stg`; older development-project notes below describe the initial bootstrap. Google billing remains disabled and public application routes remain closed.
+
+This is the owner-authorized remote internal-testing environment on Hostinger KVM 2, India, at `62.72.13.62`. It is separate from the Mac's local database and from the future public production environment. The backend uses `APP_ENV=test`; this configuration does not enable live payments or production admission.
+
+The checkout is on `codex/android-production-readiness`, based on reviewed `origin/dev` at `8228e147d5f3795207a5f69d48d8925688f19251`. Application source is unchanged by this infrastructure bootstrap. The original working folder's unrelated edits, local database, account sessions, existing APK and upload keystore remain preserved.
+
+## Deployment files
+
+- [Backend Dockerfile](../../infra/backend/Dockerfile): pinned Node 24.17.0 and pnpm 11.25.0, frozen lockfile, Prisma generation, TypeScript build, non-root runtime and FFmpeg/FFprobe for verification videos. Runtime ownership must allow the `node` user to read the migrations. The image build checks that the migration directory is accessible.
+- [Build-context allowlist](../../infra/backend/Dockerfile.dockerignore): only selected source files and package manifests enter the Docker context. Environment files, signing material, local data and provider credentials are excluded.
+- [Base stack](../../infra/stack/compose.yaml) and [TEST override](../../infra/stack/compose.test.yaml): PostgreSQL and Valkey on loopback, optional `voice` and `backend` profiles, persistent host data and bounded container memory.
+- [Bootstrap Caddyfile](../../infra/stack/caddy/Caddyfile.test): trusted HTTPS for both test subdomains, LiveKit signaling proxy, and an explicit HTTP 503 maintenance response for all application routes. That maintenance response is not application readiness.
+
+On the host, use `/opt/dilki/compose/dc`; it selects the correct environment override and preserves per-service configuration hashes. `infra/scripts/deploy.sh` deploys the base services and configuration, not the backend image or database migrations. Keep existing data and secrets when repeating a deployment.
+
+## Host and private state
+
+Ubuntu 24.04 LTS runs Docker Engine and Compose from Docker's official repository, Caddy from its official stable repository, Fail2ban, unattended security updates, Monarx and ClamAV. SSH password authentication is disabled; key authentication was verified after hardening. Automatic reboots are disabled. Root's console password remains available for provider-console recovery.
+
+The firewall allows TCP 22, 80, 443 and 7881, plus UDP 7882 and 3478. PostgreSQL 5432, Valkey 6379, backend 8080 and ClamAV 3310 bind only to loopback. LiveKit 7880 is blocked externally and exposed through Caddy on HTTPS instead. Caddy's HTTP/3 UDP listener is not opened. TURN/UDP is enabled; TURN/TLS on 443 remains pending and must not be claimed as tested.
+
+Private configuration lives under `/opt/dilki/env` with a root-only parent directory. `stack.env` contains distinct database/Valkey passwords and the backend image tag. `backend.env` contains only runtime database credentials and selected provider settings; `migrate.env` contains the owner connection for the one-shot migration container. Docker's `--env-file` takes literal values, so do not surround the migration URL with quotes. Compose's runtime environment file uses its own dotenv parsing.
+
+The API and worker share a new ES256 authentication key pair, the remote-only RTC credentials and `/opt/dilki/data/media`. They do not receive the migration URL or the mobile upload keystore. The private JWT and RTC files are mounted read-only for UID/GID 1000. Media is writable only by that application identity. A protected local backup lives at `/Users/apple/.local/share/dilki/hostinger-test`; never commit or paste its contents.
+
+Database backups are under `/opt/dilki/backups`. A backup was created before the first migration attempt. Off-server automated backups, restore acceptance and a VPS reboot acceptance test remain required before public release.
+
+## Application configuration and remaining gates
+
+The remote API binds to `127.0.0.1:8080`. Caddy keeps application routes closed while dependencies and team admission are completed. App Check is off only within this isolated TEST instance; do not expose these authentication routes publicly without explicit team access controls or completed attestation.
+
+SMS uses the existing real 2Factor configuration. Razorpay uses the existing `rzp_test_` collection credentials. This bootstrap has not sent an SMS or created a payment. Wallet admission, free calling/chat allowlists, outbound delivery and payouts remain disabled. No simulated payout or automatic media-approval adapter is enabled.
+
+Media uses actual private VPS filesystem storage for this TEST instance, real ClamAV scanning and the real Google Vision adapter. Production still requires the separately configured R2 buckets and lifecycle policies. Vision cannot moderate uploads until its API, project billing and a suitable server identity are ready.
+
+The current Android developer package is `in.dilki.mobile.dev`, registered to Firebase/Google Cloud project `dilki-development`. That project is already named in the existing backend and Android client configuration. It is not a new project created for this VPS. Initial read-only inspection found Firebase messaging enabled, Vision disabled and billing disabled. The owner subsequently chose to skip the billing setup and continue FCM independently. [FCM is available at no cost on Spark](https://firebase.google.com/pricing); [Vision requires project billing](https://cloud.google.com/vision/docs/setup).
+
+TEST call/chat push is now enabled. A protected service-account credential was created for the existing `dilki-call-push` identity, after verifying that its only project role is `roles/firebasecloudmessaging.admin`. No new project role was granted. The credential is backed up outside the repository and mounted read-only into the worker only, at `/run/dilki/fcm-service-account.json`, through `GOOGLE_APPLICATION_CREDENTIALS`. Its absence fails the worker mount rather than creating a directory in place of the credential. The server's authenticated FCM HTTP v1 request passed with `validate_only=true`, which delivers no notification. Real Android foreground/background delivery remains pending a registered-device test. Google billing remains disabled and Vision is deferred; uploads are not automatically approved as a substitute.
+
+Use separate Firebase projects for release environments. The final production Android package, production Firebase client and Play listing still need deliberate setup before the first public-package upload. See [Firebase environment guidance](https://firebase.google.com/docs/projects/dev-workflows/general-best-practices).
+
+## Verification requirements
+
+The deployed backend image is `dilki/backend:test-52eaafb4-vps2`, image ID `sha256:7b84c6e4c865165dddd10fc4a2dc27a1ba2fc51b952804c9915f2acd291b697c`. All 52 migrations are applied to the fresh remote database, which has zero user rows. The non-root API is healthy and its loopback readiness response is `{"status":"ok","checks":{"postgres":"ok","valkey":"ok"}}`. The worker initializes with zero error lines; both application containers have zero restarts. The runtime database role can connect and cannot create tables. FFmpeg and FFprobe run in the image. Public application routes still return maintenance HTTP 503.
+
+Before claiming the API is deployed, verify all 52 repository migrations are applied and the actual non-root API returns PostgreSQL and Valkey readiness on loopback. Prisma's successful exit alone is insufficient: its CLI can report no migrations when image permissions hide the migration directory. Check the worker's running state and logs separately.
+
+Infrastructure checks already passed trusted TLS for both subdomains, rejection of anonymous RTC administrative calls, authenticated temporary room creation/listing/deletion, authenticated WSS signaling, a STUN response on UDP 3478, clean-stream ClamAV scanning and detection of the standard EICAR antivirus test stream. Database/cache/signaling ports were checked externally and were unreachable. These checks do not prove two-device media, TURN relay allocation, TURN/TLS fallback, push delivery or payment completion.
+
+Repository validation uses `make check`, including merged Compose configuration, shell checks, documentation links, workflow validation and the secret scan. Provider credentials remain outside the source tree and build context.

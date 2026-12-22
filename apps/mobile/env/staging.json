@@ -1,4 +1,7 @@
 {
   "DILKI_FLAVOR": "staging",
-  "DILKI_API_BASE_URL": "https://api-stg.dilki.in/v1"
+  "DILKI_API_BASE_URL": "https://api-stg.dilki.in/v1",
+  "DILKI_VOICE_CALLS": true,
+  "DILKI_BACKGROUND_CALLS": true,
+  "DILKI_CALL_PUSH": true
 }

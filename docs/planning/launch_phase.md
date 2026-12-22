@@ -1,5 +1,7 @@
 # Dilki: Launch Phases (Launch / Retain / Grow)
 
+**Owner scope update — 21 December 2026:** the first release, called Q1 by the owner, targets Android with live recharges, paid calls and host withdrawals. iOS follows in Q2. This supersedes the older both-store first-release assumptions below; no new public release date is committed. See the [Android production readiness plan](android-production-readiness.md).
+
 | Field | Value |
 |---|---|
 | Status | **Proposed.** Not approved. Client sign-off is required and has not been recorded. Decision record: `adr/0001-launch-date-and-phase-naming.md` |

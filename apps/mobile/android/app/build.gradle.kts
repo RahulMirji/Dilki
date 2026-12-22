@@ -21,8 +21,10 @@ val localDefines = (project.findProperty("dart-defines") as? String).orEmpty()
         if (parts.size == 2) parts[0] to parts[1] else null
     }.toMap()
 val rtcProbeBuild = localDefines["DILKI_RTC_SMOKE"] == "true"
-// The ignored development config is optional in clean checkouts and RTC probes.
-if (!rtcProbeBuild && (file("src/dev/google-services.json").exists() || file("google-services.json").exists())) {
+// Ignored flavor-specific Firebase configs are optional in clean checkouts and RTC probes.
+val firebaseConfigPresent = listOf("google-services.json", "src/dev/google-services.json",
+    "src/staging/google-services.json", "src/prod/google-services.json").any { file(it).exists() }
+if (!rtcProbeBuild && firebaseConfigPresent) {
     apply(plugin = "com.google.gms.google-services")
 }
 val localLanHosts = listOf("DILKI_API_BASE_URL", "DILKI_VOICE_SMOKE_URL")
@@ -70,7 +72,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["callPushEnabled"] = (!rtcProbeBuild && localDefines["DILKI_FLAVOR"] == "dev" &&
+        manifestPlaceholders["callPushEnabled"] = (!rtcProbeBuild && localDefines["DILKI_FLAVOR"] in setOf("dev", "staging") &&
             localDefines["DILKI_VOICE_CALLS"] == "true" && localDefines["DILKI_CALL_PUSH"] != "false").toString()
     }
 
@@ -89,7 +91,7 @@ android {
         create("staging") {
             dimension = "env"
             applicationIdSuffix = ".stg"
-            resValue("string", "app_name", "Dilki Stg")
+            resValue("string", "app_name", "Dilki Staging")
         }
         create("prod") {
             dimension = "env"

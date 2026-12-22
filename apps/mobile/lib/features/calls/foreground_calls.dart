@@ -76,8 +76,7 @@ class _ForegroundCallsState extends ConsumerState<ForegroundCalls> with WidgetsB
   bool get _eligible {
     final env = ref.read(appEnvironmentProvider);
     final session = ref.read(sessionProvider);
-    return env.voiceCalls &&
-        env.flavor == 'dev' &&
+    return env.testCallingEnabled &&
         session != null &&
         session.status == AccountStatus.active &&
         !session.legalAcceptanceRequired &&
