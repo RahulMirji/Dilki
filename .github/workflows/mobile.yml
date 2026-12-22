@@ -159,3 +159,10 @@ jobs:
       actions: read
       id-token: write
     uses: ./.github/workflows/android-release.yml
+    # Pass each name so the called job can resolve its selected environment's secret.
+    secrets:
+      PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+      PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+      PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
+      PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+      PLAY_FIREBASE_ANDROID_CONFIG_BASE64: ${{ secrets.PLAY_FIREBASE_ANDROID_CONFIG_BASE64 }}

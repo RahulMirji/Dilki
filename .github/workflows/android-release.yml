@@ -2,6 +2,17 @@ name: Android Play release
 
 on:
   workflow_call:
+    secrets:
+      PLAY_UPLOAD_KEYSTORE_BASE64:
+        required: true
+      PLAY_UPLOAD_KEY_ALIAS:
+        required: true
+      PLAY_UPLOAD_STORE_PASSWORD:
+        required: true
+      PLAY_UPLOAD_KEY_PASSWORD:
+        required: true
+      PLAY_FIREBASE_ANDROID_CONFIG_BASE64:
+        required: true
 
 permissions:
   contents: read
