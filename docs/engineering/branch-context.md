@@ -1,8 +1,12 @@
 # Git branch context and working-copy guide
 
-## Android Play release automation
+## Android Play release automation — 22 December 2026 UTC
 
-The Android release workflow is prepared on `codex/android-production-readiness`. The [Play CI runbook](../infra/05-android-play-ci.md) documents the staging Internal testing destination on `dev`, the approved production destination on `main`, and the one-time GitHub and Play setup. Signing and publishing are independently disabled until enabled for each branch. Android releases do not deploy the backend or alter website publication.
+[PR #73](https://github.com/dilki-in/Dilki/pull/73) merged the Android release workflow into `dev` at `3164ac09e09553c78d2d16e65eb182143fa7e55c`. The owner authorized CLI setup of GitHub and Google Cloud. The `android-staging-signing` and `android-staging-publish` environments are restricted to `dev`; signing has the five release secrets, Firebase project, upload certificate fingerprint and version-code offset. The `dev-guardrails` ruleset requires pull requests and the four unconditional repository checks, and blocks force pushes and deletion. Staging builds are enabled. Staging publishing is paused, and production release flags remain disabled.
+
+Project `dilki-staging` has the `github-staging` workload identity pool, `github-dev-play` provider and `dilki-stg-play@dilki-staging.iam.gserviceaccount.com` publisher. Federation trusts the repository's numeric IDs, `dev` pushes and the staging publish job in the reusable release workflow. The publishing environment contains both provider and service-account variables. The account has no downloaded key or project-wide role. Billing remains disabled. A short-lived, correctly scoped publisher check returned `Package not found: in.dilki.mobile.stg`; the first staging upload and app-scoped Play access are required before enabling publishing. Temporary personal impersonation access used for this check was removed.
+
+The first protected `dev` run passed all Flutter shards and Android policy tests after retrying a Maven Central HTTP 429. Its release job exposed `sdkmanager` missing from the runner's PATH. Follow-up work uses `codex/fix-android-release-sdk` in the existing isolated consolidation checkout and invokes the installed tool through `ANDROID_SDK_ROOT`. The [Play CI runbook](../infra/05-android-play-ci.md) documents staging Internal testing, production approval and the remaining Play setup. Android releases do not deploy the backend or alter website publication.
 
 ## Staging Firebase and first internal-test AAB — 21 December 2026 UTC
 
