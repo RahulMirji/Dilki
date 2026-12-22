@@ -14,7 +14,10 @@ on:
       - 'tools/test-check-mobile.sh'
       - 'tools/mobile-test-scope.sh'
       - 'tools/mobile-ci-scope.txt'
+      - 'tools/*play-release*'
+      - 'tools/play_release.py'
       - '.github/workflows/mobile.yml'
+      - '.github/workflows/android-release.yml'
       - '!apps/mobile/**/*.md'
       - '!packages/contracts/clients/dart/**/*.md'
   push:
@@ -26,7 +29,10 @@ on:
       - 'tools/test-check-mobile.sh'
       - 'tools/mobile-test-scope.sh'
       - 'tools/mobile-ci-scope.txt'
+      - 'tools/*play-release*'
+      - 'tools/play_release.py'
       - '.github/workflows/mobile.yml'
+      - '.github/workflows/android-release.yml'
       - '!apps/mobile/**/*.md'
       - '!packages/contracts/clients/dart/**/*.md'
 
@@ -51,6 +57,8 @@ jobs:
           fetch-depth: 2
       - name: Check the test runner
         run: tools/test-check-mobile.sh
+      - name: Check release guardrails without publishing
+        run: python3 tools/test-play-release.py
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
@@ -138,3 +146,16 @@ jobs:
             echo "Mobile checks or test shards did not pass."
             exit 1
           fi
+
+  release:
+    name: Android release
+    needs: mobile
+    if: >-
+      github.event_name == 'push' &&
+      ((github.ref == 'refs/heads/dev' && vars.ANDROID_STAGING_BUILD_ENABLED == 'true') ||
+       (github.ref == 'refs/heads/main' && vars.ANDROID_PRODUCTION_BUILD_ENABLED == 'true'))
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/android-release.yml

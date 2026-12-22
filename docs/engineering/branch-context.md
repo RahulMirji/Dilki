@@ -1,5 +1,9 @@
 # Git branch context and working-copy guide
 
+## Android Play release automation
+
+The Android release workflow is prepared on `codex/android-production-readiness`. The [Play CI runbook](../infra/05-android-play-ci.md) documents the staging Internal testing destination on `dev`, the approved production destination on `main`, and the one-time GitHub and Play setup. Signing and publishing are independently disabled until enabled for each branch. Android releases do not deploy the backend or alter website publication.
+
 ## Staging Firebase and first internal-test AAB — 21 December 2026 UTC
 
 The owner authorized a separate staging Firebase project through gcloud. Project `dilki-staging` now contains Android app `in.dilki.mobile.stg`, with billing disabled and a dedicated FCM-only sender identity. The TEST VPS uses that project/package pair and its authenticated validation-only FCM request passes. The old development project, local app data and sessions remain preserved. Public application routes still return HTTP 503 pending explicit tester access and deferred provider setup.
