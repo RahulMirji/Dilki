@@ -16,3 +16,5 @@ overrides:
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
   # GHSA-mxfr-rg9v-vp3c and GHSA-pgmr-8h6h-x8vv: patched frame parsing and buffering.
   websocket-driver: 0.8.3
+  # GHSA-f763-mv98-7rv9: use the patched SQL-mode-aware MySQL driver.
+  'mysql2@<=3.24.6': 3.25.0
