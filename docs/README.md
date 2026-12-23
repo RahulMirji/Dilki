@@ -22,6 +22,7 @@ Prose and images only. Code lives in `apps/`, `packages/`, `infra/` and `tools/`
 | Reviewing package purchase confirmation | [`diamond-purchase-sheet.md`](./engineering/diamond-purchase-sheet.md) | [`razorpay-wallet-local.md`](./engineering/razorpay-wallet-local.md) |
 | Implementing host earnings leaderboard | [`host-leaderboard.md`](./engineering/host-leaderboard.md) | [`razorpay-wallet-local.md`](./engineering/razorpay-wallet-local.md) |
 | Choosing development usage and host rates | [`development-wallet-economics.md`](./planning/development-wallet-economics.md) | [`wallet-commercial-questionnaire.md`](./planning/wallet-commercial-questionnaire.md) |
+| Fixing security, safety and launch-blocking issues | [`security-audit-2026-12.md`](./engineering/security-audit-2026-12.md) | [`SECURITY.md`](../SECURITY.md) |
 | Updating the working MVP diamond pricing and billing | [`diamond-wallet-mvp-update-plan.md`](./planning/diamond-wallet-mvp-update-plan.md) | [`development-wallet-economics.md`](./planning/development-wallet-economics.md) |
 
 ## What is where
