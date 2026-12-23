@@ -25,6 +25,7 @@ COPY --from=build --chown=node:node /app/apps/backend/node_modules ./node_module
 COPY --from=build --chown=node:node /app/apps/backend/package.json /app/apps/backend/prisma.config.ts ./
 COPY --from=build --chown=node:node /app/apps/backend/prisma ./prisma
 COPY --from=build --chown=node:node /app/apps/backend/dist ./dist
+COPY --chown=node:node packages/media/avatars /app/packages/media/avatars
 USER node
 # Prisma can report no migrations when their directory is unreadable.
 RUN node --input-type=module -e "import {readdir} from 'node:fs/promises'; if (!(await readdir('prisma/migrations')).some(name => /^\\d/.test(name))) throw new Error('Migrations unavailable to runtime user');"

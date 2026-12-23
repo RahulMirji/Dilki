@@ -1,5 +1,29 @@
 # Remote developer-team TEST server
 
+## Team API activation — 23 December 2026 UTC
+
+The team app now reaches the real Hostinger backend at `https://api-stg.dilki.in/v1`. The [team Caddy configuration](../../infra/stack/caddy/Caddyfile.test.team) forwards `/v1/*` and chat's `/ws` to the loopback API on port 8080. LiveKit signaling stays at `wss://rtc-stg.dilki.in`. The [staging app configuration](../../apps/mobile/env/staging.json) already selects this API.
+
+The owner approved team admission for all six phone numbers present in the existing local database. `TEST_TEAM_ACCESS_ENABLED=true` and `TEST_TEAM_PHONE_HASHES` restrict OTP send/verify, session authentication and refresh to those phones. Each hash uses the remote server's existing phone-hash key. Private phone exports and hash values stay outside Git. Admission requires `APP_ENV=test` and the real `two_factor` SMS provider. Unknown phones receive HTTP 403 with `TEAM_ACCESS_REQUIRED`. The existing OTP budgets and trusted-loopback proxy configuration also apply.
+
+The deployed image is `dilki/backend:test-team-77c7f32f8f37`, image ID `sha256:99badaa6d8f109bb3a6cbb8484023ea7523725fe85391b16b89fecf93c7b62d0`. The Docker image includes all 20 immutable avatar presets needed by onboarding. The owner also approved copying the current published local legal documents into the remote test database. The copied versions are terms `3.2-diamonds`, privacy `2.1`, community guidelines `1.4` and host terms `1.0`, including the existing English/Hindi terms translations.
+
+The activation preserves the existing 52 migrations. The team database had zero users and sessions before and after deployment. The isolated reviewer services retain their existing database and sessions on loopback port 18081. Public requests on `api-stg.dilki.in` now use team admission and real SMS. A fresh team login creates an account in the remote database and follows normal onboarding.
+
+Validation passes 497 backend tests with disposable PostgreSQL 17 and Valkey, Node 24 and UTC. The app's generated Dart transport and startup/legal parsers pass against the public HTTPS endpoint. Readiness reports PostgreSQL and Valkey healthy. All 20 public avatar responses match the repository bytes. External checks confirm that ports 5432, 6379, 8080, 18081 and 3310 remain closed. Real handset SMS sign-in, FCM delivery and two-device media still require acceptance. Wallet, calling admission and payouts retain their staged enablement steps.
+
+### Updating team admission
+
+Read the approved E.164 phones from the owner's private source, compute their hashes with the existing remote `PHONE_HASH_KEY`, and replace the private `TEST_TEAM_PHONE_HASHES` setting. Preserve `TEST_TEAM_ACCESS_ENABLED=true`. Recreate only API and worker with `/opt/dilki/compose/dc --profile backend up -d --no-deps --wait api worker`, then check readiness and an excluded phone's HTTP 403 response. Recheck existing sessions after removing a phone because session and refresh admission use this same list.
+
+Before changing the active proxy, validate `Caddyfile.test.team`, the guarded API image and its actual runtime admission configuration. The maintenance [bootstrap configuration](../../infra/stack/caddy/Caddyfile.test) remains available for closed setup.
+
+### Rollback
+
+The activation receipt and verified database dump are stored under `/opt/dilki/releases/team-api-77c7f32f8f37/`. The completed activation backup is `backup-20261223T204208Z`. Restore and reload its Caddy configuration first, then restore its backend/stack environment files and recreate API/worker. This ordering closes the team proxy before starting the previous backend image. Keep PostgreSQL, Valkey, LiveKit, provider credentials and signing files in place. The database dump supports a separate, deliberate data-recovery procedure.
+
+## Bootstrap record
+
 ## Purpose and boundary
 
 The owner subsequently authorized a separate [staging Firebase project and signed AAB](04-staging-firebase.md). The server now uses `dilki-staging` with Android package `in.dilki.mobile.stg`; older development-project notes below describe the initial bootstrap. Google billing remains disabled and public application routes remain closed.

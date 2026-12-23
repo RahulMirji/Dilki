@@ -983,6 +983,66 @@ test('readiness coalesces concurrent requests and caches the probe briefly', asy
   assert.equal(pings, 1);
 });
 
+test('team admission restricts HTTP login, active sessions and token refresh without rotating rejected tokens', async () => {
+  const admitted = phone();
+  const excluded = phone();
+  const allowedHash = policy.hashPhone(admitted);
+  const keys = ['APP_ENV', 'TEST_TEAM_ACCESS_ENABLED', 'TEST_TEAM_PHONE_HASHES', 'OTP_PROVIDER', 'TWOFACTOR_API_KEY'];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  Object.assign(process.env, {
+    APP_ENV: 'test',
+    TEST_TEAM_ACCESS_ENABLED: 'true',
+    TEST_TEAM_PHONE_HASHES: allowedHash,
+    OTP_PROVIDER: 'two_factor',
+    TWOFACTOR_API_KEY: 'test-provider-key',
+  });
+  let team: NestFastifyApplication | undefined;
+  try {
+    team = await createApp(false);
+    const delivered = new Map<string, string>();
+    team.get(OtpProvider).send = async (number: string, code: string) => {
+      delivered.set(number, code);
+      return 'team-test-message';
+    };
+    const h = headers();
+    const post = (path: string, payload: object) =>
+      team!.inject({ method: 'POST', url: '/v1' + path, headers: h, payload });
+    const blocked = await post('/auth/otp/send', { phone: excluded });
+    assert.equal(blocked.statusCode, 403);
+    assert.equal(blocked.json().error.code, 'TEAM_ACCESS_REQUIRED');
+    assert.equal(delivered.size, 0);
+    const wrongVerify = await post('/auth/otp/verify', { phone: excluded, code: '123456', device: device(h) });
+    assert.equal(wrongVerify.statusCode, 403);
+    const sent = await post('/auth/otp/send', { phone: admitted });
+    assert.equal(sent.statusCode, 200);
+    const verified = await post('/auth/otp/verify', {
+      phone: admitted, code: delivered.get(admitted), device: device(h),
+    });
+    assert.equal(verified.statusCode, 200);
+    const tokens = verified.json();
+    const authenticated = () => team!.inject({
+      method: 'GET', url: '/v1/auth/session',
+      headers: { ...h, authorization: 'Bearer ' + tokens.access_token },
+    });
+    assert.equal((await authenticated()).statusCode, 200);
+    const allowed = team.get(Environment).teamPhoneHashes as Set<string>;
+    allowed.clear();
+    assert.equal((await authenticated()).statusCode, 403);
+    const blockedRefresh = await post('/auth/refresh', { refresh_token: tokens.refresh_token });
+    assert.equal(blockedRefresh.statusCode, 403);
+    assert.equal(blockedRefresh.json().error.code, 'TEAM_ACCESS_REQUIRED');
+    allowed.add(allowedHash);
+    assert.equal((await authenticated()).statusCode, 200);
+    assert.equal((await post('/auth/refresh', { refresh_token: tokens.refresh_token })).statusCode, 200);
+  } finally {
+    await team?.close();
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});
+
 test('deployment configuration requires an explicit environment and safe proxy CIDRs', () => {
   for (const changes of [
     { APP_ENV: undefined },

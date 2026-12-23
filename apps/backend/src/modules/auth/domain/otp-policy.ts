@@ -11,10 +11,16 @@ export class OtpPolicy {
   constructor(
     private readonly keys: { otp: string; phone: string; ip: string },
     private readonly testNumbers: ReadonlySet<string> = new Set(),
+    private readonly allowedPhoneHashes?: ReadonlySet<string>,
   ) {}
   phone(value: string): string {
     if (!/^\+91[6-9]\d{9}$/.test(value)) throw new AuthError('AUTH_PHONE_INVALID');
+    this.assertAccess(this.hashPhone(value));
     return value;
+  }
+  assertAccess(phoneHash: string): void {
+    if (this.allowedPhoneHashes && !this.allowedPhoneHashes.has(phoneHash))
+      throw new AuthError('TEAM_ACCESS_REQUIRED', 403);
   }
   code(phone: string): string {
     return this.testNumbers.has(phone)

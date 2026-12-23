@@ -401,7 +401,8 @@ test('Safety persists revocation through lost delivery, quick unblock, API resta
   assert.equal(row.cleanup_pending, true);
   assert.equal((await reservations(call.id)).length, 0);
   failClose = false;
-  await owner.query('UPDATE call_sessions SET reconcile_at=clock_timestamp() WHERE id=$1', [call.id]);
+  // Millisecond timestamp rounding must not put this immediate retry in the future.
+  await owner.query("UPDATE call_sessions SET reconcile_at=clock_timestamp()-interval '1 second' WHERE id=$1", [call.id]);
   await calls.sweep();
   row = (await owner.query('SELECT * FROM call_sessions WHERE id=$1', [call.id])).rows[0];
   assert.equal(row.cleanup_pending, false);

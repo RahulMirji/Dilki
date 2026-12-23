@@ -1,0 +1,21 @@
+# Activate after verifying TEST_TEAM_ACCESS_ENABLED=true and the private phone list.
+# The maintenance Caddyfile.test remains the bootstrap configuration.
+api-stg.dilki.in {
+	header {
+		Cache-Control "no-store"
+		X-Content-Type-Options "nosniff"
+	}
+
+	@api path /v1/*
+	@chat path /ws
+	route {
+		reverse_proxy @api 127.0.0.1:8080
+		reverse_proxy @chat 127.0.0.1:8080
+		respond "Not found." 404
+	}
+}
+
+rtc-stg.dilki.in {
+	header X-Content-Type-Options "nosniff"
+	reverse_proxy 127.0.0.1:7880
+}

@@ -21,6 +21,7 @@ export class Environment {
   readonly provider: 'fake' | 'two_factor';
   readonly appCheckMode: string;
   readonly testNumbers: Set<string>;
+  readonly teamPhoneHashes: ReadonlySet<string> | undefined;
   readonly trustedProxies: string[];
   constructor(readonly values: NodeJS.ProcessEnv) {
     this.appEnv = this.required('APP_ENV');
@@ -54,6 +55,18 @@ export class Environment {
         throw new Error('Invalid TWOFACTOR_BASE_URL');
       }
       if (this.testNumbers.size) throw new Error('Test numbers require fake provider');
+    }
+    const teamAccess = values.TEST_TEAM_ACCESS_ENABLED ?? 'false';
+    if (!['true', 'false'].includes(teamAccess)) throw new Error('Invalid TEST_TEAM_ACCESS_ENABLED');
+    const teamHashes = (values.TEST_TEAM_PHONE_HASHES ?? '').split(',').map((value) => value.trim()).filter(Boolean);
+    if (teamAccess === 'true') {
+      if (this.appEnv !== 'test' || this.provider !== 'two_factor')
+        throw new Error('Team admission requires APP_ENV test and real SMS');
+      if (!teamHashes.length || teamHashes.some((hash) => !/^[a-f0-9]{64}$/.test(hash)))
+        throw new Error('Team admission requires valid TEST_TEAM_PHONE_HASHES');
+      this.teamPhoneHashes = new Set(teamHashes);
+    } else if (teamHashes.length) {
+      throw new Error('TEST_TEAM_PHONE_HASHES requires TEST_TEAM_ACCESS_ENABLED');
     }
     const development = ['local', 'test'].includes(this.appEnv);
     if (

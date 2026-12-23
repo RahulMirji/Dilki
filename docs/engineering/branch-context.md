@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## KVM team API access — 23 December 2026 UTC
+
+The owner authorized connecting the app to the real Hostinger KVM 2 backend through CLI, admitting all six phones in the existing local database, and copying its current published legal documents for team testing. Work is isolated on `codex/kvm-team-api` at `/Users/apple/.codex/worktrees/dilki-kvm-team-api/Dilki.in`, based on freshly verified `origin/dev` at `1cd1f5d6adee39e8d1345e2f6a1422a45b34ec49`.
+
+The [team API activation record](../infra/03-remote-test-server.md#team-api-activation--23-december-2026-utc) records the deployed image, admission settings, HTTPS checks and rollback location. API, worker and Caddy now serve the real test backend at the existing staging URL. The source folder's unrelated changes, local app data and release signing material remain preserved. The temporary local VM reads exported only approved phone numbers and current published legal text. The VM was returned to its previous stopped state.
+
 ## Android Play release automation — 22 December 2026 UTC
 
 [PR #73](https://github.com/dilki-in/Dilki/pull/73) merged the Android release workflow into `dev` at `3164ac09e09553c78d2d16e65eb182143fa7e55c`. The owner authorized CLI setup of GitHub and Google Cloud. The `android-staging-signing` and `android-staging-publish` environments are restricted to `dev`; signing has the five release secrets, Firebase project, upload certificate fingerprint and version-code offset. The `dev-guardrails` ruleset requires pull requests and the four unconditional repository checks, and blocks force pushes and deletion. Staging builds are enabled. Staging publishing is paused, and production release flags remain disabled.
