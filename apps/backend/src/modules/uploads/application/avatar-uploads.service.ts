@@ -54,7 +54,9 @@ export class AvatarUploadsService {
   async sign(userId: string, sessionId: string, ctx: ClientContext, body: SignAvatarUploadRequest) {
     const video = body.purpose === 'HOST_VERIFICATION_VIDEO';
     const kyc=body.purpose==='KYC_DOCUMENT';
-    if(kyc&&(!['local','test'].includes(this.env.appEnv)||!['simulation','razorpayx_test'].includes(this.env.values.PAYOUTS_MODE??'')||!(this.env.values.PAYOUTS_ACCOUNT_IDS??'').split(',').map(v=>v.trim()).includes(userId)))throw new ApiError('PAYOUTS_UNAVAILABLE',503);
+    const payoutAdmission=(this.env.values.PAYOUTS_ACCOUNT_IDS??'').split(',').map(v=>v.trim().toLowerCase()).includes(userId.toLowerCase())||
+      (this.env.publicTestAccess&&this.env.values.PAYOUTS_MODE==='razorpayx_test');
+    if(kyc&&(!['local','test'].includes(this.env.appEnv)||!['simulation','razorpayx_test'].includes(this.env.values.PAYOUTS_MODE??'')||!payoutAdmission))throw new ApiError('PAYOUTS_UNAVAILABLE',503);
     if(kyc&&!['image/jpeg','image/png'].includes(body.content_type))throw new ApiError('UPLOAD_TYPE_NOT_ALLOWED',422);
     if ((video && (body.content_type !== 'video/mp4' || body.size_bytes > verificationPolicy.maxBytes)) ||
       (!video && (!avatarPolicy.types.includes(body.content_type as typeof avatarPolicy.types[number]) || body.size_bytes > avatarPolicy.maxInputBytes)))

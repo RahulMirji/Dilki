@@ -1,5 +1,11 @@
 # Foreground audio and video calls on the local Mac stack
 
+## Public KVM TEST admission — 24 December 2026 UTC
+
+The owner subsequently authorized direct signup for remote clients and TEST recharges, chat and calls. The [public TEST runbook](../infra/03-remote-test-server.md#public-test-client-access--24-december-2026-utc) records the deployed image and provider boundaries. The existing staging APK now loads wallet packages through KVM without a rebuild. Paid TEST call admission returns enabled and chat WSS authentication passes. Free-test mode flags remain off because these paths use automatic TEST wallet admission. Withdrawals remain disabled at the owner's direction pending RazorpayX TEST credentials.
+
+The existing normal user remains signed in. KVM still needs an actual host to complete its normal video review, terms and online-presence steps before a real caller/receiver test can occur. No host or presence was invented. Two-device audio/video, background FCM delivery and physical camera acceptance remain pending.
+
 ## KVM staging APK opened in emulator — 24 December 2026 UTC
 
 The owner requested a fresh APK connected to KVM 2 and installation on the emulator. The **49,743,727-byte** profile ARM64 APK is open as **Dilki Staging**, package `in.dilki.mobile.stg`, version `1.0.0`, code `2001`. The [size and build record](mobile-size-budget.md#kvm-staging-emulator-build--24-december-2026-utc) includes its hash, fresh AOT identity, build command and validation.

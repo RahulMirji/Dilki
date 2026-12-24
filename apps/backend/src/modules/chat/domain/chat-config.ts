@@ -35,7 +35,9 @@ export class ChatConfig {
     return this.allows(a) && this.allows(b) &&
       (this.wallet?.admits(a) === true) === (this.wallet?.admits(b) === true);
   }
-  peers(id: string) {
+  /** null selects the public TEST paid pool; thread ownership still bounds every query. */
+  peers(id: string): string[] | null {
+    if (this.wallet?.allTestAccounts && this.wallet.admits(id)) return null;
     return [...new Set([...this.accounts, ...(this.wallet?.accounts ?? [])])].filter(peer => this.samePool(id, peer));
   }
 }

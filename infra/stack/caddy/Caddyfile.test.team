@@ -1,4 +1,5 @@
 # Activate after verifying TEST_TEAM_ACCESS_ENABLED=true and the private phone list.
+# Public TEST demos instead require TEST_PUBLIC_ACCESS_ENABLED=true, real SMS and Razorpay TEST keys.
 # The maintenance Caddyfile.test remains the bootstrap configuration.
 api-stg.dilki.in {
 	header {
@@ -8,9 +9,15 @@ api-stg.dilki.in {
 
 	@api path /v1/*
 	@chat path /ws
+	@apk path /downloads/dilki-staging.apk
+	header @apk Content-Type application/vnd.android.package-archive
+	header @apk Content-Disposition "attachment; filename=dilki-staging.apk"
 	route {
 		reverse_proxy @api 127.0.0.1:8080
 		reverse_proxy @chat 127.0.0.1:8080
+		file_server @apk {
+			root /opt/dilki/public
+		}
 		respond "Not found." 404
 	}
 }

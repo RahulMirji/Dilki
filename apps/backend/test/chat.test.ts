@@ -20,6 +20,8 @@ import { FakeOtpProvider } from "../src/modules/auth/infrastructure/fake-otp.pro
 import { OtpPolicy } from "../src/modules/auth/domain/otp-policy.js";
 import { PurgeExpiredSessionsJob } from "../src/modules/auth/jobs/purge-expired-sessions.job.js";
 import { ChatConfig } from "../src/modules/chat/domain/chat-config.js";
+import { ChatService } from "../src/modules/chat/application/chat.service.js";
+import type { UserRecord } from "../src/modules/auth/application/ports.js";
 import { ChatMaintenanceJob } from "../src/modules/chat/jobs/chat-maintenance.job.js";
 import {WalletService} from '../src/modules/wallet/application/wallet.service.js';
 import { Database } from "../src/platform/database/prisma.service.js";
@@ -2197,4 +2199,49 @@ test('pending requests page beyond 100 and filter unadmitted peers before the pa
     assert.equal((await get('/host/chat-requests?cursor=invalid',target)).statusCode,422);
   }catch(error){await client.query('ROLLBACK');throw error;}
   finally{client.release();for(const id of ids)config.accounts.delete(id);}
+});
+
+
+test('public TEST paid chat includes new peers while keeping requests, unread counts and threads owner-scoped', async () => {
+  const viewer = await user(false), target = await host(), stranger = await user(false);
+  const changes = {
+    APP_ENV: 'test', OTP_PROVIDER: 'two_factor', TWOFACTOR_API_KEY: 'test-provider-key',
+    TEST_PUBLIC_ACCESS_ENABLED: 'true', TEST_TEAM_ACCESS_ENABLED: 'false', TEST_TEAM_PHONE_HASHES: '',
+    RAZORPAY_KEY_ID: 'rzp_test_publicdemo', RAZORPAY_KEY_SECRET: 'test-provider-secret',
+    WALLET_ENABLED: 'true', WALLET_PAID_ACCOUNTS: '', LOCAL_CHAT_ENABLED: 'false', LOCAL_CHAT_ACCOUNT_IDS: '',
+    PAYOUTS_MODE: 'disabled',
+  };
+  const previous = Object.fromEntries(Object.keys(changes).map(key => [key, process.env[key]]));
+  await app.close();
+  Object.assign(process.env, changes);
+  try {
+    await startApp();
+    const opened = await post('/chats', viewer, { host_id: target.id });
+    assert.equal(opened.statusCode, 200, opened.body);
+    const id = opened.json().chat_id;
+    const pricing = await app.get(WalletService).pricing();
+    const sent = await post(`/chats/${id}/messages`, viewer, {
+      client_msg_id: randomUUID(), text: 'Public TEST conversation', pricing_version: pricing.id,
+    });
+    assert.equal(sent.statusCode, 200, sent.body);
+    const requests = await get('/host/chat-requests', target);
+    assert.equal(requests.statusCode, 200, requests.body);
+    assert(requests.json().items.some((item: { id: string }) => item.id === id));
+    assert.equal((await get(`/chats/${id}/messages`, stranger)).statusCode, 404);
+    const strangerList = await get('/chats', stranger);
+    assert.equal(strangerList.statusCode, 200, strangerList.body);
+    assert.deepEqual(strangerList.json().items, []);
+    const accepted = await post(`/host/chat-requests/${id}/accept`, target);
+    assert.equal(accepted.statusCode, 200, accepted.body);
+    const list = await get('/chats', target);
+    assert.equal(list.statusCode, 200, list.body);
+    assert(list.json().items.some((item: { id: string; unread_count: number }) => item.id === id && item.unread_count === 1));
+    assert.equal(await app.get(ChatService).unread((await app.get(Database).$queryRaw<UserRecord[]>`SELECT * FROM users WHERE id=${target.id}::uuid`)[0]!), 1);
+  } finally {
+    await app?.close();
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+    await startApp();
+  }
 });

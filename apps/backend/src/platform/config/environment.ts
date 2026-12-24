@@ -22,6 +22,7 @@ export class Environment {
   readonly appCheckMode: string;
   readonly testNumbers: Set<string>;
   readonly teamPhoneHashes: ReadonlySet<string> | undefined;
+  readonly publicTestAccess: boolean;
   readonly trustedProxies: string[];
   constructor(readonly values: NodeJS.ProcessEnv) {
     this.appEnv = this.required('APP_ENV');
@@ -67,6 +68,18 @@ export class Environment {
       this.teamPhoneHashes = new Set(teamHashes);
     } else if (teamHashes.length) {
       throw new Error('TEST_TEAM_PHONE_HASHES requires TEST_TEAM_ACCESS_ENABLED');
+    }
+    const publicTestAccess = values.TEST_PUBLIC_ACCESS_ENABLED ?? 'false';
+    if (!['true', 'false'].includes(publicTestAccess))
+      throw new Error('Invalid TEST_PUBLIC_ACCESS_ENABLED');
+    this.publicTestAccess = publicTestAccess === 'true';
+    if (this.publicTestAccess) {
+      if (this.appEnv !== 'test' || this.provider !== 'two_factor' || this.teamPhoneHashes)
+        throw new Error('Public TEST access requires APP_ENV test, real SMS and unrestricted phone signup');
+      if (!/^rzp_test_[A-Za-z0-9]+$/.test(values.RAZORPAY_KEY_ID ?? '') || !values.RAZORPAY_KEY_SECRET?.trim())
+        throw new Error('Public TEST access requires Razorpay test collection credentials');
+      if (values.PAYOUTS_MODE && !['disabled', 'razorpayx_test'].includes(values.PAYOUTS_MODE))
+        throw new Error('Public TEST access allows only disabled or RazorpayX TEST payouts');
     }
     const development = ['local', 'test'].includes(this.appEnv);
     if (

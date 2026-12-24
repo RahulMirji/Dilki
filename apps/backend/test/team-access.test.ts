@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import type { ArgumentsHost } from '@nestjs/common';
 import { Environment } from '../src/platform/config/environment.js';
 import { ApiExceptionFilter } from '../src/platform/http/api-exception.filter.js';
@@ -11,6 +12,7 @@ import { OtpPolicy } from '../src/modules/auth/domain/otp-policy.js';
 import { SendOtpUseCase } from '../src/modules/auth/application/send-otp.use-case.js';
 import { VerifyOtpUseCase } from '../src/modules/auth/application/verify-otp.use-case.js';
 import { PrismaSessionRepository } from '../src/modules/auth/infrastructure/prisma-session.repository.js';
+import { RazorpayXGateway } from '../src/modules/payouts/infrastructure/razorpayx-gateway.js';
 import type {
   OtpProvider, OtpStore, SessionRepository, TokenIssuer,
 } from '../src/modules/auth/application/ports.js';
@@ -66,6 +68,44 @@ test('team admission validates its configuration and requires real SMS on the te
     { ...enabled, TEST_TEAM_ACCESS_ENABLED: 'false' },
     { TEST_TEAM_PHONE_HASHES: admittedHash },
   ]) assert.throws(() => environment(changes));
+});
+
+test('public TEST admission requires explicit real-provider setup and cannot cross the production or simulation boundary', () => {
+  const open = {
+    TEST_PUBLIC_ACCESS_ENABLED: 'true',
+    RAZORPAY_KEY_ID: 'rzp_test_publicdemo',
+    RAZORPAY_KEY_SECRET: 'test-provider-secret',
+  };
+  assert.equal(environment().publicTestAccess, false);
+  assert.equal(environment(open).publicTestAccess, true);
+  assert.equal(environment(open).teamPhoneHashes, undefined);
+  for (const changes of [
+    { ...open, APP_ENV: 'production' },
+    { ...open, APP_ENV: 'staging' },
+    { ...open, APP_ENV: 'local' },
+    { ...open, OTP_PROVIDER: 'fake' },
+    { ...open, TEST_TEAM_ACCESS_ENABLED: 'true', TEST_TEAM_PHONE_HASHES: admittedHash },
+    { ...open, RAZORPAY_KEY_ID: 'rzp_live_example' },
+    { ...open, RAZORPAY_KEY_ID: '' },
+    { ...open, RAZORPAY_KEY_SECRET: '' },
+    { ...open, PAYOUTS_MODE: 'simulation' },
+    { ...open, PAYOUTS_MODE: 'live' },
+    { ...open, TEST_PUBLIC_ACCESS_ENABLED: 'yes' },
+  ]) assert.throws(() => environment(changes));
+});
+
+test('public TEST withdrawal admission still requires a configured RazorpayX TEST provider', () => {
+  const settings = {
+    TEST_PUBLIC_ACCESS_ENABLED: 'true', RAZORPAY_KEY_ID: 'rzp_test_publicdemo', RAZORPAY_KEY_SECRET: 'test-provider-secret',
+    PAYOUTS_ACCOUNT_IDS: '', PAYOUTS_MODE: 'razorpayx_test', RAZORPAYX_KEY_ID: 'rzp_test_payoutdemo',
+    RAZORPAYX_KEY_SECRET: 'test-payout-secret', RAZORPAYX_SOURCE_ACCOUNT: '1234567890',
+    RAZORPAYX_WEBHOOK_SECRET: 'test-payout-webhook', RAZORPAYX_MERCHANT_ID: 'acc_testonly',
+  };
+  const db = {} as Database;
+  assert.equal(new RazorpayXGateway(environment(settings), db).admits(randomUUID()), true);
+  assert.equal(new RazorpayXGateway(environment({ ...settings, PAYOUTS_MODE: 'disabled' }), db).admits(randomUUID()), false);
+  assert.equal(new RazorpayXGateway(environment({ ...settings, RAZORPAYX_KEY_SECRET: '' }), db).admits(randomUUID()), false);
+  assert.equal(new RazorpayXGateway(environment(settings), db).admits('invalid-account'), false);
 });
 
 test('team admission accepts only the configured phone hashes and retains phone validation', () => {

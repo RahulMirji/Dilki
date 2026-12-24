@@ -1,5 +1,31 @@
 # Remote developer-team TEST server
 
+## Public TEST client access — 24 December 2026 UTC
+
+The owner authorized new remote testers to register directly and exercise the complete TEST wallet, chat and calling flows. The current KVM image is `dilki/backend:test-public-2d15206811dc`, image ID `sha256:58055a9040c99f6297b70b96be35a34e2f775f7de2f7f2d718961e743bc010b7`. This supersedes the six-phone admission configuration recorded below. The API remains at `https://api-stg.dilki.in/v1` and RTC signaling at `wss://rtc-stg.dilki.in`.
+
+`TEST_PUBLIC_ACCESS_ENABLED=true` requires `APP_ENV=test`, real `two_factor` SMS, team phone admission off, and Razorpay TEST collection credentials. Production/staging environments, fake OTP, live collection keys and simulated payout modes fail startup with this option. OTP budgets, normal onboarding, legal consent, account restrictions, block checks and host verification remain active. Any supported Indian mobile number may register with real SMS; the normal user must finish onboarding before accessing wallet or chat.
+
+`WALLET_ENABLED=true` automatically admits current and future authenticated TEST accounts without UUID-list updates. New accounts receive no starting credit. Existing recharge, capture, duplicate-event, reservation and settlement logic remains authoritative. Both chat and calls use the TEST paid pool; `LOCAL_CHAT_ENABLED=false` and `LOCAL_VOICE_CALLS_ENABLED=false` keep the separate free-test modes off. Retained RTC credentials enable paid TEST calls. Quick Match queries eligible hosts directly for the public TEST pool while preserving presence, channel, block and busy checks. Chat lists, requests and unread queries remain scoped to the owning thread participant. Paid-call capacity remains five concurrent calls. TEST promotions are enabled against the existing campaign configuration.
+
+The owner confirmed that RazorpayX TEST credentials are not yet available and requested enabling the other features first. `PAYOUTS_MODE=disabled` and `PAYOUTS_DISPATCH_ENABLED=false` remain in effect. No simulated withdrawal provider was substituted. An approved, genuinely onboarded host must still complete verification, accept host terms, select channels and go online before another tester can place a call. At activation the KVM database contained one completed normal user and zero hosts.
+
+### Client APK distribution
+
+The verified private [staging APK](https://api-stg.dilki.in/downloads/dilki-staging.apk) is served by Caddy from `/opt/dilki/public/downloads/dilki-staging.apk`. It is the existing `in.dilki.mobile.stg` profile ARM64 build: **49,743,727 bytes**, SHA-256 `16f6e20c6d4e0f7581f269407296650f6c441e19b8e2a7bc8b43bd5c18ffc0f7`. A full HTTPS download matches the checked and installed artifact; range requests return the APK content type. This distribution uses no second Play listing and works independently of the Mac.
+
+### Storage and moderation
+
+Uploaded files currently use actual private KVM filesystem storage at `/opt/dilki/data/media`, mounted into API/worker as `/var/lib/dilki/media`. No R2 or Google Cloud storage bucket is configured. Upload tickets remain time-limited; personal media is served through authenticated application routes. Shared preset avatars are already available.
+
+ClamAV remains real and enabled. New avatar moderation uses the Google Vision adapter, which still lacks active project billing and a server identity authorized for Vision. Read-only billing inspection found all three visible billing accounts closed. Billing is needed for the photo-safety service; it is separate from disk storage. No automatic moderation approval was enabled. RazorpayX setup, independent off-server media backups and durable production object storage remain separate prerequisites.
+
+### Validation and rollback
+
+All **539 backend tests** pass with disposable PostgreSQL/Valkey, including real HTTP public signup, automatic account admission, owned chat lists/requests/unread counts and paid Quick Match block/offline checks. The dependency audit and repository checks pass. Authenticated public HTTPS requests against the real signed-in user's existing session return 200 for wallet store/balance, chat, active-call admission, home and hosts; the catalogue contains 12 packages. The chat WebSocket completes `auth.ok` through public WSS. This diagnostic creates or rotates no session. The emulator's wallet Retry action now displays the recharge catalogue.
+
+The verified pre-activation database dump and configuration backup are at `/opt/dilki/releases/team-api-2d15206811dc/backup-20261224T052807Z`; the same release directory contains `public-test-activation.json`. Protected off-server copies are under `/Users/apple/.local/share/dilki/hostinger-test/public-test-2d15206811dc/`. All 52 migrations, the existing KVM user/session, and the isolated reviewer's user/three sessions were preserved. Restore the backup's Caddy configuration first, then its backend/stack environment files and API/worker image to return to the previous restricted team mode. Database recovery is a separate deliberate action. Live payments, physical two-device media and FCM delivery are not established by these API checks.
+
 ## Team API activation — 23 December 2026 UTC
 
 The team app now reaches the real Hostinger backend at `https://api-stg.dilki.in/v1`. The [team Caddy configuration](../../infra/stack/caddy/Caddyfile.test.team) forwards `/v1/*` and chat's `/ws` to the loopback API on port 8080. LiveKit signaling stays at `wss://rtc-stg.dilki.in`. The [staging app configuration](../../apps/mobile/env/staging.json) already selects this API.

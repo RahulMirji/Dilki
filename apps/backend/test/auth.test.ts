@@ -23,6 +23,7 @@ import { OtpPolicy } from '../src/modules/auth/domain/otp-policy.js';
 import { Database } from '../src/platform/database/prisma.service.js';
 import { openapi } from '../src/platform/openapi/openapi.js';
 import { writeContract } from '../scripts/openapi.js';
+import { seedLegalSamples } from '../scripts/seed-legal-samples.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { ValkeyClient } from '../src/platform/cache/valkey.client.js';
@@ -1039,6 +1040,68 @@ test('team admission restricts HTTP login, active sessions and token refresh wit
     for (const key of keys) {
       if (previous[key] === undefined) delete process.env[key];
       else process.env[key] = previous[key];
+    }
+  }
+});
+
+test('public TEST signup admits a new phone and its session without manual feature lists', async () => {
+  const changes = {
+    APP_ENV: 'test', OTP_PROVIDER: 'two_factor', TWOFACTOR_API_KEY: 'test-provider-key',
+    TEST_TEAM_ACCESS_ENABLED: 'false', TEST_TEAM_PHONE_HASHES: '', TEST_PUBLIC_ACCESS_ENABLED: 'true',
+    RAZORPAY_KEY_ID: 'rzp_test_publicdemo', RAZORPAY_KEY_SECRET: 'test-provider-secret',
+    WALLET_ENABLED: 'true', WALLET_PAID_ACCOUNTS: '',
+    LOCAL_CHAT_ENABLED: 'false', LOCAL_CHAT_ACCOUNT_IDS: '', PAYOUTS_MODE: 'disabled',
+  };
+  const previous = Object.fromEntries(Object.keys(changes).map(key => [key, process.env[key]]));
+  Object.assign(process.env, changes);
+  let publicApp: NestFastifyApplication | undefined;
+  try {
+    await seedLegalSamples(owner, 'test');
+    publicApp = await createApp(false);
+    const delivered = new Map<string, string>();
+    publicApp.get(OtpProvider).send = async (number: string, code: string) => {
+      delivered.set(number, code);
+      return 'public-test-provider-message';
+    };
+    const h = headers(), p = phone();
+    const sent = await publicApp.inject({ method: 'POST', url: '/v1/auth/otp/send', headers: h, payload: { phone: p } });
+    assert.equal(sent.statusCode, 200, sent.body);
+    assert.equal(delivered.size, 1);
+    const verified = await publicApp.inject({
+      method: 'POST', url: '/v1/auth/otp/verify', headers: h,
+      payload: { phone: p, code: delivered.get(p), device: device(h) },
+    });
+    assert.equal(verified.statusCode, 200, verified.body);
+    const tokens = verified.json();
+    const auth = { ...h, authorization: 'Bearer ' + tokens.access_token };
+    const me = await publicApp.inject({ url: '/v1/users/me', headers: auth });
+    assert.equal(me.statusCode, 200, me.body);
+    const id = me.json().id;
+    const incomplete = await publicApp.inject({ url: '/v1/wallet/store', headers: auth });
+    assert.equal(incomplete.statusCode, 403, incomplete.body);
+    const terms = await publicApp.inject('/v1/legal/terms');
+    assert.equal(terms.statusCode, 200, terms.body);
+    const accepted = await publicApp.inject({ method: 'POST', url: '/v1/legal/accept', headers: auth,
+      payload: { type: 'terms', version: terms.json().version } });
+    assert.equal(accepted.statusCode, 200, accepted.body);
+    // A completed-profile fixture isolates feature admission; onboarding has its own HTTP suites.
+    await owner.query(`UPDATE users SET gender='MALE',onboarding_step='DONE',profile_completed_at=now(),
+      nickname='Public Test',date_of_birth='1998-03-12',state='KA',languages=ARRAY['en'],
+      avatar_preset_id='v1-male-01' WHERE id=$1`, [id]);
+    const store = await publicApp.inject({ url: '/v1/wallet/store', headers: auth });
+    assert.equal(store.statusCode, 200, store.body);
+    assert(store.json().bundles.length > 0);
+    const chats = await publicApp.inject({ url: '/v1/chats', headers: auth });
+    assert.equal(chats.statusCode, 200, chats.body);
+    assert.deepEqual(chats.json().items, []);
+    const refreshed = await publicApp.inject({ method: 'POST', url: '/v1/auth/refresh', headers: h, payload: { refresh_token: tokens.refresh_token } });
+    assert.equal(refreshed.statusCode, 200, refreshed.body);
+    assert.equal((await owner.query('SELECT id FROM ledger_accounts WHERE owner_id=$1', [id])).rowCount, 0);
+  } finally {
+    await publicApp?.close();
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
     }
   }
 });

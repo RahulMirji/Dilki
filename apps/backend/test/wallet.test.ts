@@ -131,6 +131,34 @@ test("catalog has twelve exact packages and no provisional bonus", async () => {
     assert.equal(b.bonus_percent, 0);
   }
 });
+
+test('public TEST signup admits a newly created account without a UUID list and grants no starting funds', async () => {
+  const env = new Environment({
+    ...wallet.env.values,
+    TEST_PUBLIC_ACCESS_ENABLED: 'true',
+    TEST_TEAM_ACCESS_ENABLED: 'false',
+    TEST_TEAM_PHONE_HASHES: '',
+    OTP_PROVIDER: 'two_factor',
+    TWOFACTOR_API_KEY: 'test-provider-key',
+    TWOFACTOR_BASE_URL: 'https://2factor.in/API/V1',
+    RAZORPAY_KEY_ID: 'rzp_test_publicdemo',
+    RAZORPAY_KEY_SECRET: 'test-provider-secret',
+    WALLET_PAID_ACCOUNTS: '',
+    PAYOUTS_MODE: 'disabled',
+  });
+  const open = new WalletService(db, env, gateway);
+  const fresh = await checkoutBuyer();
+  assert.equal(open.accounts.size, 0);
+  assert(open.admits(fresh.id));
+  assert.equal(open.admits('invalid-account'), false);
+  assert.equal((await open.catalog(fresh)).bundles.length, 12);
+  assert.equal((await open.balance(fresh.id)).balance_subunits, 0);
+  assert.equal((await owner.query('SELECT id FROM ledger_accounts WHERE owner_id=$1', [fresh.id])).rowCount, 0);
+  const paused = new WalletService(db, new Environment({ ...env.values, WALLET_ENABLED: 'false' }), gateway);
+  assert.equal(paused.admits(fresh.id), false);
+  assert.throws(() => open.assertUser({ ...fresh, role: 'HOST' }), /WALLET_UNAVAILABLE/);
+  assert.throws(() => open.assertUser({ ...fresh, status: 'SUSPENDED' }), /WALLET_UNAVAILABLE/);
+});
 test("capture callback races with reconciliation and credits exactly once", async () => {
   const bundle = (await wallet.catalog(person)).bundles[0]!;
   const key = randomUUID();

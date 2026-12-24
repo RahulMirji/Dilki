@@ -63,8 +63,11 @@ export class WalletService {
       ["local", "test"].includes(this.env.appEnv)
     );
   }
+  get allTestAccounts() {
+    return this.enabled && this.env.publicTestAccess === true;
+  }
   admits(id: string) {
-    return this.enabled && this.accounts.has(id.toLowerCase());
+    return this.enabled && (this.accounts.has(id.toLowerCase()) || (this.allTestAccounts && isUUID(id)));
   }
   assertUser(user: UserRecord) {
     assertPostOnboardingAccess(user);

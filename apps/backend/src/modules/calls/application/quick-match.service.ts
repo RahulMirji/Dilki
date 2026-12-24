@@ -81,7 +81,9 @@ export class QuickMatchService {
       throw new ApiError("QUICK_MATCH_EXPIRED", 409);
   }
 
-  /** The admission allowlist bounds this pool; only IDs cross the candidate query. */
+  /** The admission allowlist bounds this pool; only IDs cross the candidate query.
+   * Public TEST admission instead uses the same eligible-host query without enumerating every account.
+   */
   private async candidates(
     actor: CallActor,
     mode: "voice" | "video",
@@ -95,12 +97,15 @@ export class QuickMatchService {
         id !== actor.userId && !excluded.includes(id) && this.calls.enabled(id) &&
         this.wallet.admits(id) === this.wallet.admits(actor.userId),
     );
-    if (!admitted.length) return [];
+    const publicPool = this.wallet.allTestAccounts && this.wallet.admits(actor.userId);
+    if (!publicPool && !admitted.length) return [];
     return this.db.$queryRaw<
       { id: string }[]
     >(Prisma.sql`SELECT h.id FROM host_profiles p
       JOIN LATERAL (SELECT * FROM discovery_hosts h WHERE h.id=p.user_id OFFSET 0) h ON true
-      WHERE p.user_id IN (${Prisma.join(admitted.map((id) => Prisma.sql`${id}::uuid`))})
+      WHERE ${publicPool ? Prisma.sql`true` : Prisma.sql`p.user_id IN (${Prisma.join(admitted.map((id) => Prisma.sql`${id}::uuid`))})`}
+      AND h.id<>${actor.userId}::uuid
+      AND NOT (h.id=ANY(${excluded}::uuid[]))
       AND GREATEST(p.online_until,p.background_until)>statement_timestamp() AND h.online
       AND ${mode === "video" ? Prisma.sql`h.video_enabled` : Prisma.sql`h.voice_enabled`}
       AND ${languages.length ? Prisma.sql`p.languages && ARRAY[${Prisma.join(languages)}]::text[]` : Prisma.sql`true`}

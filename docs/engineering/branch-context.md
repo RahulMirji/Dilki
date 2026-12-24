@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## Public KVM TEST demo — 24 December 2026 UTC
+
+After signing in on the emulator, the owner requested all TEST payment and communication features plus direct signup for a remote client. Work continues on `codex/kvm-team-api` in the existing isolated checkout and draft PR #77. The [public TEST activation record](../infra/03-remote-test-server.md#public-test-client-access--24-december-2026-utc) supersedes the earlier six-phone-only and disabled-wallet setup. New real-SMS users receive automatic TEST wallet/chat/call admission after normal onboarding. The existing private staging APK is downloadable over KVM HTTPS and its installed bytes are unchanged.
+
+All 539 backend tests, dependency audit and repository checks pass. Real authenticated HTTPS and chat WSS checks pass; the emulator now loads all recharge packages without a reinstall or data reset. No starting balance, host identity, verification decision or online presence was manufactured. The owner confirmed RazorpayX TEST credentials are unavailable and asked to enable other features first, so withdrawals stay disabled. Uploaded files use KVM disk; new avatar moderation still needs active Google Vision billing/authorization. The owner asked how moderation billing relates to storage, and this distinction is recorded in the runbook. Existing original-workspace changes and local data remain preserved.
+
 ## KVM staging APK and emulator — 24 December 2026 UTC
 
 The owner requested building the KVM-connected app and opening it in the existing emulator. Work continues in the isolated `codex/kvm-team-api` checkout. The required APK helper now accepts `VOICE_APK_FLAVOR=staging`, retaining the default local dev build and its existing size/freshness gates. The [49,743,727-byte profile ARM64 artifact](mobile-size-budget.md#kvm-staging-emulator-build--24-december-2026-utc) is installed as `in.dilki.mobile.stg` and open on phone login; its installed base hash matches the checked APK. The existing Dev app, source workspace edits, local database and signing requirements remain preserved. This is a privately distributed staging package and does not add a Play listing. Handset SMS, push, calls and financial acceptance remain pending.

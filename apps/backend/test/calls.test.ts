@@ -2781,3 +2781,47 @@ test('fresh caller-host rings are limited while idempotent recovery remains avai
   await owner.query("UPDATE call_sessions SET created_at=clock_timestamp()-interval '61 seconds' WHERE caller_id=$1",[caller.id]);
   assert.equal((await create(caller,host)).statusCode,200);
 });
+
+
+test('public TEST quick match admits fresh paid accounts and still excludes blocked and offline hosts', async () => {
+  const changes = {
+    APP_ENV: 'test', OTP_PROVIDER: 'two_factor', TWOFACTOR_API_KEY: 'test-provider-key',
+    TEST_PUBLIC_ACCESS_ENABLED: 'true', TEST_TEAM_ACCESS_ENABLED: 'false', TEST_TEAM_PHONE_HASHES: '',
+    RAZORPAY_KEY_ID: 'rzp_test_publicdemo', RAZORPAY_KEY_SECRET: 'test-provider-secret',
+    WALLET_ENABLED: 'true', WALLET_PAID_ACCOUNTS: '', LOCAL_VOICE_CALLS_ENABLED: 'false', LOCAL_VOICE_ACCOUNT_IDS: '',
+    LOCAL_CHAT_ENABLED: 'false', LOCAL_CHAT_ACCOUNT_IDS: '', PAYOUTS_MODE: 'disabled',
+  };
+  const previous = Object.fromEntries(Object.keys(changes).map(key => [key, process.env[key]]));
+  await app.close();
+  Object.assign(process.env, changes);
+  try {
+    await wireApplication();
+    await owner.query('UPDATE host_profiles SET online_until=NULL,background_until=NULL');
+    const caller = await fixture(), target = await fixture('HOST');
+    const wallet = app.get(WalletService), pricing = await wallet.pricing();
+    assert.equal(wallet.accounts.size, 0);
+    assert(wallet.admits(caller.id));
+    await app.get(Database).$transaction(tx => wallet.post(tx, caller.id, 'SPENDING', 'DIAMOND_SUBUNIT',
+      pricing.subunits_per_diamond * 100n, `public-test:${caller.id}`, 'RECHARGE', caller.id, pricing.id));
+    const paidQuick = () => post(caller, '/calls/quick-match', { mode: 'voice', languages: [], pricing_version: pricing.id }, { 'idempotency-key': randomUUID() });
+    const response = await paidQuick();
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().call.peer.id, target.id);
+    assert.equal((await post(caller, `/calls/${response.json().call.id}/end`, { reason: 'CANCELLED' })).statusCode, 200);
+    await owner.query('INSERT INTO user_blocks(blocker_id,blocked_id) VALUES($1,$2)', [caller.id,target.id]);
+    const blocked = await paidQuick();
+    assert.equal(blocked.statusCode, 409, blocked.body);
+    assert.equal(blocked.json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+    await owner.query('DELETE FROM user_blocks WHERE blocker_id=$1 AND blocked_id=$2', [caller.id,target.id]);
+    await owner.query('UPDATE host_profiles SET online_until=NULL,background_until=NULL WHERE user_id=$1', [target.id]);
+    const offline = await paidQuick();
+    assert.equal(offline.statusCode, 409, offline.body);
+    assert.equal(offline.json().error.code, 'QUICK_MATCH_NO_HOSTS_AVAILABLE');
+  } finally {
+    await app?.close();
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+    await wireApplication();
+  }
+});
