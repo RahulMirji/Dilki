@@ -6,7 +6,7 @@ The team app now reaches the real Hostinger backend at `https://api-stg.dilki.in
 
 The owner approved team admission for all six phone numbers present in the existing local database. `TEST_TEAM_ACCESS_ENABLED=true` and `TEST_TEAM_PHONE_HASHES` restrict OTP send/verify, session authentication and refresh to those phones. Each hash uses the remote server's existing phone-hash key. Private phone exports and hash values stay outside Git. Admission requires `APP_ENV=test` and the real `two_factor` SMS provider. Unknown phones receive HTTP 403 with `TEAM_ACCESS_REQUIRED`. The existing OTP budgets and trusted-loopback proxy configuration also apply.
 
-The deployed image is `dilki/backend:test-team-77c7f32f8f37`, image ID `sha256:99badaa6d8f109bb3a6cbb8484023ea7523725fe85391b16b89fecf93c7b62d0`. The Docker image includes all 20 immutable avatar presets needed by onboarding. The owner also approved copying the current published local legal documents into the remote test database. The copied versions are terms `3.2-diamonds`, privacy `2.1`, community guidelines `1.4` and host terms `1.0`, including the existing English/Hindi terms translations.
+The current image, refreshed on 24 December 2026 UTC, is `dilki/backend:test-team-e60917914de9`, image ID `sha256:ce2eb274e3c18dcaa889b8cb1505fedeb197bcd26c2cf466fc7c49c11dd55778`. It includes the audited `mysql2` 3.25.0 dependency and all 20 immutable avatar presets needed by onboarding. The owner also approved copying the current published local legal documents into the remote test database. The copied versions are terms `3.2-diamonds`, privacy `2.1`, community guidelines `1.4` and host terms `1.0`, including the existing English/Hindi terms translations.
 
 The activation preserves the existing 52 migrations. The team database had zero users and sessions before and after deployment. The isolated reviewer services retain their existing database and sessions on loopback port 18081. Public requests on `api-stg.dilki.in` now use team admission and real SMS. A fresh team login creates an account in the remote database and follows normal onboarding.
 
@@ -20,7 +20,9 @@ Before changing the active proxy, validate `Caddyfile.test.team`, the guarded AP
 
 ### Rollback
 
-The activation receipt and verified database dump are stored under `/opt/dilki/releases/team-api-77c7f32f8f37/`. The completed activation backup is `backup-20261223T204208Z`. Restore and reload its Caddy configuration first, then restore its backend/stack environment files and recreate API/worker. This ordering closes the team proxy before starting the previous backend image. Keep PostgreSQL, Valkey, LiveKit, provider credentials and signing files in place. The database dump supports a separate, deliberate data-recovery procedure.
+The latest deployment receipt and verified database dump are stored under `/opt/dilki/releases/team-api-e60917914de9/`. Its backup is `backup-20261224T042811Z`, which restores the previous guarded team image. Restore and reload the selected backup's Caddy configuration first, then restore its backend/stack environment files and recreate API/worker.
+
+The initial pre-team backup remains at `/opt/dilki/releases/team-api-77c7f32f8f37/backup-20261223T204208Z`. Use that configuration when returning to the closed bootstrap state. Restoring its Caddy configuration first closes the team proxy before starting the older backend. Keep PostgreSQL, Valkey, LiveKit, provider credentials and signing files in place. Protected off-server copies of both deployments are available under `/Users/apple/.local/share/dilki/hostinger-test/`. Database dumps support a separate, deliberate data-recovery procedure.
 
 ## Bootstrap record
 
