@@ -1,5 +1,13 @@
 # Git branch context and working-copy guide
 
+## Unified server billing and KVM verification — 24 December 2026 UTC
+
+The owner explicitly replaced legacy-fund tariffs with published DB prices for all new calls and confirmed that active calls retain their starting rate. [ADR-0006](../adr/0006-server-pricing-unified-wallets.md) supersedes the legacy pricing behavior in the older entries below. Work remains on `codex/kvm-team-api` in the isolated KVM checkout and draft PR #77; no merge is authorized by this handoff.
+
+Commit `2a25164b` unifies spendable funds without changing balances or history, ignores client pricing hints as financial authority, orders admission against audited admin publication, fixes the notification/user-lock deadlock, and settles the bounded final verified interval at server hangup. The [KVM cutover record](../infra/03-remote-test-server.md#unified-server-billing-cutover--24-december-2026-utc) records the deployed image, 53 applied migrations, on/off-server backups, preserved financial/session fingerprints, both existing wallets' authenticated 10/60 quotes, admin pricing access, and unchanged APK. All 543 local backend tests and the independent 201-test KVM financial gate pass. The broader KVM run has one documented FFmpeg video-fixture incompatibility; do not describe it as fully green. Physical two-device acceptance remains pending.
+
+The original workspace edits, user data, release signing, existing Mac services, and separate reviewer stack remain preserved. Temporary test databases, cache services, keys, and containers were removed. Recheck remote state and PR checks before any later integration.
+
 ## Current published call-button prices — 24 December 2026 UTC
 
 The owner clarified that Home and host-profile call buttons must show the current published tariff, including for a caller with legacy funds. Work remains on `codex/kvm-team-api` in the isolated KVM checkout and draft PR #77. The discovery API now separates current listed prices from account-eligible billing quotes. A regression reproduces the old 1/min listing, then verifies 10/60 listings and preserved legacy quote/billing behavior. All 136 focused backend tests and repository checks pass. The [display deployment record](../infra/03-remote-test-server.md#published-host-card-and-profile-prices--24-december-2026-utc) records the new KVM image, live HTTPS checks, backups and unchanged financial/session state. The existing APK renders the new API values; no app rebuild, reinstall or data reset is required.

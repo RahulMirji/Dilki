@@ -1,5 +1,33 @@
 # Remote developer-team TEST server
 
+## Unified server billing cutover — 24 December 2026 UTC
+
+The owner replaced fund-age tariffs with current published pricing for every wallet and confirmed that active calls retain their starting version. [ADR-0006](../adr/0006-server-pricing-unified-wallets.md) supersedes the legacy-fund behavior in the dated records below. New calls now use database version 3 at **10 diamonds/minute voice** and **60/minute video**, regardless of fund origin. Existing funded chat blocks retain their version; new blocks select current publication. Optional client pricing UUIDs cannot select cheaper prices or block a server-selected tariff.
+
+The backend fixes the observed PostgreSQL deadlock by taking all wallet-notification recipient user locks in UUID order before foreign-key inserts and the chat event-order lock. Final call settlement closes a recent server-verified media interval at hangup, under the existing three-second observation bound. Unknown long gaps remain uncharged. No historical call was repriced or backcharged.
+
+### Deployment and preservation
+
+The tested source commit is `2a25164b`; all 1,132 allowlisted image inputs matched that source. The deployed image is `dilki/backend:test-server-billing-9dd11625767d`, image ID `sha256:7d36cac814ad885b4fc1f5792ddb6ff1cd96742d4cc75b83122963ac4ca73c21`. The image context SHA-256 is `9dd11625767d236af5b400ee97418d1f5b3c59afd0f92614e3801bc7a037d8ef`.
+
+A verified preflight dump was copied privately off-server before changes. A session-held paid-admission lock and zero-active-call check preceded temporary HTTP 503 maintenance. API/worker stopped for a second checked dump and migration `202612240001_unified_spending_funds`; 53 migrations are now applied. Before/after fingerprints match for balances, holds, users, mobile/admin sessions, authentication hashes, orders, journals/lines, calls, usage, messages, chat billing, blocks, and delivery earnings. The separate reviewer stack and runtime provider settings are unchanged. The migration adds a commercial audit of the old funding metadata, then clears only obsolete partitions. Exact balances remain **3,600** and **435,900** subunits, or **12** and **1,453** diamonds. No hold remains.
+
+The first attempt stopped before migration when Caddy's service user could not read its root-only configuration. Reload now uses `root:caddy` mode `0640`; the cutover writer preserves that service-readable mode. The original configuration contents were restored after verified maintenance. An early rollback restarted the original API without changing the database. The successful retry opened traffic only after preservation and health checks passed. Sensitive environment files remain root-only.
+
+The owner's existing admin now has `finance_read` and `pricing_write`; granting pricing access added an audit event and preserved passwords, auth versions, and sessions. Reload the existing Commerce page to edit displayed diamond/rupee amounts and publish with a reason. Each publication records its actor and previous version. A publication orders against new call/block admission; active calls continue their starting voice/video and host-earning rates. No GitHub secret or mobile rebuild is required.
+
+### Verification and limits
+
+All **543 backend tests pass locally**, with no skips; repository checks, dependency audit, and deterministic contracts pass. The independent KVM financial gate passes **201 tests** across calls, chat, wallets, pricing, host earnings, and authenticated admin operations. Regressions cover final-second settlement, exact 60-second voice/video debits of 10/60 diamonds, stale/absent client hints, mixed historical funds, late capture, migration preservation, publication ordering, active-call snapshots, delivered chat blocks, funding cutoff, idempotency, and the notification/call lock race.
+
+A broader KVM runtime run passed **542 of 543** checks. Its sole failure occurs while generating a rotated video fixture: packaged FFmpeg 5 does not recognize the test's `-display_rotation:v:0` input option. That test fails before the normalization function runs; it passes with the newer local/CI toolchain. This limitation is recorded rather than reported as a green full KVM suite. Billing tests do not depend on that fixture.
+
+Authenticated public HTTPS requests using both existing wallet sessions return **10/60** quotes and matching host-card/profile prices, preserve the balances above, and report no active calls. The public admin API stays 404, and private unauthenticated admin access stays 401. These checks do not place calls or create sessions. Post-deploy checks show no new database deadlocks, no unbalanced journals, no ended-call holds, and no API/worker restart or OOM.
+
+The existing profile ARM64 APK remains **49,743,727 bytes**, SHA-256 `16f6e20c6d4e0f7581f269407296650f6c441e19b8e2a7bc8b43bd5c18ffc0f7`. A fresh public download matches it. No app data or session was reset. Automated media observations use isolated test fixtures; a fresh two-device billing/media acceptance remains for the owner before client handoff. Razorpay remains TEST; previously deferred withdrawals and new-photo moderation are not enabled by this change.
+
+Receipts, source archive, logs, and cutover backups are under `/opt/dilki/releases/server-billing-9dd11625767d/`, with protected off-server evidence under `/Users/apple/.local/share/dilki/hostinger-test/server-billing-9dd11625767d/`. Disposable local PostgreSQL/Valkey and KVM test containers were removed; the Mac admin, SSH tunnel, APK server, original workspace, and stopped local VM were preserved. Follow the ADR rollback boundary: preserve subsequent financial activity and use a compatible forward fix instead of restoring an old database.
+
 ## Published host-card and profile prices — 24 December 2026 UTC
 
 The owner clarified that the voice/video buttons must show the latest published prices regardless of an existing wallet's legacy balance. Discovery and host profiles now select the active database tariff for their listed `voice_rate` and `video_rate`. KVM returns **10/min voice** and **60/min video** on both responses. The mobile card already renders these API fields, so this change requires no APK rebuild or reinstall and introduces no hardcoded mobile prices.
