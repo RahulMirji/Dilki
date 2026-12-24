@@ -1,5 +1,9 @@
 # Git branch context and working-copy guide
 
+## KVM staging APK and emulator — 24 December 2026 UTC
+
+The owner requested building the KVM-connected app and opening it in the existing emulator. Work continues in the isolated `codex/kvm-team-api` checkout. The required APK helper now accepts `VOICE_APK_FLAVOR=staging`, retaining the default local dev build and its existing size/freshness gates. The [49,743,727-byte profile ARM64 artifact](mobile-size-budget.md#kvm-staging-emulator-build--24-december-2026-utc) is installed as `in.dilki.mobile.stg` and open on phone login; its installed base hash matches the checked APK. The existing Dev app, source workspace edits, local database and signing requirements remain preserved. This is a privately distributed staging package and does not add a Play listing. Handset SMS, push, calls and financial acceptance remain pending.
+
 ## KVM team API access — 23 December 2026 UTC
 
 The owner authorized connecting the app to the real Hostinger KVM 2 backend through CLI, admitting all six phones in the existing local database, and copying its current published legal documents for team testing. Work is isolated on `codex/kvm-team-api` at `/Users/apple/.codex/worktrees/dilki-kvm-team-api/Dilki.in`, based on freshly verified `origin/dev` at `1cd1f5d6adee39e8d1345e2f6a1422a45b34ec49`.

@@ -1,5 +1,21 @@
 # Android download size budget
 
+## KVM staging emulator build — 24 December 2026 UTC
+
+The private staging profile ARM64 APK measures **49,743,727 bytes (49.743727 decimal MB)**, below the **50,000,000-byte** ceiling. Package `in.dilki.mobile.stg`, label **Dilki Staging**, version `1.0.0`, code `2001`; SHA-256 `16f6e20c6d4e0f7581f269407296650f6c441e19b8e2a7bc8b43bd5c18ffc0f7`. Fresh AOT ID `fa292fd05904fa5522eabed6361f2659` matches the packaged Dart library. APK signature verification and the independent published-artifact size/freshness check pass. This is a profile QA build; production release signing requirements remain unchanged.
+
+Build it through the required helper:
+
+```sh
+VOICE_APK_FLAVOR=staging infra/scripts/voice-local.sh build-apk
+```
+
+The helper uses `apps/mobile/env/staging.json`, requires the KVM HTTPS endpoint, and publishes `.local/voice/dilki-voice-staging.apk` only after both size and freshness gates pass. The default invocation still builds the existing local dev flavor and preserves its download path. Staging symbols are outside the APK at `.local/voice/symbols/profile/staging/`.
+
+The compiled app uses `https://api-stg.dilki.in/v1` and Firebase project `dilki-staging`; both were verified in the actual APK. All ten ARM64 native libraries are packaged, including Flutter, WebRTC and LiveKit. Analysis, localization/privacy checks, the content gate, shell checks and 93 focused mobile tests pass. No mobile application source or native dependency was changed.
+
+The existing `Pixel_10_Pro_XL` emulator received this new staging package without wiping data or replacing `in.dilki.mobile.dev`. The installed base APK hash matches the published artifact. The activity launches successfully and shows the phone login screen without a fatal startup error. The existing Dev package's version and installation timestamps remain unchanged. See the [emulator handoff](foreground-voice-calls.md#kvm-staging-apk-opened-in-emulator--24-december-2026-utc). SMS delivery, push and two-device media still require acceptance; calls, wallet and payouts retain their separate backend enablement steps. This private APK does not require a second Play listing.
+
 ## Mobile motion polish — 15 December 2026
 
 The owner subsequently requested opening this artifact in the emulator. The update installation and matching installed-base hash are verified in the [emulator handoff](foreground-voice-calls.md#motion-apk-opened-in-emulator--15-december-2026). Data and encrypted login storage remain intact. The running app shows its offline gate because local backend connectivity is unavailable; no physical-device or online-call acceptance is claimed.

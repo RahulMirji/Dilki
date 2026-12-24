@@ -1,5 +1,13 @@
 # Foreground audio and video calls on the local Mac stack
 
+## KVM staging APK opened in emulator — 24 December 2026 UTC
+
+The owner requested a fresh APK connected to KVM 2 and installation on the emulator. The **49,743,727-byte** profile ARM64 APK is open as **Dilki Staging**, package `in.dilki.mobile.stg`, version `1.0.0`, code `2001`. The [size and build record](mobile-size-budget.md#kvm-staging-emulator-build--24-december-2026-utc) includes its hash, fresh AOT identity, build command and validation.
+
+This package was absent before installation. It was installed alongside the existing Dev app without uninstalling or clearing either package. The installed base APK matches SHA-256 `16f6e20c6d4e0f7581f269407296650f6c441e19b8e2a7bc8b43bd5c18ffc0f7`. The existing Dev package's version and installation timestamps remain unchanged. The staging activity is foreground on the real phone-login screen, with no fatal startup error in its process log.
+
+The actual APK contains the KVM API URL and staging Firebase configuration. The [KVM backend](../infra/03-remote-test-server.md#team-api-activation--23-december-2026-utc) reports healthy PostgreSQL and Valkey while the local VM remains stopped. Team login uses real SMS for the six admitted local-database numbers; remote accounts start fresh. Verification did not send an OTP, create an account or initiate a call or payment. Calling admission, wallet and payouts remain disabled pending their later setup. Push delivery and two-device media are not established by emulator startup.
+
 ## Motion APK opened in emulator — 15 December 2026
 
 At the owner's request, the existing `Pixel_10_Pro_XL` emulator was started and updated with the 49,839,983-byte profile ARM64 APK using an update install. No native call service was active. The installed base APK matches SHA-256 `d934cfa79675a4da110511176d70299b1fd9a8b2f2e07909795bcdf27ef4a451`. All three readable encrypted-storage/preferences hashes remained unchanged before and after launch; first installation remains `2026-11-26 23:32:50`.
