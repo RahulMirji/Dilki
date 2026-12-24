@@ -4,7 +4,7 @@ import { profileLanguages } from '../../../users/domain/profile-options.catalogu
 import { GetVoiceCallResponse } from './voice-call.dto.js';
 
 export class QuickMatchRequest {
-  @ApiPropertyOptional({format:'uuid'}) @IsOptional() @IsUUID() pricing_version?:string;
+  @ApiPropertyOptional({format:'uuid',deprecated:true,description:'Compatibility hint only. The server selects published pricing for new calls or paid chat blocks.'}) @IsOptional() @IsUUID() pricing_version?:string;
   @ApiProperty({ enum: ['voice', 'video'] }) @IsIn(['voice', 'video']) mode!: 'voice' | 'video';
   @ApiPropertyOptional({ type: [String], default: [], description: 'Prefer hosts speaking any supplied catalogue code; fall back to any eligible host.' })
   @IsOptional() @IsArray() @ArrayMaxSize(profileLanguages.length) @ArrayUnique()

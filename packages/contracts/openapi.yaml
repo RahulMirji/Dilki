@@ -32757,11 +32757,11 @@
         "properties": {
           "legacy_balance_subunits": {
             "type": "integer",
-            "description": "Legacy funds retain their original service rates."
+            "description": "Deprecated compatibility field; zero after fund unification."
           },
           "new_balance_subunits": {
             "type": "integer",
-            "description": "Funds purchased under whole-diamond pricing."
+            "description": "Unified spending balance, including exact remaining historical funds."
           },
           "balance_subunits": {
             "type": "integer"
@@ -32824,11 +32824,11 @@
         "properties": {
           "legacy_balance_subunits": {
             "type": "integer",
-            "description": "Legacy funds retain their original service rates."
+            "description": "Deprecated compatibility field; zero after fund unification."
           },
           "new_balance_subunits": {
             "type": "integer",
-            "description": "Funds purchased under whole-diamond pricing."
+            "description": "Unified spending balance, including exact remaining historical funds."
           },
           "balance_subunits": {
             "type": "integer"
@@ -37471,7 +37471,9 @@
         "properties": {
           "pricing_version": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "deprecated": true,
+            "description": "Compatibility hint only. The server selects published pricing for new calls or paid chat blocks."
           },
           "client_msg_id": {
             "type": "string",
@@ -39495,7 +39497,9 @@
         "properties": {
           "pricing_version": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "deprecated": true,
+            "description": "Compatibility hint only. The server selects published pricing for new calls or paid chat blocks."
           },
           "host_id": {
             "type": "string",
@@ -39808,7 +39812,9 @@
         "properties": {
           "pricing_version": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "deprecated": true,
+            "description": "Compatibility hint only. The server selects published pricing for new calls or paid chat blocks."
           },
           "mode": {
             "type": "string",

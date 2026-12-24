@@ -53,13 +53,12 @@ export class WalletController {
       return { enabled: false, pricing_version: null };
     if(mode!==undefined&&mode!=="voice"&&mode!=="video")throw new ApiError("VALIDATION_FAILED",422);
     const p = await this.wallet.pricingForService(req.principal.user.id,mode??"voice");
-    const video=await this.wallet.pricingForService(req.principal.user.id,"video");
     return {
       enabled: true,
       pricing_version: p.id,
       subunits_per_diamond: Number(p.subunits_per_diamond),
       voice_rate: Number(p.voice_subunits_per_minute / p.subunits_per_diamond),
-      video_rate: Number(video.video_subunits_per_minute / video.subunits_per_diamond),
+      video_rate: Number(p.video_subunits_per_minute / p.subunits_per_diamond),
     };
   }
   @Get("store")

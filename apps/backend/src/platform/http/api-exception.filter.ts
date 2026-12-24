@@ -28,7 +28,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       error instanceof ApiError
         ? error
         : error instanceof AuthError
-          ? new ApiError(error.code)
+          ? new ApiError(error.code, error.status)
           : new ApiError('SERVER_ERROR', 500);
     const databaseError = error as { code?: string; name?: string };
     if (
@@ -87,6 +87,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
 }
 
 const messages: Record<string, [string, string]> = {
+  TEAM_ACCESS_REQUIRED: [
+    'This test environment is limited to approved team accounts.',
+    'यह परीक्षण केवल स्वीकृत टीम खातों के लिए उपलब्ध है।',
+  ],
   CHAT_UNAVAILABLE: ['Chat is not available for this account.', 'इस खाते के लिए चैट उपलब्ध नहीं है।'],
   CHAT_NOT_FOUND: ['This conversation is not available.', 'यह बातचीत उपलब्ध नहीं है।'],
   CHAT_HOST_NOT_ACCEPTING: ['This conversation cannot accept new messages.', 'इस बातचीत में नए संदेश नहीं भेजे जा सकते।'],

@@ -29,8 +29,8 @@ export class VerifyWalletOrderRequest {
   razorpay_signature!: string;
 }
 export class WalletBalanceResponse {
-  @ApiPropertyOptional({type:"integer",description:"Legacy funds retain their original service rates."}) legacy_balance_subunits?:number;
-  @ApiPropertyOptional({type:"integer",description:"Funds purchased under whole-diamond pricing."}) new_balance_subunits?:number;
+  @ApiPropertyOptional({type:"integer",description:"Deprecated compatibility field; zero after fund unification."}) legacy_balance_subunits?:number;
+  @ApiPropertyOptional({type:"integer",description:"Unified spending balance, including exact remaining historical funds."}) new_balance_subunits?:number;
   @ApiProperty({ type: "integer" }) balance_subunits!: number;
   @ApiProperty({ type: "integer" }) reserved_subunits!: number;
   @ApiProperty({ type: "integer" }) spendable_subunits!: number;

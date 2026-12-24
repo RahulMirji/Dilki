@@ -41,6 +41,7 @@ import { GetSessionUseCase } from "./application/get-session.use-case.js";
             ip: env.required("IP_HASH_KEY"),
           },
           env.testNumbers,
+          env.teamPhoneHashes,
         ),
     },
     { provide: SessionRepository, useClass: PrismaSessionRepository },

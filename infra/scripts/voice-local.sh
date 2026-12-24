@@ -71,21 +71,48 @@ PY
     exec socat "TCP-LISTEN:8080,bind=$VOICE_ADDRESS,reuseaddr,fork" TCP:127.0.0.1:8080
     ;;
   build-apk)
-    [ -f "$REPO/.local/voice/dev.json" ] || die "run prepare first"
+    VOICE_APK_FLAVOR="${VOICE_APK_FLAVOR:-dev}"
+    case "$VOICE_APK_FLAVOR" in
+      dev) VOICE_APK_DEFINES="$REPO/.local/voice/dev.json" ;;
+      staging) VOICE_APK_DEFINES="$REPO/apps/mobile/env/staging.json" ;;
+      *) die "VOICE_APK_FLAVOR must be dev or staging" ;;
+    esac
+    [ -f "$VOICE_APK_DEFINES" ] || die "missing $VOICE_APK_DEFINES; run prepare for local dev builds"
+    python3 - "$VOICE_APK_DEFINES" "$VOICE_APK_FLAVOR" <<'PY'
+import json
+from pathlib import Path
+import sys
+from urllib.parse import urlsplit
+
+defines = json.loads(Path(sys.argv[1]).read_text())
+flavor = sys.argv[2]
+if defines.get('DILKI_FLAVOR') != flavor:
+    raise SystemExit('Build flavor must match the Dart defines')
+if flavor == 'staging':
+    url = urlsplit(defines.get('DILKI_API_BASE_URL', ''))
+    if url.scheme != 'https' or url.netloc != 'api-stg.dilki.in' or url.path != '/v1' or url.query or url.fragment:
+        raise SystemExit('Staging APK requires the KVM HTTPS API')
+PY
+    VOICE_APK_SYMBOLS="$REPO/.local/voice/symbols/profile"
+    if [ "$VOICE_APK_FLAVOR" = staging ]; then
+      VOICE_APK_SYMBOLS="$VOICE_APK_SYMBOLS/staging"
+    fi
+    mkdir -p "$REPO/.local/voice"
     (
       cd "$REPO/apps/mobile"
       # Gradle can retain an older merged libapp.so after Flutter updates its AOT output.
       # A published APK always starts clean; ordinary debug/hot-reload work may stay incremental.
       flutter clean
-      flutter build apk --profile --flavor dev \
-        --dart-define-from-file=../../.local/voice/dev.json \
+      flutter build apk --profile --flavor "$VOICE_APK_FLAVOR" \
+        --dart-define-from-file="$VOICE_APK_DEFINES" \
         --split-per-abi --target-platform android-arm64 \
-        --split-debug-info=../../.local/voice/symbols/profile
+        --split-debug-info="$VOICE_APK_SYMBOLS"
     )
-    VOICE_APK="$REPO/apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-dev-profile.apk"
+    VOICE_APK="$REPO/apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-$VOICE_APK_FLAVOR-profile.apk"
+    VOICE_APK_VARIANT="${VOICE_APK_FLAVOR}Profile"
     python3 "$REPO/tools/check-apk-size.py" "$VOICE_APK" --max-mb 50 \
-      --dart-library "$REPO/apps/mobile/build/app/intermediates/flutter/devProfile/arm64-v8a/app.so"
-    python3 - "$VOICE_APK" "$REPO/.local/voice/dilki-voice-dev.apk" <<'PY'
+      --dart-library "$REPO/apps/mobile/build/app/intermediates/flutter/$VOICE_APK_VARIANT/arm64-v8a/app.so"
+    python3 - "$VOICE_APK" "$REPO/.local/voice/dilki-voice-$VOICE_APK_FLAVOR.apk" <<'PY'
 import os
 from pathlib import Path
 import shutil
@@ -99,21 +126,26 @@ print(f'Published optimized local-test APK: {output}')
 PY
     ;;
   apk)
+    VOICE_APK_FLAVOR="${VOICE_APK_FLAVOR:-dev}"
+    case "$VOICE_APK_FLAVOR" in
+      dev|staging) ;;
+      *) die "VOICE_APK_FLAVOR must be dev or staging" ;;
+    esac
     VOICE_ADDRESS="$(lan_ip)" || die "set VOICE_MAC_LAN_IP"
-    python3 - "$REPO" "$VOICE_ADDRESS" <<'PY'
+    python3 - "$REPO" "$VOICE_ADDRESS" "$VOICE_APK_FLAVOR" <<'PY'
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import ipaddress
 import shutil
 import sys
 
-root, address = Path(sys.argv[1]), sys.argv[2]
+root, address, flavor = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 ip = ipaddress.IPv4Address(address)
 if not ip.is_private or ip.is_loopback or ip.is_unspecified:
     raise SystemExit('Use the Mac private LAN IPv4 address')
-apk = root / '.local/voice/dilki-voice-dev.apk'
+apk = root / f'.local/voice/dilki-voice-{flavor}.apk'
 if not apk.is_file():
-    raise SystemExit('Build the normal app and copy it to .local/voice/dilki-voice-dev.apk first')
+    raise SystemExit(f'Build the {flavor} app first: VOICE_APK_FLAVOR={flavor} infra/scripts/voice-local.sh build-apk')
 
 class Download(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -124,7 +156,7 @@ class Download(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header('Content-Type', 'application/vnd.android.package-archive')
             self.send_header('Content-Length', str(apk.stat().st_size))
-            self.send_header('Content-Disposition', 'attachment; filename="dilki-voice-dev.apk"')
+            self.send_header('Content-Disposition', f'attachment; filename="dilki-voice-{flavor}.apk"')
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
             try:

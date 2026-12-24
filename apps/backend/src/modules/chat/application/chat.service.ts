@@ -494,7 +494,7 @@ export class ChatService {
       JOIN users u ON u.id=CASE WHEN t.user_id=${user.id}::uuid THEN t.host_id ELSE t.user_id END
       LEFT JOIN LATERAL(SELECT text,created_at FROM chat_messages WHERE chat_id=t.id AND seq>p.cleared_seq ORDER BY seq DESC LIMIT 1) last ON true
       WHERE NOT p.hidden AND t.next_seq>0 AND (t.updated_at,t.id)<(${stamp},${boundary}::uuid)
-        AND u.id=ANY(${this.config.peers(user.id)}::uuid[])
+        AND (${this.config.peers(user.id)}::uuid[] IS NULL OR u.id=ANY(${this.config.peers(user.id)}::uuid[]))
         AND (t.user_id=${user.id}::uuid OR t.state='ACCEPTED')
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=t.user_id AND b.blocked_id=t.host_id) OR (b.blocker_id=t.host_id AND b.blocked_id=t.user_id))
         AND (${q}='' OR strpos(lower(u.nickname),lower(${q}))>0 OR EXISTS(SELECT 1 FROM chat_messages m WHERE m.chat_id=t.id AND m.seq>p.cleared_seq AND strpos(lower(m.text),lower(${q}))>0))
@@ -550,7 +550,7 @@ export class ChatService {
       FROM chat_threads t JOIN users u ON u.id=t.user_id
       JOIN LATERAL(SELECT text,created_at FROM chat_messages WHERE chat_id=t.id ORDER BY seq LIMIT 1) m ON true
       WHERE t.host_id=${user.id}::uuid AND t.state='PENDING' AND t.request_expires_at>now()
-        AND t.user_id=ANY(${this.config.peers(user.id)}::uuid[])
+        AND (${this.config.peers(user.id)}::uuid[] IS NULL OR t.user_id=ANY(${this.config.peers(user.id)}::uuid[]))
         AND (t.updated_at,t.id)<(${stamp},${boundary}::uuid)
         AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=t.user_id AND b.blocked_id=t.host_id) OR (b.blocker_id=t.host_id AND b.blocked_id=t.user_id))
       ORDER BY t.updated_at DESC,t.id DESC LIMIT 101`;
@@ -668,7 +668,7 @@ export class ChatService {
     >`SELECT count(*)::int AS count FROM chat_participants p
       JOIN chat_threads t ON t.id=p.chat_id WHERE p.user_id=${user.id}::uuid AND NOT p.hidden
       AND (t.user_id=${user.id}::uuid OR t.state='ACCEPTED' OR (t.state='PENDING' AND t.request_expires_at>now()))
-      AND (CASE WHEN t.user_id=${user.id}::uuid THEN t.host_id ELSE t.user_id END)=ANY(${this.config.peers(user.id)}::uuid[])
+      AND (${this.config.peers(user.id)}::uuid[] IS NULL OR (CASE WHEN t.user_id=${user.id}::uuid THEN t.host_id ELSE t.user_id END)=ANY(${this.config.peers(user.id)}::uuid[]))
       AND EXISTS(SELECT 1 FROM chat_messages m WHERE m.chat_id=t.id AND m.sender_id<>${user.id}::uuid AND m.seq>GREATEST(p.read_seq,p.cleared_seq))
       AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.blocker_id=t.user_id AND b.blocked_id=t.host_id) OR (b.blocker_id=t.host_id AND b.blocked_id=t.user_id))`;
     return row?.count ?? 0;

@@ -1,5 +1,11 @@
 # Razorpay wallet local testing
 
+## Current pricing policy — 24 December 2026
+
+[ADR-0006](../adr/0006-server-pricing-unified-wallets.md) supersedes the fund-age tariff and client price-confirmation behavior in the historical sections below. New calls use the current database publication for every wallet. Active calls retain their starting version; funded chat blocks retain theirs until completion. The current voice/video rates are 10/60 diamonds per minute. The server chooses prices, reserves funds, verifies media, and posts usage; a client `pricing_version` is a non-authoritative compatibility hint.
+
+Apply migration `202612240001_unified_spending_funds` during a controlled API/worker cutover. It audits and clears obsolete funding metadata while retaining exact balances, holds, orders, journals, and usage history. Old pending purchases still credit their original quantity once into the unified balance. Do not restore an old database over later activity. Follow the [remote deployment record](../infra/03-remote-test-server.md) and ADR rollback boundary.
+
 ## MVP pricing update — 5 December 2026
 
 The owner-selected [MVP update](../planning/diamond-wallet-mvp-update-plan.md) and [ADR-0005](../adr/0005-mvp-diamond-billing.md) supersede the temporary prices below for new-policy funds. Existing funds and old pending purchases retain their original service rates and exact fractions.
@@ -8,7 +14,7 @@ New packages range from 200 diamonds for ₹49 to 35,000 for ₹5,949. Ultimate 
 
 After ten free outgoing customer messages per IST day, paid blocks belong to one customer/host conversation. Reserve one diamond, then settle it with ten host paise after four authenticated deliveries. Incomplete blocks survive daily resets; free messages and undelivered messages earn nothing. Legacy paid messages retain their earlier customer charge but now accrue host earnings only after recipient delivery.
 
-The account stores separate legacy balance/reservation columns alongside the unchanged aggregate ledger balance. Every financial write locks that account and checks the selected partition. The call and chat block store their original pricing version. `/wallet/pricing?mode=voice` and `mode=video` select the eligible tariff; Home, profiles and Quick Match use the same selection. Wallet displays one combined balance; the funding partitions remain internal. New purchase credit is not calculated from INR price.
+The account stores separate legacy balance/reservation columns alongside the unchanged aggregate ledger balance. Every financial write locks that account and checks the selected partition. The call and chat block store their original pricing version. `/wallet/pricing?mode=voice` and `mode=video` select the eligible billing tariff; Quick Match and direct call admission use this quote. Home and host profiles display the current published tariff from the discovery API, separately from a legacy-funded billing quote. Wallet displays one combined balance; the funding partitions remain internal. New purchase credit is not calculated from INR price.
 
 Apply additive migrations through `202612050007_mvp_spending_policies` before running the new API/worker. The owner-only local/test publication command is:
 

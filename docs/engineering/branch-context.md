@@ -1,5 +1,47 @@
 # Git branch context and working-copy guide
 
+## Unified server billing and KVM verification — 24 December 2026 UTC
+
+The owner explicitly replaced legacy-fund tariffs with published DB prices for all new calls and confirmed that active calls retain their starting rate. [ADR-0006](../adr/0006-server-pricing-unified-wallets.md) supersedes the legacy pricing behavior in the older entries below. Work remains on `codex/kvm-team-api` in the isolated KVM checkout and draft PR #77; no merge is authorized by this handoff.
+
+Commit `2a25164b` unifies spendable funds without changing balances or history, ignores client pricing hints as financial authority, orders admission against audited admin publication, fixes the notification/user-lock deadlock, and settles the bounded final verified interval at server hangup. The [KVM cutover record](../infra/03-remote-test-server.md#unified-server-billing-cutover--24-december-2026-utc) records the deployed image, 53 applied migrations, on/off-server backups, preserved financial/session fingerprints, both existing wallets' authenticated 10/60 quotes, admin pricing access, and unchanged APK. All 543 local backend tests and the independent 201-test KVM financial gate pass. The broader KVM run has one documented FFmpeg video-fixture incompatibility; do not describe it as fully green. Physical two-device acceptance remains pending.
+
+The original workspace edits, user data, release signing, existing Mac services, and separate reviewer stack remain preserved. Temporary test databases, cache services, keys, and containers were removed. Recheck remote state and PR checks before any later integration.
+
+## Current published call-button prices — 24 December 2026 UTC
+
+The owner clarified that Home and host-profile call buttons must show the current published tariff, including for a caller with legacy funds. Work remains on `codex/kvm-team-api` in the isolated KVM checkout and draft PR #77. The discovery API now separates current listed prices from account-eligible billing quotes. A regression reproduces the old 1/min listing, then verifies 10/60 listings and preserved legacy quote/billing behavior. All 136 focused backend tests and repository checks pass. The [display deployment record](../infra/03-remote-test-server.md#published-host-card-and-profile-prices--24-december-2026-utc) records the new KVM image, live HTTPS checks, backups and unchanged financial/session state. The existing APK renders the new API values; no app rebuild, reinstall or data reset is required.
+
+## KVM MVP pricing cutover — 24 December 2026 UTC
+
+The owner requested checking why KVM still showed the old commercial rates. The audit found the updated MVP business logic already pushed and merged through PR #52, identical across the original pricing sources, `origin/dev`, the KVM branch and its deployed constants. The missing operation was database publication. Work remains in `codex/kvm-team-api` and draft PR #77; no branch merge or mobile source change was needed.
+
+The [KVM publication record](../infra/03-remote-test-server.md#mvp-pricing-publication--24-december-2026-utc) documents active version 3, the complete new catalog, backup and preserved financial/session fingerprints. Existing legacy funds deliberately retain their original rates; a fresh caller account/new TEST recharge exercises the new policy immediately. Runtime prices come from database versions and API responses. A fixed five-minute display cache is not implemented or claimed. Original workspace edits, local data, APK/signing material and the separate review stack remain preserved.
+
+## LAN APK and KVM admin handoff — 24 December 2026 UTC
+
+At the owner's request, work continues in the existing `codex/kvm-team-api` checkout and draft PR #77. The APK download helper now serves the selected Dev or staging artifact on the fixed LAN `/apk` route. The existing 49,743,727-byte staging APK still matches fresh AOT output and the installed emulator artifact; no rebuild, reinstall or app-data reset was needed.
+
+The existing admin UI is running privately on the Mac with its server-side API connected to KVM over a loopback-only SSH tunnel. KVM now has a restricted admin database login and a separate copy of the existing owner's admin credential hash, preserving the password and requiring normal email OTP sign-in. Its review/read capabilities cover host video verification, financial KYC, Users and finance. One pending host video application was present at verification; no approval was fabricated. The [KVM admin handoff](../infra/03-remote-test-server.md#mac-apk-download-and-kvm-admin-access--24-december-2026-utc) records the configuration, backups, rollback and session-preservation evidence. Original workspace edits, local database state and release signing remain preserved. The local VM is stopped again; PR #77 remains unmerged.
+
+## Public KVM TEST demo — 24 December 2026 UTC
+
+After signing in on the emulator, the owner requested all TEST payment and communication features plus direct signup for a remote client. Work continues on `codex/kvm-team-api` in the existing isolated checkout and draft PR #77. The [public TEST activation record](../infra/03-remote-test-server.md#public-test-client-access--24-december-2026-utc) supersedes the earlier six-phone-only and disabled-wallet setup. New real-SMS users receive automatic TEST wallet/chat/call admission after normal onboarding. The existing private staging APK is downloadable over KVM HTTPS and its installed bytes are unchanged.
+
+All 539 backend tests, dependency audit and repository checks pass. Real authenticated HTTPS and chat WSS checks pass; the emulator now loads all recharge packages without a reinstall or data reset. No starting balance, host identity, verification decision or online presence was manufactured. The owner confirmed RazorpayX TEST credentials are unavailable and asked to enable other features first, so withdrawals stay disabled. Uploaded files use KVM disk; new avatar moderation still needs active Google Vision billing/authorization. The owner asked how moderation billing relates to storage, and this distinction is recorded in the runbook. Existing original-workspace changes and local data remain preserved.
+
+## KVM staging APK and emulator — 24 December 2026 UTC
+
+The owner requested building the KVM-connected app and opening it in the existing emulator. Work continues in the isolated `codex/kvm-team-api` checkout. The required APK helper now accepts `VOICE_APK_FLAVOR=staging`, retaining the default local dev build and its existing size/freshness gates. The [49,743,727-byte profile ARM64 artifact](mobile-size-budget.md#kvm-staging-emulator-build--24-december-2026-utc) is installed as `in.dilki.mobile.stg` and open on phone login; its installed base hash matches the checked APK. The existing Dev app, source workspace edits, local database and signing requirements remain preserved. This is a privately distributed staging package and does not add a Play listing. Handset SMS, push, calls and financial acceptance remain pending.
+
+## KVM team API access — 23 December 2026 UTC
+
+The owner authorized connecting the app to the real Hostinger KVM 2 backend through CLI, admitting all six phones in the existing local database, and copying its current published legal documents for team testing. Work is isolated on `codex/kvm-team-api` at `/Users/apple/.codex/worktrees/dilki-kvm-team-api/Dilki.in`, based on freshly verified `origin/dev` at `1cd1f5d6adee39e8d1345e2f6a1422a45b34ec49`.
+
+The [team API activation record](../infra/03-remote-test-server.md#team-api-activation--23-december-2026-utc) records the deployed image, admission settings, HTTPS checks and rollback location. API, worker and Caddy now serve the real test backend at the existing staging URL. The source folder's unrelated changes, local app data and release signing material remain preserved. The temporary local VM reads exported only approved phone numbers and current published legal text. The VM was returned to its previous stopped state.
+
+[Draft PR #77](https://github.com/dilki-in/Dilki/pull/77) holds this work and remains unmerged. The 24 December patch deployment includes `mysql2` 3.25.0 after the shared dependency audit identified an affected transitive version. All 497 backend tests pass again with the patched dependency, and all eight GitHub checks pass at commit `f063194d`. The updated deployment preserves all 52 migrations, the empty team database and the isolated reviewer's existing user and three sessions. Physical-device SMS, push and media acceptance remain pending; no APK or AAB was built during this step.
+
 ## Android Play release automation — 22 December 2026 UTC
 
 [PR #73](https://github.com/dilki-in/Dilki/pull/73) merged the Android release workflow into `dev` at `3164ac09e09553c78d2d16e65eb182143fa7e55c`. The owner authorized CLI setup of GitHub and Google Cloud. The `android-staging-signing` and `android-staging-publish` environments are restricted to `dev`; signing has the five release secrets, Firebase project, upload certificate fingerprint and version-code offset. The `dev-guardrails` ruleset requires pull requests and the four unconditional repository checks, and blocks force pushes and deletion. Staging builds are enabled. Staging publishing is paused, and production release flags remain disabled.

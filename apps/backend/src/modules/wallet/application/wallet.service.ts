@@ -63,8 +63,11 @@ export class WalletService {
       ["local", "test"].includes(this.env.appEnv)
     );
   }
+  get allTestAccounts() {
+    return this.enabled && this.env.publicTestAccess === true;
+  }
   admits(id: string) {
-    return this.enabled && this.accounts.has(id.toLowerCase());
+    return this.enabled && (this.accounts.has(id.toLowerCase()) || (this.allTestAccounts && isUUID(id)));
   }
   assertUser(user: UserRecord) {
     assertPostOnboardingAccess(user);
@@ -82,26 +85,20 @@ export class WalletService {
     if (!p) throw new ApiError("WALLET_PRICING_UNAVAILABLE", 503);
     return p;
   }
-  async pricingForService(user: string, mode: "voice" | "video" | "chat", tx: Reader = this.db) {
-    const current = await this.pricing(tx);
-    const [a] = await tx.$queryRaw<Account[]>`SELECT * FROM ledger_accounts WHERE owner_id=${user}::uuid AND realm='TEST' AND kind='SPENDING'`;
-    if (a?.legacy_pricing_version_id && a.legacy_balance>a.legacy_reserved) {
-      const [legacy] = await tx.$queryRaw<WalletPricing[]>`SELECT * FROM wallet_pricing_versions WHERE id=${a.legacy_pricing_version_id}::uuid`;
-      const minimum = mode === "chat" ? legacy!.message_subunits :
-        (mode === "video" ? legacy!.video_subunits_per_minute : legacy!.voice_subunits_per_minute)/60n;
-      if (a.legacy_balance-a.legacy_reserved>=minimum) return legacy!;
-    }
-    return current;
+  async pricingForService(_user: string, _mode: "voice" | "video" | "chat", tx: Reader = this.db) {
+    // Serialize new financial snapshots with admin publication. Existing calls
+    // and funded chat blocks read their immutable version instead.
+    if (tx !== this.db)
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock_shared(hashtextextended('wallet:pricing-publication',0))`;
+    return this.pricing(tx);
   }
-  available(a: Account, p: WalletPricing) {
+  available(a: Account, _p: WalletPricing) {
     if (a.frozen) return 0n;
-    return p.billing_policy === "LEGACY_SECONDS" ? a.legacy_balance-a.legacy_reserved :
-      a.balance-a.legacy_balance-(a.reserved-a.legacy_reserved);
+    return a.balance-a.reserved;
   }
   async reserve(tx: Tx, a: Account, p: WalletPricing, delta: bigint) {
     if (delta>this.available(a,p)) throw new ApiError("WALLET_INSUFFICIENT_BALANCE",409);
-    await tx.$executeRaw`UPDATE ledger_accounts SET reserved=reserved+${delta},
-      legacy_reserved=legacy_reserved+${p.billing_policy==="LEGACY_SECONDS"?delta:0n},revision=revision+1 WHERE id=${a.id}::uuid`;
+    await tx.$executeRaw`UPDATE ledger_accounts SET reserved=reserved+${delta},revision=revision+1 WHERE id=${a.id}::uuid`;
   }
   async account(
     tx: Reader,
@@ -187,13 +184,13 @@ export class WalletService {
     if (a.frozen || owner?.status === 'DELETED') throw new ApiError("WALLET_FROZEN", 403);
     if (a.balance + amount < a.reserved)
       throw new ApiError("WALLET_INSUFFICIENT_BALANCE", 409);
-    let legacyDelta=0n;
     if (kind==="SPENDING") {
       const [p]=await tx.$queryRaw<WalletPricing[]>`SELECT * FROM wallet_pricing_versions WHERE id=${pricingId}::uuid`;
       if(!p)throw new ApiError("WALLET_PRICING_UNAVAILABLE",503);
       if(amount<0n&&this.available(a,p)<-amount)throw new ApiError("WALLET_INSUFFICIENT_BALANCE",409);
-      if(p.billing_policy==="LEGACY_SECONDS")legacyDelta=amount;
-      else if(amount%p.subunits_per_diamond!==0n)throw new ApiError("WALLET_WHOLE_DIAMONDS_REQUIRED",422);
+      // Old orders still credit their exact purchased quantity. Fund origin
+      // never selects future service prices or partitions the spendable balance.
+      if(p.billing_policy!=="LEGACY_SECONDS"&&amount%p.subunits_per_diamond!==0n)throw new ApiError("WALLET_WHOLE_DIAMONDS_REQUIRED",422);
     }
     exact(a.balance + amount);
     await tx.$executeRaw`INSERT INTO ledger_accounts(platform_key,realm,kind,unit) VALUES('clearing','TEST','CLEARING',${unit}) ON CONFLICT DO NOTHING`;
@@ -203,9 +200,7 @@ export class WalletService {
     const id = randomUUID();
     await tx.$executeRaw`INSERT INTO ledger_journals(id,operation_key,realm,unit,source,source_id,pricing_version_id) VALUES(${id}::uuid,${operation},'TEST',${unit},${source},${sourceId},${pricingId}::uuid)`;
     await tx.$executeRaw`INSERT INTO ledger_lines(journal_id,account_id,amount) VALUES(${id}::uuid,${a.id}::uuid,${amount}),(${id}::uuid,${platform!.id}::uuid,${-amount})`;
-    await tx.$executeRaw`UPDATE ledger_accounts SET balance=balance+${amount},legacy_balance=legacy_balance+${legacyDelta},
-      legacy_pricing_version_id=CASE WHEN ${legacyDelta}>0 AND legacy_pricing_version_id IS NULL THEN ${pricingId}::uuid ELSE legacy_pricing_version_id END,
-      revision=revision+1 WHERE id=${a.id}::uuid`;
+    await tx.$executeRaw`UPDATE ledger_accounts SET balance=balance+${amount},revision=revision+1 WHERE id=${a.id}::uuid`;
     await tx.$executeRaw`INSERT INTO outbox_events(operation_key,recipient_id,type,payload) VALUES(${operation},${user}::uuid,'wallet.updated',${JSON.stringify({ account_id: a.id })}::jsonb) ON CONFLICT DO NOTHING`;
     return exact(a.balance + amount);
   }
@@ -588,6 +583,11 @@ export class WalletService {
       const rows = await tx.$queryRaw<
         { id: string; recipient_id: string; type: string }[]
       >`SELECT id,recipient_id,type FROM outbox_events WHERE type='wallet.updated' AND completed_at IS NULL AND next_attempt_at<=clock_timestamp() ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED`;
+      // FK checks otherwise lock users in outbox order, opposite the sorted
+      // call-pair locks. Take every recipient lock before inserting any event.
+      const recipients = [...new Set(rows.map(row=>row.recipient_id))];
+      if (recipients.length)
+        await tx.$queryRaw`SELECT id FROM users WHERE id=ANY(${recipients}::uuid[]) ORDER BY id FOR KEY SHARE`;
       for (const row of rows) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('dilki:chat:event-order',0))`;
         await tx.$executeRaw`INSERT INTO chat_events(recipient_id,chat_id,type,payload) VALUES(${row.recipient_id}::uuid,NULL,${row.type},'{}'::jsonb)`;

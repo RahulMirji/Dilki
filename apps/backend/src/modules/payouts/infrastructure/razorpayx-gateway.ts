@@ -255,7 +255,8 @@ export class RazorpayXGateway {
     return (
       this.ready &&
       typeof accountId === "string" &&
-      this.accounts.has(accountId.toLowerCase())
+      (this.accounts.has(accountId.toLowerCase()) ||
+        (this.env.publicTestAccess === true && this.mode === "razorpayx_test" && isUUID(accountId)))
     );
   }
   private assertReady() {

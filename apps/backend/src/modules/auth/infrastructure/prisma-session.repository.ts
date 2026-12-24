@@ -45,6 +45,7 @@ export class PrismaSessionRepository extends SessionRepository {
     device: DeviceInput,
     ctx: ClientContext,
   ): Promise<Credentials> {
+    this.policy.phone(phone);
     return this.db.$transaction(async (tx) => {
       const hash = this.policy.hashPhone(phone);
       // Re-registration must not depend on the next worker tick after the grace period.
@@ -136,6 +137,7 @@ export class PrismaSessionRepository extends SessionRepository {
           UserRecord[]
         >`SELECT * FROM users WHERE id=${session.user_id}::uuid`;
         if (!user) return null;
+        this.policy.assertAccess(user.phone_hash);
         const [current] = await tx.$queryRaw<
           RefreshRecord[]
         >`SELECT * FROM refresh_tokens WHERE session_id=${session.id}::uuid AND rotated_at IS NULL AND revoked_at IS NULL`;
@@ -198,6 +200,7 @@ export class PrismaSessionRepository extends SessionRepository {
       UserRecord[]
     >`SELECT * FROM users WHERE id=${userId}::uuid`;
     if (!user) throw new ApiError("AUTH_UNAUTHENTICATED", 401);
+    this.policy.assertAccess(user.phone_hash);
     return { session, user: await withCurrentLegalConsent(this.db, user) };
   }
 

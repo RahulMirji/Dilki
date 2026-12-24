@@ -20,6 +20,10 @@
 !apps/backend/scripts/**
 !apps/backend/test/
 !apps/backend/test/**
+!packages/
+!packages/media/
+!packages/media/avatars/
+!packages/media/avatars/**
 !infra/
 !infra/backend/
 !infra/backend/Dockerfile
