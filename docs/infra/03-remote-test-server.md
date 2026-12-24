@@ -1,5 +1,15 @@
 # Remote developer-team TEST server
 
+## Published host-card and profile prices — 24 December 2026 UTC
+
+The owner clarified that the voice/video buttons must show the latest published prices regardless of an existing wallet's legacy balance. Discovery and host profiles now select the active database tariff for their listed `voice_rate` and `video_rate`. KVM returns **10/min voice** and **60/min video** on both responses. The mobile card already renders these API fields, so this change requires no APK rebuild or reinstall and introduces no hardcoded mobile prices.
+
+Account-eligible billing quotes remain separate at `/wallet/pricing`, and call admission still checks the accepted version before charging. Existing funds, reservations and historical usage were not converted or repriced. The regression reproduces the original 1/min card against a published 10/min tariff, then verifies current card/profile prices alongside the original legacy quote and actual legacy call billing. All **136 focused call, wallet and MVP tests** pass with disposable PostgreSQL/Valkey, plus repository checks. Two earlier broader runs exposed intermittent existing millisecond reporting/deadline assertions; the final complete focused run passes without changing those tests or their production code.
+
+The deployed image is `dilki/backend:test-display-cd2c51121416`, image ID `sha256:731a52a4fd5d069c41a61ac35bd32bb277c7b51141ffdedcb4ff3fedd5e0b5c9`. A verified database backup and a zero-active-call check preceded replacement of API/worker. Runtime settings, active pricing version 3, ledger state, users, mobile/admin sessions, migrations and the isolated reviewer stack matched before and after deployment. Authenticated public HTTPS verifies the card/profile display, separate billing quote and new catalog. After an app resume refreshed the feed, the existing staging emulator visibly shows **10/min voice** and **60/min video**, retaining its **20.52-diamond** balance and login. The installed artifact still matches the shared APK. The host's real availability remains authoritative; an offline host keeps disabled call controls.
+
+The deployment receipt and rollback backup are under `/opt/dilki/releases/published-price-display-cd2c51121416/`, with protected off-server copies under `/Users/apple/.local/share/dilki/hostinger-test/published-price-display-cd2c51121416/`. Restore the backup's `stack.env` and recreate API/worker through `/opt/dilki/compose/dc` to return to the previous image. Keep current financial data and pricing publication intact; no database restore is needed for this display rollback.
+
 ## MVP pricing publication — 24 December 2026 UTC
 
 The owner identified that the updated business rules were already implemented while KVM still exposed the original development catalog. Read-only auditing confirmed the MVP implementation from commit `ae67f0fe` was merged through PR #52 into `origin/dev` and was present in the deployed image. No newer unpushed pricing implementation was found across local branches, existing worktrees or stashes. The missing rollout step was database publication, not an APK rebuild.

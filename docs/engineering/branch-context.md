@@ -1,5 +1,9 @@
 # Git branch context and working-copy guide
 
+## Current published call-button prices — 24 December 2026 UTC
+
+The owner clarified that Home and host-profile call buttons must show the current published tariff, including for a caller with legacy funds. Work remains on `codex/kvm-team-api` in the isolated KVM checkout and draft PR #77. The discovery API now separates current listed prices from account-eligible billing quotes. A regression reproduces the old 1/min listing, then verifies 10/60 listings and preserved legacy quote/billing behavior. All 136 focused backend tests and repository checks pass. The [display deployment record](../infra/03-remote-test-server.md#published-host-card-and-profile-prices--24-december-2026-utc) records the new KVM image, live HTTPS checks, backups and unchanged financial/session state. The existing APK renders the new API values; no app rebuild, reinstall or data reset is required.
+
 ## KVM MVP pricing cutover — 24 December 2026 UTC
 
 The owner requested checking why KVM still showed the old commercial rates. The audit found the updated MVP business logic already pushed and merged through PR #52, identical across the original pricing sources, `origin/dev`, the KVM branch and its deployed constants. The missing operation was database publication. Work remains in `codex/kvm-team-api` and draft PR #77; no branch merge or mobile source change was needed.

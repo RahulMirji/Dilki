@@ -258,7 +258,8 @@ export class ListHostsUseCase {
     const page = rows.slice(0, pageSize);
     const locale = this.locale(language),
       last = page.at(-1);
-    const paid=this.wallet.admits(user.id),prices=paid?await this.wallet.pricingForService(user.id,"voice"):null,videoPrices=paid?await this.wallet.pricingForService(user.id,"video"):null;
+    // Listing prices follow the published tariff. Call admission resolves legacy funding separately.
+    const paid=this.wallet.admits(user.id),prices=paid?await this.wallet.pricing():null;
     return {
       ...(observedAt ? { observed_at: observedAt.toISOString() } : {}),
       ...(query.cursor ? {} : { featured: [] }),
@@ -280,7 +281,7 @@ export class ListHostsUseCase {
         follower_count: null,
         followers: null,
         voice_rate: prices&&this.wallet.admits(host.id)&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
-        video_rate: prices&&this.wallet.admits(host.id)&&host.video_enabled?exact(videoPrices!.video_subunits_per_minute/videoPrices!.subunits_per_diamond):null,
+        video_rate: prices&&this.wallet.admits(host.id)&&host.video_enabled?exact(prices.video_subunits_per_minute/prices.subunits_per_diamond):null,
         chat_enabled:
           user.role === "USER" &&
           this.chat.samePool(user.id, host.id),
@@ -388,7 +389,8 @@ export class ListHostsUseCase {
     if (!host) throw new ApiError("HOST_NOT_FOUND", 404);
     const locale = this.locale(language),
       photo = this.photo(host);
-    const paid=this.wallet.admits(user.id),prices=paid?await this.wallet.pricingForService(user.id,"voice"):null,videoPrices=paid?await this.wallet.pricingForService(user.id,"video"):null,balance=await this.wallet.balance(user.id);
+    // Keep the profile's listed prices aligned with discovery and the current published tariff.
+    const paid=this.wallet.admits(user.id),prices=paid?await this.wallet.pricing():null,balance=await this.wallet.balance(user.id);
     return {
       id: host.id,
       public_id: host.public_id,
@@ -408,7 +410,7 @@ export class ListHostsUseCase {
       talk_hours: null,
       followers: null,
       voice_rate: prices&&this.wallet.admits(host.id)&&host.voice_enabled?exact(prices.voice_subunits_per_minute/prices.subunits_per_diamond):null,
-      video_rate: prices&&this.wallet.admits(host.id)&&host.video_enabled?exact(videoPrices!.video_subunits_per_minute/videoPrices!.subunits_per_diamond):null,
+      video_rate: prices&&this.wallet.admits(host.id)&&host.video_enabled?exact(prices.video_subunits_per_minute/prices.subunits_per_diamond):null,
       paid_calls:paid&&this.wallet.admits(host.id),
       chat_enabled:
         user.role === "USER" &&
