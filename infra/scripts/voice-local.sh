@@ -126,21 +126,26 @@ print(f'Published optimized local-test APK: {output}')
 PY
     ;;
   apk)
+    VOICE_APK_FLAVOR="${VOICE_APK_FLAVOR:-dev}"
+    case "$VOICE_APK_FLAVOR" in
+      dev|staging) ;;
+      *) die "VOICE_APK_FLAVOR must be dev or staging" ;;
+    esac
     VOICE_ADDRESS="$(lan_ip)" || die "set VOICE_MAC_LAN_IP"
-    python3 - "$REPO" "$VOICE_ADDRESS" <<'PY'
+    python3 - "$REPO" "$VOICE_ADDRESS" "$VOICE_APK_FLAVOR" <<'PY'
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import ipaddress
 import shutil
 import sys
 
-root, address = Path(sys.argv[1]), sys.argv[2]
+root, address, flavor = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 ip = ipaddress.IPv4Address(address)
 if not ip.is_private or ip.is_loopback or ip.is_unspecified:
     raise SystemExit('Use the Mac private LAN IPv4 address')
-apk = root / '.local/voice/dilki-voice-dev.apk'
+apk = root / f'.local/voice/dilki-voice-{flavor}.apk'
 if not apk.is_file():
-    raise SystemExit('Build the normal app and copy it to .local/voice/dilki-voice-dev.apk first')
+    raise SystemExit(f'Build the {flavor} app first: VOICE_APK_FLAVOR={flavor} infra/scripts/voice-local.sh build-apk')
 
 class Download(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -151,7 +156,7 @@ class Download(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header('Content-Type', 'application/vnd.android.package-archive')
             self.send_header('Content-Length', str(apk.stat().st_size))
-            self.send_header('Content-Disposition', 'attachment; filename="dilki-voice-dev.apk"')
+            self.send_header('Content-Disposition', f'attachment; filename="dilki-voice-{flavor}.apk"')
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
             try:

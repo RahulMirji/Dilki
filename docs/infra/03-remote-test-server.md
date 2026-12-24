@@ -1,5 +1,25 @@
 # Remote developer-team TEST server
 
+## Mac APK download and KVM admin access — 24 December 2026 UTC
+
+The existing staging APK is also available over the Mac's private LAN. Select its flavor explicitly; the default remains the local Dev APK:
+
+```sh
+VOICE_APK_FLAVOR=staging infra/scripts/voice-local.sh apk
+```
+
+The helper prints `http://<Mac-LAN-IP>:8091/apk`. The phone must use the same Wi-Fi, and the Mac/download process must remain running. The served staging artifact remains **49,743,727 bytes** and matches the installed emulator APK. This APK connects directly to KVM HTTPS; the Mac's local backend VM is not required. The public HTTPS download remains the alternative for remote testers.
+
+The existing admin UI now connects to KVM through an SSH tunnel bound only to `127.0.0.1:18080`, forwarding to the KVM API's loopback port 8080. Its ignored server-only configuration uses `ADMIN_API_URL=http://127.0.0.1:18080`. Build and run the admin app with the repository's Node version; the current Mac service listens only on `127.0.0.1:3000`. Open its configured base path followed by `/login`. Keep the tunnel and admin service running while reviewing. The public API domain still returns 404 for `/admin/v1/*`.
+
+KVM previously had no admin account. Owner-authorized provisioning copied only the existing owner's email, name and Argon2id password hash into a new remote admin account. The password is unchanged; local admin sessions and OTP challenges were not copied. The separate `dilki_admin` database login passes the application's restricted-role startup check. The account has host video review, financial KYC review, Users read and finance read capabilities. User mutation/deletion, pricing changes and payout operations remain unavailable to this account. Existing real email-provider configuration supplies login OTPs; end-to-end delivery awaits the owner's sign-in. No password or OTP bypass was introduced.
+
+Host application videos appear under `/kyc`; financial identity submissions appear separately under `/financial-kyc`. At verification, KVM had **one pending host video application**, zero financial KYC submissions, two mobile users and two preserved mobile sessions. Approval remains the reviewer's action. Host video approval still requires the applicant to finish languages and host terms before activation. Financial KYC and withdrawals retain the existing provider gates described below.
+
+The verified database dump, prior/current private backend environment and deployment receipt are under `/opt/dilki/releases/admin-access-20261224T055610Z/`. Protected off-server copies are under `/Users/apple/.local/share/dilki/hostinger-test/admin-access-20261224T055610Z/`. Only API/worker were recreated after checking for active calls. The image, all unrelated runtime values, migrations, ledger records, existing mobile sessions and isolated reviewer stack were preserved. The local VM was used only for a read-only owner-account export and returned to its previous stopped state.
+
+To disable this admin connection, restore `backend.env.before` from that backup as `/opt/dilki/env/backend.env`, then recreate API/worker through `/opt/dilki/compose/dc`. This leaves application data and the newly provisioned restricted account intact; database recovery is a separate deliberate operation. The Mac download server, admin server and tunnel have PID/log records in the active checkout's ignored `.local/lan-admin/` directory.
+
 ## Public TEST client access — 24 December 2026 UTC
 
 The owner authorized new remote testers to register directly and exercise the complete TEST wallet, chat and calling flows. The current KVM image is `dilki/backend:test-public-2d15206811dc`, image ID `sha256:58055a9040c99f6297b70b96be35a34e2f775f7de2f7f2d718961e743bc010b7`. This supersedes the six-phone admission configuration recorded below. The API remains at `https://api-stg.dilki.in/v1` and RTC signaling at `wss://rtc-stg.dilki.in`.

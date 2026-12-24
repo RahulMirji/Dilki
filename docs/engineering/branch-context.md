@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## LAN APK and KVM admin handoff — 24 December 2026 UTC
+
+At the owner's request, work continues in the existing `codex/kvm-team-api` checkout and draft PR #77. The APK download helper now serves the selected Dev or staging artifact on the fixed LAN `/apk` route. The existing 49,743,727-byte staging APK still matches fresh AOT output and the installed emulator artifact; no rebuild, reinstall or app-data reset was needed.
+
+The existing admin UI is running privately on the Mac with its server-side API connected to KVM over a loopback-only SSH tunnel. KVM now has a restricted admin database login and a separate copy of the existing owner's admin credential hash, preserving the password and requiring normal email OTP sign-in. Its review/read capabilities cover host video verification, financial KYC, Users and finance. One pending host video application was present at verification; no approval was fabricated. The [KVM admin handoff](../infra/03-remote-test-server.md#mac-apk-download-and-kvm-admin-access--24-december-2026-utc) records the configuration, backups, rollback and session-preservation evidence. Original workspace edits, local database state and release signing remain preserved. The local VM is stopped again; PR #77 remains unmerged.
+
 ## Public KVM TEST demo — 24 December 2026 UTC
 
 After signing in on the emulator, the owner requested all TEST payment and communication features plus direct signup for a remote client. Work continues on `codex/kvm-team-api` in the existing isolated checkout and draft PR #77. The [public TEST activation record](../infra/03-remote-test-server.md#public-test-client-access--24-december-2026-utc) supersedes the earlier six-phone-only and disabled-wallet setup. New real-SMS users receive automatic TEST wallet/chat/call admission after normal onboarding. The existing private staging APK is downloadable over KVM HTTPS and its installed bytes are unchanged.
