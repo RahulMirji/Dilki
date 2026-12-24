@@ -1,5 +1,11 @@
 # Git branch context and working-copy guide
 
+## KVM MVP pricing cutover — 24 December 2026 UTC
+
+The owner requested checking why KVM still showed the old commercial rates. The audit found the updated MVP business logic already pushed and merged through PR #52, identical across the original pricing sources, `origin/dev`, the KVM branch and its deployed constants. The missing operation was database publication. Work remains in `codex/kvm-team-api` and draft PR #77; no branch merge or mobile source change was needed.
+
+The [KVM publication record](../infra/03-remote-test-server.md#mvp-pricing-publication--24-december-2026-utc) documents active version 3, the complete new catalog, backup and preserved financial/session fingerprints. Existing legacy funds deliberately retain their original rates; a fresh caller account/new TEST recharge exercises the new policy immediately. Runtime prices come from database versions and API responses. A fixed five-minute display cache is not implemented or claimed. Original workspace edits, local data, APK/signing material and the separate review stack remain preserved.
+
 ## LAN APK and KVM admin handoff — 24 December 2026 UTC
 
 At the owner's request, work continues in the existing `codex/kvm-team-api` checkout and draft PR #77. The APK download helper now serves the selected Dev or staging artifact on the fixed LAN `/apk` route. The existing 49,743,727-byte staging APK still matches fresh AOT output and the installed emulator artifact; no rebuild, reinstall or app-data reset was needed.

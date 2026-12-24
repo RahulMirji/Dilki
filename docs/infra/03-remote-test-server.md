@@ -1,5 +1,17 @@
 # Remote developer-team TEST server
 
+## MVP pricing publication — 24 December 2026 UTC
+
+The owner identified that the updated business rules were already implemented while KVM still exposed the original development catalog. Read-only auditing confirmed the MVP implementation from commit `ae67f0fe` was merged through PR #52 into `origin/dev` and was present in the deployed image. No newer unpushed pricing implementation was found across local branches, existing worktrees or stashes. The missing rollout step was database publication, not an APK rebuild.
+
+After verifying a fresh PostgreSQL backup and zero active paid calls, the existing `publish-mvp-pricing.js` command ran in a one-shot container with the migration connection and `APP_ENV=test`. KVM now has active pricing version **3**, policy `WHOLE_DIAMOND_SECONDS`: voice **10 diamonds/minute**, video **60/minute**, and **one diamond per four delivered paid messages** after ten free outgoing messages per IST day. Independent host earnings are 148/700 paise per voice/video minute and ten paise per completed chat block. All twelve selected packages are published, starting at 200 diamonds for ₹49 and ending at 35,000 for ₹5,949. Ultimate contains 25,000 diamonds for ₹4,275.
+
+Ledger balances/reservations, journals/lines, users, mobile/admin session IDs and all 52 migrations matched before and after publication. No service restart or account reset was required. The existing spending account retains **6,155 legacy subunits** under the prior version. Its eligible call rates can therefore remain **1/3 diamonds per minute**, even while the Store offers the new catalog. New purchases fund the new partition; the existing service-selection rule spends eligible legacy funds first. Use a fresh caller account with a new TEST recharge to exercise the new tariff immediately. Never relabel existing funds or rewrite historical orders to change that display.
+
+Prices are server-driven: runtime selects immutable database pricing versions, the discovery API returns account-eligible `voice_rate`/`video_rate`, and the mobile host card renders those response fields. MVP constants are used by the one-time publication script, not as runtime mobile price fallbacks. Call/chat admission checks the accepted pricing version again inside its database transaction. Current runtime pricing reads query PostgreSQL directly; a fixed five- or ten-minute pricing cache has not been implemented. The app's offline feed stores earlier real responses and is separate from authoritative billing. A future display cache must preserve account/funding/version boundaries and keep accepted-price validation fresh.
+
+The verified database dump, before-state fingerprint, publication log and receipt are under `/opt/dilki/releases/mvp-pricing-20261224T064059Z/`, with protected off-server copies under `/Users/apple/.local/share/dilki/hostinger-test/mvp-pricing-20261224T064059Z/`. Publication records one `MVP_PRICING_PUBLISHED` audit event. Rollback requires deliberate compatible pricing publication while preserving new-policy funds and historical snapshots; do not restore the pre-publication database over subsequent financial activity.
+
 ## Mac APK download and KVM admin access — 24 December 2026 UTC
 
 The existing staging APK is also available over the Mac's private LAN. Select its flavor explicitly; the default remains the local Dev APK:
