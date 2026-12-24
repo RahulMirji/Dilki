@@ -2119,10 +2119,10 @@ test('paid chat commits global quota, charges and host earnings exactly once acr
  try{
   const pricing=await wallet.pricing(),db=app.get(Database);
   await db.$transaction(tx=>wallet.post(tx,viewer.id,'SPENDING','DIAMOND_SUBUNIT',10,`paidchat:${viewer.id}`,'RECHARGE',viewer.id,pricing.id));
-  const send=(key=randomUUID(),version:string|undefined=pricing.id,account=viewer,thread=chat)=>post(`/chats/${thread}/messages`,account,{client_msg_id:key,text:'Paid test hello',...(version?{pricing_version:version}:{})});
-  assert.equal((await send(randomUUID(),randomUUID())).statusCode,409);
+  const send=(key=randomUUID(),version:string|null=pricing.id,account=viewer,thread=chat)=>post(`/chats/${thread}/messages`,account,{client_msg_id:key,text:'Paid test hello',...(version?{pricing_version:version}:{})});
   const before=await owner.query('SELECT count(*)::int n FROM chat_messages WHERE chat_id IN($1,$2)',[chat,otherChat]);
-  for(let i=0;i<9;i++)assert.equal((await send()).statusCode,200);
+  assert.equal((await send(randomUUID(),randomUUID())).statusCode,200,'A client version cannot select or block server pricing');
+  for(let i=0;i<8;i++)assert.equal((await send(randomUUID(),i===0?null:pricing.id)).statusCode,200);
   const crossed=await Promise.all([send(),send(randomUUID(),pricing.id,otherDevice,otherChat)]);
   for(const r of crossed)assert.equal(r.statusCode,200,r.body);
   assert.equal((await wallet.balance(viewer.id)).balance_subunits,5);

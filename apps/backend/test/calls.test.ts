@@ -45,6 +45,9 @@ import { SendCallPushJob } from "../src/modules/calls/jobs/send-call-push.job.js
 import { FcmCallSender, PushSendError } from "../src/modules/calls/infrastructure/fcm-call-sender.js";
 import { BlockEvents } from "../src/modules/blocks/index.js";
 import {WalletService} from '../src/modules/wallet/application/wallet.service.js';
+import { CommerceController } from '../src/modules/wallet/api/admin/commerce.controller.js';
+import { AdminDatabase } from '../src/modules/admin-access/infrastructure/admin-database.js';
+import type { AdminRequest } from '../src/modules/admin-access/index.js';
 
 config({ path: resolve(backendRoot, ".env"), quiet: true });
 const databaseName = `dilki_calls_test_${process.pid}`;
@@ -2491,8 +2494,7 @@ test('paid test call holds funds, charges verified seconds once and never backbi
  try{
   const pricing=await wallet.pricing();
   await app.get(Database).$transaction(tx=>wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',100,`fixture:${caller.id}`,'RECHARGE',caller.id,pricing.id));
-  expectError(await create(caller,host),409,'WALLET_PRICING_CONFIRMATION_REQUIRED');
-  const started=await post(caller,'/calls',{host_id:host.id,mode:'voice',pricing_version:pricing.id},{'idempotency-key':randomUUID()});
+  const started=await create(caller,host);
   assert.equal(started.statusCode,200,started.body);id=started.json().call.id;
   assert.equal(started.json().call.billing_mode,'PAID_TEST');assert.equal(started.json().call.rate_per_minute,1);
   assert.equal((await wallet.balance(caller.id)).reserved_subunits,25);
@@ -2531,7 +2533,7 @@ test('paid test call holds funds, charges verified seconds once and never backbi
  }
 });
 
-test('whole-diamond calls retain prepaid seconds and legacy funds retain their original rates',async()=>{
+test('server pricing covers all funds, retains prepaid seconds and settles verified hangup time',async()=>{
  const wallet=app.get(WalletService),previous=wallet.env.values.WALLET_ENABLED;
  const original=await wallet.pricing(),next=randomUUID();
  const client=await owner.connect();
@@ -2583,13 +2585,41 @@ test('whole-diamond calls retain prepaid seconds and legacy funds retain their o
    assert.deepEqual(financial,{charged:'300',seconds:String(seconds),whole:true});
    await get(caller,`/calls/${id}`);assert.equal((await wallet.balance(caller.id)).balance_subunits,0);
   }
+  for(const mode of ['voice','video'] as const){
+   const caller=await fixture(),host=await fixture('HOST');
+   wallet.accounts.add(caller.id);wallet.accounts.add(host.id);admitted.push(caller.id,host.id);
+   await app.get(Database).$transaction(tx=>wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',36000,`minute:${caller.id}`,'RECHARGE',caller.id,original.id));
+   const created=await post(caller,'/calls',{host_id:host.id,mode,pricing_version:original.id},{'idempotency-key':randomUUID()});
+   assert.equal(created.statusCode,200,created.body);
+   const id=created.json().call.id as string;started.push({caller,id});
+   assert.equal(created.json().call.billing.pricing_version,next,'A stale client quote cannot choose a cheaper tariff');
+   assert.equal((await post(host,`/calls/${id}/accept`)).statusCode,200);
+   const room=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[id])).rows[0].room_name;
+   media.set(room,[{identity:caller.id,audio:true,video:mode==='video'},{identity:host.id,audio:true,video:mode==='video'}]);
+   await get(caller,`/calls/${id}`);
+   for(let second=1;second<60;second++){
+    await owner.query("UPDATE call_billing_states SET billable_ms=charged_seconds*1000,last_observed_at=clock_timestamp()-interval '1001 milliseconds' WHERE call_id=$1",[id]);
+    assert.equal((await get(caller,`/calls/${id}`)).statusCode,200);
+   }
+   await owner.query("UPDATE call_billing_states SET billable_ms=charged_seconds*1000,last_observed_at=clock_timestamp()-interval '1001 milliseconds' WHERE call_id=$1",[id]);
+   // The app leaves RTC before its end request; a recent verified interval still needs closing.
+   media.set(room,[]);
+   const ended=await post(caller,`/calls/${id}/end`,{reason:'HUNG_UP'});
+   assert.equal(ended.statusCode,200,ended.body);
+   assert.equal(ended.json().call.billing.billable_seconds,60,'Hangup must settle the final verified second');
+   assert.equal(ended.json().call.billing.charged_subunits,mode==='voice'?3000:18000);
+   assert.equal((await wallet.balance(caller.id)).balance_subunits,mode==='voice'?33000:18000);
+   assert.equal((await wallet.balance(caller.id)).reserved_subunits,0);
+   const repeat=await post(caller,`/calls/${id}/end`,{reason:'HUNG_UP'});
+   assert.equal(repeat.json().call.billing.charged_subunits,ended.json().call.billing.charged_subunits);
+  }
   const caller=await fixture(),host=await fixture('HOST');
   wallet.accounts.add(caller.id);wallet.accounts.add(host.id);admitted.push(caller.id,host.id);
   await app.get(Database).$transaction(async tx=>{
    await wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',100,`legacy:${caller.id}`,'RECHARGE',caller.id,original.id);
    await wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',600,`new:${caller.id}`,'RECHARGE',caller.id,next);
   });
-  assert.equal((await wallet.pricingForService(caller.id,'voice')).id,original.id);
+  assert.equal((await wallet.pricingForService(caller.id,'voice')).id,next);
   await owner.query('UPDATE host_profiles SET voice_enabled=true,video_enabled=true WHERE user_id=$1',[host.id]);
   const listed=await get(caller,'/hosts?category=POPULAR');
   assert.equal(listed.statusCode,200,listed.body);
@@ -2603,14 +2633,12 @@ test('whole-diamond calls retain prepaid seconds and legacy funds retain their o
   assert.equal(profile.json().video_rate,60);
   const quote=await get(caller,'/wallet/pricing?mode=voice');
   assert.equal(quote.statusCode,200,quote.body);
-  assert.equal(quote.json().pricing_version,original.id);
-  assert.equal(quote.json().voice_rate,1,'Legacy billing quotes must remain separate from published display prices');
-  const wrong=await post(caller,'/calls',{host_id:host.id,mode:'voice',pricing_version:next},{'idempotency-key':randomUUID()});
-  expectError(wrong,409,'WALLET_PRICING_CONFIRMATION_REQUIRED');
+  assert.equal(quote.json().pricing_version,next);
+  assert.equal(quote.json().voice_rate,10,'All wallets must use published pricing');
   const legacy=await post(caller,'/calls',{host_id:host.id,mode:'voice',pricing_version:original.id},{'idempotency-key':randomUUID()});
   assert.equal(legacy.statusCode,200,legacy.body);
   const id=legacy.json().call.id as string;started.push({caller,id});
-  assert.equal(legacy.json().call.rate_per_minute,1);
+  assert.equal(legacy.json().call.rate_per_minute,10);
   assert.equal((await post(host,`/calls/${id}/accept`)).statusCode,200);
   const room=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[id])).rows[0];
   media.set(room.room_name,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);
@@ -2618,7 +2646,7 @@ test('whole-diamond calls retain prepaid seconds and legacy funds retain their o
   await owner.query("UPDATE call_billing_states SET billable_ms=charged_seconds*1000,last_observed_at=clock_timestamp()-interval '1100 milliseconds' WHERE call_id=$1",[id]);
   const observed=await get(caller,`/calls/${id}`);assert.equal(observed.statusCode,200,observed.body);
   const funds=await wallet.balance(caller.id);
-  assert.equal(funds.balance_subunits,695);assert.equal(funds.legacy_balance_subunits,95);assert.equal(funds.new_balance_subunits,600);
+  assert.equal(funds.balance_subunits,400);assert.equal(funds.legacy_balance_subunits,0);assert.equal(funds.new_balance_subunits,400);
  }finally{
   for(const {caller,id} of started)await post(caller,`/calls/${id}/end`,{reason:'HUNG_UP'});
   for(const id of admitted)wallet.accounts.delete(id);
@@ -2630,6 +2658,44 @@ test('whole-diamond calls retain prepaid seconds and legacy funds retain their o
    await restore.query('UPDATE wallet_pricing_versions SET active=true WHERE id=$1',[original.id]);
    await restore.query('COMMIT');
   }catch(error){await restore.query('ROLLBACK');throw error;}finally{restore.release();}
+ }
+});
+
+test('admin publication audits prices, preserves an active call and prices the next call on the server',async()=>{
+ const caller=await fixture(),host=await fixture('HOST'),wallet=app.get(WalletService);
+ const original=await wallet.pricing(),flag=wallet.env.values.WALLET_ENABLED,adminId=randomUUID();
+ wallet.env.values.WALLET_ENABLED='true';wallet.accounts.add(caller.id);wallet.accounts.add(host.id);
+ let active:string|undefined,next:string|undefined;
+ try{
+  await owner.query("INSERT INTO admins(id,email,name,password_hash) VALUES($1,$2,'Pricing test','unusable-test-hash')",[adminId,adminId+'@example.test']);
+  await app.get(Database).$transaction(tx=>wallet.post(tx,caller.id,'SPENDING','DIAMOND_SUBUNIT',36000,`publication:${caller.id}`,'RECHARGE',caller.id,original.id));
+  const first=await create(caller,host);assert.equal(first.statusCode,200,first.body);active=first.json().call.id;
+  await post(host,`/calls/${active}/accept`);
+  const room=(await owner.query('SELECT room_name FROM call_sessions WHERE id=$1',[active])).rows[0].room_name;
+  media.set(room,[{identity:caller.id,audio:true},{identity:host.id,audio:true}]);
+  await get(caller,`/calls/${active}`);
+  const commerce=new CommerceController({pool:owner} as AdminDatabase);
+  const request={admin:{id:adminId,finance_read:true,pricing_write:true}} as AdminRequest;
+  const bundles=(await owner.query('SELECT code,name,amount_paise,credited_subunits FROM wallet_bundles WHERE pricing_version_id=$1',[original.id])).rows.map(b=>({...b,amount_paise:Number(b.amount_paise),credited_subunits:Number(b.credited_subunits)}));
+  const body={previous_version:original.id,reason:'Regression: new call prices, active call snapshot',voice_subunits_per_minute:3000,video_subunits_per_minute:18000,
+   voice_host_paise_per_minute:148,video_host_paise_per_minute:700,message_subunits:5,message_host_paise:2,free_messages:10,messages_per_block:1,bundles};
+  next=(await commerce.publish(request,body)).pricing_version;
+  await assert.rejects(commerce.publish(request,body),/WALLET_PRICING_CHANGED/);
+  const unchanged=await get(caller,`/calls/${active}`);
+  assert.equal(unchanged.json().call.rate_per_minute,1);assert.equal(unchanged.json().call.video_rate_per_minute,3);
+  assert.equal(unchanged.json().call.billing.pricing_version,original.id);
+  await post(caller,`/calls/${active}/end`,{reason:'HUNG_UP'});
+  const second=await post(caller,'/calls',{host_id:host.id,mode:'video',pricing_version:randomUUID()},{'idempotency-key':randomUUID()});
+  assert.equal(second.statusCode,200,second.body);active=second.json().call.id;
+  assert.equal(second.json().call.rate_per_minute,60);assert.equal(second.json().call.billing.pricing_version,next);
+  const audit=(await owner.query("SELECT actor_id,reason,payload FROM commercial_audit_events WHERE action='PRICING_PUBLISHED' AND target_id=$1",[next])).rows;
+  assert.equal(audit.length,1);assert.equal(audit[0].actor_id,adminId);assert.equal(audit[0].reason,body.reason);assert.equal(audit[0].payload.previous_version,original.id);
+ }finally{
+  if(active)await post(caller,`/calls/${active}/end`,{reason:'HUNG_UP'});
+  if(next)await owner.query('UPDATE wallet_pricing_versions SET active=false WHERE id=$1',[next]);
+  await owner.query('UPDATE wallet_pricing_versions SET active=true WHERE id=$1',[original.id]);
+  if(flag===undefined)delete wallet.env.values.WALLET_ENABLED;else wallet.env.values.WALLET_ENABLED=flag;
+  wallet.accounts.delete(caller.id);wallet.accounts.delete(host.id);
  }
 });
 

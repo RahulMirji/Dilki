@@ -132,7 +132,8 @@ export class CallsService implements OnModuleInit, OnModuleDestroy {
       host_net_per_minute: null,
       expires_in_s: Math.max(
         0,
-        Math.ceil((request.expires_at.getTime() - now.getTime()) / 1000),
+        // PostgreSQL timestamptz(3) can round the expiry up by a millisecond.
+        Math.min(15, Math.ceil((request.expires_at.getTime() - now.getTime()) / 1000)),
       ),
       expires_at: request.expires_at.toISOString(),
       requests_left: Math.max(

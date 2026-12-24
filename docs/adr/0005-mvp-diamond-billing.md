@@ -6,6 +6,8 @@
 | Purpose | Define exact call rounding, paid chat blocks and the transition from earlier development wallet rates. |
 | Related | [MVP catalog and implementation](../planning/diamond-wallet-mvp-update-plan.md), [prior economics](../planning/development-wallet-economics.md), [local runbook](../engineering/razorpay-wallet-local.md). |
 
+The 24 December owner decision in [ADR-0006](0006-server-pricing-unified-wallets.md) supersedes the fund-age tariff and separate spending partitions below. Historical purchase quantities, balances, journals, and active usage snapshots remain preserved.
+
 ## Decision
 
 - New recharge quantities are whole diamonds from the supplied twelve-package catalog. Ultimate contains 25,000 diamonds for ₹4,275, exactly ₹0.17100 per diamond. Premium and Ultimate have equal value; every other successive tier improves value.

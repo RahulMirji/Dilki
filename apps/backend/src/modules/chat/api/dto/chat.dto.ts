@@ -13,7 +13,7 @@ export class OpenChatRequest {
   @ApiProperty({ format: "uuid" }) @IsUUID() host_id!: string;
 }
 export class SendTextRequest {
-  @ApiPropertyOptional({format:'uuid'}) @IsOptional() @IsUUID() pricing_version?:string;
+  @ApiPropertyOptional({format:'uuid',deprecated:true,description:'Compatibility hint only. The server selects published pricing for new calls or paid chat blocks.'}) @IsOptional() @IsUUID() pricing_version?:string;
   @ApiProperty({ format: "uuid" }) @IsUUID() client_msg_id!: string;
   @ApiProperty({ maxLength: 2000 })
   @IsString()

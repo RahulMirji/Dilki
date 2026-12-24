@@ -34,7 +34,7 @@ interface Billing {
 @Injectable()
 export class UsageBilling {
   constructor(@Inject(WalletService) readonly wallet: WalletService) {}
-  async admitCall(tx: Tx, call: CallRecord, acceptedPricing?: string) {
+  async admitCall(tx: Tx, call: CallRecord, _acceptedPricing?: string) {
     if (this.wallet.admits(call.caller_id) !== this.wallet.admits(call.host_id))
       throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
     if (!this.wallet.admits(call.caller_id)) return;
@@ -53,10 +53,6 @@ export class UsageBilling {
       throw new ApiError("CALL_HOST_UNAVAILABLE", 409);
     const a=await this.wallet.account(tx,call.caller_id,"SPENDING","DIAMOND_SUBUNIT",true);
     const p = await this.wallet.pricingForService(call.caller_id,call.mode,tx);
-    if (acceptedPricing !== p.id)
-      throw new ApiError("WALLET_PRICING_CONFIRMATION_REQUIRED", 409, {
-        pricing_version: p.id,
-      });
     const minuteRate = (call.mode === "video"
         ? p.video_subunits_per_minute
         : p.voice_subunits_per_minute);
@@ -129,8 +125,10 @@ export class UsageBilling {
     const gap = b.last_observed_at
       ? Math.max(0, now.getTime() - b.last_observed_at.getTime())
       : 0;
-    // Unknown intervals are never reconstructed from an elapsed wall clock after a crash.
-    const addedMs = ready && sameMode && interval && gap <= 3000 ? gap : 0;
+    // Close a recently verified interval at server hangup, even when the app
+    // already left RTC. The same three-second observation bound applies;
+    // unknown intervals are never reconstructed after a crash or disconnect.
+    const addedMs = !a.frozen && (ready || finish) && sameMode && interval && gap <= 3000 ? gap : 0;
     const totalMs = b.billable_ms + BigInt(addedMs);
     const minuteRate =
       (b.mode === "video"
@@ -185,7 +183,7 @@ export class UsageBilling {
       b.charged_seconds += seconds;
     }
     if (interval && (!ready || !sameMode || finish))
-      await tx.$executeRaw`UPDATE call_media_intervals SET ended_at=${b.last_observed_at ?? now}::timestamptz WHERE id=${interval.id}::uuid`;
+      await tx.$executeRaw`UPDATE call_media_intervals SET ended_at=${addedMs ? now : b.last_observed_at ?? now}::timestamptz WHERE id=${interval.id}::uuid`;
     const current = await this.wallet.account(
       tx,
       call.caller_id,
@@ -309,7 +307,7 @@ export class UsageBilling {
     host: string,
     message: string,
     pending: boolean,
-    acceptedPricing?: string,
+    _acceptedPricing?: string,
   ) {
     if (this.wallet.admits(user) !== this.wallet.admits(host)) throw new ApiError('CHAT_UNAVAILABLE', 403);
     if (!this.wallet.admits(user)) return;
@@ -320,10 +318,6 @@ export class UsageBilling {
     const block=await this.openBlock(tx,messageRow!.chat_id);
     const p=block?(await tx.$queryRaw<WalletPricing[]>`SELECT * FROM wallet_pricing_versions WHERE id=${block.pricing_version_id}::uuid`)[0]!:
       await this.wallet.pricingForService(user,"chat",tx);
-    if (acceptedPricing !== p.id)
-      throw new ApiError("WALLET_PRICING_CONFIRMATION_REQUIRED", 409, {
-        pricing_version: p.id,
-      });
     const [clock] = await tx.$queryRaw<{ day: string }[]>`SELECT (statement_timestamp() AT TIME ZONE 'Asia/Kolkata')::date::text AS day`;
     const day = clock!.day;
     await tx.$executeRaw`INSERT INTO chat_daily_usage(realm,user_id,ist_date) VALUES('TEST',${user}::uuid,${day}::date) ON CONFLICT DO NOTHING`;

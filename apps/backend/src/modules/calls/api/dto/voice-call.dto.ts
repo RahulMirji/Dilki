@@ -2,7 +2,7 @@ import { ApiExtraModels, ApiProperty, ApiPropertyOptional, getSchemaPath } from 
 import { IsBoolean, IsIn, IsOptional, IsUUID } from "class-validator";
 
 export class CreateVoiceCallRequest {
-  @ApiPropertyOptional({format:'uuid'}) @IsOptional() @IsUUID() pricing_version?:string;
+  @ApiPropertyOptional({format:'uuid',deprecated:true,description:'Compatibility hint only. The server selects published pricing for new calls or paid chat blocks.'}) @IsOptional() @IsUUID() pricing_version?:string;
   @ApiProperty({ format: "uuid" }) @IsUUID() host_id!: string;
   @ApiProperty({ enum: ["voice", "video"] }) @IsIn(["voice", "video"]) mode!:
     | "voice"
